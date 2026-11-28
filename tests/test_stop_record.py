@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, Literal, get_args, override
+from unittest import mock
 
 from gzkit.cli.parser_wp import STOP_TRIGGERS
 from gzkit.commands.wp import _stop_holder, wp_block_cmd
@@ -429,6 +430,27 @@ class APerformerStopsItsOwnOrder(_StopCase):
     def test_a_scope_change_holds_the_package(self) -> None:
         event = self.stop("scope-change", stamped_id=self.dispatch, dispatch=self.dispatch)
         self.assertEqual((event.reach, event.resolver), ("package", "operator"))
+
+    def test_the_verb_reads_the_orders_refutations_for_a_performers_stop(self) -> None:
+        context = (Path(self._dir.name), self.catalog, self.ledger)
+        with (
+            mock.patch("gzkit.commands.wp._context", return_value=context),
+            mock.patch("gzkit.commands.wp._read_refutations", return_value=({}, "why")) as read,
+        ):
+            wp_block_cmd(
+                request={
+                    "work_package": _REPAIR,
+                    "trigger": "rework",
+                    "reason": "why",
+                    "next_action": "n",
+                    "dispatch": self.dispatch,
+                    "order": None,
+                },
+                called_by_subagent=True,
+                stamped_dispatch_id=self.dispatch,
+                as_json=True,
+            )
+        self.assertEqual(read.call_args.args[1], _ORDER)
 
     def test_its_stop_counts_the_orders_refutations(self) -> None:
         request: dict[str, str | None] = {"work_package": _REPAIR, "dispatch": self.dispatch}

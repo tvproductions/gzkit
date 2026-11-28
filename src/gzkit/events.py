@@ -2048,7 +2048,7 @@ class WorkPackageBlockedEvent(_EventBase):
     work_package: str = Field(..., min_length=1, description="The work package's id")
     reason: str = Field(..., min_length=1, description="Why the package cannot proceed")
     next_operator_action: str = Field(
-        ..., min_length=1, description="The concrete decision the operator owes"
+        ..., min_length=1, description="The concrete decision the stop's resolver owes"
     )
     fix_cycles: dict[str, int] = Field(..., description="Fix cycles used, per subject")
     refutations: dict[str, int] = Field(
