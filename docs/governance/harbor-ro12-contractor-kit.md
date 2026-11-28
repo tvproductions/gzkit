@@ -345,6 +345,20 @@ Disclosed. The first attempt at re-sweeping the three files aborted: under `mx_c
 
 Not yet clear. Four tests the triage added sit in modules the hexagon test rules hold, `tests/commands/test_mx_renew.py`, `tests/commands/test_state.py` and two in `tests/commands/test_wp_entry.py`, and name no REQ with `@covers`; `gz validate --hexagon-tests` reports them, demoted by the hangar. Under ruling 125 they join ruling 104's line on the contract's list of discrepancies. A first landing placed `tests/commands/test_mx_exit.py` and `test_mx_repair.py` under those rules through a `gzkit.cli.main` import; `bfd436284` removed it. No O4 row is accepted by this record.
 
+### O5's task cut, approved 2026-11-28
+
+**Status: approved; task 1 opened.** The operator, by selection: *"Approve, start task 1 (Rec.)"* (a dated record). O5 lands stop work and the hold on the extended block and unblock (rulings 11 to 13 and 32; refusal 4 and rows 10 and 14 of § The witness floor, ruling 29) in five tasks, worked in order, each opening with its own questions one at a time and closing on an independent review:
+
+1. The stop record: `work_package_blocked` carrying the trigger from the closed list, its reach (order, surface or package) fitted to the trigger, the named resolver and the stop request it answers where there is one; `gz wp block` taking them, today's block standing as the case whose resolver is the operator (rulings 11, 12).
+2. The hold's reach: one holding read in place of `is_blocked` and `is_order_blocked`, a surface hold reaching every order that touches the surface, read by dispatch, the lifecycle moves, the tag verbs, the entries and both arms of the fence; the out-of-position find booking a tag-discrepancy stop that holds the surface, ending ruling 137's limit (refusal 4, ruling 11).
+3. The resolution: `gz wp unblock` taking one answer from the closed list fitted to the trigger, the resolver's mark (the coordinator's dispatch id or the operator's words verbatim) and evidence the ledger resolves, refused from anyone but the named resolver, for an answer the trigger does not allow, or with evidence the ledger does not resolve; escalate clearing nothing and handing the stop to the operator (ruling 13, row 10).
+4. The operator's acts: the change order, the attachment, a hold lifted without a resolution and return to service, the repair package's close (ruling 76), each on `--attestor g0` and the operator's verbatim words, failing closed when either is empty, refused on a call stamped as a subagent's, the words recorded on the event, in place of the typed `--approver operator` (ruling 32, row 14).
+5. The close: no full-strength dock trial and no `gz check` (ruling 201), then O5's Gate 5.
+
+Held for each task's opening: the trigger list's exact members (task 1); how the orders touching a surface are read, from the tags issued on it or from the sealed footprints (task 2); how an inspector's deficiency resolves before O6's buy-back (task 3); whether ruling 27's independent inspection still runs, ruling 201 having withdrawn the full-strength run and `gz check` (task 5).
+
+Outside O5: the buy-back an inspector's deficiency resolves to, at O6 (ruling 16); the surveillance dispatch, at O8 (ruling 24), O5 landing the surveillance hold's trigger alone; the carry of the contract's open lines, at O9 (ruling 10).
+
 ### O1's Gate 5, attested 2026-11-20
 
 **Status: O1 closed, decision proceed.** O1's Gate 5, recorded here under ruling 165 until O4's maintenance record takes it (a dated record). Attestor: **g0**. The operator's words, verbatim: *"Proceed: O1 attested"*.
