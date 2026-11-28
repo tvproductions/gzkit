@@ -506,12 +506,15 @@ def round_bound_refusal(root: Path, work_package: str) -> str | None:
     """
     if refuted_rounds(root, work_package) < review_round_limit():
         return None
-    block = f"`uv run gz wp block {work_package} --reason <text> --next-action <text>`"
+    block = (
+        f"`uv run gz wp block {work_package} --trigger operator-decision --reason <text> "
+        "--next-action <text>`"
+    )
     if is_order_id(work_package):
         package = order_work_package(acceptance_ledger(root), work_package)
         block = (
-            f"`uv run gz wp block {package} --order {work_package} --reason <text> "
-            "--next-action <text>`"
+            f"`uv run gz wp block {package} --order {work_package} --trigger "
+            "operator-decision --reason <text> --next-action <text>`"
         )
     return (
         f"{work_package} has used its {review_round_limit()} adversarial rounds (GHI #1028). "

@@ -38,13 +38,7 @@ from gzkit.ledger import ledger_row
 from gzkit.mx.record_rows import malformed_row_message
 from gzkit.mx.series import next_series_id
 from gzkit.order_ledger import is_order_blocked, order_state
-from gzkit.work_package_run import (
-    IMPLEMENTER,
-    RESTORATION,
-    SINGLE_DRIVER,
-    dispatch_over,
-    find_dispatch,
-)
+from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -52,8 +46,6 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
     from gzkit.work_package_run import DispatchRecord
 
-#: The roles that perform maintenance on an order, so book its entries (ruling 175).
-PERFORMERS: tuple[str, ...] = (IMPLEMENTER, SINGLE_DRIVER, RESTORATION)
 #: The fields an entry requires written out, none blank (rulings 8 and 173).
 _REQUIRED_TEXT: tuple[str, ...] = ("description", "before", "after", "witness")
 #: An entry's slug: lowercase words joined by hyphens, as an order's or a tag's (ruling 169).

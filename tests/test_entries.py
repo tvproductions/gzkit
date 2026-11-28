@@ -426,6 +426,7 @@ class EntryRefusalTests(_EntryCase):
             self.catalog,
             self.ledger,
             BlockRequest(
+                trigger="operator-decision",
                 work_package=_REPAIR,
                 reason="the operator holds it",
                 next_action="rule on the order",
@@ -441,6 +442,7 @@ class EntryRefusalTests(_EntryCase):
             self.catalog,
             self.ledger,
             BlockRequest(
+                trigger="operator-decision",
                 work_package=_REPAIR,
                 reason="the operator holds it",
                 next_action="rule on the order",

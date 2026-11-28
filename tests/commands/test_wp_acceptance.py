@@ -356,7 +356,16 @@ class TestTheGate(_PackageCase):
         self._commence()
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self._wp("dispatch", _PACKAGE, "--role", role, "--model", "m", "--req", _REQ)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self._wp("unblock", _PACKAGE, "--ruling", "stop", "--operator", "g0", "--exit", "terminate")
         self._wp("accept", _PACKAGE, "--evidence", "e")
         self._wp(
@@ -421,7 +430,16 @@ class TestTheRoundBound(_PackageCase):
     def test_the_operators_unblock_restarts_the_count(self) -> None:
         self._init()
         self._refute(3)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self._wp("unblock", _PACKAGE, "--ruling", "one more", "--operator", "g0")
         self.assertEqual(refuted_rounds(self.root, _PACKAGE), 0)
         self._wp(*self._dispatch())
@@ -450,7 +468,16 @@ class TestTheRoundBound(_PackageCase):
     def test_a_human_review_after_the_unblock_is_admitted(self) -> None:
         self._init()
         self._refute(3)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self._wp("unblock", _PACKAGE, "--ruling", "as it stands", "--operator", "g0")
         record_human_review(
             self.root,
@@ -505,7 +532,16 @@ class TestTheExits(_PackageCase):
         self._commence()
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self._wp("dispatch", _PACKAGE, "--role", role, "--model", "m", "--req", _REQ)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
 
     def _exit(self, name: str) -> None:
         self._wp("unblock", _PACKAGE, "--ruling", name, "--operator", "g0", "--exit", name)
@@ -589,7 +625,16 @@ class TestTheRoundLimitExit(_PackageCase):
         proof = self._proof()
         for _ in range(3):
             self._review(proof)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self._wp("unblock", _PACKAGE, "--ruling", "stop", "--operator", "g0", "--exit", "terminate")
         self._wp("accept", _PACKAGE, "--evidence", "e")
 
@@ -611,7 +656,16 @@ class TestAMalformedReviewRow(_PackageCase):
         self._init()
         self._plant()
         self._wp("dispatch", _PACKAGE, "--role", "Implementer", "--model", "m", "--req", _REQ)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
 
     def test_accept_refuses_that_history(self) -> None:
         self._init()
@@ -757,7 +811,16 @@ class TestDeparture(_PackageCase):
         self._review(self._proof(_REQ))
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self._wp("dispatch", _PACKAGE, "--role", role, "--model", "m", "--req", _REQ)
-        self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self._wp(
             "change", _PACKAGE, "--rung", "departure", "--approver", "operator",
             "--change", "bounded", "--item", "DFS-1", "--form", "waiver",
@@ -769,7 +832,17 @@ class TestDeparture(_PackageCase):
         )  # fmt: skip
         ids = [i.id for i in canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))]
         self.assertEqual(ids, ["REQ-8"])
-        output = self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n", "--json")
+        output = self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+            "--json",
+        )
         self.assertEqual(self._json_of(output)["refutations"][f"{_REQ}@2"], 1)
 
     def test_a_departed_req_may_change_revision(self) -> None:
@@ -787,7 +860,16 @@ class TestTheRefutationCount(_PackageCase):
         self._review(proof)
         self._review(proof)
         self.assertEqual(refutation_counts(self.root, _PACKAGE), {_REQ: 2})
-        output = self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n")
+        output = self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.assertIn(f"refutations: {_REQ}@2: 2", output)
 
     def test_an_accepted_review_refutes_nothing(self) -> None:
@@ -807,7 +889,17 @@ class TestTheRefutationCount(_PackageCase):
         }
         with Path(".gzkit/ledger.jsonl").open("a", encoding="utf-8") as ledger:
             ledger.write(json.dumps(row) + "\n")
-        output = self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n", "--json")
+        output = self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+            "--json",
+        )
         self.assertIn("refutations not counted", self._json_of(output)["reason"])
 
     def test_the_count_keys_a_req_at_its_frozen_revision(self) -> None:
@@ -820,12 +912,32 @@ class TestTheRefutationCount(_PackageCase):
         self._wp("commence", _PACKAGE, "--evidence", "e")
         self._wp("acceptance", _PACKAGE, "init", "--author", "implementing-session")
         self._review(self._proof(_REQ))
-        output = self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n", "--json")
+        output = self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+            "--json",
+        )
         self.assertEqual(self._json_of(output)["refutations"], {f"{_REQ}@2": 1})
 
     def test_a_package_with_no_acceptance_counts_zero_for_each_subject(self) -> None:
         self._commence()
-        output = self._wp("block", _PACKAGE, "--reason", "r", "--next-action", "n", "--json")
+        output = self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+            "--json",
+        )
         self.assertEqual(self._json_of(output)["refutations"], {f"{_REQ}@2": 0})
 
 

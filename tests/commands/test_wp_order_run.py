@@ -79,8 +79,8 @@ class DispatchOrderCli(_CommencedOrder):
 class BlockOrderCli(_CommencedOrder):
     def test_block_holds_the_order_and_unblock_lifts_it(self) -> None:
         blocked = self.json_of(
-            self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "R", "--next-action",
-                    "rule", "--json")
+            self.wp("block", _PACKAGE, "--trigger", "operator-decision", "--order", _ORDER,
+                    "--reason", "R", "--next-action", "rule", "--json")
         )  # fmt: skip
         self.assertEqual(blocked["order"], _ORDER)
         self.assertEqual(self.rows("work_package_blocked")[-1]["order"], _ORDER)
@@ -94,11 +94,32 @@ class BlockOrderCli(_CommencedOrder):
 
     def test_a_block_on_the_repair_package_alone_exits_3(self) -> None:
         """RP-12 ruling 44: the block names the order, and a refusal books nothing."""
-        self.wp("block", _PACKAGE, "--reason", "R", "--next-action", "rule", code=3)
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "R",
+            "--next-action",
+            "rule",
+            code=3,
+        )
         self.assertEqual(self.rows("work_package_blocked"), [])
 
     def test_an_unblock_on_the_package_leaves_the_orders_block(self) -> None:
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "R", "--next-action", "rule")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "R",
+            "--next-action",
+            "rule",
+        )
         self.wp("unblock", _PACKAGE, "--ruling", "go", "--operator", "g0", code=3)
         self.assertEqual(len(self.rows("work_package_unblocked")), 0)
 
@@ -111,7 +132,16 @@ class OrderRunOutputContract(_CommencedOrder):
         held = f"order {_ORDER} of {_PACKAGE}"
         self.assertIn(f"REQ-1@1 of {held}", " ".join(self.dispatch().split()))
         blocked = self.wp(
-            "block", _PACKAGE, "--order", _ORDER, "--reason", "R", "--next-action", "rule"
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "R",
+            "--next-action",
+            "rule",
         )
         self.assertIn(f"Blocked {held} on the operator", blocked)
         self.assertIn(f"{held} (repair), state: commenced", self.wp("runs"))

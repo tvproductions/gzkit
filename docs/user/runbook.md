@@ -969,7 +969,7 @@ uv run gz wp evidence WP-02-resume --oqe "<receipt, commit or path>"
 uv run gz wp freeze WP-02-resume --baseline REQ-7@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
 uv run gz wp commence WP-02-resume --evidence <what was checked>
 uv run gz wp dispatch WP-02-resume --role Implementer --model sonnet --req REQ-7
-uv run gz wp block WP-02-resume --reason "<why>" --next-action "<your decision>"
+uv run gz wp block WP-02-resume --trigger operator-decision --reason "<why>" --next-action "<your decision>"
 uv run gz wp unblock WP-02-resume --ruling "<your exact words>" --operator g0 --exit hold
 uv run gz wp acceptance WP-02-resume init --author <implementing session>
 uv run gz wp acceptance WP-02-resume prove --spec <controls.json>
@@ -1162,7 +1162,7 @@ across the tree, as a package does. `gz wp runs` reports the order's run:
 ```bash
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
-uv run gz wp block WP-01-stamp --order ORD-01-import --reason "<why>" --next-action "<your decision>"
+uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "<why>" --next-action "<your decision>"
 uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "<your exact words>" --operator g0
 ```
 

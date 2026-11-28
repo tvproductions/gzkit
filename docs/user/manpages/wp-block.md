@@ -1,11 +1,11 @@
 # gz wp block
 
-Record that a work package, or one of its orders alone, awaits the operator.
+Book a stop: a work package, or one of its orders, awaits the one who resolves it.
 
 ## Usage
 
 ```bash
-gz wp block <WP-id> [--order <ORD-id>] --reason <text> --next-action <text> [OPTIONS]
+gz wp block <WP-id> --trigger <trigger> [--order <ORD-id> | --dispatch <D-id>] --reason <text> --next-action <text> [OPTIONS]
 ```
 
 ## Options
@@ -13,15 +13,48 @@ gz wp block <WP-id> [--order <ORD-id>] --reason <text> --next-action <text> [OPT
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The work package's id. Required |
+| `--trigger` | The stop's trigger, one of the closed list below. Required |
 | `--reason` | Why the package cannot proceed. Required |
-| `--next-action` | The decision the operator owes. Required |
-| `--order` | The order held alone, `ORD-<NN>-<slug>`, one of the package's, opened and neither accepted nor closed |
+| `--next-action` | The decision the resolver owes. Required |
+| `--order` | The order held alone, `ORD-<NN>-<slug>`, one of the package's, opened and neither accepted nor closed. The coordinator's call names it; a performer's never does |
+| `--dispatch` | The live performer stopping its own order, the dispatch this call is stamped with, `D-<16 hex>`. A performer's call names it; the coordinator's never does |
 | `--json` | Output as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
 | `--debug` | Enable debug mode with full tracebacks |
 
 ## Description
+
+A stop is the block extended (RP-12 rulings 12 and 206,
+`docs/governance/harbor-ro12-contractor-kit.md`). It carries one trigger from a
+closed list of nine, and the runtime writes its reach and resolver from the trigger,
+never from the caller (ruling 207, after ruling 11 and the contractor-kit record's C4):
+
+| Trigger | Holds | Resolved by | Booked by |
+|---|---|---|---|
+| `unclear-procedure` | the order | the coordinator | a performer or the coordinator |
+| `rework` | the order | the coordinator | a performer or the coordinator |
+| `out-of-specification` | the order | the operator | a performer or the coordinator |
+| `destructive` (a deletion, history-rewrite or force-push) | the order | the operator | a performer or the coordinator |
+| `scope-change` | the package | the operator | a performer or the coordinator |
+| `operator-decision` (the fix-cycle bound escalated) | the order, or the package with no order | the operator | the coordinator |
+| `tag-discrepancy` | the tag's surface | the coordinator | the tag clear that finds it out of position |
+| `surveillance-hold` | the surface | the coordinator | refused until O8 builds the surveillant |
+| `inspector-deficiency` | the order | the inspector | refused until O6 builds the inspector |
+
+The coordinator's unstamped call names `--order`, which every trigger but
+`operator-decision` requires. A performer's call, stamped as a live `Implementer`,
+`SingleDriver` or `Restoration` dispatch, names that dispatch with `--dispatch`, and
+the stop lands on the dispatch's own order, read from its record (rulings 1 and 207).
+A subagent's call stamped with no dispatch is refused. The event records the trigger,
+the reach, the resolver, the surface a surface stop holds and the performer's
+dispatch id. A block booked before ruling 206 carries none of them and reads as
+`operator-decision`.
+
+Until RP-12 O5's later tasks land, the reach is recorded but the hold is read as it
+was: a stop on an order holds that order, a package stop the package. A surface stop
+holds its order, and a scope change holds the order it arose on. `gz wp unblock`
+records the operator's ruling and does not yet read the resolver.
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
 it from the ledger: each subject's fix cycles, the bound, the subjects newly at the
@@ -50,39 +83,68 @@ orders gain only their steps that write no production code.
 
 ## Examples
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-02-loop`, a
-delivery package, with `REQ-7@1` at the bound:
+Observed in the unit tier's scratch projects (`tests/commands/test_wp_run.py` and
+`tests/commands/test_wp_order_run.py` fixtures). `WP-01-loop` is a delivery package
+with `REQ-7@2` at the bound:
 
 ```console
-$ uv run gz wp block WP-02-loop --reason "REQ refuted again" --next-action "rule on the exit"
-Blocked WP-02-loop on the operator: rule on the exit
-  fix cycles (bound 2): REQ-7@1: 2
-  refutations: REQ-7@1: 0
-  at the bound: REQ-7@1
+$ uv run gz wp block WP-01-loop --trigger operator-decision --reason "REQ refuted again" --next-action "rule on the exit"
+Blocked WP-01-loop on the operator: rule on the exit
+  trigger: operator-decision, holding the package
+  fix cycles (bound 2): REQ-7@2: 2
+  refutations: REQ-7@2: 0
+  at the bound: REQ-7@2
   held: none
   exits used: none
   reopened: none
 ```
 
-Holding one order, in the same project holding `WP-01-stamp` initiated and
-`ORD-01-import` commenced on `REQ-8@1`:
+`WP-01-stamp` is a repair package initiated, with `ORD-01-import` commenced on
+`REQ-1@1`:
 
 ```console
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --reason "The review refuted REQ-8." --next-action "rule on REQ-8"
-Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-8
-  fix cycles (bound 2): REQ-8@1: 0
-  refutations: REQ-8@1: 0
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-1"
+Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
+  trigger: operator-decision, holding the order
+  fix cycles (bound 2): REQ-1@1: 0
+  refutations: REQ-1@1: 0
   at the bound: none
   held: none
   exits used: none
   reopened: none
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-8
+$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
 Order ORD-01-import is blocked on the operator; it takes no dispatch until `uv
 run gz wp unblock WP-01-stamp --order ORD-01-import --ruling <words> --operator
 <who>` records the ruling (RP-12 ruling 59).
-$ uv run gz wp block WP-01-stamp --reason "R" --next-action "N"
+$ uv run gz wp block WP-01-stamp --trigger operator-decision --reason R --next-action N
 WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
 the order: `uv run gz wp block WP-01-stamp --order <ORD-id> ...`.
+```
+
+A stop the coordinator resolves, and the refusals of a trigger the verb does not book:
+
+```console
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 3 names a hook the tree no longer has." --next-action "amend the procedure"
+Blocked order ORD-01-import of WP-01-stamp on the coordinator: amend the
+procedure
+  trigger: unclear-procedure, holding the order
+  fix cycles (bound 2): REQ-1@1: 0
+  refutations: REQ-1@1: 0
+  at the bound: none
+  held: none
+  exits used: none
+  reopened: none
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger tag-discrepancy --reason R --next-action N
+A tag discrepancy is booked by the tag clear that finds the tag out of position,
+and the clear books no other stop (RP-12 rulings 137 and 207).
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger surveillance-hold --reason R --next-action N
+A surveillance-hold stop is booked by a position not yet built: O8 builds the
+surveillant's position (RP-12 ruling 24). Until then the coordinator books what
+it found under another trigger, or reports it in the handback (RP-12 ruling
+207).
+$ uv run gz wp block WP-01-stamp --trigger rework --reason R --next-action N
+A rework stop holds what it arose on, so it names its order: book it again with
+--order <ORD-id> (RP-12 rulings 11 and 207).
 ```
 
 ## Exit codes
@@ -92,7 +154,7 @@ the order: `uv run gz wp block WP-01-stamp --order <ORD-id> ...`.
 | 0 | The block was booked |
 | 1 | The work package is not in the store |
 | 2 | Usage error |
-| 3 | The block is refused: the package or order is not live or is accepted (RP-12 ruling 69), is already blocked, the order is not one of the package's, a repair package's block names no order, or a field is empty |
+| 3 | The stop is refused: a subagent's call stamped with no dispatch; a trigger no position yet books, or a tag discrepancy outside the tag clear; a stop other than `operator-decision` naming no order; the coordinator's call naming `--dispatch`; a performer's call naming another dispatch or typing `--order`, its trigger not a performer's, or its dispatch not a live `Implementer`, `SingleDriver` or `Restoration` dispatch on one of the package's orders; the package or order not live or accepted (RP-12 ruling 69), already blocked, the order not one of the package's, a repair package's stop naming no order, or a field empty |
 
 ## See also
 

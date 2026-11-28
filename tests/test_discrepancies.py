@@ -475,6 +475,7 @@ class RecordTests(_DiscrepancyCase):
             self.catalog,
             self.ledger,
             BlockRequest(
+                trigger="operator-decision",
                 work_package=_REPAIR,
                 reason="the operator holds it",
                 next_action="rule on the order",

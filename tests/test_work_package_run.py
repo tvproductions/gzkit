@@ -286,7 +286,12 @@ class _Run(unittest.TestCase):
         record_work_package_block(
             self.catalog,
             self.ledger,
-            BlockRequest(work_package=package, reason="refuted", next_action="rule on it"),
+            BlockRequest(
+                trigger="operator-decision",
+                work_package=package,
+                reason="refuted",
+                next_action="rule on it",
+            ),
             refutations={},
         )
 

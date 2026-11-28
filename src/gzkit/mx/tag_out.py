@@ -697,11 +697,22 @@ def _block_out_of_position(
         "again."
     )
     request = BlockRequest(
-        work_package=hang.work_package, reason=reason, next_action=decision, order=hang.order
+        work_package=hang.work_package,
+        reason=reason,
+        next_action=decision,
+        trigger="tag-discrepancy",
+        order=hang.order,
+        surface=hang.surface,
     )
     # Ruling 188: a paused order holding a carried tag takes the block its find books.
+    # Ruling 207: the clear books the tag discrepancy, which holds the tag's surface.
     return record_work_package_block(
-        catalog, ledger, request, refutations=refutations or {}, paused_find=True
+        catalog,
+        ledger,
+        request,
+        refutations=refutations or {},
+        paused_find=True,
+        by_tag_clear=True,
     )
 
 

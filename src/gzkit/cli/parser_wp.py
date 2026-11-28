@@ -18,6 +18,19 @@ from gzkit.cli.parser_wp_order import _register_wp_order
 from gzkit.cli.parser_wp_req import _register_wp_req
 from gzkit.cli.parser_wp_tag import _register_wp_tag
 
+#: A stop's triggers, `gzkit.events.StopTrigger`'s nine kept off the help path (ruling 206).
+STOP_TRIGGERS: tuple[str, ...] = (
+    "unclear-procedure",
+    "rework",
+    "tag-discrepancy",
+    "surveillance-hold",
+    "out-of-specification",
+    "destructive",
+    "scope-change",
+    "inspector-deficiency",
+    "operator-decision",
+)
+
 if TYPE_CHECKING:
     import argparse
 
@@ -183,31 +196,54 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
 
     p_block = wp_commands.add_parser(
         "block",
-        help="Record that a package awaits the operator",
+        help="Book a stop: a package or order awaits its resolver",
         description=(
-            "Record that a work package awaits the operator. The runtime writes the\n"
-            "fix-cycle count and the exits used, so the facts are not the agent's.\n"
-            "--order holds that order alone (RP-12 ruling 59); a repair package's\n"
-            "block names its order (ruling 44)."
+            "Book a stop on its trigger (RP-12 rulings 12 and 206). The runtime writes\n"
+            "the fix-cycle count, the exits used, and the stop's reach and resolver,\n"
+            "read from its trigger, so the facts are not the agent's. --order holds\n"
+            "that order alone (ruling 59); a repair package's stop names its order\n"
+            "(ruling 44). The coordinator's unstamped call names --order; a\n"
+            "performer's stamped call names its --dispatch and stops its own order\n"
+            "(ruling 207). The tag clear books a tag discrepancy itself."
         ),
         epilog=build_epilog(
             [
-                'gz wp block WP-01-x --reason R --next-action "rule on REQ-1"',
-                'gz wp block WP-01-x --order ORD-01-y --reason R --next-action "rule on it"',
+                (
+                    "gz wp block WP-01-x --trigger operator-decision --reason R "
+                    '--next-action "rule on REQ-1"'
+                ),
+                (
+                    "gz wp block WP-01-x --order ORD-01-y --trigger unclear-procedure "
+                    '--reason R --next-action "amend the procedure"'
+                ),
             ]
         ),
     )
     p_block.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_block.add_argument(
+        "--trigger", required=True, choices=STOP_TRIGGERS, help="The stop's trigger (ruling 206)"
+    )
     p_block.add_argument("--reason", required=True, help="Why the package cannot proceed")
-    p_block.add_argument("--next-action", required=True, help="The decision the operator owes")
+    p_block.add_argument("--next-action", required=True, help="The decision the resolver owes")
     p_block.add_argument("--order", default=None, help="The order held alone, ORD-<NN>-<slug>")
+    p_block.add_argument(
+        "--dispatch",
+        default=None,
+        help="The live performer stopping its own order, the one this call is stamped with",
+    )
     add_json_flag(p_block)
     p_block.set_defaults(
         func=lambda a: _lazy("wp_block_cmd")(
-            work_package=a.work_package,
-            reason=a.reason,
-            next_action=a.next_action,
-            order=a.order,
+            request={
+                "work_package": a.work_package,
+                "trigger": a.trigger,
+                "reason": a.reason,
+                "next_action": a.next_action,
+                "order": a.order,
+                "dispatch": a.dispatch,
+            },
+            called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
+            stamped_dispatch_id=getattr(a, "stamped_dispatch_id", None),
             as_json=a.as_json,
         )
     )

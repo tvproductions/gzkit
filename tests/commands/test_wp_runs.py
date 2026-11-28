@@ -169,7 +169,9 @@ class TestRunsReadTheLedger(_RunsCase):
     def test_the_position_follows_the_last_row_and_keeps_the_subject(self) -> None:
         self._commence(_FIRST)
         self._dispatch(_FIRST, "REQ-1")
-        self._wp("block", _FIRST, "--reason", "r", "--next-action", "a")
+        self._wp(
+            "block", _FIRST, "--trigger", "operator-decision", "--reason", "r", "--next-action", "a"
+        )
         run = self._runs()[0]
         self.assertTrue(run["blocked"])
         self.assertEqual(run["event"], "work_package_blocked")
@@ -245,7 +247,16 @@ class TestRunsRendering(_RunsCase):
         self._commence(_FIRST)
         for reason in ("REQ-1 [behavior] fails", "see [/x]", "see :x:"):
             with self.subTest(reason):
-                self._wp("block", _FIRST, "--reason", reason, "--next-action", "a")
+                self._wp(
+                    "block",
+                    _FIRST,
+                    "--trigger",
+                    "operator-decision",
+                    "--reason",
+                    reason,
+                    "--next-action",
+                    "a",
+                )
                 for args in (["wp", "runs"], ["wp", "show", _FIRST]):
                     result = self.runner.invoke(main, args)
                     self.assertEqual(result.exit_code, 0, msg=result.output)

@@ -175,7 +175,18 @@ class TestTheOrdersGate(_OrderAcceptance):
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
                     "--req", "REQ-1")  # fmt: skip
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
 
@@ -308,15 +319,26 @@ class TestTheOrdersRoundBound(_OrderAcceptance):
 
     def test_the_orders_unblock_restarts_the_count(self) -> None:
         self.refute(3)
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "go", "--operator", "g0")
         self.dispatch()
 
     def test_the_orders_block_writes_the_orders_refutations(self) -> None:
         self.refute(1)
         payload = self.json_of(
-            self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n",
-                    "--json")
+            self.wp("block", _PACKAGE, "--trigger", "operator-decision", "--order", _ORDER,
+                    "--reason", "r", "--next-action", "n", "--json")
         )  # fmt: skip
         self.assertEqual(payload["refutations"], {"REQ-1@1": 1})
 
@@ -351,7 +373,18 @@ class TestTheOrdersDeparture(_OrderAcceptance):
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", order, "--role", role, "--model", "m",
                     "--req", req)  # fmt: skip
-        self.wp("block", _PACKAGE, "--order", order, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            order,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("change", _PACKAGE, "--rung", "departure", "--approver", "operator",
                 "--change", "bounded", "--item", item)  # fmt: skip
         self.wp("unblock", _PACKAGE, "--order", order, "--ruling", "depart", "--operator", "g0",
@@ -415,10 +448,32 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
                     "--req", "REQ-1")  # fmt: skip
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         output = self.accept(code=3)
         self.assertIn("re-run `uv run gz wp order accept <ORD-id> --evidence <text>`", output)
         self.assertEqual(self.state(), "commenced")
@@ -439,7 +494,18 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
 
     def test_a_blocked_order_is_refused_for_its_block_before_its_readiness(self) -> None:
         """Ruling 59: a blocked order does not move, so its accept names the block."""
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         output = self.accept(code=3)
         self.assertIn("blocked on the operator", output)
         self.assertNotIn(f"gz wp acceptance {_ORDER} status", output)
@@ -475,7 +541,18 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
                     "--req", "REQ-1")  # fmt: skip
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
         self.accept()
@@ -491,7 +568,18 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         """Rulings 80 and 84: readiness read and booked at acceptance earns a proceed."""
         self.init()
         self.approve(self.proof())
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value=None):
@@ -506,7 +594,18 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         """Ruling 84: a stopped order's footprint is read, though it is excused."""
         self.init()
         self.approve(self.proof())
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value="outside"):
@@ -517,7 +616,18 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
     def test_readiness_earned_after_acceptance_earns_no_proceed(self) -> None:
         """Ruling 84: Gate 5 reads the readiness booked at acceptance, not a later one."""
         self.init()
-        self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+        self.wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--order",
+            _ORDER,
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
         self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
                 "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value=None):
@@ -538,7 +648,18 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         proof = self.proof()
         self.approve(proof)
         with mock.patch("gzkit.commands.wp_order.round_bound_refusal", return_value="three rounds"):
-            self.wp("block", _PACKAGE, "--order", _ORDER, "--reason", "r", "--next-action", "n")
+            self.wp(
+                "block",
+                _PACKAGE,
+                "--trigger",
+                "operator-decision",
+                "--order",
+                _ORDER,
+                "--reason",
+                "r",
+                "--next-action",
+                "n",
+            )
             self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator",
                     "g0", "--exit", "terminate")  # fmt: skip
             with mock.patch(_FOOTPRINT, return_value=None):

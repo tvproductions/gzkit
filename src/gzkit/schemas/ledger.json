@@ -2715,6 +2715,62 @@
             "null"
           ],
           "min_length": 1
+        },
+        "trigger": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "unclear-procedure",
+            "rework",
+            "tag-discrepancy",
+            "surveillance-hold",
+            "out-of-specification",
+            "destructive",
+            "scope-change",
+            "inspector-deficiency",
+            "operator-decision",
+            null
+          ]
+        },
+        "reach": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "order",
+            "surface",
+            "package",
+            null
+          ]
+        },
+        "resolver": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "coordinator",
+            "operator",
+            "inspector",
+            null
+          ]
+        },
+        "surface": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
+        },
+        "dispatch_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^D-[0-9a-f]{16}$"
         }
       }
     },

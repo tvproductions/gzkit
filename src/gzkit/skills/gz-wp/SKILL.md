@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-21
+last_reviewed: 2026-11-28
 metadata:
-  skill-version: "0.28.0"
+  skill-version: "0.29.0"
 model: sonnet
 ---
 
@@ -74,9 +74,8 @@ refuse and name the order's verb (RP-12 ruling 44).
 5. **Accept** at final inspection with no tag still hung, once
    `uv run gz wp acceptance <WP-id> status` reads ready:
    `uv run gz wp accept <WP-id> --evidence <inspection>`. This crosses the airlock
-   outward. A package stopped by an
-   exit is excused, and unless its acceptance reads ready it closes as `redirect`,
-   `pause` or `terminate`.
+   outward. A package stopped by an exit is excused, and unless its acceptance
+   reads ready it closes as `redirect`, `pause` or `terminate`.
 6. **Close through Gate 5.** The attestor is the operator and is never
    defaulted. Account every alteration and name each departure still open. A
    repair package closes from `initiated` once at least one order is closed,
@@ -113,7 +112,7 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    (rulings 40 and 42).
 2. **At the bound the dispatch refuses (exit 3).** Do not route around it: a further
    repair cycle does not exist. Escalate:
-   `uv run gz wp block <WP-id> --reason "<why>" --next-action "<decision>"`. The
+   `uv run gz wp block <WP-id> --trigger operator-decision --reason "<why>" --next-action "<decision>"`. The
    runtime writes the count; you may add a recommendation among the exits.
 3. **The operator rules:**
    `uv run gz wp unblock <WP-id> --ruling "<their exact words>" --operator g0 --exit <exit>`.
@@ -241,18 +240,19 @@ uv run gz wp discrepancy show [--all] [--json]
 ```
 
 The order's run is the package's run with `--order`: dispatch only against a REQ the
-order's freeze holds, while the order is commenced (ruling 57). `Repair` and `Restoration`
-name no REQ, their subject the order, arm no fix cycle, and a stopping exit holds neither
-(rulings 109, 132, 135). A block holds that order alone, its dispatches and moves refused
-until the operator rules (ruling 59). A frozen order fences writes to its footprint until it
-commences (ruling 116); a blocked, accepted or stopped order fences production writes across
-the tree, as a package does (ruling 58):
+order's freeze holds, while it is commenced (ruling 57); `Repair` and `Restoration` name no
+REQ, arm no fix cycle, and no stopping exit holds them (rulings 109, 132, 135). A block is a
+stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
+it; a performer names its stamped `--dispatch <D-id>` in place of `--order` (rulings 206,
+207). It holds the order alone until the operator rules (ruling 59). A frozen order fences
+writes to its footprint until it commences (ruling 116); a blocked, accepted or stopped
+order fences the tree, as a package does (ruling 58):
 
 ```bash
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Implementer --model <tier> --req REQ-<n>
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Repair --model <tier>
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Restoration --model <tier>
-uv run gz wp block <WP-id> --order <ORD-id> --reason "<why>" --next-action "<decision>"
+uv run gz wp block <WP-id> --order <ORD-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
 uv run gz wp unblock <WP-id> --order <ORD-id> --ruling "<their exact words>" --operator g0
 ```
 

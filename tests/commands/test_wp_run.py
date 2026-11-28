@@ -23,6 +23,8 @@ from tests.commands.test_wp_order_run import _CommencedOrder
 _PACKAGE = "WP-01-stamp"
 _ORDER = "ORD-01-import"
 _ON_ORDER = ("--order", _ORDER)
+#: Today's block, the operator's decision owed (RP-12 ruling 206).
+_STOP = ("--trigger", "operator-decision")
 
 
 _REAL_WRITE_TEXT = Path.write_text
@@ -58,7 +60,17 @@ class _RunCase(_CommencedOrder):
         return self.runner.invoke(main, [*args, "--req", req]).exit_code
 
     def _block(self) -> int:
-        args = ["wp", "block", _PACKAGE, *_ON_ORDER, "--reason", "r", "--next-action", "a"]
+        args = [
+            "wp",
+            "block",
+            _PACKAGE,
+            *_ON_ORDER,
+            *_STOP,
+            "--reason",
+            "r",
+            "--next-action",
+            "a",
+        ]
         return self.runner.invoke(main, args).exit_code
 
 
@@ -312,7 +324,7 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(unblock.call_args.args[2].req, "REQ-1")
 
     def test_an_unknown_package_exits_1(self) -> None:
-        args = ["wp", "block", "WP-99-none", "--reason", "r", "--next-action", "a"]
+        args = ["wp", "block", "WP-99-none", *_STOP, "--reason", "r", "--next-action", "a"]
         self.assertEqual(self.runner.invoke(main, args).exit_code, 1)
 
     def test_show_lists_the_run_in_the_history(self) -> None:
@@ -336,16 +348,38 @@ class PackageRunOutputContract(_PackageCase):
         # output-contract: docs/user/manpages/wp-block.md's example is the verb's output.
         # given the fixture's delivery package
         # when
-        blocked = self._wp("block", _DELIVERY, "--reason", "r", "--next-action", "rule on it")
+        blocked = self._wp(
+            "block",
+            _DELIVERY,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "rule on it",
+        )
         # then
         self.assertEqual(
-            blocked.splitlines()[0], f"Blocked {_DELIVERY} on the operator: rule on it"
+            blocked.splitlines()[:2],
+            [
+                f"Blocked {_DELIVERY} on the operator: rule on it",
+                "  trigger: operator-decision, holding the package",
+            ],
         )
 
     def test_a_package_unblock_names_the_package_and_its_exit(self) -> None:
         # output-contract: docs/user/manpages/wp-unblock.md's example is the verb's output.
         # given
-        self._wp("block", _DELIVERY, "--reason", "r", "--next-action", "rule on it")
+        self._wp(
+            "block",
+            _DELIVERY,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "rule on it",
+        )
         # when
         unblocked = self._wp(
             "unblock", _DELIVERY, "--ruling", "hold it", "--operator", "g0", "--exit", "hold"

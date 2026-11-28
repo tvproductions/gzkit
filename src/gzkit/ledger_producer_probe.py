@@ -1232,7 +1232,9 @@ def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
         wpl.WorkPackageLedgerError,
         reason="fix cycles",
     )
-    block = run.BlockRequest(work_package=_WORK_PACKAGE, reason=_AUTHOR, next_action=_AUTHOR)
+    block = run.BlockRequest(
+        trigger="operator-decision", work_package=_WORK_PACKAGE, reason=_AUTHOR, next_action=_AUTHOR
+    )
     run.record_work_package_block(catalog, ledger, block, refutations={})
     no_exit = run.UnblockRequest(work_package=_WORK_PACKAGE, ruling=_AUTHOR, operator=_AUTHOR)
     _expect_refusal(

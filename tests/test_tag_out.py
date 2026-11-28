@@ -765,7 +765,11 @@ class HangRefusalTests(_HangCase):
     def test_a_tag_whose_order_is_blocked_is_refused(self) -> None:
         """Rulings 59 and 131: a blocked order's acts are held, the hang among them."""
         request = BlockRequest(
-            work_package=_REPAIR, reason="stuck", next_action="rule on it", order=_ORDER
+            trigger="operator-decision",
+            work_package=_REPAIR,
+            reason="stuck",
+            next_action="rule on it",
+            order=_ORDER,
         )
         record_work_package_block(self.catalog, self.ledger, request, refutations={})
         self.assert_hang_refused("is blocked on the operator")
@@ -957,7 +961,11 @@ class ClearanceRefusalTests(_ClearanceCase):
     def test_a_blocked_order_is_refused(self) -> None:
         """Rulings 59 and 137: a blocked order's acts are held, its clearances among them."""
         request = BlockRequest(
-            work_package=_REPAIR, reason="stuck", next_action="rule on it", order=_ORDER
+            trigger="operator-decision",
+            work_package=_REPAIR,
+            reason="stuck",
+            next_action="rule on it",
+            order=_ORDER,
         )
         record_work_package_block(self.catalog, self.ledger, request, refutations={})
         self.assert_clearance_refused("is blocked on the operator")
@@ -1064,7 +1072,11 @@ class PausedCarryTests(_ClearanceCase):
         """Ruling 188 admits the block an out-of-position find books, and no other block."""
         self.pause()
         request = BlockRequest(
-            work_package=_REPAIR, reason="stuck", next_action="rule on it", order=_ORDER
+            trigger="operator-decision",
+            work_package=_REPAIR,
+            reason="stuck",
+            next_action="rule on it",
+            order=_ORDER,
         )
         raised = _raised(
             lambda: record_work_package_block(self.catalog, self.ledger, request, refutations={})
@@ -1440,7 +1452,11 @@ class ClearRefusalTests(_ClearCase):
     def test_a_blocked_order_is_refused(self) -> None:
         """Rulings 59 and 137: a blocked order's acts are held, its clears among them."""
         request = BlockRequest(
-            work_package=_REPAIR, reason="stuck", next_action="rule on it", order=_ORDER
+            trigger="operator-decision",
+            work_package=_REPAIR,
+            reason="stuck",
+            next_action="rule on it",
+            order=_ORDER,
         )
         record_work_package_block(self.catalog, self.ledger, request, refutations={})
         self.assert_clear_refused("is blocked on the operator")

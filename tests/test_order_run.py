@@ -100,7 +100,11 @@ class _OrderRun(_OrderCase):
 
     def block(self, order: str | None = _ORDER):
         request = BlockRequest(
-            work_package=_PACKAGE, order=order, reason="refuted", next_action="rule on it"
+            trigger="operator-decision",
+            work_package=_PACKAGE,
+            order=order,
+            reason="refuted",
+            next_action="rule on it",
         )
         return record_work_package_block(self.catalog, self.ledger, request, refutations={})
 
@@ -368,7 +372,11 @@ class BlockOnAnOrder(_OrderRun):
         """Ruling 59: a block carries why the order cannot proceed and what the operator owes."""
         for reason, next_action in (("  ", "rule on it"), ("refuted", "  ")):
             request = BlockRequest(
-                work_package=_PACKAGE, order=_ORDER, reason=reason, next_action=next_action
+                trigger="operator-decision",
+                work_package=_PACKAGE,
+                order=_ORDER,
+                reason=reason,
+                next_action=next_action,
             )
             with self.subTest(reason=reason, next_action=next_action):
                 self.refused(
@@ -420,7 +428,13 @@ class OrderOnADeliveryPackage(_OrderRun):
             work_package="WP-05-feat", order=_ORDER, role="Implementer", model="m",
             req="REQ-1", root=_ROOT,
         )  # fmt: skip
-        block = BlockRequest(work_package="WP-05-feat", order=_ORDER, reason="r", next_action="n")
+        block = BlockRequest(
+            trigger="operator-decision",
+            work_package="WP-05-feat",
+            order=_ORDER,
+            reason="r",
+            next_action="n",
+        )
         unblock = UnblockRequest(work_package="WP-05-feat", order=_ORDER, ruling="a", operator="g0")
         calls = {
             "dispatch": lambda: record_work_package_dispatch(self.catalog, self.ledger, dispatch),
@@ -457,7 +471,11 @@ class UnblockOnAnOrder(_OrderRun):
             self.catalog,
             self.ledger,
             BlockRequest(
-                work_package="WP-03-other", order="ORD-03-other", reason="r", next_action="n"
+                trigger="operator-decision",
+                work_package="WP-03-other",
+                order="ORD-03-other",
+                reason="r",
+                next_action="n",
             ),
             refutations={},
         )

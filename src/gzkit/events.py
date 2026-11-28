@@ -6,7 +6,7 @@ the OBPI-receipt evidence payloads) live in :mod:`gzkit.event_evidence`.
 """
 
 from datetime import UTC, datetime
-from typing import Annotated, Any, ClassVar, Literal, override
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, cast, override
 
 from pydantic import (
     BaseModel,
@@ -22,6 +22,9 @@ from pydantic import (
 
 from gzkit.event_evidence import EventAnchor
 from gzkit.ledger import LEDGER_SCHEMA
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 # ---------------------------------------------------------------------------
 # Typed event models (discriminated union over event type)
@@ -1982,6 +1985,25 @@ class DispatchVoidedEvent(_EventBase):
     reason: str = Field(..., min_length=1, description="Why it was abandoned")
 
 
+#: A stop's trigger, a closed set of nine (RP-12 ruling 206): ruling 11's eight and the
+#: operator's decision owed, which is the fix-cycle bound escalated, today's block.
+StopTrigger = Literal[
+    "unclear-procedure",
+    "rework",
+    "tag-discrepancy",
+    "surveillance-hold",
+    "out-of-specification",
+    "destructive",
+    "scope-change",
+    "inspector-deficiency",
+    "operator-decision",
+]
+#: What a stop holds (RP-12 ruling 11): its order, its surface across orders, or its package.
+StopReach = Literal["order", "surface", "package"]
+#: Who resolves a stop, read from its trigger (RP-12 rulings 12 and 207; the record's C4).
+StopResolver = Literal["coordinator", "operator", "inspector"]
+
+
 class WorkPackageBlockedEvent(_EventBase):
     """work_package_blocked event — the package's next act is the operator's (RO-14).
 
@@ -1989,6 +2011,10 @@ class WorkPackageBlockedEvent(_EventBase):
     caller, so an escalation's facts are not the agent's framing.
     ``id`` is the work package id, or the order's when ``order`` names one: such a
     block holds that order alone (RP-12 ruling 59).
+
+    A stop is this event extended (RP-12 ruling 12): its trigger, reach and resolver,
+    the last two read from the trigger (ruling 207). A block booked before ruling 206
+    carries none of them and reads as the operator's decision owed (`stop_trigger`).
     """
 
     event: Literal["work_package_blocked"]
@@ -2009,6 +2035,34 @@ class WorkPackageBlockedEvent(_EventBase):
     order: str | None = Field(
         None, min_length=1, description="The order held alone, RP-12 ruling 59; None on a package"
     )
+    trigger: StopTrigger | None = Field(
+        None, description="The stop's trigger (ruling 206); None on a block before it"
+    )
+    reach: StopReach | None = Field(
+        None, description="What the stop holds, read from its trigger (rulings 11, 207)"
+    )
+    resolver: StopResolver | None = Field(
+        None, description="Who resolves the stop, read from its trigger (rulings 12, 207)"
+    )
+    surface: str | None = Field(
+        None, min_length=1, description="The surface a surface-reach stop holds (ruling 11)"
+    )
+    dispatch_id: str | None = Field(
+        None,
+        pattern=f"^{DISPATCH_ID_PATTERN}$",
+        description="The performer whose stamped call booked the stop (ruling 207)",
+    )
+
+
+def stop_trigger(event: Mapping[str, object]) -> StopTrigger:
+    """Read a block's trigger, a block booked before ruling 206 as the operator's decision.
+
+    Returns:
+        The trigger the row carries, or ``operator-decision`` when it carries none.
+
+    """
+    trigger = event.get("trigger")
+    return cast("StopTrigger", trigger) if trigger is not None else "operator-decision"
 
 
 class WorkPackageUnblockedEvent(_EventBase):

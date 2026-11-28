@@ -34,13 +34,13 @@ from gzkit.events import (
 )
 from gzkit.insights.recurrence import check_recurrence
 from gzkit.ledger import ledger_row
-from gzkit.mx.entries import PERFORMERS, maintenance_record
+from gzkit.mx.entries import maintenance_record
 from gzkit.mx.record_rows import DUE_BY, DiscrepancyError, discrepancy_list
 from gzkit.mx.series import next_series_id
 from gzkit.mx.tag_out import tag_log
 from gzkit.order_ledger import TERMINATED, carried_tags, order_state
 from gzkit.work_package_ledger import work_package_state
-from gzkit.work_package_run import dispatch_over, find_dispatch
+from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

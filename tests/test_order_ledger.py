@@ -771,7 +771,11 @@ class CommencementTagTests(_OrderCase):
         """Ruling 143: a stopped order does no work, so it owes no hang and no statement."""
         seat_issue(self.ledger, 1)
         block = BlockRequest(
-            work_package="WP-01-stamp", order="ORD-01-import", reason="r", next_action="rule"
+            trigger="operator-decision",
+            work_package="WP-01-stamp",
+            order="ORD-01-import",
+            reason="r",
+            next_action="rule",
         )
         record_work_package_block(self.catalog, self.ledger, block, refutations={})
         unblock = UnblockRequest(
@@ -813,7 +817,11 @@ class AcceptanceTagTests(_OrderCase):
 
     def stop(self) -> None:
         block = BlockRequest(
-            work_package="WP-01-stamp", order="ORD-01-import", reason="r", next_action="rule"
+            trigger="operator-decision",
+            work_package="WP-01-stamp",
+            order="ORD-01-import",
+            reason="r",
+            next_action="rule",
         )
         record_work_package_block(self.catalog, self.ledger, block, refutations={})
         unblock = UnblockRequest(

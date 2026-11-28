@@ -779,32 +779,51 @@ def _read_refutations(root: Path, work_package: str, reason: str) -> tuple[dict[
 
 
 def wp_block_cmd(
-    *, work_package: str, reason: str, next_action: str, order: str | None, as_json: bool
+    *,
+    request: dict[str, str | None],
+    called_by_subagent: bool,
+    stamped_dispatch_id: str | None,
+    as_json: bool,
 ) -> None:
-    """Book that a package, or with ``order`` that order alone, awaits the operator.
+    """Book a stop on a package, or on the order it names or its performer's dispatch is on.
 
-    The runtime writes its own count, never the caller's (RP-12 ruling 59).
+    The runtime writes its own count, never the caller's (RP-12 ruling 59), and the
+    stop's reach and resolver from its trigger (ruling 207). ``stamped_dispatch_id`` is
+    the id the call was stamped with, None for the coordinator's unstamped call.
 
     Raises:
-        PolicyBreachError: The block is refused; nothing is booked.
+        PolicyBreachError: A subagent's call stamped with no dispatch id, or the stop is
+            refused; nothing is booked.
 
     """
-    root, catalog, ledger = _context()
-    _held(catalog, work_package)
-    refutations, reason = _read_refutations(root, order or work_package, reason)
-    try:
-        request = BlockRequest(
-            work_package=work_package, reason=reason, next_action=next_action, order=order
+    if called_by_subagent and stamped_dispatch_id in {None, ""}:
+        msg = (
+            "This call is a subagent's and is stamped with no dispatch id. A stop is booked "
+            "by the coordinator's unstamped call or by a dispatched performer naming its "
+            "dispatch (RP-12 rulings 1 and 207). Report the stop in the handback; the "
+            "coordinator books it."
         )
-        event = record_work_package_block(catalog, ledger, request, refutations=refutations)
+        raise PolicyBreachError(msg)
+    root, catalog, ledger = _context()
+    work_package = str(request["work_package"])
+    _held(catalog, work_package)
+    held_by = request.get("order") or work_package
+    refutations, reason = _read_refutations(root, held_by, str(request["reason"]))
+    try:
+        block = BlockRequest.model_validate({**request, "reason": reason})
+        event = record_work_package_block(
+            catalog, ledger, block, refutations=refutations, stamped_id=stamped_dispatch_id
+        )
     except ValueError as exc:
         raise PolicyBreachError(str(exc)) from exc
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit(event)
         return
+    order = event.order
     held = f"order {order} of {work_package}" if order not in {None, ""} else work_package
-    fmt.emit(f"Blocked {held} on the operator: {event.next_operator_action}")
+    fmt.emit(f"Blocked {held} on the {event.resolver}: {event.next_operator_action}")
+    fmt.emit(f"  trigger: {event.trigger}, holding the {event.reach}")
     cycles = ", ".join(f"{subject}: {n}" for subject, n in event.fix_cycles.items())
     fmt.emit(f"  fix cycles (bound {event.bound}): {cycles or 'none'}")
     refuted = ", ".join(f"{subject}: {n}" for subject, n in event.refutations.items())

@@ -34,6 +34,8 @@ from tests.mx.held import open_marker
 from tests.test_order_ledger import _raised
 
 _PACKAGE = "WP-01-loop"
+#: Today's block, the operator's decision owed (RP-12 ruling 206).
+_STOP = ("--trigger", "operator-decision")
 _OTHER = "WP-02-other"
 _SOURCE = "src/gzkit/example.py"
 _TEST = "tests/test_example.py"
@@ -144,7 +146,16 @@ class _FenceCase(unittest.TestCase):
         self._wp("commence", package, "--evidence", "e")
 
     def _block(self) -> None:
-        self._wp("block", _PACKAGE, "--reason", "stuck", "--next-action", "rule")
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "stuck",
+            "--next-action",
+            "rule",
+        )
 
     def _unblock(self) -> None:
         self._wp("unblock", _PACKAGE, "--ruling", "go on", "--operator", "g0")
@@ -271,7 +282,7 @@ class TestTheExits(_FenceCase):
         self._commence()
         self._accept()
         result = self.runner.invoke(
-            main, ["wp", "block", _PACKAGE, "--reason", "stuck", "--next-action", "rule"]
+            main, ["wp", "block", _PACKAGE, *_STOP, "--reason", "stuck", "--next-action", "rule"]
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
         self.assertEqual(self._reasons(), {_PACKAGE: "accepted"})

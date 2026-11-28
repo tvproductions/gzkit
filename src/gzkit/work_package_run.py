@@ -49,6 +49,9 @@ from gzkit.events import (
     DispatchEndedEvent,
     DispatchOver,
     DispatchVoidedEvent,
+    StopReach,
+    StopResolver,
+    StopTrigger,
     WorkPackageBlockedEvent,
     WorkPackageDispatchedEvent,
     WorkPackageExit,
@@ -93,6 +96,33 @@ ROLES: tuple[str, ...] = (
     RESTORATION,
 )
 EXITS: tuple[str, ...] = get_args(WorkPackageExit)
+#: The roles that perform maintenance on an order (rulings 175 and 207): they book
+#: its entries, record its finds and stop it.
+PERFORMERS: tuple[str, ...] = (IMPLEMENTER, SINGLE_DRIVER, RESTORATION)
+#: Each trigger's reach and resolver (RP-12 rulings 11, 12 and 207; the record's C4).
+#: The operator's decision owed holds what today's block holds, its order or package.
+STOP_ROUTES: dict[StopTrigger, tuple[StopReach, StopResolver]] = {
+    "unclear-procedure": ("order", "coordinator"),
+    "rework": ("order", "coordinator"),
+    "tag-discrepancy": ("surface", "coordinator"),
+    "surveillance-hold": ("surface", "coordinator"),
+    "out-of-specification": ("order", "operator"),
+    "destructive": ("order", "operator"),
+    "scope-change": ("package", "operator"),
+    "inspector-deficiency": ("order", "inspector"),
+    "operator-decision": ("order", "operator"),
+}
+#: The triggers a performer's stamped call raises on its own order (ruling 207).
+PERFORMER_TRIGGERS = frozenset(
+    {"unclear-procedure", "rework", "out-of-specification", "destructive", "scope-change"}
+)
+#: The coordinator's unstamped call raises those and the operator's decision owed.
+COORDINATOR_TRIGGERS = PERFORMER_TRIGGERS | {"operator-decision"}
+#: The positions whose stops wait on an order not yet built (ruling 207).
+_UNBUILT_TRIGGERS: dict[str, str] = {
+    "surveillance-hold": "O8 builds the surveillant's position (RP-12 ruling 24)",
+    "inspector-deficiency": "O6 builds the inspector's dispatch (RP-12 rulings 14 and 16)",
+}
 _IMPLEMENTING = frozenset({IMPLEMENTER, SINGLE_DRIVER})
 _REVIEWING = frozenset({"SpecReviewer", "QualityReviewer"})
 _CRAFTSMAN = frozenset({REPAIR, RESTORATION})
@@ -151,14 +181,21 @@ class DispatchRecord(BaseModel):
 
 
 class BlockRequest(BaseModel):
-    """One requested `work_package_blocked` record."""
+    """One requested `work_package_blocked` record, a stop (RP-12 rulings 12 and 206)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The work package's id")
     reason: str = Field(..., description="Why the package cannot proceed")
     next_action: str = Field(..., description="The decision the operator owes")
+    trigger: StopTrigger = Field(..., description="The stop's trigger (RP-12 ruling 206)")
     order: str | None = Field(None, description="The order held alone (RP-12 ruling 59)")
+    dispatch: str | None = Field(
+        None, description="The performer stopping its own order, its stamped id (ruling 207)"
+    )
+    surface: str | None = Field(
+        None, description="The surface a tag discrepancy holds, the tag clear's (ruling 137)"
+    )
 
 
 class UnblockRequest(BaseModel):
@@ -879,6 +916,101 @@ def _reopened(ledger: Ledger, req: str) -> bool:
     )
 
 
+def _performer_stop_order(
+    ledger: Ledger, package: WorkPackage, request: BlockRequest, stamped_id: str
+) -> str:
+    """Read the order a performer's stamped call stops, refusing what it may not stop.
+
+    Returns:
+        The order the live performing dispatch is bound to (RP-12 ruling 207).
+
+    """
+    if request.dispatch != stamped_id:
+        _refuse(
+            f"This call is stamped with {stamped_id} and names "
+            f"{request.dispatch or 'no --dispatch'}; a performer stops its own order by "
+            "naming the dispatch its call is stamped with (RP-12 rulings 1 and 207). Book it "
+            f"again with --dispatch {stamped_id}."
+        )
+    if request.trigger not in PERFORMER_TRIGGERS:
+        _refuse(
+            f"A performer stops its own order on {', '.join(sorted(PERFORMER_TRIGGERS))}, and "
+            f"this stop's trigger is {request.trigger} (RP-12 ruling 207). Report it in the "
+            "handback; the coordinator books it."
+        )
+    if request.order is not None:
+        _refuse(
+            "--order is read from the performer's dispatch record, never typed (RP-12 rulings "
+            "1 and 207). Book the stop again without --order."
+        )
+    dispatch = find_dispatch(ledger, stamped_id)
+    over = dispatch_over(ledger, stamped_id)
+    if dispatch is None or over is not None:
+        _refuse(
+            f"Dispatch {stamped_id} is not a live dispatch in the ledger "
+            f"({over or 'not booked'}), so the ledger says it may do nothing (RP-12 rulings "
+            "1, 115 and 160). A stop is booked by the live dispatch that found it."
+        )
+    if (
+        dispatch.role not in PERFORMERS
+        or dispatch.order is None
+        or (dispatch.work_package != package.id)
+    ):
+        _refuse(
+            f"Dispatch {stamped_id} is a {dispatch.role} dispatch on "
+            f"{dispatch.order or 'no order'} of {dispatch.work_package}; a stop on "
+            f"{package.id} is booked by a dispatch performing maintenance on one of its "
+            "orders, Implementer, SingleDriver or Restoration (RP-12 ruling 207)."
+        )
+    return dispatch.order
+
+
+def _stop_order(
+    ledger: Ledger,
+    package: WorkPackage,
+    request: BlockRequest,
+    *,
+    stamped_id: str | None,
+    by_tag_clear: bool,
+) -> str | None:
+    """Check who books the stop, and read the order it arose on (RP-12 ruling 207).
+
+    Returns:
+        The stop's order, None for the operator's decision owed on a package.
+
+    """
+    trigger = request.trigger
+    if trigger in _UNBUILT_TRIGGERS:
+        _refuse(
+            f"A {trigger} stop is booked by a position not yet built: "
+            f"{_UNBUILT_TRIGGERS[trigger]}. Until then the coordinator books what it found "
+            "under another trigger, or reports it in the handback (RP-12 ruling 207)."
+        )
+    if (trigger == "tag-discrepancy") != by_tag_clear:
+        _refuse(
+            "A tag discrepancy is booked by the tag clear that finds the tag out of "
+            "position, and the clear books no other stop (RP-12 rulings 137 and 207)."
+        )
+    if by_tag_clear:
+        if not (request.surface or "").strip():
+            _refuse("A tag discrepancy names the surface it holds (RP-12 ruling 11).")
+        return request.order
+    if stamped_id not in {None, ""}:
+        return _performer_stop_order(ledger, package, request, stamped_id)
+    if request.dispatch is not None:
+        _refuse(
+            f"This call is not stamped, and it names dispatch {request.dispatch}; a "
+            "performer's stop is the stamped call of the dispatch that found it, and the "
+            "coordinator books its own with --order and no --dispatch (RP-12 ruling 207)."
+        )
+    if trigger != "operator-decision" and request.order is None:
+        _refuse(
+            f"A {trigger} stop holds what it arose on, so it names its order: book it again "
+            "with --order <ORD-id> (RP-12 rulings 11 and 207)."
+        )
+    return request.order
+
+
 def record_work_package_block(
     catalog: Catalog,
     ledger: Ledger,
@@ -886,23 +1018,28 @@ def record_work_package_block(
     *,
     refutations: Mapping[str, int],
     paused_find: bool = False,
+    stamped_id: str | None = None,
+    by_tag_clear: bool = False,
 ) -> WorkPackageBlockedEvent:
-    """Book that the package awaits the operator, with the runtime's own facts.
+    """Book a stop: the package or order awaits its resolver, with the runtime's own facts.
 
     ``paused_find`` is set by the tag clear alone, for the block an out-of-position
     find books on an order Gate 5 paused with a carried tag still hung (ruling 188);
-    every other block of a closed order stays refused.
+    every other block of a closed order stays refused. ``by_tag_clear`` marks the tag
+    clear's own stop, the tag discrepancy (ruling 137), and ``stamped_id`` the call's
+    dispatch stamp, a performer stopping its own order (ruling 207).
 
     The counts come from the ledger, never the caller, so an escalation's
     recommendation sits beside facts the agent did not frame (ruling 8).
     `refutations` is the acceptance runtime's own count, keyed by obligation.
+    The stop's reach and resolver are read from its trigger, never typed (ruling 207).
 
     Returns:
         The event booked.
 
     """
     package = _package(catalog, request.work_package)
-    order = request.order
+    order = _stop_order(ledger, package, request, stamped_id=stamped_id, by_tag_clear=by_tag_clear)
     _check_blockable(catalog, ledger, package, order, paused_find=paused_find)
     if not request.reason.strip() or not request.next_action.strip():
         _refuse("A block names its reason and the decision the operator owes.")
@@ -916,6 +1053,9 @@ def record_work_package_block(
     cycles = {subject: counted.get(subject, 0) for subject in subjects}
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
+    reach, resolver = STOP_ROUTES[request.trigger]
+    if request.trigger == "operator-decision" and order is None:
+        reach = "package"
     event = WorkPackageBlockedEvent.model_validate(
         {
             "event": "work_package_blocked",
@@ -937,6 +1077,11 @@ def record_work_package_block(
                 str(row.extra["exit_taken"]) for row in unblocks if row.extra.get("exit_taken")
             ],
             "reopened": [r for r in baseline if _reopened(ledger, r)],
+            "trigger": request.trigger,
+            "reach": reach,
+            "resolver": resolver,
+            "surface": request.surface if reach == "surface" else None,
+            "dispatch_id": stamped_id or None,
         }
     )
     ledger.append(ledger_row(event))
