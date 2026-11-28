@@ -20,7 +20,7 @@ from typing import ClassVar, Literal, get_args, override
 from unittest import mock
 
 from gzkit.cli.parser_wp import STOP_TRIGGERS
-from gzkit.commands.wp import _stop_holder, wp_block_cmd
+from gzkit.commands.wp import wp_block_cmd
 from gzkit.core.exceptions import PolicyBreachError
 from gzkit.events import (
     STOP_ROUTES,
@@ -66,6 +66,19 @@ _PERFORMERS_FIVE = (
 )
 #: Rulings 207 and 209: the coordinator's six, the five and the operator's decision owed.
 _COORDINATORS_SIX = (*_PERFORMERS_FIVE, "operator-decision")
+#: Each trigger's reach and resolver, written out from ruling 11 and the record's C4, so a
+#: stop is compared to the rulings and never to the table the code reads.
+_ROUTES_FROM_RULING_11: dict[str, tuple[str, str]] = {
+    "unclear-procedure": ("order", "coordinator"),
+    "rework": ("order", "coordinator"),
+    "tag-discrepancy": ("surface", "coordinator"),
+    "surveillance-hold": ("surface", "coordinator"),
+    "out-of-specification": ("order", "operator"),
+    "destructive": ("order", "operator"),
+    "scope-change": ("package", "operator"),
+    "inspector-deficiency": ("order", "inspector"),
+    "operator-decision": ("order", "operator"),
+}
 
 
 def _package(wp_id: str, kind: Literal["delivery", "repair"]) -> WorkPackage:
@@ -239,18 +252,7 @@ class TheTriggerListIsClosed(unittest.TestCase):
         self.assertEqual(STOP_TRIGGERS, get_args(StopTrigger))
 
     def test_routes_follow_ruling_11_and_the_records_c4(self) -> None:
-        expected = {
-            "unclear-procedure": ("order", "coordinator"),
-            "rework": ("order", "coordinator"),
-            "tag-discrepancy": ("surface", "coordinator"),
-            "surveillance-hold": ("surface", "coordinator"),
-            "out-of-specification": ("order", "operator"),
-            "destructive": ("order", "operator"),
-            "scope-change": ("package", "operator"),
-            "inspector-deficiency": ("order", "inspector"),
-            "operator-decision": ("order", "operator"),
-        }
-        self.assertEqual(STOP_ROUTES, expected)
+        self.assertEqual(STOP_ROUTES, _ROUTES_FROM_RULING_11)
 
     def test_who_raises_which_trigger_follows_rulings_207_and_209(self) -> None:
         self.assertEqual(PERFORMER_TRIGGERS, frozenset(_PERFORMERS_FIVE))
@@ -313,8 +315,8 @@ class TheCoordinatorBooksAStop(_StopCase):
             with self.subTest(trigger=trigger):
                 event = self.stop(trigger, order=_ORDER)
                 self.assertEqual(event.trigger, trigger)
-                routed = STOP_ROUTES[stop_trigger(event.model_dump())]
-                self.assertEqual((event.reach, event.resolver), routed)
+                expected = _ROUTES_FROM_RULING_11[trigger]
+                self.assertEqual((event.reach, event.resolver), expected)
                 self.assertEqual(event.order, _ORDER)
                 self.assertIsNone(event.dispatch_id)
                 self.unblock()
@@ -423,15 +425,21 @@ class APerformerStopsItsOwnOrder(_StopCase):
                 event = self.stop(trigger, stamped_id=self.dispatch, dispatch=self.dispatch)
                 self.assertEqual(event.order, _ORDER)
                 self.assertEqual(event.dispatch_id, self.dispatch)
-                routed = STOP_ROUTES[stop_trigger(event.model_dump())]
-                self.assertEqual((event.reach, event.resolver), routed)
+                expected = _ROUTES_FROM_RULING_11[trigger]
+                self.assertEqual((event.reach, event.resolver), expected)
                 self.unblock()
 
     def test_a_scope_change_holds_the_package(self) -> None:
         event = self.stop("scope-change", stamped_id=self.dispatch, dispatch=self.dispatch)
         self.assertEqual((event.reach, event.resolver), ("package", "operator"))
 
-    def test_the_verb_reads_the_orders_refutations_for_a_performers_stop(self) -> None:
+    def refutations_read_for(self, *, dispatch: str | None, order: str | None) -> str:
+        """Run the verb on a rework stop and say whose refutations it read.
+
+        Returns:
+            The id the verb asked the acceptance runtime to count.
+
+        """
         context = (Path(self._dir.name), self.catalog, self.ledger)
         with (
             mock.patch("gzkit.commands.wp._context", return_value=context),
@@ -443,20 +451,20 @@ class APerformerStopsItsOwnOrder(_StopCase):
                     "trigger": "rework",
                     "reason": "why",
                     "next_action": "n",
-                    "dispatch": self.dispatch,
-                    "order": None,
+                    "dispatch": dispatch,
+                    "order": order,
                 },
-                called_by_subagent=True,
-                stamped_dispatch_id=self.dispatch,
+                called_by_subagent=dispatch is not None,
+                stamped_dispatch_id=dispatch,
                 as_json=True,
             )
-        self.assertEqual(read.call_args.args[1], _ORDER)
+        return str(read.call_args.args[1])
 
-    def test_its_stop_counts_the_orders_refutations(self) -> None:
-        request: dict[str, str | None] = {"work_package": _REPAIR, "dispatch": self.dispatch}
-        self.assertEqual(_stop_holder(self.ledger, request, _REPAIR), _ORDER)
-        coordinator: dict[str, str | None] = {"work_package": _REPAIR, "order": _ORDER}
-        self.assertEqual(_stop_holder(self.ledger, coordinator, _REPAIR), _ORDER)
+    def test_the_verb_counts_a_performers_stop_on_its_dispatchs_order(self) -> None:
+        self.assertEqual(self.refutations_read_for(dispatch=self.dispatch, order=None), _ORDER)
+
+    def test_the_verb_counts_the_coordinators_stop_on_the_order_it_names(self) -> None:
+        self.assertEqual(self.refutations_read_for(dispatch=None, order=_ORDER), _ORDER)
 
     def test_the_operators_decision_is_not_a_performers_trigger(self) -> None:
         self.refused("operator-decision", stamped_id=self.dispatch, dispatch=self.dispatch)
