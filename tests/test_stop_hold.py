@@ -45,6 +45,7 @@ from gzkit.work_package_ledger import (
     holds,
     is_held,
     record_work_package_transition,
+    standing_stop,
 )
 from gzkit.work_package_run import (
     BlockRequest,
@@ -54,6 +55,7 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
+from tests.test_stop_record import clear_stop
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -280,10 +282,14 @@ class _HoldCase(unittest.TestCase):
         return str(record_work_package_dispatch(self.catalog, self.ledger, request).dispatch_id)
 
     def unblock(self, order: str = _IMPORT, work_package: str = _STAMP) -> None:
-        request = UnblockRequest(
-            work_package=work_package, order=order, ruling="go on", operator="g0"
-        )
-        record_work_package_unblock(self.catalog, self.ledger, request)
+        """Clear the stop standing on the run with the answers its trigger takes (ruling 13)."""
+        if standing_stop(self.ledger, work_package, order) is None:
+            request = UnblockRequest(
+                work_package=work_package, order=order, ruling="go on", operator="g0"
+            )
+            record_work_package_unblock(self.catalog, self.ledger, request)
+            return
+        clear_stop(self.catalog, self.ledger, work_package, order)
 
     def refused(self, error: type[Exception], act: Callable[[], object]) -> str:
         before = _rows(self.path)
@@ -511,7 +517,7 @@ class ReachedRunRecovery(_HoldCase):
         self.stop("scope-change")
         message = self.fence_message(_STAMP, None)
         self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", message)
-        self.assertNotIn(f"`uv run gz wp unblock {_STAMP} --ruling", message)
+        self.assertNotIn(f"`uv run gz wp unblock {_STAMP} --answer", message)
 
     def test_the_fence_tells_a_run_held_twice_of_both_stops(self) -> None:
         self.stop("rework", order=_ACROSS, work_package=_OTHER)

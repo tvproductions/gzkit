@@ -615,7 +615,8 @@ class TagClearWiringTests(_HungTagCase):
         code, output = self.clear("on")
         # then the human line names the order, and the counts were read (ruling 8)
         self.assertEqual(code, 3, output)
-        self.assertIn("Blocked order ORD-01-import on the operator:", output)
+        # RP-12 ruling 207: the tag discrepancy is the coordinator's to resolve.
+        self.assertIn("Blocked order ORD-01-import on the coordinator:", output)
         (block,) = _tag_rows("work_package_blocked")
         self.assertNotIn("acceptance history unreadable", block["reason"])
 

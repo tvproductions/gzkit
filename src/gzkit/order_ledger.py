@@ -775,10 +775,9 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
         ledger,
         order.work_package,
         order.id,
-        own=(
-            f"Order {order.id} is blocked on the operator; it does not move until "
-            f"`uv run gz wp unblock {order.work_package} --order {order.id} --ruling <words> "
-            "--operator <who>` records the ruling (RP-12 ruling 59)."
+        own=lambda hold: (
+            f"Order {order.id} is blocked on the {hold.resolver}; it does not move until "
+            f"{hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
         ),
         acts="moves",
     )

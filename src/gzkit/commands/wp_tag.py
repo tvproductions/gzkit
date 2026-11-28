@@ -258,11 +258,13 @@ def wp_tag_clear_cmd(
             else f"Cleared {event.tag_id} by {event.dispatch_id}, found {event.position_found}."
         )
         return
-    fmt.emit(event if as_json else f"Blocked order {event.order} on the operator: {event.reason}")
+    fmt.emit(
+        event if as_json else f"Blocked order {event.order} on the {event.resolver}: {event.reason}"
+    )
     msg = (
         f"Tag {tag_id} was found {position_found}, out of position, so it is not cleared: "
-        f"order {event.order} is blocked on the operator and the tag stays hung (RP-12 "
-        f"ruling 137). The decision owed: {event.next_operator_action}"
+        f"order {event.order} is blocked on the {event.resolver} and the tag stays hung (RP-12 "
+        f"rulings 137 and 207). The decision owed: {event.next_operator_action}"
     )
     raise PolicyBreachError(msg)
 

@@ -72,15 +72,21 @@ of the production-write fence (RP-12 O5 task 2):
   clears the tag (ruling 211).
 
 A stop still stands on one run, its order or its package, and only `gz wp unblock`
-on that run lifts it (ruling 59): an order a stop reaches from another run has no
-block of its own to unblock, and its refusal names the unblock that lifts the hold.
-`gz wp unblock` records the operator's ruling and does not yet read the resolver.
+on that run answers it (ruling 59): an order a stop reaches from another run has no
+block of its own to unblock, and its refusal names the unblock that answers the hold.
+`gz wp unblock` takes one answer the stop's trigger allows, from the stop's resolver,
+with the evidence the answer cites (RP-12 ruling 13; [`gz wp unblock`](wp-unblock.md)).
+Rework and a tag discrepancy are answered twice: the resolver's `remedy-authorized`
+clears nothing and admits that remedy's acts alone, then `rework-done` or
+`tag-corrected` on the evidence booked since lifts the stop (rulings 215 and 218).
+Every refusal a held act reads names the stop's resolver and its next answer.
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
 it from the ledger: each subject's fix cycles, the bound, the subjects newly at the
 bound, the subjects a hold left open, the exits the package has used, and any baseline REQ already reopened in
 any package. An escalation may carry the agent's recommendation, and these
-facts sit beside it. A blocked package takes no dispatch until `gz wp unblock`.
+facts sit beside it. A blocked package takes no dispatch until `gz wp unblock`
+records the answer that clears its stop.
 An accepted package or order takes no block (RP-12 ruling 69): its final
 inspection is done, so it closes through Gate 5's own outcomes, not an exit.
 
@@ -90,7 +96,8 @@ holds, as above. Its facts are the order's own:
 the subjects of its frozen baseline, and the exits its own unblocks took. The
 event's `id` is the order's, and it names the order in `order`. While the order is
 blocked its dispatches and its lifecycle moves are refused, and only
-`gz wp unblock --order` lifts it; under an order stop the package's other orders
+`gz wp unblock --order` answers it, a rework remedy admitting the order's own
+performer dispatches, entries and footprint writes (ruling 218); under an order stop the package's other orders
 are still dispatched and moved, and under a package or surface stop those it
 reaches are held too. A repair package's run is its orders' (ruling 44), so its block names
 the order, and one that does not is refused with exit 3.
@@ -139,8 +146,9 @@ Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
   reopened: none
 $ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
 Order ORD-01-import is blocked on the operator; it takes no dispatch until `uv
-run gz wp unblock WP-01-stamp --order ORD-01-import --ruling <words> --operator
-<who>` records the ruling (RP-12 ruling 59).
+run gz wp unblock WP-01-stamp --order ORD-01-import --answer operator-ruling
+--ruling <words> --operator <who>` records its resolution (RP-12 rulings 13 and
+59).
 $ uv run gz wp block WP-01-stamp --trigger operator-decision --reason R --next-action N
 WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
 the order: `uv run gz wp block WP-01-stamp --order <ORD-id> ...`.
@@ -163,19 +171,19 @@ $ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger tag-discrepancy
 A tag discrepancy is booked by the tag clear that finds the tag out of position,
 and the clear books no other stop (RP-12 rulings 137 and 207).
 $ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger surveillance-hold --reason R --next-action N
-A surveillance-hold stop is booked by a position not yet built: O8 builds the
+The surveillance-hold stop is booked by a position not yet built: O8 builds the
 surveillant's position (RP-12 ruling 24). Until then the coordinator books what
 it found under another trigger, or reports it in the handback (RP-12 ruling
 207).
 $ uv run gz wp block WP-01-stamp --trigger rework --reason R --next-action N
-A rework stop holds what it arose on, so it names its order: book it again with
---order <ORD-id> (RP-12 rulings 11 and 207).
+The rework stop holds what it arose on, so it names its order: book it again
+with --order <ORD-id> (RP-12 rulings 11, 207 and 209).
 ```
 
 A stop reaching across orders, observed in `tests/test_stop_hold.py`'s fixture:
 `ORD-01-import`'s tag on `path:src/stamp.py` was found out of position, and
 `ORD-03-other` belongs to `WP-03-other`, whose sealed footprint is `src/`. Its
-dispatch names the stop and the unblock on the stop's own order:
+dispatch names the stop and the unblock on the stop's own order, its next answer:
 
 ```console
 $ uv run gz wp dispatch WP-03-other --order ORD-03-other --role Implementer --model opus --req REQ-3
@@ -183,7 +191,7 @@ Order ORD-03-other is held by the tag-discrepancy stop on order ORD-01-import of
 WP-01-stamp, which holds path:src/stamp.py across every order that touches it,
 and a held run's acts are held, its dispatches among them (RP-12 rulings 11 and
 210). Act again once `uv run gz wp unblock WP-01-stamp --order ORD-01-import
---ruling <words> --operator <who>` records the ruling.
+--answer remedy-authorized` records its resolution.
 ```
 
 ## Exit codes

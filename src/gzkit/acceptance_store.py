@@ -460,9 +460,11 @@ def refuted_rounds(root: Path, work_package: str) -> int:
     """Count adversarial rounds with a mapped finding since the operator last ruled.
 
     A mapped finding is what blocks readiness, so it counts and the verdict token
-    does not. An unblock is the operator's ruling and restarts the count, once the
-    block has shown the facts; a repair still needs a dispatch, which the fix-cycle
-    bound holds.
+    does not. An unblock carrying the operator's words is the operator's ruling and
+    restarts the count, once the block has shown the facts; a repair still needs a
+    dispatch, which the fix-cycle bound holds. The coordinator's answer to a stop
+    carries no such words (RP-12 ruling 214), so it restarts nothing, and the round
+    limit stays the operator's (GHI #1028).
 
     Returns:
         The rounds that count against :func:`review_round_limit`.
@@ -471,7 +473,8 @@ def refuted_rounds(root: Path, work_package: str) -> int:
     rounds = 0
     for event in _review_rows(root, work_package):
         if event.event == "work_package_unblocked":
-            rounds = 0
+            if event.extra.get("ruling"):
+                rounds = 0
         elif event.extra.get("record_type") == "review" and _is_round(event):
             rounds += 1
     return rounds

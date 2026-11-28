@@ -1120,15 +1120,30 @@ class PausedCarryTests(_ClearanceCase):
             (stop.trigger, stop.reach, stop.dispatch_id),
             ("tag-discrepancy", "surface", restorer),
         )
-        unblock = UnblockRequest(
-            work_package=_REPAIR, order=_ORDER, ruling="put it back", operator="g0"
-        )
-        self.assertIsNone(
-            _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, unblock))
-        )
+        # RP-12 ruling 215: the coordinator authorizes the remedy, which clears nothing and
+        # admits the Restoration dispatch and the clear on the stopped surface (ruling 218).
+        remedy = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="remedy-authorized")
+        self.assertIsNone(_raised(lambda: self.answered(remedy)))
+        self.assertTrue(is_held(self.ledger, _REPAIR, _ORDER))
         again: list[object] = []
         self.assertIsNone(_raised(lambda: again.append(clear("off", self.booked_restoration()))))
         self.assertIsInstance(again[0], TagClearedEvent)
+        corrected = UnblockRequest(
+            work_package=_REPAIR, order=_ORDER, answer="tag-corrected", tags=(self.tag.tag_id,)
+        )
+        self.assertIsNone(_raised(lambda: self.answered(corrected)))
+        self.assertFalse(is_held(self.ledger, _REPAIR, _ORDER))
+
+    def answered(self, request: UnblockRequest) -> object:
+        """Book the coordinator's answer, its mark the open MX session (ruling 214).
+
+        Returns:
+            The unblock booked.
+
+        """
+        return record_work_package_unblock(
+            self.catalog, self.ledger, request, mx_session_id=_SESSION
+        )
 
     def test_a_paused_orders_find_block_takes_no_exit(self) -> None:
         """Ruling 199: the paused order's find block lifts with no exit; a stop is refused."""
@@ -1154,14 +1169,17 @@ class PausedCarryTests(_ClearanceCase):
         )
         raised = _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, stop))
         self.assertIsInstance(raised, WorkPackageLedgerError)
-        # output-contract: the refusal cites ruling 199 and names the lift with no exit
+        # output-contract: the refusal cites ruling 199 and names the answer with no exit
         self.assertIn("RP-12 ruling 199", str(raised))
+        self.assertIn("--answer remedy-authorized`", str(raised))
         self.assertTrue(is_held(self.ledger, _REPAIR, _ORDER))
-        lift = UnblockRequest(
-            work_package=_REPAIR, order=_ORDER, ruling="put it back", operator="g0"
-        )
+        lift = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="remedy-authorized")
         self.assertIsNone(
-            _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, lift))
+            _raised(
+                lambda: record_work_package_unblock(
+                    self.catalog, self.ledger, lift, mx_session_id=_SESSION
+                )
+            )
         )
 
     def test_a_carry_closed_other_than_as_a_pause_clears_nothing(self) -> None:
@@ -1307,7 +1325,8 @@ class OutOfPositionTests(_ClearCase):
         (tag,) = tag_log(self.ledger)
         self.assertTrue(tag.is_open)
         self.assertIsNone(tag.clear)
-        self.assert_clear_refused("is blocked on the operator", lambda: self.clear("off"))
+        # Ruling 207: the find's tag discrepancy is the coordinator's to resolve.
+        self.assert_clear_refused("is blocked on the coordinator", lambda: self.clear("off"))
 
     def test_the_block_is_worded_by_the_runtime_from_the_tag_and_both_positions(self) -> None:
         """Ruling 137: the reason and the decision owed come from the tag, never the caller."""
@@ -1316,7 +1335,12 @@ class OutOfPositionTests(_ClearCase):
         # output-contract: the block names the tag, the surface, the hung and found positions
         for named in (self.tag.tag_id, self.tag.surface, "off", "advisory", "ruling 137"):
             self.assertIn(named, event.reason)
-        self.assertIn(f"unblock {_ORDER}", event.next_operator_action)
+        # Ruling 215: the remedy is authorized on the order, then the stop cleared on the tag.
+        on = f"unblock {_REPAIR} --order {_ORDER}"
+        self.assertIn(f"{on} --answer remedy-authorized", event.next_operator_action)
+        self.assertIn(
+            f"{on} --answer tag-corrected --tag {self.tag.tag_id}", event.next_operator_action
+        )
 
     def test_the_block_carries_the_acceptance_runtimes_refutations(self) -> None:
         """Ruling 8: the block's counts are the runtime's, keyed by the order's frozen REQ."""
@@ -1363,7 +1387,7 @@ class ClearReviewTests(_ClearCase):
         """Rulings 59 and 137: the order's hold is the cause; a fresh dispatch could not book."""
         self.clear("on")
         record_dispatch_end(self.ledger, self.restorer, "a-restorer")
-        refusal = self.assert_clear_refused("is blocked on the operator")
+        refusal = self.assert_clear_refused("is blocked on the coordinator")
         self.assertNotIn("is not a live dispatch", refusal)
 
     def test_the_refutations_are_read_only_when_a_block_is_booked(self) -> None:

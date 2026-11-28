@@ -2104,7 +2104,7 @@ class WorkPackageBlockedEvent(_EventBase):
         route = stop_route(self.trigger, self.order)
         if (self.reach, self.resolver) != route:
             msg = (
-                f"A {self.trigger} stop holds the {route[0]} and is resolved by the {route[1]}, "
+                f"The {self.trigger} stop holds the {route[0]} and is resolved by the {route[1]}, "
                 f"not {self.reach} and {self.resolver} (RP-12 rulings 11 and 207)."
             )
             raise ValueError(msg)
@@ -2125,24 +2125,160 @@ def stop_trigger(event: Mapping[str, object]) -> StopTrigger:
     return cast("StopTrigger", trigger) if trigger is not None else "operator-decision"
 
 
-class WorkPackageUnblockedEvent(_EventBase):
-    """work_package_unblocked event — the operator ruled on a blocked package (RO-14).
+#: A resolution's answer, a closed set of ten (RP-12 rulings 13 and 213 to 217): ruling
+#: 13's answers, ``remedy-authorized`` beside rework done and tag corrected (ruling 215),
+#: the operator's ruling on the operator's decision owed and on a deletion,
+#: history-rewrite or force-push, the surveillance hold's and the inspector's deficiency's
+#: answers seated and refused until O8 and O6 (ruling 213).
+StopAnswer = Literal[
+    "pen-and-ink",
+    "escalate",
+    "remedy-authorized",
+    "rework-done",
+    "tag-corrected",
+    "change-order",
+    "accepted-departure",
+    "operator-ruling",
+    "surveillance-resolved",
+    "buy-back",
+]
+#: The answers each trigger takes (RP-12 rulings 13, 213, 215 and 216), the one table the
+#: writer, the holding read and the event read. An escalated unclear procedure takes
+#: `ESCALATED_ANSWERS` from the operator in place of its own (ruling 216).
+STOP_ANSWERS: dict[StopTrigger, tuple[StopAnswer, ...]] = {
+    "unclear-procedure": ("pen-and-ink", "escalate"),
+    "rework": ("remedy-authorized", "rework-done"),
+    "tag-discrepancy": ("remedy-authorized", "tag-corrected"),
+    "surveillance-hold": ("surveillance-resolved",),
+    "out-of-specification": ("change-order", "accepted-departure"),
+    "destructive": ("operator-ruling",),
+    "scope-change": ("change-order",),
+    "inspector-deficiency": ("buy-back",),
+    "operator-decision": ("operator-ruling",),
+}
+#: The answers an escalated stop takes, each on the operator's words (RP-12 ruling 216).
+ESCALATED_ANSWERS: tuple[StopAnswer, ...] = ("pen-and-ink", "change-order")
+#: The answers that clear nothing (rulings 13, 215 and 216): escalate hands the stop to the
+#: operator, and a remedy authorized admits that remedy's acts alone.
+NON_CLEARING_ANSWERS: frozenset[StopAnswer] = frozenset({"escalate", "remedy-authorized"})
+#: The evidence field each answer cites (rulings 13, 215 and 217); None cites none. A change
+#: order's is read from the ledger, never typed, and the two answers refused until O6 and O8
+#: carry none until those orders build their evidence (ruling 213).
+ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
+    "pen-and-ink": "commit",
+    "escalate": None,
+    "remedy-authorized": None,
+    "rework-done": "entries",
+    "tag-corrected": "tags",
+    "change-order": "change_booked_at",
+    "accepted-departure": "departure",
+    "operator-ruling": None,
+    "surveillance-resolved": None,
+    "buy-back": None,
+}
+_EVIDENCE_FIELDS = ("commit", "entries", "tags", "change_booked_at", "departure")
 
-    At the bound the ruling names one exit, and ``reopen`` and ``departure`` name
-    their requirement. ``id`` is the work package id, or the order's when ``order``
+
+def unblock_clears(event: Mapping[str, object]) -> bool:
+    """Read whether an unblock row clears its stop: every answer but the two that clear nothing.
+
+    A row booked before RP-12 O5 task 3 carries no answer and reads as the operator's
+    ruling, which clears (rulings 13 and 215).
+
+    Returns:
+        True when the row lifts the stop standing on its run.
+
+    """
+    return event.get("answer") not in NON_CLEARING_ANSWERS
+
+
+class WorkPackageUnblockedEvent(_EventBase):
+    """work_package_unblocked event — a stop's resolver answered it (RO-14; RP-12 ruling 13).
+
+    At the bound the operator's ruling names one exit, and ``reopen`` and ``departure``
+    name their requirement. ``id`` is the work package id, or the order's when ``order``
     names one (RP-12 ruling 59).
+
+    A resolution carries one answer from the closed list fitted to its trigger, the
+    resolver's mark, the operator's words verbatim or the open MX session's id for the
+    coordinator (rulings 13 and 214), and the evidence its answer cites. A row booked
+    before RP-12 O5 task 3 carries no answer and reads as the operator's ruling.
     """
 
     event: Literal["work_package_unblocked"]
     work_package: str = Field(..., min_length=1, description="The work package's id")
-    ruling: str = Field(..., min_length=1, description="The operator's decision, verbatim")
-    operator: str = Field(..., min_length=1, description="Who ruled")
+    ruling: str | None = Field(
+        None, min_length=1, description="The operator's words, verbatim; None on the coordinator's"
+    )
+    operator: str | None = Field(None, min_length=1, description="Who ruled, the operator's mark")
     exit_taken: WorkPackageExit | None = Field(None, description="The exit named at the bound")
     req: str | None = Field(None, description="The requirement a reopen or departure names")
     covered: tuple[str, ...] = Field(..., description="The at-bound subjects this exit settled")
     order: str | None = Field(
         None, min_length=1, description="The order unblocked, RP-12 ruling 59; None on a package"
     )
+    answer: StopAnswer | None = Field(
+        None, description="The answer from the closed list (ruling 13); None on a row before it"
+    )
+    mx_session_id: str | None = Field(
+        None, min_length=1, description="The coordinator's mark, the open MX session (ruling 214)"
+    )
+    commit: str | None = Field(
+        None,
+        pattern="^[0-9a-f]{40}([0-9a-f]{24})?$",
+        description="The pen-and-ink change's commit, its full id (ruling 217)",
+    )
+    entries: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
+        (), description="The rework's maintenance-record entries (rulings 13 and 215)"
+    )
+    tags: tuple[Annotated[str, Field(pattern=f"^{TAG_ID_PATTERN}$")], ...] = Field(
+        (), description="The tags whose tag-out events correct the discrepancy (ruling 215)"
+    )
+    departure: str | None = Field(
+        None, min_length=1, description="The accepted departure from specification's id (13)"
+    )
+    change_booked_at: str | None = Field(
+        None, min_length=1, description="The ts of the change order it cites, read (ruling 13)"
+    )
+
+    @model_validator(mode="after")
+    def _one_mark_and_its_evidence(self) -> Self:
+        """Refuse a resolution with no mark or two, or evidence its answer does not cite.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: Neither or both marks, the operator's words half given, or an
+                evidence field other than the answer's.
+
+        """
+        words = (self.ruling, self.operator)
+        if (words[0] is None) != (words[1] is None):
+            msg = "The operator's mark is the ruling and who ruled, both (RP-12 ruling 13)."
+            raise ValueError(msg)
+        if (words[0] is None) == (self.mx_session_id is None):
+            msg = (
+                "A resolution carries one mark, the operator's words or the coordinator's MX "
+                "session, never both and never neither (RP-12 rulings 13 and 214)."
+            )
+            raise ValueError(msg)
+        if self.answer is None and words[0] is None:
+            msg = "A row with no answer predates RP-12 O5 task 3 and carries the operator's words."
+            raise ValueError(msg)
+        exits = self.exit_taken is not None or self.req is not None or self.covered
+        if exits and self.answer not in {None, "operator-ruling"}:
+            msg = "An exit is the operator's ruling at the fix-cycle bound (RP-14 ruling 12)."
+            raise ValueError(msg)
+        cited = None if self.answer is None else ANSWER_EVIDENCE[self.answer]
+        for name in _EVIDENCE_FIELDS:
+            if name != cited and getattr(self, name) not in {None, ()}:
+                msg = f"The {self.answer or 'pre-task-3'} resolution cites no {name} (ruling 13)."
+                raise ValueError(msg)
+        if cited is not None and getattr(self, cited) in {None, ()}:
+            msg = f"The {self.answer} resolution cites its {cited} (RP-12 ruling 13)."
+            raise ValueError(msg)
+        return self
 
 
 #: An order's lifecycle (RP-12 rulings 44 and 52): `opened` at `gz wp order new`,

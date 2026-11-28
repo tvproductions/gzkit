@@ -684,8 +684,8 @@ class Unblock(_Run):
         # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
         self.assertEqual(
             self._refused("not blocked", "work_package_unblocked", self._unblock),
-            f"Work package {_FIRST} is not blocked; an unblock records the operator's ruling on "
-            "an open block (RP-14 specification ruling 13). Read the run's position with "
+            f"Work package {_FIRST} is not blocked; an unblock records the resolver's answer on "
+            "an open stop (RP-14 specification ruling 13). Read the run's position with "
             "`uv run gz wp runs`.",
         )
 

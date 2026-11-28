@@ -23,6 +23,7 @@ from gzkit.acceptance_package import PackageContract, binds_by_mutation
 from gzkit.acceptance_store import (
     REVIEW_SCHEMA,
     acceptance_blockers,
+    acceptance_ledger,
     acceptance_status,
     load_history,
     record_human_review,
@@ -37,6 +38,8 @@ from gzkit.acceptance_store import (
 from gzkit.arb.paths import receipts_root
 from gzkit.cli import main
 from gzkit.commands.validate_cmd import dispatch_validator_scope
+from gzkit.events import WorkPackageUnblockedEvent
+from gzkit.ledger import ledger_row
 from gzkit.work_package_fence import fenced_packages
 from tests.commands.common import CliRunner, _quick_init
 from tests.test_acceptance_execution import SELECTOR, ExecutionFixture
@@ -426,6 +429,25 @@ class TestTheRoundBound(_PackageCase):
             self._review(proof, "spec")
         self.assertEqual(refuted_rounds(self.root, _PACKAGE), 0)
         self.assertIsNone(round_bound_refusal(self.root, _PACKAGE))
+
+    def test_a_coordinators_answer_restarts_nothing(self) -> None:
+        """GHI #1028, RP-12 ruling 214: the round limit is the operator's; a coordinator's
+        answer to a stop carries no operator words and restarts no count."""
+        self._init()
+        self._refute(3)
+        answer = WorkPackageUnblockedEvent.model_validate(
+            {
+                "event": "work_package_unblocked",
+                "id": _PACKAGE,
+                "work_package": _PACKAGE,
+                "answer": "rework-done",
+                "mx_session_id": "mx-session-1",
+                "entries": ["ENT-01-rework"],
+                "covered": [],
+            }
+        )
+        acceptance_ledger(self.root).append(ledger_row(answer))
+        self.assertEqual(refuted_rounds(self.root, _PACKAGE), 3)
 
     def test_the_operators_unblock_restarts_the_count(self) -> None:
         self._init()

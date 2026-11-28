@@ -487,8 +487,8 @@ class UnblockOnAnOrder(_OrderRun):
         # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
         self.assertEqual(
             self.refused("not blocked", self.unblock),
-            f"Order {_ORDER} is not blocked; an unblock records the operator's ruling on an open "
-            "block (RP-12 ruling 59). Read the run's position with `uv run gz wp runs`.",
+            f"Order {_ORDER} is not blocked; an unblock records the resolver's answer on an open "
+            "stop (RP-12 ruling 59). Read the run's position with `uv run gz wp runs`.",
         )
 
     def test_an_order_outside_the_package_reads_in_three_parts(self) -> None:

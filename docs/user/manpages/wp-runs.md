@@ -32,6 +32,11 @@ dispatched against (`subject`) and whether the run is held
 (`blocked`). No run in flight says so and exits 0. Text the verbs recorded, a block
 reason among it, prints as written.
 
+An unblock's `last` names the exit it took, else its answer (`gz wp unblock
+--answer`), so an answer that cleared nothing, `escalate` or `remedy-authorized`, reads
+as itself while `blocked` stays yes; an unblock booked before RP-12 O5 task 3 with
+no exit reads `cleared`.
+
 The position is replayed from the rows `gz wp dispatch`, `block`, `unblock`,
 `change`, `resolve` and the lifecycle verbs already book. There is no position
 event, so no second row can go missing, and no marker file is read or written: a

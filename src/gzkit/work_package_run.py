@@ -37,18 +37,23 @@ is a read of the ledger and refuses nothing, so it is on at all three.
 
 import re
 import secrets
+from datetime import UTC, datetime
 from itertools import starmap
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import TYPE_CHECKING, NoReturn, get_args
+from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.events import (
+    ANSWER_EVIDENCE,
     DISPATCH_ID_PATTERN,
+    ESCALATED_ANSWERS,
+    STOP_ANSWERS,
     DispatchClaimedEvent,
     DispatchEndedEvent,
     DispatchOver,
     DispatchVoidedEvent,
+    StopAnswer,
     StopTrigger,
     WorkPackageBlockedEvent,
     WorkPackageDispatchedEvent,
@@ -57,6 +62,7 @@ from gzkit.events import (
     stop_route,
 )
 from gzkit.ledger import Ledger, ledger_row
+from gzkit.mx.tag_rows import tag_issues
 from gzkit.order_ledger import (
     STOPPING_EXITS,
     holds_paused_carry,
@@ -66,17 +72,21 @@ from gzkit.order_ledger import (
 )
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.work_package_ledger import (
+    Hold,
     WorkPackageLedgerError,
     frozen_baseline,
     hold_refusal,
     is_held,
     package_rows,
+    remedies_restoration,
+    remedies_rework,
+    remedies_tag_clear,
     standing_stop,
     work_package_state,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, Order, WorkPackage
@@ -188,16 +198,42 @@ class BlockRequest(BaseModel):
 
 
 class UnblockRequest(BaseModel):
-    """One requested `work_package_unblocked` record."""
+    """One requested `work_package_unblocked` record, a stop's resolution (RP-12 ruling 13)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The work package's id")
-    ruling: str = Field(..., description="The operator's decision, verbatim")
-    operator: str = Field(..., description="Who ruled")
+    answer: str | None = Field(
+        None, description="One answer from the closed list; the operator's decision's by default"
+    )
+    ruling: str | None = Field(None, description="The operator's words, verbatim")
+    operator: str | None = Field(None, description="Who ruled")
     exit_taken: str | None = Field(None, description="The exit named at the bound")
     req: str | None = Field(None, description="The requirement a reopen or departure names")
     order: str | None = Field(None, description="The order unblocked (RP-12 ruling 59)")
+    commit: str | None = Field(None, description="The pen-and-ink change's commit (ruling 217)")
+    entries: tuple[str, ...] = Field((), description="The rework's entries (rulings 13, 215)")
+    tags: tuple[str, ...] = Field((), description="The tags that correct it (ruling 215)")
+    departure: str | None = Field(None, description="The accepted departure's id (ruling 13)")
+
+
+class CommitRead(BaseModel):
+    """One commit as git reads it, the pen-and-ink change's evidence (RP-12 ruling 217)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    sha: str = Field(..., description="The commit's full id")
+    committed_at: str = Field(..., description="Its committer date, ISO 8601 with an offset")
+    on_head: bool = Field(..., description="Whether it is an ancestor of HEAD, HEAD included")
+    paths: tuple[str, ...] = Field(..., description="The paths it touches, forward-slashed")
+
+
+class CommitReader(Protocol):
+    """The port git is read through for a pen-and-ink change (RP-12 ruling 217)."""
+
+    def read(self, ref: str) -> CommitRead | None:
+        """Read one commit, or None when the repository holds no commit by that ref."""
+        ...
 
 
 class RunPosition(BaseModel):
@@ -253,7 +289,13 @@ def history_move(row: LedgerEvent) -> str:
     held = row.extra
     if row.event == _DISPATCHED:
         return f"{held['role']} {held['subject']}"
-    named = held.get("to_state") or held.get("rung") or held.get("exit_taken") or held.get("reason")
+    named = (
+        held.get("to_state")
+        or held.get("rung")
+        or held.get("exit_taken")
+        or held.get("answer")
+        or held.get("reason")
+    )
     if named:
         return str(named)
     return f"#{held['issue']}" if held.get("issue") else "cleared"
@@ -606,6 +648,26 @@ def _intended_root(root: str) -> str:
     return text.rstrip("/") if path.drive.startswith(("\\\\", "//")) else text
 
 
+def _remedy_admits_dispatch(ledger: Ledger, request: DispatchRequest) -> Callable[[Hold], bool]:
+    """Read which holds an authorized remedy lets this order's dispatch through (ruling 218).
+
+    A rework remedy admits a performer's dispatch on the stopped order, a tag
+    discrepancy's a Restoration dispatch on an order tagged on the stopped surface.
+
+    Returns:
+        The admission, one hold at a time.
+
+    """
+
+    def admits(hold: Hold) -> bool:
+        order = request.order
+        if request.role in PERFORMERS and remedies_rework(hold, request.work_package, order):
+            return True
+        return request.role == RESTORATION and remedies_restoration(ledger, hold, order)
+
+    return admits
+
+
 def record_work_package_dispatch(
     catalog: Catalog, ledger: Ledger, request: DispatchRequest
 ) -> WorkPackageDispatchedEvent:
@@ -621,26 +683,18 @@ def record_work_package_dispatch(
     subject = _dispatch_subject(catalog, ledger, package, request)
     # An order's holds include every stop on its package (`holds`), so an order's
     # dispatch reads the order alone and its refusal names every stop at once.
-    if request.order is None:
-        refusal = hold_refusal(
-            ledger,
-            package.id,
-            None,
-            own=f"Work package {package.id} is blocked on the operator; it takes no dispatch.",
-            acts="dispatches",
-        )
-    else:
-        refusal = hold_refusal(
-            ledger,
-            package.id,
-            request.order,
-            own=(
-                f"Order {request.order} is blocked on the operator; it takes no dispatch until "
-                f"`uv run gz wp unblock {package.id} --order {request.order} --ruling <words> "
-                "--operator <who>` records the ruling (RP-12 ruling 59)."
-            ),
-            acts="dispatches",
-        )
+    run = f"Work package {package.id}" if request.order is None else f"Order {request.order}"
+    refusal = hold_refusal(
+        ledger,
+        package.id,
+        request.order,
+        own=lambda hold: (
+            f"{run} is blocked on the {hold.resolver}; it takes no dispatch until "
+            f"{hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
+        ),
+        acts="dispatches",
+        admits=None if request.order is None else _remedy_admits_dispatch(ledger, request),
+    )
     if refusal is not None:
         _refuse(refusal)
     intended_root = _intended_root(request.root)
@@ -981,7 +1035,7 @@ def _stop_order(
     trigger = request.trigger
     if trigger in _UNBUILT_TRIGGERS:
         _refuse(
-            f"A {trigger} stop is booked by a position not yet built: "
+            f"The {trigger} stop is booked by a position not yet built: "
             f"{_UNBUILT_TRIGGERS[trigger]}. Until then the coordinator books what it found "
             "under another trigger, or reports it in the handback (RP-12 ruling 207)."
         )
@@ -1009,7 +1063,7 @@ def _stop_order(
         )
     if trigger != "operator-decision" and request.order is None:
         _refuse(
-            f"A {trigger} stop holds what it arose on, so it names its order: book it again "
+            f"The {trigger} stop holds what it arose on, so it names its order: book it again "
             "with --order <ORD-id> (RP-12 rulings 11, 207 and 209)."
         )
     return request.order
@@ -1118,8 +1172,11 @@ def _check_blockable(
                 f"Work package {package.id} is {state or 'not initiated'}; it takes no block"
                 f"{_ACCEPTED_NOTE if state == 'accepted' else '.'}"
             )
-        if standing_stop(ledger, package.id) is not None:
-            _refuse(f"Work package {package.id} is already blocked on the operator.")
+        if (standing := standing_stop(ledger, package.id)) is not None:
+            _refuse(
+                f"Work package {package.id} is already blocked on the {standing.resolver}: one "
+                "stop stands on a run at a time (RP-12 ruling 59)."
+            )
         return
     _package_order(catalog, package, order)
     _check_order_blockable(ledger, package.id, order, paused_find=paused_find)
@@ -1140,8 +1197,11 @@ def _check_order_blockable(
             f"Order {order} is {state or 'not opened'}; it takes no block"
             f"{_ACCEPTED_NOTE if state == 'accepted' else '.'}"
         )
-    if standing_stop(ledger, work_package, order) is not None:
-        _refuse(f"Order {order} is already blocked on the operator.")
+    if (standing := standing_stop(ledger, work_package, order)) is not None:
+        _refuse(
+            f"Order {order} is already blocked on the {standing.resolver}: one stop stands "
+            "on a run at a time (RP-12 ruling 59)."
+        )
 
 
 def _check_departure(package: WorkPackage, ledger: Ledger, req: str, blocked_at: str) -> None:
@@ -1200,26 +1260,390 @@ def _exit_subjects(
     return [subject]
 
 
-def _check_paused_find_exit(ledger: Ledger, package_id: str, order: str) -> None:
+def _check_paused_find_exit(ledger: Ledger, hold: Hold) -> None:
     """Refuse an exit on a paused order's find block (RP-12 ruling 199).
 
     A closed order takes one block, the out-of-position find on a carried tag (ruling
-    188), and a stop there stops nothing, so it lifts with no exit.
+    188), and a stop there stops nothing, so it is answered with no exit.
     """
-    if order_state(ledger, order) == "closed":
+    order = hold.order
+    if order is not None and order_state(ledger, order) == "closed":
         _refuse(
             f"Order {order} is paused by Gate 5; its block is the out-of-position find "
             "on a carried tag (RP-12 ruling 188), and it takes no exit, since a stop on a "
-            "closed order stops nothing (RP-12 ruling 199). Lift it with no exit, and a "
-            "Restoration dispatch then clears the tag in position: `uv run gz wp unblock "
-            f"{package_id} --order {order} --ruling <words> --operator <who>`."
+            "closed order stops nothing (RP-12 ruling 199). Answer it with no exit, "
+            f"{hold.lift()}, and a Restoration dispatch then clears the tag in position."
         )
 
 
+#: The answers seated and refused until their order builds the evidence (RP-12 ruling 213).
+_UNBUILT_ANSWERS: dict[str, str] = {
+    "buy-back": "O6 builds the buy-back record, the (I) review closing named findings "
+    "(RP-12 rulings 16 and 213)",
+    "surveillance-resolved": "O8 builds the surveillant's position and the evidence events "
+    "its resolution cites (RP-12 rulings 24 and 213)",
+}
+#: Each typed evidence field's flag, for the refusal of evidence an answer does not cite.
+_EVIDENCE_FLAGS: dict[str, str] = {
+    "commit": "--commit",
+    "entries": "--entry",
+    "tags": "--tag",
+    "departure": "--departure",
+}
+#: The tag-out log's events, a tag correction's evidence (rulings 4 to 6 and 215).
+_TAG_OUT_EVENTS = ("tag_issued", "tag_hung", "tag_clearance_authorized", "tag_cleared")
+
+
+def _out_of_turn(hold: Hold, answer: str) -> str:
+    """Say why an answer the trigger allows is not the stop's next (rulings 215 and 216).
+
+    Returns:
+        The reason, cited.
+
+    """
+    if hold.escalated:
+        return (
+            "it is escalated, once, and the operator now answers it with the pen-and-ink "
+            "change or a change order (RP-12 ruling 216)"
+        )
+    if answer == "change-order":
+        return "a change order answers it once the coordinator escalates it (RP-12 ruling 216)"
+    if answer == "remedy-authorized":
+        return f"its remedy was authorized at {hold.remedy_since}, once (RP-12 ruling 215)"
+    return "its remedy is authorized first, and the evidence booked since clears it (ruling 215)"
+
+
+def _check_answer(hold: Hold, answer: str | None) -> StopAnswer:
+    """Read the answer, refusing one the trigger or the stop's state does not take (ruling 13).
+
+    Returns:
+        The answer; the operator's ruling when none is named on the operator's decision.
+
+    """
+    if answer is None:
+        if hold.trigger == "operator-decision":
+            return "operator-ruling"
+        _refuse(
+            f"The {hold.trigger} stop is answered from the closed list: "
+            f"{', '.join(hold.next_answers())} (RP-12 ruling 13). Name the answer: {hold.lift()}."
+        )
+    fits = STOP_ANSWERS[hold.trigger]
+    if hold.trigger == "unclear-procedure":
+        fits = (*fits, *ESCALATED_ANSWERS)
+    if answer not in fits:
+        _refuse(
+            f"The {hold.trigger} stop takes {', '.join(dict.fromkeys(fits))}, and not {answer!r} "
+            f"(RP-12 rulings 13 and 213). Answer it with {hold.lift()}."
+        )
+    if answer in _UNBUILT_ANSWERS:
+        _refuse(
+            f"The {answer} answer is seated and refused until {_UNBUILT_ANSWERS[answer]}. "
+            "Until then the stop stands; report it in the handback."
+        )
+    if answer not in hold.next_answers():
+        _refuse(
+            f"The {hold.trigger} stop takes {', '.join(hold.next_answers())} now, not "
+            f"{answer}: {_out_of_turn(hold, answer)}. Answer it with {hold.lift()}."
+        )
+    return answer
+
+
+def _check_mark(
+    hold: Hold, answer: str, request: UnblockRequest, *, stamped: bool, mx_session_id: str | None
+) -> dict[str, str]:
+    """Check the resolver's mark: the operator's words, or the coordinator's MX session.
+
+    The resolver is the trigger's, the operator once escalated (rulings 12, 13 and 216);
+    the coordinator's mark is the open MX session read from the marker, its call
+    unstamped (ruling 214).
+
+    Returns:
+        The mark's fields for the event.
+
+    """
+    ruling, operator = (request.ruling or "").strip(), (request.operator or "").strip()
+    named = f"The {answer} answer on the {hold.trigger} stop"
+    if hold.resolver == "operator":
+        if not (ruling and operator):
+            escalated = (
+                " It is escalated, so the coordinator no longer answers it (RP-12 ruling 216)."
+                if hold.escalated
+                else ""
+            )
+            _refuse(
+                f"{named} is the operator's: it carries the operator's words verbatim and who "
+                f"ruled (RP-12 rulings 13 and 32).{escalated} Run {hold.lift()}."
+            )
+        return {"ruling": ruling, "operator": operator}
+    if stamped:
+        _refuse(
+            f"{named} is the coordinator's, and this call is stamped as a subagent's; the "
+            "coordinator answers from its own unstamped call (RP-12 rulings 17 and 214). "
+            "Report the stop in the handback; the coordinator answers it."
+        )
+    if ruling or operator:
+        _refuse(
+            f"{named} is the coordinator's, whose mark is the open MX session read from the "
+            "marker, never the operator's words (RP-12 ruling 214). Run it again without "
+            f"--ruling and --operator: {hold.lift()}."
+        )
+    if not (mx_session_id or "").strip():
+        _refuse(
+            f"{named} is the coordinator's, and no MX session is open to carry its mark "
+            "(RP-12 rulings 3 and 214). Have the operator open one through the gz-mx skill "
+            "(`uv run gz mx enter`), then answer it again."
+        )
+    return {"mx_session_id": str(mx_session_id).strip()}
+
+
+def _check_exits(
+    package: WorkPackage,
+    ledger: Ledger,
+    hold: Hold,
+    answer: str,
+    request: UnblockRequest,
+) -> list[str]:
+    """Check the exit, the operator's ruling at the fix-cycle bound alone (RO-14 ruling 12).
+
+    Returns:
+        The at-bound subjects the exit settles; none on any other answer.
+
+    """
+    if answer != "operator-ruling" or hold.trigger != "operator-decision":
+        if request.exit_taken is not None or request.req is not None:
+            _refuse(
+                "An exit is the operator's ruling on the operator's decision owed, the "
+                f"fix-cycle bound escalated (RP-12 ruling 206; RO-14 ruling 12); a {answer} "
+                f"answer on a {hold.trigger} stop takes none. Run it again without --exit and "
+                f"--req: {hold.lift()}."
+            )
+        return []
+    block = _run_rows(ledger, "work_package_blocked", package.id, hold.order)[-1]
+    covered = _exit_subjects(
+        package, request, list(block.extra["at_bound"]), list(block.extra["held"])
+    )
+    if request.exit_taken == "departure":
+        _check_departure(package, ledger, str(request.req), block.ts)
+    if request.exit_taken == "reopen" and _reopened(ledger, str(request.req)):
+        _refuse(f"{request.req} has reopened once; only departure, hold and terminate remain.")
+    return covered
+
+
+def _instant(stamp: str) -> datetime:
+    moment = datetime.fromisoformat(stamp)
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def _pen_and_ink(hold: Hold, ref: str | None, commits: CommitReader | None) -> str:
+    """Resolve the pen-and-ink change's commit through git (RP-12 ruling 217).
+
+    Returns:
+        The commit's full id.
+
+    """
+    if not (ref or "").strip() or commits is None:
+        _refuse(
+            "A pen-and-ink change cites the commit that amends the procedure (RP-12 rulings "
+            f"13 and 217). Run {hold.lift()}."
+        )
+    read = commits.read(str(ref).strip())
+    if read is None:
+        _refuse(f"Commit {ref} does not exist in this repository (RP-12 ruling 217).")
+    if not read.on_head:
+        _refuse(
+            f"Commit {read.sha} is not an ancestor of HEAD, so the procedure it amends is not "
+            "the one this tree carries (RP-12 ruling 217). Cite a commit on HEAD's history."
+        )
+    if _instant(read.committed_at) <= _instant(hold.booked_at):
+        _refuse(
+            f"Commit {read.sha} was committed at {read.committed_at}, not after the stop was "
+            f"booked at {hold.booked_at}, so it cannot be the amendment the stop asked for "
+            "(RP-12 ruling 217). Commit the amendment, then cite it."
+        )
+    if all(path.startswith("src/") for path in read.paths):
+        _refuse(
+            f"Commit {read.sha} touches no file outside src/: a pen-and-ink change amends a "
+            "procedure, not product code (RP-12 ruling 217). Cite the commit that amends the "
+            "procedure."
+        )
+    return read.sha
+
+
+def _rework_entries(ledger: Ledger, hold: Hold, entries: tuple[str, ...]) -> tuple[str, ...]:
+    """Resolve rework done's entries: each booked on the stopped order since the remedy (215).
+
+    Returns:
+        The entries cited, once each.
+
+    """
+    if not entries:
+        _refuse(
+            "Rework done cites its maintenance record entries (RP-12 rulings 8, 13 and 215). "
+            f"Run {hold.lift()}."
+        )
+    booked = {row.extra.get("entry_id"): row for row in ledger.query(event_type="entry_booked")}
+    for entry in entries:
+        row = booked.get(entry)
+        if row is None or row.extra.get("order") != hold.order:
+            where = "not booked" if row is None else f"booked on {row.extra.get('order')}"
+            _refuse(
+                f"Entry {entry} is {where}; rework done cites entries on the stopped order "
+                f"{hold.order} (RP-12 rulings 13 and 215). `uv run gz wp entry show` reads them."
+            )
+        if row.ts <= str(hold.remedy_since):
+            _refuse(
+                f"Entry {entry} was booked at {row.ts}, before the remedy was authorized at "
+                f"{hold.remedy_since}; rework done cites the entries booked since (ruling 215)."
+            )
+    return tuple(dict.fromkeys(entries))
+
+
+def _corrected_tags(ledger: Ledger, hold: Hold, tags: tuple[str, ...]) -> tuple[str, ...]:
+    """Resolve tag corrected's tags: on the stopped surface, a tag-out event since (215).
+
+    Returns:
+        The tags cited, once each.
+
+    """
+    if not tags:
+        _refuse(
+            "Tag corrected cites the tag-out events that correct it (RP-12 rulings 13 and "
+            f"215). Run {hold.lift()}."
+        )
+    issues = {issue.tag_id: issue for issue in tag_issues(ledger)}
+    since = {
+        str(row.extra.get("tag_id"))
+        for event_type in _TAG_OUT_EVENTS
+        for row in ledger.query(event_type=event_type)
+        if row.ts > str(hold.remedy_since)
+    }
+    for tag in tags:
+        issue = issues.get(tag)
+        if issue is None or not remedies_tag_clear(ledger, hold, issue):
+            where = "not issued" if issue is None else f"issued on {issue.surface}"
+            _refuse(
+                f"Tag {tag} is {where}; tag corrected cites tags on the stopped surface "
+                f"{hold.surface} (RP-12 rulings 11 and 215). `uv run gz wp tag show --all` "
+                "reads them."
+            )
+        if tag not in since:
+            _refuse(
+                f"Tag {tag} has no tag-out event since the remedy was authorized at "
+                f"{hold.remedy_since}; tag corrected cites the events booked since (ruling 215)."
+            )
+    return tuple(dict.fromkeys(tags))
+
+
+def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:
+    """Read the change order the answer cites, recorded on the package since the stop (13).
+
+    Returns:
+        The change order's ts.
+
+    """
+    rows = [
+        row
+        for row in package_rows(ledger, "work_package_changed", package.id)
+        if row.extra.get("rung") == "change_order" and row.ts > hold.booked_at
+    ]
+    if not rows:
+        _refuse(
+            f"No change order is recorded on {package.id} since the stop was booked at "
+            f"{hold.booked_at}; a change order amends the package's scope first (RP-12 ruling "
+            f"13). Record it: `uv run gz wp change {package.id} --rung change_order --approver "
+            "operator --change <text>`, then answer the stop."
+        )
+    return rows[-1].ts
+
+
+def _accepted_departure(
+    ledger: Ledger, package: WorkPackage, hold: Hold, departure: str | None
+) -> str:
+    """Resolve the accepted departure: a waiver of the package recorded since the stop (13).
+
+    Returns:
+        The departure's id.
+
+    """
+    waivers = {item.id for item in package.departures if item.form == "waiver"}
+    if departure not in waivers:
+        _refuse(
+            f"An accepted departure from specification cites a waiver of {package.id}, and "
+            f"{departure or 'none'} is not one ({', '.join(sorted(waivers)) or 'none held'}) "
+            f"(RP-12 ruling 13). Run {hold.lift()}."
+        )
+    recorded = any(
+        row.extra.get("rung") == "departure"
+        and row.extra.get("item") == departure
+        and row.ts > hold.booked_at
+        for row in package_rows(ledger, "work_package_changed", package.id)
+    )
+    if not recorded:
+        _refuse(
+            f"Departure {departure} is not recorded since the stop was booked at "
+            f"{hold.booked_at}; `uv run gz wp change {package.id} --rung departure` records it "
+            "(RP-12 ruling 13)."
+        )
+    return str(departure)
+
+
+def _evidence(
+    ledger: Ledger,
+    package: WorkPackage,
+    hold: Hold,
+    answer: StopAnswer,
+    request: UnblockRequest,
+    *,
+    commits: CommitReader | None,
+) -> dict[str, object]:
+    """Resolve the evidence the answer cites against the ledger, or git (rulings 13, 217).
+
+    Returns:
+        The evidence field for the event, or none for an answer that cites none.
+
+    """
+    cited = ANSWER_EVIDENCE[answer]
+    typed = {
+        "commit": request.commit,
+        "entries": request.entries,
+        "tags": request.tags,
+        "departure": request.departure,
+    }
+    for name, value in typed.items():
+        if name != cited and value not in {None, ()}:
+            _refuse(
+                f"The {answer} answer cites no {_EVIDENCE_FLAGS[name]} (RP-12 ruling 13). Run "
+                f"{hold.lift()}."
+            )
+    if cited == "commit":
+        return {"commit": _pen_and_ink(hold, request.commit, commits)}
+    if cited == "entries":
+        return {"entries": _rework_entries(ledger, hold, request.entries)}
+    if cited == "tags":
+        return {"tags": _corrected_tags(ledger, hold, request.tags)}
+    if cited == "change_booked_at":
+        return {"change_booked_at": _change_order(ledger, package, hold)}
+    if cited == "departure":
+        return {"departure": _accepted_departure(ledger, package, hold, request.departure)}
+    return {}
+
+
 def record_work_package_unblock(
-    catalog: Catalog, ledger: Ledger, request: UnblockRequest
+    catalog: Catalog,
+    ledger: Ledger,
+    request: UnblockRequest,
+    *,
+    stamped: bool = False,
+    mx_session_id: str | None = None,
+    commits: CommitReader | None = None,
 ) -> WorkPackageUnblockedEvent:
-    """Book the operator's ruling and clear the block, or refuse and write nothing.
+    """Book a stop's resolution, or refuse and write nothing (RP-12 rulings 13, 213 to 217).
+
+    One answer from the closed list fitted to the trigger, the resolver's mark and the
+    evidence the ledger resolves; a pen-and-ink change's commit is resolved by git
+    through ``commits``. ``stamped`` marks a subagent's call and ``mx_session_id`` is
+    the open MX session the command read from the marker, the coordinator's mark. An
+    escalate or a remedy authorized clears nothing; every other answer clears the stop.
 
     Returns:
         The event booked.
@@ -1230,32 +1654,33 @@ def record_work_package_unblock(
     _require_order(package, order, "unblock")
     if order is not None:
         _package_order(catalog, package, order)
-    if standing_stop(ledger, package.id, order) is None:
+    hold = standing_stop(ledger, package.id, order)
+    if hold is None:
         named = order not in {None, ""}
         why = "RP-12 ruling 59" if named else "RP-14 specification ruling 13"
         _refuse(
             f"{f'Order {order}' if named else f'Work package {package.id}'} is not blocked; an "
-            f"unblock records the operator's ruling on an open block ({why}). Read the run's "
+            f"unblock records the resolver's answer on an open stop ({why}). Read the run's "
             "position with `uv run gz wp runs`."
         )
-    if not request.ruling.strip() or not request.operator.strip():
-        _refuse("An unblock carries the operator's ruling and who ruled.")
-    block = _run_rows(ledger, "work_package_blocked", package.id, order)[-1]
-    if order is not None and request.exit_taken is not None:
-        _check_paused_find_exit(ledger, package.id, order)
-    covered = _exit_subjects(
-        package, request, list(block.extra["at_bound"]), list(block.extra["held"])
-    )
-    if request.exit_taken == "departure":
-        _check_departure(package, ledger, str(request.req), block.ts)
-    if request.exit_taken == "reopen" and _reopened(ledger, str(request.req)):
-        _refuse(f"{request.req} has reopened once; only departure, hold and terminate remain.")
+    if request.exit_taken is not None:
+        _check_paused_find_exit(ledger, hold)
+    answer = _check_answer(hold, request.answer)
+    mark = _check_mark(hold, answer, request, stamped=stamped, mx_session_id=mx_session_id)
+    covered = _check_exits(package, ledger, hold, answer, request)
+    evidence = _evidence(ledger, package, hold, answer, request, commits=commits)
     event = WorkPackageUnblockedEvent.model_validate(
         {
-            **request.model_dump(),
             "event": "work_package_unblocked",
             "id": order or package.id,
+            "work_package": package.id,
+            "order": order,
+            "answer": answer,
+            **mark,
+            "exit_taken": request.exit_taken,
+            "req": request.req,
             "covered": covered,
+            **evidence,
         }
     )
     ledger.append(ledger_row(event))

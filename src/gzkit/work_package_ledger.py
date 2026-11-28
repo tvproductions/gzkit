@@ -24,8 +24,13 @@ from typing import TYPE_CHECKING, NoReturn, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.events import (
+    ANSWER_EVIDENCE,
+    ESCALATED_ANSWERS,
+    STOP_ANSWERS,
     BaselinedReq,
+    StopAnswer,
     StopReach,
+    StopResolver,
     StopTrigger,
     WorkPackageChangedEvent,
     WorkPackageDecision,
@@ -35,26 +40,38 @@ from gzkit.events import (
     WorkPackageTransitionedEvent,
     stop_route,
     stop_trigger,
+    unblock_clears,
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import CatalogReq, RepairReq
 from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from gzkit.events import TagIssuedEvent
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, WorkPackage
 
 _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
+#: The triggers whose remedy is authorized before the stop clears on its evidence (215).
+_REMEDIED: frozenset[StopTrigger] = frozenset({"rework", "tag-discrepancy"})
+#: The flag and placeholder each answer's evidence is typed with (rulings 13, 215 and 217).
+_EVIDENCE_FLAGS: dict[str, str] = {
+    "commit": " --commit <sha>",
+    "entries": " --entry <ENT-id>",
+    "tags": " --tag <TAG-id>",
+    "departure": " --departure <id>",
+}
 
 
 class Hold(BaseModel):
     """One standing stop and the run it stands on (RP-12 rulings 11, 12 and 210).
 
     A stop stands on one run, its order or, with none, its package (ruling 59), until
-    an unblock on that run lifts it; its reach says what else it holds.
+    its resolver's clearing answer on that run lifts it (ruling 13); its reach says
+    what else it holds. An escalate or a remedy authorized clears nothing and is
+    carried here (rulings 215 and 216).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -64,6 +81,14 @@ class Hold(BaseModel):
     trigger: StopTrigger = Field(..., description="Its trigger, a pre-206 block's read (206)")
     reach: StopReach = Field(..., description="What it holds, read from its trigger (11, 207)")
     surface: str | None = Field(None, description="The surface a surface stop holds (ruling 11)")
+    resolver: StopResolver = Field(
+        ..., description="Who answers it now: its trigger's, the operator once escalated (216)"
+    )
+    escalated: bool = Field(default=False, description="The coordinator escalated it (216)")
+    remedy_since: str | None = Field(
+        None, description="The ts its remedy was authorized at; None before (ruling 215)"
+    )
+    booked_at: str = Field(..., description="The ts the stop was booked at")
 
     def stands_on(self, work_package: str, order: str | None) -> bool:
         """Say whether the stop stands on this run itself, not reaching it from another.
@@ -74,15 +99,36 @@ class Hold(BaseModel):
         """
         return (self.work_package, self.order) == (work_package, order or None)
 
-    def lift(self) -> str:
-        """Compose the unblock that lifts the stop, on the run it stands on.
+    def next_answers(self) -> tuple[StopAnswer, ...]:
+        """Read the answers the stop takes now (RP-12 rulings 13, 215 and 216).
 
         Returns:
-            The command.
+            The operator's two once escalated; for rework and a tag discrepancy the
+            remedy's authorization, then its clearing answer; else the trigger's own.
+
+        """
+        if self.escalated:
+            return ESCALATED_ANSWERS
+        answers = STOP_ANSWERS[self.trigger]
+        if self.trigger in _REMEDIED:
+            return answers[1:] if self.remedy_since is not None else answers[:1]
+        return answers
+
+    def lift(self) -> str:
+        """Compose the unblocks that answer the stop next, on the run it stands on.
+
+        Returns:
+            Each next answer's command, its evidence and the operator's words where the
+            resolver is the operator, joined with " or ".
 
         """
         on = "" if self.order is None else f" --order {self.order}"
-        return f"`uv run gz wp unblock {self.work_package}{on} --ruling <words> --operator <who>`"
+        words = " --ruling <words> --operator <who>" if self.resolver == "operator" else ""
+        return " or ".join(
+            f"`uv run gz wp unblock {self.work_package}{on} --answer {answer}"
+            f"{_EVIDENCE_FLAGS.get(ANSWER_EVIDENCE[answer] or '', '')}{words}`"
+            for answer in self.next_answers()
+        )
 
     def describe(self) -> str:
         """Say what the stop is and what it holds.
@@ -104,48 +150,63 @@ class Hold(BaseModel):
         return f"the {self.trigger} stop on {run}, which holds {held}"
 
 
-def _standing_rows(ledger: Ledger) -> dict[tuple[str, str | None], LedgerEvent]:
-    """Read each run's standing stop: its latest block or unblock, where that is a block.
-
-    Returns:
-        Each standing block row, keyed by its package and its order or None.
-
-    """
-    latest: dict[tuple[str, str | None], LedgerEvent] = {}
-    for row in ledger.query():
-        if row.event in _STOP_ROWS:
-            run = (str(row.extra.get("work_package")), row.extra.get("order") or None)
-            # Re-seated at its latest row, so the runs read in the order they last moved.
-            latest.pop(run, None)
-            latest[run] = row
-    return {run: row for run, row in latest.items() if row.event == "work_package_blocked"}
-
-
 def _hold(row: LedgerEvent) -> Hold:
     order = row.extra.get("order") or None
     trigger = stop_trigger(row.extra)
-    reach, _ = stop_route(trigger, order)
+    reach, resolver = stop_route(trigger, order)
     return Hold(
         work_package=str(row.extra["work_package"]),
         order=order,
         trigger=trigger,
         reach=reach,
         surface=row.extra.get("surface") or None,
+        resolver=resolver,
+        booked_at=row.ts,
     )
+
+
+def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
+    """Read each run's standing stop, with the answers that cleared nothing carried on it.
+
+    A block seats a stop on its run; a clearing answer lifts it; an escalate or a remedy
+    authorized keeps it standing, re-seated at that row (RP-12 rulings 13, 215 and 216).
+
+    Returns:
+        Each standing stop, keyed by its package and its order or None, in the order
+        their runs last moved.
+
+    """
+    standing: dict[tuple[str, str | None], Hold] = {}
+    for row in ledger.query():
+        if row.event not in _STOP_ROWS:
+            continue
+        run = (str(row.extra.get("work_package")), row.extra.get("order") or None)
+        held = standing.pop(run, None)
+        if row.event == "work_package_blocked":
+            standing[run] = _hold(row)
+        elif held is not None and not unblock_clears(row.extra):
+            escalated = row.extra.get("answer") == "escalate"
+            standing[run] = held.model_copy(
+                update=(
+                    {"escalated": True, "resolver": "operator"}
+                    if escalated
+                    else {"remedy_since": row.ts}
+                )
+            )
+    return standing
 
 
 def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -> Hold | None:
     """Read the stop standing on one run itself, its order or its package (RP-12 ruling 59).
 
-    What an unblock lifts and a second block is refused on: the run's own record, not
+    What an unblock answers and a second block is refused on: the run's own record, not
     the stops that reach it from other runs (`holds`).
 
     Returns:
-        The run's standing stop, or None when its latest block or unblock is not a block.
+        The run's standing stop, or None when no stop stands on the run itself.
 
     """
-    row = _standing_rows(ledger).get((work_package, order or None))
-    return None if row is None else _hold(row)
+    return _standing(ledger).get((work_package, order or None))
 
 
 def _order_surfaces(issues: Sequence[TagIssuedEvent], order: str) -> set[tuple[str, str]]:
@@ -239,7 +300,7 @@ def holds(ledger: Ledger, work_package: str, order: str | None = None) -> tuple[
 
     """
     run = (work_package, order or None)
-    standing = [_hold(row) for row in _standing_rows(ledger).values()]
+    standing = list(_standing(ledger).values())
     reaching = [hold for hold in standing if hold.reach == "surface" and not hold.stands_on(*run)]
     # The tag rows are read once, and only when a surface stop could reach the run.
     issues = tag_issues(ledger) if reaching and order is not None else []
@@ -258,37 +319,100 @@ def is_held(ledger: Ledger, work_package: str, order: str | None = None) -> bool
 
 
 def hold_refusal(
-    ledger: Ledger, work_package: str, order: str | None, *, own: str, acts: str
+    ledger: Ledger,
+    work_package: str,
+    order: str | None,
+    *,
+    own: Callable[[Hold], str],
+    acts: str,
+    admits: Callable[[Hold], bool] | None = None,
 ) -> str | None:
-    """Say that a held run does not act, or None when nothing holds it.
+    """Say that a held run does not act, or None when nothing holds the act.
 
-    ``own`` is the act's refusal for a stop on the run itself; a stop reaching it from
-    another run is named with the unblock that lifts it, on that run (ruling 210), after
-    ``own`` when both stand, so lifting the run's own stop is not read as the whole way.
+    ``admits`` names the holds that admit this act, a remedy's acts under its
+    authorization (RP-12 rulings 215 and 218): the act passes only when every hold
+    on the run admits it, and the refusal names the holds that do not. ``own`` writes
+    the act's refusal for a stop on the run itself; a stop reaching it from another
+    run is named with the unblock that answers it, on that run (ruling 210), after
+    ``own`` when both stand, so answering the run's own stop is not read as the whole
+    way.
 
     Returns:
         The refusal, or None.
 
     """
-    held = holds(ledger, work_package, order)
+    held = tuple(
+        hold for hold in holds(ledger, work_package, order) if admits is None or not admits(hold)
+    )
     if not held:
         return None
     own_stop = held[0].stands_on(work_package, order)
     reaching = held[1:] if own_stop else held
     if not reaching:
-        return own
+        return own(held[0])
     by = "; and by ".join(hold.describe() for hold in reaching)
     lifts = " and ".join(hold.lift() for hold in reaching)
     if own_stop:
         return (
-            f"{own} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
-            "records the ruling."
+            f"{own(held[0])} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
+            "records its resolution."
         )
     named = f"Work package {work_package}" if order is None else f"Order {order}"
     return (
         f"{named} is held by {by}, and a held run's acts are held, its {acts} among them "
-        f"(RP-12 rulings 11 and 210). Act again once {lifts} records the ruling."
+        f"(RP-12 rulings 11 and 210). Act again once {lifts} records its resolution."
     )
+
+
+def remedies_rework(hold: Hold, work_package: str, order: str | None) -> bool:
+    """Say whether a rework stop's authorized remedy admits its own order's work (ruling 218).
+
+    The performer's dispatch on the stopped order, its entries and the production
+    writes inside its sealed footprint; every other act stays held.
+
+    Returns:
+        True when the hold is a rework stop on this run with its remedy authorized.
+
+    """
+    return (
+        hold.trigger == "rework"
+        and hold.remedy_since is not None
+        and hold.stands_on(work_package, order)
+    )
+
+
+def _remedied_surface(ledger: Ledger, hold: Hold) -> set[tuple[str, str]]:
+    if hold.trigger != "tag-discrepancy" or hold.remedy_since is None or hold.surface is None:
+        return set()
+    return _stop_surfaces(tag_issues(ledger), hold.surface)
+
+
+def remedies_restoration(ledger: Ledger, hold: Hold, order: str | None) -> bool:
+    """Say whether a tag discrepancy's remedy admits a Restoration dispatch on an order.
+
+    Its order holds a tag issued on the stopped surface (RP-12 rulings 215 and 218).
+
+    Returns:
+        True when the remedy is authorized and the order is tagged on the surface.
+
+    """
+    keys = _remedied_surface(ledger, hold)
+    if not keys or order is None:
+        return False
+    return bool(keys & _order_surfaces(tag_issues(ledger), order))
+
+
+def remedies_tag_clear(ledger: Ledger, hold: Hold, issue: TagIssuedEvent) -> bool:
+    """Say whether a tag discrepancy's remedy admits the clear of one tag (rulings 215, 218).
+
+    The clear of a tag on the stopped surface; the coordinator's clearance is not
+    admitted, the clear reusing the one already authorized.
+
+    Returns:
+        True when the remedy is authorized and the tag is issued on the surface.
+
+    """
+    return (issue.surface_kind, issue.surface_name) in _remedied_surface(ledger, hold)
 
 
 STATES: tuple[str, ...] = get_args(WorkPackageState)
@@ -723,7 +847,10 @@ def block_refusal(ledger: Ledger, work_package: str) -> str | None:
         ledger,
         work_package,
         None,
-        own=f"Work package {work_package} is blocked on the operator; it does not move.",
+        own=lambda hold: (
+            f"Work package {work_package} is blocked on the {hold.resolver}; it does not move "
+            f"until {hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
+        ),
         acts="moves",
     )
 

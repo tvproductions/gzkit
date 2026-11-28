@@ -14,6 +14,7 @@ ruling 206 reads as the operator's decision owed. A refusal writes nothing.
 
 import json
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, Literal, get_args, override
@@ -26,9 +27,13 @@ from gzkit.events import (
     STOP_ROUTES,
     BaselinedReq,
     DispatchEndedEvent,
+    EntryBookedEvent,
     StopTrigger,
+    TagIssuedEvent,
     WorkPackageBlockedEvent,
+    WorkPackageChangedEvent,
     WorkPackageDispatchedEvent,
+    WorkPackageUnblockedEvent,
     stop_trigger,
 )
 from gzkit.ledger import Ledger, ledger_row
@@ -38,11 +43,13 @@ from gzkit.work_package_ledger import (
     TransitionRequest,
     WorkPackageLedgerError,
     record_work_package_transition,
+    standing_stop,
 )
 from gzkit.work_package_run import (
     COORDINATOR_TRIGGERS,
     PERFORMER_TRIGGERS,
     BlockRequest,
+    CommitRead,
     DispatchRequest,
     UnblockRequest,
     record_dispatch_void,
@@ -128,6 +135,182 @@ def _rows(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+#: The open MX session the coordinator's answers carry as their mark (RP-12 ruling 214).
+SESSION = "mx-session-1"
+#: The operator's mark, their words verbatim and who ruled (RP-12 ruling 13).
+OPERATOR_WORDS: dict[str, str] = {"ruling": "go on", "operator": "g0"}
+
+
+class FakeCommits:
+    """A hand-written `CommitReader`: git's commits as a table, a prefix resolving as git's.
+
+    Each read is recorded, so a test can say git was asked.
+    """
+
+    def __init__(self, *commits: CommitRead) -> None:
+        self.commits = commits
+        self.reads: list[str] = []
+
+    def read(self, ref: str) -> CommitRead | None:
+        self.reads.append(ref)
+        return next((commit for commit in self.commits if commit.sha.startswith(ref)), None)
+
+
+def amending_commit(**fields: object) -> CommitRead:
+    """Compose a commit that amends a procedure, committed now on HEAD (ruling 217).
+
+    Returns:
+        The commit, any field overridden.
+
+    """
+    return CommitRead.model_validate(
+        {
+            "sha": "ab" * 20,
+            "committed_at": datetime.now(UTC).isoformat(),
+            "on_head": True,
+            "paths": ("docs/procedure.md",),
+            **fields,
+        }
+    )
+
+
+def _seated(ledger: Ledger, event_type: str) -> int:
+    return len(ledger.query(event_type=event_type))
+
+
+def _seat_entry(ledger: Ledger, work_package: str, order: str) -> str:
+    """Seat one entry on the order by hand; the entry's own refusals are `test_entries`'s.
+
+    Returns:
+        The entry's id.
+
+    """
+    entry_id = f"ENT-{90 + _seated(ledger, 'entry_booked')}-rework"
+    row = {
+        "event": "entry_booked",
+        "id": entry_id,
+        "entry_id": entry_id,
+        "order": order,
+        "work_package": work_package,
+        "dispatch_id": "D-00000000000000ee",
+        "description": "The rework.",
+        "before": "fails",
+        "after": "passes",
+        "witness": "uv run -m unittest tests.test_stamp",
+        "mx_session_id": SESSION,
+    }
+    ledger.append(ledger_row(EntryBookedEvent.model_validate(row)))
+    return entry_id
+
+
+def _seat_tag(ledger: Ledger, work_package: str, order: str, surface: str) -> str:
+    """Seat a tag issued on the stopped surface by hand, a tag-out event (rulings 4, 215).
+
+    Returns:
+        The tag's id.
+
+    """
+    tag_id = f"TAG-{90 + _seated(ledger, 'tag_issued')}-fix"
+    kind, _, name = surface.partition(":")
+    row = {
+        "event": "tag_issued",
+        "id": tag_id,
+        "tag_id": tag_id,
+        "order": order,
+        "work_package": work_package,
+        "tag_class": "Danger",
+        "surface": surface,
+        "surface_kind": kind,
+        "surface_name": name,
+        "position": "off",
+        "hazard": "The surface is restored.",
+        "removal_procedure": "Restore it and rerun its test.",
+        "source": "order-work",
+        "check_level": "C",
+        "mx_session_id": SESSION,
+    }
+    ledger.append(ledger_row(TagIssuedEvent.model_validate(row)))
+    return tag_id
+
+
+def seat_change_order(ledger: Ledger, work_package: str) -> None:
+    """Seat a change order on the package by hand; `gz wp change`'s refusals are its own."""
+    row = {
+        "event": "work_package_changed",
+        "id": work_package,
+        "work_package": work_package,
+        "rung": "change_order",
+        "approver": "operator",
+        "change": "The scope is amended.",
+        "work_stopped": True,
+    }
+    ledger.append(ledger_row(WorkPackageChangedEvent.model_validate(row)))
+
+
+def answer_stop(
+    catalog: Catalog,
+    ledger: Ledger,
+    work_package: str,
+    order: str | None,
+    answer: str,
+    *,
+    commits: FakeCommits | None = None,
+    **fields: object,
+) -> WorkPackageUnblockedEvent:
+    """Answer the stop on a run, its resolver's mark read from the stop (rulings 13, 214).
+
+    Returns:
+        The unblock booked.
+
+    """
+    hold = standing_stop(ledger, work_package, order)
+    words = OPERATOR_WORDS if hold is not None and hold.resolver == "operator" else {}
+    request = UnblockRequest.model_validate(
+        {"work_package": work_package, "order": order, "answer": answer, **words, **fields}
+    )
+    return record_work_package_unblock(
+        catalog, ledger, request, mx_session_id=SESSION, commits=commits
+    )
+
+
+def clear_stop(
+    catalog: Catalog, ledger: Ledger, work_package: str, order: str | None
+) -> WorkPackageUnblockedEvent:
+    """Clear the stop on a run with the answers its trigger takes, its evidence seated.
+
+    Rework and a tag discrepancy are authorized, then cleared on the evidence booked
+    since (ruling 215); an unclear procedure takes a pen-and-ink change (ruling 217); a
+    result outside its specification and a change of scope a change order; every other
+    the operator's ruling (ruling 13).
+
+    Returns:
+        The clearing unblock.
+
+    Raises:
+        AssertionError: No stop stands on the run.
+
+    """
+    hold = standing_stop(ledger, work_package, order)
+    if hold is None:
+        msg = f"No stop stands on {order or work_package}."
+        raise AssertionError(msg)
+    run = (catalog, ledger, work_package, order)
+    if hold.trigger in {"rework", "tag-discrepancy"}:
+        answer_stop(*run, "remedy-authorized")
+        if hold.trigger == "rework":
+            entry = _seat_entry(ledger, work_package, str(order))
+            return answer_stop(*run, "rework-done", entries=(entry,))
+        tag = _seat_tag(ledger, work_package, str(order), str(hold.surface))
+        return answer_stop(*run, "tag-corrected", tags=(tag,))
+    if hold.trigger == "unclear-procedure":
+        commit = amending_commit()
+        return answer_stop(*run, "pen-and-ink", commit=commit.sha, commits=FakeCommits(commit))
+    if hold.trigger in {"out-of-specification", "scope-change"}:
+        seat_change_order(ledger, work_package)
+        return answer_stop(*run, "change-order")
+    return answer_stop(*run, "operator-ruling")
+
+
 class _StopCase(unittest.TestCase):
     """The repair package initiated, its order commenced with no isolation, an Implementer
     dispatched on it against the order's frozen REQ."""
@@ -175,9 +358,14 @@ class _StopCase(unittest.TestCase):
         )
         return str(record_work_package_dispatch(self.catalog, self.ledger, request).dispatch_id)
 
-    def unblock(self) -> None:
-        request = UnblockRequest(work_package=_REPAIR, order=_ORDER, ruling="go on", operator="g0")
-        record_work_package_unblock(self.catalog, self.ledger, request)
+    def clear_stop(self) -> WorkPackageUnblockedEvent:
+        """Clear the order's stop with the answers its trigger takes (`clear_stop`).
+
+        Returns:
+            The clearing unblock.
+
+        """
+        return clear_stop(self.catalog, self.ledger, _REPAIR, _ORDER)
 
     def seat_dispatch(self, *, work_package: str = _REPAIR, order: str | None = _ORDER) -> str:
         """Seat a live Implementer dispatch row by hand, on a package or order no writer books.
@@ -319,7 +507,7 @@ class TheCoordinatorBooksAStop(_StopCase):
                 self.assertEqual((event.reach, event.resolver), expected)
                 self.assertEqual(event.order, _ORDER)
                 self.assertIsNone(event.dispatch_id)
-                self.unblock()
+                self.clear_stop()
 
     def test_an_empty_stamp_is_the_coordinators_call(self) -> None:
         event = self.stop("rework", stamped_id="", order=_ORDER)
@@ -427,7 +615,7 @@ class APerformerStopsItsOwnOrder(_StopCase):
                 self.assertEqual(event.dispatch_id, self.dispatch)
                 expected = _ROUTES_FROM_RULING_11[trigger]
                 self.assertEqual((event.reach, event.resolver), expected)
-                self.unblock()
+                self.clear_stop()
 
     def test_a_scope_change_holds_the_package(self) -> None:
         event = self.stop("scope-change", stamped_id=self.dispatch, dispatch=self.dispatch)

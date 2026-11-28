@@ -1066,13 +1066,23 @@ uv run gz wp tag authorize TAG-01-stamp-hook
 Then book a `Restoration` dispatch on the commenced order; its subagent clears each
 authorized tag, naming the position it found the surface in. A subagent that
 claimed the hanging dispatch is refused. Found as it was hung, the tag reads
-closed; found in any other position, `on` among them, the clear books a block on
-the order instead, exits 3 and leaves the tag hung until the operator's unblock
-(RP-12 rulings 6, 129 and 137 to 140):
+closed; found in any other position, `on` among them, the clear books a
+tag-discrepancy stop on the order instead, exits 3 and leaves the tag hung (RP-12
+rulings 6, 129 and 137 to 140). The coordinator authorizes the remedy, which admits a
+`Restoration` dispatch and the clear on the stopped surface, and once the tag clears
+in position answers `tag-corrected` citing it (rulings 215 and 218):
 
 ```bash
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
 uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-<id> --position-found off
+```
+
+On such a stop, once the surface is restored:
+
+```bash
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
+uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-<id> --position-found off
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook
 ```
 
 Each act of maintenance on a commenced order is booked in the maintenance record by
@@ -1153,8 +1163,10 @@ Once the order is commenced, its work runs through the package's run verbs with
 `--order`. An implementing or review dispatch takes only a requirement the
 order's freeze holds; a Restoration dispatch, the craftsman's that clears the
 order's tags, names none, its subject the order (RP-12 ruling 132); a block
-on the order holds that order alone until you rule, while the package's other
-orders carry on; a frozen order not yet commenced fences production writes to its
+on the order holds that order alone until its resolver answers it, you for the
+operator's decision owed and the coordinator for rework or an unclear procedure
+(`gz wp unblock --answer`, RP-12 ruling 13), while the package's other orders carry
+on; a frozen order not yet commenced fences production writes to its
 footprint alone, even with the hangar open, until it commences (RP-12 rulings 116
 and 146); and a blocked, accepted or stopped order fences production writes
 across the tree, as a package does. `gz wp runs` reports the order's run:

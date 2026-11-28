@@ -38,7 +38,7 @@ from gzkit.ledger import ledger_row
 from gzkit.mx.record_rows import malformed_row_message
 from gzkit.mx.series import next_series_id
 from gzkit.order_ledger import order_state
-from gzkit.work_package_ledger import hold_refusal
+from gzkit.work_package_ledger import hold_refusal, remedies_rework
 from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
@@ -338,13 +338,15 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
         ledger,
         dispatch.work_package,
         order,
-        own=(
-            f"Order {order} is blocked on the operator, and a blocked order's acts are held, "
-            "its entries among them (RP-12 rulings 59 and 137). Book the entry once `uv run gz "
-            f"wp unblock {dispatch.work_package} --order {order} --ruling <words> --operator "
-            "<who>` records the ruling."
+        own=lambda hold: (
+            f"Order {order} is blocked on the {hold.resolver}, and a blocked order's acts are "
+            "held, its entries among them (RP-12 rulings 59 and 137). Book the entry once "
+            f"{hold.lift()} records its resolution, or, on rework, once its remedy is "
+            "authorized (ruling 218)."
         ),
         acts="entries",
+        # Ruling 218: a rework remedy admits the stopped order's entries.
+        admits=lambda hold: remedies_rework(hold, dispatch.work_package, order),
     )
     if refusal is not None:
         _refuse(refusal)

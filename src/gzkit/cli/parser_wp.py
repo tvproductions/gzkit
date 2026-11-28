@@ -30,6 +30,20 @@ STOP_TRIGGERS: tuple[str, ...] = (
     "inspector-deficiency",
     "operator-decision",
 )
+#: A resolution's answers, `gzkit.events.StopAnswer`'s ten kept off the help path (rulings
+#: 13 and 213 to 217).
+STOP_ANSWERS: tuple[str, ...] = (
+    "pen-and-ink",
+    "escalate",
+    "remedy-authorized",
+    "rework-done",
+    "tag-corrected",
+    "change-order",
+    "accepted-departure",
+    "operator-ruling",
+    "surveillance-resolved",
+    "buy-back",
+)
 
 if TYPE_CHECKING:
     import argparse
@@ -250,24 +264,34 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
 
     p_unblock = wp_commands.add_parser(
         "unblock",
-        help="Record the operator's ruling on a blocked package",
+        help="Record a stop's resolution: one answer fitted to its trigger",
         description=(
-            "Record the operator's ruling and clear the block. At the fix-cycle bound\n"
-            "the ruling names one exit; no exit opens a further repair cycle.\n"
-            "--order lifts that order's block alone (RP-12 ruling 59); a repair\n"
-            "package's unblock names its order (ruling 44)."
+            "Record the stop's resolver's answer, one from the closed list its trigger\n"
+            "allows, with the evidence it cites (RP-12 ruling 13). The operator's answers\n"
+            "carry --ruling and --operator; the coordinator's carry neither, its mark the\n"
+            "open MX session. escalate and remedy-authorized clear nothing. At the bound\n"
+            "the operator's ruling names one exit. --order answers that order's stop\n"
+            "(ruling 59); a repair package's unblock names its order (ruling 44)."
         ),
         epilog=build_epilog(
             [
                 'gz wp unblock WP-01-x --ruling "hold" --operator g0 --exit hold',
-                'gz wp unblock WP-01-x --order ORD-01-y --ruling "go on" --operator g0',
+                "gz wp unblock WP-01-x --order ORD-01-y --answer remedy-authorized",
+                "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-01-z",
             ]
         ),
     )
     p_unblock.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
-    p_unblock.add_argument("--ruling", required=True, help="The operator's decision, verbatim")
+    p_unblock.add_argument(
+        "--answer",
+        default=None,
+        choices=STOP_ANSWERS,
+        metavar="ANSWER",
+        help="The answer, one its trigger allows; operator-ruling by default on a block",
+    )
+    p_unblock.add_argument("--ruling", default=None, help="The operator's words, verbatim")
     # Human-act verb (GHI #1036): the ruling is the operator's own, so never defaulted.
-    p_unblock.add_argument("--operator", required=True, help="Who ruled, never defaulted")
+    p_unblock.add_argument("--operator", default=None, help="Who ruled, never defaulted")
     p_unblock.add_argument(
         "--exit",
         dest="exit_taken",
@@ -276,17 +300,41 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     )
     p_unblock.add_argument("--req", default=None, help="The REQ a reopen or departure names")
     p_unblock.add_argument("--order", default=None, help="The order unblocked, ORD-<NN>-<slug>")
+    p_unblock.add_argument("--commit", default=None, help="pen-and-ink: the amending commit")
+    p_unblock.add_argument(
+        "--entry",
+        dest="entries",
+        action="append",
+        default=[],
+        help="rework-done: an entry booked since the remedy, repeatable",
+    )
+    p_unblock.add_argument(
+        "--tag",
+        dest="tags",
+        action="append",
+        default=[],
+        help="tag-corrected: a tag on the stopped surface, repeatable",
+    )
+    p_unblock.add_argument(
+        "--departure", default=None, help="accepted-departure: the waiver recorded since"
+    )
     add_json_flag(p_unblock)
     p_unblock.set_defaults(
         func=lambda a: _lazy("wp_unblock_cmd")(
             fields={
                 "work_package": a.work_package,
+                "answer": a.answer,
                 "ruling": a.ruling,
                 "operator": a.operator,
                 "exit_taken": a.exit_taken,
                 "req": a.req,
                 "order": a.order,
+                "commit": a.commit,
+                "entries": tuple(a.entries),
+                "tags": tuple(a.tags),
+                "departure": a.departure,
             },
+            called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
             as_json=a.as_json,
         )
     )

@@ -48,7 +48,7 @@ from gzkit.mx.tag_rows import (
     tag_issues,
 )
 from gzkit.order_ledger import TERMINATED, order_state, paused_carried_tags
-from gzkit.work_package_ledger import hold_refusal, work_package_state
+from gzkit.work_package_ledger import hold_refusal, remedies_tag_clear, work_package_state
 from gzkit.work_package_run import (
     REPAIR,
     RESTORATION,
@@ -477,11 +477,10 @@ def record_tag_hang(
         ledger,
         issue.work_package,
         issue.order,
-        own=(
-            f"Order {issue.order} is blocked on the operator, and a blocked order's acts are "
-            "held, its hangs among them (RP-12 rulings 59 and 131). Hang the tag once `uv run "
-            f"gz wp unblock {issue.work_package} --order {issue.order} --ruling <words> "
-            "--operator <who>` records the ruling."
+        own=lambda hold: (
+            f"Order {issue.order} is blocked on the {hold.resolver}, and a blocked order's acts "
+            "are held, its hangs among them (RP-12 rulings 59 and 131). Hang the tag once "
+            f"{hold.lift()} records its resolution."
         ),
         acts="hangs",
     )
@@ -526,13 +525,15 @@ def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearanc
         ledger,
         issue.work_package,
         issue.order,
-        own=(
-            f"Order {issue.order} is blocked on the operator, and a blocked order's acts are "
-            f"held, its {act}s among them (RP-12 rulings 59 and 137). Run the {act} again "
-            f"once `uv run gz wp unblock {issue.work_package} --order {issue.order} "
-            "--ruling <words> --operator <who>` records the ruling."
+        own=lambda hold: (
+            f"Order {issue.order} is blocked on the {hold.resolver}, and a blocked order's acts "
+            f"are held, its {act}s among them (RP-12 rulings 59 and 137). Run the {act} again "
+            f"once {hold.lift()} records its resolution."
         ),
         acts=f"{act}s",
+        # Ruling 218: a tag discrepancy's remedy admits the clear of a tag on its surface,
+        # never the coordinator's clearance, which the clear reuses.
+        admits=(lambda hold: remedies_tag_clear(ledger, hold, issue)) if act == "clear" else None,
     )
     if refusal is not None:
         _refuse(refusal)
@@ -707,10 +708,12 @@ def _block_out_of_position(
     )
     if refutations is None:
         reason += " (acceptance history unreadable, refutations not counted)"
+    on = f"`uv run gz wp unblock {hang.work_package} --order {hang.order}"
     decision = (
         f"Rule on how {hang.surface} came to be {found}, not {hung}, and what restores it; "
-        f"then unblock {hang.order} and have a {RESTORATION} dispatch clear {hang.tag_id} "
-        "again."
+        f"then authorize the remedy on {hang.order} ({on} --answer remedy-authorized`), have "
+        f"a {RESTORATION} dispatch clear {hang.tag_id} in position, and clear the stop on "
+        f"that clear ({on} --answer tag-corrected --tag {hang.tag_id}`) (RP-12 ruling 215)."
     )
     request = BlockRequest(
         work_package=hang.work_package,

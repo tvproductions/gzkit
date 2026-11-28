@@ -23,7 +23,9 @@ touches its surface (RP-12 rulings 11 and 210). An order frozen and not yet
 commenced holds its repair package's sealed footprint alone, blocked or not, so
 no work lands on a surface before its tag hangs (rulings 116 and 145); a frozen
 order whose seal names nothing holds the whole tree, failing closed (ruling 147).
-An order closed, or only opened, does not fence.
+An order closed, or only opened, does not fence. A rework stop whose remedy is
+authorized admits the production writes inside its order's sealed footprint, by both
+arms, while it alone holds the order (RP-12 ruling 218); a write outside it stays held.
 
 Three refusals of `gz wp dispatch` are not fenced. A package not yet commenced has
 not been worked, so nothing re-enters; it is fenced only while blocked or stopped.
@@ -49,7 +51,7 @@ from gzkit.config import GzkitConfig
 from gzkit.ledger import Ledger
 from gzkit.mx.tag_rows import TagOutError
 from gzkit.order_ledger import OrderLedgerError, order_took_stopping_exit
-from gzkit.work_package_ledger import Hold, holds, sealed_footprint
+from gzkit.work_package_ledger import Hold, holds, remedies_rework, sealed_footprint
 from gzkit.work_package_run import took_stopping_exit
 
 if TYPE_CHECKING:
@@ -78,6 +80,9 @@ class FencedPackage(BaseModel):
     cause: str | None = Field(
         None, description="An unreadable row's own refusal, naming its repair (ruling 212)"
     )
+    admits: tuple[str, ...] | None = Field(
+        None, description="The footprint a rework remedy admits writes inside (ruling 218)"
+    )
 
     @model_validator(mode="after")
     def _frozen_names_its_order(self) -> Self:
@@ -93,13 +98,20 @@ class FencedPackage(BaseModel):
             True when a write to ``rel_path`` is held by this fence.
 
         """
+        if self.admits is not None:
+            # Ruling 218: the rework remedy admits the order's footprint, nothing past it.
+            return not _covers(self.admits, rel_path)
         if self.footprint is None:
             return True
-        # The matcher brings git_sync with it, so it is read only for a frozen footprint,
-        # keeping every other write's hook import light.
-        from gzkit.hooks.obpi import allow_pattern, path_is_allowlisted  # noqa: PLC0415
+        return _covers(self.footprint, rel_path)
 
-        return path_is_allowlisted(rel_path, [allow_pattern(m) for m in self.footprint])
+
+def _covers(footprint: tuple[str, ...], rel_path: str) -> bool:
+    # The matcher brings git_sync with it, so it is read only for a footprint, keeping
+    # every other write's hook import light.
+    from gzkit.hooks.obpi import allow_pattern, path_is_allowlisted  # noqa: PLC0415
+
+    return path_is_allowlisted(rel_path, [allow_pattern(m) for m in footprint])
 
 
 def fenced_packages(project_root: Path) -> tuple[FencedPackage, ...]:
@@ -181,7 +193,14 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
             reason = "stopped"
         else:
             continue
-        fenced.append(FencedPackage(work_package=package, order=order, reason=reason, held_by=held))
+        # Ruling 218: a rework remedy standing alone on the order admits its footprint.
+        remedied = bool(held) and all(remedies_rework(hold, package, order) for hold in held)
+        admits = (sealed_footprint(ledger, package) or ()) if remedied else None
+        fenced.append(
+            FencedPackage(
+                work_package=package, order=order, reason=reason, held_by=held, admits=admits
+            )
+        )
     return fenced
 
 
@@ -199,27 +218,57 @@ def _order_recovery(fence: FencedPackage) -> str:
             f"read the order's tags with `uv run gz wp tag show`, have its Repair dispatch "
             f"hang each (`uv run gz wp tag hang <TAG-id> --dispatch D-<id>`), then commence "
             f"it with `uv run gz wp order commence {order} --evidence <text>`, which lifts "
-            "this fence; if the order is blocked, the operator's `uv run gz wp unblock "
-            f"{wp} --order {order} --ruling <words> --operator <who>` comes first. A write "
-            "outside the footprint is not held"
+            "this fence; if the order is blocked, the resolution its stop's refusal names "
+            f"comes first (`uv run gz wp runs` reads {wp}'s runs). A write outside the "
+            "footprint is not held"
         )
     close = (
         f"the operator closes it through Gate 5 at the order with `uv run gz wp order close "
         f"{order} --decision <decision> --attestor g0 --attestation-text <words> --evidence "
         "<text>`, which lifts this fence (RP-12 rulings 58 and 73)"
     )
+    if fence.reason == "blocked":
+        return _blocked_recovery(fence)
     return {
-        "blocked": (
-            f"the operator rules and `uv run gz wp unblock {wp} --order {order} --ruling <words> "
-            "--operator <who>` records it, adding `--exit <exit>` if the block found a subject at "
-            "the bound; if the fence still holds, its next refusal names the next step"
-        ),
         "accepted": f"acceptance has ended the order's work, so {close}",
         "stopped": (
             f"the order takes no further repair: run `uv run gz wp order accept {order} "
             f"--evidence <text>`, which excuses a stopped order its proof, then {close}"
         ),
     }[fence.reason]
+
+
+def _blocked_recovery(fence: FencedPackage) -> str:
+    """Name the answer the run's own stop takes next, and its resolver (RP-12 ruling 13).
+
+    Returns:
+        The recovery; an exit is named only on the operator's decision owed, the bound's.
+
+    """
+    if not fence.held_by:
+        # A block read with no stop row is the operator's decision owed (RP-12 ruling 206).
+        on = "" if fence.order is None else f" --order {fence.order}"
+        return (
+            f"the operator rules and `uv run gz wp unblock {fence.work_package}{on} --ruling "
+            "<words> --operator <who>` records it, adding `--exit <exit>` if the block found a "
+            "subject at the bound; if the fence still holds, its next refusal names the next step"
+        )
+    hold = fence.held_by[0]
+    bound = (
+        ", adding `--exit <exit>` if the block found a subject at the bound"
+        if hold.trigger == "operator-decision"
+        else ""
+    )
+    remedy = (
+        "; its authorized remedy admits writes inside the order's sealed footprint alone "
+        "(RP-12 ruling 218)"
+        if fence.admits is not None
+        else ""
+    )
+    return (
+        f"the {hold.resolver} answers the {hold.trigger} stop and {hold.lift()} records it"
+        f"{bound}{remedy}; if the fence still holds, its next refusal names the next step"
+    )
 
 
 def _reached(fence: FencedPackage) -> tuple[Hold, ...]:
@@ -248,14 +297,16 @@ def _recovery(fence: FencedPackage) -> str:
         return base
     by = "; and by ".join(hold.describe() for hold in also)
     lifts = " and ".join(hold.lift() for hold in also)
-    return f"{base}; it is also held by {by}, until {lifts} records the ruling (RP-12 ruling 210)"
+    return (
+        f"{base}; it is also held by {by}, until {lifts} records its resolution (RP-12 ruling 210)"
+    )
 
 
 def _first_recovery(fence: FencedPackage) -> str:
     if reached := _reached(fence):
         lifts = " and ".join(hold.lift() for hold in reached)
         return (
-            f"the stop's resolver rules and {lifts} records it, on the run the stop stands on, "
+            f"the stop's resolver answers and {lifts} records it, on the run the stop stands on, "
             "since this run has no block of its own to lift (RP-12 rulings 59 and 210); if "
             "the fence still holds, its next refusal names the next step"
         )
@@ -264,13 +315,10 @@ def _first_recovery(fence: FencedPackage) -> str:
     if fence.cause is not None:
         cause = fence.cause.rstrip(".")
         return f"repair the row the holding read names, then write again: {cause}"
+    if fence.reason == "blocked":
+        return _blocked_recovery(fence)
     wp = fence.work_package
     return {
-        "blocked": (
-            f"the operator rules and `uv run gz wp unblock {wp} --ruling <words> --operator "
-            "<who>` records it, adding `--exit <exit>` if the block found a subject at the "
-            "bound; if the fence still holds, its next refusal names the next step"
-        ),
         "accepted": (
             "acceptance has ended the work, so the operator closes the package through "
             f"Gate 5: {_close(wp)}"

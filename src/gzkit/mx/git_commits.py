@@ -10,6 +10,9 @@ git does, ``%s``: the first paragraph of the message, its lines joined.
 A git that cannot be read is never an empty history (ruling 193): the reader raises
 `CommitsUnreadableError` naming the cause, the exit refuses on it, and
 `gz wp entry show` names it in place of each Landed line.
+
+`GitCommitReader` is the adapter behind `gzkit.work_package_run.CommitReader`, the port a
+pen-and-ink change's commit is resolved through (ruling 217).
 """
 
 import subprocess
@@ -17,6 +20,7 @@ from typing import TYPE_CHECKING
 
 from gzkit.executables import resolve_argv
 from gzkit.mx.entries import LandingCommit
+from gzkit.work_package_run import CommitRead
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -93,3 +97,71 @@ def commits_citing_entries(root: Path) -> list[LandingCommit]:
         LandingCommit(commit_sha=sha, subject=subject.strip())
         for sha, subject in git_log(root, ["--fixed-strings", "--grep", "ENT-"], ("%s",))
     ]
+
+
+def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run one read-only git command in *root*, its output decoded as git writes it.
+
+    Returns:
+        The completed process; the caller reads its exit code.
+
+    Raises:
+        CommitsUnreadableError: git could not run.
+
+    """
+    try:
+        return subprocess.run(  # noqa: S603 — the read-only git argv this module builds
+            resolve_argv(["git", *args]),
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        msg = f"git could not run ({exc})"
+        raise CommitsUnreadableError(msg) from exc
+
+
+class GitCommitReader:
+    """The git adapter behind `gzkit.work_package_run.CommitReader` (RP-12 ruling 217).
+
+    A pen-and-ink change cites the commit that amends the procedure; git says whether it
+    exists, its full id, whether it is an ancestor of HEAD, when it was committed and
+    which paths it touches. A git that cannot be read raises, never reads as no commit.
+    """
+
+    def __init__(self, root: Path) -> None:
+        """Read the repository at *root*."""
+        self._root = root
+
+    def read(self, ref: str) -> CommitRead | None:
+        """Read one commit, or None when the repository holds no commit by *ref*.
+
+        Returns:
+            The commit as git reads it.
+
+        Raises:
+            CommitsUnreadableError: git could not run, or failed on a commit it resolved.
+
+        """
+        resolved = _git(self._root, ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
+        if resolved.returncode != 0 or not resolved.stdout.strip():
+            return None
+        sha = resolved.stdout.strip()
+        shown = _git(self._root, ["show", "-s", "--format=%cI", sha])
+        touched = _git(
+            self._root, ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", sha]
+        )
+        ancestry = _git(self._root, ["merge-base", "--is-ancestor", sha, "HEAD"])
+        if shown.returncode != 0 or touched.returncode != 0 or ancestry.returncode not in {0, 1}:
+            msg = f"git could not read commit {sha}"
+            raise CommitsUnreadableError(msg)
+        return CommitRead(
+            sha=sha,
+            committed_at=shown.stdout.strip(),
+            on_head=ancestry.returncode == 0,
+            # -z leaves each path unquoted, as git stores it.
+            paths=tuple(path for path in touched.stdout.split("\0") if path),
+        )

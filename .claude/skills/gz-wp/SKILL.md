@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-28
 metadata:
-  skill-version: "0.29.0"
+  skill-version: "0.30.0"
 model: sonnet
 ---
 
@@ -244,16 +244,16 @@ order's freeze holds, while it is commenced (ruling 57); `Repair` and `Restorati
 REQ, arm no fix cycle, and no stopping exit holds them (rulings 109, 132, 135). A block is a
 stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
 it; a performer names its stamped `--dispatch <D-id>` in place of `--order` (rulings 206,
-207). It holds the order alone until the operator rules (ruling 59). A frozen order fences
-writes to its footprint until it commences (ruling 116); a blocked, accepted or stopped
-order fences the tree, as a package does (ruling 58):
+207). It holds the order alone until its resolver's answer clears it, an authorized remedy
+admitting its own acts (rulings 13, 59, 215, 218); a frozen order fences its footprint until
+it commences (ruling 116), and a blocked, accepted or stopped order the tree (ruling 58):
 
 ```bash
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Implementer --model <tier> --req REQ-<n>
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Repair --model <tier>
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Restoration --model <tier>
 uv run gz wp block <WP-id> --order <ORD-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
-uv run gz wp unblock <WP-id> --order <ORD-id> --ruling "<their exact words>" --operator g0
+uv run gz wp unblock <WP-id> --order <ORD-id> --answer <answer> [<evidence>] [--ruling "<their exact words>" --operator g0]
 ```
 
 Acceptance runs on the order, its obligations the order's frozen REQs and its proofs and

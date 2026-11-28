@@ -147,7 +147,7 @@ class OrderRunOutputContract(_CommencedOrder):
         self.assertIn(f"{held} (repair), state: commenced", self.wp("runs"))
         unblocked = self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "go",
                             "--operator", "g0")  # fmt: skip
-        self.assertIn(f"Unblocked {held}.", unblocked)
+        self.assertIn(f"Unblocked {held}: operator-ruling.", unblocked)
 
 
 if __name__ == "__main__":

@@ -1,12 +1,13 @@
 # gz wp unblock
 
-Record the operator's ruling on a blocked work package, or a blocked order, and
-clear the block.
+Record a stop's resolution: one answer from the closed list its trigger allows, the
+resolver's mark and the evidence the answer cites (RP-12 ruling 13). The answer that
+clears the stop lifts the block on the work package, or on the order.
 
 ## Usage
 
 ```bash
-gz wp unblock <WP-id> [--order <ORD-id>] --ruling <text> --operator <who> [--exit <exit>] [--req <REQ>] [OPTIONS]
+gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--ruling <text> --operator <who>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
 ```
 
 ## Options
@@ -14,11 +15,16 @@ gz wp unblock <WP-id> [--order <ORD-id>] --ruling <text> --operator <who> [--exi
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The work package's id. Required |
-| `--ruling` | The operator's decision, verbatim. Required |
-| `--operator` | Who ruled, never defaulted. Required |
-| `--exit` | `reopen`, `departure`, `hold` or `terminate`. Required at the bound |
-| `--req` | The REQ a `reopen` or `departure` names, from the frozen baseline |
-| `--order` | The blocked order, `ORD-<NN>-<slug>`, one of the package's; its block alone is lifted |
+| `--answer` | The answer, one of the ten below that the stop's trigger allows. Defaults to `operator-ruling` on the operator's decision owed alone |
+| `--ruling` | The operator's words, verbatim. Required with `--operator` on an answer whose resolver is the operator; refused on the coordinator's |
+| `--operator` | Who ruled, never defaulted. Required with `--ruling` on the operator's answers |
+| `--commit` | `pen-and-ink`: the commit that amends the procedure, any form git resolves; the full id is recorded |
+| `--entry` | `rework-done`: a maintenance record entry booked on the stopped order since the remedy was authorized. Repeatable |
+| `--tag` | `tag-corrected`: a tag issued on the stopped surface with a tag-out event since the remedy was authorized. Repeatable |
+| `--departure` | `accepted-departure`: a waiver of the package recorded through `gz wp change --rung departure` since the stop |
+| `--exit` | `reopen`, `departure`, `hold` or `terminate`. The operator's ruling on the operator's decision owed alone; required at the bound |
+| `--req` | The REQ a `reopen` or `departure` exit names, from the frozen baseline |
+| `--order` | The order, `ORD-<NN>-<slug>`, one of the package's; its stop alone is answered |
 | `--json` | Output as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -26,10 +32,56 @@ gz wp unblock <WP-id> [--order <ORD-id>] --ruling <text> --operator <who> [--exi
 
 ## Description
 
-The verb books one `work_package_unblocked` event. A block with no subject newly at
-the bound clears on the ruling alone, and an exit there is refused unless a held
-subject is open to one. A block with
-one names one exit, and no exit opens a further repair cycle:
+The verb books one `work_package_unblocked` event, the resolver's answer on the stop
+standing on the run it names: its order, or with none its package (RP-12 ruling 59).
+The stop's trigger (`gz wp block --trigger`) fixes the answers it takes and its
+resolver, and the answer fixes the evidence it cites:
+
+| Trigger | Answers, in order | Resolver | Evidence |
+|---------|-------------------|----------|----------|
+| `unclear-procedure` | `pen-and-ink` or `escalate`; once escalated, `pen-and-ink` or `change-order` | coordinator; the operator once escalated | `--commit`; a change order since the stop |
+| `rework` | `remedy-authorized`, then `rework-done` | coordinator | none, then `--entry` |
+| `tag-discrepancy` | `remedy-authorized`, then `tag-corrected` | coordinator | none, then `--tag` |
+| `surveillance-hold` | `surveillance-resolved`, refused until O8 | coordinator | built at O8 |
+| `out-of-specification` | `change-order` or `accepted-departure` | operator | a change order since the stop, or `--departure` |
+| `destructive` | `operator-ruling` | operator | none |
+| `scope-change` | `change-order` | operator | a change order since the stop |
+| `inspector-deficiency` | `buy-back`, refused until O6 | inspector | built at O6 |
+| `operator-decision` | `operator-ruling` | operator | none; an exit at the bound |
+
+The resolver is the stop's own, read from its trigger, never typed (rulings 12, 13
+and 207). The operator's answers carry `--ruling` and `--operator`, both non-blank.
+The coordinator's carry neither: their mark is the id of the MX session that
+`.gzkit/mx.json` holds open, read from the marker, and they are refused with no
+session open and on a call stamped as a subagent's (ruling 214). A block booked
+before RP-12 ruling 206 reads as the operator's decision owed, so it takes the
+operator's ruling with no `--answer`.
+
+Two answers clear nothing (rulings 215 and 216). `escalate`, the coordinator's, is
+given once on an unclear procedure and hands the stop to the operator, who then
+answers with the pen-and-ink change or a change order on their words; the
+coordinator no longer answers it. `remedy-authorized` is given once on rework or a
+tag discrepancy and admits that remedy's acts alone (ruling 218): under rework, a
+performer's dispatch on the stopped order, its entries, and production writes inside
+the order's sealed footprint, by the write hook and the commit guard both; under a tag
+discrepancy, a `Restoration` dispatch on an order tagged on the stopped surface and
+the clear of a tag on that surface, which reuses the clearance already authorized.
+Every other act stays held, the coordinator's clearance, the order's lifecycle moves
+and every other order's acts among them. `rework-done` or `tag-corrected` then
+clears the stop on the evidence booked since the authorization.
+
+Every answer's evidence is resolved by the ledger, and a pen-and-ink change's commit
+by git (ruling 217): it must exist, be an ancestor of `HEAD`, be committed after the
+stop was booked, and touch a file outside `src/`, a procedure and not product code.
+Git dates a commit to the second, so a commit made in the second the stop was booked
+reads as not after it. A change order is read from the package's `work_package_changed`
+rows since the stop, never typed. Evidence flags an answer does not cite are refused.
+
+The exits belong to the operator's ruling on the operator's decision owed, the
+fix-cycle bound escalated (RO-14 ruling 12); every other answer refuses `--exit` and
+`--req`. There, a block with no subject newly at the bound clears on the ruling
+alone, and an exit is refused unless a held subject is open to one. A block with one
+names one exit, and no exit opens a further repair cycle:
 
 | Exit | Meaning |
 |------|---------|
@@ -38,59 +90,108 @@ one names one exit, and no exit opens a further repair cycle:
 | `hold` | The block clears; the subjects at the bound take no further repair, other subjects continue, and a held subject stays open to a later exit |
 | `terminate` | The package takes no further repair and closes through Gate 5: a delivery package by `gz wp close --decision terminate`; with `--order`, the order stops and closes by `gz wp order close --decision terminate`, its repair package closing with no decision of its own once its orders have (RP-12 ruling 76) |
 
-With `--order` the ruling lifts that order's block alone (RP-12 ruling 59), read
-against the order's last block, and an exit there settles the order's subjects: a
-`reopen` or `terminate` stops the order, not its package, whose other orders carry
-on. A repair package's run is its orders' (ruling 44), so its unblock names the
-order, and one that does not is refused with exit 3. `--json` reports `blocked`
-for the run unblocked: true while another stop still holds it, one standing on
-another order whose reach covers it (RP-12 ruling 210).
+With `--order` the answer is the order's stop's (RP-12 ruling 59), read against the
+order's last block, and an exit there settles the order's subjects: a `reopen` or
+`terminate` stops the order, not its package, whose other orders carry on. A repair
+package's run is its orders' (ruling 44), so its unblock names the order, and one
+that does not is refused with exit 3. The text output names the answer and, when the
+answer cleared nothing, the stop still standing and its next answer. `--json` reports
+the event and `blocked` for the run answered: true while its own stop still stands
+or another stop's reach covers it (RP-12 ruling 210).
 
-An order Gate 5 paused with a carried tag still hung takes one block, the one an
-out-of-position find books on its clear (RP-12 ruling 188). That block lifts with
-no exit, and any exit is refused with exit 3: a stop on a closed order stops
-nothing (ruling 199). The lift lets a `Restoration` dispatch clear the tag in
-position.
+An order Gate 5 paused with a carried tag still hung takes one block, the
+tag discrepancy an out-of-position find books on its clear (RP-12 ruling 188). It
+takes no exit, and any exit is refused with exit 3: a stop on a closed order stops
+nothing (ruling 199). Its remedy lets a `Restoration` dispatch clear the tag in
+position, and the clear is the tag correction's evidence.
 
-The exit names the act and does not perform it. A requirement that reaches the
-bound again after a reopening has only `departure`, `hold` and `terminate`.
+A requirement that reaches the bound again after a reopening has only `departure`,
+`hold` and `terminate`.
 
 ## Examples
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-02-loop`, a
-delivery package, blocked with `REQ-7@1` at the bound:
+Observed through the CLI on the unit tests' commenced-order fixture
+(`tests/commands/test_wp_order_run.py`), `ORD-01-import` of the repair package
+`WP-01-stamp`, with an MX session `mx-20261128-demo` open and an `Implementer`
+dispatched on the order. A rework stop is authorized, then cleared on the entry the
+performer booked from its stamped call:
 
 ```console
-$ uv run gz wp unblock WP-02-loop --ruling "again" --operator g0
-REQ-7@1 at the bound; name an exit: reopen, departure, hold, terminate.
-$ uv run gz wp unblock WP-02-loop --ruling "hold it" --operator g0 --exit hold
-Unblocked WP-02-loop by exit hold.
-$ uv run gz wp dispatch WP-02-loop --role Implementer --model sonnet --req REQ-7
-REQ-7@1 has used the bound of 2 fix cycles; no further repair cycle runs. Block
-and take an exit: reopen, departure, hold, terminate.
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger rework --reason "The import regressed." --next-action "Authorize the rework."
+Blocked order ORD-01-import of WP-01-stamp on the coordinator: Authorize the
+rework.
+  trigger: rework, holding the order
+  ...
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "go on" --operator g0
+The rework stop is answered from the closed list: remedy-authorized (RP-12
+ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
+ORD-01-import --answer remedy-authorized`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
+Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the rework stop
+still stands, its next answer rework-done.
+$ uv run gz wp entry book --dispatch D-4701e5884e82b682 --slug stamp-import --description "The import is restored." --before fails --after passes --witness "uv run -m unittest tests.test_stamp"
+Booked ENT-01-stamp-import on ORD-01-import by D-4701e5884e82b682.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer rework-done --entry ENT-01-stamp-import
+Unblocked order ORD-01-import of WP-01-stamp: rework-done.
 ```
 
-On an order, in the same project holding `ORD-01-import` of `WP-01-stamp`
-blocked:
+In the same fixture made a git repository, an unclear procedure takes the commit that
+amends it, and once escalated the operator's words:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --ruling "go on" --operator g0
-WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
-the order: `uv run gz wp unblock WP-01-stamp --order <ORD-id> ...`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 4b9cc0449
+Commit 4b9cc044903e976a4c0e17dfe79a2e3203c03e71 was committed at
+2026-11-28T17:29:08-06:00, not after the stop was booked at
+2026-11-28T23:29:08.376292+00:00, so it cannot be the amendment the stop asked
+for (RP-12 ruling 217). Commit the amendment, then cite it.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e61691df2
+Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer escalate
+Answered order ORD-01-import of WP-01-stamp: escalate; the unclear-procedure
+stop still stands, its next answer pen-and-ink, change-order.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit aa7d030fd
+The pen-and-ink answer on the unclear-procedure stop is the operator's: it
+carries the operator's words verbatim and who ruled (RP-12 rulings 13 and 32).
+It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). Run
+`uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink
+--commit <sha> --ruling <words> --operator <who>` or `uv run gz wp unblock
+WP-01-stamp --order ORD-01-import --answer change-order --ruling <words>
+--operator <who>`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit aa7d030fd --ruling "step 4 follows step 2" --operator g0
+Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
+```
+
+The operator's decision owed takes the operator's ruling with no `--answer`:
+
+```console
 $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "go on" --operator g0
-Unblocked order ORD-01-import of WP-01-stamp.
+Unblocked order ORD-01-import of WP-01-stamp: operator-ruling.
+```
+
+On the unit tests' delivery-package fixture (`tests/commands/test_wp_run.py`),
+`WP-01-loop` blocked with `REQ-7@2` at the bound:
+
+```console
+$ uv run gz wp unblock WP-01-loop --ruling again --operator g0
+REQ-7@2 at the bound; name an exit: reopen, departure, hold, terminate.
+$ uv run gz wp unblock WP-01-loop --ruling "hold it" --operator g0 --exit hold
+Unblocked WP-01-loop: operator-ruling by exit hold.
+$ uv run gz wp dispatch WP-01-loop --role Implementer --model sonnet --req REQ-7
+REQ-7@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
+and take an exit: reopen, departure, hold, terminate.
 ```
 
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
-| 0 | The ruling was booked and the block cleared |
+| 0 | The answer was booked; a clearing answer lifted the stop |
 | 1 | The work package is not in the store |
-| 2 | Usage error |
-| 3 | The unblock is refused, the package or order not blocked, the order not one of the package's, and a repair package's unblock with no order, and an exit on a paused order's find block, included; nothing was booked |
+| 2 | Usage error, an `--answer` outside the ten included |
+| 3 | The unblock is refused, nothing booked: the package or order not blocked, the order not one of the package's, a repair package's unblock with no order, an answer the trigger or the stop's state does not take, the buy-back and the surveillance resolution until O6 and O8, the wrong resolver's mark or none, evidence the ledger or git does not resolve or an answer does not cite, an exit off the operator's decision owed or on a paused order's find block, and git unreadable |
 
 ## See also
 
 [`gz wp block`](wp-block.md), [`gz wp dispatch`](wp-dispatch.md),
-[`gz wp change`](wp-change.md), [`gz wp close`](wp-close.md)
+[`gz wp change`](wp-change.md), [`gz wp close`](wp-close.md),
+[`gz wp entry book`](wp-entry-book.md), [`gz wp tag clear`](wp-tag-clear.md)

@@ -61,9 +61,13 @@ while the order is commenced and its package initiated (rulings 2 and 44). A REQ
 held on the package but not frozen by this order, and an order of another package,
 are refused, so a REQ found mid-repair waits for a new order or a re-freeze. The
 fix-cycle bound counts against that subject as it does on a package. An order
-held by a stop takes no dispatch until `gz wp unblock` lifts it on the run the stop
-stands on, which the refusal names: the order's own, or the order whose surface stop
-or scope change reaches it (rulings 59 and 210), and after a `reopen` or `terminate` exit on the order it takes no
+held by a stop takes no dispatch until `gz wp unblock` records the answer that clears
+it on the run the stop stands on, which the refusal names with the stop's resolver:
+the order's own, or the order whose surface stop or scope change reaches it (rulings
+13, 59 and 210). A remedy authorized on its own stop admits two dispatches alone: a
+performer's (`Implementer`, `SingleDriver` or `Restoration`) on a rework stop's order,
+and a `Restoration` on an order tagged on a tag discrepancy's surface (rulings 215
+and 218); and after a `reopen` or `terminate` exit on the order it takes no
 implementing dispatch. The
 booked row names the order, so the guard on an open dispatch reads the order's
 run: a dispatch on an order is open while that order is frozen, commenced or

@@ -52,12 +52,16 @@ found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
   owed written from the tag, its surface and both positions, prints the block and
   exits 3 with the tag still hung (ruling 137); on an order Gate 5 paused with
   the tag carried, the paused order takes that block too (ruling 188). The order's
-  acts are held, its clears among them, until the operator's `gz wp unblock`. The
-  block is a `tag-discrepancy` stop, which holds the tag's surface across every order
-  that touches it (ruling 210): each live order with a tag issued on the surface and, on a
+  acts are held, its clears among them. The block is a `tag-discrepancy` stop, the
+  coordinator's to resolve, which holds the tag's surface across every order that
+  touches it (ruling 210): each live order with a tag issued on the surface and, on a
   `path:` surface, each live order whose package's sealed footprint covers the path
-  (a paused order still clearing a carried tag among them, ruling 211), until
-  `gz wp unblock --order` on the tag's own order lifts it.
+  (a paused order still clearing a carried tag among them, ruling 211). The
+  coordinator's `gz wp unblock --order --answer remedy-authorized` on the tag's own
+  order admits a `Restoration` dispatch on an order tagged on the surface and the
+  clear of a tag on it, reusing the clearance already authorized, and nothing else;
+  the clear found in position is then the evidence `--answer tag-corrected --tag`
+  cites to lift the stop (RP-12 rulings 215 and 218).
 - Limit: the checks read the ledger before the append takes the ledger's lock, so
   two clears of one tag run at the same moment could both book. No refusal holds
   them apart yet.
@@ -83,44 +87,60 @@ Run the clear from D-e11ff2aa6a9dbeb7's own subagent, its prompt carrying the
 dispatch line.
 ```
 
-From the Restoration dispatch's stamped call, the surface found back `on`, exit 3
-with the order blocked and the tag still hung:
+Observed 2026-11-28 through the CLI on the same fixture
+(`tests/commands/test_wp_tag.py`), its `Restoration` dispatch `D-d0f8cc1af71f1440`.
+From the dispatch's stamped call, the surface found back `on`, exit 3 with the order
+blocked and the tag still hung:
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found on
-Blocked order ORD-01-import on the operator: Tag TAG-01-stamp-hook was hung with
-validator:hexagon-tests off, and its clear found it on: out of position, so
+$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found on
+Blocked order ORD-01-import on the coordinator: Tag TAG-01-stamp-hook was hung
+with validator:hexagon-tests off, and its clear found it on: out of position, so
 restoration stops and the discrepancy goes to the Authorizing Officer (RP-12
 ruling 137, TUM 1.8.5.b(2)). The tag stays hung.
 Tag TAG-01-stamp-hook was found on, out of position, so it is not cleared: order
-ORD-01-import is blocked on the operator and the tag stays hung (RP-12 ruling
-137). The decision owed: Rule on how validator:hexagon-tests came to be on, not
-off, and what restores it; then unblock ORD-01-import and have a Restoration
-dispatch clear TAG-01-stamp-hook again.
+ORD-01-import is blocked on the coordinator and the tag stays hung (RP-12
+rulings 137 and 207). The decision owed: Rule on how validator:hexagon-tests
+came to be on, not off, and what restores it; then authorize the remedy on
+ORD-01-import (`uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
+remedy-authorized`), have a Restoration dispatch clear TAG-01-stamp-hook in
+position, and clear the stop on that clear (`uv run gz wp unblock WP-01-stamp
+--order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook`) (RP-12
+ruling 215).
 ```
 
-Again while the order is blocked, exit 3:
+Again while the order is blocked and no remedy is authorized, exit 3 (its
+dispatch `D-c3327ebb1b64a04d` in that run):
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off
-Order ORD-01-import is blocked on the operator, and a blocked order's acts are
-held, its clears among them (RP-12 rulings 59 and 137). Run the clear again once
-`uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling <words>
---operator <who>` records the ruling.
+$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-c3327ebb1b64a04d --position-found off
+Order ORD-01-import is blocked on the coordinator, and a blocked order's acts
+are held, its clears among them (RP-12 rulings 59 and 137). Run the clear again
+once `uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
+remedy-authorized` records its resolution.
 ```
 
-The operator rules and the order is unblocked from the main session:
+The coordinator authorizes the remedy from the main session; the operator's words
+are not its answer:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "The hook was re-registered by hand; set it off and clear again." --operator g0
-Unblocked order ORD-01-import of WP-01-stamp.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "set it off" --operator g0
+The tag-discrepancy stop is answered from the closed list: remedy-authorized
+(RP-12 ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
+ORD-01-import --answer remedy-authorized`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
+Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the
+tag-discrepancy stop still stands, its next answer tag-corrected.
 ```
 
-From the stamped call, the surface found `off` as it was hung, exit 0:
+From the stamped call, the surface found `off` as it was hung, exit 0, and the
+coordinator clears the stop on that clear:
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off
-Cleared TAG-01-stamp-hook by D-e11ff2aa6a9dbeb7, found off.
+$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found off
+Cleared TAG-01-stamp-hook by D-d0f8cc1af71f1440, found off.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook
+Unblocked order ORD-01-import of WP-01-stamp: tag-corrected.
 ```
 
 The same tag again, exit 3:

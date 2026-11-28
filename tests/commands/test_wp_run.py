@@ -286,9 +286,11 @@ class TestRunVerbs(_RunCase):
                 self.assertEqual(self.runner.invoke(main, [*void, *extra]).exit_code, 2)
 
     def test_the_operator_is_never_defaulted(self) -> None:
+        """GHI #1036, RP-12 ruling 13: the operator's ruling with no --operator books nothing."""
         self.assertEqual(self._block(), 0)
         args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--ruling", "go on"]
-        self.assertEqual(self.runner.invoke(main, args).exit_code, 2)
+        self.assertEqual(self.runner.invoke(main, args).exit_code, 3)
+        self.assertEqual(_rows("work_package_unblocked"), [])
 
     def test_an_issue_is_no_dispatch_subject(self) -> None:
         """RP-12 ruling 64: `--issue` is retired, a usage error that books nothing."""
@@ -385,7 +387,9 @@ class PackageRunOutputContract(_PackageCase):
             "unblock", _DELIVERY, "--ruling", "hold it", "--operator", "g0", "--exit", "hold"
         )
         # then
-        self.assertEqual(unblocked.splitlines(), [f"Unblocked {_DELIVERY} by exit hold."])
+        self.assertEqual(
+            unblocked.splitlines(), [f"Unblocked {_DELIVERY}: operator-ruling by exit hold."]
+        )
 
 
 class PackageDispatchOutputContract(_PackageCase):

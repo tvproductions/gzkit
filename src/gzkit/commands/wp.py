@@ -32,6 +32,7 @@ from gzkit.acceptance_store import (
 )
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
+from gzkit.commands.open_session import open_session_id
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.core.exceptions import (
     PolicyBreachError,
@@ -48,6 +49,7 @@ from gzkit.legacy_units import (
     withdraw_legacy_unit,
 )
 from gzkit.models.catalog import Alteration, Catalog, Departure, WorkPackage, load_catalog
+from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader
 from gzkit.work_package_github import WorkPackageGithubError, tag_issues
 from gzkit.work_package_ledger import (
     ChangeRequest,
@@ -63,6 +65,7 @@ from gzkit.work_package_ledger import (
     record_work_package_change,
     record_work_package_issue_closed,
     record_work_package_transition,
+    standing_stop,
     work_package_lane,
     work_package_state,
 )
@@ -849,27 +852,70 @@ def wp_block_cmd(
     fmt.emit(f"  reopened: {', '.join(event.reopened) or 'none'}")
 
 
-def wp_unblock_cmd(*, fields: dict[str, object], as_json: bool) -> None:
-    """Book the operator's ruling and clear the block; at the bound it names an exit.
+def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> str | None:
+    """Read the coordinator's mark, the open MX session, for an answer with no operator words.
+
+    The marker is read only then (RP-12 ruling 214), so an operator's answer never waits on
+    a marker the hangar's state leaves unreadable.
+
+    Returns:
+        The open session's id, or None when no marker is present or the words are given.
+
+    """
+    if fields.get("ruling") not in {None, ""} or fields.get("operator") not in {None, ""}:
+        return None
+    return open_session_id(
+        root,
+        ledger.path,
+        why=(
+            "to carry the coordinator's answer. Its mark is the open MX session's id, read "
+            "from the marker (RP-12 ruling 214)"
+        ),
+        again="answer the stop again",
+    )
+
+
+def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_json: bool) -> None:
+    """Book a stop's resolution: one answer fitted to its trigger, its mark and its evidence.
+
+    The coordinator's answer is marked with the open MX session read from the marker,
+    the operator's with their words (RP-12 rulings 13 and 214); a pen-and-ink change's
+    commit is resolved by git (ruling 217). At the bound the operator's ruling names an
+    exit.
 
     Raises:
         PolicyBreachError: The unblock is refused; nothing is booked.
 
     """
-    _, catalog, ledger = _context()
+    root, catalog, ledger = _context()
     work_package = str(fields["work_package"])
     _held(catalog, work_package)
     try:
         request = UnblockRequest.model_validate(fields)
-        event = record_work_package_unblock(catalog, ledger, request)
-    except ValueError as exc:
+        event = record_work_package_unblock(
+            catalog,
+            ledger,
+            request,
+            stamped=called_by_subagent,
+            mx_session_id=_coordinator_mark(root, ledger, fields),
+            commits=GitCommitReader(root),
+        )
+    except (ValueError, CommitsUnreadableError) as exc:
         raise PolicyBreachError(str(exc)) from exc
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     order = event.order
+    blocked = is_held(ledger, work_package, order or None)
     if as_json:
-        blocked = is_held(ledger, work_package, order or None)
         fmt.emit({"event": event.model_dump(mode="json"), "blocked": blocked})
         return
     named = f" by exit {event.exit_taken}" if event.exit_taken not in {None, ""} else ""
     order_of = f"order {order} of " if order not in {None, ""} else ""
-    fmt.emit(f"Unblocked {order_of}{work_package}{named}.")
+    standing = standing_stop(ledger, work_package, order or None)
+    if standing is not None:
+        fmt.emit(
+            f"Answered {order_of}{work_package}: {event.answer}; the {standing.trigger} stop "
+            f"still stands, its next answer {', '.join(standing.next_answers())}."
+        )
+        return
+    still = " It is still held by another stop's reach." if blocked else ""
+    fmt.emit(f"Unblocked {order_of}{work_package}: {event.answer}{named}.{still}")
