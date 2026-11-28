@@ -47,7 +47,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from gzkit.config import GzkitConfig
 from gzkit.ledger import Ledger
-from gzkit.order_ledger import order_took_stopping_exit
+from gzkit.mx.tag_rows import TagOutError
+from gzkit.order_ledger import OrderLedgerError, order_took_stopping_exit
 from gzkit.work_package_ledger import Hold, holds, sealed_footprint
 from gzkit.work_package_run import took_stopping_exit
 
@@ -73,6 +74,9 @@ class FencedPackage(BaseModel):
     )
     held_by: tuple[Hold, ...] = Field(
         (), description="The stops that hold a blocked run, its own first (rulings 11, 210)"
+    )
+    cause: str | None = Field(
+        None, description="An unreadable row's own refusal, naming its repair (ruling 212)"
     )
 
     @model_validator(mode="after")
@@ -109,6 +113,10 @@ def fenced_packages(project_root: Path) -> tuple[FencedPackage, ...]:
     try:
         config = GzkitConfig.load(project_root / ".gzkit.json")
         return _read_fence(Ledger(project_root / config.paths.ledger))
+    except (TagOutError, OrderLedgerError) as exc:
+        # Ruling 212: a row the holding read cannot parse still holds the tree, and the
+        # read's own refusal names the void that recovers it.
+        return (FencedPackage(work_package=_UNREADABLE, reason="unreadable", cause=str(exc)),)
     except OSError, ValueError, TypeError, KeyError, RecursionError:
         return (FencedPackage(work_package=_UNREADABLE, reason="unreadable"),)
 
@@ -237,6 +245,9 @@ def _recovery(fence: FencedPackage) -> str:
         )
     if fence.order is not None:
         return _order_recovery(fence)
+    if fence.cause is not None:
+        cause = fence.cause.rstrip(".")
+        return f"repair the row the holding read names, then write again: {cause}"
     wp = fence.work_package
     return {
         "blocked": (
@@ -261,6 +272,11 @@ def _recovery(fence: FencedPackage) -> str:
 
 
 def _why(fence: FencedPackage) -> str:
+    if fence.reason == "unreadable" and fence.cause is not None:
+        return (
+            "a ledger row the holding read cannot parse leaves no stop's reach showable, so "
+            "every production write is held (RP-12 rulings 148, 157 and 212)"
+        )
     if fence.reason == "unreadable":
         return "the ledger or `.gzkit.json` cannot be read, so no work package's state can be shown"
     if fence.reason == "frozen":

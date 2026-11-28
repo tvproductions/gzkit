@@ -515,6 +515,24 @@ class ReachedRunRecovery(_HoldCase):
         self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", refusal)
 
 
+class UnparsableRow(_HoldCase):
+    """Ruling 212: a tag row the holding read cannot parse holds the tree, and the fence
+    names the read's own repair, the void that recovers the row."""
+
+    def test_the_fence_holds_the_tree_and_names_the_void(self) -> None:
+        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.discrepancy(_PATH)
+        row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
+        with self.path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps({**row, "ts": "2026-11-28T00:00:00+00:00"}) + "\n")
+        (fence,) = fenced_packages(self.root)
+        self.assertEqual(fence.reason, "unreadable")
+        message = work_package_write_message(fence, "docs/any.md")
+        self.assertIn("TAG-7-bad", message)
+        self.assertIn("uv run gz ledger correct --subject-event tag_issued", message)
+        self.assertIn("--disposition void", message)
+
+
 class LiveOrders(_HoldCase):
     """Ruling 211: a surface stop holds the live orders it touches, every order not
     closed and one Gate 5 paused while a tag its acceptance carried still hangs."""
