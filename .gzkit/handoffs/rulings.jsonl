@@ -2683,3 +2683,9 @@
 {"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Task 1 closed (verbatim: \"Task 1 complete (Rec.)\")."}
 {"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 210, a surface stop's orders are read from tags and footprint (verbatim: \"A: Tags + footprint (Rec.)\")."}
 {"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Write a handoff and sync before task 2's build (verbatim: \"Handoff + sync (Rec.)\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Build task 2 on the resumed handoff (verbatim: \"yes, build task 2\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Revert the uncommitted edit that locked the fence and rebuild add-new, migrate, remove-old (verbatim: \"yes\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Ruling 211, a live order is one not closed or one Gate 5 paused while a carried tag still hangs (verbatim: \"A\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Ruling 212, an unparsable row the holding read reads holds the tree and the fence names the read's own void (verbatim: \"A\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Task 2 closed (verbatim: \"Task 2 complete\")."}
+{"ts": "2026-11-28T15:12:06Z", "source": "20261128T151206Z-rp12-o5-task2-closed-task3-next.md", "text": "Write a handoff and sync before task 3's question (verbatim: \"Handoff + sync (Rec.)\")."}
