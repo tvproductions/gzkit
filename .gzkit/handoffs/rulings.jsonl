@@ -2672,3 +2672,14 @@
 {"ts": "2026-11-28T11:53:28Z", "source": "20261128T115327Z-position-built-1367-closed-rp12-o5-next.md", "text": "The picture's order (verbatim: \"left to right: tactical | operational | strategic\")."}
 {"ts": "2026-11-28T11:53:28Z", "source": "20261128T115327Z-position-built-1367-closed-rp12-o5-next.md", "text": "Expand the board with the campaign and gzkit, and review it each time (verbatim: \"we should expand that board to also include the campaign and gzkit itself, that is a useful artifact to have you present/review with me each time.\")."}
 {"ts": "2026-11-28T11:53:28Z", "source": "20261128T115327Z-position-built-1367-closed-rp12-o5-next.md", "text": "Renew the lease, write this handoff toward RP-12 O5, and sync (verbatim: \"renew the lease and create a fresh handoff (RP-12 O5) and git sync\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Refresh the board and review it (verbatim: \"yes, refresh the board and review it with me\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "The board reads right (verbatim: \"looks good\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "O5's task cut approved, task 1 started (verbatim: \"Approve, start task 1 (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 206, the trigger list is ruling 11's eight plus the operator's decision owed (verbatim: \"A: Eight + one (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 207, the finder books the stop (verbatim: \"A: Finder books it (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 208, the stop request field lands with O8 (verbatim: \"A: With O8 (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 209, every stop but the operator's decision names its order (verbatim: \"A: Order required (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Task 1 not closed until the test nits are fixed (verbatim: \"fix the two test nits too\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Task 1 closed (verbatim: \"Task 1 complete (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Ruling 210, a surface stop's orders are read from tags and footprint (verbatim: \"A: Tags + footprint (Rec.)\")."}
+{"ts": "2026-11-28T14:02:43Z", "source": "20261128T140242Z-rp12-o5-task1-closed-task2-next.md", "text": "Write a handoff and sync before task 2's build (verbatim: \"Handoff + sync (Rec.)\")."}
