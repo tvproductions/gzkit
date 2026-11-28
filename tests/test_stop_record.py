@@ -16,11 +16,21 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Literal, get_args, override
+from typing import ClassVar, Literal, get_args, override
 
 from gzkit.cli.parser_wp import STOP_TRIGGERS
-from gzkit.events import BaselinedReq, StopTrigger, WorkPackageBlockedEvent, stop_trigger
-from gzkit.ledger import Ledger
+from gzkit.commands.wp import _stop_holder, wp_block_cmd
+from gzkit.core.exceptions import PolicyBreachError
+from gzkit.events import (
+    STOP_ROUTES,
+    BaselinedReq,
+    DispatchEndedEvent,
+    StopTrigger,
+    WorkPackageBlockedEvent,
+    WorkPackageDispatchedEvent,
+    stop_trigger,
+)
+from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import Catalog, Criterion, Order, RepairReq, WorkPackage
 from gzkit.order_ledger import OrderMove, record_order_transition
 from gzkit.work_package_ledger import (
@@ -31,17 +41,30 @@ from gzkit.work_package_ledger import (
 from gzkit.work_package_run import (
     COORDINATOR_TRIGGERS,
     PERFORMER_TRIGGERS,
-    STOP_ROUTES,
     BlockRequest,
     DispatchRequest,
+    UnblockRequest,
     record_dispatch_void,
     record_work_package_block,
     record_work_package_dispatch,
+    record_work_package_unblock,
 )
 
 _REPAIR = "WP-01-stamp"
 _DELIVERY = "WP-02-deliver"
 _ORDER = "ORD-01-import"
+#: Ruling 207's five, written out from its words: an unclear procedure, rework inside
+#: scope, a result outside its specification, a deletion, history-rewrite or force-push,
+#: and a change of scope.
+_PERFORMERS_FIVE = (
+    "unclear-procedure",
+    "rework",
+    "out-of-specification",
+    "destructive",
+    "scope-change",
+)
+#: Rulings 207 and 209: the coordinator's six, the five and the operator's decision owed.
+_COORDINATORS_SIX = (*_PERFORMERS_FIVE, "operator-decision")
 
 
 def _package(wp_id: str, kind: Literal["delivery", "repair"]) -> WorkPackage:
@@ -138,6 +161,32 @@ class _StopCase(unittest.TestCase):
         )
         return str(record_work_package_dispatch(self.catalog, self.ledger, request).dispatch_id)
 
+    def unblock(self) -> None:
+        request = UnblockRequest(work_package=_REPAIR, order=_ORDER, ruling="go on", operator="g0")
+        record_work_package_unblock(self.catalog, self.ledger, request)
+
+    def seat_dispatch(self, *, work_package: str = _REPAIR, order: str | None = _ORDER) -> str:
+        """Seat a live Implementer dispatch row by hand, on a package or order no writer books.
+
+        Returns:
+            The seated dispatch's id.
+
+        """
+        dispatch_id = f"D-{len(_rows(self.path)):016x}"
+        row = {
+            "event": "work_package_dispatched",
+            "id": work_package,
+            "work_package": work_package,
+            "role": "Implementer",
+            "model": "opus",
+            "subject": order or work_package,
+            "dispatch_id": dispatch_id,
+            "intended_root": Path(self._dir.name).resolve().as_posix(),
+            "order": order,
+        }
+        self.ledger.append(ledger_row(WorkPackageDispatchedEvent.model_validate(row)))
+        return dispatch_id
+
     def stop(
         self,
         trigger: str,
@@ -186,7 +235,7 @@ class TheTriggerListIsClosed(unittest.TestCase):
         self.assertEqual(len(get_args(StopTrigger)), 9)
 
     def test_the_verb_offers_the_closed_list(self) -> None:
-        self.assertEqual(set(STOP_TRIGGERS), set(get_args(StopTrigger)))
+        self.assertEqual(STOP_TRIGGERS, get_args(StopTrigger))
 
     def test_routes_follow_ruling_11_and_the_records_c4(self) -> None:
         expected = {
@@ -202,20 +251,64 @@ class TheTriggerListIsClosed(unittest.TestCase):
         }
         self.assertEqual(STOP_ROUTES, expected)
 
-    def test_the_coordinator_raises_the_performers_triggers_and_the_operators(self) -> None:
-        self.assertEqual(COORDINATOR_TRIGGERS, PERFORMER_TRIGGERS | {"operator-decision"})
-        self.assertNotIn("operator-decision", PERFORMER_TRIGGERS)
+    def test_who_raises_which_trigger_follows_rulings_207_and_209(self) -> None:
+        self.assertEqual(PERFORMER_TRIGGERS, frozenset(_PERFORMERS_FIVE))
+        self.assertEqual(COORDINATOR_TRIGGERS, frozenset(_COORDINATORS_SIX))
 
     def test_a_block_before_ruling_206_reads_as_the_operators_decision(self) -> None:
         self.assertEqual(stop_trigger({"event": "work_package_blocked"}), "operator-decision")
         self.assertEqual(stop_trigger({"trigger": "rework"}), "rework")
 
 
+class TheStoredStopFitsItsTrigger(unittest.TestCase):
+    """Rulings 206 and 207: an old row parses; a stop's fields agree with its trigger."""
+
+    _ROW: ClassVar[dict[str, object]] = {
+        "event": "work_package_blocked",
+        "id": _ORDER,
+        "work_package": _REPAIR,
+        "order": _ORDER,
+        "reason": "r",
+        "next_operator_action": "n",
+        "fix_cycles": {},
+        "refutations": {},
+        "bound": 2,
+        "at_bound": [],
+        "held": [],
+        "exits_used": [],
+        "reopened": [],
+    }
+
+    def test_a_row_booked_before_ruling_206_parses_with_no_trigger(self) -> None:
+        event = WorkPackageBlockedEvent.model_validate(self._ROW)
+        self.assertIsNone(event.trigger)
+        self.assertEqual(stop_trigger(event.model_dump()), "operator-decision")
+
+    def test_a_stop_field_on_a_block_with_no_trigger_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            WorkPackageBlockedEvent.model_validate({**self._ROW, "reach": "order"})
+
+    def test_a_reach_or_resolver_off_the_triggers_route_is_refused(self) -> None:
+        for reach, resolver in (("order", "operator"), ("package", "coordinator")):
+            with self.subTest(reach=reach, resolver=resolver), self.assertRaises(ValueError):
+                WorkPackageBlockedEvent.model_validate(
+                    {**self._ROW, "trigger": "rework", "reach": reach, "resolver": resolver}
+                )
+
+    def test_a_surface_stop_names_its_surface_and_no_other_does(self) -> None:
+        surface = {"trigger": "tag-discrepancy", "reach": "surface", "resolver": "coordinator"}
+        with self.assertRaises(ValueError):
+            WorkPackageBlockedEvent.model_validate({**self._ROW, **surface})
+        order = {"trigger": "rework", "reach": "order", "resolver": "coordinator"}
+        with self.assertRaises(ValueError):
+            WorkPackageBlockedEvent.model_validate({**self._ROW, **order, "surface": "check:x"})
+
+
 class TheCoordinatorBooksAStop(_StopCase):
     """Ruling 207: the coordinator's unstamped call names the order or package."""
 
-    def test_each_trigger_records_its_routed_reach_and_resolver(self) -> None:
-        for trigger in sorted(PERFORMER_TRIGGERS):
+    def test_each_of_its_six_records_its_routed_reach_and_resolver(self) -> None:
+        for trigger in _COORDINATORS_SIX:
             with self.subTest(trigger=trigger):
                 event = self.stop(trigger, order=_ORDER)
                 self.assertEqual(event.trigger, trigger)
@@ -223,23 +316,24 @@ class TheCoordinatorBooksAStop(_StopCase):
                 self.assertEqual((event.reach, event.resolver), routed)
                 self.assertEqual(event.order, _ORDER)
                 self.assertIsNone(event.dispatch_id)
-                self.seat_unblock()
+                self.unblock()
 
-    def seat_unblock(self) -> None:
-        with self.path.open("a", encoding="utf-8") as stream:
-            row = {
-                "schema": "gzkit.ledger.v1",
-                "event": "work_package_unblocked",
-                "id": _ORDER,
-                "ts": "2026-11-28T00:00:00+00:00",
-                "work_package": _REPAIR,
-                "ruling": "go on",
-                "operator": "g0",
-                "covered": [],
-                "order": _ORDER,
-            }
-            stream.write(json.dumps(row) + "\n")
-        self.ledger = Ledger(self.path)
+    def test_an_empty_stamp_is_the_coordinators_call(self) -> None:
+        event = self.stop("rework", stamped_id="", order=_ORDER)
+        self.assertIsNone(event.dispatch_id)
+
+    def test_a_subagents_call_stamped_with_no_dispatch_is_refused_before_any_read(self) -> None:
+        request: dict[str, str | None] = {
+            "work_package": _REPAIR,
+            "trigger": "rework",
+            "reason": "r",
+            "next_action": "n",
+        }
+        with self.assertRaises(PolicyBreachError) as caught:
+            wp_block_cmd(
+                request=request, called_by_subagent=True, stamped_dispatch_id=None, as_json=False
+            )
+        self.assertIn("stamped with no dispatch id", str(caught.exception))
 
     def test_the_operators_decision_on_an_order_holds_the_order(self) -> None:
         event = self.stop("operator-decision", order=_ORDER)
@@ -281,9 +375,10 @@ class TheUnbuiltPositionsAndTheClear(_StopCase):
         self.assertIn("O6", self.refused("inspector-deficiency", order=_ORDER))
 
     def test_a_performer_cannot_book_the_unbuilt_triggers_either(self) -> None:
-        for trigger in ("surveillance-hold", "inspector-deficiency"):
+        for trigger, order in (("surveillance-hold", "O8"), ("inspector-deficiency", "O6")):
             with self.subTest(trigger=trigger):
-                self.refused(trigger, stamped_id=self.dispatch, dispatch=self.dispatch)
+                message = self.refused(trigger, stamped_id=self.dispatch, dispatch=self.dispatch)
+                self.assertIn(order, message)
 
     def test_the_verb_cannot_book_a_tag_discrepancy(self) -> None:
         message = self.refused("tag-discrepancy", order=_ORDER, surface="check:module-size")
@@ -297,25 +392,49 @@ class TheUnbuiltPositionsAndTheClear(_StopCase):
         self.assertEqual(event.surface, "check:module-size")
         self.assertEqual(event.order, _ORDER)
 
+    def test_the_surface_is_stored_trimmed(self) -> None:
+        event = self.stop(
+            "tag-discrepancy", by_tag_clear=True, order=_ORDER, surface=" check:module-size "
+        )
+        self.assertEqual(event.surface, "check:module-size")
+
     def test_the_clear_books_no_other_trigger(self) -> None:
-        self.refused("operator-decision", by_tag_clear=True, order=_ORDER)
+        message = self.refused(
+            "operator-decision", by_tag_clear=True, order=_ORDER, surface="check:module-size"
+        )
+        self.assertIn("tag clear", message)
 
     def test_the_clears_stop_names_its_surface(self) -> None:
-        self.refused("tag-discrepancy", by_tag_clear=True, order=_ORDER)
+        for surface in (None, "   "):
+            with self.subTest(surface=surface):
+                message = self.refused(
+                    "tag-discrepancy", by_tag_clear=True, order=_ORDER, surface=surface
+                )
+                self.assertIn("names the surface", message)
 
 
 class APerformerStopsItsOwnOrder(_StopCase):
     """Ruling 207: a live performer's stamped call, its order read from its dispatch."""
 
-    def test_the_stop_lands_on_the_dispatchs_order_and_names_the_dispatch(self) -> None:
-        event = self.stop("rework", stamped_id=self.dispatch, dispatch=self.dispatch)
-        self.assertEqual(event.order, _ORDER)
-        self.assertEqual(event.dispatch_id, self.dispatch)
-        self.assertEqual((event.reach, event.resolver), ("order", "coordinator"))
+    def test_each_of_its_five_lands_on_the_dispatchs_order_and_names_it(self) -> None:
+        for trigger in _PERFORMERS_FIVE:
+            with self.subTest(trigger=trigger):
+                event = self.stop(trigger, stamped_id=self.dispatch, dispatch=self.dispatch)
+                self.assertEqual(event.order, _ORDER)
+                self.assertEqual(event.dispatch_id, self.dispatch)
+                routed = STOP_ROUTES[stop_trigger(event.model_dump())]
+                self.assertEqual((event.reach, event.resolver), routed)
+                self.unblock()
 
     def test_a_scope_change_holds_the_package(self) -> None:
         event = self.stop("scope-change", stamped_id=self.dispatch, dispatch=self.dispatch)
         self.assertEqual((event.reach, event.resolver), ("package", "operator"))
+
+    def test_its_stop_counts_the_orders_refutations(self) -> None:
+        request: dict[str, str | None] = {"work_package": _REPAIR, "dispatch": self.dispatch}
+        self.assertEqual(_stop_holder(self.ledger, request, _REPAIR), _ORDER)
+        coordinator: dict[str, str | None] = {"work_package": _REPAIR, "order": _ORDER}
+        self.assertEqual(_stop_holder(self.ledger, coordinator, _REPAIR), _ORDER)
 
     def test_the_operators_decision_is_not_a_performers_trigger(self) -> None:
         self.refused("operator-decision", stamped_id=self.dispatch, dispatch=self.dispatch)
@@ -334,9 +453,31 @@ class APerformerStopsItsOwnOrder(_StopCase):
         record_dispatch_void(self.ledger, _REPAIR, self.dispatch, "killed by TaskStop")
         self.refused("rework", stamped_id=self.dispatch, dispatch=self.dispatch)
 
+    def test_an_ended_dispatch_is_refused(self) -> None:
+        ended = DispatchEndedEvent.model_validate(
+            {
+                "event": "dispatch_ended",
+                "id": self.dispatch,
+                "dispatch_id": self.dispatch,
+                "agent_id": "agent-1",
+            }
+        )
+        self.ledger.append(ledger_row(ended))
+        message = self.refused("rework", stamped_id=self.dispatch, dispatch=self.dispatch)
+        self.assertIn("not a live dispatch", message)
+
     def test_a_reviewer_does_not_stop_the_work(self) -> None:
         reviewer = self.book("SpecReviewer")
         self.refused("rework", stamped_id=reviewer, dispatch=reviewer)
+
+    def test_a_dispatch_on_another_package_or_on_no_order_is_refused(self) -> None:
+        for dispatch in (
+            self.seat_dispatch(work_package="WP-09-other", order="ORD-09-other"),
+            self.seat_dispatch(order=None),
+        ):
+            with self.subTest(dispatch=dispatch):
+                message = self.refused("rework", stamped_id=dispatch, dispatch=dispatch)
+                self.assertIn("performing maintenance on one of its orders", message)
 
 
 if __name__ == "__main__":

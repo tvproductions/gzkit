@@ -49,13 +49,12 @@ from gzkit.events import (
     DispatchEndedEvent,
     DispatchOver,
     DispatchVoidedEvent,
-    StopReach,
-    StopResolver,
     StopTrigger,
     WorkPackageBlockedEvent,
     WorkPackageDispatchedEvent,
     WorkPackageExit,
     WorkPackageUnblockedEvent,
+    stop_route,
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.order_ledger import (
@@ -99,25 +98,14 @@ EXITS: tuple[str, ...] = get_args(WorkPackageExit)
 #: The roles that perform maintenance on an order (rulings 175 and 207): they book
 #: its entries, record its finds and stop it.
 PERFORMERS: tuple[str, ...] = (IMPLEMENTER, SINGLE_DRIVER, RESTORATION)
-#: Each trigger's reach and resolver (RP-12 rulings 11, 12 and 207; the record's C4).
-#: The operator's decision owed holds what today's block holds, its order or package.
-STOP_ROUTES: dict[StopTrigger, tuple[StopReach, StopResolver]] = {
-    "unclear-procedure": ("order", "coordinator"),
-    "rework": ("order", "coordinator"),
-    "tag-discrepancy": ("surface", "coordinator"),
-    "surveillance-hold": ("surface", "coordinator"),
-    "out-of-specification": ("order", "operator"),
-    "destructive": ("order", "operator"),
-    "scope-change": ("package", "operator"),
-    "inspector-deficiency": ("order", "inspector"),
-    "operator-decision": ("order", "operator"),
-}
 #: The triggers a performer's stamped call raises on its own order (ruling 207).
-PERFORMER_TRIGGERS = frozenset(
+PERFORMER_TRIGGERS: frozenset[StopTrigger] = frozenset(
     {"unclear-procedure", "rework", "out-of-specification", "destructive", "scope-change"}
 )
-#: The coordinator's unstamped call raises those and the operator's decision owed.
-COORDINATOR_TRIGGERS = PERFORMER_TRIGGERS | {"operator-decision"}
+#: The triggers the coordinator's unstamped call raises: a performer's and the operator's
+#: decision owed (rulings 207 and 209).
+_OPERATOR_DECISION: frozenset[StopTrigger] = frozenset({"operator-decision"})
+COORDINATOR_TRIGGERS: frozenset[StopTrigger] = PERFORMER_TRIGGERS | _OPERATOR_DECISION
 #: The positions whose stops wait on an order not yet built (ruling 207).
 _UNBUILT_TRIGGERS: dict[str, str] = {
     "surveillance-hold": "O8 builds the surveillant's position (RP-12 ruling 24)",
@@ -187,7 +175,7 @@ class BlockRequest(BaseModel):
 
     work_package: str = Field(..., description="The work package's id")
     reason: str = Field(..., description="Why the package cannot proceed")
-    next_action: str = Field(..., description="The decision the operator owes")
+    next_action: str = Field(..., description="The decision the stop's resolver owes")
     trigger: StopTrigger = Field(..., description="The stop's trigger (RP-12 ruling 206)")
     order: str | None = Field(None, description="The order held alone (RP-12 ruling 59)")
     dispatch: str | None = Field(
@@ -997,6 +985,11 @@ def _stop_order(
         return request.order
     if stamped_id not in {None, ""}:
         return _performer_stop_order(ledger, package, request, stamped_id)
+    if trigger not in COORDINATOR_TRIGGERS:
+        _refuse(
+            f"The coordinator books {', '.join(sorted(COORDINATOR_TRIGGERS))}, and this "
+            f"stop's trigger is {trigger} (RP-12 rulings 207 and 209)."
+        )
     if request.dispatch is not None:
         _refuse(
             f"This call is not stamped, and it names dispatch {request.dispatch}; a "
@@ -1006,7 +999,7 @@ def _stop_order(
     if trigger != "operator-decision" and request.order is None:
         _refuse(
             f"A {trigger} stop holds what it arose on, so it names its order: book it again "
-            "with --order <ORD-id> (RP-12 rulings 11 and 207)."
+            "with --order <ORD-id> (RP-12 rulings 11, 207 and 209)."
         )
     return request.order
 
@@ -1042,7 +1035,7 @@ def record_work_package_block(
     order = _stop_order(ledger, package, request, stamped_id=stamped_id, by_tag_clear=by_tag_clear)
     _check_blockable(catalog, ledger, package, order, paused_find=paused_find)
     if not request.reason.strip() or not request.next_action.strip():
-        _refuse("A block names its reason and the decision the operator owes.")
+        _refuse("A block names its reason and the decision its resolver owes.")
     baseline = (
         order_baseline(ledger, order)
         if order not in {None, ""}
@@ -1053,9 +1046,7 @@ def record_work_package_block(
     cycles = {subject: counted.get(subject, 0) for subject in subjects}
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
-    reach, resolver = STOP_ROUTES[request.trigger]
-    if request.trigger == "operator-decision" and order is None:
-        reach = "package"
+    reach, resolver = stop_route(request.trigger, order)
     event = WorkPackageBlockedEvent.model_validate(
         {
             "event": "work_package_blocked",
@@ -1080,7 +1071,7 @@ def record_work_package_block(
             "trigger": request.trigger,
             "reach": reach,
             "resolver": resolver,
-            "surface": request.surface if reach == "surface" else None,
+            "surface": (request.surface or "").strip() or None if reach == "surface" else None,
             "dispatch_id": stamped_id or None,
         }
     )

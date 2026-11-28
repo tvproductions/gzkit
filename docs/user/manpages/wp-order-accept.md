@@ -32,7 +32,7 @@ a file outside the footprint and a hung tag beside the others (ruling 88):
    its proofs and reviews are kept under the order's id, so each order carries its
    own evidence into its own Gate 5. The order's three adversarial rounds with a
    mapped finding hold here as they hold a package (GHI #1028); past them the
-   refusal names `gz wp block <WP-id> --order <ORD-id>`.
+   refusal names `gz wp block <WP-id> --order <ORD-id> --trigger operator-decision`.
 2. Every file the repair package changed lies in its footprint, as the order's
    freeze sealed it (ruling 56). The order and requirement stores, which `gz wp
    order new` and `gz wp req new` write, never count, as the work-package store

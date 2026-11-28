@@ -6,7 +6,7 @@ the OBPI-receipt evidence payloads) live in :mod:`gzkit.event_evidence`.
 """
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, cast, override
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Self, cast, override
 
 from pydantic import (
     BaseModel,
@@ -2002,6 +2002,33 @@ StopTrigger = Literal[
 StopReach = Literal["order", "surface", "package"]
 #: Who resolves a stop, read from its trigger (RP-12 rulings 12 and 207; the record's C4).
 StopResolver = Literal["coordinator", "operator", "inspector"]
+#: Each trigger's reach and resolver (RP-12 rulings 11, 12 and 207; the record's C4), the
+#: one table the writer and the event read. The operator's decision owed holds what
+#: today's block holds: its order, or with none its package (`stop_route`).
+STOP_ROUTES: dict[StopTrigger, tuple[StopReach, StopResolver]] = {
+    "unclear-procedure": ("order", "coordinator"),
+    "rework": ("order", "coordinator"),
+    "tag-discrepancy": ("surface", "coordinator"),
+    "surveillance-hold": ("surface", "coordinator"),
+    "out-of-specification": ("order", "operator"),
+    "destructive": ("order", "operator"),
+    "scope-change": ("package", "operator"),
+    "inspector-deficiency": ("order", "inspector"),
+    "operator-decision": ("order", "operator"),
+}
+
+
+def stop_route(trigger: StopTrigger, order: str | None) -> tuple[StopReach, StopResolver]:
+    """Read a stop's reach and resolver from its trigger (RP-12 rulings 11, 207 and 209).
+
+    Returns:
+        The trigger's route; the operator's decision owed on no order holds the package.
+
+    """
+    reach, resolver = STOP_ROUTES[trigger]
+    if trigger == "operator-decision" and order is None:
+        return "package", resolver
+    return reach, resolver
 
 
 class WorkPackageBlockedEvent(_EventBase):
@@ -2052,6 +2079,39 @@ class WorkPackageBlockedEvent(_EventBase):
         pattern=f"^{DISPATCH_ID_PATTERN}$",
         description="The performer whose stamped call booked the stop (ruling 207)",
     )
+
+    @model_validator(mode="after")
+    def _stop_fits_its_trigger(self) -> Self:
+        """Refuse a stop whose reach, resolver or surface contradicts its trigger.
+
+        A block with no trigger predates ruling 206 and carries none of the stop's
+        fields; a stop carries the route its trigger reads (rulings 207 and 209).
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: A stop field on a block with no trigger, a reach or resolver
+                other than the trigger's route, or a surface off a surface stop.
+
+        """
+        stop_fields = (self.reach, self.resolver, self.surface, self.dispatch_id)
+        if self.trigger is None:
+            if any(value is not None for value in stop_fields):
+                msg = "A block with no trigger predates RP-12 ruling 206 and carries no stop field."
+                raise ValueError(msg)
+            return self
+        route = stop_route(self.trigger, self.order)
+        if (self.reach, self.resolver) != route:
+            msg = (
+                f"A {self.trigger} stop holds the {route[0]} and is resolved by the {route[1]}, "
+                f"not {self.reach} and {self.resolver} (RP-12 rulings 11 and 207)."
+            )
+            raise ValueError(msg)
+        if (self.surface is not None) != (route[0] == "surface"):
+            msg = "A surface stop names its surface, and only a surface stop does (ruling 11)."
+            raise ValueError(msg)
+        return self
 
 
 def stop_trigger(event: Mapping[str, object]) -> StopTrigger:

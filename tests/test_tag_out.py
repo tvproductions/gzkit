@@ -1112,6 +1112,13 @@ class PausedCarryTests(_ClearanceCase):
         held: list[object] = []
         self.assertIsNone(_raised(lambda: held.append(clear("advisory", restorer))))
         self.assertIsInstance(held[0], WorkPackageBlockedEvent)
+        stop = held[0]
+        assert isinstance(stop, WorkPackageBlockedEvent)
+        # RP-12 ruling 207: the clear books the tag discrepancy, its finder the restorer.
+        self.assertEqual(
+            (stop.trigger, stop.reach, stop.dispatch_id),
+            ("tag-discrepancy", "surface", restorer),
+        )
         unblock = UnblockRequest(
             work_package=_REPAIR, order=_ORDER, ruling="put it back", operator="g0"
         )

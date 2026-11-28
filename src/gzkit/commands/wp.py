@@ -73,6 +73,7 @@ from gzkit.work_package_run import (
     RunPosition,
     UnblockRequest,
     dispatch_line,
+    find_dispatch,
     history_move,
     package_history,
     record_dispatch_void,
@@ -778,6 +779,20 @@ def _read_refutations(root: Path, work_package: str, reason: str) -> tuple[dict[
         return {}, f"{reason} (acceptance history unreadable, refutations not counted: {exc})"
 
 
+def _stop_holder(ledger: Ledger, request: dict[str, str | None], work_package: str) -> str:
+    """Read whose refutations a stop counts: its order's, a performer's read from its dispatch.
+
+    The writer refuses a dispatch that may not stop; this only picks the count's key.
+
+    Returns:
+        The order the stop names or its performer is dispatched on, else the package.
+
+    """
+    dispatch = request.get("dispatch")
+    record = find_dispatch(ledger, dispatch) if dispatch not in {None, ""} else None
+    return request.get("order") or (record.order if record else None) or work_package
+
+
 def wp_block_cmd(
     *,
     request: dict[str, str | None],
@@ -807,8 +822,9 @@ def wp_block_cmd(
     root, catalog, ledger = _context()
     work_package = str(request["work_package"])
     _held(catalog, work_package)
-    held_by = request.get("order") or work_package
-    refutations, reason = _read_refutations(root, held_by, str(request["reason"]))
+    refutations, reason = _read_refutations(
+        root, _stop_holder(ledger, request, work_package), str(request["reason"])
+    )
     try:
         block = BlockRequest.model_validate({**request, "reason": reason})
         event = record_work_package_block(

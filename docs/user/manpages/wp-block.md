@@ -46,10 +46,14 @@ The coordinator's unstamped call names `--order`, which every trigger but
 `operator-decision` requires. A performer's call, stamped as a live `Implementer`,
 `SingleDriver` or `Restoration` dispatch, names that dispatch with `--dispatch`, and
 the stop lands on the dispatch's own order, read from its record (rulings 1 and 207).
-A subagent's call stamped with no dispatch is refused. The event records the trigger,
-the reach, the resolver, the surface a surface stop holds and the performer's
-dispatch id. A block booked before ruling 206 carries none of them and reads as
-`operator-decision`.
+A subagent's call stamped with no dispatch is refused, and so is every trigger but
+`operator-decision` naming no order: a delivery package takes that trigger alone
+until RP-14 moves construction onto the order (ruling 209). The event records the
+trigger, the reach, the resolver, the surface a surface stop holds and the dispatch
+whose stamped call found it, a performer's or the tag clear's `Restoration`
+dispatch; the event refuses a reach or resolver its trigger does not route. A stop
+on a performer's order counts that order's refutations. A block booked before
+ruling 206 carries none of them and reads as `operator-decision`.
 
 Until RP-12 O5's later tasks land, the reach is recorded but the hold is read as it
 was: a stop on an order holds that order, a package stop the package. A surface stop

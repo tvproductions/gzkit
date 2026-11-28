@@ -672,6 +672,8 @@ def _block_out_of_position(
     hang: TagHungEvent,
     found: str,
     read_refutations: Callable[[str], Mapping[str, int] | None],
+    *,
+    dispatch_id: str,
 ) -> WorkPackageBlockedEvent:
     """Book the order block an out-of-position find owes, its words the runtime's (ruling 137).
 
@@ -712,6 +714,7 @@ def _block_out_of_position(
         request,
         refutations=refutations or {},
         paused_find=True,
+        stamped_id=dispatch_id,
         by_tag_clear=True,
     )
 
@@ -767,7 +770,9 @@ def record_tag_clear(
     _check_clearable(ledger, issue, "clear")
     _check_restorer(ledger, issue, hang.dispatch_id, dispatch_id)
     if position_found != hang.position:
-        return _block_out_of_position(catalog, ledger, hang, position_found, read_refutations)
+        return _block_out_of_position(
+            catalog, ledger, hang, position_found, read_refutations, dispatch_id=dispatch_id
+        )
     event = TagClearedEvent.model_validate(
         {
             "event": "tag_cleared",
