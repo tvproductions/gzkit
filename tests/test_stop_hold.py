@@ -22,14 +22,22 @@ from typing import TYPE_CHECKING, override
 
 from gzkit.events import (
     BaselinedReq,
+    OrderTransitionedEvent,
+    TagHungEvent,
     TagIssuedEvent,
     WorkPackageBlockedEvent,
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import Catalog, Criterion, Order, RepairReq, WorkPackage
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
-from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
-from gzkit.work_package_fence import fenced_packages
+from gzkit.mx.tag_out import LINE_ITEM
+from gzkit.order_ledger import (
+    OrderLedgerError,
+    OrderMove,
+    holds_paused_carry,
+    record_order_transition,
+)
+from gzkit.work_package_fence import fenced_packages, work_package_write_message
 from gzkit.work_package_ledger import (
     TransitionRequest,
     WorkPackageLedgerError,
@@ -168,9 +176,17 @@ class _HoldCase(unittest.TestCase):
             )
             record_order_transition(self.catalog, self.ledger, move)
 
-    def seat_tag(self, tag_id: str, order: str, surface: str, name: str | None = None) -> None:
-        """Seat an issued tag by hand: the reach reads the issue, and an issue's own
-        refusals are `tests/test_tag_out.py`'s."""
+    def seat_tag(
+        self, tag_id: str, order: str, surface: str, name: str | None = None
+    ) -> TagIssuedEvent:
+        """Seat an issued tag by hand: the reach reads the issue.
+
+        An issue's own refusals are `tests/test_tag_out.py`'s.
+
+        Returns:
+            The issue seated.
+
+        """
         kind, _, written = surface.partition(":")
         work_package = next(wp for o, wp, _, _ in _ORDERS if o == order)
         event = TagIssuedEvent.model_validate(
@@ -193,6 +209,38 @@ class _HoldCase(unittest.TestCase):
             }
         )
         self.ledger.append(ledger_row(event))
+        return event
+
+    def seat_move(self, order: str, to_state: str, **fields: object) -> None:
+        """Seat an order's move by hand, for a state its own tests walk to (ruling 187)."""
+        work_package = next(wp for o, wp, _, _ in _ORDERS if o == order)
+        row = {
+            "event": "order_transitioned",
+            "id": order,
+            "order": order,
+            "work_package": work_package,
+            "to_state": to_state,
+            "evidence": "evt-3",
+            **fields,
+        }
+        self.ledger.append(ledger_row(OrderTransitionedEvent.model_validate(row)))
+
+    def pause_with_a_carried_tag(self, order: str) -> None:
+        """Gate 5 pauses the order while a tag its acceptance carried still hangs (187)."""
+        issue = self.seat_tag("TAG-09-carry", order, "path:docs/carry.md")
+        hang = {
+            **{field: getattr(issue, field) for field in LINE_ITEM},
+            "event": "tag_hung",
+            "id": issue.tag_id,
+            "tag_id": issue.tag_id,
+            "dispatch_id": "D-00000000000000aa",
+            "issued_by_session": _SESSION,
+            "mx_session_id": _SESSION,
+        }
+        self.ledger.append(ledger_row(TagHungEvent.model_validate(hang)))
+        carried = [{"tag_id": issue.tag_id, "discrepancy_id": "DSC-01-carry"}]
+        self.seat_move(order, "accepted", acceptance_ready=True, carried=carried)
+        self.seat_move(order, "closed", decision="pause", attestor="g0")
 
     def stop(
         self, trigger: str, order: str = _IMPORT, work_package: str = _STAMP, **fields: object
@@ -420,6 +468,71 @@ class OrderReach(_HoldCase):
         self.assertEqual(
             self.held(), {_IMPORT: True, _SIBLING: False, _ACROSS: False, _DISTANT: False}
         )
+
+
+class ReachedRunRecovery(_HoldCase):
+    """Rulings 59 and 210: a run held from another run is told to unblock that run, the
+    only unblock that lifts it, and a run held twice is told of both stops."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.discrepancy(_PATH)
+
+    def fence_message(self, work_package: str, order: str | None) -> str:
+        """Render the write hook's refusal for one fenced run.
+
+        Returns:
+            The refusal a production write there reads.
+
+        """
+        fence = next(
+            fence
+            for fence in fenced_packages(self.root)
+            if (fence.work_package, fence.order) == (work_package, order)
+        )
+        return work_package_write_message(fence, "src/stamp.py")
+
+    def test_the_fence_names_the_unblock_on_the_stops_own_order(self) -> None:
+        message = self.fence_message(_OTHER, _ACROSS)
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", message)
+        self.assertNotIn(f"gz wp unblock {_OTHER}", message)
+
+    def test_a_package_held_from_its_order_is_told_to_unblock_the_order(self) -> None:
+        self.unblock()
+        self.stop("scope-change")
+        message = self.fence_message(_STAMP, None)
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", message)
+        self.assertNotIn(f"`uv run gz wp unblock {_STAMP} --ruling", message)
+
+    def test_a_run_held_twice_is_told_of_both_stops(self) -> None:
+        self.stop("rework", order=_ACROSS, work_package=_OTHER)
+        refusal = self.refused(WorkPackageLedgerError, lambda: self.dispatch(_ACROSS))
+        # Its own stop's unblock first, then the stop reaching it from ORD-01.
+        self.assertIn(f"`uv run gz wp unblock {_OTHER} --order {_ACROSS} ", refusal)
+        self.assertIn("also held by the tag-discrepancy stop on order", refusal)
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", refusal)
+
+
+class LiveOrders(_HoldCase):
+    """Ruling 211: a surface stop holds the live orders it touches, every order not
+    closed and one Gate 5 paused while a tag its acceptance carried still hangs."""
+
+    def test_a_paused_order_still_clearing_its_carried_tag_is_held(self) -> None:
+        self.pause_with_a_carried_tag(_ACROSS)
+        self.assertTrue(holds_paused_carry(self.ledger, _ACROSS), "the fixture pauses it")
+        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.discrepancy(_PATH)
+        self.assertTrue(is_held(self.ledger, _OTHER, _ACROSS))
+
+    def test_an_order_closed_otherwise_is_not_held(self) -> None:
+        self.seat_move(_ACROSS, "accepted", acceptance_ready=True)
+        self.seat_move(_ACROSS, "closed", decision="proceed", attestor="g0")
+        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.discrepancy(_PATH)
+        self.assertFalse(is_held(self.ledger, _OTHER, _ACROSS))
+        self.assertTrue(is_held(self.ledger, _STAMP, _SIBLING), "a live order is still held")
 
 
 if __name__ == "__main__":

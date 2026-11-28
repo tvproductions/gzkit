@@ -63,11 +63,13 @@ of the production-write fence (RP-12 O5 task 2):
 - A package stop holds the package and every order in it, since a repair package's
   run is its orders' (ruling 44): a `scope-change` booked on its order holds the
   package through its reach (ruling 209).
-- A surface stop holds every order with a tag issued on its surface, tags compared
-  on the registry's name, and, on a `path:` surface, every order whose package's
+- A surface stop holds every live order with a tag issued on its surface, tags compared
+  on the registry's name, and, on a `path:` surface, every live order whose package's
   sealed footprint covers the path; a `validator:`, `check:` or `hook:` surface
   reaches by its tags alone until RP-13's MEL maps controls to code (ruling 210). It
-  holds orders, not a package's own moves.
+  holds orders, not a package's own moves. A live order is one not closed, or one
+  Gate 5 paused while a tag its acceptance carried still hangs, since that order still
+  clears the tag (ruling 211).
 
 A stop still stands on one run, its order or its package, and only `gz wp unblock`
 on that run lifts it (ruling 59): an order a stop reaches from another run has no
@@ -82,8 +84,9 @@ facts sit beside it. A blocked package takes no dispatch until `gz wp unblock`.
 An accepted package or order takes no block (RP-12 ruling 69): its final
 inspection is done, so it closes through Gate 5's own outcomes, not an exit.
 
-With `--order` the block holds that order alone (RP-12 ruling 59,
-`docs/governance/harbor-ro12-contractor-kit.md`). Its facts are the order's own:
+With `--order` the block stands on that order (RP-12 ruling 59,
+`docs/governance/harbor-ro12-contractor-kit.md`), and its reach says what else it
+holds, as above. Its facts are the order's own:
 the subjects of its frozen baseline, and the exits its own unblocks took. The
 event's `id` is the order's, and it names the order in `order`. While the order is
 blocked its dispatches and its lifecycle moves are refused, and only
@@ -95,8 +98,10 @@ the order, and one that does not is refused with exit 3.
 While a package is blocked, the production-write fence applies across the whole tree, because a package names no paths (GHI #1206). The pre-commit guard refuses a commit that adds or changes a file under `src/`, and it is on in the hangar and in safe mode. The write hook refuses an edit tool's write there, and is advisory in those two modes. Deletions and `tests/**` stay open. A package stopped by an exit holds the same fence. A subject at the fix-cycle bound does not, because the last admitted cycle must still land, and neither does a hold, which stops only the held subjects; `gz wp dispatch` still refuses both. The state is read from the ledger, and a ledger that cannot be read fences the tree.
 
 An order holds the same fence (ruling 58): one commenced or accepted that is
-blocked, accepted, or stopped by an exit on it fences the whole tree, and the
-refusal names the order and its recovery. An order closed, or not yet commenced,
+held, accepted, or stopped by an exit on it fences the whole tree, and the
+refusal names the order and its recovery. Where the stop holding it stands on another
+run, a surface stop on another order or a scope change on a sibling, the refusal names
+that stop and the unblock on its own run, the only unblock that lifts it. An order closed, or not yet commenced,
 does not fence, even blocked. So while one order's block stands, the package's other
 orders gain only their steps that write no production code.
 

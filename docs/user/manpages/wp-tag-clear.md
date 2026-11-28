@@ -54,8 +54,9 @@ found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
   the tag carried, the paused order takes that block too (ruling 188). The order's
   acts are held, its clears among them, until the operator's `gz wp unblock`. The
   block is a `tag-discrepancy` stop, which holds the tag's surface across every order
-  that touches it (ruling 210): each order with a tag issued on the surface and, on a
-  `path:` surface, each order whose package's sealed footprint covers the path, until
+  that touches it (ruling 210): each live order with a tag issued on the surface and, on a
+  `path:` surface, each live order whose package's sealed footprint covers the path
+  (a paused order still clearing a carried tag among them, ruling 211), until
   `gz wp unblock --order` on the tag's own order lifts it.
 - Limit: the checks read the ledger before the append takes the ledger's lock, so
   two clears of one tag run at the same moment could both book. No refusal holds

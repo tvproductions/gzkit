@@ -48,7 +48,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from gzkit.config import GzkitConfig
 from gzkit.ledger import Ledger
 from gzkit.order_ledger import order_took_stopping_exit
-from gzkit.work_package_ledger import is_held, sealed_footprint
+from gzkit.work_package_ledger import Hold, holds, sealed_footprint
 from gzkit.work_package_run import took_stopping_exit
 
 if TYPE_CHECKING:
@@ -70,6 +70,9 @@ class FencedPackage(BaseModel):
     order: str | None = Field(None, description="The order that holds it (RP-12 ruling 58)")
     footprint: tuple[str, ...] | None = Field(
         None, description="The paths a frozen order holds; None holds the whole tree (116, 147)"
+    )
+    held_by: tuple[Hold, ...] = Field(
+        (), description="The stops that hold a blocked run, its own first (rulings 11, 210)"
     )
 
     @model_validator(mode="after")
@@ -119,7 +122,8 @@ def _read_fence(ledger: Ledger) -> tuple[FencedPackage, ...]:
     for work_package, state in states.items():
         if state == "closed":
             continue
-        if is_held(ledger, work_package):
+        held = holds(ledger, work_package)
+        if held:
             reason = "blocked"
         elif state == "accepted":
             reason = "accepted"
@@ -127,7 +131,7 @@ def _read_fence(ledger: Ledger) -> tuple[FencedPackage, ...]:
             reason = "stopped"
         else:
             continue
-        fenced.append(FencedPackage(work_package=work_package, reason=reason))
+        fenced.append(FencedPackage(work_package=work_package, reason=reason, held_by=held))
     return (*fenced, *_read_order_fence(ledger))
 
 
@@ -160,7 +164,8 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
             continue
         if state not in _ORDER_FENCEABLE:
             continue
-        if is_held(ledger, package, order):
+        held = holds(ledger, package, order)
+        if held:
             reason = "blocked"
         elif state == "accepted":
             reason = "accepted"
@@ -168,7 +173,7 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
             reason = "stopped"
         else:
             continue
-        fenced.append(FencedPackage(work_package=package, order=order, reason=reason))
+        fenced.append(FencedPackage(work_package=package, order=order, reason=reason, held_by=held))
     return fenced
 
 
@@ -209,7 +214,27 @@ def _order_recovery(fence: FencedPackage) -> str:
     }[fence.reason]
 
 
+def _reached(fence: FencedPackage) -> tuple[Hold, ...]:
+    """Read the stops that hold a blocked run from another run, when none stands on it.
+
+    Returns:
+        The reaching stops, or none when the run's own stop leads (rulings 59 and 210).
+
+    """
+    held = fence.held_by
+    if fence.reason != "blocked" or not held or held[0].stands_on(fence.work_package, fence.order):
+        return ()
+    return held
+
+
 def _recovery(fence: FencedPackage) -> str:
+    if reached := _reached(fence):
+        lifts = " and ".join(hold.lift() for hold in reached)
+        return (
+            f"the stop's resolver rules and {lifts} records it, on the run the stop stands on, "
+            "since this run has no block of its own to lift (RP-12 rulings 59 and 210); if "
+            "the fence still holds, its next refusal names the next step"
+        )
     if fence.order is not None:
         return _order_recovery(fence)
     wp = fence.work_package
@@ -248,6 +273,17 @@ def _why(fence: FencedPackage) -> str:
             f"order {fence.order} of work package {fence.work_package} is frozen and not "
             f"commenced, and it holds {held}: work before commencement lands on a surface "
             "before its tag hangs (refusal 2; RP-12 rulings 108, 116 and 147)"
+        )
+    if reached := _reached(fence):
+        run = (
+            f"work package {fence.work_package}"
+            if fence.order is None
+            else f"order {fence.order} of work package {fence.work_package}"
+        )
+        by = "; and by ".join(hold.describe() for hold in reached)
+        return (
+            f"{run} is held by {by}, and `gz wp dispatch` refuses implementing work on a held "
+            "run, so a write here would step around that refusal (RP-12 rulings 58 and 210)"
         )
     if fence.order is not None:
         return (

@@ -41,6 +41,9 @@ from gzkit.models.catalog import CatalogReq, RepairReq
 from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from gzkit.events import TagIssuedEvent
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, WorkPackage
 
@@ -111,7 +114,10 @@ def _standing_rows(ledger: Ledger) -> dict[tuple[str, str | None], LedgerEvent]:
     latest: dict[tuple[str, str | None], LedgerEvent] = {}
     for row in ledger.query():
         if row.event in _STOP_ROWS:
-            latest[str(row.extra.get("work_package")), row.extra.get("order") or None] = row
+            run = (str(row.extra.get("work_package")), row.extra.get("order") or None)
+            # Re-seated at its latest row, so the runs read in the order they last moved.
+            latest.pop(run, None)
+            latest[run] = row
     return {run: row for run, row in latest.items() if row.event == "work_package_blocked"}
 
 
@@ -142,15 +148,11 @@ def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -
     return None if row is None else _hold(row)
 
 
-def _order_surfaces(ledger: Ledger, order: str) -> set[tuple[str, str]]:
-    return {
-        (issue.surface_kind, issue.surface_name)
-        for issue in tag_issues(ledger)
-        if issue.order == order
-    }
+def _order_surfaces(issues: Sequence[TagIssuedEvent], order: str) -> set[tuple[str, str]]:
+    return {(issue.surface_kind, issue.surface_name) for issue in issues if issue.order == order}
 
 
-def _stop_surfaces(ledger: Ledger, surface: str) -> set[tuple[str, str]]:
+def _stop_surfaces(issues: Sequence[TagIssuedEvent], surface: str) -> set[tuple[str, str]]:
     """Read a surface stop's surface as the registry named it, from the tags written so.
 
     Returns:
@@ -159,17 +161,31 @@ def _stop_surfaces(ledger: Ledger, surface: str) -> set[tuple[str, str]]:
 
     """
     keys: set[tuple[str, str]] = {
-        (issue.surface_kind, issue.surface_name)
-        for issue in tag_issues(ledger)
-        if issue.surface == surface
+        (issue.surface_kind, issue.surface_name) for issue in issues if issue.surface == surface
     }
     kind, _, name = surface.partition(":")
     return keys or {(kind, name)}
 
 
+def _is_live(ledger: Ledger, order: str) -> bool:
+    """Say whether an order can still act, as ruling 210's "live" reads (RP-12 ruling 211).
+
+    Every order not closed, and one Gate 5 paused while a tag its acceptance carried
+    still hangs, which still clears that tag (ruling 187).
+
+    Returns:
+        True when the order is live.
+
+    """
+    # Cycle avoidance: `gzkit.order_ledger` imports this module.
+    from gzkit.order_ledger import holds_paused_carry, order_state  # noqa: PLC0415
+
+    return order_state(ledger, order) != "closed" or holds_paused_carry(ledger, order)
+
+
 def _footprint_covers(ledger: Ledger, work_package: str, path: str) -> bool:
     footprint = sealed_footprint(ledger, work_package)
-    if footprint is None or not footprint:
+    if footprint is None or len(footprint) == 0:
         return False
     # The matcher brings git_sync with it, so it is read only for a path surface stop,
     # keeping every other read light, as the fence reads it (`FencedPackage.holds`).
@@ -178,31 +194,36 @@ def _footprint_covers(ledger: Ledger, work_package: str, path: str) -> bool:
     return path_is_allowlisted(path, [allow_pattern(m) for m in footprint])
 
 
-def _reaches(ledger: Ledger, hold: Hold, work_package: str, order: str | None) -> bool:
-    """Say whether a standing stop holds a run (RP-12 rulings 11, 44, 59, 209 and 210).
+def _reaches(
+    ledger: Ledger,
+    hold: Hold,
+    run: tuple[str, str | None],
+    issues: Sequence[TagIssuedEvent],
+) -> bool:
+    """Say whether a standing stop holds a run (RP-12 rulings 11, 44, 59, 209 to 211).
 
     Its own run always. A package stop holds its package and every order in it, the
-    package's run being its orders' (ruling 44). A surface stop holds every order with
-    a tag issued on its surface and, on a `path:` surface, every order whose package's
-    sealed footprint covers the path; a control surface reaches by its tags alone
-    (ruling 210). A closed order acts no more, so liveness is the act's own check.
+    package's run being its orders' (ruling 44). A surface stop holds every live order
+    (ruling 211) with a tag issued on its surface and, on a `path:` surface, every live
+    order whose package's sealed footprint covers the path; a control surface reaches
+    by its tags alone (ruling 210).
 
     Returns:
         True when the stop holds the run.
 
     """
+    work_package, order = run
     if hold.stands_on(work_package, order):
         return True
     if hold.reach == "package":
         return hold.work_package == work_package
     if hold.reach != "surface" or order is None or hold.surface is None:
         return False
-    keys = _stop_surfaces(ledger, hold.surface)
-    if keys & _order_surfaces(ledger, order):
-        return True
-    return any(
+    keys = _stop_surfaces(issues, hold.surface)
+    touches = bool(keys & _order_surfaces(issues, order)) or any(
         kind == "path" and _footprint_covers(ledger, work_package, name) for kind, name in keys
     )
+    return touches and _is_live(ledger, order)
 
 
 def holds(ledger: Ledger, work_package: str, order: str | None = None) -> tuple[Hold, ...]:
@@ -214,12 +235,16 @@ def holds(ledger: Ledger, work_package: str, order: str | None = None) -> tuple[
     ``work_package``; None reads the package's own run.
 
     Returns:
-        The holding stops, the run's own first, then in ledger order.
+        The holding stops, the run's own first, then in the order their runs last moved.
 
     """
+    run = (work_package, order or None)
     standing = [_hold(row) for row in _standing_rows(ledger).values()]
-    held = [hold for hold in standing if _reaches(ledger, hold, work_package, order)]
-    return tuple(sorted(held, key=lambda hold: not hold.stands_on(work_package, order)))
+    reaching = [hold for hold in standing if hold.reach == "surface" and not hold.stands_on(*run)]
+    # The tag rows are read once, and only when a surface stop could reach the run.
+    issues = tag_issues(ledger) if reaching and order is not None else []
+    held = [hold for hold in standing if _reaches(ledger, hold, run, issues)]
+    return tuple(sorted(held, key=lambda hold: not hold.stands_on(*run)))
 
 
 def is_held(ledger: Ledger, work_package: str, order: str | None = None) -> bool:
@@ -238,7 +263,8 @@ def hold_refusal(
     """Say that a held run does not act, or None when nothing holds it.
 
     ``own`` is the act's refusal for a stop on the run itself; a stop reaching it from
-    another run is named with the unblock that lifts it, on that run (ruling 210).
+    another run is named with the unblock that lifts it, on that run (ruling 210), after
+    ``own`` when both stand, so lifting the run's own stop is not read as the whole way.
 
     Returns:
         The refusal, or None.
@@ -247,13 +273,18 @@ def hold_refusal(
     held = holds(ledger, work_package, order)
     if not held:
         return None
-    if held[0].stands_on(work_package, order):
+    own_stop = held[0].stands_on(work_package, order)
+    reaching = held[1:] if own_stop else held
+    if not reaching:
         return own
+    by = "; and by ".join(hold.describe() for hold in reaching)
+    lifts = " and ".join(hold.lift() for hold in reaching)
+    if own_stop:
+        return f"{own} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts}."
     named = f"Work package {work_package}" if order is None else f"Order {order}"
     return (
-        f"{named} is held by {'; and by '.join(hold.describe() for hold in held)}, and a held "
-        f"run's acts are held, its {acts} among them (RP-12 rulings 11 and 210). Act again once "
-        f"{' and '.join(hold.lift() for hold in held)} records the ruling."
+        f"{named} is held by {by}, and a held run's acts are held, its {acts} among them "
+        f"(RP-12 rulings 11 and 210). Act again once {lifts} records the ruling."
     )
 
 
