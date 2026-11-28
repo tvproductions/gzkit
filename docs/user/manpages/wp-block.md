@@ -55,10 +55,24 @@ dispatch; the event refuses a reach or resolver its trigger does not route. A st
 on a performer's order counts that order's refutations. A block booked before
 ruling 206 carries none of them and reads as `operator-decision`.
 
-Until RP-12 O5's later tasks land, the reach is recorded but the hold is read as it
-was: a stop on an order holds that order, a package stop the package. A surface stop
-holds its order, and a scope change holds the order it arose on. `gz wp unblock`
-records the operator's ruling and does not yet read the resolver.
+A stop holds what its reach names (ruling 11), and one holding read serves dispatch,
+the lifecycle moves, the tag verbs, the maintenance record's entries and both arms
+of the production-write fence (RP-12 O5 task 2):
+
+- An order stop holds its order alone.
+- A package stop holds the package and every order in it, since a repair package's
+  run is its orders' (ruling 44): a `scope-change` booked on its order holds the
+  package through its reach (ruling 209).
+- A surface stop holds every order with a tag issued on its surface, tags compared
+  on the registry's name, and, on a `path:` surface, every order whose package's
+  sealed footprint covers the path; a `validator:`, `check:` or `hook:` surface
+  reaches by its tags alone until RP-13's MEL maps controls to code (ruling 210). It
+  holds orders, not a package's own moves.
+
+A stop still stands on one run, its order or its package, and only `gz wp unblock`
+on that run lifts it (ruling 59): an order a stop reaches from another run has no
+block of its own to unblock, and its refusal names the unblock that lifts the hold.
+`gz wp unblock` records the operator's ruling and does not yet read the resolver.
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
 it from the ledger: each subject's fix cycles, the bound, the subjects newly at the
@@ -73,8 +87,9 @@ With `--order` the block holds that order alone (RP-12 ruling 59,
 the subjects of its frozen baseline, and the exits its own unblocks took. The
 event's `id` is the order's, and it names the order in `order`. While the order is
 blocked its dispatches and its lifecycle moves are refused, and only
-`gz wp unblock --order` lifts it; the package's other orders are still dispatched
-and moved. A repair package's run is its orders' (ruling 44), so its block names
+`gz wp unblock --order` lifts it; under an order stop the package's other orders
+are still dispatched and moved, and under a package or surface stop those it
+reaches are held too. A repair package's run is its orders' (ruling 44), so its block names
 the order, and one that does not is refused with exit 3.
 
 While a package is blocked, the production-write fence applies across the whole tree, because a package names no paths (GHI #1206). The pre-commit guard refuses a commit that adds or changes a file under `src/`, and it is on in the hangar and in safe mode. The write hook refuses an edit tool's write there, and is advisory in those two modes. Deletions and `tests/**` stay open. A package stopped by an exit holds the same fence. A subject at the fix-cycle bound does not, because the last admitted cycle must still land, and neither does a hold, which stops only the held subjects; `gz wp dispatch` still refuses both. The state is read from the ledger, and a ledger that cannot be read fences the tree.
@@ -149,6 +164,20 @@ it found under another trigger, or reports it in the handback (RP-12 ruling
 $ uv run gz wp block WP-01-stamp --trigger rework --reason R --next-action N
 A rework stop holds what it arose on, so it names its order: book it again with
 --order <ORD-id> (RP-12 rulings 11 and 207).
+```
+
+A stop reaching across orders, observed in `tests/test_stop_hold.py`'s fixture:
+`ORD-01-import`'s tag on `path:src/stamp.py` was found out of position, and
+`ORD-03-other` belongs to `WP-03-other`, whose sealed footprint is `src/`. Its
+dispatch names the stop and the unblock on the stop's own order:
+
+```console
+$ uv run gz wp dispatch WP-03-other --order ORD-03-other --role Implementer --model opus --req REQ-3
+Order ORD-03-other is held by the tag-discrepancy stop on order ORD-01-import of
+WP-01-stamp, which holds path:src/stamp.py across every order that touches it,
+and a held run's acts are held, its dispatches among them (RP-12 rulings 11 and
+210). Act again once `uv run gz wp unblock WP-01-stamp --order ORD-01-import
+--ruling <words> --operator <who>` records the ruling.
 ```
 
 ## Exit codes

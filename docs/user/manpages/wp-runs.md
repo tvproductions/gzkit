@@ -22,12 +22,13 @@ gz wp runs [OPTIONS]
 A work package's run is in flight from `commenced` until `closed`, so a package at
 `accepted`, awaiting Gate 5, is still reported. An order's run is in flight the
 same way, from its own `commenced`, since its repair package stays `initiated`
-(RP-12 rulings 44 and 57); its line names the order, and `blocked` reads the
-order's block. A frozen order holding a live dispatch, booked and not voided, is
+(RP-12 rulings 44 and 57); its line names the order, and `blocked` reads whether
+the order is held: a stop standing on it, or one whose reach covers it, a package
+stop or a surface stop on a surface it touches (RP-12 rulings 11 and 210). A frozen order holding a live dispatch, booked and not voided, is
 in flight too, since ruling 40's guard reads that dispatch open (rulings 134 and
 136); a frozen order with none is not reported. For each one the verb prints the
 last row the run booked (`last`), when it was booked (`at`), the subject last
-dispatched against (`subject`) and whether the package awaits the operator
+dispatched against (`subject`) and whether the run is held
 (`blocked`). No run in flight says so and exits 0. Text the verbs recorded, a block
 reason among it, prints as written.
 

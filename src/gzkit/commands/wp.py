@@ -48,7 +48,6 @@ from gzkit.legacy_units import (
     withdraw_legacy_unit,
 )
 from gzkit.models.catalog import Alteration, Catalog, Departure, WorkPackage, load_catalog
-from gzkit.order_ledger import is_order_blocked
 from gzkit.work_package_github import WorkPackageGithubError, tag_issues
 from gzkit.work_package_ledger import (
     ChangeRequest,
@@ -58,7 +57,7 @@ from gzkit.work_package_ledger import (
     block_refusal,
     declared_modules,
     footprint_sealed,
-    is_blocked,
+    is_held,
     lifecycle_refusal,
     open_issues,
     record_work_package_change,
@@ -868,11 +867,7 @@ def wp_unblock_cmd(*, fields: dict[str, object], as_json: bool) -> None:
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     order = event.order
     if as_json:
-        blocked = (
-            is_order_blocked(ledger, order)
-            if order not in {None, ""}
-            else is_blocked(ledger, work_package)
-        )
+        blocked = is_held(ledger, work_package, order or None)
         fmt.emit({"event": event.model_dump(mode="json"), "blocked": blocked})
         return
     named = f" by exit {event.exit_taken}" if event.exit_taken not in {None, ""} else ""

@@ -19,7 +19,6 @@ from gzkit.events import BaselinedReq, OrderTransitionedEvent
 from gzkit.ledger import ledger_row
 from gzkit.order_ledger import (
     OrderLedgerError,
-    is_order_blocked,
     order_state,
     order_took_stopping_exit,
 )
@@ -35,7 +34,7 @@ from gzkit.work_package_ledger import (
     ChangeRequest,
     TransitionRequest,
     WorkPackageLedgerError,
-    is_blocked,
+    is_held,
     record_work_package_change,
     record_work_package_transition,
 )
@@ -306,8 +305,8 @@ class BlockOnAnOrder(_OrderRun):
     def test_the_block_holds_the_order_and_not_its_package(self) -> None:
         event = self.block()
         self.assertEqual((event.id, event.work_package, event.order), (_ORDER, _PACKAGE, _ORDER))
-        self.assertTrue(is_order_blocked(self.ledger, _ORDER))
-        self.assertFalse(is_blocked(self.ledger, _PACKAGE))
+        self.assertTrue(is_held(self.ledger, _PACKAGE, _ORDER))
+        self.assertFalse(is_held(self.ledger, _PACKAGE))
 
     def test_a_blocked_order_takes_no_dispatch(self) -> None:
         self.block()
@@ -460,7 +459,7 @@ class UnblockOnAnOrder(_OrderRun):
         self.block()
         event = self.unblock()
         self.assertEqual((event.id, event.order), (_ORDER, _ORDER))
-        self.assertFalse(is_order_blocked(self.ledger, _ORDER))
+        self.assertFalse(is_held(self.ledger, _PACKAGE, _ORDER))
         self.assertEqual(self.dispatch().order, _ORDER)
 
     def test_another_packages_blocked_order_is_refused(self) -> None:
@@ -523,7 +522,7 @@ class UnblockOnAnOrder(_OrderRun):
     def test_a_package_unblock_does_not_lift_an_orders_block(self) -> None:
         self.block()
         self.refused("--order", lambda: self.unblock(order=None))
-        self.assertTrue(is_order_blocked(self.ledger, _ORDER))
+        self.assertTrue(is_held(self.ledger, _PACKAGE, _ORDER))
 
     def test_at_the_bound_the_unblock_names_an_exit(self) -> None:
         self.reach_the_bound()

@@ -43,7 +43,8 @@ against the order's last block, and an exit there settles the order's subjects: 
 `reopen` or `terminate` stops the order, not its package, whose other orders carry
 on. A repair package's run is its orders' (ruling 44), so its unblock names the
 order, and one that does not is refused with exit 3. `--json` reports `blocked`
-for the order unblocked.
+for the run unblocked: true while another stop still holds it, one standing on
+another order whose reach covers it (RP-12 ruling 210).
 
 An order Gate 5 paused with a carried tag still hung takes one block, the one an
 out-of-position find books on its clear (RP-12 ruling 188). That block lifts with

@@ -40,8 +40,8 @@ holds the rulings cited here.
   booked and neither ended nor voided, bound to an order (rulings 1, 160 and
   175). The order and the package are read from the dispatch record, never
   typed (rulings 1 and 130).
-- The order is commenced, where its performers are dispatched, and not blocked
-  (rulings 57, 59 and 132). An order stopped by an exit still takes entries: the
+- The order is commenced, where its performers are dispatched, and not held by a
+  stop on it or one whose reach covers it (rulings 57, 59, 132 and 210). An order stopped by an exit still takes entries: the
   stop ends new work, not the record of the work done (ruling 177).
 - The entry says what was done and the measurement before and after, with the
   witness that measured them, none blank (ruling 173). Its id is the next

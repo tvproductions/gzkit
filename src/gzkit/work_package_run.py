@@ -60,7 +60,6 @@ from gzkit.ledger import Ledger, ledger_row
 from gzkit.order_ledger import (
     STOPPING_EXITS,
     holds_paused_carry,
-    is_order_blocked,
     order_baseline,
     order_rows,
     order_state,
@@ -69,8 +68,10 @@ from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.work_package_ledger import (
     WorkPackageLedgerError,
     frozen_baseline,
-    is_blocked,
+    hold_refusal,
+    is_held,
     package_rows,
+    standing_stop,
     work_package_state,
 )
 
@@ -276,7 +277,7 @@ def run_position(catalog: Catalog, ledger: Ledger, work_package: str) -> RunPosi
         work_package=package.id,
         kind=package.kind,
         state=state,
-        blocked=is_blocked(ledger, package.id),
+        blocked=is_held(ledger, package.id),
         event=last.event,
         move=history_move(last),
         at=last.ts,
@@ -334,7 +335,7 @@ def order_run_position(catalog: Catalog, ledger: Ledger, order: Order) -> RunPos
         order=order.id,
         kind=_package(catalog, order.work_package).kind,
         state=state,
-        blocked=is_order_blocked(ledger, order.id),
+        blocked=is_held(ledger, order.work_package, order.id),
         event=last.event,
         move=history_move(last),
         at=last.ts,
@@ -576,12 +577,6 @@ def _run_rows(
     return package_rows(ledger, event_type, work_package)
 
 
-def _held_by_block(ledger: Ledger, work_package: str, order: str | None) -> bool:
-    return (
-        is_order_blocked(ledger, order) if order is not None else is_blocked(ledger, work_package)
-    )
-
-
 def _check_not_stopped(ledger: Ledger, work_package: str, order: str | None) -> None:
     named = f"Order {order}" if order is not None else f"Work package {work_package}"
     for row in _run_rows(ledger, "work_package_unblocked", work_package, order):
@@ -624,14 +619,27 @@ def record_work_package_dispatch(
     _require_order(package, request.order, "dispatch")
     _check_role(package, request)
     subject = _dispatch_subject(catalog, ledger, package, request)
-    if is_blocked(ledger, package.id):
-        _refuse(f"Work package {package.id} is blocked on the operator; it takes no dispatch.")
-    if request.order is not None and is_order_blocked(ledger, request.order):
-        _refuse(
-            f"Order {request.order} is blocked on the operator; it takes no dispatch until "
-            f"`uv run gz wp unblock {package.id} --order {request.order} --ruling <words> "
-            "--operator <who>` records the ruling (RP-12 ruling 59)."
+    refusal = hold_refusal(
+        ledger,
+        package.id,
+        None,
+        own=f"Work package {package.id} is blocked on the operator; it takes no dispatch.",
+        acts="dispatches",
+    )
+    if refusal is None and request.order is not None:
+        refusal = hold_refusal(
+            ledger,
+            package.id,
+            request.order,
+            own=(
+                f"Order {request.order} is blocked on the operator; it takes no dispatch until "
+                f"`uv run gz wp unblock {package.id} --order {request.order} --ruling <words> "
+                "--operator <who>` records the ruling (RP-12 ruling 59)."
+            ),
+            acts="dispatches",
         )
+    if refusal is not None:
+        _refuse(refusal)
     intended_root = _intended_root(request.root)
     if request.role in _IMPLEMENTING:
         _check_not_stopped(ledger, package.id, None)
@@ -1107,14 +1115,16 @@ def _check_blockable(
                 f"Work package {package.id} is {state or 'not initiated'}; it takes no block"
                 f"{_ACCEPTED_NOTE if state == 'accepted' else '.'}"
             )
-        if is_blocked(ledger, package.id):
+        if standing_stop(ledger, package.id) is not None:
             _refuse(f"Work package {package.id} is already blocked on the operator.")
         return
     _package_order(catalog, package, order)
-    _check_order_blockable(ledger, order, paused_find=paused_find)
+    _check_order_blockable(ledger, package.id, order, paused_find=paused_find)
 
 
-def _check_order_blockable(ledger: Ledger, order: str, *, paused_find: bool) -> None:
+def _check_order_blockable(
+    ledger: Ledger, work_package: str, order: str, *, paused_find: bool
+) -> None:
     """Refuse a block on an order not open, accepted, or already blocked (rulings 59, 69).
 
     Ruling 188: an order Gate 5 paused with a carried tag still hung takes the block
@@ -1127,7 +1137,7 @@ def _check_order_blockable(ledger: Ledger, order: str, *, paused_find: bool) -> 
             f"Order {order} is {state or 'not opened'}; it takes no block"
             f"{_ACCEPTED_NOTE if state == 'accepted' else '.'}"
         )
-    if is_order_blocked(ledger, order):
+    if standing_stop(ledger, work_package, order) is not None:
         _refuse(f"Order {order} is already blocked on the operator.")
 
 
@@ -1217,7 +1227,7 @@ def record_work_package_unblock(
     _require_order(package, order, "unblock")
     if order is not None:
         _package_order(catalog, package, order)
-    if not _held_by_block(ledger, package.id, order):
+    if standing_stop(ledger, package.id, order) is None:
         named = order not in {None, ""}
         why = "RP-12 ruling 59" if named else "RP-14 specification ruling 13"
         _refuse(

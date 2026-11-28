@@ -43,6 +43,7 @@ from gzkit.mx.tag_rows import order_tags
 from gzkit.work_package_ledger import (
     declared_modules,
     footprint_sealed,
+    hold_refusal,
     package_held_reqs,
     work_package_state,
 )
@@ -154,22 +155,6 @@ def order_rows(ledger: Ledger, event_type: str, order: str) -> list[LedgerEvent]
 
     """
     return [row for row in ledger.query(event_type=event_type) if row.extra.get("order") == order]
-
-
-def is_order_blocked(ledger: Ledger, order: str) -> bool:
-    """Read whether the order's latest block or unblock is a block (RP-12 ruling 59).
-
-    Returns:
-        True while the order awaits the operator; its package's other orders are not held.
-
-    """
-    kinds = {"work_package_blocked", "work_package_unblocked"}
-    rows = [
-        row.event
-        for row in ledger.query()
-        if row.event in kinds and row.extra.get("order") == order
-    ]
-    return bool(rows) and rows[-1] == "work_package_blocked"
 
 
 def order_took_stopping_exit(ledger: Ledger, order: str) -> bool:
@@ -786,13 +771,17 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
             f"Order {order.id} cannot move from {current or 'nothing'} to {to_state!r}; "
             f"the lifecycle allows {expected or 'no move'} from here.{closing}"
         )
-    if is_order_blocked(ledger, order.id):
-        return (
+    return hold_refusal(
+        ledger,
+        order.work_package,
+        order.id,
+        own=(
             f"Order {order.id} is blocked on the operator; it does not move until "
             f"`uv run gz wp unblock {order.work_package} --order {order.id} --ruling <words> "
             "--operator <who>` records the ruling (RP-12 ruling 59)."
-        )
-    return None
+        ),
+        acts="moves",
+    )
 
 
 def record_order_transition(

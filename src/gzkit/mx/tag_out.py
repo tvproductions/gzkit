@@ -47,8 +47,8 @@ from gzkit.mx.tag_rows import (
     tag_hangs,
     tag_issues,
 )
-from gzkit.order_ledger import TERMINATED, is_order_blocked, order_state, paused_carried_tags
-from gzkit.work_package_ledger import work_package_state
+from gzkit.order_ledger import TERMINATED, order_state, paused_carried_tags
+from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import (
     REPAIR,
     RESTORATION,
@@ -473,13 +473,20 @@ def record_tag_hang(
             f"commencement is hung no more; `uv run gz wp order show {issue.order}` reads "
             "its state."
         )
-    if is_order_blocked(ledger, issue.order):
-        _refuse(
+    refusal = hold_refusal(
+        ledger,
+        issue.work_package,
+        issue.order,
+        own=(
             f"Order {issue.order} is blocked on the operator, and a blocked order's acts are "
             "held, its hangs among them (RP-12 rulings 59 and 131). Hang the tag once `uv run "
             f"gz wp unblock {issue.work_package} --order {issue.order} --ruling <words> "
             "--operator <who>` records the ruling."
-        )
+        ),
+        acts="hangs",
+    )
+    if refusal is not None:
+        _refuse(refusal)
     event = TagHungEvent.model_validate(
         {
             **{field: getattr(issue, field) for field in LINE_ITEM},
@@ -515,13 +522,20 @@ def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearanc
             f"on the order once Gate 5 has paused it (ruling 187). `uv run gz wp order show "
             f"{issue.order}` reads its state."
         )
-    if is_order_blocked(ledger, issue.order):
-        _refuse(
+    refusal = hold_refusal(
+        ledger,
+        issue.work_package,
+        issue.order,
+        own=(
             f"Order {issue.order} is blocked on the operator, and a blocked order's acts are "
             f"held, its {act}s among them (RP-12 rulings 59 and 137). Run the {act} again "
             f"once `uv run gz wp unblock {issue.work_package} --order {issue.order} "
             "--ruling <words> --operator <who>` records the ruling."
-        )
+        ),
+        acts=f"{act}s",
+    )
+    if refusal is not None:
+        _refuse(refusal)
 
 
 def record_tag_clearance(

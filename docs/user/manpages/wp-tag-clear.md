@@ -39,7 +39,7 @@ found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
   subagent that claimed the hanging dispatch also claimed the clearing one, read
   from the `dispatch_claimed` rows the stamp hook books.
 - The tag is hung, its clearance authorized and not already cleared (ruling 6).
-  The order is commenced and not blocked (rulings 59, 132 and 135), or paused at
+  The order is commenced and not held (rulings 59, 132, 135 and 210), or paused at
   Gate 5 with the tag among those its acceptance carried (ruling 187). The open MX
   session is recorded as the holder; with none open the clear is refused.
 - `--position-found` takes one of a closed set: the three positions a tag is
@@ -52,9 +52,11 @@ found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
   owed written from the tag, its surface and both positions, prints the block and
   exits 3 with the tag still hung (ruling 137); on an order Gate 5 paused with
   the tag carried, the paused order takes that block too (ruling 188). The order's
-  acts are held, its clears among them, until the operator's `gz wp unblock`. Until O5 lands the
-  stop, the block holds the order alone, not the surface across every order that
-  touches it.
+  acts are held, its clears among them, until the operator's `gz wp unblock`. The
+  block is a `tag-discrepancy` stop, which holds the tag's surface across every order
+  that touches it (ruling 210): each order with a tag issued on the surface and, on a
+  `path:` surface, each order whose package's sealed footprint covers the path, until
+  `gz wp unblock --order` on the tag's own order lifts it.
 - Limit: the checks read the ledger before the append takes the ledger's lock, so
   two clears of one tag run at the same moment could both book. No refusal holds
   them apart yet.

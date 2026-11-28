@@ -36,8 +36,9 @@ the rulings cited here.
 - The dispatch is a live `Repair` dispatch, booked and not voided, on the tag's
   own order (rulings 1, 42, 109 and 130), booked with
   `gz wp dispatch <WP-id> --order <ORD-id> --role Repair --model <tier>`.
-- The order is frozen and not blocked (rulings 59 and 131): a tag is hung before
-  the order commences, and a blocked order's acts are held.
+- The order is frozen and not held (rulings 59, 131 and 210): a tag is hung before
+  the order commences, and a held order's acts are held, whether the stop stands on
+  the order or reaches it from another order's surface or its package.
 - The tag is issued, not already hung, and open: a tag whose order closed with it
   unhung has left the open log (rulings 6 and 122).
 - The event copies the issue's line item (ruling 120), carries the issue's mark as

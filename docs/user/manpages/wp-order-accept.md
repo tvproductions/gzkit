@@ -70,8 +70,8 @@ that booked fact: a stopped order that read ready here may still close as
 and one that books an order no exit stopped as not ready (ruling 86); this verb
 never supplies either. The writer holds no project root, so it cannot read
 readiness itself: a stopped order booked ready is trusted from this verb, which
-reads it in full. The lifecycle moves one step at a time, an order blocked on
-the operator does not move (ruling 59), and its repair package must be initiated
+reads it in full. The lifecycle moves one step at a time, an order held by a
+stop, its own or one whose reach covers it, does not move (rulings 59 and 210), and its repair package must be initiated
 and not closed (rulings 2 and 44).
 
 An accepted order holds the production-write fence until it closes (ruling 58),

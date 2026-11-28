@@ -25,20 +25,237 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.events import (
     BaselinedReq,
+    StopReach,
+    StopTrigger,
     WorkPackageChangedEvent,
     WorkPackageDecision,
     WorkPackageIssueClosedEvent,
     WorkPackageRung,
     WorkPackageState,
     WorkPackageTransitionedEvent,
+    stop_route,
+    stop_trigger,
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import CatalogReq, RepairReq
-from gzkit.mx.tag_rows import order_tags
+from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, WorkPackage
+
+_STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
+
+
+class Hold(BaseModel):
+    """One standing stop and the run it stands on (RP-12 rulings 11, 12 and 210).
+
+    A stop stands on one run, its order or, with none, its package (ruling 59), until
+    an unblock on that run lifts it; its reach says what else it holds.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    work_package: str = Field(..., description="The package the stop is booked on")
+    order: str | None = Field(None, description="The order it stands on; None on the package")
+    trigger: StopTrigger = Field(..., description="Its trigger, a pre-206 block's read (206)")
+    reach: StopReach = Field(..., description="What it holds, read from its trigger (11, 207)")
+    surface: str | None = Field(None, description="The surface a surface stop holds (ruling 11)")
+
+    def stands_on(self, work_package: str, order: str | None) -> bool:
+        """Say whether the stop stands on this run itself, not reaching it from another.
+
+        Returns:
+            True when the run is the stop's own.
+
+        """
+        return (self.work_package, self.order) == (work_package, order or None)
+
+    def lift(self) -> str:
+        """Compose the unblock that lifts the stop, on the run it stands on.
+
+        Returns:
+            The command.
+
+        """
+        on = "" if self.order is None else f" --order {self.order}"
+        return f"`uv run gz wp unblock {self.work_package}{on} --ruling <words> --operator <who>`"
+
+    def describe(self) -> str:
+        """Say what the stop is and what it holds.
+
+        Returns:
+            One clause naming the trigger, the run it stands on and its reach.
+
+        """
+        run = (
+            self.work_package
+            if self.order is None
+            else f"order {self.order} of {self.work_package}"
+        )
+        held = {
+            "surface": f"{self.surface} across every order that touches it",
+            "package": f"{self.work_package} and every order in it",
+            "order": "that order",
+        }[self.reach]
+        return f"the {self.trigger} stop on {run}, which holds {held}"
+
+
+def _standing_rows(ledger: Ledger) -> dict[tuple[str, str | None], LedgerEvent]:
+    """Read each run's standing stop: its latest block or unblock, where that is a block.
+
+    Returns:
+        Each standing block row, keyed by its package and its order or None.
+
+    """
+    latest: dict[tuple[str, str | None], LedgerEvent] = {}
+    for row in ledger.query():
+        if row.event in _STOP_ROWS:
+            latest[str(row.extra.get("work_package")), row.extra.get("order") or None] = row
+    return {run: row for run, row in latest.items() if row.event == "work_package_blocked"}
+
+
+def _hold(row: LedgerEvent) -> Hold:
+    order = row.extra.get("order") or None
+    trigger = stop_trigger(row.extra)
+    reach, _ = stop_route(trigger, order)
+    return Hold(
+        work_package=str(row.extra["work_package"]),
+        order=order,
+        trigger=trigger,
+        reach=reach,
+        surface=row.extra.get("surface") or None,
+    )
+
+
+def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -> Hold | None:
+    """Read the stop standing on one run itself, its order or its package (RP-12 ruling 59).
+
+    What an unblock lifts and a second block is refused on: the run's own record, not
+    the stops that reach it from other runs (`holds`).
+
+    Returns:
+        The run's standing stop, or None when its latest block or unblock is not a block.
+
+    """
+    row = _standing_rows(ledger).get((work_package, order or None))
+    return None if row is None else _hold(row)
+
+
+def _order_surfaces(ledger: Ledger, order: str) -> set[tuple[str, str]]:
+    return {
+        (issue.surface_kind, issue.surface_name)
+        for issue in tag_issues(ledger)
+        if issue.order == order
+    }
+
+
+def _stop_surfaces(ledger: Ledger, surface: str) -> set[tuple[str, str]]:
+    """Read a surface stop's surface as the registry named it, from the tags written so.
+
+    Returns:
+        Each (kind, registry name) a tag issued on the surface as written carries, or the
+        surface's own split when no tag was written that way.
+
+    """
+    keys: set[tuple[str, str]] = {
+        (issue.surface_kind, issue.surface_name)
+        for issue in tag_issues(ledger)
+        if issue.surface == surface
+    }
+    kind, _, name = surface.partition(":")
+    return keys or {(kind, name)}
+
+
+def _footprint_covers(ledger: Ledger, work_package: str, path: str) -> bool:
+    footprint = sealed_footprint(ledger, work_package)
+    if footprint is None or not footprint:
+        return False
+    # The matcher brings git_sync with it, so it is read only for a path surface stop,
+    # keeping every other read light, as the fence reads it (`FencedPackage.holds`).
+    from gzkit.hooks.obpi import allow_pattern, path_is_allowlisted  # noqa: PLC0415
+
+    return path_is_allowlisted(path, [allow_pattern(m) for m in footprint])
+
+
+def _reaches(ledger: Ledger, hold: Hold, work_package: str, order: str | None) -> bool:
+    """Say whether a standing stop holds a run (RP-12 rulings 11, 44, 59, 209 and 210).
+
+    Its own run always. A package stop holds its package and every order in it, the
+    package's run being its orders' (ruling 44). A surface stop holds every order with
+    a tag issued on its surface and, on a `path:` surface, every order whose package's
+    sealed footprint covers the path; a control surface reaches by its tags alone
+    (ruling 210). A closed order acts no more, so liveness is the act's own check.
+
+    Returns:
+        True when the stop holds the run.
+
+    """
+    if hold.stands_on(work_package, order):
+        return True
+    if hold.reach == "package":
+        return hold.work_package == work_package
+    if hold.reach != "surface" or order is None or hold.surface is None:
+        return False
+    keys = _stop_surfaces(ledger, hold.surface)
+    if keys & _order_surfaces(ledger, order):
+        return True
+    return any(
+        kind == "path" and _footprint_covers(ledger, work_package, name) for kind, name in keys
+    )
+
+
+def holds(ledger: Ledger, work_package: str, order: str | None = None) -> tuple[Hold, ...]:
+    """Read every standing stop that holds a run: the one holding read (RP-12 O5 task 2).
+
+    Dispatch, the lifecycle moves, the tag verbs, the maintenance record's entries and
+    both arms of the production-write fence read a run as held through this alone, so a
+    stop's reach (ruling 11) holds the same acts everywhere. ``order`` names an order of
+    ``work_package``; None reads the package's own run.
+
+    Returns:
+        The holding stops, the run's own first, then in ledger order.
+
+    """
+    standing = [_hold(row) for row in _standing_rows(ledger).values()]
+    held = [hold for hold in standing if _reaches(ledger, hold, work_package, order)]
+    return tuple(sorted(held, key=lambda hold: not hold.stands_on(work_package, order)))
+
+
+def is_held(ledger: Ledger, work_package: str, order: str | None = None) -> bool:
+    """Read whether any standing stop holds a run (`holds`).
+
+    Returns:
+        True while a stop on the run, or one whose reach covers it, stands.
+
+    """
+    return bool(holds(ledger, work_package, order))
+
+
+def hold_refusal(
+    ledger: Ledger, work_package: str, order: str | None, *, own: str, acts: str
+) -> str | None:
+    """Say that a held run does not act, or None when nothing holds it.
+
+    ``own`` is the act's refusal for a stop on the run itself; a stop reaching it from
+    another run is named with the unblock that lifts it, on that run (ruling 210).
+
+    Returns:
+        The refusal, or None.
+
+    """
+    held = holds(ledger, work_package, order)
+    if not held:
+        return None
+    if held[0].stands_on(work_package, order):
+        return own
+    named = f"Work package {work_package}" if order is None else f"Order {order}"
+    return (
+        f"{named} is held by {'; and by '.join(hold.describe() for hold in held)}, and a held "
+        f"run's acts are held, its {acts} among them (RP-12 rulings 11 and 210). Act again once "
+        f"{' and '.join(hold.lift() for hold in held)} records the ruling."
+    )
+
 
 STATES: tuple[str, ...] = get_args(WorkPackageState)
 #: Each kind's lifecycle: a delivery package's five states, a repair package's two (ruling 44).
@@ -179,26 +396,6 @@ def frozen_baseline(ledger: Ledger, work_package: str) -> dict[str, int]:
         if row.extra.get("to_state") == "frozen"
         for entry in row.extra.get("baseline") or ()
     }
-
-
-def is_blocked(ledger: Ledger, work_package: str) -> bool:
-    """Read whether the package's latest block or unblock is a block.
-
-    An order's block holds that order alone (RP-12 ruling 59), so it is not read here.
-
-    Returns:
-        True while the package awaits the operator.
-
-    """
-    kinds = {"work_package_blocked", "work_package_unblocked"}
-    rows = [
-        row.event
-        for row in ledger.query()
-        if row.event in kinds
-        and row.extra.get("work_package") == work_package
-        and not row.extra.get("order")
-    ]
-    return bool(rows) and rows[-1] == "work_package_blocked"
 
 
 def _seals(ledger: Ledger, work_package: str) -> list[LedgerEvent]:
@@ -488,9 +685,13 @@ def block_refusal(ledger: Ledger, work_package: str) -> str | None:
         The refusal, or None.
 
     """
-    if is_blocked(ledger, work_package):
-        return f"Work package {work_package} is blocked on the operator; it does not move."
-    return None
+    return hold_refusal(
+        ledger,
+        work_package,
+        None,
+        own=f"Work package {work_package} is blocked on the operator; it does not move.",
+        acts="moves",
+    )
 
 
 def lifecycle_refusal(package: WorkPackage, current: str | None, to_state: str) -> str | None:

@@ -67,7 +67,8 @@ them (rulings 78, 81 and 83).
 
 Gate 5 is the operator's act, so a call the dispatch stamp marks as a subagent's
 is refused (ruling 77). A booked order that lost its record refuses the close
-(ruling 70), an order blocked on the operator does not move (ruling 59), and the
+(ruling 70), an order held by a stop, its own or one whose reach covers it, does not move
+(rulings 59 and 210), and the
 repair package must be initiated and not closed (rulings 2 and 44).
 
 A tag the order's acceptance carried (rulings 171 and 184, [`gz wp order

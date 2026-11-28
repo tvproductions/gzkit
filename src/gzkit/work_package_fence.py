@@ -15,8 +15,11 @@ nothing. A ledger that cannot be read fences the tree, since no state can be
 shown. A package names no paths, so one fenced package fences the whole tree.
 
 An order fences as a package does (RP-12 ruling 58): one commenced or accepted
-that is blocked on the operator, accepted, or stopped by an exit holds every
-write in the tree, and its refusal names the order. An order frozen and not yet
+that is held, accepted, or stopped by an exit holds every write in the tree, and
+its refusal names the order. Held is the one holding read,
+`gzkit.work_package_ledger.holds`: a stop on the run itself, or one whose reach
+covers it, a package stop holding its orders and a surface stop every order that
+touches its surface (RP-12 rulings 11 and 210). An order frozen and not yet
 commenced holds its repair package's sealed footprint alone, blocked or not, so
 no work lands on a surface before its tag hangs (rulings 116 and 145); a frozen
 order whose seal names nothing holds the whole tree, failing closed (ruling 147).
@@ -44,8 +47,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from gzkit.config import GzkitConfig
 from gzkit.ledger import Ledger
-from gzkit.order_ledger import is_order_blocked, order_took_stopping_exit
-from gzkit.work_package_ledger import is_blocked, sealed_footprint
+from gzkit.order_ledger import order_took_stopping_exit
+from gzkit.work_package_ledger import is_held, sealed_footprint
 from gzkit.work_package_run import took_stopping_exit
 
 if TYPE_CHECKING:
@@ -116,7 +119,7 @@ def _read_fence(ledger: Ledger) -> tuple[FencedPackage, ...]:
     for work_package, state in states.items():
         if state == "closed":
             continue
-        if is_blocked(ledger, work_package):
+        if is_held(ledger, work_package):
             reason = "blocked"
         elif state == "accepted":
             reason = "accepted"
@@ -157,7 +160,7 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
             continue
         if state not in _ORDER_FENCEABLE:
             continue
-        if is_order_blocked(ledger, order):
+        if is_held(ledger, package, order):
             reason = "blocked"
         elif state == "accepted":
             reason = "accepted"

@@ -56,10 +56,11 @@ from gzkit.mx.tag_out import (
     record_tag_issue,
     tag_log,
 )
-from gzkit.order_ledger import OrderMove, is_order_blocked, record_order_transition
+from gzkit.order_ledger import OrderMove, record_order_transition
 from gzkit.work_package_ledger import (
     TransitionRequest,
     WorkPackageLedgerError,
+    is_held,
     record_work_package_transition,
 )
 from gzkit.work_package_run import (
@@ -1155,7 +1156,7 @@ class PausedCarryTests(_ClearanceCase):
         self.assertIsInstance(raised, WorkPackageLedgerError)
         # output-contract: the refusal cites ruling 199 and names the lift with no exit
         self.assertIn("RP-12 ruling 199", str(raised))
-        self.assertTrue(is_order_blocked(self.ledger, _ORDER))
+        self.assertTrue(is_held(self.ledger, _REPAIR, _ORDER))
         lift = UnblockRequest(
             work_package=_REPAIR, order=_ORDER, ruling="put it back", operator="g0"
         )

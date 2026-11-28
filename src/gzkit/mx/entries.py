@@ -37,7 +37,8 @@ from gzkit.events import (
 from gzkit.ledger import ledger_row
 from gzkit.mx.record_rows import malformed_row_message
 from gzkit.mx.series import next_series_id
-from gzkit.order_ledger import is_order_blocked, order_state
+from gzkit.order_ledger import order_state
+from gzkit.work_package_ledger import hold_refusal
 from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
@@ -333,13 +334,20 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
             f"(refusal 2; RP-12 rulings 57 and 132). `uv run gz wp order show {order}` reads "
             "its state."
         )
-    if is_order_blocked(ledger, order):
-        _refuse(
+    refusal = hold_refusal(
+        ledger,
+        dispatch.work_package,
+        order,
+        own=(
             f"Order {order} is blocked on the operator, and a blocked order's acts are held, "
             "its entries among them (RP-12 rulings 59 and 137). Book the entry once `uv run gz "
             f"wp unblock {dispatch.work_package} --order {order} --ruling <words> --operator "
             "<who>` records the ruling."
-        )
+        ),
+        acts="entries",
+    )
+    if refusal is not None:
+        _refuse(refusal)
     return dispatch, order
 
 
