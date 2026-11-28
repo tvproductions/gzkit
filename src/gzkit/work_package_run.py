@@ -619,14 +619,17 @@ def record_work_package_dispatch(
     _require_order(package, request.order, "dispatch")
     _check_role(package, request)
     subject = _dispatch_subject(catalog, ledger, package, request)
-    refusal = hold_refusal(
-        ledger,
-        package.id,
-        None,
-        own=f"Work package {package.id} is blocked on the operator; it takes no dispatch.",
-        acts="dispatches",
-    )
-    if refusal is None and request.order is not None:
+    # An order's holds include every stop on its package (`holds`), so an order's
+    # dispatch reads the order alone and its refusal names every stop at once.
+    if request.order is None:
+        refusal = hold_refusal(
+            ledger,
+            package.id,
+            None,
+            own=f"Work package {package.id} is blocked on the operator; it takes no dispatch.",
+            acts="dispatches",
+        )
+    else:
         refusal = hold_refusal(
             ledger,
             package.id,

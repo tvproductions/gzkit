@@ -280,7 +280,10 @@ def hold_refusal(
     by = "; and by ".join(hold.describe() for hold in reaching)
     lifts = " and ".join(hold.lift() for hold in reaching)
     if own_stop:
-        return f"{own} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts}."
+        return (
+            f"{own} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
+            "records the ruling."
+        )
     named = f"Work package {work_package}" if order is None else f"Order {order}"
     return (
         f"{named} is held by {by}, and a held run's acts are held, its {acts} among them "

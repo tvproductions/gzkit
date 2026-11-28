@@ -236,6 +236,22 @@ def _reached(fence: FencedPackage) -> tuple[Hold, ...]:
 
 
 def _recovery(fence: FencedPackage) -> str:
+    """Name the fence's next step, and every other stop a run held twice still waits on.
+
+    Returns:
+        The recovery.
+
+    """
+    base = _first_recovery(fence)
+    also = fence.held_by[1:]
+    if fence.reason != "blocked" or not also or _reached(fence):
+        return base
+    by = "; and by ".join(hold.describe() for hold in also)
+    lifts = " and ".join(hold.lift() for hold in also)
+    return f"{base}; it is also held by {by}, until {lifts} records the ruling (RP-12 ruling 210)"
+
+
+def _first_recovery(fence: FencedPackage) -> str:
     if reached := _reached(fence):
         lifts = " and ".join(hold.lift() for hold in reached)
         return (

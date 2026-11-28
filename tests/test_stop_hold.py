@@ -431,6 +431,13 @@ class PackageReach(_HoldCase):
         self.assertIn((_STAMP, None), fenced)
         self.assertIn((_STAMP, _SIBLING), fenced)
 
+    def test_an_order_held_by_its_own_stop_and_the_package_is_told_of_both(self) -> None:
+        self.stop("rework", order=_SIBLING)
+        refusal = self.refused(WorkPackageLedgerError, lambda: self.dispatch(_SIBLING))
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_SIBLING} ", refusal)
+        self.assertIn("also held by the scope-change stop on order", refusal)
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", refusal)
+
     def test_a_sibling_order_takes_no_dispatch(self) -> None:
         refusal = self.refused(WorkPackageLedgerError, lambda: self.dispatch(_SIBLING))
         self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", refusal)
@@ -505,6 +512,13 @@ class ReachedRunRecovery(_HoldCase):
         message = self.fence_message(_STAMP, None)
         self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", message)
         self.assertNotIn(f"`uv run gz wp unblock {_STAMP} --ruling", message)
+
+    def test_the_fence_tells_a_run_held_twice_of_both_stops(self) -> None:
+        self.stop("rework", order=_ACROSS, work_package=_OTHER)
+        message = self.fence_message(_OTHER, _ACROSS)
+        self.assertIn(f"`uv run gz wp unblock {_OTHER} --order {_ACROSS} ", message)
+        self.assertIn("also held by the tag-discrepancy stop on order", message)
+        self.assertIn(f"`uv run gz wp unblock {_STAMP} --order {_IMPORT} ", message)
 
     def test_a_run_held_twice_is_told_of_both_stops(self) -> None:
         self.stop("rework", order=_ACROSS, work_package=_OTHER)
