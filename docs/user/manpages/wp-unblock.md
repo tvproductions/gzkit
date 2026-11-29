@@ -67,12 +67,20 @@ the order's sealed footprint, by the write hook and the commit guard both; under
 discrepancy, a `Restoration` dispatch on an order tagged on the stopped surface and
 the clear of a tag on that surface, which reuses the clearance already authorized.
 Every other act stays held, the coordinator's clearance, the order's lifecycle moves
-and every other order's acts among them. `rework-done` or `tag-corrected` then
-clears the stop on the evidence booked since the authorization.
+and every other order's acts among them. An order that took a `reopen` or
+`terminate` exit takes no further repair, so a rework remedy authorized on it admits
+none of these: its dispatch, its entries and its writes stay held, and the fence
+holds its tree (ruling 219). A clear that finds the tag out of position again under
+the remedy is refused and books nothing; the standing stop and its remedy still hold
+the surface (ruling 220). `rework-done` or `tag-corrected` then clears the stop on
+the evidence booked since the authorization.
 
 Every answer's evidence is resolved by the ledger, and a pen-and-ink change's commit
 by git (ruling 217): it must exist, be an ancestor of `HEAD`, be committed after the
-stop was booked, and touch a file outside `src/`, a procedure and not product code.
+stop was booked, and touch a file outside `src/`, a procedure and not product code;
+a merge commit's paths are those it brings to its first parent. A git that cannot
+read the repository (not a repository, dubious ownership, a corrupt object) refuses
+the answer with git's own cause, never as a commit that does not exist (ruling 193).
 Git dates a commit to the second, so a commit made in the second the stop was booked
 reads as not after it. A change order is read from the package's `work_package_changed`
 rows since the stop, never typed. Evidence flags an answer does not cite are refused.
@@ -129,27 +137,39 @@ ORD-01-import --answer remedy-authorized`.
 $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
 Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the rework stop
 still stands, its next answer rework-done.
-$ uv run gz wp entry book --dispatch D-4701e5884e82b682 --slug stamp-import --description "The import is restored." --before fails --after passes --witness "uv run -m unittest tests.test_stamp"
-Booked ENT-01-stamp-import on ORD-01-import by D-4701e5884e82b682.
+$ uv run gz wp entry book --dispatch D-1d0c92660d943f39 --slug stamp-import --description "The import is restored." --before fails --after passes --witness "uv run -m unittest tests.test_stamp"
+Booked ENT-01-stamp-import on ORD-01-import by D-1d0c92660d943f39.
 $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer rework-done --entry ENT-01-stamp-import
 Unblocked order ORD-01-import of WP-01-stamp: rework-done.
 ```
 
-In the same fixture made a git repository, an unclear procedure takes the commit that
-amends it, and once escalated the operator's words:
+In the same fixture made a git repository, its first commit made before the stop and
+each amendment committed a minute ahead (`GIT_COMMITTER_DATE`), an unclear procedure
+takes the commit that amends it. A second unclear procedure is escalated, and the
+operator's words then answer it:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 4b9cc0449
-Commit 4b9cc044903e976a4c0e17dfe79a2e3203c03e71 was committed at
-2026-11-28T17:29:08-06:00, not after the stop was booked at
-2026-11-28T23:29:08.376292+00:00, so it cannot be the amendment the stop asked
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 3 names no witness." --next-action "Amend the procedure."
+Blocked order ORD-01-import of WP-01-stamp on the coordinator: Amend the
+procedure.
+  trigger: unclear-procedure, holding the order
+  ...
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit d0e0fa312
+Commit d0e0fa312ef2525cb08b532e3c3554e3e79c0410 was committed at
+2026-11-28T18:26:04-06:00, not after the stop was booked at
+2026-11-29T00:26:04.275778+00:00, so it cannot be the amendment the stop asked
 for (RP-12 ruling 217). Commit the amendment, then cite it.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e61691df2
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 7f16989c8
 Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
+$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 4 contradicts step 2." --next-action "Rule on the order of steps."
+Blocked order ORD-01-import of WP-01-stamp on the coordinator: Rule on the order
+of steps.
+  trigger: unclear-procedure, holding the order
+  ...
 $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer escalate
 Answered order ORD-01-import of WP-01-stamp: escalate; the unclear-procedure
 stop still stands, its next answer pen-and-ink, change-order.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit aa7d030fd
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e3ee2e154
 The pen-and-ink answer on the unclear-procedure stop is the operator's: it
 carries the operator's words verbatim and who ruled (RP-12 rulings 13 and 32).
 It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). Run
@@ -157,7 +177,7 @@ It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). Run
 --commit <sha> --ruling <words> --operator <who>` or `uv run gz wp unblock
 WP-01-stamp --order ORD-01-import --answer change-order --ruling <words>
 --operator <who>`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit aa7d030fd --ruling "step 4 follows step 2" --operator g0
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e3ee2e154 --ruling "step 4 follows step 2" --operator g0
 Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
 ```
 

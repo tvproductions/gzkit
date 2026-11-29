@@ -14,10 +14,10 @@ ruling 206 reads as the operator's decision owed. A refusal writes nothing.
 
 import json
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import ClassVar, Literal, get_args, override
+from typing import TYPE_CHECKING, ClassVar, Literal, get_args, override
 from unittest import mock
 
 from gzkit.cli.parser_wp import STOP_TRIGGERS
@@ -57,6 +57,9 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
+
+if TYPE_CHECKING:
+    from gzkit.mx.git_commits import CommitsUnreadableError
 
 _REPAIR = "WP-01-stamp"
 _DELIVERY = "WP-02-deliver"
@@ -144,29 +147,49 @@ OPERATOR_WORDS: dict[str, str] = {"ruling": "go on", "operator": "g0"}
 class FakeCommits:
     """A hand-written `CommitReader`: git's commits as a table, a prefix resolving as git's.
 
-    Each read is recorded, so a test can say git was asked.
+    Each read is recorded, so a test can say git was asked; ``failure`` forces the read
+    to raise as a git that cannot be read does (ruling 193).
     """
 
-    def __init__(self, *commits: CommitRead) -> None:
+    def __init__(self, *commits: CommitRead, failure: CommitsUnreadableError | None = None) -> None:
         self.commits = commits
+        self.failure = failure
         self.reads: list[str] = []
 
     def read(self, ref: str) -> CommitRead | None:
+        """Read one commit from the table, or raise the forced failure.
+
+        Returns:
+            The commit whose id starts with ``ref``, or None; the forced failure, a
+            `CommitsUnreadableError`, raises instead.
+
+        """
         self.reads.append(ref)
+        if self.failure is not None:
+            raise self.failure
         return next((commit for commit in self.commits if commit.sha.startswith(ref)), None)
 
 
-def amending_commit(**fields: object) -> CommitRead:
-    """Compose a commit that amends a procedure, committed now on HEAD (ruling 217).
+#: How long after the stop's booking the amending commit is committed, fixed so the
+#: comparison never rests on the wall clock moving (ruling 217).
+AFTER_THE_STOP = timedelta(minutes=1)
+
+
+def amending_commit(
+    booked_at: str, *, after: timedelta = AFTER_THE_STOP, **fields: object
+) -> CommitRead:
+    """Compose a commit that amends a procedure, on HEAD, ``after`` the stop's booking (217).
 
     Returns:
         The commit, any field overridden.
 
     """
+    booked = datetime.fromisoformat(booked_at)
+    booked = booked if booked.tzinfo is not None else booked.replace(tzinfo=UTC)
     return CommitRead.model_validate(
         {
             "sha": "ab" * 20,
-            "committed_at": datetime.now(UTC).isoformat(),
+            "committed_at": (booked + after).isoformat(),
             "on_head": True,
             "paths": ("docs/procedure.md",),
             **fields,
@@ -303,7 +326,7 @@ def clear_stop(
         tag = _seat_tag(ledger, work_package, str(order), str(hold.surface))
         return answer_stop(*run, "tag-corrected", tags=(tag,))
     if hold.trigger == "unclear-procedure":
-        commit = amending_commit()
+        commit = amending_commit(hold.booked_at)
         return answer_stop(*run, "pen-and-ink", commit=commit.sha, commits=FakeCommits(commit))
     if hold.trigger in {"out-of-specification", "scope-change"}:
         seat_change_order(ledger, work_package)

@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from gzkit.ledger import Ledger, LedgerEvent
+    from gzkit.work_package_ledger import Hold
     from gzkit.work_package_run import DispatchRecord
 
 #: The fields an entry requires written out, none blank (rulings 8 and 173).
@@ -302,6 +303,26 @@ def _check_request(request: EntryBook, stamped_id: str | None, mx_session_id: st
         )
 
 
+def _entry_waits(hold: Hold) -> str:
+    """Say when a held order's entry can be booked: a rework remedy's admits it (218).
+
+    Returns:
+        The step the entry waits on, the remedy named on rework alone.
+
+    """
+    if hold.trigger != "rework":
+        return f"Book the entry once {hold.lift()} records its resolution."
+    if hold.remedy_since is None:
+        return (
+            f"Book the entry once {hold.lift()} authorizes the remedy, which admits the "
+            "stopped order's entries (RP-12 rulings 215 and 218)."
+        )
+    return (
+        f"Order {hold.order} took a stopping exit and takes no further repair, so the rework "
+        "remedy admits no entry on it (RP-12 ruling 219)."
+    )
+
+
 def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
     """Read the performing dispatch and its order, refusing one that may not book an entry.
 
@@ -340,13 +361,12 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
         order,
         own=lambda hold: (
             f"Order {order} is blocked on the {hold.resolver}, and a blocked order's acts are "
-            "held, its entries among them (RP-12 rulings 59 and 137). Book the entry once "
-            f"{hold.lift()} records its resolution, or, on rework, once its remedy is "
-            "authorized (ruling 218)."
+            f"held, its entries among them (RP-12 rulings 59 and 137). {_entry_waits(hold)}"
         ),
         acts="entries",
-        # Ruling 218: a rework remedy admits the stopped order's entries.
-        admits=lambda hold: remedies_rework(hold, dispatch.work_package, order),
+        # Ruling 218: a rework remedy admits the stopped order's entries, unless a stopping
+        # exit stopped the order (ruling 219).
+        admits=lambda hold: remedies_rework(ledger, hold, dispatch.work_package, order),
     )
     if refusal is not None:
         _refuse(refusal)

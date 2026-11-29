@@ -67,7 +67,8 @@ the order's own, or the order whose surface stop or scope change reaches it (rul
 13, 59 and 210). A remedy authorized on its own stop admits two dispatches alone: a
 performer's (`Implementer`, `SingleDriver` or `Restoration`) on a rework stop's order,
 and a `Restoration` on an order tagged on a tag discrepancy's surface (rulings 215
-and 218); and after a `reopen` or `terminate` exit on the order it takes no
+and 218); a rework remedy admits none on an order that took a stopping exit (ruling
+219); and after a `reopen` or `terminate` exit on the order it takes no
 implementing dispatch. The
 booked row names the order, so the guard on an open dispatch reads the order's
 run: a dispatch on an order is open while that order is frozen, commenced or

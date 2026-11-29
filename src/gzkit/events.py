@@ -2161,9 +2161,51 @@ ESCALATED_ANSWERS: tuple[StopAnswer, ...] = ("pen-and-ink", "change-order")
 #: The answers that clear nothing (rulings 13, 215 and 216): escalate hands the stop to the
 #: operator, and a remedy authorized admits that remedy's acts alone.
 NON_CLEARING_ANSWERS: frozenset[StopAnswer] = frozenset({"escalate", "remedy-authorized"})
-#: The evidence field each answer cites (rulings 13, 215 and 217); None cites none. A change
-#: order's is read from the ledger, never typed, and the two answers refused until O6 and O8
-#: carry none until those orders build their evidence (ruling 213).
+
+
+class EvidenceField(BaseModel):
+    """How one evidence field of a resolution is typed: its flag and its placeholder (13)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    flag: str | None = Field(
+        None, description="The `gz wp unblock` flag that types it; None when read, never typed"
+    )
+    placeholder: str | None = Field(
+        None, description="The value the flag takes, as refusals name it"
+    )
+
+    @model_validator(mode="after")
+    def _a_flag_names_its_placeholder(self) -> Self:
+        if (self.flag is None) != (self.placeholder is None):
+            msg = "A typed evidence field names its flag and its placeholder, both."
+            raise ValueError(msg)
+        return self
+
+    def typed(self) -> str:
+        """Compose the flag as a refusal's unblock names it.
+
+        Returns:
+            `` --flag <placeholder>``, or empty for a field read from the ledger.
+
+        """
+        return "" if self.flag is None else f" {self.flag} {self.placeholder}"
+
+
+#: The one table of a resolution's evidence fields (rulings 13, 215 and 217): the event's
+#: field, the flag `gz wp unblock` types it with and its placeholder. A change order's ts is
+#: read from the ledger, never typed. The writer, the holding read's unblock and the event's
+#: validator read it, and `tests/test_stop_resolution.py` holds the verb's flags to it.
+EVIDENCE: dict[str, EvidenceField] = {
+    "commit": EvidenceField(flag="--commit", placeholder="<sha>"),
+    "entries": EvidenceField(flag="--entry", placeholder="<ENT-id>"),
+    "tags": EvidenceField(flag="--tag", placeholder="<TAG-id>"),
+    "change_booked_at": EvidenceField(),
+    "departure": EvidenceField(flag="--departure", placeholder="<id>"),
+}
+#: The evidence field each answer cites (rulings 13, 215 and 217), a key of `EVIDENCE`; None
+#: cites none. The two answers refused until O6 and O8 carry none until those orders build
+#: their evidence (ruling 213).
 ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
     "pen-and-ink": "commit",
     "escalate": None,
@@ -2176,7 +2218,6 @@ ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
     "surveillance-resolved": None,
     "buy-back": None,
 }
-_EVIDENCE_FIELDS = ("commit", "entries", "tags", "change_booked_at", "departure")
 
 
 def unblock_clears(event: Mapping[str, object]) -> bool:
@@ -2268,10 +2309,10 @@ class WorkPackageUnblockedEvent(_EventBase):
             raise ValueError(msg)
         exits = self.exit_taken is not None or self.req is not None or self.covered
         if exits and self.answer not in {None, "operator-ruling"}:
-            msg = "An exit is the operator's ruling at the fix-cycle bound (RP-14 ruling 12)."
+            msg = "An exit is the operator's ruling at the fix-cycle bound (RO-14 ruling 12)."
             raise ValueError(msg)
         cited = None if self.answer is None else ANSWER_EVIDENCE[self.answer]
-        for name in _EVIDENCE_FIELDS:
+        for name in EVIDENCE:
             if name != cited and getattr(self, name) not in {None, ()}:
                 msg = f"The {self.answer or 'pre-task-3'} resolution cites no {name} (ruling 13)."
                 raise ValueError(msg)

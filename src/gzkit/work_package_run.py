@@ -38,6 +38,7 @@ is a read of the ledger and refuses nothing, so it is on at all three.
 import re
 import secrets
 from datetime import UTC, datetime
+from functools import cache
 from itertools import starmap
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
@@ -48,6 +49,7 @@ from gzkit.events import (
     ANSWER_EVIDENCE,
     DISPATCH_ID_PATTERN,
     ESCALATED_ANSWERS,
+    EVIDENCE,
     STOP_ANSWERS,
     DispatchClaimedEvent,
     DispatchEndedEvent,
@@ -229,11 +231,19 @@ class CommitRead(BaseModel):
 
 
 class CommitReader(Protocol):
-    """The port git is read through for a pen-and-ink change (RP-12 ruling 217)."""
+    """The port git is read through for a pen-and-ink change (RP-12 ruling 217).
+
+    A git that cannot be read raises `gzkit.mx.git_commits.CommitsUnreadableError`, never
+    reads as no commit (ruling 193).
+    """
 
     def read(self, ref: str) -> CommitRead | None:
         """Read one commit, or None when the repository holds no commit by that ref."""
         ...
+
+
+class CommitReaderNotWiredError(RuntimeError):
+    """An answer that reads git was given no `CommitReader`: a wiring fault, not a refusal."""
 
 
 class RunPosition(BaseModel):
@@ -651,19 +661,24 @@ def _intended_root(root: str) -> str:
 def _remedy_admits_dispatch(ledger: Ledger, request: DispatchRequest) -> Callable[[Hold], bool]:
     """Read which holds an authorized remedy lets this order's dispatch through (ruling 218).
 
-    A rework remedy admits a performer's dispatch on the stopped order, a tag
-    discrepancy's a Restoration dispatch on an order tagged on the stopped surface.
+    A rework remedy admits a performer's dispatch on the stopped order, while the order
+    took no stopping exit (ruling 219), a tag discrepancy's a Restoration dispatch on an
+    order tagged on the stopped surface.
 
     Returns:
         The admission, one hold at a time.
 
     """
+    # The tag rows are read once, and only when a Restoration dispatch is held.
+    issues = cache(lambda: tag_issues(ledger))
 
     def admits(hold: Hold) -> bool:
         order = request.order
-        if request.role in PERFORMERS and remedies_rework(hold, request.work_package, order):
+        if request.role in PERFORMERS and remedies_rework(
+            ledger, hold, request.work_package, order
+        ):
             return True
-        return request.role == RESTORATION and remedies_restoration(ledger, hold, order)
+        return request.role == RESTORATION and remedies_restoration(hold, order, issues())
 
     return admits
 
@@ -1204,16 +1219,23 @@ def _check_order_blockable(
         )
 
 
+def _departure_recorded(ledger: Ledger, work_package: str, items: set[str], since: str) -> bool:
+    """Read whether one of these departures is recorded on the package since a ts.
+
+    Returns:
+        True when a `departure` rung naming one of ``items`` is booked after ``since``.
+
+    """
+    return any(
+        row.extra.get("rung") == "departure" and row.extra.get("item") in items and row.ts > since
+        for row in package_rows(ledger, "work_package_changed", work_package)
+    )
+
+
 def _check_departure(package: WorkPackage, ledger: Ledger, req: str, blocked_at: str) -> None:
     """Refuse a departure exit with no waiver on this REQ recorded since the block."""
     waivers = {d.id for d in package.departures if d.req == req and d.form == "waiver"}
-    recorded = any(
-        row.extra.get("rung") == "departure"
-        and row.extra.get("item") in waivers
-        and row.ts > blocked_at
-        for row in package_rows(ledger, "work_package_changed", package.id)
-    )
-    if not recorded:
+    if not _departure_recorded(ledger, package.id, waivers, blocked_at):
         _refuse(f"No waiver on {req} is recorded since the block; `gz wp change` records it.")
 
 
@@ -1283,13 +1305,6 @@ _UNBUILT_ANSWERS: dict[str, str] = {
     "surveillance-resolved": "O8 builds the surveillant's position and the evidence events "
     "its resolution cites (RP-12 rulings 24 and 213)",
 }
-#: Each typed evidence field's flag, for the refusal of evidence an answer does not cite.
-_EVIDENCE_FLAGS: dict[str, str] = {
-    "commit": "--commit",
-    "entries": "--entry",
-    "tags": "--tag",
-    "departure": "--departure",
-}
 #: The tag-out log's events, a tag correction's evidence (rulings 4 to 6 and 215).
 _TAG_OUT_EVENTS = ("tag_issued", "tag_hung", "tag_clearance_authorized", "tag_cleared")
 
@@ -1328,7 +1343,8 @@ def _check_answer(hold: Hold, answer: str | None) -> StopAnswer:
             f"{', '.join(hold.next_answers())} (RP-12 ruling 13). Name the answer: {hold.lift()}."
         )
     fits = STOP_ANSWERS[hold.trigger]
-    if hold.trigger == "unclear-procedure":
+    if "escalate" in fits:
+        # Ruling 216: a trigger that escalates takes the operator's answers once escalated.
         fits = (*fits, *ESCALATED_ANSWERS)
     if answer not in fits:
         _refuse(
@@ -1440,8 +1456,17 @@ def _pen_and_ink(hold: Hold, ref: str | None, commits: CommitReader | None) -> s
     Returns:
         The commit's full id.
 
+    Raises:
+        CommitReaderNotWiredError: The caller passed no `CommitReader`, a wiring fault.
+
     """
-    if not (ref or "").strip() or commits is None:
+    if commits is None:
+        msg = (
+            "A pen-and-ink change is resolved by git, and no CommitReader was passed to "
+            "the unblock: the caller wires one (RP-12 ruling 217; `gzkit.mx.git_commits`)."
+        )
+        raise CommitReaderNotWiredError(msg)
+    if not (ref or "").strip():
         _refuse(
             "A pen-and-ink change cites the commit that amends the procedure (RP-12 rulings "
             f"13 and 217). Run {hold.lift()}."
@@ -1510,7 +1535,8 @@ def _corrected_tags(ledger: Ledger, hold: Hold, tags: tuple[str, ...]) -> tuple[
             "Tag corrected cites the tag-out events that correct it (RP-12 rulings 13 and "
             f"215). Run {hold.lift()}."
         )
-    issues = {issue.tag_id: issue for issue in tag_issues(ledger)}
+    issued = tag_issues(ledger)
+    issues = {issue.tag_id: issue for issue in issued}
     since = {
         str(row.extra.get("tag_id"))
         for event_type in _TAG_OUT_EVENTS
@@ -1519,7 +1545,7 @@ def _corrected_tags(ledger: Ledger, hold: Hold, tags: tuple[str, ...]) -> tuple[
     }
     for tag in tags:
         issue = issues.get(tag)
-        if issue is None or not remedies_tag_clear(ledger, hold, issue):
+        if issue is None or not remedies_tag_clear(hold, issue, issued):
             where = "not issued" if issue is None else f"issued on {issue.surface}"
             _refuse(
                 f"Tag {tag} is {where}; tag corrected cites tags on the stopped surface "
@@ -1572,13 +1598,7 @@ def _accepted_departure(
             f"{departure or 'none'} is not one ({', '.join(sorted(waivers)) or 'none held'}) "
             f"(RP-12 ruling 13). Run {hold.lift()}."
         )
-    recorded = any(
-        row.extra.get("rung") == "departure"
-        and row.extra.get("item") == departure
-        and row.ts > hold.booked_at
-        for row in package_rows(ledger, "work_package_changed", package.id)
-    )
-    if not recorded:
+    if not _departure_recorded(ledger, package.id, {str(departure)}, hold.booked_at):
         _refuse(
             f"Departure {departure} is not recorded since the stop was booked at "
             f"{hold.booked_at}; `uv run gz wp change {package.id} --rung departure` records it "
@@ -1603,17 +1623,12 @@ def _evidence(
 
     """
     cited = ANSWER_EVIDENCE[answer]
-    typed = {
-        "commit": request.commit,
-        "entries": request.entries,
-        "tags": request.tags,
-        "departure": request.departure,
-    }
-    for name, value in typed.items():
-        if name != cited and value not in {None, ()}:
+    for name, field in EVIDENCE.items():
+        if field.flag is None or name == cited:
+            continue
+        if getattr(request, name) not in {None, ()}:
             _refuse(
-                f"The {answer} answer cites no {_EVIDENCE_FLAGS[name]} (RP-12 ruling 13). Run "
-                f"{hold.lift()}."
+                f"The {answer} answer cites no {field.flag} (RP-12 ruling 13). Run {hold.lift()}."
             )
     if cited == "commit":
         return {"commit": _pen_and_ink(hold, request.commit, commits)}

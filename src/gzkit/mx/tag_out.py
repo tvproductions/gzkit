@@ -20,6 +20,7 @@ read tags too (ruling 141); `TagOutError` is re-exported here.
 """
 
 import re
+from functools import cache
 from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,7 +49,7 @@ from gzkit.mx.tag_rows import (
     tag_issues,
 )
 from gzkit.order_ledger import TERMINATED, order_state, paused_carried_tags
-from gzkit.work_package_ledger import hold_refusal, remedies_tag_clear, work_package_state
+from gzkit.work_package_ledger import hold_refusal, holds, remedies_tag_clear, work_package_state
 from gzkit.work_package_run import (
     REPAIR,
     RESTORATION,
@@ -521,6 +522,8 @@ def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearanc
             f"on the order once Gate 5 has paused it (ruling 187). `uv run gz wp order show "
             f"{issue.order}` reads its state."
         )
+    # The tag rows are read once, and only when a hold could admit the clear.
+    issues = cache(lambda: tag_issues(ledger))
     refusal = hold_refusal(
         ledger,
         issue.work_package,
@@ -533,7 +536,7 @@ def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearanc
         acts=f"{act}s",
         # Ruling 218: a tag discrepancy's remedy admits the clear of a tag on its surface,
         # never the coordinator's clearance, which the clear reuses.
-        admits=(lambda hold: remedies_tag_clear(ledger, hold, issue)) if act == "clear" else None,
+        admits=(lambda hold: remedies_tag_clear(hold, issue, issues())) if act == "clear" else None,
     )
     if refusal is not None:
         _refuse(refusal)
@@ -681,6 +684,38 @@ def _check_restorer(ledger: Ledger, issue: TagIssuedEvent, hanging: str, dispatc
         )
 
 
+def _check_repeat_find(
+    ledger: Ledger, issue: TagIssuedEvent, hang: TagHungEvent, found: str
+) -> None:
+    """Refuse a clear that finds the tag out of position again under its remedy (ruling 220).
+
+    A clear on a held order passes only under a tag discrepancy's authorized remedy
+    (ruling 218), so a hold that admits it here is the standing stop on this surface.
+    The find books no second stop: one stop stands per run, and the standing stop and
+    its remedy still hold the surface.
+    """
+    issued = tag_issues(ledger)
+    remedied = [
+        hold
+        for hold in holds(ledger, issue.work_package, issue.order)
+        if remedies_tag_clear(hold, issue, issued)
+    ]
+    if not remedied:
+        return
+    standing = "; and by ".join(
+        f"{hold.describe()}, its remedy authorized at {hold.remedy_since}" for hold in remedied
+    )
+    lifts = " or ".join(hold.lift() for hold in remedied)
+    _refuse(
+        f"Tag {hang.tag_id} was hung {hang.position} on {hang.surface}, and this clear found it "
+        f"{found}: out of position again, under the remedy already authorized. The surface is "
+        f"still held by {standing}, so the clear is refused, the tag stays hung and nothing "
+        "is booked, one stop standing per run (RP-12 rulings 59, 215 and 220). Restore "
+        f"{hang.surface} to {hang.position}, clear {hang.tag_id} in position from the "
+        f"{RESTORATION} dispatch, then {lifts} clears the stop."
+    )
+
+
 def _block_out_of_position(
     catalog: Catalog,
     ledger: Ledger,
@@ -787,6 +822,7 @@ def record_tag_clear(
     _check_clearable(ledger, issue, "clear")
     _check_restorer(ledger, issue, hang.dispatch_id, dispatch_id)
     if position_found != hang.position:
+        _check_repeat_find(ledger, issue, hang, position_found)
         return _block_out_of_position(
             catalog, ledger, hang, position_found, read_refutations, dispatch_id=dispatch_id
         )

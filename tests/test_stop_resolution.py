@@ -15,19 +15,30 @@ pen-and-ink change or a change order on their words (ruling 216). A pen-and-ink 
 commit is resolved by git (ruling 217). A rework remedy admits the stopped order's
 performer dispatch, its entries and its footprint writes by both fence arms; a tag
 discrepancy's the Restoration dispatch and the clear on the stopped surface, never the
-coordinator's clearance (ruling 218). A refusal writes nothing.
+coordinator's clearance (ruling 218). A stopping exit outranks a rework remedy, which
+admits nothing on a stopped order (ruling 219), and a clear under the tag remedy that
+finds the tag out of position again is refused naming the find (ruling 220). A refusal
+writes nothing.
 """
 
+import argparse
+import contextlib
 import subprocess
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import ClassVar, get_args, override
+from unittest import mock
 
+from gzkit.cli.main import _build_parser
 from gzkit.cli.parser_wp import STOP_ANSWERS as VERB_ANSWERS
+from gzkit.commands.wp import wp_unblock_cmd
+from gzkit.core.exceptions import PolicyBreachError
 from gzkit.events import (
+    ANSWER_EVIDENCE,
     ESCALATED_ANSWERS,
+    EVIDENCE,
     NON_CLEARING_ANSWERS,
     STOP_ANSWERS,
     StopAnswer,
@@ -43,13 +54,22 @@ from gzkit.hooks.guards import _work_package_commit_refusal
 from gzkit.ledger import ledger_row
 from gzkit.models.catalog import Departure
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
-from gzkit.mx.git_commits import GitCommitReader
-from gzkit.mx.tag_out import LINE_ITEM, TagOutError, record_tag_clear, record_tag_clearance
+from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader
+from gzkit.mx.marker import Condition, ConditionCause
+from gzkit.mx.tag_out import (
+    LINE_ITEM,
+    TagOutError,
+    record_tag_clear,
+    record_tag_clearance,
+    tag_log,
+)
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
 from gzkit.pipeline_stage_fence import work_package_write_refusal
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, is_held, standing_stop
 from gzkit.work_package_run import (
+    CommitRead,
+    CommitReaderNotWiredError,
     DispatchRequest,
     UnblockRequest,
     record_work_package_dispatch,
@@ -60,6 +80,7 @@ from tests.test_stop_hold import _IMPORT, _PATH, _SESSION, _SIBLING, _STAMP, _Ho
 from tests.test_stop_record import (
     _ORDER,
     _REPAIR,
+    AFTER_THE_STOP,
     OPERATOR_WORDS,
     SESSION,
     FakeCommits,
@@ -171,8 +192,11 @@ class _ResolveCase(_StopCase):
             commits=commits,
         )
 
-    def refused_answer(self, answer: str | None, **kwargs: object) -> str:
-        """Assert the answer is refused and nothing is written.
+    def refused_answer(self, answer: str | None, *, pins: str, **kwargs: object) -> str:
+        """Assert the answer is refused by the check ``pins`` names, and nothing is written.
+
+        ``pins`` is a phrase of that check's own substance, so a test whose guard is
+        removed fails even when a later check refuses the answer too.
 
         Returns:
             The refusal's message.
@@ -182,7 +206,20 @@ class _ResolveCase(_StopCase):
         with self.assertRaises(WorkPackageLedgerError) as caught:
             self.answer(answer, **kwargs)  # ty: ignore[invalid-argument-type]
         self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
-        return str(caught.exception)
+        message = " ".join(str(caught.exception).split())
+        self.assertIn(pins, message, "the refusal is its own check's")
+        return message
+
+    def amend(self, *, after: timedelta = AFTER_THE_STOP, **fields: object) -> CommitRead:
+        """Compose the amending commit, committed ``after`` the stop's booking (217).
+
+        Returns:
+            The commit.
+
+        """
+        hold = standing_stop(self.ledger, _REPAIR, _ORDER)
+        assert hold is not None
+        return amending_commit(hold.booked_at, after=after, **fields)
 
     def seat_stop(self, trigger: str, **fields: object) -> None:
         """Seat a stop no writer books yet, its route the trigger's (rulings 207 and 213)."""
@@ -217,7 +254,10 @@ class TheAnswerFitsTheTrigger(_ResolveCase):
 
     def test_no_answer_on_another_trigger_is_refused_naming_its_answer(self) -> None:
         self.stop("destructive", order=_ORDER)
-        self.assertIn("operator-ruling", self.refused_answer(None, words=OPERATOR_WORDS))
+        refusal = self.refused_answer(
+            None, pins="is answered from the closed list", words=OPERATOR_WORDS
+        )
+        self.assertIn("operator-ruling", refusal)
 
     def test_an_answer_the_trigger_does_not_take_is_refused(self) -> None:
         for trigger, answer in (
@@ -228,22 +268,22 @@ class TheAnswerFitsTheTrigger(_ResolveCase):
         ):
             with self.subTest(trigger=trigger, answer=answer):
                 self.stop(trigger, order=_ORDER)
-                self.refused_answer(answer, words=OPERATOR_WORDS)
+                self.refused_answer(answer, pins=f"and not {answer!r}", words=OPERATOR_WORDS)
                 self.clear_stop()
 
     def test_an_answer_outside_the_closed_list_is_refused(self) -> None:
         self.stop("operator-decision", order=_ORDER)
-        self.refused_answer("lifted", words=OPERATOR_WORDS)
+        self.refused_answer("lifted", pins="and not 'lifted'", words=OPERATOR_WORDS)
 
     def test_the_inspectors_deficiency_takes_the_buy_back_refused_until_o6(self) -> None:
         self.seat_stop("inspector-deficiency", reach="order", resolver="inspector")
-        self.assertIn("O6", self.refused_answer("buy-back"))
+        self.refused_answer("buy-back", pins="refused until O6")
 
     def test_the_surveillance_hold_takes_its_resolution_refused_until_o8(self) -> None:
         self.seat_stop(
             "surveillance-hold", reach="surface", resolver="coordinator", surface=_SURFACE
         )
-        self.assertIn("O8", self.refused_answer("surveillance-resolved"))
+        self.refused_answer("surveillance-resolved", pins="refused until O8")
 
 
 class TheResolverMarksIt(_ResolveCase):
@@ -251,15 +291,18 @@ class TheResolverMarksIt(_ResolveCase):
 
     def test_a_coordinators_answer_on_a_subagents_call_is_refused(self) -> None:
         self.stop("rework", order=_ORDER)
-        self.refused_answer("remedy-authorized", stamped=True)
+        self.refused_answer("remedy-authorized", pins="stamped as a subagent's", stamped=True)
 
     def test_a_coordinators_answer_with_no_mx_session_is_refused(self) -> None:
         self.stop("rework", order=_ORDER)
-        self.assertIn("gz-mx", self.refused_answer("remedy-authorized", mx=None))
+        refusal = self.refused_answer("remedy-authorized", pins="no MX session is open", mx=None)
+        self.assertIn("gz-mx", refusal)
 
     def test_a_coordinators_answer_carrying_the_operators_words_is_refused(self) -> None:
         self.stop("rework", order=_ORDER)
-        self.refused_answer("remedy-authorized", words=OPERATOR_WORDS)
+        self.refused_answer(
+            "remedy-authorized", pins="never the operator's words", words=OPERATOR_WORDS
+        )
 
     def test_a_coordinators_answer_carries_the_mx_session_and_no_words(self) -> None:
         self.stop("rework", order=_ORDER)
@@ -268,8 +311,11 @@ class TheResolverMarksIt(_ResolveCase):
 
     def test_an_operators_answer_without_the_operators_words_is_refused(self) -> None:
         self.stop("destructive", order=_ORDER)
-        self.refused_answer("operator-ruling")
-        self.refused_answer("operator-ruling", words={"ruling": "go on", "operator": " "})
+        words = "carries the operator's words verbatim"
+        self.refused_answer("operator-ruling", pins=words)
+        self.refused_answer(
+            "operator-ruling", pins=words, words={"ruling": "go on", "operator": " "}
+        )
 
     def test_an_operators_answer_carries_the_words_and_no_mx_session(self) -> None:
         self.stop("destructive", order=_ORDER)
@@ -298,16 +344,21 @@ class AnUnclearProcedureEscalates(_ResolveCase):
 
     def test_escalate_is_given_once(self) -> None:
         self.escalate()
-        self.refused_answer("escalate")
+        self.refused_answer("escalate", pins="it is escalated, once")
 
     def test_once_escalated_the_coordinator_no_longer_answers(self) -> None:
         self.escalate()
-        commit = amending_commit()
-        self.refused_answer("pen-and-ink", commit=commit.sha, commits=FakeCommits(commit))
+        commit = self.amend()
+        self.refused_answer(
+            "pen-and-ink",
+            pins="the coordinator no longer answers it",
+            commit=commit.sha,
+            commits=FakeCommits(commit),
+        )
 
     def test_once_escalated_the_operator_answers_with_the_pen_and_ink_change(self) -> None:
         self.escalate()
-        commit = amending_commit()
+        commit = self.amend()
         event = self.answer(
             "pen-and-ink", words=OPERATOR_WORDS, commit=commit.sha, commits=FakeCommits(commit)
         )
@@ -322,8 +373,9 @@ class AnUnclearProcedureEscalates(_ResolveCase):
 
     def test_a_change_order_waits_on_the_escalation(self) -> None:
         seat_change_order(self.ledger, _REPAIR)
-        self.refused_answer("change-order", words=OPERATOR_WORDS)
-        self.refused_answer("change-order")
+        waits = "a change order answers it once the coordinator escalates it"
+        self.refused_answer("change-order", pins=waits, words=OPERATOR_WORDS)
+        self.refused_answer("change-order", pins=waits)
 
 
 class APenAndInkChangeIsResolvedByGit(_ResolveCase):
@@ -334,29 +386,55 @@ class APenAndInkChangeIsResolvedByGit(_ResolveCase):
         super().setUp()
         self.stop("unclear-procedure", order=_ORDER)
 
-    def cite(self, **fields: object) -> str:
-        commit = amending_commit(**fields)
-        return self.refused_answer("pen-and-ink", commit=commit.sha, commits=FakeCommits(commit))
+    def cite(self, pins: str, *, after: timedelta = AFTER_THE_STOP, **fields: object) -> str:
+        commit = self.amend(after=after, **fields)
+        return self.refused_answer(
+            "pen-and-ink", pins=pins, commit=commit.sha, commits=FakeCommits(commit)
+        )
 
     def test_no_commit_cited_is_refused(self) -> None:
-        self.refused_answer("pen-and-ink", commits=FakeCommits(amending_commit()))
+        self.refused_answer(
+            "pen-and-ink",
+            pins="cites the commit that amends the procedure",
+            commits=FakeCommits(self.amend()),
+        )
 
     def test_a_commit_git_does_not_hold_is_refused(self) -> None:
-        self.refused_answer("pen-and-ink", commit="cd" * 20, commits=FakeCommits())
+        self.refused_answer(
+            "pen-and-ink",
+            pins="does not exist in this repository",
+            commit="cd" * 20,
+            commits=FakeCommits(),
+        )
 
     def test_a_commit_off_heads_history_is_refused(self) -> None:
-        self.cite(on_head=False)
+        self.cite("is not an ancestor of HEAD", on_head=False)
 
     def test_a_commit_before_the_stop_is_refused(self) -> None:
-        self.cite(committed_at=(datetime.now(UTC) - timedelta(hours=1)).isoformat())
+        self.cite("not after the stop was booked", after=-timedelta(hours=1))
 
     def test_a_commit_touching_only_product_code_or_nothing_is_refused(self) -> None:
         for paths in (("src/gzkit/stamp.py",), ()):
             with self.subTest(paths=paths):
-                self.cite(paths=paths)
+                self.cite("touches no file outside src/", paths=paths)
+
+    def test_no_git_reader_wired_is_a_fault_not_a_refusal(self) -> None:
+        commit = self.amend()
+        before = _rows(self.path)
+        with self.assertRaises(CommitReaderNotWiredError):
+            self.answer("pen-and-ink", commit=commit.sha, commits=None)
+        self.assertEqual(_rows(self.path), before, "a fault writes nothing")
+
+    def test_a_git_that_cannot_be_read_propagates_its_cause(self) -> None:
+        failure = CommitsUnreadableError("`git rev-parse` exited 128: fatal: not a git repository")
+        before = _rows(self.path)
+        with self.assertRaises(CommitsUnreadableError) as caught:
+            self.answer("pen-and-ink", commit="ab" * 20, commits=FakeCommits(failure=failure))
+        self.assertIn("not a git repository", str(caught.exception))
+        self.assertEqual(_rows(self.path), before)
 
     def test_the_commit_is_recorded_by_its_full_id(self) -> None:
-        commit = amending_commit(paths=("src/gzkit/stamp.py", "docs/procedure.md"))
+        commit = self.amend(paths=("src/gzkit/stamp.py", "docs/procedure.md"))
         commits = FakeCommits(commit)
         event = self.answer("pen-and-ink", commit=commit.sha[:9], commits=commits)
         self.assertEqual(event.commit, commit.sha)
@@ -382,23 +460,27 @@ class ReworkIsAuthorizedThenDone(_ResolveCase):
 
     def test_the_remedy_is_authorized_once(self) -> None:
         self.answer("remedy-authorized")
-        self.refused_answer("remedy-authorized")
+        self.refused_answer("remedy-authorized", pins="its remedy was authorized at")
 
     def test_rework_done_waits_on_the_remedy(self) -> None:
         entry = _seat_entry(self.ledger, _REPAIR, _ORDER)
-        self.refused_answer("rework-done", entries=(entry,))
+        self.refused_answer("rework-done", pins="its remedy is authorized first", entries=(entry,))
 
     def test_rework_done_cites_its_entries(self) -> None:
         self.answer("remedy-authorized")
-        self.refused_answer("rework-done")
+        self.refused_answer("rework-done", pins="cites its maintenance record entries")
 
     def test_an_entry_unbooked_on_another_order_or_before_the_remedy_is_refused(self) -> None:
         early = _seat_entry(self.ledger, _REPAIR, _ORDER)
         self.answer("remedy-authorized")
         elsewhere = _seat_entry(self.ledger, _REPAIR, "ORD-09-else")
-        for entry in ("ENT-80-none", elsewhere, early):
+        for entry, pins in (
+            ("ENT-80-none", "is not booked"),
+            (elsewhere, "is booked on ORD-09-else"),
+            (early, "before the remedy was authorized"),
+        ):
             with self.subTest(entry=entry):
-                self.refused_answer("rework-done", entries=(entry,))
+                self.refused_answer("rework-done", pins=pins, entries=(entry,))
 
     def test_rework_done_on_entries_booked_since_clears_the_stop(self) -> None:
         self.answer("remedy-authorized")
@@ -418,17 +500,23 @@ class ATagDiscrepancyIsAuthorizedThenCorrected(_ResolveCase):
 
     def test_tag_corrected_waits_on_the_remedy(self) -> None:
         tag = _seat_tag(self.ledger, _REPAIR, _ORDER, _SURFACE)
-        self.refused_answer("tag-corrected", tags=(tag,))
+        self.refused_answer("tag-corrected", pins="its remedy is authorized first", tags=(tag,))
 
     def test_a_tag_on_another_surface_is_refused(self) -> None:
         self.answer("remedy-authorized")
         tag = _seat_tag(self.ledger, _REPAIR, _ORDER, "check:other")
-        self.refused_answer("tag-corrected", tags=(tag,))
+        self.refused_answer("tag-corrected", pins="is issued on check:other", tags=(tag,))
+
+    def test_a_tag_never_issued_is_refused(self) -> None:
+        self.answer("remedy-authorized")
+        self.refused_answer("tag-corrected", pins="is not issued", tags=("TAG-80-none",))
 
     def test_a_tag_with_no_tag_out_event_since_the_remedy_is_refused(self) -> None:
         tag = _seat_tag(self.ledger, _REPAIR, _ORDER, _SURFACE)
         self.answer("remedy-authorized")
-        self.refused_answer("tag-corrected", tags=(tag,))
+        self.refused_answer(
+            "tag-corrected", pins="has no tag-out event since the remedy", tags=(tag,)
+        )
 
     def test_tag_corrected_on_the_surfaces_events_since_clears_the_stop(self) -> None:
         self.answer("remedy-authorized")
@@ -469,7 +557,9 @@ class AResultOutsideItsSpecification(_ResolveCase):
     def test_a_change_order_before_the_stop_is_refused(self) -> None:
         seat_change_order(self.ledger, _REPAIR)
         self.stop("out-of-specification", order=_ORDER)
-        self.refused_answer("change-order", words=OPERATOR_WORDS)
+        self.refused_answer(
+            "change-order", pins="No change order is recorded on", words=OPERATOR_WORDS
+        )
 
     def test_a_change_order_since_clears_and_is_cited_by_its_ts(self) -> None:
         self.stop("out-of-specification", order=_ORDER)
@@ -483,9 +573,16 @@ class AResultOutsideItsSpecification(_ResolveCase):
         self.stop("out-of-specification", order=_ORDER)
         # A waiver not recorded since the stop is no evidence, and a deviation recorded is
         # not an accepted departure.
-        self.refused_answer("accepted-departure", words=OPERATOR_WORDS, departure="DEP-1")
+        self.refused_answer(
+            "accepted-departure",
+            pins="Departure DEP-1 is not recorded since the stop",
+            words=OPERATOR_WORDS,
+            departure="DEP-1",
+        )
         seat_departure(self, "DEP-2")
-        self.refused_answer("accepted-departure", words=OPERATOR_WORDS, departure="DEP-2")
+        self.refused_answer(
+            "accepted-departure", pins="DEP-2 is not one", words=OPERATOR_WORDS, departure="DEP-2"
+        )
         seat_departure(self, "DEP-1")
         event = self.answer("accepted-departure", words=OPERATOR_WORDS, departure="DEP-1")
         self.assertEqual(event.departure, "DEP-1")
@@ -515,18 +612,122 @@ class EvidenceAndExitsFitTheAnswer(_ResolveCase):
     def test_evidence_an_answer_does_not_cite_is_refused(self) -> None:
         self.stop("rework", order=_ORDER)
         entry = _seat_entry(self.ledger, _REPAIR, _ORDER)
-        self.refused_answer("remedy-authorized", entries=(entry,))
-        self.refused_answer("remedy-authorized", commit="ab" * 20)
+        self.refused_answer("remedy-authorized", pins="cites no --entry", entries=(entry,))
+        self.refused_answer("remedy-authorized", pins="cites no --commit", commit="ab" * 20)
 
     def test_an_exit_off_the_operators_decision_is_refused(self) -> None:
         self.stop("destructive", order=_ORDER)
-        self.refused_answer("operator-ruling", words=OPERATOR_WORDS, exit_taken="terminate")
-        self.refused_answer("operator-ruling", words=OPERATOR_WORDS, req="REQ-1")
+        off = "An exit is the operator's ruling on the operator's decision owed"
+        self.refused_answer(
+            "operator-ruling", pins=off, words=OPERATOR_WORDS, exit_taken="terminate"
+        )
+        self.refused_answer("operator-ruling", pins=off, words=OPERATOR_WORDS, req="REQ-1")
 
     def test_the_operators_decision_still_takes_its_exit(self) -> None:
         self.stop("operator-decision", order=_ORDER)
         event = self.answer(None, words=OPERATOR_WORDS, exit_taken="terminate")
         self.assertEqual(event.exit_taken, "terminate")
+
+
+class TheVerbReadsTheMarkAndGit(_ResolveCase):
+    """`gz wp unblock`: the marker read only for the coordinator's answer (ruling 214), and a
+    git that cannot be read a policy breach carrying git's cause (rulings 193 and 217)."""
+
+    def verb(
+        self,
+        fields: dict[str, object],
+        *,
+        cause: ConditionCause = "on",
+        commits: FakeCommits | None = None,
+    ) -> str:
+        """Run the verb on this case's ledger, the marker read as ``cause``, and refuse.
+
+        Returns:
+            The policy breach's message.
+
+        """
+        context = (Path(self._dir.name), self.catalog, self.ledger)
+        before = _rows(self.path)
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch("gzkit.commands.wp._context", return_value=context))
+            stack.enter_context(
+                mock.patch("gzkit.commands.wp.open_session_id", return_value=SESSION)
+                if cause == "on"
+                else mock.patch("gzkit.mx.marker.condition", return_value=Condition(cause=cause))
+            )
+            reader = commits or FakeCommits()
+            stack.enter_context(
+                mock.patch("gzkit.commands.wp.GitCommitReader", return_value=reader)
+            )
+            caught = stack.enter_context(self.assertRaises(PolicyBreachError))
+            wp_unblock_cmd(
+                fields={"work_package": _REPAIR, "order": _ORDER, **fields},
+                called_by_subagent=False,
+                as_json=True,
+            )
+        self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
+        return " ".join(str(caught.exception).split())
+
+    def test_an_operators_answer_under_a_marker_not_on_gets_the_writers_refusal(self) -> None:
+        self.stop("operator-decision", order=_ORDER)
+        refusal = self.verb({}, cause="exiting")
+        self.assertIn("carries the operator's words verbatim", refusal)
+        self.assertNotIn("marker", refusal)
+
+    def test_a_run_with_no_stop_under_a_marker_not_on_is_not_blocked(self) -> None:
+        refusal = self.verb({"answer": "remedy-authorized"}, cause="exiting")
+        self.assertIn("is not blocked", refusal)
+
+    def test_a_coordinators_answer_under_a_marker_not_on_names_the_marker(self) -> None:
+        self.stop("rework", order=_ORDER)
+        refusal = self.verb({"answer": "remedy-authorized"}, cause="exiting")
+        self.assertIn("The MX marker is present but exiting", refusal)
+
+    def test_a_git_that_cannot_be_read_is_a_breach_carrying_gits_cause(self) -> None:
+        self.stop("unclear-procedure", order=_ORDER)
+        cause = "`git rev-parse` exited 128: fatal: not a git repository"
+        failure = FakeCommits(failure=CommitsUnreadableError(cause))
+        refusal = self.verb({"answer": "pen-and-ink", "commit": "ab" * 20}, commits=failure)
+        self.assertIn(cause, refusal)
+
+
+class TheEvidenceTableIsOne(unittest.TestCase):
+    """One table holds each evidence field's flag and placeholder (rulings 13, 215, 217)."""
+
+    def test_the_verbs_evidence_flags_are_the_tables(self) -> None:
+        unblock = _subcommands(_subcommands(_build_parser())["wp"])["unblock"]
+        typed = {
+            action.dest: action.option_strings[0]
+            for action in unblock._actions
+            if action.dest not in _RESOLUTION_FLAGS
+        }
+        table = {name: field.flag for name, field in EVIDENCE.items() if field.flag is not None}
+        self.assertEqual(typed, table)
+
+    def test_every_evidence_field_an_answer_cites_is_in_the_table(self) -> None:
+        cited = {field for field in ANSWER_EVIDENCE.values() if field is not None}
+        self.assertEqual(cited, set(EVIDENCE))
+
+
+def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
+    """Read a parser's subcommands by name.
+
+    Returns:
+        Each subcommand's parser.
+
+    """
+    (action,) = (a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    return dict(action.choices)
+
+
+#: The verb's flags that are not evidence: the run, the answer, its mark and its exit, and
+#: the flags every verb carries.
+_RESOLUTION_FLAGS = frozenset(
+    {
+        *("help", "quiet", "verbose", "debug", "as_json"),
+        *("work_package", "order", "answer", "ruling", "operator", "exit_taken", "req"),
+    }
+)
 
 
 class _RemedyCase(_HoldCase):
@@ -574,8 +775,15 @@ class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
 
     def test_before_the_remedy_the_orders_work_is_held(self) -> None:
         self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
-        self.refused(EntryError, lambda: self.entry(self.early))
+        refusal = " ".join(self.refused(EntryError, lambda: self.entry(self.early)).split())
+        self.assertIn("--answer remedy-authorized` authorizes the remedy", refusal)
         self.assertIsNotNone(work_package_write_refusal(self.root, "src/stamp.py"))
+
+    def test_an_entry_held_by_another_trigger_names_no_remedy(self) -> None:
+        self.unblock()
+        self.stop("destructive")
+        refusal = self.refused(EntryError, lambda: self.entry(self.early))
+        self.assertNotIn("remedy", refusal, "only a rework stop's remedy admits entries")
 
     def test_the_remedy_admits_a_performers_dispatch_and_its_entries(self) -> None:
         self.answer("remedy-authorized")
@@ -613,6 +821,49 @@ class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
         self.assertTrue(fence.holds("src/stamp.py"), "the package stop admits no footprint")
 
 
+class AStoppingExitOutranksTheRemedy(_RemedyCase):
+    """Ruling 219: an order that took a stopping exit takes no further repair, so a rework
+    remedy authorized on it admits none of ruling 218's acts and the fence holds its tree."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.early = self.book("Implementer")
+        self.stop("operator-decision")
+        stopped = UnblockRequest(
+            work_package=_STAMP,
+            order=_IMPORT,
+            ruling="stop the order",
+            operator="g0",
+            exit_taken="terminate",
+        )
+        record_work_package_unblock(self.catalog, self.ledger, stopped)
+        self.stop("rework")
+        self.answer("remedy-authorized")
+
+    def test_the_fence_holds_the_footprint_by_both_arms(self) -> None:
+        self.assertIsNotNone(work_package_write_refusal(self.root, "src/stamp.py"))
+        self.assertIsNotNone(_work_package_commit_refusal(self.root, ["src/stamp.py"]))
+        (fence,) = (fence for fence in fenced_packages(self.root) if fence.order == _IMPORT)
+        self.assertIsNone(fence.admits, "the remedy admits no footprint on a stopped order")
+
+    def test_the_remedy_admits_no_performers_dispatch(self) -> None:
+        for role in ("Implementer", "Restoration"):
+            with self.subTest(role=role):
+                self.refused(WorkPackageLedgerError, lambda role=role: self.book(role))
+
+    def test_the_remedy_admits_no_entry(self) -> None:
+        refusal = " ".join(self.refused(EntryError, lambda: self.entry(self.early)).split())
+        self.assertIn("took a stopping exit", refusal)
+
+    def test_an_order_with_no_stopping_exit_is_still_admitted(self) -> None:
+        # given: the sibling order, stopped by rework and remedied, took no exit
+        self.stop("rework", order=_SIBLING)
+        self.answer("remedy-authorized", order=_SIBLING)
+        # then: its performer's dispatch is admitted, as ruling 218 reads
+        self.assertTrue(self.book("Implementer", order=_SIBLING).startswith("D-"))
+
+
 class ATagRemedyAdmitsTheRestoration(_RemedyCase):
     """Ruling 218: the Restoration dispatch and the clear of a tag on the stopped surface,
     and not the coordinator's clearance, which the clear reuses."""
@@ -647,13 +898,13 @@ class ATagRemedyAdmitsTheRestoration(_RemedyCase):
         }
         self.ledger.append(ledger_row(TagClearanceAuthorizedEvent.model_validate(row)))
 
-    def clear(self) -> object:
+    def clear(self, found: str = "off") -> object:
         return record_tag_clear(
             self.catalog,
             self.ledger,
             self.issue.tag_id,
             self.restorer,
-            "off",
+            found,
             stamped_id=self.restorer,
             mx_session_id=_SESSION,
             read_refutations=lambda _order: {},
@@ -673,6 +924,26 @@ class ATagRemedyAdmitsTheRestoration(_RemedyCase):
         self.assertIsInstance(self.clear(), TagClearedEvent)
         self.answer("tag-corrected", tags=(self.issue.tag_id,))
         self.assertFalse(is_held(self.ledger, _STAMP, _IMPORT))
+
+    def test_a_repeat_find_under_the_remedy_is_refused_naming_it(self) -> None:
+        """Ruling 220: the clear is refused, the tag stays hung and nothing is booked."""
+        self.authorize_clearance()
+        self.discrepancy(_PATH)
+        self.answer("remedy-authorized")
+        before = standing_stop(self.ledger, _STAMP, _IMPORT)
+        refusal = " ".join(self.refused(TagOutError, lambda: self.clear("on")).split())
+        # The find: the tag, the position it was hung in and the one found again.
+        for named in (self.issue.tag_id, _PATH, "hung off", "found it on", "again"):
+            self.assertIn(named, refusal)
+        # The standing stop and its remedy still hold the surface.
+        self.assertIn("the tag-discrepancy stop on order ORD-01-import", refusal)
+        assert before is not None
+        self.assertIn(f"remedy authorized at {before.remedy_since}", refusal)
+        self.assertRegex(refusal, r"rulings? [^)]*\b220\b")
+        self.assertNotIn("already blocked", refusal)
+        self.assertEqual(standing_stop(self.ledger, _STAMP, _IMPORT), before)
+        (tag,) = (tag for tag in tag_log(self.ledger) if tag.issue.tag_id == self.issue.tag_id)
+        self.assertIsNone(tag.clear, "the tag stays hung")
 
     def test_the_remedy_admits_no_clearance(self) -> None:
         self.discrepancy(_PATH)
@@ -737,6 +1008,26 @@ class TheGitReader(unittest.TestCase):
 
     def test_a_ref_git_does_not_hold_reads_as_none(self) -> None:
         self.assertIsNone(GitCommitReader(self.root).read("0" * 40))
+
+    def test_a_merge_commit_reports_the_paths_it_brings_to_its_first_parent(self) -> None:
+        self.git("checkout", "-q", "-b", "aside")
+        self.commit("docs/aside.md", "Aside.\n")
+        self.git("checkout", "-q", "-")
+        self.commit("src/main.py", "x = 1\n")
+        self.git("merge", "-q", "--no-ff", "aside", "-m", "merge aside")
+        merge = self.git("rev-parse", "HEAD")
+        read = GitCommitReader(self.root).read(merge)
+        assert read is not None
+        self.assertEqual(read.paths, ("docs/aside.md",))
+
+    def test_a_repository_git_cannot_read_raises_with_gits_cause(self) -> None:
+        # given: a .git file pointing nowhere, which git refuses as no repository (128)
+        with TemporaryDirectory() as broken:
+            (Path(broken) / ".git").write_text("gitdir: ./missing\n", encoding="utf-8")
+            # when / then
+            with self.assertRaises(CommitsUnreadableError) as caught:
+                GitCommitReader(Path(broken)).read("HEAD")
+        self.assertIn("not a git repository", str(caught.exception))
 
     def test_a_commit_off_heads_history_is_not_on_head(self) -> None:
         self.git("checkout", "-q", "-b", "aside")

@@ -97,7 +97,8 @@ the subjects of its frozen baseline, and the exits its own unblocks took. The
 event's `id` is the order's, and it names the order in `order`. While the order is
 blocked its dispatches and its lifecycle moves are refused, and only
 `gz wp unblock --order` answers it, a rework remedy admitting the order's own
-performer dispatches, entries and footprint writes (ruling 218); under an order stop the package's other orders
+performer dispatches, entries and footprint writes (ruling 218) unless the order took
+a stopping exit (ruling 219); under an order stop the package's other orders
 are still dispatched and moved, and under a package or surface stop those it
 reaches are held too. A repair package's run is its orders' (ruling 44), so its block names
 the order, and one that does not is refused with exit 3.

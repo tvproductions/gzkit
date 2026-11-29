@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from gzkit.events import (
     ANSWER_EVIDENCE,
     ESCALATED_ANSWERS,
+    EVIDENCE,
     STOP_ANSWERS,
     BaselinedReq,
     StopAnswer,
@@ -56,13 +57,6 @@ if TYPE_CHECKING:
 _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
 #: The triggers whose remedy is authorized before the stop clears on its evidence (215).
 _REMEDIED: frozenset[StopTrigger] = frozenset({"rework", "tag-discrepancy"})
-#: The flag and placeholder each answer's evidence is typed with (rulings 13, 215 and 217).
-_EVIDENCE_FLAGS: dict[str, str] = {
-    "commit": " --commit <sha>",
-    "entries": " --entry <ENT-id>",
-    "tags": " --tag <TAG-id>",
-    "departure": " --departure <id>",
-}
 
 
 class Hold(BaseModel):
@@ -126,7 +120,7 @@ class Hold(BaseModel):
         words = " --ruling <words> --operator <who>" if self.resolver == "operator" else ""
         return " or ".join(
             f"`uv run gz wp unblock {self.work_package}{on} --answer {answer}"
-            f"{_EVIDENCE_FLAGS.get(ANSWER_EVIDENCE[answer] or '', '')}{words}`"
+            f"{_typed(answer)}{words}`"
             for answer in self.next_answers()
         )
 
@@ -148,6 +142,11 @@ class Hold(BaseModel):
             "order": "that order",
         }[self.reach]
         return f"the {self.trigger} stop on {run}, which holds {held}"
+
+
+def _typed(answer: StopAnswer) -> str:
+    cited = ANSWER_EVIDENCE[answer]
+    return "" if cited is None else EVIDENCE[cited].typed()
 
 
 def _hold(row: LedgerEvent) -> Hold:
@@ -364,55 +363,65 @@ def hold_refusal(
     )
 
 
-def remedies_rework(hold: Hold, work_package: str, order: str | None) -> bool:
+def remedies_rework(ledger: Ledger, hold: Hold, work_package: str, order: str | None) -> bool:
     """Say whether a rework stop's authorized remedy admits its own order's work (ruling 218).
 
     The performer's dispatch on the stopped order, its entries and the production
-    writes inside its sealed footprint; every other act stays held.
+    writes inside its sealed footprint; every other act stays held. An order that took
+    a stopping exit takes no further repair, so the remedy admits nothing there: the
+    stopping exit outranks it, failing closed (ruling 219).
 
     Returns:
-        True when the hold is a rework stop on this run with its remedy authorized.
+        True when the hold is a rework stop on this run with its remedy authorized, on an
+        order that took no stopping exit.
 
     """
-    return (
+    if not (
         hold.trigger == "rework"
         and hold.remedy_since is not None
         and hold.stands_on(work_package, order)
-    )
+    ):
+        return False
+    # Cycle avoidance: `gzkit.order_ledger` imports this module.
+    from gzkit.order_ledger import order_took_stopping_exit  # noqa: PLC0415
+
+    return order is not None and not order_took_stopping_exit(ledger, order)
 
 
-def _remedied_surface(ledger: Ledger, hold: Hold) -> set[tuple[str, str]]:
+def _remedied_surface(hold: Hold, issues: Sequence[TagIssuedEvent]) -> set[tuple[str, str]]:
     if hold.trigger != "tag-discrepancy" or hold.remedy_since is None or hold.surface is None:
         return set()
-    return _stop_surfaces(tag_issues(ledger), hold.surface)
+    return _stop_surfaces(issues, hold.surface)
 
 
-def remedies_restoration(ledger: Ledger, hold: Hold, order: str | None) -> bool:
+def remedies_restoration(hold: Hold, order: str | None, issues: Sequence[TagIssuedEvent]) -> bool:
     """Say whether a tag discrepancy's remedy admits a Restoration dispatch on an order.
 
     Its order holds a tag issued on the stopped surface (RP-12 rulings 215 and 218).
+    ``issues`` is the ledger's tag issues, read once by the caller (`tag_issues`).
 
     Returns:
         True when the remedy is authorized and the order is tagged on the surface.
 
     """
-    keys = _remedied_surface(ledger, hold)
+    keys = _remedied_surface(hold, issues)
     if not keys or order is None:
         return False
-    return bool(keys & _order_surfaces(tag_issues(ledger), order))
+    return bool(keys & _order_surfaces(issues, order))
 
 
-def remedies_tag_clear(ledger: Ledger, hold: Hold, issue: TagIssuedEvent) -> bool:
+def remedies_tag_clear(hold: Hold, issue: TagIssuedEvent, issues: Sequence[TagIssuedEvent]) -> bool:
     """Say whether a tag discrepancy's remedy admits the clear of one tag (rulings 215, 218).
 
     The clear of a tag on the stopped surface; the coordinator's clearance is not
-    admitted, the clear reusing the one already authorized.
+    admitted, the clear reusing the one already authorized. ``issues`` is the ledger's
+    tag issues, read once by the caller (`tag_issues`).
 
     Returns:
         True when the remedy is authorized and the tag is issued on the surface.
 
     """
-    return (issue.surface_kind, issue.surface_name) in _remedied_surface(ledger, hold)
+    return (issue.surface_kind, issue.surface_name) in _remedied_surface(hold, issues)
 
 
 STATES: tuple[str, ...] = get_args(WorkPackageState)

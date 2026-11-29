@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
-from gzkit.events import BaselinedReq, OrderTransitionedEvent
+from gzkit.events import BaselinedReq, OrderTransitionedEvent, stop_route
 from gzkit.ledger import ledger_row
 from gzkit.order_ledger import (
     OrderLedgerError,
@@ -871,12 +871,31 @@ class InFlightOnAnOrder(_OrderRun):
         self.assertEqual([run.order for run in self.runs()], [_ORDER])
 
 
+def _decision_owed(work_package: str, order: str | None = None) -> dict[str, object]:
+    """Compose the operator's decision owed that holds a blocked fence (rulings 206, 210).
+
+    Returns:
+        The hold's fields, its reach and resolver read from the trigger's route.
+
+    """
+    reach, resolver = stop_route("operator-decision", order)
+    return {
+        "work_package": work_package,
+        "order": order,
+        "trigger": "operator-decision",
+        "reach": reach,
+        "resolver": resolver,
+        "booked_at": "2026-11-28T00:00:00+00:00",
+    }
+
+
 class OrderFenceRecovery(unittest.TestCase):
     """The refusal names the order and the step that lifts it (ruling 58)."""
 
     def refusals(self, reason: str) -> tuple[str, str]:
+        held = [_decision_owed(_PACKAGE, _ORDER)] if reason == "blocked" else []
         fence = FencedPackage.model_validate(
-            {"work_package": _PACKAGE, "order": _ORDER, "reason": reason}
+            {"work_package": _PACKAGE, "order": _ORDER, "reason": reason, "held_by": held}
         )
         return (
             work_package_write_message(fence, "src/gzkit/x.py"),
@@ -914,8 +933,17 @@ class OrderFenceRecovery(unittest.TestCase):
 
     def test_the_why_names_the_order_or_the_package_fenced(self) -> None:
         # output-contract: the fence message's why part, RP-12 ruling 101
-        order = FencedPackage(work_package=_PACKAGE, order=_ORDER, reason="blocked")
-        package = FencedPackage(work_package=_PACKAGE, reason="blocked")
+        order = FencedPackage.model_validate(
+            {
+                "work_package": _PACKAGE,
+                "order": _ORDER,
+                "reason": "blocked",
+                "held_by": [_decision_owed(_PACKAGE, _ORDER)],
+            }
+        )
+        package = FencedPackage.model_validate(
+            {"work_package": _PACKAGE, "reason": "blocked", "held_by": [_decision_owed(_PACKAGE)]}
+        )
         for fence, why in (
             (
                 order,
@@ -939,7 +967,10 @@ class OrderFenceRecovery(unittest.TestCase):
 
     def test_a_blocked_order_names_the_unblock_on_the_order(self) -> None:
         for message in self.refusals("blocked"):
-            self.assertIn(f"gz wp unblock {_PACKAGE} --order {_ORDER} --ruling", message)
+            self.assertIn(
+                f"gz wp unblock {_PACKAGE} --order {_ORDER} --answer operator-ruling --ruling",
+                message,
+            )
 
     def test_a_stopped_order_names_the_orders_accept(self) -> None:
         for message in self.refusals("stopped"):

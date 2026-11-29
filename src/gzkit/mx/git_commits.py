@@ -143,21 +143,52 @@ class GitCommitReader:
             The commit as git reads it.
 
         Raises:
-            CommitsUnreadableError: git could not run, or failed on a commit it resolved.
+            CommitsUnreadableError: git could not run, could not read the repository (not
+                a repository, dubious ownership, corrupt), or failed on a commit it
+                resolved; the message carries git's own cause.
 
         """
-        resolved = _git(self._root, ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
-        if resolved.returncode != 0 or not resolved.stdout.strip():
+        # --end-of-options keeps a ref spelled like an option a ref, whatever git's option
+        # parsing becomes; the `^{commit}` suffix already keeps today's git from reading one.
+        resolved = _git(
+            self._root,
+            ["rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}"],
+        )
+        if resolved.returncode not in {0, 1}:
+            # Exit 1 is git's "no such commit"; any other is a git that cannot be read.
+            cause = resolved.stderr.strip() or "no message"
+            msg = f"`git rev-parse` exited {resolved.returncode}: {cause}"
+            raise CommitsUnreadableError(msg)
+        if resolved.returncode == 1 or not resolved.stdout.strip():
             return None
         sha = resolved.stdout.strip()
         shown = _git(self._root, ["show", "-s", "--format=%cI", sha])
+        # A merge is read against its first parent, the paths it brought to that line;
+        # without it diff-tree prints nothing for a merge.
         touched = _git(
-            self._root, ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "-z", sha]
+            self._root,
+            [
+                "diff-tree",
+                "--root",
+                "--diff-merges=first-parent",
+                "--no-commit-id",
+                "--name-only",
+                "-r",
+                "-z",
+                sha,
+            ],
         )
         ancestry = _git(self._root, ["merge-base", "--is-ancestor", sha, "HEAD"])
-        if shown.returncode != 0 or touched.returncode != 0 or ancestry.returncode not in {0, 1}:
-            msg = f"git could not read commit {sha}"
-            raise CommitsUnreadableError(msg)
+        # merge-base exits 1 for "not an ancestor", an answer and not a failure.
+        for step, read, answers in (
+            ("show", shown, {0}),
+            ("diff-tree", touched, {0}),
+            ("merge-base", ancestry, {0, 1}),
+        ):
+            if read.returncode not in answers:
+                cause = read.stderr.strip() or "no message"
+                msg = f"git could not read commit {sha}: `git {step}` exited {read.returncode}: "
+                raise CommitsUnreadableError(msg + cause)
         return CommitRead(
             sha=sha,
             committed_at=shown.stdout.strip(),

@@ -853,16 +853,21 @@ def wp_block_cmd(
 
 
 def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> str | None:
-    """Read the coordinator's mark, the open MX session, for an answer with no operator words.
+    """Read the coordinator's mark, the open MX session, when the stop's resolver is it.
 
-    The marker is read only then (RP-12 ruling 214), so an operator's answer never waits on
-    a marker the hangar's state leaves unreadable.
+    The marker is read only for a stop standing on the run whose resolver, its trigger's
+    or the operator once escalated, is the coordinator (RP-12 rulings 214 and 216), so an
+    operator's answer and an unblock on a run with no stop never wait on a marker the
+    hangar's state leaves unreadable: the writer's own refusals answer them.
 
     Returns:
-        The open session's id, or None when no marker is present or the words are given.
+        The open session's id, or None when no marker is present or the answer is not
+        the coordinator's.
 
     """
-    if fields.get("ruling") not in {None, ""} or fields.get("operator") not in {None, ""}:
+    order = str(fields.get("order") or "") or None
+    hold = standing_stop(ledger, str(fields["work_package"]), order)
+    if hold is None or hold.resolver != "coordinator":
         return None
     return open_session_id(
         root,

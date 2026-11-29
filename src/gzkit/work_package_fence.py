@@ -25,7 +25,8 @@ no work lands on a surface before its tag hangs (rulings 116 and 145); a frozen
 order whose seal names nothing holds the whole tree, failing closed (ruling 147).
 An order closed, or only opened, does not fence. A rework stop whose remedy is
 authorized admits the production writes inside its order's sealed footprint, by both
-arms, while it alone holds the order (RP-12 ruling 218); a write outside it stays held.
+arms, while it alone holds the order (RP-12 ruling 218); a write outside it stays held,
+and an order that took a stopping exit is held whole whatever remedy stands (ruling 219).
 
 Three refusals of `gz wp dispatch` are not fenced. A package not yet commenced has
 not been worked, so nothing re-enters; it is fenced only while blocked or stopped.
@@ -88,6 +89,9 @@ class FencedPackage(BaseModel):
     def _frozen_names_its_order(self) -> Self:
         if self.reason == "frozen" and self.order is None:
             msg = "A frozen fence is an order's: it names the order (RP-12 ruling 116)."
+            raise ValueError(msg)
+        if self.reason == "blocked" and not self.held_by:
+            msg = "A blocked fence names the stops that hold it (RP-12 rulings 11 and 210)."
             raise ValueError(msg)
         return self
 
@@ -193,8 +197,11 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
             reason = "stopped"
         else:
             continue
-        # Ruling 218: a rework remedy standing alone on the order admits its footprint.
-        remedied = bool(held) and all(remedies_rework(hold, package, order) for hold in held)
+        # Ruling 218: a rework remedy standing alone on the order admits its footprint, and
+        # ruling 219: never on an order a stopping exit stopped, whose tree stays held.
+        remedied = bool(held) and all(
+            remedies_rework(ledger, hold, package, order) for hold in held
+        )
         admits = (sealed_footprint(ledger, package) or ()) if remedied else None
         fenced.append(
             FencedPackage(
@@ -245,14 +252,6 @@ def _blocked_recovery(fence: FencedPackage) -> str:
         The recovery; an exit is named only on the operator's decision owed, the bound's.
 
     """
-    if not fence.held_by:
-        # A block read with no stop row is the operator's decision owed (RP-12 ruling 206).
-        on = "" if fence.order is None else f" --order {fence.order}"
-        return (
-            f"the operator rules and `uv run gz wp unblock {fence.work_package}{on} --ruling "
-            "<words> --operator <who>` records it, adding `--exit <exit>` if the block found a "
-            "subject at the bound; if the fence still holds, its next refusal names the next step"
-        )
     hold = fence.held_by[0]
     bound = (
         ", adding `--exit <exit>` if the block found a subject at the bound"

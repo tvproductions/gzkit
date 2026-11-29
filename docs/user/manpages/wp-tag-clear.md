@@ -62,6 +62,10 @@ found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
   clear of a tag on it, reusing the clearance already authorized, and nothing else;
   the clear found in position is then the evidence `--answer tag-corrected --tag`
   cites to lift the stop (RP-12 rulings 215 and 218).
+- Found out of position again under that remedy, the clear is refused, exit 3,
+  and books nothing: the tag stays hung, and the refusal names the find, the
+  positions hung and found, and the standing stop and its remedy, which still
+  hold the surface, one stop standing per run (RP-12 rulings 59 and 220).
 - Limit: the checks read the ledger before the append takes the ledger's lock, so
   two clears of one tag run at the same moment could both book. No refusal holds
   them apart yet.
@@ -133,6 +137,25 @@ Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the
 tag-discrepancy stop still stands, its next answer tag-corrected.
 ```
 
+Under the remedy, the surface found `on` again from the stamped call, exit 3: the
+clear is refused, nothing is booked, and the standing stop and its remedy still hold
+the surface (ruling 220; observed 2026-11-28 on the same fixture, its dispatch
+`D-59614b72e4b0d970` in that run):
+
+```console
+$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-59614b72e4b0d970 --position-found on
+Tag TAG-01-stamp-hook was hung off on validator:hexagon-tests, and this clear
+found it on: out of position again, under the remedy already authorized. The
+surface is still held by the tag-discrepancy stop on order ORD-01-import of
+WP-01-stamp, which holds validator:hexagon-tests across every order that touches
+it, its remedy authorized at 2026-11-29T00:27:07.807774+00:00, so the clear is
+refused, the tag stays hung and nothing is booked, one stop standing per run
+(RP-12 rulings 59, 215 and 220). Restore validator:hexagon-tests to off, clear
+TAG-01-stamp-hook in position from the Restoration dispatch, then `uv run gz wp
+unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag <TAG-id>`
+clears the stop.
+```
+
 From the stamped call, the surface found `off` as it was hung, exit 0, and the
 coordinator clears the stop on that clear:
 
@@ -158,7 +181,7 @@ is cleared once (RP-12 ruling 6). `uv run gz wp tag show --all` reads it.
 | 0 | Cleared: the tag reads closed |
 | 1 | The project is not initialized |
 | 2 | Usage error: the tag id, `--dispatch` or `--position-found` missing, a position outside the set, or an unknown flag |
-| 3 | Found out of position: the order's block booked, the tag still hung. Or refused, nothing booked: no MX session open or a marker present but not on (its repair named), the call not stamped with the named dispatch, the tag not hung, not authorized or already cleared, the dispatch not a live `Restoration` on the tag's order, the subagent that hung it, or the order not commenced, or blocked |
+| 3 | Found out of position: the order's block booked, the tag still hung. Or refused, nothing booked: found out of position again under the tag remedy (ruling 220), no MX session open or a marker present but not on (its repair named), the call not stamped with the named dispatch, the tag not hung, not authorized or already cleared, the dispatch not a live `Restoration` on the tag's order, the subagent that hung it, or the order not commenced, or blocked |
 
 ## See also
 
