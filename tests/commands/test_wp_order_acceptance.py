@@ -139,12 +139,30 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
     def booked_reviews(self) -> int:
         return len(load_history(self.root, _ORDER).reviews)
 
-    def test_a_reviewers_dispatch_signs_second_person(self) -> None:
-        self.assertIsNone(self.import_under(self.reviewer()))
+    def test_each_reviewers_dispatch_signs_second_person(self) -> None:
+        words = ("--model", "m", "--req", "REQ-1")
+        self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "QualityReviewer", *words)
+        quality = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
+        signers = (("spec", self.reviewer()), ("quality", quality))
+        for stage, dispatch_id in signers:
+            with self.subTest(stage=stage):
+                receipt = _under(_receipt(self.held, stage, verdict="accepted"), dispatch_id)
+                self.assertEqual(
+                    record_review(self.root, _ORDER, receipt).check_tier, "second-person"
+                )
         self.assertEqual(
             [review.check_tier for review in load_history(self.root, _ORDER).reviews],
-            ["second-person"],
+            ["second-person", "second-person"],
         )
+
+    def test_a_delivery_packages_order_reads_no_dispatch(self) -> None:
+        """Ruling 239: only a repair package's order is bound; a delivery one is second person."""
+        store = Path("data") / "catalog" / "work_packages.json"
+        held = json.loads(store.read_text(encoding="utf-8"))
+        held["work_packages"][0]["kind"] = "delivery"
+        store.write_text(json.dumps(held), encoding="utf-8")
+        receipt = _receipt(self.held, "spec", verdict="accepted")
+        self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "second-person")
 
     def test_a_qai_dispatch_signs_inspection_on_import_and_on_replay(self) -> None:
         self.seat_dispatch("QAI", self._QAI_ID)
