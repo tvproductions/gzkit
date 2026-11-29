@@ -15,6 +15,7 @@ import io
 import json
 import unittest
 from contextlib import AbstractContextManager, chdir
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any
@@ -23,6 +24,7 @@ from unittest import mock
 from rich.console import Console
 
 from gzkit.commands.mx_cmd import mx_exit_cmd
+from gzkit.events import MxSessionClosedEvent
 from gzkit.mx import marker
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase
@@ -131,7 +133,12 @@ class TestMxExitFullStrengthRerun(SilencedConsoleTestCase):
                 )
                 return 0
 
-            mx_exit_cmd(attestor="tester", project_root=root, _run_guards=capturing_guard)
+            mx_exit_cmd(
+                attestor="tester",
+                operator_text="return it to service",
+                project_root=root,
+                _run_guards=capturing_guard,
+            )
 
             self.assertEqual(len(seen), 1)
             grounds, held, dangling = seen[0]
@@ -154,7 +161,12 @@ class TestMxExitFullStrengthRerun(SilencedConsoleTestCase):
                 received.append(r)
                 return 0
 
-            mx_exit_cmd(attestor="tester", project_root=root, _run_guards=capturing_guard)
+            mx_exit_cmd(
+                attestor="tester",
+                operator_text="return it to service",
+                project_root=root,
+                _run_guards=capturing_guard,
+            )
 
             self.assertEqual(len(received), 1)
             self.assertEqual(received[0], root)
@@ -170,7 +182,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(SystemExit) as ctx:
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_red_guard)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_red_guard,
+                )
             self.assertEqual(ctx.exception.code, 3)
 
     def test_an_interrupted_exit_leaves_the_marker_not_exiting(self) -> None:
@@ -180,7 +197,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(KeyboardInterrupt):
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_interrupted)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_interrupted,
+                )
             self.assertTrue(marker.condition(root).on)
 
     def test_a_failure_after_green_guards_leaves_the_marker_not_exiting(self) -> None:
@@ -192,7 +214,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
             ):
                 root = _mk_root_with_session(tmp)
                 with self.assertRaises(failure):
-                    mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_green_guard)
+                    mx_exit_cmd(
+                        attestor="tester",
+                        operator_text="return it to service",
+                        project_root=root,
+                        _run_guards=_green_guard,
+                    )
                 self.assertTrue(marker.condition(root).on)
                 self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
 
@@ -203,7 +230,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
             assert held is not None
             marker.write(held.model_copy(update={"exiting": True}), root)
             with self.assertRaises(SystemExit):
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_red_guard)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_red_guard,
+                )
             self.assertTrue(marker.condition(root).on)
 
     @covers("REQ-0.0.74-05-02")
@@ -213,7 +245,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(SystemExit):
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_red_guard)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_red_guard,
+                )
             # Marker MUST remain after a red refuse, back in its demoting state.
             self.assertTrue(marker.is_active(root))
             held = marker.read(root)
@@ -228,7 +265,12 @@ class TestMxExitHardRefuseOnRed(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(SystemExit):
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=_red_guard)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_red_guard,
+                )
             # No mx_session_closed event may be written when guards are red.
             events = _read_ledger_events(root, "mx_session_closed")
             self.assertEqual(events, [])
@@ -246,7 +288,12 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
             # Ruling 156: a crash past green guards fails by assertion, never as an error.
             code = _answer(
                 self,
-                lambda: mx_exit_cmd(attestor="g0", project_root=root, _run_guards=_green_guard),
+                lambda: mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                ),
             )
             self.assertEqual(code, 0)
             events = _read_ledger_events(root, "mx_session_closed")
@@ -261,7 +308,12 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
             root = _mk_root_with_session(tmp)
             code = _answer(
                 self,
-                lambda: mx_exit_cmd(attestor="g0", project_root=root, _run_guards=_green_guard),
+                lambda: mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                ),
             )
             self.assertEqual(code, 0)
             # Marker MUST be gone after a green close.
@@ -274,7 +326,12 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(SystemExit) as ctx:
-                mx_exit_cmd(attestor="", project_root=root, _run_guards=_green_guard)
+                mx_exit_cmd(
+                    attestor="",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                )
             self.assertEqual(ctx.exception.code, 1)
             # Marker MUST still be active after an empty-attestor refuse.
             self.assertTrue(marker.is_active(root))
@@ -286,8 +343,93 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             with self.assertRaises(SystemExit) as ctx:
-                mx_exit_cmd(attestor="   ", project_root=root, _run_guards=_green_guard)
+                mx_exit_cmd(
+                    attestor="   ",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                )
             self.assertEqual(ctx.exception.code, 1)
+
+
+class TestReturnToServiceIsTheOperatorsAct(SilencedConsoleTestCase):
+    """RP-12 rulings 32, 224 and 225: `gz mx exit` is return to service, the operator's act.
+
+    It takes the attestor and the operator's words verbatim, fails closed when the words
+    are blank, refuses a call stamped as a subagent's at exit 3 with nothing written, and
+    records the words on `mx_session_closed`; its full-strength re-run is unchanged.
+    """
+
+    def _exit(self, root: Path, *, words: str, stamped: bool = False) -> int | str | None:
+        guards = mock.Mock(return_value=0)
+        code = _answer(
+            self,
+            lambda: mx_exit_cmd(
+                attestor="g0",
+                operator_text=words,
+                project_root=root,
+                _run_guards=guards,
+                called_by_subagent=stamped,
+            ),
+        )
+        self.ran_guards = guards.called
+        return code
+
+    def test_the_operators_words_are_recorded_on_the_close(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = _mk_root_with_session(tmp)
+            self.assertEqual(self._exit(root, words="  return it to service "), 0)
+            (closed,) = _read_ledger_events(root, "mx_session_closed")
+            self.assertEqual(
+                (closed["attestor"], closed["operator_text"]), ("g0", "return it to service")
+            )
+
+    def test_blank_words_are_refused_and_nothing_is_written(self) -> None:
+        for words in ("", "   "):
+            with self.subTest(words=words), TemporaryDirectory() as tmp:
+                root = _mk_root_with_session(tmp)
+                self.assertEqual(self._exit(root, words=words), 1)
+                self.assertFalse(self.ran_guards, "the refusal precedes the re-run")
+                self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
+                self.assertTrue(marker.is_active(root))
+
+    def test_a_blank_attestor_is_refused_and_nothing_is_written(self) -> None:
+        for attestor in ("", "   "):
+            with self.subTest(attestor=attestor), TemporaryDirectory() as tmp:
+                root = _mk_root_with_session(tmp)
+                guards = mock.Mock(return_value=0)
+                code = _answer(
+                    self,
+                    partial(
+                        mx_exit_cmd,
+                        attestor=attestor,
+                        operator_text="return it to service",
+                        project_root=root,
+                        _run_guards=guards,
+                    ),
+                )
+                self.assertEqual(code, 1)
+                guards.assert_not_called()
+                self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
+                self.assertTrue(marker.is_active(root))
+
+    def test_the_stamped_refusal_comes_before_the_blank_words(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = _mk_root_with_session(tmp)
+            self.assertEqual(self._exit(root, words="  ", stamped=True), 3)
+
+    def test_a_subagents_stamped_call_is_refused_at_3_and_nothing_is_written(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = _mk_root_with_session(tmp)
+            held = marker.marker_path(root).read_bytes()
+            self.assertEqual(self._exit(root, words="return it to service", stamped=True), 3)
+            self.assertFalse(self.ran_guards, "the refusal precedes the re-run")
+            self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
+            self.assertEqual(marker.marker_path(root).read_bytes(), held, "marker untouched")
+
+    def test_a_close_booked_before_task_4_still_parses(self) -> None:
+        old = {"event": "mx_session_closed", "id": "s", "session_id": "s", "attestor": "g0"}
+        self.assertIsNone(MxSessionClosedEvent.model_validate(old).operator_text)
 
 
 class TestMxExitLiveNegativeControl(SilencedConsoleTestCase):
@@ -315,7 +457,12 @@ class TestMxExitLiveNegativeControl(SilencedConsoleTestCase):
                 return 1  # violation: non-zero = red
 
             with self.assertRaises(SystemExit) as ctx:
-                mx_exit_cmd(attestor="tester", project_root=root, _run_guards=violation_guard)
+                mx_exit_cmd(
+                    attestor="tester",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=violation_guard,
+                )
 
             # Guard MUST have been invoked (re-run happened, not skipped).
             self.assertTrue(violation_caught)
@@ -354,7 +501,12 @@ class TestMxExitSafeModeOutputForm(unittest.TestCase):
                     mode="safe",
                     contract="docs/governance/pilotage.md",
                 )
-                mx_exit_cmd(attestor="g0", project_root=root, _run_guards=_green_guard)
+                mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                )
             self.assertFalse(marker.is_active(root))
             self.assertIn("Safe mode closed", buffer.getvalue())
 
@@ -390,7 +542,9 @@ class TestMxExitThroughTheCli(unittest.TestCase):
                 mock.patch("gzkit.commands.mx_cmd.get_project_root", return_value=root),
                 mock.patch("gzkit.commands.mx_cmd._default_run_guards", guards),
             ):
-                code = _answer(self, lambda: mx_exit_cmd(attestor="g0"))
+                code = _answer(
+                    self, lambda: mx_exit_cmd(attestor="g0", operator_text="return it to service")
+                )
             printed = buffer.getvalue()
             self.assertEqual(code, 0, printed)
             guards.assert_called_once_with(root)
@@ -410,7 +564,12 @@ class TestMxExitRefusalsNameTheirRecovery(unittest.TestCase):
         with patched:
             code = _answer(
                 self,
-                lambda: mx_exit_cmd(attestor="g0", project_root=root, _run_guards=_green_guard),
+                lambda: mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                ),
             )
         return code, " ".join(buffer.getvalue().split())
 

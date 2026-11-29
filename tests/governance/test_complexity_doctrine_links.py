@@ -2,7 +2,7 @@
 
 Covers citation extraction, parsing, file resolution, anchor resolution,
 portability checking, speculative-marker skipping, and integration into
-gz validate --all and gz check.
+the default gz validate run and gz check.
 """
 
 import tempfile

@@ -5,7 +5,7 @@ Close an accepted delivery package through Gate 5, or a repair package once its 
 ## Usage
 
 ```bash
-gz wp close <WP-id> [--decision <decision>] --attestor <id> --residual-risk <text> --evidence <text> [--account <id>]... [--open-departure <id>]... [OPTIONS]
+gz wp close <WP-id> [--decision <decision>] --attestor <id> [--operator-text <words>] --residual-risk <text> --evidence <text> [--account <id>]... [--open-departure <id>]... [OPTIONS]
 ```
 
 ## Options
@@ -15,6 +15,7 @@ gz wp close <WP-id> [--decision <decision>] --attestor <id> --residual-risk <tex
 | `WP-id` | The work package's id. Required |
 | `--decision` | `proceed`, `redirect`, `pause` or `terminate`. Required for a delivery package; refused for a repair package, whose Gate 5 is its orders' |
 | `--attestor` | The Gate 5 attestor. Required and never defaulted: closing is the operator's own act |
+| `--operator-text` | The operator's words, verbatim. Required, non-blank, for a repair package; refused for a delivery package, whose close is unchanged until RP-14 |
 | `--residual-risk` | The residual risk. Required |
 | `--account` | An alteration accounted as its configuration change. Repeatable; every alteration must be accounted |
 | `--open-departure` | A departure from specification still open at close. Repeatable |
@@ -38,9 +39,14 @@ before the hung-tag refusal landed, and its clear is the recovery. The close car
 of its own, and records each order's decision as the ledger holds it in
 `order_decisions` (ruling 76) and each repair REQ a `proceed` holds in `held_reqs`
 (ruling 78), both printed after the move; it keeps the attestor, the residual risk, the
-alterations and the departures (ruling 62). Return to service, on the operator's
-words, lands with O5 (ruling 32). Gate 5 is the operator's act, so a call the
-dispatch stamp marks as a subagent's is refused (ruling 77). Every alteration is
+alterations and the departures (ruling 62). The repair package's close is the
+operator's act: it takes the operator's words verbatim in `--operator-text`, refused
+blank, and records them stripped on the event (rulings 32 and 225). It is not a Gate 5, so the
+words are `--operator-text` and never `--attestation-text`, which stays Gate 5's at
+the order. A delivery package's close is unchanged until RP-14 moves construction
+onto the order (ruling 76), and refuses `--operator-text` rather than dropping it.
+Return to service is `gz mx exit` (ruling 224). Closing is the operator's act, so a
+call the dispatch stamp marks as a subagent's is refused (ruling 77). Every alteration is
 accounted as its configuration change, and each departure still open is named. The event also records the package's lane, which the writer
 derives and the caller never supplies (RO-5 tranche 4): the stored lane of a
 repair package, or `heavy` for a delivery package whose outcome is user-facing.
@@ -60,12 +66,12 @@ $ uv run gz wp close WP-02-resume --decision proceed --attestor g0 --residual-ri
 WP-02-resume: accepted -> closed
 ```
 
-A repair package, in a scratch project holding `WP-01-stamp` initiated with no
-alterations. `ORD-02-spare` is closed as `terminate`; `ORD-01-import` is still
-accepted:
+A repair package, observed through the CLI on the unit tests' commenced-order
+fixture (`tests/commands/test_wp_run.py`), `WP-01-stamp` initiated with no
+alterations and `ORD-01-import` still commenced:
 
 ```console
-$ uv run gz wp close WP-01-stamp --attestor g0 --residual-risk none --evidence closeout
+$ uv run gz wp close WP-01-stamp --attestor g0 --operator-text "close the stamp repair" --residual-risk none --evidence closeout
 Repair package WP-01-stamp closes once every order is closed; ORD-01-import
 still stands open. Close each through Gate 5 with `uv run gz wp order close
 <ORD-id>` first (RP-12 ruling 76).
@@ -76,7 +82,8 @@ Captured in-process from the acceptance wiring fixture
 `terminate` exit, accepted with `TAG-01-stamp` hung and carried on the open
 `due-by-event` line `DSC-01-carry`, and closed through Gate 5 as a `pause`
 ([`gz wp order close`](wp-order-close.md)), the tag still hung (line breaks
-added):
+added). It was captured before RP-12 O5 task 4 gave the close `--operator-text`; the
+hung-tag refusal is read before the words, so the command refuses the same with them:
 
 ```console
 $ uv run gz wp close WP-01-stamp --attestor g0 --residual-risk none --evidence closeout
@@ -92,23 +99,28 @@ runs `uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found
 open until then.
 ```
 
-Once `ORD-01-import` is closed through Gate 5 too:
+In the run fixture, once `ORD-01-import` is stopped by a `terminate` exit, accepted
+and closed through Gate 5 ([`gz wp order close`](wp-order-close.md)):
 
 ```console
-$ uv run gz wp close WP-01-stamp --decision proceed --attestor g0 --residual-risk none --evidence closeout
+$ uv run gz wp close WP-01-stamp --decision proceed --attestor g0 --operator-text "close the stamp repair" --residual-risk none --evidence closeout
 Repair package WP-01-stamp books no Gate 5 decision of its own: Gate 5 sits at
 each order, `uv run gz wp order close` (RP-12 rulings 30 and 76). Close it
 without --decision.
 $ uv run gz wp close WP-01-stamp --attestor g0 --residual-risk none --evidence closeout
+Repair package WP-01-stamp's close is the operator's act: it carries --attestor
+and the operator's words verbatim in --operator-text, both non-blank (RP-12
+rulings 32 and 225). Close it again with both.
+$ uv run gz wp close WP-01-stamp --attestor g0 --operator-text "close the stamp repair" --residual-risk none --evidence closeout
 WP-01-stamp: initiated -> closed
-  orders: ORD-01-import terminate, ORD-02-spare terminate
+  orders: ORD-01-import terminate
   holds: none
 ```
 
-The close it booked, read from the scratch ledger:
+The close it booked, read from the fixture's ledger:
 
 ```json
-{"schema":"gzkit.ledger.v1","event":"work_package_transitioned","id":"WP-01-stamp","ts":"2026-11-08T08:24:20.888579+00:00","to_state":"closed","work_package":"WP-01-stamp","attestor":"g0","configuration_changes":[],"baseline":[],"modules":[],"open_departures":[],"lane":"lite","from_state":"initiated","held_reqs":[],"evidence":"closeout","approved_alterations":[],"residual_risk":"none","order_decisions":{"ORD-01-import":"terminate","ORD-02-spare":"terminate"}}
+{"schema":"gzkit.ledger.v1","event":"work_package_transitioned","id":"WP-01-stamp","ts":"2026-11-29T07:12:26.895067+00:00","lane":"lite","modules":[],"evidence":"closeout","operator_text":"close the stamp repair","from_state":"initiated","approved_alterations":[],"configuration_changes":[],"residual_risk":"none","open_departures":[],"to_state":"closed","held_reqs":[],"order_decisions":{"ORD-01-import":"terminate"},"work_package":"WP-01-stamp","attestor":"g0","baseline":[]}
 ```
 
 ## Exit codes
@@ -118,7 +130,7 @@ The close it booked, read from the scratch ledger:
 | 0 | The move was booked |
 | 1 | The work package is not in `data/catalog/work_packages.json` |
 | 2 | Usage error |
-| 3 | A subagent's call, or the lifecycle or the move's own rules refuse it, a repair package's open order, decision or hung tag among them; nothing was written |
+| 3 | A subagent's call, or the lifecycle or the move's own rules refuse it, a repair package's open order, decision, hung tag or missing words, or a delivery package's words, among them; nothing was written |
 
 ## See also
 

@@ -23,7 +23,7 @@ Coverage:
     REQ-0.0.28-03-05 — rule body declaring the bootstrap-absolutes
         carve-out section emits a "bootstrap-mode" warning to operator
         diagnostic; portability checks are skipped for bootstrap rows.
-    REQ-0.0.28-03-06 — ``gz validate --all`` and ``gz check`` both fire
+    REQ-0.0.28-03-06 — the default ``gz validate`` run and ``gz check`` both fire
         the new validator as part of the aggregate run.
     REQ-0.0.28-03-07 — the command doc and runbook each carry the
         ``--complexity-thresholds`` section / entry.

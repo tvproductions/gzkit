@@ -178,7 +178,7 @@ class TestSurfaceFidelityComposite(QuietAdvisoriesMixin):
         )
 
         # The expensive validator MUST NOT be in pre-commit
-        # (it can be in gz validate --all but not in pre-commit)
+        # (it can be in the default gz validate run but not in pre-commit)
         # Count lines with scenario-reachability to ensure no hook runs it
         lines_with_scenario = [
             line

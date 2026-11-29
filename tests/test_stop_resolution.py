@@ -28,7 +28,7 @@ import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import ClassVar, get_args, override
+from typing import Any, ClassVar, get_args, override
 from unittest import mock
 
 from gzkit.cli.main import _build_parser
@@ -51,7 +51,7 @@ from gzkit.events import (
     unblock_clears,
 )
 from gzkit.hooks.guards import _work_package_commit_refusal
-from gzkit.ledger import ledger_row
+from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.models.catalog import Departure
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
 from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader
@@ -73,6 +73,8 @@ from gzkit.work_package_run import (
     CommitReaderNotWiredError,
     DispatchRequest,
     UnblockRequest,
+    history_move,
+    order_run_position,
     record_work_package_dispatch,
     record_work_package_unblock,
 )
@@ -84,6 +86,7 @@ from tests.test_stop_record import (
     AFTER_THE_STOP,
     OPERATOR_WORDS,
     SESSION,
+    STORED_WORDS,
     FakeCommits,
     _rows,
     _seat_entry,
@@ -146,12 +149,12 @@ class TheStoredResolution(unittest.TestCase):
     }
 
     def test_a_row_booked_before_task_3_parses_as_the_operators_ruling(self) -> None:
-        event = WorkPackageUnblockedEvent.model_validate({**self._ROW, **OPERATOR_WORDS})
+        event = WorkPackageUnblockedEvent.model_validate({**self._ROW, **STORED_WORDS})
         self.assertIsNone(event.answer)
         self.assertTrue(unblock_clears(event.model_dump()))
 
     def test_a_row_with_two_marks_or_none_is_refused(self) -> None:
-        for marks in ({**OPERATOR_WORDS, "mx_session_id": SESSION}, {}, {"ruling": "go on"}):
+        for marks in ({**STORED_WORDS, "mx_session_id": SESSION}, {}, {"ruling": "go on"}):
             with self.subTest(marks=marks), self.assertRaises(ValueError):
                 WorkPackageUnblockedEvent.model_validate(
                     {**self._ROW, "answer": "operator-ruling", **marks}
@@ -312,16 +315,196 @@ class TheResolverMarksIt(_ResolveCase):
 
     def test_an_operators_answer_without_the_operators_words_is_refused(self) -> None:
         self.stop("destructive", order=_ORDER)
-        words = "carries the operator's words verbatim"
+        words = "the operator's words verbatim in --operator-text"
         self.refused_answer("operator-ruling", pins=words)
         self.refused_answer(
-            "operator-ruling", pins=words, words={"ruling": "go on", "operator": " "}
+            "operator-ruling", pins=words, words={"operator_text": "go on", "attestor": " "}
         )
+
+    def test_an_operators_answer_on_a_subagents_call_is_refused(self) -> None:
+        """RP-12 rulings 17 and 32: the operator's answer is never given from a subagent."""
+        self.stop("destructive", order=_ORDER)
+        self.refused_answer(
+            "operator-ruling", pins="stamped as a subagent's", words=OPERATOR_WORDS, stamped=True
+        )
+
+    def test_a_stamped_operators_answer_is_refused_before_any_other_refusal(self) -> None:
+        """The stamped refusal answers first: an answer the trigger does not take, an exit
+        off its answer and missing words are each refused only after it."""
+        self.stop("destructive", order=_ORDER)
+        cases: tuple[tuple[str, dict[str, str], dict[str, Any]], ...] = (
+            ("rework-done", OPERATOR_WORDS, {}),
+            ("operator-ruling", OPERATOR_WORDS, {"exit_taken": "terminate"}),
+            ("operator-ruling", {}, {}),
+        )
+        for answer, words, fields in cases:
+            with self.subTest(answer=answer, words=words, fields=fields):
+                self.refused_answer(
+                    answer, pins="stamped as a subagent's", stamped=True, words=words, **fields
+                )
 
     def test_an_operators_answer_carries_the_words_and_no_mx_session(self) -> None:
         self.stop("destructive", order=_ORDER)
         event = self.answer("operator-ruling", words=OPERATOR_WORDS)
         self.assertEqual((event.ruling, event.operator, event.mx_session_id), ("go on", "g0", None))
+
+
+def _unblock_rows(ledger: Ledger) -> list[LedgerEvent]:
+    return list(ledger.query(event_type="work_package_unblocked"))
+
+
+class TheOperatorLiftsAnyStop(_ResolveCase):
+    """Rulings 222 and 223: `gz wp unblock --lift` ends any standing stop, whatever its
+    trigger or resolver, on the attestor and the operator's words alone, booked as a lift and
+    not an answer; refused without both words, beside an answer, an exit or any evidence, on
+    a run with no stop, or on a subagent's stamped call. A refusal writes nothing."""
+
+    def lift(self) -> WorkPackageUnblockedEvent:
+        return self.answer(None, words=OPERATOR_WORDS, lift=True)
+
+    def refused_lift(
+        self, *, pins: str, words: dict[str, str] | None = None, stamped: bool = False
+    ) -> str:
+        return self.refused_answer(
+            None,
+            pins=pins,
+            words=OPERATOR_WORDS if words is None else words,
+            stamped=stamped,
+            lift=True,
+        )
+
+    def test_the_lift_ends_a_stop_whatever_its_trigger_or_resolver(self) -> None:
+        stops = {
+            "operator-decision": lambda: self.stop("operator-decision", order=_ORDER),
+            "destructive": lambda: self.stop("destructive", order=_ORDER),
+            "rework": lambda: self.stop("rework", order=_ORDER),
+            "unclear-procedure": lambda: self.stop("unclear-procedure", order=_ORDER),
+            "scope-change": lambda: self.stop("scope-change", order=_ORDER),
+            "out-of-specification": lambda: self.stop("out-of-specification", order=_ORDER),
+            "inspector-deficiency": lambda: self.seat_stop(
+                "inspector-deficiency", reach="order", resolver="inspector"
+            ),
+            "surveillance-hold": lambda: self.seat_stop(
+                "surveillance-hold", reach="surface", resolver="coordinator", surface=_SURFACE
+            ),
+        }
+        for trigger, seat in stops.items():
+            with self.subTest(trigger=trigger):
+                seat()
+                event = self.lift()
+                self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
+                self.assertEqual(
+                    (event.lift, event.answer, event.ruling, event.operator, event.mx_session_id),
+                    (True, None, "go on", "g0", None),
+                )
+                self.assertEqual(event.covered, ())
+
+    def test_a_reader_tells_the_lift_from_a_resolution(self) -> None:
+        """Ruling 222: the run's history and position read the lift as lifted, not cleared."""
+        # given: one stop resolved, then one lifted
+        self.stop("operator-decision", order=_ORDER)
+        resolved = self.answer(None, words=OPERATOR_WORDS)
+        self.stop("operator-decision", order=_ORDER)
+        lifted = self.lift()
+        rows = {row.extra.get("lift", False): row for row in _unblock_rows(self.ledger)}
+        # then
+        self.assertEqual(history_move(rows[False]), resolved.answer)
+        self.assertEqual(history_move(rows[True]), "lifted")
+        self.assertTrue(lifted.lift)
+        (order,) = (o for o in self.catalog.orders if o.id == _ORDER)
+        position = order_run_position(self.catalog, self.ledger, order)
+        assert position is not None
+        self.assertEqual((position.event, position.move), ("work_package_unblocked", "lifted"))
+
+    def test_the_lift_ends_an_escalated_stop_and_a_remedied_one(self) -> None:
+        for trigger, first in (("unclear-procedure", "escalate"), ("rework", "remedy-authorized")):
+            with self.subTest(trigger=trigger):
+                self.stop(trigger, order=_ORDER)
+                self.answer(first)
+                self.lift()
+                self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
+
+    def test_the_lift_without_both_words_is_refused(self) -> None:
+        self.stop("rework", order=_ORDER)
+        for words in (
+            {},
+            {"operator_text": "go on"},
+            {"attestor": "g0"},
+            {"operator_text": " ", "attestor": "g0"},
+        ):
+            with self.subTest(words=words):
+                self.refused_lift(pins="is the operator's act", words=words)
+
+    def test_the_lift_on_a_subagents_call_is_refused(self) -> None:
+        self.stop("destructive", order=_ORDER)
+        self.refused_lift(pins="stamped as a subagent's", stamped=True)
+
+    def test_the_lift_beside_an_answer_an_exit_or_evidence_is_refused(self) -> None:
+        self.stop("operator-decision", order=_ORDER)
+        for fields in (
+            {"answer": "operator-ruling"},
+            {"exit_taken": "terminate"},
+            {"req": "REQ-1"},
+            {"commit": "ab" * 20},
+            {"entries": ("ENT-01-rework",)},
+            {"tags": ("TAG-01-check",)},
+            {"departure": "DEP-1"},
+        ):
+            with self.subTest(fields=fields):
+                answer = fields.pop("answer", None)
+                before = _rows(self.path)
+                request = UnblockRequest.model_validate(
+                    {"work_package": _REPAIR, "order": _ORDER, "answer": answer, "lift": True,
+                     **OPERATOR_WORDS, **fields}
+                )  # fmt: skip
+                with self.assertRaises(WorkPackageLedgerError) as caught:
+                    record_work_package_unblock(self.catalog, self.ledger, request)
+                self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
+                self.assertIn("carries the operator's words alone", str(caught.exception))
+
+    def test_a_stamped_lift_is_refused_before_any_other_refusal(self) -> None:
+        """A subagent's lift is refused first, even on a run with no stop to lift."""
+        self.refused_lift(pins="stamped as a subagent's", stamped=True)
+
+    def test_the_lift_on_a_run_with_no_stop_is_refused(self) -> None:
+        self.refused_lift(pins="is not blocked")
+
+    def test_the_stored_lift_carries_the_words_alone(self) -> None:
+        row = {**TheStoredResolution._ROW, "lift": True}
+        event = WorkPackageUnblockedEvent.model_validate({**row, **STORED_WORDS})
+        self.assertTrue(unblock_clears(event.model_dump()))
+        for fields in (
+            {**STORED_WORDS, "answer": "operator-ruling"},
+            {**STORED_WORDS, "exit_taken": "terminate"},
+            {**STORED_WORDS, "entries": ["ENT-01-rework"]},
+            {"mx_session_id": SESSION},
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                WorkPackageUnblockedEvent.model_validate({**row, **fields})
+
+    def test_the_verb_lifts_a_coordinators_stop_without_reading_the_marker(self) -> None:
+        """Ruling 222: the lift is the operator's, so a marker not on never pre-empts it."""
+        self.stop("rework", order=_ORDER)
+        context = (Path(self._dir.name), self.catalog, self.ledger)
+        with (
+            mock.patch("gzkit.commands.wp._context", return_value=context),
+            mock.patch("gzkit.mx.marker.condition", return_value=Condition(cause="exiting")),
+            mock.patch("gzkit.commands.wp.GitCommitReader", return_value=FakeCommits()),
+            mock.patch("gzkit.commands.wp.OutputFormatter"),
+        ):
+            wp_unblock_cmd(
+                fields={"work_package": _REPAIR, "order": _ORDER, "lift": True, **OPERATOR_WORDS},
+                called_by_subagent=False,
+                as_json=True,
+            )
+        self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
+
+    def test_the_verb_takes_the_lift_and_the_renamed_words_flags(self) -> None:
+        """Rulings 223 and 225: `--lift`, `--operator-text` and `--attestor`; the old names gone."""
+        unblock = _subcommands(_subcommands(_build_parser())["wp"])["unblock"]
+        flags = {flag for action in unblock._actions for flag in action.option_strings}
+        self.assertLessEqual({"--lift", "--operator-text", "--attestor"}, flags)
+        self.assertEqual(flags & {"--ruling", "--operator"}, set())
 
 
 class AnUnclearProcedureEscalates(_ResolveCase):
@@ -672,7 +855,7 @@ class TheVerbReadsTheMarkAndGit(_ResolveCase):
     def test_an_operators_answer_under_a_marker_not_on_gets_the_writers_refusal(self) -> None:
         self.stop("operator-decision", order=_ORDER)
         refusal = self.verb({}, cause="exiting")
-        self.assertIn("carries the operator's words verbatim", refusal)
+        self.assertIn("the operator's words verbatim in --operator-text", refusal)
         self.assertNotIn("marker", refusal)
 
     def test_a_run_with_no_stop_under_a_marker_not_on_is_not_blocked(self) -> None:
@@ -731,16 +914,18 @@ def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.Argument
     return dict(action.choices)
 
 
-#: The request's fields that are not evidence: the run, the answer, its mark and its exit.
+#: The request's fields that are not evidence: the run, the answer or the lift, its mark and
+#: its exit.
 _REQUEST_RESOLUTION_FIELDS = frozenset(
-    {"work_package", "order", "answer", "ruling", "operator", "exit_taken", "req"}
+    {"work_package", "order", "answer", "lift", "operator_text", "attestor", "exit_taken", "req"}
 )
-#: The verb's flags that are not evidence: the run, the answer, its mark and its exit, and
-#: the flags every verb carries.
+#: The verb's flags that are not evidence: the run, the answer or the lift, its mark and its
+#: exit, and the flags every verb carries.
 _RESOLUTION_FLAGS = frozenset(
     {
         *("help", "quiet", "verbose", "debug", "as_json"),
-        *("work_package", "order", "answer", "ruling", "operator", "exit_taken", "req"),
+        *("work_package", "order", "answer", "lift", "operator_text", "attestor"),
+        *("exit_taken", "req"),
     }
 )
 
@@ -783,25 +968,25 @@ class _RemedyCase(_HoldCase):
         stopped = UnblockRequest(
             work_package=_STAMP,
             order=_IMPORT,
-            ruling="stop the order",
-            operator="g0",
+            operator_text="stop the order",
+            attestor="g0",
             exit_taken="terminate",
         )
         record_work_package_unblock(self.catalog, self.ledger, stopped)
 
     def assert_names_no_answer(self, refusal: str) -> None:
-        """Assert a refusal says no answer clears the stop and names none (ruling 219).
+        """Assert a refusal says no answer clears the stop and names the lift (rulings 219, 223).
 
         No entry can be booked under the remedy, so rework done cannot succeed; the stop
-        stands until the operator's lift without a resolution, task 4's (ruling 32).
+        stands until the operator's lift without a resolution, `gz wp unblock --lift`.
         """
         # output-contract: the refusal's next step is the one the ledger can take
         said = " ".join(refusal.split())
         self.assertIn("took a stopping exit", said)
         self.assertIn("no answer clears the stop", said)
         self.assertIn("ruling 219", said)
-        self.assertIn("lifts it without a resolution", said)
-        self.assertIn("task 4", said)
+        self.assertIn(f"gz wp unblock {_STAMP} --order {_IMPORT} --lift", said)
+        self.assertNotIn("task 4", said, "the lift is built, so no refusal defers to it")
         self.assertNotIn("--answer", said, "no answer the stop takes can succeed")
 
 
@@ -903,6 +1088,21 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
     def test_the_remedy_admits_no_entry(self) -> None:
         refusal = " ".join(self.refused(EntryError, lambda: self.entry(self.early)).split())
         self.assertIn("took a stopping exit", refusal)
+
+    def test_the_operators_lift_ends_the_stop_the_refusals_name(self) -> None:
+        """RP-12 ruling 223: the holding read takes the lift as ending the rework stop."""
+        # given: the refusal names the lift
+        refusal = self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
+        self.assert_names_no_answer(refusal)
+        # when: the operator lifts it
+        lift = UnblockRequest(
+            work_package=_STAMP, order=_IMPORT, lift=True, operator_text="lift it", attestor="g0"
+        )
+        record_work_package_unblock(self.catalog, self.ledger, lift)
+        # then: no stop stands on the order; the stopping exit still takes no repair
+        self.assertIsNone(standing_stop(self.ledger, _STAMP, _IMPORT))
+        self.assertFalse(is_held(self.ledger, _STAMP, _IMPORT))
+        self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
 
     def test_an_order_with_no_stopping_exit_is_still_admitted(self) -> None:
         # given: the sibling order, stopped by rework and remedied, took no exit

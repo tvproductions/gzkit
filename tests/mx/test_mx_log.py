@@ -368,7 +368,12 @@ class TestExitRendersLogBeforeSigning(SilencedConsoleTestCase):
             # Patch the assembler the exit handler calls (mx_cmd holds a reference
             # to the same gzkit.mx.log module object).
             with patch("gzkit.mx.log.assemble_and_render", spy):
-                mx_exit_cmd(attestor="g0", project_root=root, _run_guards=lambda r: 0)
+                mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=lambda r: 0,
+                )
 
             # Render ran exactly once, and the close event did not exist at that moment.
             self.assertEqual(closed_count_at_render, [0])
@@ -629,7 +634,13 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
         # assertion, never as a test error.
         with console.capture() as captured:
             code = _answer(
-                self, lambda: mx_exit_cmd(attestor="g0", project_root=root, _run_guards=lambda r: 0)
+                self,
+                lambda: mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=lambda r: 0,
+                ),
             )
         return code, " ".join(captured.get().split())
 
@@ -676,7 +687,12 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
             with console.capture() as captured:
                 code = _answer(
                     self,
-                    lambda: mx_exit_cmd(attestor="g0", project_root=root, _run_guards=lambda r: 0),
+                    lambda: mx_exit_cmd(
+                        attestor="g0",
+                        operator_text="return it to service",
+                        project_root=root,
+                        _run_guards=lambda r: 0,
+                    ),
                 )
         self.assertEqual(code, 0)
         self.assertIn(subject.strip(), captured.get())

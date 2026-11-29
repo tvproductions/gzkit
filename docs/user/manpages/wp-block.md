@@ -148,8 +148,8 @@ Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
 $ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
 Order ORD-01-import is blocked on the operator; it takes no dispatch until `uv
 run gz wp unblock WP-01-stamp --order ORD-01-import --answer operator-ruling
---ruling <words> --operator <who>` records its resolution (RP-12 rulings 13 and
-59).
+--attestor g0 --operator-text <words>` records its resolution (RP-12 rulings 13
+and 59).
 $ uv run gz wp block WP-01-stamp --trigger operator-decision --reason R --next-action N
 WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
 the order: `uv run gz wp block WP-01-stamp --order <ORD-id> ...`.

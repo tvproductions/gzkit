@@ -8,13 +8,16 @@ exits 3 with nothing written.
 """
 
 import json
+import os
 import unittest
 from pathlib import Path
 from typing import Any, override
 from unittest.mock import patch
 
 from gzkit.cli import main
+from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.governance.trust_audits.catalog import audit_catalog
+from gzkit.mx.marker import Condition
 from gzkit.work_package_github import WorkPackageGithubError
 from tests.commands.common import CliRunner, _quick_init
 
@@ -181,6 +184,12 @@ class EvidenceTests(_WpCase):
         )  # fmt: skip
         self.gz("commence", "WP-01-resume", "--evidence", "E")
         self.gz("accept", "WP-01-resume", "--evidence", "E")
+        # RP-12 rulings 76 and 225: a delivery close takes no --operator-text, refused.
+        self.gz(
+            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "--operator-text", "close it", "--residual-risk", "none", "--evidence", "E", code=3,
+        )  # fmt: skip
+        self.assertEqual(_ledger_rows("work_package_transitioned")[-1]["to_state"], "accepted")
         self.gz(
             "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
             "--residual-risk", "none", "--evidence", "E",
@@ -286,7 +295,8 @@ class ChangeTests(_WpCase):
 
     def test_a_departure_joins_the_record_with_the_event_that_records_it(self) -> None:
         self.gz(
-            "change", "WP-01-resume", "--rung", "departure", "--approver", "operator",
+            "change", "WP-01-resume", "--rung", "departure", "--attestor", "g0",
+            "--operator-text", "change it",
             "--change", "No Windows runner yet.", "--item", "DFS-1", "--form", "waiver",
             "--duration", "temporary", "--clear-by", "the runner lands",
         )  # fmt: skip
@@ -296,21 +306,106 @@ class ChangeTests(_WpCase):
         self.assertEqual((event["duration"], event["clear_by"]), ("temporary", "the runner lands"))
 
     def test_a_refused_change_leaves_the_record_and_the_ledger_as_they_were(self) -> None:
+        # RP-12 ruling 221: a departure without the operator's words is refused.
         self.gz(
-            "change", "WP-01-resume", "--rung", "departure", "--approver", "coordinator",
+            "change", "WP-01-resume", "--rung", "departure",
             "--change", "No runner.", "--item", "DFS-1", "--form", "waiver",
             "--duration", "permanent", code=3,
         )  # fmt: skip
         self.assertEqual(_store()[0]["departures"], [])
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
-    def test_pen_and_ink_is_booked_for_the_coordinator(self) -> None:
+    def test_the_typed_approver_is_gone(self) -> None:
+        """RP-12 ruling 226: `--approver` leaves `gz wp change`, a usage error."""
         self.gz(
-            "change", "WP-01-resume", "--rung", "pen_and_ink", "--approver", "coordinator",
-            "--change", "Resequence", "--superseded", "Cards 2, 1",
+            "change", "WP-01-resume", "--rung", "attachment", "--approver", "operator",
+            "--attestor", "g0", "--operator-text", "add it", "--change", "Add.", code=2,
+        )  # fmt: skip
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
+
+    def test_the_operators_rung_records_their_words(self) -> None:
+        self.gz(
+            "change", "WP-01-resume", "--rung", "attachment", "--attestor", "g0",
+            "--operator-text", "add the card", "--change", "Add.",
         )  # fmt: skip
         (event,) = _ledger_rows("work_package_changed")
+        self.assertEqual(
+            (event["approver"], event["attestor"], event["operator_text"]),
+            ("operator", "g0", "add the card"),
+        )
+
+    def test_a_subagents_stamped_change_is_refused(self) -> None:
+        stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
+        with patch.dict(os.environ, stamp):
+            self.gz(
+                "change", "WP-01-resume", "--rung", "attachment", "--attestor", "g0",
+                "--operator-text", "add the card", "--change", "Add.", code=3,
+            )  # fmt: skip
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
+
+    def test_pen_and_ink_is_booked_for_the_coordinator_on_the_open_session(self) -> None:
+        with patch("gzkit.commands.wp.open_session_id", return_value="mx-session-1"):
+            self.gz(
+                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "--change", "Resequence", "--superseded", "Cards 2, 1",
+            )  # fmt: skip
+        (event,) = _ledger_rows("work_package_changed")
         self.assertEqual(event["superseded"], "Cards 2, 1")
+        self.assertEqual(
+            (event["approver"], event["mx_session_id"]), ("coordinator", "mx-session-1")
+        )
+
+    def test_a_closed_package_answers_before_an_unreadable_marker(self) -> None:
+        """Ruling 226 on ruling 214's path: the writer's own refusals answer first."""
+        self.gz(
+            "freeze", "WP-01-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "--review-receipt", "RV", "--evidence", "E",
+        )  # fmt: skip
+        self.gz("commence", "WP-01-resume", "--evidence", "E")
+        self.gz("accept", "WP-01-resume", "--evidence", "E")
+        self.gz(
+            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "--residual-risk", "none", "--evidence", "E",
+        )  # fmt: skip
+        with patch("gzkit.mx.marker.condition", return_value=Condition(cause="unreadable")):
+            output = self.gz(
+                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
+            )  # fmt: skip
+        said = " ".join(output.split())
+        self.assertIn("WP-01-resume is closed; it takes no change", said)
+        self.assertNotIn("MX marker", said)
+
+    def test_an_unreadable_marker_refuses_a_pen_and_ink_change_the_writer_admits(self) -> None:
+        with patch("gzkit.mx.marker.condition", return_value=Condition(cause="unreadable")):
+            output = self.gz(
+                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
+            )  # fmt: skip
+        self.assertIn("MX marker is present but unreadable", " ".join(output.split()))
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
+
+    def test_a_stamped_change_is_refused_before_the_store_is_staged(self) -> None:
+        """The stamped refusal answers before every other: here the footprint's and the words'."""
+        # The CLI consumes the stamp on each call, so each call is stamped afresh.
+        stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
+        for args in (
+            ("--rung", "pen_and_ink", "--change", "c", "--superseded", "s", "--module", "x"),
+            ("--rung", "departure", "--change", "c", "--item", "DFS-1", "--form", "waiver",
+             "--duration", "permanent"),
+        ):  # fmt: skip
+            with self.subTest(args=args), patch.dict(os.environ, stamp):
+                output = self.gz("change", "WP-01-resume", *args, code=3)
+                self.assertIn("stamped as a subagent's", " ".join(output.split()))
+        self.assertEqual(_store()[0]["departures"], [])
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
+
+    def test_pen_and_ink_with_no_session_open_is_refused(self) -> None:
+        self.gz(
+            "change", "WP-01-resume", "--rung", "pen_and_ink",
+            "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
+        )  # fmt: skip
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
 
 
 if __name__ == "__main__":

@@ -96,7 +96,7 @@ Gate 5 attestation; the ledger through verbs; operator PII; the PRIME DIRECTIVE;
 ## Entry and exit, mechanically
 
 - Entry: the operator invokes the `gz-mx` skill, which confirms the contract's sections and runs `gz mx enter --level drydock --contract <path> --reason "<why>" --attestor g0`. The marker, the event and the banner record the mode.
-- Exit: the skill reads the contract's exit, stops on an unmet condition, and runs `gz mx exit --attestor g0`, the hard gate that re-runs every guard at full strength and renders the enter-to-exit log. The handback amendment follows the exit and precedes civil rule.
+- Exit: the skill reads the contract's exit, stops on an unmet condition, and runs `gz mx exit --attestor g0 --operator-text "<the operator's words>"`, return to service on the operator's words (RP-12 ruling 224), the hard gate that re-runs every guard at full strength and renders the enter-to-exit log. The handback amendment follows the exit and precedes civil rule.
 
 ## Lineage
 

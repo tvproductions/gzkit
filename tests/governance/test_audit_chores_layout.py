@@ -3,7 +3,7 @@
 These tests exercise the layout validator added by OBPI-0.0.21-08
 against synthetic temp trees, isolating each scenario from repo-wide state.
 Repo-state coverage lives in ``test_promoted_advisory_audits.py`` once the
-scope is added to ``gz validate --all``.
+scope is added to the default ``gz validate`` run.
 
 Covers ADR-0.0.21 Decision #9 — `gz validate --chores-layout` fail-closes
 on any ``CHORE.md`` or ``acceptance.json`` outside the canonical roots

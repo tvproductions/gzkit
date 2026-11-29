@@ -20,6 +20,7 @@ from unittest.mock import patch
 from gzkit import lock_manager
 from gzkit.cli import main
 from gzkit.commands.mx_cmd import mx_enter_cmd
+from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.mx import marker
 from gzkit.traceability import covers
 from tests.commands.common import CliRunner, SilencedConsoleTestCase
@@ -413,6 +414,36 @@ class TestMxEnterSafeMode(SilencedConsoleTestCase):
                 )
             self.assertEqual(ctx.exception.code, 1)
             self.assertFalse(marker.is_active(root))
+
+
+class TestMxExitStampedCallThroughTheCli(unittest.TestCase):
+    """RP-12 ruling 224 through the CLI: `cli.main` reads the stamp and the mx parser passes it.
+
+    Here because this module already drives `gzkit.cli.main`; `test_mx_exit.py` calls the
+    handler alone.
+    """
+
+    def test_a_subagents_stamped_exit_is_refused_at_3_and_nothing_is_written(self) -> None:
+        runner = CliRunner()
+        with runner.isolated_filesystem():
+            root = Path.cwd()
+            (root / ".gzkit").mkdir()
+            opened = runner.invoke(main, ["mx", "enter", "--reason", "r", "--attestor", "g0"])
+            self.assertEqual(opened.exit_code, 0, opened.output)
+            held = marker.marker_path(root).read_bytes()
+            stamp = {STAMP_ROOT_ENV: root.resolve().as_posix(), STAMP_ID_ENV: ""}
+            with (
+                patch.dict(os.environ, stamp),
+                patch("gzkit.commands.mx_cmd._default_run_guards") as guards,
+            ):
+                result = runner.invoke(
+                    main, ["mx", "exit", "--attestor", "g0", "--operator-text", "return it"]
+                )
+            self.assertEqual(result.exit_code, 3, result.output)
+            guards.assert_not_called()
+            self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
+            self.assertEqual(marker.marker_path(root).read_bytes(), held)
+            lock_manager.delete_lock(root, marker.SESSION_LOCK_KEY)
 
 
 class TestMxEnterCliOutputForm(unittest.TestCase):

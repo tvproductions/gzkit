@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NoReturn, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.attestor import OperatorActRefusal, operator_mark, stamped_act_refusal
 from gzkit.events import (
     ANSWER_EVIDENCE,
     ESCALATED_ANSWERS,
@@ -55,6 +56,8 @@ if TYPE_CHECKING:
     from gzkit.models.catalog import Catalog, WorkPackage
 
 _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
+#: The operator's mark on every act of theirs, as a refusal names it (RP-12 ruling 225).
+OPERATOR_WORDS_FLAGS = " --attestor g0 --operator-text <words>"
 #: The triggers whose remedy is authorized before the stop clears on its evidence (215).
 _REMEDIED: frozenset[StopTrigger] = frozenset({"rework", "tag-discrepancy"})
 
@@ -117,12 +120,22 @@ class Hold(BaseModel):
 
         """
         on = "" if self.order is None else f" --order {self.order}"
-        words = " --ruling <words> --operator <who>" if self.resolver == "operator" else ""
+        words = OPERATOR_WORDS_FLAGS if self.resolver == "operator" else ""
         return " or ".join(
             f"`uv run gz wp unblock {self.work_package}{on} --answer {answer}"
             f"{_typed(answer)}{words}`"
             for answer in self.next_answers()
         )
+
+    def operator_lift(self) -> str:
+        """Compose the operator's lift of the stop, without a resolution (rulings 222, 223).
+
+        Returns:
+            The `gz wp unblock --lift` command on the run the stop stands on.
+
+        """
+        on = "" if self.order is None else f" --order {self.order}"
+        return f"`uv run gz wp unblock {self.work_package}{on} --lift{OPERATOR_WORDS_FLAGS}`"
 
     def describe(self) -> str:
         """Say what the stop is and what it holds.
@@ -423,18 +436,18 @@ def rework_on_a_stopped_order(ledger: Ledger, hold: Hold) -> bool:
 
 
 def stopped_rework_stands(hold: Hold) -> str:
-    """Say why a rework stop on a stopped order cannot clear by answer (rulings 32 and 219).
+    """Say why a rework stop on a stopped order cannot clear by answer (rulings 219 and 223).
 
     Returns:
-        The sentence, unpunctuated at its end, naming no command: the operator's lift
-        without a resolution is RP-12 O5 task 4's to land.
+        The sentence, unpunctuated at its end, naming the operator's lift without a
+        resolution and no answer, since none can succeed.
 
     """
     return (
         f"Order {hold.order} took a stopping exit and takes no further repair, so ruling 219 "
         "holds it and the rework remedy admits nothing there: no entry can be booked for "
         "rework done, so no answer clears the stop, and it stands until the operator lifts "
-        "it without a resolution, which RP-12 O5 task 4 lands (ruling 32)"
+        f"it without a resolution, {hold.operator_lift()} (RP-12 rulings 222 and 223)"
     )
 
 
@@ -485,7 +498,9 @@ _STATE_FIELDS: dict[str, frozenset[str]] = {
     "frozen": frozenset({"baseline", "risk_note", "review_receipt", "approved_alterations"}),
     "commenced": frozenset(),
     "accepted": frozenset(),
-    "closed": frozenset({"decision", "residual_risk", "configuration_changes", "open_departures"}),
+    "closed": frozenset(
+        {"decision", "residual_risk", "configuration_changes", "open_departures", "operator_text"}
+    ),
 }
 _MOVE_FIELDS = frozenset({"work_package", "to_state", "evidence", "attestor"})
 
@@ -531,8 +546,9 @@ class ChangeRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The work package's id")
-    rung: str = Field(..., description="The ladder rung")
-    approver: str = Field(..., description="operator, or coordinator for pen and ink")
+    rung: str = Field(..., description="The ladder rung, which decides who approves (221)")
+    attestor: str | None = Field(None, description="The operator, on the operator's rungs")
+    operator_text: str | None = Field(None, description="The operator's words, verbatim (225)")
     change: str = Field(..., description="The change made")
     superseded: str | None = Field(None, description="The superseded content, kept")
     work_stopped: bool = Field(default=False, description="True on a change order")
@@ -810,10 +826,27 @@ def _check_closed(ledger: Ledger, package: WorkPackage, move: TransitionRequest)
     """Close: Gate 5's attestor and decision, the residual, every alteration accounted.
 
     A repair package's Gate 5 is its orders' (RP-12 ruling 76), so it carries no
-    decision and waits for every order to close.
+    decision and waits for every order to close; its close is the operator's act, on the
+    attestor and their words (rulings 32, 221 and 225). A delivery package's close is
+    unchanged until RP-14 (ruling 76), so it takes no words.
     """
     if package.kind == "repair":
         _check_repair_close(ledger, package, move)
+        mark = operator_mark(
+            f"Repair package {package.id}'s close",
+            move.attestor,
+            move.operator_text,
+            stamped=False,
+            recovery="Close it again with both.",
+        )
+        if isinstance(mark, OperatorActRefusal):
+            _refuse(mark.message)
+    elif move.operator_text is not None:
+        _refuse(
+            f"Delivery package {package.id}'s close is Gate 5 as it stands until RP-14 moves "
+            "construction onto the order (RP-12 ruling 76), and it takes no --operator-text, "
+            "which a repair package's close carries (ruling 225). Close it without it."
+        )
     if not (move.attestor or "").strip() or (package.kind != "repair" and move.decision is None):
         _refuse(
             f"Work package {package.id} closes only through Gate 5: an attestor and a decision."
@@ -872,6 +905,9 @@ def record_work_package_transition(
             "evidence": move.evidence.strip(),
             "modules": package.modules if move.to_state == "frozen" else (),
             "attestor": (move.attestor.strip() if move.attestor not in {None, ""} else None),
+            "operator_text": (
+                move.operator_text.strip() if move.operator_text is not None else None
+            ),
             "lane": work_package_lane(catalog, package.id) if move.to_state == "closed" else None,
             "order_decisions": (
                 {
@@ -971,36 +1007,113 @@ def _rung_fields(
     return {"form": departure.form, "duration": departure.duration, "clear_by": departure.clear_by}
 
 
+def stamped_change_refusal(rung: str) -> str:
+    """Say that a change is refused on a subagent's stamped call, before any other (221, 226).
+
+    Read by the writer and by `gz wp change`, which refuses it before it stages the store.
+
+    Returns:
+        The refusal: pen and ink the coordinator's, every other rung the operator's act.
+
+    """
+    if rung == "pen_and_ink":
+        return (
+            "A pen_and_ink change is the coordinator's, and this call is stamped as a "
+            "subagent's; the coordinator records it from its own unstamped call (RP-12 rulings "
+            "17 and 226). Report the change in the handback."
+        )
+    return stamped_act_refusal(f"A {rung} change")
+
+
+def _operators_mark(change: ChangeRequest) -> dict[str, str]:
+    """Check the operator's mark on one of their five rungs (RP-12 rulings 221 and 225).
+
+    Returns:
+        The approver and the stripped mark, the event's fields.
+
+    """
+    mark = operator_mark(
+        f"A {change.rung} change",
+        change.attestor,
+        change.operator_text,
+        stamped=False,
+        recovery=(
+            f"Record it with `uv run gz wp change {change.work_package} --rung {change.rung}"
+            f"{OPERATOR_WORDS_FLAGS} --change <text>`."
+        ),
+    )
+    if isinstance(mark, OperatorActRefusal):
+        _refuse(mark.message)
+    return {"approver": "operator", **mark.model_dump()}
+
+
+def _coordinators_mark(read_session: Callable[[], str | None] | None) -> dict[str, str]:
+    """Read pen and ink's mark, the open MX session, once the change's refusals pass (226).
+
+    Returns:
+        The approver and the session's id, the event's fields.
+
+    """
+    session = (read_session() if read_session is not None else None) or ""
+    if not session.strip():
+        _refuse(
+            "A pen_and_ink change is the coordinator's, and no MX session is open to carry "
+            "its mark (RP-12 rulings 3 and 226). Have the operator open one through the gz-mx "
+            "skill (`uv run gz mx enter`), then record the change again."
+        )
+    return {"approver": "coordinator", "mx_session_id": session.strip()}
+
+
 def record_work_package_change(
-    catalog: Catalog, ledger: Ledger, change: ChangeRequest
+    catalog: Catalog,
+    ledger: Ledger,
+    change: ChangeRequest,
+    *,
+    stamped: bool = False,
+    read_session: Callable[[], str | None] | None = None,
 ) -> WorkPackageChangedEvent:
     """Book one change on a live work package, or refuse it and write nothing.
 
-    Pen and ink is the coordinator's; every other rung is the operator's. A change
-    order stops work, and pen and ink and a change order keep what they supersede.
+    The rung decides who approves (RP-12 rulings 221 and 226): pen and ink is the
+    coordinator's, marked with the open MX session ``read_session`` reads from the
+    marker, called only once every other refusal has passed, as ruling 214 reads the
+    coordinator's answers; every other rung is the operator's, on the attestor and
+    their words. ``stamped`` marks a subagent's call, refused before anything else. A
+    change order stops work, and pen and ink and a change order keep what they supersede.
 
     Returns:
         The event booked.
 
     """
+    if stamped:
+        _refuse(stamped_change_refusal(change.rung))
     package = _package(catalog, change.work_package)
     state = work_package_state(ledger, package.id)
     if state in {None, "closed"}:
         _refuse(f"Work package {package.id} is {state or 'not initiated'}; it takes no change.")
     if change.rung not in RUNGS:
         _refuse(f"Rung {change.rung!r} is not one of {', '.join(RUNGS)}.")
-    if change.approver != ("coordinator" if change.rung == "pen_and_ink" else "operator"):
-        _refuse(f"A {change.rung} change is not approved by the {change.approver}.")
+    pen_and_ink = change.rung == "pen_and_ink"
+    if pen_and_ink and (change.attestor is not None or change.operator_text is not None):
+        _refuse(
+            "A pen_and_ink change is the coordinator's, whose mark is the open MX session read "
+            "from the marker, never the operator's words (RP-12 ruling 226). Run it again "
+            "without --attestor and --operator-text."
+        )
+    words = {} if pen_and_ink else _operators_mark(change)
     if not change.change.strip():
         _refuse("A change records what it changed; it is empty.")
     if change.rung in {"pen_and_ink", "change_order"} and not (change.superseded or "").strip():
         _refuse(f"A {change.rung} change keeps the content it supersedes; none was given.")
     if change.work_stopped != (change.rung == "change_order"):
         _refuse("Work stops on a change order, and only a change order stops it.")
+    fields = _rung_fields(catalog, package, change)
+    mark = _coordinators_mark(read_session) if pen_and_ink else words
     event = WorkPackageChangedEvent.model_validate(
         {
-            **change.model_dump(),
-            **_rung_fields(catalog, package, change),
+            **change.model_dump(exclude={"attestor", "operator_text"}),
+            **mark,
+            **fields,
             "event": "work_package_changed",
             "id": package.id,
             "change": change.change.strip(),

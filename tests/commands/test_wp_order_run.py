@@ -86,8 +86,8 @@ class BlockOrderCli(_CommencedOrder):
         self.assertEqual(self.rows("work_package_blocked")[-1]["order"], _ORDER)
         self.assertIn("blocked", self.dispatch(code=3))
         payload = self.json_of(
-            self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "go", "--operator", "g0",
-                    "--json")
+            self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "go", "--attestor",
+                    "g0", "--json")
         )  # fmt: skip
         self.assertEqual((payload["event"]["order"], payload["blocked"]), (_ORDER, False))
         self.dispatch()
@@ -120,7 +120,7 @@ class BlockOrderCli(_CommencedOrder):
             "--next-action",
             "rule",
         )
-        self.wp("unblock", _PACKAGE, "--ruling", "go", "--operator", "g0", code=3)
+        self.wp("unblock", _PACKAGE, "--operator-text", "go", "--attestor", "g0", code=3)
         self.assertEqual(len(self.rows("work_package_unblocked")), 0)
 
 
@@ -145,8 +145,8 @@ class OrderRunOutputContract(_CommencedOrder):
         )
         self.assertIn(f"Blocked {held} on the operator", blocked)
         self.assertIn(f"{held} (repair), state: commenced", self.wp("runs"))
-        unblocked = self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "go",
-                            "--operator", "g0")  # fmt: skip
+        unblocked = self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "go",
+                            "--attestor", "g0")  # fmt: skip
         self.assertIn(f"Unblocked {held}: operator-ruling.", unblocked)
 
 

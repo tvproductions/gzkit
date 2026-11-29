@@ -102,8 +102,7 @@ The freeze it booked, read from the scratch ledger:
 ```
 
 A second order in the package, opened as `ORD-02-matcher`, cannot freeze the
-REQ `ORD-01-import` holds, nor freeze on nothing, and an order in repair package
-`WP-03-idle`, which declares no footprint, cannot seal one:
+REQ `ORD-01-import` holds, nor freeze on nothing:
 
 ```console
 $ uv run gz wp order freeze ORD-02-matcher --baseline REQ-1@1 --risk-note "Touches the matcher." --review-receipt review-02 --evidence "nine-criteria review"
@@ -121,14 +120,21 @@ ruling 61). Write one with `uv run gz wp req new`, then freeze on it. Nothing
 was written; correct the call and re-run `uv run gz wp order freeze <ORD-id>
 --baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] --evidence <text>`.
-$ uv run gz wp order freeze ORD-03-idle --baseline REQ-2@1 --risk-note "None." --review-receipt review-03 --evidence "nine-criteria review"
-Repair package WP-03-idle declares no footprint. A repair package carries a
+```
+
+On the unit tests' order fixture (`tests/commands/test_wp_order.py`) with
+`WP-01-stamp`'s footprint emptied, an order in a repair package that declares no
+footprint cannot seal one:
+
+```console
+$ uv run gz wp order freeze ORD-01-import --baseline REQ-1@1 --risk-note "None." --review-receipt review-01 --evidence "nine-criteria review"
+Repair package WP-01-stamp declares no footprint. A repair package carries a
 valid footprint, as a brief carries Allowed Paths (RO-14 ruling 24). Add one
-with `uv run gz wp change WP-03-idle --rung change_order --approver operator
---change <text> --superseded <text> --work-stopped --module <path>`, then freeze
-again. An order's freeze seals it (RP-12 ruling 56). Nothing was written;
-correct the call and re-run `uv run gz wp order freeze <ORD-id> --baseline
-REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+with `uv run gz wp change WP-01-stamp --rung change_order --attestor g0
+--operator-text <words> --change <text> --superseded <text> --work-stopped
+--module <path>`, then freeze again. An order's freeze seals it (RP-12 ruling
+56). Nothing was written; correct the call and re-run `uv run gz wp order freeze
+<ORD-id> --baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] --evidence <text>`.
 ```
 
@@ -150,7 +156,7 @@ ORD-01-import: opened -> frozen
 Once the footprint is sealed, a change order cannot drop a path:
 
 ```console
-$ uv run gz wp change WP-01-stamp --rung change_order --approver operator --change "Narrow it." --superseded src/stamp.py --work-stopped --drop-module src/stamp.py
+$ uv run gz wp change WP-01-stamp --rung change_order --attestor g0 --operator-text "narrow it" --change "Narrow it." --superseded src/stamp.py --work-stopped --drop-module src/stamp.py
 WP-01-stamp's footprint is sealed by an order's freeze (RP-12 ruling 56), and a
 sealed footprint only grows, so a dropped path cannot hide what was allowed. Add
 what is missing with `--module`.

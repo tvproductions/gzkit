@@ -110,7 +110,7 @@ class _OrderRun(_OrderCase):
 
     def unblock(self, order: str | None = _ORDER, exit_taken: str | None = None, req=None):
         request = UnblockRequest(
-            work_package=_PACKAGE, order=order, ruling="a", operator="g0",
+            work_package=_PACKAGE, order=order, operator_text="a", attestor="g0",
             exit_taken=exit_taken, req=req,
         )  # fmt: skip
         return record_work_package_unblock(self.catalog, self.ledger, request)
@@ -215,7 +215,7 @@ class DispatchOnAnOrder(_OrderRun):
         self.move("closed", decision="terminate", attestor="g0", attestation_text="stop")
         close = TransitionRequest(
             work_package=_PACKAGE, to_state="closed", evidence="e", attestor="g0",
-            residual_risk="none",
+            residual_risk="none", operator_text="close it",
         )  # fmt: skip
         record_work_package_transition(self.catalog, self.ledger, close)
         self.refused("initiated", self.dispatch)
@@ -435,7 +435,9 @@ class OrderOnADeliveryPackage(_OrderRun):
             reason="r",
             next_action="n",
         )
-        unblock = UnblockRequest(work_package="WP-05-feat", order=_ORDER, ruling="a", operator="g0")
+        unblock = UnblockRequest(
+            work_package="WP-05-feat", order=_ORDER, operator_text="a", attestor="g0"
+        )
         calls = {
             "dispatch": lambda: record_work_package_dispatch(self.catalog, self.ledger, dispatch),
             "block": lambda: record_work_package_block(
@@ -761,7 +763,7 @@ class FrozenOrderFence(_OrderRun):
         self.freeze_second()
         self.assertIsNone(self._frozen("src/extra.py"))
         request = ChangeRequest(
-            work_package=_PACKAGE, rung="change_order", approver="operator",
+            work_package=_PACKAGE, rung="change_order", attestor="g0", operator_text="widen it",
             change="The matcher needs its helper.", superseded="src/stamp.py alone",
             work_stopped=True, modules=("src/extra.py",),
         )  # fmt: skip
@@ -951,7 +953,7 @@ class OrderFenceRecovery(unittest.TestCase):
     def test_a_blocked_order_names_the_unblock_on_the_order(self) -> None:
         for message in self.refusals("blocked"):
             self.assertIn(
-                f"gz wp unblock {_PACKAGE} --order {_ORDER} --answer operator-ruling --ruling",
+                f"gz wp unblock {_PACKAGE} --order {_ORDER} --answer operator-ruling --attestor g0",
                 message,
             )
 

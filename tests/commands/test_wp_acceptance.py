@@ -369,7 +369,16 @@ class TestTheGate(_PackageCase):
             "--next-action",
             "n",
         )
-        self._wp("unblock", _PACKAGE, "--ruling", "stop", "--operator", "g0", "--exit", "terminate")
+        self._wp(
+            "unblock",
+            _PACKAGE,
+            "--operator-text",
+            "stop",
+            "--attestor",
+            "g0",
+            "--exit",
+            "terminate",
+        )
         self._wp("accept", _PACKAGE, "--evidence", "e")
         self._wp(
             "close", _PACKAGE, "--decision", "terminate", "--attestor", "g0",
@@ -462,9 +471,26 @@ class TestTheRoundBound(_PackageCase):
             "--next-action",
             "n",
         )
-        self._wp("unblock", _PACKAGE, "--ruling", "one more", "--operator", "g0")
+        self._wp("unblock", _PACKAGE, "--operator-text", "one more", "--attestor", "g0")
         self.assertEqual(refuted_rounds(self.root, _PACKAGE), 0)
         self._wp(*self._dispatch())
+
+    def test_the_operators_lift_restarts_the_count(self) -> None:
+        """RP-12 ruling 222: the lift carries the operator's words, so it restarts the count."""
+        self._init()
+        self._refute(3)
+        self._wp(
+            "block",
+            _PACKAGE,
+            "--trigger",
+            "operator-decision",
+            "--reason",
+            "r",
+            "--next-action",
+            "n",
+        )
+        self._wp("unblock", _PACKAGE, "--lift", "--attestor", "g0", "--operator-text", "go on")
+        self.assertEqual(refuted_rounds(self.root, _PACKAGE), 0)
 
     def test_a_human_review_is_refused_past_the_limit(self) -> None:
         self._init()
@@ -500,7 +526,7 @@ class TestTheRoundBound(_PackageCase):
             "--next-action",
             "n",
         )
-        self._wp("unblock", _PACKAGE, "--ruling", "as it stands", "--operator", "g0")
+        self._wp("unblock", _PACKAGE, "--operator-text", "as it stands", "--attestor", "g0")
         record_human_review(
             self.root,
             _PACKAGE,
@@ -566,7 +592,7 @@ class TestTheExits(_PackageCase):
         )
 
     def _exit(self, name: str) -> None:
-        self._wp("unblock", _PACKAGE, "--ruling", name, "--operator", "g0", "--exit", name)
+        self._wp("unblock", _PACKAGE, "--operator-text", name, "--attestor", "g0", "--exit", name)
 
     def test_a_blocked_package_is_refused_for_its_block_before_its_readiness(self) -> None:
         self._to_the_bound()
@@ -657,7 +683,16 @@ class TestTheRoundLimitExit(_PackageCase):
             "--next-action",
             "n",
         )
-        self._wp("unblock", _PACKAGE, "--ruling", "stop", "--operator", "g0", "--exit", "terminate")
+        self._wp(
+            "unblock",
+            _PACKAGE,
+            "--operator-text",
+            "stop",
+            "--attestor",
+            "g0",
+            "--exit",
+            "terminate",
+        )
         self._wp("accept", _PACKAGE, "--evidence", "e")
 
 
@@ -844,12 +879,13 @@ class TestDeparture(_PackageCase):
             "n",
         )
         self._wp(
-            "change", _PACKAGE, "--rung", "departure", "--approver", "operator",
+            "change", _PACKAGE, "--rung", "departure", "--attestor", "g0", "--operator-text",
+            "change it",
             "--change", "bounded", "--item", "DFS-1", "--form", "waiver",
             "--duration", "permanent", "--req", _REQ,
         )  # fmt: skip
         self._wp(
-            "unblock", _PACKAGE, "--ruling", "depart", "--operator", "g0",
+            "unblock", _PACKAGE, "--operator-text", "depart", "--attestor", "g0",
             "--exit", "departure", "--req", _REQ,
         )  # fmt: skip
         ids = [i.id for i in canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))]

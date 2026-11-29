@@ -970,15 +970,15 @@ uv run gz wp freeze WP-02-resume --baseline REQ-7@1 --risk-note "<note>" --revie
 uv run gz wp commence WP-02-resume --evidence <what was checked>
 uv run gz wp dispatch WP-02-resume --role Implementer --model sonnet --req REQ-7
 uv run gz wp block WP-02-resume --trigger operator-decision --reason "<why>" --next-action "<your decision>"
-uv run gz wp unblock WP-02-resume --ruling "<your exact words>" --operator g0 --exit hold
+uv run gz wp unblock WP-02-resume --attestor g0 --operator-text "<your exact words>" --exit hold
 uv run gz wp acceptance WP-02-resume init --author <implementing session>
 uv run gz wp acceptance WP-02-resume prove --spec <controls.json>
 uv run gz wp acceptance WP-02-resume review --receipt <arb-run-id>
 uv run gz wp acceptance WP-02-resume status
 uv run gz wp accept WP-02-resume --evidence <final inspection>
 uv run gz wp close WP-02-resume --decision proceed --attestor g0 --residual-risk "<risk>" --evidence <id>
-uv run gz wp change WP-02-resume --rung change_order --approver operator --work-stopped \
-  --change "<the change>" --superseded "<what it replaces>"
+uv run gz wp change WP-02-resume --rung change_order --attestor g0 --operator-text "<your exact words>" \
+  --work-stopped --change "<the change>" --superseded "<what it replaces>"
 uv run gz wp show WP-02-resume
 uv run gz wp runs
 uv run gz wp withdraw-legacy OBPI-0.35.0-11-corpus-shape-witness --reason "<why, and where its REQs went>" --attestor g0
@@ -1009,7 +1009,7 @@ uv run gz wp acceptance ORD-01-import prove --spec <file>
 uv run gz wp acceptance ORD-01-import review --receipt <run-id>
 uv run gz wp order accept ORD-01-import --evidence "<final inspection>"
 uv run gz wp order close ORD-01-import --decision proceed --attestor g0 --attestation-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
-uv run gz wp close WP-01-astral --attestor g0 --residual-risk "<risk>" --evidence <id>
+uv run gz wp close WP-01-astral --attestor g0 --operator-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
 ```
 
 `gz wp runs` reports every run in flight from the ledger: the last row it booked,
@@ -1165,7 +1165,8 @@ order's freeze holds; a Restoration dispatch, the craftsman's that clears the
 order's tags, names none, its subject the order (RP-12 ruling 132); a block
 on the order holds that order alone until its resolver answers it, you for the
 operator's decision owed and the coordinator for rework or an unclear procedure
-(`gz wp unblock --answer`, RP-12 ruling 13), while the package's other orders carry
+(`gz wp unblock --answer`, RP-12 ruling 13), or you lift it without a resolution
+(`gz wp unblock --lift`, rulings 222 and 223), while the package's other orders carry
 on; a frozen order not yet commenced fences production writes to its
 footprint alone, even with the hangar open, until it commences (RP-12 rulings 116
 and 146); and a blocked, accepted or stopped order fences production writes
@@ -1175,7 +1176,8 @@ across the tree, as a package does. `gz wp runs` reports the order's run:
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
 uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "<why>" --next-action "<your decision>"
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "<your exact words>" --operator g0
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --attestor g0 --operator-text "<your exact words>"
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text "<your exact words>"
 ```
 
 Acceptance runs on the order: its obligations are its frozen requirements and its
@@ -2175,8 +2177,8 @@ uv run gz mx enter --reason "broad repair" --attestor g0 --scope ADR-0.0.74 OBPI
 # Renew an expired lease when resuming a session (lease-only: no guard runs)
 uv run gz mx renew --attestor g0
 
-# Close the hangar — hard gate (re-run every guard at full strength; operator signs on all-green)
-uv run gz mx exit --attestor g0
+# Return to service — hard gate (every guard at full strength; you sign on all-green, your words recorded)
+uv run gz mx exit --attestor g0 --operator-text "<your exact words>"
 ```
 
 See `gz mx enter --help` and [`docs/user/manpages/mx-enter.md`](manpages/mx-enter.md) for full options.

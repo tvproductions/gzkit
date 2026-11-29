@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-28
 metadata:
-  skill-version: "0.30.1"
+  skill-version: "0.31.0"
 model: sonnet
 ---
 
@@ -76,15 +76,14 @@ refuse and name the order's verb (RP-12 ruling 44).
    `uv run gz wp accept <WP-id> --evidence <inspection>`. This crosses the airlock
    outward. A package stopped by an exit is excused, and unless its acceptance
    reads ready it closes as `redirect`, `pause` or `terminate`.
-6. **Close through Gate 5.** The attestor is the operator and is never
-   defaulted. Account every alteration and name each departure still open. A
-   repair package closes from `initiated` once at least one order is closed,
-   every order is closed through Gate 5 and every tag they hung is cleared, with
-   no `--decision` of its own (rulings 30, 62, 76, 79); a subagent's call is
-   refused (ruling 77). A delivery package:
+6. **Close through Gate 5.** The attestor is the operator, never defaulted; account every
+   alteration and name each departure still open. A repair package closes from `initiated`
+   once an order is closed, every order is closed through Gate 5 and every tag they hung is
+   cleared, with no `--decision` of its own, on the operator's words (rulings 30, 62, 76,
+   79, 225); a subagent's call is refused (ruling 77). A delivery package takes no words:
    `uv run gz wp close <WP-id> --decision proceed --attestor g0 --residual-risk "<risk>" --account <alt-id> --evidence <id>`
    A repair package:
-   `uv run gz wp close <WP-id> --attestor g0 --residual-risk "<risk>" --account <alt-id> --evidence <id>`
+   `uv run gz wp close <WP-id> --attestor g0 --operator-text "<their exact words>" --residual-risk "<risk>" --account <alt-id> --evidence <id>`
 
 ## Withdrawing a legacy unit
 
@@ -115,17 +114,18 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    `uv run gz wp block <WP-id> --trigger operator-decision --reason "<why>" --next-action "<decision>"`. The
    runtime writes the count; you may add a recommendation among the exits.
 3. **The operator rules:**
-   `uv run gz wp unblock <WP-id> --ruling "<their exact words>" --operator g0 --exit <exit>`.
+   `uv run gz wp unblock <WP-id> --attestor g0 --operator-text "<their exact words>" --exit <exit>`.
    `reopen` and `departure` add `--req REQ-<n>`, the REQ at the bound, and a waiver
    is recorded through `gz wp change` since the block first. `hold` and `terminate` name no REQ.
 
 ## The change ladder
 
-Every change to a live package is one `gz wp change` with its rung:
+Every change to a live package is one `gz wp change`; its rung decides who approves, the
+operator on `--attestor g0 --operator-text "<their exact words>"` (rulings 221, 226):
 
 | Rung | Approver | Must carry |
 |------|----------|------------|
-| `pen_and_ink` | coordinator | `--superseded` |
+| `pen_and_ink` | coordinator, marked by the open MX session | `--superseded` |
 | `change_order` | operator | `--superseded`, `--work-stopped` (work stops when the need is found) |
 | `attachment` | operator | added work inside the boundary, no new tag-outs |
 | `supplement` | operator | `--supplement <WP-id>`; a test change by change order is one |
@@ -208,8 +208,7 @@ rulings 6, 7, 114, 115, 118 and 138). Then book a `Restoration` dispatch; its
 subagent clears each authorized tag, never one that claimed the hanging dispatch,
 naming the position found. Found as hung, the tag reads closed; found otherwise,
 `on` among them, the order is blocked, the verb exits 3 and the tag stays hung:
-put the block to the operator (rulings 129, 137 to 140). Each verb's refusal
-names what failed:
+put the block to the operator (rulings 129, 137 to 140):
 
 ```bash
 uv run gz wp tag authorize <TAG-id> [--json]
@@ -244,16 +243,17 @@ order's freeze holds, while it is commenced (ruling 57); `Repair` and `Restorati
 REQ, arm no fix cycle, and no stopping exit holds them (rulings 109, 132, 135). A block is a
 stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
 it; a performer names its stamped `--dispatch <D-id>` in place of `--order` (rulings 206,
-207). It holds the order alone until its resolver's answer clears it, an authorized remedy
-admitting its own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen
-order fences its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):
+207). It holds the order alone until its resolver's answer clears it or the operator's
+`--lift` ends it, on their words alone (rulings 222, 223), an authorized remedy admitting its
+own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen order fences
+its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):
 
 ```bash
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Implementer --model <tier> --req REQ-<n>
-uv run gz wp dispatch <WP-id> --order <ORD-id> --role Repair --model <tier>
-uv run gz wp dispatch <WP-id> --order <ORD-id> --role Restoration --model <tier>
+uv run gz wp dispatch <WP-id> --order <ORD-id> --role <Repair|Restoration> --model <tier>
 uv run gz wp block <WP-id> --order <ORD-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
-uv run gz wp unblock <WP-id> --order <ORD-id> --answer <answer> [<evidence>] [--ruling "<their exact words>" --operator g0]
+uv run gz wp unblock <WP-id> --order <ORD-id> --answer <answer> [<evidence>] [--attestor g0 --operator-text "<their exact words>"]
+uv run gz wp unblock <WP-id> --order <ORD-id> --lift --attestor g0 --operator-text "<their exact words>"
 ```
 
 Acceptance runs on the order, its obligations the order's frozen REQs and its proofs and

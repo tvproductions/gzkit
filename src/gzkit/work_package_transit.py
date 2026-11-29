@@ -268,8 +268,8 @@ def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> 
         return None
     why = "A repair package carries a valid footprint, as a brief carries Allowed Paths"
     order = (
-        f"`uv run gz wp change {package.id} --rung change_order --approver operator --change "
-        "<text> --superseded <text> --work-stopped"
+        f"`uv run gz wp change {package.id} --rung change_order --attestor g0 --operator-text "
+        "<words> --change <text> --superseded <text> --work-stopped"
     )
     if not package.modules:
         return (
@@ -326,7 +326,7 @@ def footprint_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) 
         "`Task:` trailer or reverted. A file already committed under this package's trailer "
         "stays in its history, and a revert does not remove it, so the operator adds it, the "
         "path as listed even if it is gone, or its directory ending `/` when the name holds "
-        f"glob characters: `uv run gz wp change {package.id} --rung change_order --approver "
-        "operator --change <text> --superseded <text> --work-stopped --module <path>`. Then "
-        "accept again."
+        f"glob characters: `uv run gz wp change {package.id} --rung change_order --attestor g0 "
+        "--operator-text <words> --change <text> --superseded <text> --work-stopped --module "
+        "<path>`. Then accept again."
     )

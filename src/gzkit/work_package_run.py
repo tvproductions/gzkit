@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
 from gzkit.events import (
     ANSWER_EVIDENCE,
     DISPATCH_ID_PATTERN,
@@ -74,6 +75,7 @@ from gzkit.order_ledger import (
 )
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.work_package_ledger import (
+    OPERATOR_WORDS_FLAGS,
     Hold,
     WorkPackageLedgerError,
     frozen_baseline,
@@ -208,8 +210,11 @@ class UnblockRequest(BaseModel):
     answer: str | None = Field(
         None, description="One answer from the closed list; the operator's decision's by default"
     )
-    ruling: str | None = Field(None, description="The operator's words, verbatim")
-    operator: str | None = Field(None, description="Who ruled")
+    lift: bool = Field(
+        default=False, description="The operator's lift, no resolution (rulings 222, 223)"
+    )
+    operator_text: str | None = Field(None, description="The operator's words, verbatim (225)")
+    attestor: str | None = Field(None, description="Who ruled, the operator (ruling 225)")
     exit_taken: str | None = Field(None, description="The exit named at the bound")
     req: str | None = Field(None, description="The requirement a reopen or departure names")
     order: str | None = Field(None, description="The order unblocked (RP-12 ruling 59)")
@@ -293,12 +298,16 @@ def history_move(row: LedgerEvent) -> str:
     """Say what one row of a package's history recorded.
 
     Returns:
-        A dispatch's role and subject, or the row's own state, rung, exit or reason.
+        A dispatch's role and subject, `lifted` for the operator's lift so a reader
+        tells it from a resolution (RP-12 ruling 222), or the row's own state, rung,
+        exit or reason.
 
     """
     held = row.extra
     if row.event == _DISPATCHED:
         return f"{held['role']} {held['subject']}"
+    if row.event == "work_package_unblocked" and held.get("lift"):
+        return "lifted"
     named = (
         held.get("to_state")
         or held.get("rung")
@@ -1377,31 +1386,33 @@ def _check_mark(
         The mark's fields for the event.
 
     """
-    ruling, operator = (request.ruling or "").strip(), (request.operator or "").strip()
     named = f"The {answer} answer on the {hold.trigger} stop"
     if hold.resolver == "operator":
-        if not (ruling and operator):
-            escalated = (
-                " It is escalated, so the coordinator no longer answers it (RP-12 ruling 216)."
-                if hold.escalated
-                else ""
+        escalated = (
+            "It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). "
+            if hold.escalated
+            else ""
+        )
+        return _stored_words(
+            operator_mark(
+                named,
+                request.attestor,
+                request.operator_text,
+                stamped=stamped,
+                recovery=f"{escalated}Run {hold.lift()}.",
             )
-            _refuse(
-                f"{named} is the operator's: it carries the operator's words verbatim and who "
-                f"ruled (RP-12 rulings 13 and 32).{escalated} Run {hold.lift()}."
-            )
-        return {"ruling": ruling, "operator": operator}
+        )
     if stamped:
         _refuse(
             f"{named} is the coordinator's, and this call is stamped as a subagent's; the "
             "coordinator answers from its own unstamped call (RP-12 rulings 17 and 214). "
             "Report the stop in the handback; the coordinator answers it."
         )
-    if ruling or operator:
+    if (request.operator_text or "").strip() or (request.attestor or "").strip():
         _refuse(
             f"{named} is the coordinator's, whose mark is the open MX session read from the "
             "marker, never the operator's words (RP-12 ruling 214). Run it again without "
-            f"--ruling and --operator: {hold.lift()}."
+            f"--operator-text and --attestor: {hold.lift()}."
         )
     if not (mx_session_id or "").strip():
         _refuse(
@@ -1410,6 +1421,21 @@ def _check_mark(
             "(`uv run gz mx enter`), then answer it again."
         )
     return {"mx_session_id": str(mx_session_id).strip()}
+
+
+def _stored_words(mark: OperatorMark | OperatorActRefusal) -> dict[str, str]:
+    """Refuse a refused mark, or store the operator's under the event's names (ruling 225).
+
+    The words keep the stored names ``ruling`` and ``operator`` that rows before RP-12 O5
+    task 4 carry.
+
+    Returns:
+        The mark's fields for the event.
+
+    """
+    if isinstance(mark, OperatorActRefusal):
+        _refuse(mark.message)
+    return {"ruling": mark.operator_text, "operator": mark.attestor}
 
 
 def _check_exits(
@@ -1576,8 +1602,9 @@ def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:
         _refuse(
             f"No change order is recorded on {package.id} since the stop was booked at "
             f"{hold.booked_at}; a change order amends the package's scope first (RP-12 ruling "
-            f"13). Record it: `uv run gz wp change {package.id} --rung change_order --approver "
-            "operator --change <text>`, then answer the stop."
+            f"13). Record it: `uv run gz wp change {package.id} --rung change_order"
+            f"{OPERATOR_WORDS_FLAGS} --change <text> --superseded <text> --work-stopped`, then "
+            "answer the stop."
         )
     return rows[-1].ts
 
@@ -1662,6 +1689,64 @@ def _evidence(
     return {cited: EVIDENCE_RESOLVERS[cited](ledger, package, hold, request, commits)}
 
 
+def _record_lift(
+    ledger: Ledger, package: WorkPackage, hold: Hold, request: UnblockRequest
+) -> WorkPackageUnblockedEvent:
+    """Book the operator's lift of a stop, without a resolution (RP-12 rulings 222 and 223).
+
+    Any standing stop, whatever its trigger or resolver, the commander's override: on the
+    attestor and the operator's words alone, refused beside an answer, an exit or any
+    evidence; a call stamped as a subagent's is refused before this is reached (ruling 17).
+
+    Returns:
+        The event booked, its lift mark in place of an answer.
+
+    """
+    named = f"The operator's lift of the {hold.trigger} stop"
+    typed = [
+        flag
+        for flag, given in (
+            ("--answer", request.answer is not None),
+            ("--exit", request.exit_taken is not None),
+            ("--req", request.req is not None),
+            *(
+                (field.flag, getattr(request, name) not in {None, ()})
+                for name, field in EVIDENCE.items()
+                if field.flag is not None
+            ),
+        )
+        if given
+    ]
+    if typed:
+        _refuse(
+            f"{named} carries the operator's words alone, never {', '.join(typed)}: a lift "
+            "ends the stop without a resolution, so it takes no answer and cites no evidence "
+            f"(RP-12 rulings 222 and 223). Run {hold.operator_lift()}."
+        )
+    words = _stored_words(
+        operator_mark(
+            named,
+            request.attestor,
+            request.operator_text,
+            stamped=False,
+            recovery=f"Run {hold.operator_lift()}.",
+        )
+    )
+    event = WorkPackageUnblockedEvent.model_validate(
+        {
+            "event": "work_package_unblocked",
+            "id": hold.order or package.id,
+            "work_package": package.id,
+            "order": hold.order,
+            "lift": True,
+            **words,
+            "covered": (),
+        }
+    )
+    ledger.append(ledger_row(event))
+    return event
+
+
 def record_work_package_unblock(
     catalog: Catalog,
     ledger: Ledger,
@@ -1678,13 +1763,22 @@ def record_work_package_unblock(
     through ``commits``. ``stamped`` marks a subagent's call and ``mx_session_id`` is
     the open MX session the command read from the marker, the coordinator's mark. An
     escalate or a remedy authorized clears nothing; every other answer clears the stop.
+    ``request.lift`` books the operator's lift instead, which ends any stop without a
+    resolution (rulings 222 and 223).
 
     Returns:
         The event booked.
 
     """
+    if stamped and request.lift:
+        _refuse(stamped_act_refusal("The operator's lift of a stop"))
     package = _package(catalog, request.work_package)
     order = request.order
+    # A subagent's stamped call is refused before any other refusal when the act is the
+    # operator's: their answer, read from the stop's resolver (RP-12 rulings 17 and 32).
+    early = standing_stop(ledger, package.id, order)
+    if stamped and early is not None and early.resolver == "operator":
+        _refuse(stamped_act_refusal(f"The answer on the {early.trigger} stop"))
     _require_order(package, order, "unblock")
     if order is not None:
         _package_order(catalog, package, order)
@@ -1697,6 +1791,8 @@ def record_work_package_unblock(
             f"unblock records the resolver's answer on an open stop ({why}). Read the run's "
             "position with `uv run gz wp runs`."
         )
+    if request.lift:
+        return _record_lift(ledger, package, hold, request)
     if request.exit_taken is not None:
         _check_paused_find_exit(ledger, hold)
     answer = _check_answer(hold, request.answer)

@@ -5,7 +5,7 @@ Record one change to a live work package on the change ladder, or an alteration 
 ## Usage
 
 ```bash
-gz wp change <WP-id> --rung <rung> --approver {operator,coordinator} --change <text> [OPTIONS]
+gz wp change <WP-id> --rung <rung> [--attestor <who> --operator-text <words>] --change <text> [OPTIONS]
 ```
 
 ## Options
@@ -14,7 +14,8 @@ gz wp change <WP-id> --rung <rung> --approver {operator,coordinator} --change <t
 |------|-------------|
 | `WP-id` | The work package's id. Required |
 | `--rung` | `pen_and_ink`, `change_order`, `attachment`, `supplement`, `alteration` or `departure`. Required |
-| `--approver` | `coordinator` for pen and ink; `operator` for every other rung. Required |
+| `--attestor` | The operator, never defaulted. Required with `--operator-text` on every rung but pen and ink; refused on pen and ink |
+| `--operator-text` | The operator's words, verbatim. Required with `--attestor` on every rung but pen and ink; refused on pen and ink |
 | `--change` | The change made (a new item's description). Required |
 | `--superseded` | The superseded content, kept. Required for pen and ink and a change order |
 | `--work-stopped` | Work stopped. Required on a change order, refused on any other rung |
@@ -40,21 +41,55 @@ copied from the store. `--module` moves the footprint `gz wp accept` holds the
 package against, on the same terms; scope is the operator's, so only a change
 order takes it (GHI #1185).
 
+A call stamped as a subagent's is refused before anything else, the store staged
+or the marker read (RP-12 rulings 17, 221 and 226).
+
+The rung decides who approves, never a typed value (RP-12 rulings 221 and 226).
+Pen and ink is the coordinator's: its mark is the open MX session's id, read
+from the marker, so it is refused with no session open, carrying the operator's
+words, or on a call stamped as a subagent's, as the coordinator's `gz wp unblock`
+answers are (ruling 214). The five other rungs, the change order, the
+attachment, the supplement, the alteration and the departure, are the
+operator's act: each takes `--attestor` and the operator's words verbatim in
+`--operator-text`, fails closed when either is blank, is refused on a call
+stamped as a subagent's, and records both on the event (rulings 32, 221 and
+225). The event's `approver` is read from the rung; a row booked before
+RP-12 O5 task 4 carries the approver alone and still reads.
+
 The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
 Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
-at revision 2:
+at revision 2, `WP-01-astral` initiated. Pen and ink with no MX session open is
+refused, and booked once one is:
 
 ```console
-$ uv run gz wp change WP-01-astral --rung pen_and_ink --approver coordinator \
-    --change "Resequence the cards" --superseded "Cards 2, 1"
-WP-01-astral: pen_and_ink recorded (coordinator).
+$ uv run gz wp change WP-01-astral --rung pen_and_ink --change "Resequence the cards" \
+    --superseded "Cards 2, 1"
+A pen_and_ink change is the coordinator's, and no MX session is open to carry
+its mark (RP-12 rulings 3 and 226). Have the operator open one through the gz-mx
+skill (`uv run gz mx enter`), then record the change again.
 
-$ uv run gz wp change WP-01-astral --rung departure --approver operator \
-    --change "No Windows runner" --item DFS-1 --form waiver --duration temporary \
-    --clear-by "the runner lands"
+$ uv run gz wp change WP-01-astral --rung pen_and_ink --change "Resequence the cards" \
+    --superseded "Cards 2, 1"
+WP-01-astral: pen_and_ink recorded (coordinator).
+```
+
+A departure without the operator's words is refused, and the store is left as
+it was; with them it is booked:
+
+```console
+$ uv run gz wp change WP-01-astral --rung departure --change "No Windows runner" \
+    --item DFS-1 --form waiver --duration temporary --clear-by "the runner lands"
+A departure change is the operator's act: it carries --attestor and the
+operator's words verbatim in --operator-text, both non-blank (RP-12 rulings 32
+and 225). Record it with `uv run gz wp change WP-01-astral --rung departure
+--attestor g0 --operator-text <words> --change <text>`.
+
+$ uv run gz wp change WP-01-astral --rung departure --attestor g0 \
+    --operator-text "waive it until the runner lands" --change "No Windows runner" \
+    --item DFS-1 --form waiver --duration temporary --clear-by "the runner lands"
 WP-01-astral: departure recorded (operator).
 ```
 
@@ -65,7 +100,7 @@ WP-01-astral: departure recorded (operator).
 | 0 | The change was booked |
 | 1 | The work package is not in the store |
 | 2 | Usage error |
-| 3 | The rung, approver or package state refuses it; nothing was written |
+| 3 | The rung, its approver's mark, a subagent's stamped call or the package state refuses it; nothing was written |
 
 ## See also
 

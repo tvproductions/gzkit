@@ -781,8 +781,8 @@ class CommencementTagTests(_OrderCase):
         unblock = UnblockRequest(
             work_package="WP-01-stamp",
             order="ORD-01-import",
-            ruling="stop it",
-            operator="g0",
+            operator_text="stop it",
+            attestor="g0",
             exit_taken="terminate",
         )
         # Ruling 156's form: the exit on the open order's block answers (rulings 59 and 199).
@@ -825,7 +825,8 @@ class AcceptanceTagTests(_OrderCase):
         )
         record_work_package_block(self.catalog, self.ledger, block, refutations={})
         unblock = UnblockRequest(
-            work_package="WP-01-stamp", order="ORD-01-import", ruling="stop it", operator="g0",
+            work_package="WP-01-stamp", order="ORD-01-import", operator_text="stop it",
+            attestor="g0",
             exit_taken="terminate",
         )  # fmt: skip
         # Ruling 156's form: the exit on the open order's block answers (rulings 59 and 199).

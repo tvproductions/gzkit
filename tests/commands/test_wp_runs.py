@@ -176,7 +176,7 @@ class TestRunsReadTheLedger(_RunsCase):
         self.assertTrue(run["blocked"])
         self.assertEqual(run["event"], "work_package_blocked")
         self.assertEqual(run["subject"], "REQ-1@1")
-        self._wp("unblock", _FIRST, "--ruling", "go on", "--operator", "g0")
+        self._wp("unblock", _FIRST, "--operator-text", "go on", "--attestor", "g0")
         run = self._runs()[0]
         self.assertFalse(run["blocked"])
         self.assertEqual(run["event"], "work_package_unblocked")
@@ -261,7 +261,7 @@ class TestRunsRendering(_RunsCase):
                     result = self.runner.invoke(main, args)
                     self.assertEqual(result.exit_code, 0, msg=result.output)
                     self.assertIn(reason, result.output)
-                self._wp("unblock", _FIRST, "--ruling", "go on", "--operator", "g0")
+                self._wp("unblock", _FIRST, "--operator-text", "go on", "--attestor", "g0")
 
     def test_show_carries_the_position_only_for_a_run_in_flight(self) -> None:
         self._wp("initiate", _FIRST, "--operator-text", "go")

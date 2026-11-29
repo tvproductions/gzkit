@@ -53,7 +53,7 @@ Close the Maintenance Hangar — hard gate.
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
-gz mx exit --attestor ATTESTOR
+gz mx exit --attestor ATTESTOR --operator-text WORDS
 ```
 
 Re-runs every guard at full strength — each emitting its `GZ_<LEVEL>` with no in-hangar advisory
@@ -66,8 +66,10 @@ marker. **There is no `--force` flag.** You cannot narrow your way out of a red 
 **Exit is the ONLY path that clears the marker.** A marker removed without a matching
 `mx_session_closed` event is a detected dangling state (ADR-0.0.74 Boundary Invariant #4).
 
-Empty or whitespace-only `--attestor` fails closed with exit 1 — no marker is cleared,
-no ledger event is emitted.
+The close is return to service, the operator's act (RP-12 rulings 32 and 224): a call
+stamped as a subagent's is refused at exit 3, and an empty or whitespace-only `--attestor`
+or `--operator-text` fails closed with exit 1 — no marker is cleared, no ledger event is
+emitted.
 
 ### renew
 
@@ -103,6 +105,7 @@ recovery the condition's announcement names (operator ruling 2026-10-31, GHI #12
 |------|-----------|-------------|
 | `--reason REASON` | enter | Reason for entering MX mode (required; must be non-empty) |
 | `--attestor ATTESTOR` | enter, exit, renew, repair | Operator identity; never an agent (required) |
+| `--operator-text WORDS` | exit | The operator's words returning to service, verbatim (required; RP-12 ruling 224) |
 | `--scope ADR_OR_OBPI ...` | enter | ADRs/OBPIs under inspection (optional; 0 or more) |
 
 ## Examples
@@ -118,8 +121,8 @@ gz mx enter --reason "repair marker binding" --attestor g0 --scope ADR-0.0.74 OB
 # Renew an expired lease when resuming (no guard runs)
 gz mx renew --attestor g0
 
-# Close the hangar (re-run every guard at full strength; operator signs on all-green)
-gz mx exit --attestor g0
+# Close the hangar, return to service (every guard at full strength; operator signs on green)
+gz mx exit --attestor g0 --operator-text "return it to service"
 ```
 
 ## Behavior
@@ -137,15 +140,18 @@ gz mx exit --attestor g0
 
 ### exit
 
-1. Validates `--attestor` is non-empty. Fails closed (exit 1) if empty.
-2. Checks the hangar is open (`marker.is_active`). Fails closed (exit 1) if not.
-3. Holds the marker, marked `exiting: true` — checkpoint demotes nothing, so every guard
+1. Refuses a call stamped as a subagent's at exit 3, nothing read or written (RP-12 ruling 224).
+2. Validates `--attestor` and `--operator-text` are non-empty. Fails closed (exit 1) if either
+   is empty.
+3. Checks the hangar is open (`marker.is_active`). Fails closed (exit 1) if not.
+4. Holds the marker, marked `exiting: true` — checkpoint demotes nothing, so every guard
    emits at its real `GZ_<LEVEL>` severity (no advisory demotion), and the session stays
    bound to its marker (GHI #1257).
-4. Runs every guard at full strength.
-5. If any guard is red: puts the marker back as it was, exits 3 — hangar stays open.
-6. If all guards are green: writes one `mx_session_closed` ledger event, then removes the
-   marker; the operator's `--attestor` is the airworthiness signature.
+5. Runs every guard at full strength.
+6. If any guard is red: puts the marker back as it was, exits 3 — hangar stays open.
+7. If all guards are green: writes one `mx_session_closed` ledger event carrying the
+   attestor and the operator's words, then removes the marker; the operator's `--attestor`
+   and words are the airworthiness signature.
 
 ### Lease
 

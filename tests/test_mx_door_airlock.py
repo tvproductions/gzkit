@@ -142,7 +142,10 @@ class TestMxExitCallsAirlockOut(SilencedConsoleTestCase):
             code = _answer(
                 self,
                 lambda: mx_cmd.mx_exit_cmd(
-                    attestor="g0", project_root=root, _run_guards=lambda _r: 0
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=lambda _r: 0,
                 ),
             )
             self.assertEqual(code, 0)
@@ -164,7 +167,12 @@ class TestMxExitCallsAirlockOut(SilencedConsoleTestCase):
                 reason="repair", attestor="g0", inspection_scope=["ADR-TESTMX"], project_root=root
             )
             with self.assertRaises(SystemExit) as ctx:
-                mx_cmd.mx_exit_cmd(attestor="g0", project_root=root, _run_guards=lambda _r: 3)
+                mx_cmd.mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=lambda _r: 3,
+                )
             self.assertEqual(
                 ctx.exception.code,
                 3,

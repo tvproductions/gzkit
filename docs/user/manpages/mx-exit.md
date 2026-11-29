@@ -1,12 +1,15 @@
 # gz mx exit
 
-Close the Maintenance Hangar — hard gate.
+Close the Maintenance Hangar — hard gate. The close is return to service, the operator's
+act (RP-12 rulings 32 and 224). The agent runs it through the gz-mx skill, relaying the
+operator's verbatim words as it relays a Gate 5 attestation, so it cannot close the hangar
+without words of the operator's (ruling 227).
 
 ## Usage
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
-gz mx exit --attestor ATTESTOR
+gz mx exit --attestor ATTESTOR --operator-text WORDS
 ```
 
 ## Arguments
@@ -14,11 +17,16 @@ gz mx exit --attestor ATTESTOR
 | Argument | Description |
 |----------|-------------|
 | `--attestor ATTESTOR` | Operator identity who signs airworthiness (required; never an agent) |
+| `--operator-text WORDS` | The operator's words returning to service, verbatim (required; RP-12 rulings 224 and 225) |
 
 ## Runtime Behavior
 
-- Validates that `--attestor` is non-empty; fails closed (exit 1) if empty or whitespace-only —
-  no marker is cleared, no ledger event is emitted.
+- Refuses a call the dispatch stamp marks as a subagent's at exit 3, before anything is read
+  or written, as `gz wp close` refuses one (RP-12 rulings 17, 77 and 224): return to service
+  is the operator's act.
+- Validates that `--attestor` and `--operator-text` are non-empty; fails closed (exit 1) if
+  either is empty or whitespace-only — no guard runs, no marker is cleared, no ledger event
+  is emitted.
 - Checks the hangar is open (`marker.is_active`). Fails closed (exit 1) if not.
 - Holds the marker through the re-run, marked `exiting: true`, so `checkpoint.resolve()`
   demotes nothing — every guard emits at its real `GZ_<LEVEL>` severity (no advisory
@@ -31,8 +39,10 @@ gz mx exit --attestor ATTESTOR
   **after** the hard guard-gate passes and **before** the close signature — it is **additive** to
   the hard gate, never a replacement. It books one `airlock_out` L2 event and surfaces any drift
   findings as warnings; it is **diagnostic-only** and never blocks the close (real-entry accounting
-  deferred). Then writes one `mx_session_closed` ledger event and only then removes the
-  marker; the operator's `--attestor` is the airworthiness signature.
+  deferred). Then writes one `mx_session_closed` ledger event, carrying the attestor and the
+  operator's words as `operator_text`, and only then removes the marker; the operator's
+  `--attestor` and words are the airworthiness signature. A close booked before RP-12 O5
+  task 4 carries the attestor alone and still reads.
 - Before the airlock-OUT and the signature, renders the MX log for the operator, assembled
   from the ledger and the commits between the session's enter and now (OBPI-0.0.74-06). The
   log is the maintenance record's view (RP-12 rulings 166, 189 to 191,
@@ -73,16 +83,16 @@ gz mx exit --attestor ATTESTOR
 | Code | Meaning |
 |------|---------|
 | 0 | Hangar closed successfully |
-| 1 | Validation failure: empty attestor or no active session |
+| 1 | Validation failure: empty attestor, empty words or no active session |
 | 2 | System/IO error |
-| 3 | Guards reported red, the maintenance record, the ledger or git cannot be read — hangar remains open |
+| 3 | A subagent's stamped call, guards reported red, the maintenance record, the ledger or git cannot be read — hangar remains open |
 
 ## Examples
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
-# Close the hangar after completing maintenance work
-gz mx exit --attestor g0
+# Return to service after completing maintenance work
+gz mx exit --attestor g0 --operator-text "return it to service"
 ```
 
 The MX log it renders before the signature, observed 2026-11-21 through

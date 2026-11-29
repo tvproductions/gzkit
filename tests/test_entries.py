@@ -455,8 +455,8 @@ class EntryRefusalTests(_EntryCase):
             self.ledger,
             UnblockRequest(
                 work_package=_REPAIR,
-                ruling="terminate it",
-                operator="g0",
+                operator_text="terminate it",
+                attestor="g0",
                 exit_taken="terminate",
                 order=_ORDER,
             ),

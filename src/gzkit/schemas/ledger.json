@@ -2069,6 +2069,13 @@
         "attestor": {
           "type": "string",
           "min_length": 1
+        },
+        "operator_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
         }
       }
     },
@@ -2366,7 +2373,8 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "min_length": 1
         },
         "baseline": {
           "type": "array"
@@ -2462,6 +2470,27 @@
             "operator",
             "coordinator"
           ]
+        },
+        "attestor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
+        },
+        "mx_session_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
         },
         "change": {
           "type": "string",
@@ -3611,6 +3640,9 @@
             "null"
           ],
           "min_length": 1
+        },
+        "lift": {
+          "type": "boolean"
         }
       }
     },

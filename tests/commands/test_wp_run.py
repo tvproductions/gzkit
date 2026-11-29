@@ -74,8 +74,28 @@ class _RunCase(_CommencedOrder):
         return self.runner.invoke(main, args).exit_code
 
 
+#: A repair package's close, the operator's act on their words (RP-12 rulings 32 and 225).
+_REPAIR_CLOSE = ("wp", "close", _PACKAGE, "--attestor", "g0", "--operator-text", "close it")
+
+
 class TestTheRepairClose(_RunCase):
     """A repair package's close waits on its orders' Gate 5 (RP-12 rulings 76, 77)."""
+
+    def test_the_close_records_the_operators_words_and_refuses_without_them(self) -> None:
+        """RP-12 rulings 32 and 225: the repair close is the operator's act, on their words."""
+        self._stop_and_close_the_order()
+        bare = ["wp", "close", _PACKAGE, "--attestor", "g0", "--residual-risk", "R"]
+        for words in ([], ["--operator-text", "  "]):
+            with self.subTest(words=words):
+                result = self.runner.invoke(main, [*bare, *words, "--evidence", "E"])
+                self.assertEqual(result.exit_code, 3, msg=result.output)
+                self.assertEqual(_rows("work_package_transitioned")[-1]["to_state"], "initiated")
+        result = self.runner.invoke(
+            main, [*_REPAIR_CLOSE, "--residual-risk", "R", "--evidence", "E"]
+        )
+        self.assertEqual(result.exit_code, 0, msg=result.output)
+        closed = _rows("work_package_transitioned")[-1]
+        self.assertEqual((closed["to_state"], closed["operator_text"]), ("closed", "close it"))
 
     def _stop_and_close_the_order(self) -> None:
         """Stop the order by a terminate exit, accept it excused, close it through Gate 5."""
@@ -83,7 +103,7 @@ class TestTheRepairClose(_RunCase):
             self.assertEqual(self._dispatch(role), 0)
         self.assertEqual(self._block(), 0)
         for args in (
-            ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--ruling", "stop", "--operator", "g0",
+            ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--operator-text", "stop", "--attestor", "g0",
              "--exit", "terminate"],
             ["wp", "order", "accept", _ORDER, "--evidence", "stopped"],
             ["wp", "order", "close", _ORDER, "--decision", "terminate", "--attestor", "g0",
@@ -94,7 +114,7 @@ class TestTheRepairClose(_RunCase):
 
     def test_a_repair_package_closes_only_once_its_orders_have_closed(self) -> None:
         """RP-12 ruling 76: its Gate 5 is its orders', so it carries no decision."""
-        close = ["wp", "close", _PACKAGE, "--attestor", "g0", "--residual-risk", "R"]
+        close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         result = self.runner.invoke(main, [*close, "--evidence", "E"])
         self.assertEqual(result.exit_code, 3, msg=result.output)
         self.assertIn(f"{_ORDER} still stands open", " ".join(result.output.split()))
@@ -108,7 +128,7 @@ class TestTheRepairClose(_RunCase):
     def test_the_repair_close_prints_its_orders_decisions_and_holds(self) -> None:
         """Ruling 78: the repair package's close shows what holds, as order show does."""
         self._stop_and_close_the_order()
-        close = ["wp", "close", _PACKAGE, "--attestor", "g0", "--residual-risk", "R"]
+        close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         result = self.runner.invoke(main, [*close, "--evidence", "E"])
         self.assertEqual(result.exit_code, 0, msg=result.output)
         # output-contract: the text form names each order's decision and the holds
@@ -120,7 +140,7 @@ class TestTheRepairClose(_RunCase):
         """RP-12 ruling 77: Gate 5 is the operator's act, at the package as at the order."""
         self._stop_and_close_the_order()
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
-        close = ["wp", "close", _PACKAGE, "--attestor", "g0", "--residual-risk", "R"]
+        close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         with patch.dict(os.environ, stamp):
             result = self.runner.invoke(main, [*close, "--evidence", "E"])
         self.assertEqual(result.exit_code, 3, msg=result.output)
@@ -129,7 +149,7 @@ class TestTheRepairClose(_RunCase):
 
     def test_a_closed_package_takes_no_new_issue(self) -> None:
         self._stop_and_close_the_order()
-        close = ["wp", "close", _PACKAGE, "--attestor", "g0"]
+        close = list(_REPAIR_CLOSE)
         result = self.runner.invoke(main, [*close, "--residual-risk", "R", "--evidence", "E"])
         self.assertEqual(result.exit_code, 0, msg=result.output)
         with patch("gzkit.commands.wp.tag_issues") as tag:
@@ -163,7 +183,16 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(self._block(), 0)
         self.assertEqual(_rows("work_package_blocked")[0]["fix_cycles"], {"REQ-1@1": 0})
         self.assertEqual(self._dispatch("SpecReviewer"), 3)
-        args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--ruling", "go on", "--operator", "g0"]
+        args = [
+            "wp",
+            "unblock",
+            _PACKAGE,
+            *_ON_ORDER,
+            "--operator-text",
+            "go on",
+            "--attestor",
+            "g0",
+        ]
         self.assertEqual(self.runner.invoke(main, args).exit_code, 0)
         self.assertEqual(_rows("work_package_unblocked")[0]["ruling"], "go on")
         self.assertEqual(self._dispatch("SpecReviewer"), 0)
@@ -286,9 +315,9 @@ class TestRunVerbs(_RunCase):
                 self.assertEqual(self.runner.invoke(main, [*void, *extra]).exit_code, 2)
 
     def test_the_operator_is_never_defaulted(self) -> None:
-        """GHI #1036, RP-12 ruling 13: the operator's ruling with no --operator books nothing."""
+        """GHI #1036, RP-12 ruling 13: the operator's ruling with no --attestor books nothing."""
         self.assertEqual(self._block(), 0)
-        args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--ruling", "go on"]
+        args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--operator-text", "go on"]
         self.assertEqual(self.runner.invoke(main, args).exit_code, 3)
         self.assertEqual(_rows("work_package_unblocked"), [])
 
@@ -308,7 +337,16 @@ class TestRunVerbs(_RunCase):
         for role in ("Implementer", "SpecReviewer") * 3:
             self.assertEqual(self._dispatch(role), 0)
         self.assertEqual(self._block(), 0)
-        args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--ruling", "hold", "--operator", "g0"]
+        args = [
+            "wp",
+            "unblock",
+            _PACKAGE,
+            *_ON_ORDER,
+            "--operator-text",
+            "hold",
+            "--attestor",
+            "g0",
+        ]
         args = [*args, "--exit", "hold"]
         self.assertEqual(self.runner.invoke(main, args).exit_code, 0)
         self.assertEqual(_rows("work_package_unblocked")[0]["exit_taken"], "hold")
@@ -321,7 +359,7 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(dispatch.call_args.args[2].req, "REQ-1")
         with patch("gzkit.commands.wp.record_work_package_unblock") as unblock:
             unblock.side_effect = WorkPackageLedgerError("stop")
-            args = ["wp", "unblock", _PACKAGE, "--ruling", "r", "--operator", "g0"]
+            args = ["wp", "unblock", _PACKAGE, "--operator-text", "r", "--attestor", "g0"]
             self.runner.invoke(main, [*args, "--exit", "reopen", "--req", "REQ-1"])
         self.assertEqual(unblock.call_args.args[2].req, "REQ-1")
 
@@ -384,7 +422,7 @@ class PackageRunOutputContract(_PackageCase):
         )
         # when
         unblocked = self._wp(
-            "unblock", _DELIVERY, "--ruling", "hold it", "--operator", "g0", "--exit", "hold"
+            "unblock", _DELIVERY, "--operator-text", "hold it", "--attestor", "g0", "--exit", "hold"
         )
         # then
         self.assertEqual(

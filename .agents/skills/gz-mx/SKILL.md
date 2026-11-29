@@ -5,11 +5,11 @@ description: Use to open or exit the MX hangar or safe mode, or to check which m
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-21
+last_reviewed: 2026-11-28
 model: haiku
 gz_command: mx
 metadata:
-  skill-version: "1.12.1"
+  skill-version: "1.13.0"
 ---
 
 # gz mx
@@ -75,13 +75,16 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    the PRIME DIRECTIVE still bind — guards drop to advisory so you can repair
    governance itself, not so defects can be deferred.
 
-3. **Close the hangar**
+3. **Close the hangar: return to service**
    ```bash
-   uv run gz mx exit --attestor g0
+   uv run gz mx exit --attestor g0 --operator-text "<the operator's exact words>"
    ```
    Removes `.gzkit/mx.json` marker. Every guard re-runs at full strength;
-   exit is a hard gate (all guards must pass before exit succeeds). Return to service is
-   the operator's word on the package's close; the exit records it, it does not make it.
+   exit is a hard gate (all guards must pass before exit succeeds). The exit is return to
+   service, the operator's act (RP-12 rulings 32 and 224): you run it, relaying the
+   operator's words through `--operator-text` unchanged, and never run it without them
+   (ruling 227); the verb records them on `mx_session_closed`, refuses blank words, and
+   refuses a call stamped as a subagent's.
 
 ## Workflow — safe mode (GHI #1244)
 
@@ -128,9 +131,9 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    unmet condition stops here: the exit is not attempted, and the operator decides
    whether it is waived by a recorded ruling or worked.
 
-5. **Exit through the hard gate**
+5. **Exit through the hard gate: return to service on the operator's words**
    ```bash
-   uv run gz mx exit --attestor g0
+   uv run gz mx exit --attestor g0 --operator-text "<the operator's exact words>"
    ```
    Every guard re-runs at full strength with the marker held (marked `exiting`), the
    enter-to-exit log is rendered for the operator, `mx_session_closed` is written, and
@@ -167,7 +170,7 @@ uv run gz mx enter --reason "repair a drifted OBPI brief" --attestor g0
 # ...
 
 # Exit — guards re-enforce; exit fails if any guard is still red
-uv run gz mx exit --attestor g0
+uv run gz mx exit --attestor g0 --operator-text "return it to service"
 ```
 
 Safe mode, as the skill runs it for the operator:
@@ -178,8 +181,8 @@ uv run gz mx enter --level drydock --contract docs/governance/harbor-pilotage-ca
 
 # Steps 3 and 4 — repair orders under § Records; § Exit read before leaving
 
-# Step 5 — exit through the hard gate
-uv run gz mx exit --attestor g0
+# Step 5 — exit through the hard gate, on the operator's words
+uv run gz mx exit --attestor g0 --operator-text "return it to service"
 ```
 
 ## Repairing the marker

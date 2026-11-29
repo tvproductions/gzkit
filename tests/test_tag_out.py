@@ -1046,7 +1046,7 @@ class PausedCarryTests(_ClearanceCase):
         self.assertEqual(line.tag_id, self.tag.tag_id)
         close = TransitionRequest(
             work_package=_REPAIR, to_state="closed", evidence="e", attestor="g0",
-            residual_risk="none",
+            residual_risk="none", operator_text="close it",
         )  # fmt: skip
         # with every carried tag cleared, the paused order takes no further Restoration
         self.assertIsNotNone(_raised(lambda: self.book("Restoration")))
@@ -1163,8 +1163,8 @@ class PausedCarryTests(_ClearanceCase):
         stop = UnblockRequest(
             work_package=_REPAIR,
             order=_ORDER,
-            ruling="stop it",
-            operator="g0",
+            operator_text="stop it",
+            attestor="g0",
             exit_taken="terminate",
         )
         raised = _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, stop))

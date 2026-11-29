@@ -12,6 +12,7 @@ from gzkit.cli.helpers.exit_codes import (
     EXIT_USER_ERROR,
     STANDARD_EXIT_CODES_EPILOG,
 )
+from gzkit.cli.main import _build_parser
 from gzkit.cli.parser import StableArgumentParser, _NoHyphenBreaksFormatter
 from gzkit.traceability import covers
 
@@ -167,6 +168,57 @@ class TestStableArgumentParserIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNoVerbTakesAnAbbreviatedFlag(unittest.TestCase):
+    """RP-12 ruling 228: every `gz` verb refuses an abbreviated flag at exit 2.
+
+    argparse matched a unique prefix, so the removed `--operator` bound to
+    `--operator-text` and booked the attestor's handle as the operator's words.
+    """
+
+    def _code(self, argv: list[str]) -> int | str | None:
+        stderr = io.StringIO()
+        original = sys.stderr
+        sys.stderr = stderr
+        try:
+            _build_parser().parse_args(argv)
+        except SystemExit as exc:
+            return exc.code
+        finally:
+            sys.stderr = original
+        return 0
+
+    def test_the_removed_operator_flag_never_binds_to_operator_text(self) -> None:
+        unblock = ["wp", "unblock", "WP-01-x", "--order", "ORD-01-y", "--answer"]
+        change = ["wp", "change", "WP-01-x", "--rung", "attachment", "--change", "c"]
+        close = ["wp", "close", "WP-01-x", "--attestor", "g0", "--residual-risk", "r"]
+        for argv in (
+            [*unblock, "operator-ruling", "--attestor", "g0", "--operator", "g0"],
+            [*change, "--attestor", "g0", "--operator", "g0"],
+            [*close, "--evidence", "e", "--operator", "g0"],
+        ):
+            with self.subTest(argv=argv):
+                self.assertEqual(self._code(argv), EXIT_SYSTEM_ERROR)
+
+    def test_an_abbreviation_on_another_verb_is_refused(self) -> None:
+        self.assertEqual(
+            self._code(["obpi", "pipeline", "OBPI-0.1.0-01", "--fro", "verify"]),
+            EXIT_SYSTEM_ERROR,
+        )
+        self.assertEqual(self._code(["obpi", "pipeline", "OBPI-0.1.0-01", "--from", "verify"]), 0)
+
+    def test_every_parser_in_the_tree_refuses_abbreviation(self) -> None:
+        def walk(parser: argparse.ArgumentParser) -> list[argparse.ArgumentParser]:
+            found = [parser]
+            for action in parser._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    for child in action.choices.values():
+                        found += walk(child)
+            return found
+
+        abbreviating = [p.prog for p in walk(_build_parser()) if p.allow_abbrev]
+        self.assertEqual(abbreviating, [])
 
 
 class TestObpiPipelineOffersNoInertOption(unittest.TestCase):

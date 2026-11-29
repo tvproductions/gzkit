@@ -63,6 +63,10 @@ _HUMAN_ACT = frozenset(
         "gz wp close",
         # RP-12 O2 task 4: closing an order is Gate 5 at the order, the operator's own act.
         "gz wp order close",
+        # RP-12 rulings 221 and 225: the operator's rungs of the change ladder are their act.
+        "gz wp change",
+        # RP-12 rulings 222, 223 and 225: the operator's answers and lift are their act.
+        "gz wp unblock",
     }
 )
 

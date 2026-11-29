@@ -128,7 +128,7 @@ The coordinator authorizes the remedy from the main session; the operator's word
 are not its answer:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "set it off" --operator g0
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "set it off" --attestor g0
 The tag-discrepancy stop is answered from the closed list: remedy-authorized
 (RP-12 ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
 ORD-01-import --answer remedy-authorized`.

@@ -65,6 +65,7 @@ from gzkit.work_package_ledger import (
     record_work_package_change,
     record_work_package_issue_closed,
     record_work_package_transition,
+    stamped_change_refusal,
     standing_stop,
     work_package_lane,
     work_package_state,
@@ -221,7 +222,10 @@ def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> Non
 
 
 def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bool) -> None:
-    """Refuse a close from a subagent's call: Gate 5 is the operator's act (ruling 77).
+    """Refuse a close from a subagent's call: it is the operator's act (rulings 77, 225).
+
+    A delivery package's close is Gate 5; a repair package's books no Gate 5 of its own
+    and is the operator's act on their words.
 
     Raises:
         PolicyBreachError: The call is a close and the dispatch stamp marks it a subagent's.
@@ -229,8 +233,9 @@ def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bo
     """
     if called_by_subagent and fields.get("to_state") == "closed":
         msg = (
-            "Gate 5 is refused from a subagent's call: it is the operator's act (RP-12 "
-            "ruling 77, AGENTS.md § Attestation). Run it from the main session."
+            "A package's close is refused from a subagent's call: it is the operator's act, "
+            "Gate 5 on a delivery package and the operator's words on a repair package (RP-12 "
+            "ruling 77, with ruling 225; AGENTS.md § Attestation). Run it from the main session."
         )
         raise PolicyBreachError(msg)
 
@@ -421,6 +426,7 @@ def wp_change_cmd(
     item_fields: dict[str, object],
     modules: list[str] | None = None,
     dropped: list[str] | None = None,
+    called_by_subagent: bool = False,
     as_json: bool,
 ) -> None:
     """Book one change on the ladder; a new alteration or departure joins the store with it.
@@ -430,11 +436,18 @@ def wp_change_cmd(
     were. `modules` are the paths a change order adds to a repair package's footprint,
     written on the same terms, and `dropped` the paths one removes before the freeze.
 
+    The rung decides who approves (RP-12 rulings 221 and 226): the operator's five rungs
+    on the attestor and their words, pen and ink on the open MX session read from the
+    marker once the writer's own refusals pass, as the coordinator's unblock answers are.
+    A subagent's call is refused before anything else, the store staged or the marker read.
+
     Raises:
-        PolicyBreachError: The rung, approver or package state refuses the change; nothing
-            is written.
+        PolicyBreachError: The rung, its approver's mark or package state refuses the
+            change; nothing is written.
 
     """
+    if called_by_subagent:
+        raise PolicyBreachError(stamped_change_refusal(str(fields["rung"])))
     root, catalog, ledger = _context()
     held = _held(catalog, str(fields["work_package"]))
     staged = catalog
@@ -449,7 +462,17 @@ def wp_change_cmd(
         staged, added = _with_modules(root, staged, ledger, held, move)
     try:
         request = ChangeRequest.model_validate({**fields, "modules": added})
-        event = record_work_package_change(staged, ledger, request)
+        event = record_work_package_change(
+            staged,
+            ledger,
+            request,
+            read_session=lambda: _mx_mark(
+                root,
+                ledger,
+                act="to carry the coordinator's pen-and-ink change",
+                again="record the change",
+            ),
+        )
     except (WorkPackageLedgerError, ValueError) as exc:
         raise PolicyBreachError(str(exc)) from exc
     if staged is not catalog:
@@ -867,16 +890,28 @@ def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> 
     """
     order = str(fields.get("order") or "") or None
     hold = standing_stop(ledger, str(fields["work_package"]), order)
-    if hold is None or hold.resolver != "coordinator":
+    if fields.get("lift") or hold is None or hold.resolver != "coordinator":
         return None
+    return _mx_mark(root, ledger, act="to carry the coordinator's answer", again="answer the stop")
+
+
+def _mx_mark(root: Path, ledger: Ledger, *, act: str, again: str) -> str | None:
+    """Read the coordinator's mark, the open MX session's id, from the marker (214, 226).
+
+    One reader for the coordinator's unblock answers and its pen-and-ink change.
+
+    Returns:
+        The open session's id, or None when no marker is present.
+
+    """
     return open_session_id(
         root,
         ledger.path,
         why=(
-            "to carry the coordinator's answer. Its mark is the open MX session's id, read "
-            "from the marker (RP-12 ruling 214)"
+            f"{act}. Its mark is the open MX session's id, read from the marker (RP-12 "
+            "rulings 214 and 226)"
         ),
-        again="answer the stop again",
+        again=f"{again} again",
     )
 
 
@@ -886,7 +921,8 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
     The coordinator's answer is marked with the open MX session read from the marker,
     the operator's with their words (RP-12 rulings 13 and 214); a pen-and-ink change's
     commit is resolved by git (ruling 217). At the bound the operator's ruling names an
-    exit.
+    exit. ``--lift`` books the operator's lift of any stop, without a resolution (rulings
+    222 and 223).
 
     Raises:
         PolicyBreachError: The unblock is refused; nothing is booked.
@@ -902,7 +938,7 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
             ledger,
             request,
             stamped=called_by_subagent,
-            mx_session_id=_coordinator_mark(root, ledger, fields),
+            mx_session_id=None if called_by_subagent else _coordinator_mark(root, ledger, fields),
             commits=GitCommitReader(root),
         )
     except (ValueError, CommitsUnreadableError) as exc:
@@ -915,6 +951,10 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
         return
     named = f" by exit {event.exit_taken}" if event.exit_taken not in {None, ""} else ""
     order_of = f"order {order} of " if order not in {None, ""} else ""
+    if event.lift:
+        still = " It is still held by another stop's reach." if blocked else ""
+        fmt.emit(f"Lifted the stop on {order_of}{work_package}, without a resolution.{still}")
+        return
     standing = standing_stop(ledger, work_package, order or None)
     if standing is not None:
         fmt.emit(

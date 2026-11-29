@@ -142,7 +142,10 @@ def _rows(path: Path) -> list[dict[str, object]]:
 #: The open MX session the coordinator's answers carry as their mark (RP-12 ruling 214).
 SESSION = "mx-session-1"
 #: The operator's mark, their words verbatim and who ruled (RP-12 ruling 13).
-OPERATOR_WORDS: dict[str, str] = {"ruling": "go on", "operator": "g0"}
+#: The operator's mark as the request types it, `--operator-text` and `--attestor` (225).
+OPERATOR_WORDS: dict[str, str] = {"operator_text": "go on", "attestor": "g0"}
+#: The same mark as the event stores it, under the names rows before task 4 carry.
+STORED_WORDS: dict[str, str] = {"ruling": "go on", "operator": "g0"}
 
 
 class FakeCommits:

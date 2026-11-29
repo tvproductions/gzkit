@@ -627,20 +627,23 @@ def _probe_work_package_change(root: Path) -> ProducerObservation:
         catalog,
         ledger,
         wpl.ChangeRequest(
-            work_package=_WORK_PACKAGE, rung="attachment", approver="operator", change=_STATEMENT
+            work_package=_WORK_PACKAGE,
+            rung="attachment",
+            attestor=_AUTHOR,
+            operator_text=_STATEMENT,
+            change=_STATEMENT,
         ),
     )
     order = wpl.ChangeRequest(
         work_package=_WORK_PACKAGE,
         rung="change_order",
-        approver="coordinator",
         change=_STATEMENT,
         superseded=_STATEMENT,
         work_stopped=True,
     )
     _expect_refusal(
         lambda: wpl.record_work_package_change(catalog, ledger, order),
-        "a change order the coordinator approved",
+        "a change order without the operator's words",
         wpl.WorkPackageLedgerError,
     )
     persisted = ledger_path.read_bytes()
@@ -1236,7 +1239,9 @@ def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
         trigger="operator-decision", work_package=_WORK_PACKAGE, reason=_AUTHOR, next_action=_AUTHOR
     )
     run.record_work_package_block(catalog, ledger, block, refutations={})
-    no_exit = run.UnblockRequest(work_package=_WORK_PACKAGE, ruling=_AUTHOR, operator=_AUTHOR)
+    no_exit = run.UnblockRequest(
+        work_package=_WORK_PACKAGE, operator_text=_AUTHOR, attestor=_AUTHOR
+    )
     _expect_refusal(
         lambda: run.record_work_package_unblock(catalog, ledger, no_exit),
         "an unblock at the bound naming no exit",

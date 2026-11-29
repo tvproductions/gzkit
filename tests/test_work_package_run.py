@@ -27,6 +27,7 @@ from gzkit.work_package_ledger import (
     ChangeRequest,
     TransitionRequest,
     WorkPackageLedgerError,
+    is_held,
     record_work_package_change,
     record_work_package_transition,
 )
@@ -306,8 +307,8 @@ class _Run(unittest.TestCase):
             self.ledger,
             UnblockRequest(
                 work_package=package,
-                ruling="a",
-                operator="g0",
+                operator_text="a",
+                attestor="g0",
                 exit_taken=exit_taken,
                 req=req,
             ),
@@ -320,7 +321,8 @@ class _Run(unittest.TestCase):
             ChangeRequest(
                 work_package=_FIRST,
                 rung="departure",
-                approver="operator",
+                attestor="g0",
+                operator_text="bound it",
                 change="bounded",
                 item=item,
             ),
@@ -826,12 +828,36 @@ class Unblock(_Run):
 
     def test_an_empty_ruling_is_refused(self) -> None:
         self._block()
-        request = UnblockRequest(work_package=_FIRST, ruling=" ", operator="g0")
+        request = UnblockRequest(work_package=_FIRST, operator_text=" ", attestor="g0")
         self._refused(
             "ruling",
             "work_package_unblocked",
             lambda: record_work_package_unblock(self.catalog, self.ledger, request),
         )
+
+
+class LiftAtTheBound(_Run):
+    """RP-12 rulings 222 and 223 at the fix-cycle bound: the lift books no exit."""
+
+    def test_a_lift_at_the_bound_books_no_exit_and_the_bound_still_holds(self) -> None:
+        """RP-12 rulings 222 and 223: the lift ends the stop alone; the subject stays at the
+        bound, uncovered, and its next cycle is still refused at dispatch."""
+        # given: a subject at the bound, escalated to the operator
+        self._reach_the_bound()
+        self._block()
+        (block,) = self._rows("work_package_blocked")
+        self.assertTrue(block["at_bound"])
+        # when: the operator lifts the stop
+        lifted = record_work_package_unblock(
+            self.catalog,
+            self.ledger,
+            UnblockRequest(work_package=_FIRST, lift=True, operator_text="lift it", attestor="g0"),
+        )
+        # then: no exit is booked and nothing is covered
+        self.assertEqual((lifted.exit_taken, lifted.req, lifted.covered), (None, None, ()))
+        self.assertFalse(is_held(self.ledger, _FIRST))
+        # and the fix-cycle bound still refuses the subject's next cycle
+        self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
 
 class RunPosition(_Run):

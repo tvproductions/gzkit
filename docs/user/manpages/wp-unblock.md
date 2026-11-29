@@ -2,12 +2,14 @@
 
 Record a stop's resolution: one answer from the closed list its trigger allows, the
 resolver's mark and the evidence the answer cites (RP-12 ruling 13). The answer that
-clears the stop lifts the block on the work package, or on the order.
+clears the stop lifts the block on the work package, or on the order. `--lift` records
+the operator's lift of any stop without a resolution (rulings 222 and 223).
 
 ## Usage
 
 ```bash
-gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--ruling <text> --operator <who>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
+gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--attestor <who> --operator-text <words>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
+gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text <words>
 ```
 
 ## Options
@@ -16,8 +18,9 @@ gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--ruling <text> --
 |------|-------------|
 | `WP-id` | The work package's id. Required |
 | `--answer` | The answer, one of the ten below that the stop's trigger allows. Defaults to `operator-ruling` on the operator's decision owed alone |
-| `--ruling` | The operator's words, verbatim. Required with `--operator` on an answer whose resolver is the operator; refused on the coordinator's |
-| `--operator` | Who ruled, never defaulted. Required with `--ruling` on the operator's answers |
+| `--lift` | The operator's lift of the stop, without a resolution. Takes `--attestor` and `--operator-text` alone; refused beside `--answer`, an exit or any evidence flag |
+| `--operator-text` | The operator's words, verbatim. Required with `--attestor` on an answer whose resolver is the operator and on the lift; refused on the coordinator's |
+| `--attestor` | Who ruled, the operator, never defaulted. Required with `--operator-text` on the operator's answers and on the lift |
 | `--commit` | `pen-and-ink`: the commit that amends the procedure, any form git resolves; the full id is recorded |
 | `--entry` | `rework-done`: a maintenance record entry booked on the stopped order since the remedy was authorized. Repeatable |
 | `--tag` | `tag-corrected`: a tag issued on the stopped surface with a tag-out event since the remedy was authorized. Repeatable |
@@ -50,10 +53,14 @@ resolver, and the answer fixes the evidence it cites:
 | `operator-decision` | `operator-ruling` | operator | none; an exit at the bound |
 
 The resolver is the stop's own, read from its trigger, never typed (rulings 12, 13
-and 207). The operator's answers carry `--ruling` and `--operator`, both non-blank.
+and 207). The operator's answers carry `--operator-text` and `--attestor`, both
+non-blank, and a call stamped as a subagent's is refused on a stop the operator
+resolves before the answer's other refusals (rulings 17, 32 and 225).
 The coordinator's carry neither: their mark is the id of the MX session that
 `.gzkit/mx.json` holds open, read from the marker, and they are refused with no
-session open and on a call stamped as a subagent's (ruling 214). A block booked
+session open and on a call stamped as a subagent's (ruling 214). The event stores
+the operator's words and who ruled under `ruling` and `operator`, the names rows
+booked before RP-12 O5 task 4 carry. A block booked
 before RP-12 ruling 206 reads as the operator's decision owed, so it takes the
 operator's ruling with no `--answer`.
 
@@ -105,7 +112,8 @@ package's run is its orders' (ruling 44), so its unblock names the order, and on
 that does not is refused with exit 3. The text output names the answer and, when the
 answer cleared nothing, the stop still standing and its next answer. `--json` reports
 the event and `blocked` for the run answered: true while its own stop still stands
-or another stop's reach covers it (RP-12 ruling 210).
+or another stop's reach covers it (RP-12 ruling 210). `gz wp show` and `gz wp runs`
+read a lift's row as `lifted`, never as a resolution (ruling 222).
 
 An order Gate 5 paused with a carried tag still hung takes one block, the
 tag discrepancy an out-of-position find books on its clear (RP-12 ruling 188). It
@@ -115,6 +123,19 @@ position, and the clear is the tag correction's evidence.
 
 A requirement that reaches the bound again after a reopening has only `departure`,
 `hold` and `terminate`.
+
+The operator may lift any standing stop without a resolution, whatever its trigger
+or its named resolver, the commander's override (RP-12 rulings 222 and 223):
+`--lift` on `--attestor` and the operator's words verbatim in `--operator-text`,
+failing closed when either is blank and refused on a call stamped as a subagent's
+before the unblock's other refusals, a run with no stop among them.
+It carries no answer, exit or evidence, and is refused beside `--answer`, `--exit`,
+`--req` or any evidence flag. The event carries the lift mark, `lift: true`, in
+place of an answer, so a reader tells a stop lifted from a stop resolved. The lift
+ends the stop it stands on, an escalated or remedied one among them, and a rework
+stop on an order a stopping exit stopped, which no answer can clear (ruling 219).
+The lift lifts the stop alone: an order a `reopen` or `terminate` exit stopped still
+takes no further repair. The marker is never read for a lift.
 
 ## Examples
 
@@ -130,7 +151,7 @@ Blocked order ORD-01-import of WP-01-stamp on the coordinator: Authorize the
 rework.
   trigger: rework, holding the order
   ...
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "go on" --operator g0
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "go on" --attestor g0
 The rework stop is answered from the closed list: remedy-authorized (RP-12
 ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
 ORD-01-import --answer remedy-authorized`.
@@ -169,32 +190,45 @@ of steps.
 $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer escalate
 Answered order ORD-01-import of WP-01-stamp: escalate; the unclear-procedure
 stop still stands, its next answer pen-and-ink, change-order.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e3ee2e154
-The pen-and-ink answer on the unclear-procedure stop is the operator's: it
-carries the operator's words verbatim and who ruled (RP-12 rulings 13 and 32).
-It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). Run
-`uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink
---commit <sha> --ruling <words> --operator <who>` or `uv run gz wp unblock
-WP-01-stamp --order ORD-01-import --answer change-order --ruling <words>
---operator <who>`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit e3ee2e154 --ruling "step 4 follows step 2" --operator g0
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 55b72e3d5
+The pen-and-ink answer on the unclear-procedure stop is the operator's act: it
+carries --attestor and the operator's words verbatim in --operator-text, both
+non-blank (RP-12 rulings 32 and 225). It is escalated, so the coordinator no
+longer answers it (RP-12 ruling 216). Run `uv run gz wp unblock WP-01-stamp
+--order ORD-01-import --answer pen-and-ink --commit <sha> --attestor g0
+--operator-text <words>` or `uv run gz wp unblock WP-01-stamp --order
+ORD-01-import --answer change-order --attestor g0 --operator-text <words>`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 55b72e3d5 --operator-text "step 4 follows step 2" --attestor g0
 Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
 ```
 
 The operator's decision owed takes the operator's ruling with no `--answer`:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --ruling "go on" --operator g0
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "go on" --attestor g0
 Unblocked order ORD-01-import of WP-01-stamp: operator-ruling.
+```
+
+The operator lifts a rework stop without a resolution; a lift beside an answer is
+refused:
+
+```console
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --answer rework-done --attestor g0 --operator-text "lift it"
+The operator's lift of the rework stop carries the operator's words alone, never
+--answer: a lift ends the stop without a resolution, so it takes no answer and
+cites no evidence (RP-12 rulings 222 and 223). Run `uv run gz wp unblock
+WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text <words>`.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text "the rework is withdrawn; lift it"
+Lifted the stop on order ORD-01-import of WP-01-stamp, without a resolution.
 ```
 
 On the unit tests' delivery-package fixture (`tests/commands/test_wp_run.py`),
 `WP-01-loop` blocked with `REQ-7@2` at the bound:
 
 ```console
-$ uv run gz wp unblock WP-01-loop --ruling again --operator g0
+$ uv run gz wp unblock WP-01-loop --operator-text again --attestor g0
 REQ-7@2 at the bound; name an exit: reopen, departure, hold, terminate.
-$ uv run gz wp unblock WP-01-loop --ruling "hold it" --operator g0 --exit hold
+$ uv run gz wp unblock WP-01-loop --operator-text "hold it" --attestor g0 --exit hold
 Unblocked WP-01-loop: operator-ruling by exit hold.
 $ uv run gz wp dispatch WP-01-loop --role Implementer --model sonnet --req REQ-7
 REQ-7@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
@@ -208,7 +242,7 @@ and take an exit: reopen, departure, hold, terminate.
 | 0 | The answer was booked; a clearing answer lifted the stop |
 | 1 | The work package is not in the store |
 | 2 | Usage error, an `--answer` outside the ten included |
-| 3 | The unblock is refused, nothing booked: the package or order not blocked, the order not one of the package's, a repair package's unblock with no order, an answer the trigger or the stop's state does not take, the buy-back and the surveillance resolution until O6 and O8, the wrong resolver's mark or none, evidence the ledger or git does not resolve or an answer does not cite, an exit off the operator's decision owed or on a paused order's find block, and git unreadable |
+| 3 | The unblock is refused, nothing booked: the package or order not blocked, the order not one of the package's, a repair package's unblock with no order, an answer the trigger or the stop's state does not take, the buy-back and the surveillance resolution until O6 and O8, the wrong resolver's mark or none, an operator's answer or a lift on a subagent's stamped call, a lift beside an answer, an exit or evidence, evidence the ledger or git does not resolve or an answer does not cite, an exit off the operator's decision owed or on a paused order's find block, and git unreadable |
 
 ## See also
 

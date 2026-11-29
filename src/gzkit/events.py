@@ -1086,11 +1086,18 @@ class MxSessionClosedEvent(_EventBase):
     The event ``ts`` is the *exit* anchor; together with the matching
     ``mx_session_opened`` ``ts`` it bounds the enter→exit window the MX log
     is assembled from.
+
+    The close is return to service, the operator's act, so it carries their words
+    verbatim (RP-12 rulings 32, 224 and 225); a close booked before RP-12 O5 task 4
+    carries the attestor alone and still parses.
     """
 
     event: Literal["mx_session_closed"]
     session_id: str = Field(..., description="Binding key to the matching open event")
     attestor: str = Field(..., description="Operator who closed the hangar")
+    operator_text: str | None = Field(
+        None, min_length=1, description="The operator's words returning to service (ruling 224)"
+    )
 
 
 class MxSessionLeaseExpiredEvent(_EventBase):
@@ -1821,7 +1828,11 @@ class WorkPackageTransitionedEvent(_EventBase):
     to_state: WorkPackageState = Field(..., description="The state the package moved to")
     evidence: str = Field(..., min_length=1, description="What justifies the move")
     attestor: str | None = Field(None, description="The Gate 5 attestor; required into closed")
-    operator_text: str | None = Field(None, description="The operator's words, at initiated")
+    operator_text: str | None = Field(
+        None,
+        min_length=1,
+        description="The operator's words, at initiated and a repair close (RP-12 225)",
+    )
     baseline: tuple[BaselinedReq, ...] = Field((), description="The frozen REQ baseline")
     risk_note: str | None = Field(None, description="The short risk note, at frozen")
     review_receipt: str | None = Field(None, description="The nine-criteria review receipt")
@@ -1851,12 +1862,28 @@ class WorkPackageChangedEvent(_EventBase):
     Written only by ``gzkit.work_package_ledger.record_work_package_change``. A
     departure's form, duration and clear-by condition are copied from the store,
     never taken from the caller. ``id`` is the work package id.
+
+    The approver is read from the rung, never typed (RP-12 rulings 221 and 226): the
+    operator's five rungs carry the attestor and the operator's words verbatim, pen and
+    ink the coordinator's mark, the open MX session's id. A row booked before RP-12 O5
+    task 4 carries the approver alone and still parses.
     """
 
     event: Literal["work_package_changed"]
     work_package: str = Field(..., min_length=1, description="The work package's id")
     rung: WorkPackageRung = Field(..., description="The ladder rung the change takes")
-    approver: Literal["operator", "coordinator"] = Field(..., description="Who approved it")
+    approver: Literal["operator", "coordinator"] = Field(
+        ..., description="Who approved it, read from the rung (RP-12 ruling 221)"
+    )
+    attestor: str | None = Field(
+        None, min_length=1, description="The operator, on the operator's rungs (ruling 221)"
+    )
+    operator_text: str | None = Field(
+        None, min_length=1, description="The operator's words, verbatim (rulings 221 and 225)"
+    )
+    mx_session_id: str | None = Field(
+        None, min_length=1, description="Pen and ink's mark, the open MX session (ruling 226)"
+    )
     change: str = Field(..., min_length=1, description="The change made")
     superseded: str | None = Field(None, description="The superseded content, kept")
     work_stopped: bool = Field(default=False, description="True on a change order: work stopped")
@@ -1868,6 +1895,30 @@ class WorkPackageChangedEvent(_EventBase):
         None, description="A departure's duration"
     )
     clear_by: str | None = Field(None, description="A temporary departure's clear-by condition")
+
+    @model_validator(mode="after")
+    def _the_approvers_mark(self) -> Self:
+        """Refuse a mark its approver does not carry (RP-12 rulings 221 and 226).
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: The operator's words half given or on the coordinator's change,
+                or the MX session's id on the operator's.
+
+        """
+        words = (self.attestor, self.operator_text)
+        if (words[0] is None) != (words[1] is None):
+            msg = "The operator's mark is the attestor and their words, both (RP-12 ruling 221)."
+            raise ValueError(msg)
+        if self.approver == "coordinator" and words[0] is not None:
+            msg = "Pen and ink is the coordinator's, marked by the MX session (RP-12 ruling 226)."
+            raise ValueError(msg)
+        if self.approver == "operator" and self.mx_session_id is not None:
+            msg = "The operator's change carries their words, not an MX session (ruling 221)."
+            raise ValueError(msg)
+        return self
 
 
 class WorkPackageIssueClosedEvent(_EventBase):
@@ -2224,7 +2275,8 @@ def unblock_clears(event: Mapping[str, object]) -> bool:
     """Read whether an unblock row clears its stop: every answer but the two that clear nothing.
 
     A row booked before RP-12 O5 task 3 carries no answer and reads as the operator's
-    ruling, which clears (rulings 13 and 215).
+    ruling, which clears (rulings 13 and 215); the operator's lift carries no answer and
+    ends the stop it stands on whatever its trigger (rulings 222 and 223).
 
     Returns:
         True when the row lifts the stop standing on its run.
@@ -2244,6 +2296,12 @@ class WorkPackageUnblockedEvent(_EventBase):
     resolver's mark, the operator's words verbatim or the open MX session's id for the
     coordinator (rulings 13 and 214), and the evidence its answer cites. A row booked
     before RP-12 O5 task 3 carries no answer and reads as the operator's ruling.
+
+    The operator's lift ends a stop without a resolution (rulings 222 and 223): it carries
+    the lift mark in place of an answer, the operator's words and who ruled, and no
+    evidence, exit or MX session, so a reader tells a stop lifted from one resolved. The
+    words keep the stored names ``ruling`` and ``operator`` that rows before task 4
+    carry, though the verb's flags are ``--operator-text`` and ``--attestor`` (ruling 225).
     """
 
     event: Literal["work_package_unblocked"]
@@ -2281,6 +2339,9 @@ class WorkPackageUnblockedEvent(_EventBase):
     change_booked_at: str | None = Field(
         None, min_length=1, description="The ts of the change order it cites, read (ruling 13)"
     )
+    lift: bool = Field(
+        default=False, description="The operator's lift, no resolution (rulings 222 and 223)"
+    )
 
     @model_validator(mode="after")
     def _one_mark_and_its_evidence(self) -> Self:
@@ -2307,10 +2368,22 @@ class WorkPackageUnblockedEvent(_EventBase):
         if self.answer is None and words[0] is None:
             msg = "A row with no answer predates RP-12 O5 task 3 and carries the operator's words."
             raise ValueError(msg)
+        if self.lift:
+            self._a_lift_carries_the_words_alone()
         exits = self.exit_taken is not None or self.req is not None or self.covered
         if exits and self.answer not in {None, "operator-ruling"}:
             msg = "An exit is the operator's ruling at the fix-cycle bound (RO-14 ruling 12)."
             raise ValueError(msg)
+        self._the_answers_evidence_alone()
+        return self
+
+    def _the_answers_evidence_alone(self) -> None:
+        """Refuse evidence the answer does not cite, or an answer missing its own (ruling 13).
+
+        Raises:
+            ValueError: An evidence field other than the answer's, or the answer's absent.
+
+        """
         cited = None if self.answer is None else ANSWER_EVIDENCE[self.answer]
         for name in EVIDENCE:
             if name != cited and getattr(self, name) not in {None, ()}:
@@ -2319,7 +2392,24 @@ class WorkPackageUnblockedEvent(_EventBase):
         if cited is not None and getattr(self, cited) in {None, ()}:
             msg = f"The {self.answer} resolution cites its {cited} (RP-12 ruling 13)."
             raise ValueError(msg)
-        return self
+
+    def _a_lift_carries_the_words_alone(self) -> None:
+        """Refuse a lift with an answer, an exit or evidence (rulings 222 and 223).
+
+        A lift with no words is refused before this, as every row with no answer is.
+
+        Raises:
+            ValueError: The lift carries anything but the operator's words.
+
+        """
+        exits = self.exit_taken is not None or self.req is not None or self.covered
+        cites = any(getattr(self, name) not in {None, ()} for name in EVIDENCE)
+        if self.answer is not None or exits or cites:
+            msg = (
+                "The operator's lift carries their words alone: no answer, exit or evidence "
+                "(RP-12 rulings 222 and 223)."
+            )
+            raise ValueError(msg)
 
 
 #: An order's lifecycle (RP-12 rulings 44 and 52): `opened` at `gz wp order new`,

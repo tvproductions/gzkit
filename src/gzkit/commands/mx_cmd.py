@@ -28,6 +28,7 @@ from gzkit import lock_manager
 from gzkit.airlock.enter import airlock_enter, build_refusal
 from gzkit.airlock.exit import airlock_exit
 from gzkit.airlock.model import Decision
+from gzkit.attestor import OperatorActRefusal, operator_mark
 from gzkit.commands.common import console, get_project_root
 from gzkit.executables import resolve_executable
 from gzkit.ledger import Ledger, LedgerEvent
@@ -394,10 +395,11 @@ def mx_enter_cmd(
     )
 
 
-def _mx_session_closed_event(session_id: str, attestor: str) -> LedgerEvent:
-    """Build the mx_session_closed ledger event (the exit anchor).
+def _mx_session_closed_event(session_id: str, attestor: str, operator_text: str) -> LedgerEvent:
+    """Build the mx_session_closed ledger event (the exit anchor), return to service.
 
-    Typed by :class:`gzkit.events.MxSessionClosedEvent` at parse time.
+    Typed by :class:`gzkit.events.MxSessionClosedEvent` at parse time; the operator's
+    words are recorded on it (RP-12 ruling 224).
 
     Returns:
         The ``mx_session_closed`` :class:`LedgerEvent`.
@@ -409,6 +411,7 @@ def _mx_session_closed_event(session_id: str, attestor: str) -> LedgerEvent:
         extra={
             "session_id": session_id,
             "attestor": attestor,
+            "operator_text": operator_text,
         },
     )
 
@@ -419,14 +422,44 @@ def _default_run_guards(project_root: Path) -> int:
     return result.returncode
 
 
+def _refuse_exit_call(attestor: str, operator_text: str, *, called_by_subagent: bool) -> None:
+    """Refuse an exit that is not the operator's act, before anything is read (RP-12 224).
+
+    The shared operator's mark (`gzkit.attestor.operator_mark`): a call stamped as a
+    subagent's exits 3, as ``gz wp close`` refuses one (ruling 77); a blank attestor or
+    blank words exit 1. Nothing is read or written.
+    """
+    mark = operator_mark(
+        "Return to service, `gz mx exit`,",
+        attestor,
+        operator_text,
+        stamped=called_by_subagent,
+        recovery=(
+            "Run it again through the gz-mx skill: `uv run gz mx exit --attestor g0 "
+            "--operator-text <the operator's words>`."
+        ),
+    )
+    if isinstance(mark, OperatorActRefusal):
+        console.print("[red]ERROR:[/red]", escape(mark.message))
+        sys.exit(3 if mark.stamped else 1)
+
+
 def mx_exit_cmd(
     attestor: str,
     project_root: Path | None = None,
     _run_guards: Callable[[Path], int] | None = None,
     *,
+    operator_text: str,
+    called_by_subagent: bool = False,
     _airlock_reach: Callable[[str], list[str] | None] | None = None,
 ) -> None:
     """Hard gate: re-run every guard at full strength; write mx_session_closed on all-green.
+
+    Return to service, the operator's act (RP-12 rulings 32 and 224): it takes the
+    attestor and the operator's words verbatim, failing closed when either is blank, and
+    refuses a call the dispatch stamp marks as a subagent's at exit 3 before anything
+    is read or written, as ``gz wp close`` does (ruling 77). The words are recorded on
+    ``mx_session_closed``.
 
     Holds the marker through the re-run, marked ``exiting``, so checkpoint.resolve()
     demotes nothing and every guard emits at real severity, while the marker stays
@@ -436,9 +469,7 @@ def mx_exit_cmd(
     ledger event, then removes the marker.
 
     """
-    if not attestor.strip():
-        console.print("[red]ERROR:[/red] --attestor cannot be empty.")
-        sys.exit(1)
+    _refuse_exit_call(attestor, operator_text, called_by_subagent=called_by_subagent)
 
     root = project_root if project_root is not None else get_project_root()
 
@@ -496,7 +527,9 @@ def mx_exit_cmd(
         # Signature: write mx_session_closed, then clear the marker. The close event
         # lands first, so no window shows an open session with no marker (BI#4).
         ledger = Ledger(root.joinpath(*_LEDGER_RELPATH))
-        ledger.append(_mx_session_closed_event(m.session_id, attestor.strip()))
+        ledger.append(
+            _mx_session_closed_event(m.session_id, attestor.strip(), operator_text.strip())
+        )
         closed = True
     finally:
         if not closed:

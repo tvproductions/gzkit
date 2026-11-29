@@ -285,7 +285,7 @@ class _HoldCase(unittest.TestCase):
         """Clear the stop standing on the run with the answers its trigger takes (ruling 13)."""
         if standing_stop(self.ledger, work_package, order) is None:
             request = UnblockRequest(
-                work_package=work_package, order=order, ruling="go on", operator="g0"
+                work_package=work_package, order=order, operator_text="go on", attestor="g0"
             )
             record_work_package_unblock(self.catalog, self.ledger, request)
             return

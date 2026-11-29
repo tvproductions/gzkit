@@ -464,7 +464,8 @@ def refuted_rounds(root: Path, work_package: str) -> int:
     restarts the count, once the block has shown the facts; a repair still needs a
     dispatch, which the fix-cycle bound holds. The coordinator's answer to a stop
     carries no such words (RP-12 ruling 214), so it restarts nothing, and the round
-    limit stays the operator's (GHI #1028).
+    limit stays the operator's (GHI #1028). The operator's lift carries their words
+    too, so it restarts the count as their ruling does (rulings 222 and 223).
 
     Returns:
         The rounds that count against :func:`review_round_limit`.

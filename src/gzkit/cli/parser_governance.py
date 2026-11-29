@@ -837,7 +837,11 @@ def register_governance_parsers(  # noqa: PLR0915
         elif a.mx_command == "exit":
             from gzkit.commands.mx_cmd import mx_exit_cmd  # noqa: PLC0415 -- help-path deferral
 
-            mx_exit_cmd(attestor=a.attestor)
+            mx_exit_cmd(
+                attestor=a.attestor,
+                operator_text=a.operator_text,
+                called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
+            )
         elif a.mx_command == "repair":
             from gzkit.commands.mx_cmd import mx_repair_cmd  # noqa: PLC0415 -- help-path deferral
 
@@ -928,14 +932,21 @@ def register_governance_parsers(  # noqa: PLR0915
             "On all-green, the MX log, the maintenance record's view, is rendered for "
             "review; then the operator signs and the tool writes mx_session_closed "
             "and removes the marker. A record or a git that cannot be read refuses the exit. "
-            "Exit is the only path that closes a session."
+            "Exit is the only path that closes a session. It is return to service, the "
+            "operator's act: it takes their words verbatim and refuses a subagent's call "
+            "(RP-12 rulings 32 and 224)."
         ),
-        epilog=build_epilog(["gz mx exit --attestor g0"]),
+        epilog=build_epilog(['gz mx exit --attestor g0 --operator-text "return it to service"']),
     )
     p_mx_exit.add_argument(
         "--attestor",
         required=True,
         help="Operator identity who signs airworthiness (required; never an agent)",
+    )
+    p_mx_exit.add_argument(
+        "--operator-text",
+        required=True,
+        help="The operator's words returning to service, verbatim (RP-12 ruling 224)",
     )
     p_mx_exit.set_defaults(func=_mx_dispatch)
 

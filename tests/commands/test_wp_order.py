@@ -473,8 +473,10 @@ class OrderLifecycleTests(_LifecycleCase):
                 "WP-01-stamp",
                 "--rung",
                 "change_order",
-                "--approver",
-                "operator",
+                "--attestor",
+                "g0",
+                "--operator-text",
+                "change it",
                 "--change",
                 "Narrow it.",
                 "--superseded",
@@ -488,7 +490,17 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertIn("ruling 56", " ".join(result.output.split()))
 
     def change_order(self, *paths: str, code: int = 0) -> None:
-        args = ["wp", "change", "WP-01-stamp", "--rung", "change_order", "--approver", "operator"]
+        args = [
+            "wp",
+            "change",
+            "WP-01-stamp",
+            "--rung",
+            "change_order",
+            "--attestor",
+            "g0",
+            "--operator-text",
+            "change it",
+        ]
         args += ["--change", "Widen it.", "--superseded", "s", "--work-stopped", *paths]
         result = self.runner.invoke(main, args)
         self.assertEqual(result.exit_code, code, result.output)
@@ -604,7 +616,8 @@ class FootprintDropTests(_OrderCase):
         # when
         result = self.runner.invoke(
             main,
-            ["wp", "change", "WP-03-idle", "--rung", "change_order", "--approver", "operator",
+            ["wp", "change", "WP-03-idle", "--rung", "change_order", "--attestor", "g0",
+             "--operator-text", "change it",
              "--change", "c", "--superseded", "s", "--work-stopped", "--drop-module",
              "src/stamp.py"],
         )  # fmt: skip

@@ -264,20 +264,23 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
 
     p_unblock = wp_commands.add_parser(
         "unblock",
-        help="Record a stop's resolution: one answer fitted to its trigger",
+        help="Record a stop's resolution, or the operator's lift of it",
         description=(
             "Record the stop's resolver's answer, one from the closed list its trigger\n"
             "allows, with the evidence it cites (RP-12 ruling 13). The operator's answers\n"
-            "carry --ruling and --operator; the coordinator's carry neither, its mark the\n"
-            "open MX session. escalate and remedy-authorized clear nothing. At the bound\n"
-            "the operator's ruling names one exit. --order answers that order's stop\n"
-            "(ruling 59); a repair package's unblock names its order (ruling 44)."
+            "carry --attestor and --operator-text; the coordinator's carry neither, its\n"
+            "mark the open MX session. escalate and remedy-authorized clear nothing. At\n"
+            "the bound the operator's ruling names one exit. --lift is the operator's lift\n"
+            "of any stop without a resolution, on their words alone (rulings 222, 223).\n"
+            "A subagent's call is refused an operator's act. --order answers that order's\n"
+            "stop (ruling 59); a repair package's unblock names its order (ruling 44)."
         ),
         epilog=build_epilog(
             [
-                'gz wp unblock WP-01-x --ruling "hold" --operator g0 --exit hold',
+                'gz wp unblock WP-01-x --attestor g0 --operator-text "hold" --exit hold',
                 "gz wp unblock WP-01-x --order ORD-01-y --answer remedy-authorized",
                 "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-01-z",
+                'gz wp unblock WP-01-x --order ORD-01-y --lift --attestor g0 --operator-text "go"',
             ]
         ),
     )
@@ -289,9 +292,16 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         metavar="ANSWER",
         help="The answer, one its trigger allows; operator-ruling by default on a block",
     )
-    p_unblock.add_argument("--ruling", default=None, help="The operator's words, verbatim")
+    p_unblock.add_argument(
+        "--lift",
+        action="store_true",
+        help="The operator's lift of the stop, without a resolution (rulings 222, 223)",
+    )
+    p_unblock.add_argument(
+        "--operator-text", default=None, help="The operator's words, verbatim (ruling 225)"
+    )
     # Human-act verb (GHI #1036): the ruling is the operator's own, so never defaulted.
-    p_unblock.add_argument("--operator", default=None, help="Who ruled, never defaulted")
+    p_unblock.add_argument("--attestor", default=None, help="Who ruled, never defaulted")
     p_unblock.add_argument(
         "--exit",
         dest="exit_taken",
@@ -324,8 +334,9 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             fields={
                 "work_package": a.work_package,
                 "answer": a.answer,
-                "ruling": a.ruling,
-                "operator": a.operator,
+                "lift": a.lift,
+                "operator_text": a.operator_text,
+                "attestor": a.attestor,
                 "exit_taken": a.exit_taken,
                 "req": a.req,
                 "order": a.order,
@@ -626,7 +637,8 @@ def _register_wp_close_change(
         description=(
             "Close an accepted delivery package through Gate 5 with its --decision, or\n"
             "an initiated repair package once every order is closed, with no decision\n"
-            "of its own; a subagent's call is refused (RP-12 rulings 44, 62, 76, 77)."
+            "of its own, on the operator's words in --operator-text; a subagent's call\n"
+            "is refused (RP-12 rulings 44, 62, 76, 77 and 225)."
         ),
         epilog=build_epilog(
             [
@@ -634,7 +646,10 @@ def _register_wp_close_change(
                     "gz wp close WP-01-x --decision proceed --attestor g0 "
                     "--residual-risk R --evidence E"
                 ),
-                "gz wp close WP-02-repair --attestor g0 --residual-risk R --evidence E",
+                (
+                    'gz wp close WP-02-repair --attestor g0 --operator-text "close it" '
+                    "--residual-risk R --evidence E"
+                ),
             ]
         ),
     )
@@ -646,6 +661,11 @@ def _register_wp_close_change(
     )
     # Human-act verb (GHI #1036): Gate 5 is the operator's own act, so never defaulted.
     p_close.add_argument("--attestor", required=True, help="Gate 5 attestor, never defaulted")
+    p_close.add_argument(
+        "--operator-text",
+        default=None,
+        help="The operator's words, verbatim; a repair package's close alone (ruling 225)",
+    )
     p_close.add_argument("--residual-risk", required=True, help="The residual risk")
     p_close.add_argument(
         "--account", dest="accounted", action="append", default=[], help="Alteration accounted"
@@ -663,6 +683,7 @@ def _register_wp_close_change(
                 "evidence": a.evidence,
                 "attestor": a.attestor,
                 **({"decision": a.decision} if a.decision is not None else {}),
+                **({"operator_text": a.operator_text} if a.operator_text is not None else {}),
                 "residual_risk": a.residual_risk,
                 "configuration_changes": a.accounted,
                 "open_departures": a.open_departures,
@@ -675,9 +696,20 @@ def _register_wp_close_change(
     p_change = wp_commands.add_parser(
         "change",
         help="Record one change on the ladder, or an alteration or departure",
-        description="Record one change on the change ladder, or an alteration or departure.",
+        description=(
+            "Record one change on the change ladder, or an alteration or departure. The\n"
+            "rung decides who approves: pen and ink is the coordinator's, marked with the\n"
+            "open MX session; every other rung is the operator's, on --attestor and their\n"
+            "words in --operator-text. A subagent's call is refused (RP-12 221, 226)."
+        ),
         epilog=build_epilog(
-            ["gz wp change WP-01-x --rung pen_and_ink --approver coordinator --change C"]
+            [
+                'gz wp change WP-01-x --rung pen_and_ink --change C --superseded "S"',
+                (
+                    'gz wp change WP-01-x --rung attachment --attestor g0 --operator-text "add" '
+                    "--change C"
+                ),
+            ]
         ),
     )
     p_change.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
@@ -685,8 +717,10 @@ def _register_wp_close_change(
         "--rung", required=True, choices=_RUNGS, metavar="RUNG", help=", ".join(_RUNGS)
     )
     p_change.add_argument(
-        "--approver", required=True, choices=("operator", "coordinator"), help="Who approves"
+        "--operator-text", default=None, help="The operator's words, verbatim (ruling 225)"
     )
+    # Human-act verb (GHI #1036): the operator's rungs are their own act, so never defaulted.
+    p_change.add_argument("--attestor", default=None, help="The operator, never defaulted")
     p_change.add_argument("--change", required=True, help="The change made")
     p_change.add_argument("--superseded", default=None, help="The superseded content, kept")
     p_change.add_argument("--work-stopped", action="store_true", help="Change order: work stops")
@@ -729,7 +763,8 @@ def _register_wp_close_change(
             fields={
                 "work_package": a.work_package,
                 "rung": a.rung,
-                "approver": a.approver,
+                "attestor": a.attestor,
+                "operator_text": a.operator_text,
                 "change": a.change,
                 "superseded": a.superseded,
                 "work_stopped": a.work_stopped,
@@ -745,6 +780,7 @@ def _register_wp_close_change(
             },
             modules=a.modules,
             dropped=a.dropped,
+            called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
             as_json=a.as_json,
         )
     )

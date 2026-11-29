@@ -36,10 +36,10 @@ The skill is the correct interface. Nobody shells out to `gz mx enter` or
    Fix the governance surfaces that needed repair. Guards are advisory so
    you can fix the surfaces they protect — not so defects can be deferred.
 
-3. **Close the hangar**
+3. **Close the hangar: return to service**
 
    ```bash
-   uv run gz mx exit
+   uv run gz mx exit --attestor g0 --operator-text "<your exact words>"
    ```
 
    Removes `.gzkit/mx.json`. Every guard re-runs at full strength; exit

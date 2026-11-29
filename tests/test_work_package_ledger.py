@@ -11,9 +11,10 @@ approver the rung requires and what it supersedes (amendments 3 and 4).
 
 import json
 import unittest
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import override
+from typing import Any, override
 
 from gzkit.events import (
     BaselinedReq,
@@ -166,7 +167,15 @@ _CLOSE = {
     "configuration_changes": ("ALT-1",),
     "open_departures": ("DFS-1",),
 }
-_REPAIR_CLOSE = {k: v for k, v in _CLOSE.items() if k != "decision"}
+#: A repair package's close is the operator's act, on their words (RP-12 ruling 225).
+_REPAIR_CLOSE = {
+    **{k: v for k, v in _CLOSE.items() if k != "decision"},
+    "operator_text": "close the repair",
+}
+#: The operator's mark on the operator's rungs (RP-12 rulings 221 and 225).
+_WORDS = {"attestor": "g0", "operator_text": "make the change"}
+#: The coordinator's mark on pen and ink, the open MX session (RP-12 ruling 226).
+_SESSION = "mx-session-1"
 _PAYLOADS: dict[str, dict[str, object]] = {
     "initiated": {"operator_text": "start the resume package"},
     "frozen": _FREEZE,
@@ -195,11 +204,33 @@ class _LedgerCase(unittest.TestCase):
         for step in _LIFECYCLE[: _LIFECYCLE.index(state) + 1]:
             self.move(step, **fields, **_PAYLOADS[step])
 
-    def change(self, rung: str, **fields: object) -> WorkPackageChangedEvent:
-        request = ChangeRequest.model_validate(
-            {"work_package": "WP-01-resume", "rung": rung, "change": "Resequence cards.", **fields}
+    def change(
+        self, rung: str, *, stamped: bool = False, mx: str | None = _SESSION, **fields: object
+    ) -> WorkPackageChangedEvent:
+        """Book a change, the operator's words on their rungs unless the call names its own.
+
+        ``mx`` is the open MX session the marker read returns, read only once the change's
+        own refusals pass (RP-12 ruling 226).
+
+        Returns:
+            The event booked.
+
+        """
+        words = (
+            {} if rung == "pen_and_ink" or {"attestor", "operator_text"} & set(fields) else _WORDS
         )
-        return record_work_package_change(_catalog(), self.ledger, request)
+        request = ChangeRequest.model_validate(
+            {
+                "work_package": "WP-01-resume",
+                "rung": rung,
+                "change": "Resequence cards.",
+                **words,
+                **fields,
+            }
+        )
+        return record_work_package_change(
+            _catalog(), self.ledger, request, stamped=stamped, read_session=lambda: mx
+        )
 
     def assert_refused(self, call: object, **kwargs: object) -> None:
         before = _rows(self.path)
@@ -419,6 +450,26 @@ class RepairLifecycleTests(_LedgerCase):
         self.assertEqual(event.open_departures, ("DFS-1",))
         self.assertEqual(event.lane, "lite")
 
+    def test_the_close_records_the_operators_words(self) -> None:
+        """RP-12 rulings 32 and 225: the repair close is the operator's act, on their words."""
+        self.withdraw_an_order()
+        self.assertEqual(self.close().operator_text, "close the repair")
+
+    def test_the_close_stores_the_operators_words_stripped(self) -> None:
+        self.withdraw_an_order()
+        fields = {**_REPAIR_CLOSE, "attestor": " g0 ", "operator_text": "  close the repair "}
+        event = self.move("closed", work_package="WP-02-astral", **fields)
+        self.assertEqual((event.attestor, event.operator_text), ("g0", "close the repair"))
+
+    def test_the_close_without_the_operators_words_is_refused(self) -> None:
+        self.withdraw_an_order()
+        for words in ({}, {"operator_text": "  "}):
+            with self.subTest(words=words):
+                fields = {k: v for k, v in _REPAIR_CLOSE.items() if k != "operator_text"}
+                self.assert_refused(
+                    self.move, to_state="closed", work_package="WP-02-astral", **fields, **words
+                )
+
     def test_the_close_still_needs_its_attestor_and_every_alteration(self) -> None:
         for missing in ("attestor", "residual_risk", "configuration_changes"):
             with self.subTest(missing=missing):
@@ -478,14 +529,14 @@ class SealedFootprintTests(_LedgerCase):
     def test_a_change_order_after_the_seal_adds_its_paths(self) -> None:
         self.walk_to("frozen")
         self.change(
-            "change_order", approver="operator", superseded="x", work_stopped=True,
+            "change_order", superseded="x", work_stopped=True,
             modules=("src/new.py",),
         )  # fmt: skip
         self.assertEqual(declared_modules(self.ledger, _package("WP-01-resume")), ("src/new.py",))
 
     def test_a_change_on_another_rung_adds_nothing_to_the_seal(self) -> None:
         self.walk_to("frozen")
-        self.change("attachment", approver="operator", modules=("src/stray.py",))
+        self.change("attachment", modules=("src/stray.py",))
         self.assertEqual(declared_modules(self.ledger, _package("WP-01-resume")), ())
 
 
@@ -505,6 +556,12 @@ class CloseTests(_LedgerCase):
         for alteration in ({"configuration_changes": ()}, {"open_departures": ("DFS-9",)}):
             with self.subTest(alteration=alteration):
                 self.assert_refused(self.move, to_state="closed", **{**_CLOSE, **alteration})
+
+    def test_a_delivery_close_takes_no_operator_words(self) -> None:
+        """RP-12 rulings 76 and 225: a delivery package's close is unchanged until RP-14."""
+        self.assert_refused(
+            self.move, to_state="closed", **_CLOSE, operator_text="close it"
+        )  # fmt: skip
 
     def test_the_close_records_the_decision_and_the_open_departures(self) -> None:
         event = self.move("closed", **_CLOSE)
@@ -546,66 +603,182 @@ class ChangeTests(_LedgerCase):
         self.move("initiated", operator_text="start the resume package")
 
     def test_pen_and_ink_is_the_coordinators_and_keeps_what_it_supersedes(self) -> None:
-        event = self.change("pen_and_ink", approver="coordinator", superseded="Cards two, one.")
+        event = self.change("pen_and_ink", superseded="Cards two, one.")
         (_, row) = _rows(self.path)
         persisted = parse_typed_event(row)
         self.assertIsInstance(persisted, WorkPackageChangedEvent)
         self.assertEqual(_unstamped(persisted), _unstamped(event))
         self.assertEqual((event.rung, event.approver), ("pen_and_ink", "coordinator"))
         self.assertEqual(event.superseded, "Cards two, one.")
-        self.assert_refused(self.change, rung="pen_and_ink", approver="operator", superseded="x")
-        self.assert_refused(self.change, rung="pen_and_ink", approver="coordinator")
+        self.assert_refused(self.change, rung="pen_and_ink")
 
-    def test_every_rung_above_pen_and_ink_is_the_operators(self) -> None:
-        self.assert_refused(
-            self.change,
-            rung="change_order",
-            approver="coordinator",
-            superseded="x",
-            work_stopped=True,
+
+class TheRungDecidesWhoApproves(_LedgerCase):
+    """RP-12 rulings 221 and 226: the approver is read from the rung, never typed.
+
+    The operator's five rungs take the attestor and the operator's words verbatim, fail
+    closed when either is blank, are refused on a subagent's stamped call and record the
+    words; pen and ink is the coordinator's, marked with the open MX session's id, refused
+    with no session open, carrying the operator's words, or on a subagent's stamped call.
+    """
+
+    _OPERATORS: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("change_order", {"superseded": "x", "work_stopped": True}),
+        ("attachment", {}),
+        ("supplement", {"supplement": "WP-02-astral"}),
+        ("alteration", {"item": "ALT-1"}),
+        ("departure", {"item": "DFS-1"}),
+    )
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.move("initiated", operator_text="start the resume package")
+
+    def test_the_operators_five_rungs_record_the_attestor_and_their_words(self) -> None:
+        for rung, fields in self._OPERATORS:
+            with self.subTest(rung=rung):
+                event = self.change(rung, attestor=" g0 ", operator_text=" do it ", **fields)
+                self.assertEqual(
+                    (event.approver, event.attestor, event.operator_text, event.mx_session_id),
+                    ("operator", "g0", "do it", None),
+                )
+
+    def test_an_operators_rung_without_both_marks_is_refused(self) -> None:
+        for rung, fields in self._OPERATORS:
+            for words in (
+                {"attestor": None, "operator_text": None},
+                {"attestor": "g0", "operator_text": "  "},
+                {"attestor": " ", "operator_text": "do it"},
+            ):
+                with self.subTest(rung=rung, words=words):
+                    self.assert_refused(self.change, rung=rung, **words, **fields)
+
+    def test_an_operators_rung_on_a_subagents_stamped_call_is_refused(self) -> None:
+        for rung, fields in self._OPERATORS:
+            with self.subTest(rung=rung):
+                self.assert_refused(self.change, rung=rung, stamped=True, **fields)
+
+    def test_pen_and_ink_records_the_open_mx_session_and_no_words(self) -> None:
+        event = self.change("pen_and_ink", superseded="x", mx=f" {_SESSION} ")
+        self.assertEqual(
+            (event.approver, event.mx_session_id, event.attestor, event.operator_text),
+            ("coordinator", _SESSION, None, None),
         )
-        self.assert_refused(self.change, rung="attachment", approver="coordinator")
+
+    def test_pen_and_ink_with_no_mx_session_open_is_refused(self) -> None:
+        for mx in (None, " "):
+            with self.subTest(mx=mx):
+                self.assert_refused(self.change, rung="pen_and_ink", superseded="x", mx=mx)
+
+    def test_pen_and_ink_carrying_the_operators_words_is_refused(self) -> None:
+        self.assert_refused(self.change, rung="pen_and_ink", superseded="x", **_WORDS)
+
+    def test_pen_and_ink_on_a_subagents_stamped_call_is_refused(self) -> None:
+        self.assert_refused(self.change, rung="pen_and_ink", superseded="x", stamped=True)
+
+    def test_a_stamped_call_is_refused_before_any_other_refusal(self) -> None:
+        """A subagent's call is refused first, whatever else the change gets wrong."""
+        cases: tuple[dict[str, Any], ...] = (
+            {"rung": "attachment", "attestor": None, "operator_text": None},
+            {"rung": "pen_and_ink"},
+            {"rung": "engineering_order"},
+            {"rung": "attachment", "work_package": "WP-02-astral"},
+        )
+        for fields in cases:
+            with self.subTest(fields=fields):
+                raised = _raised(partial(self.change, stamped=True, **fields))
+                self.assertIsInstance(raised, WorkPackageLedgerError)
+                self.assertIn("stamped as a subagent's", str(raised))
+
+    def test_the_marker_is_read_only_once_the_changes_own_refusals_pass(self) -> None:
+        """Ruling 226 read as ruling 214's path: the writer's refusals answer first."""
+        reads: list[None] = []
+
+        def session() -> str:
+            reads.append(None)
+            return _SESSION
+
+        refused = ChangeRequest(work_package="WP-01-resume", rung="pen_and_ink", change="c")
+        raised = _raised(
+            lambda: record_work_package_change(
+                _catalog(), self.ledger, refused, read_session=session
+            )
+        )
+        self.assertIn("keeps the content it supersedes", str(raised))
+        self.assertEqual(reads, [], "a refused change reads no marker")
+        booked = refused.model_copy(update={"superseded": "x"})
+        record_work_package_change(_catalog(), self.ledger, booked, read_session=session)
+        self.assertEqual(len(reads), 1)
+
+    def test_the_request_takes_no_typed_approver(self) -> None:
+        with self.assertRaises(ValueError):
+            ChangeRequest.model_validate(
+                {"work_package": "WP-01-resume", "rung": "attachment", "change": "c",
+                 "approver": "operator", **_WORDS}
+            )  # fmt: skip
+
+    def test_a_row_booked_before_task_4_carries_the_approver_alone_and_parses(self) -> None:
+        row = {"event": "work_package_changed", "id": "WP-01-resume",
+               "work_package": "WP-01-resume", "rung": "attachment", "approver": "operator",
+               "change": "c"}  # fmt: skip
+        event = WorkPackageChangedEvent.model_validate(row)
+        self.assertEqual((event.approver, event.attestor), ("operator", None))
+
+    def test_a_stored_mark_its_approver_does_not_carry_is_refused(self) -> None:
+        row = {"event": "work_package_changed", "id": "WP-01-resume",
+               "work_package": "WP-01-resume", "change": "c"}  # fmt: skip
+        for fields in (
+            {"rung": "attachment", "approver": "operator", "attestor": "g0"},
+            {"rung": "pen_and_ink", "approver": "coordinator", **_WORDS},
+            {"rung": "attachment", "approver": "operator", "mx_session_id": _SESSION},
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                WorkPackageChangedEvent.model_validate({**row, **fields})
+
+
+class ChangeLadderTests(_LedgerCase):
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.move("initiated", operator_text="start the resume package")
 
     def test_a_change_order_stops_work_and_nothing_else_does(self) -> None:
-        self.assert_refused(self.change, rung="change_order", approver="operator", superseded="x")
-        self.assert_refused(self.change, rung="attachment", approver="operator", work_stopped=True)
-        event = self.change("change_order", approver="operator", superseded="x", work_stopped=True)
+        self.assert_refused(self.change, rung="change_order", superseded="x")
+        self.assert_refused(self.change, rung="attachment", work_stopped=True)
+        event = self.change("change_order", superseded="x", work_stopped=True)
         self.assertTrue(event.work_stopped)
 
     def test_a_supplement_names_another_package_the_store_holds(self) -> None:
         for supplement in (None, "WP-01-resume", "WP-09-ghost"):
             with self.subTest(supplement=supplement):
-                self.assert_refused(
-                    self.change, rung="supplement", approver="operator", supplement=supplement
-                )
-        event = self.change("supplement", approver="operator", supplement="WP-02-astral")
+                self.assert_refused(self.change, rung="supplement", supplement=supplement)
+        event = self.change("supplement", supplement="WP-02-astral")
         self.assertEqual(event.supplement, "WP-02-astral")
 
     def test_a_departure_copies_its_form_duration_and_clear_by_from_the_store(self) -> None:
-        event = self.change("departure", approver="operator", item="DFS-1")
+        event = self.change("departure", item="DFS-1")
         self.assertEqual(
             (event.form, event.duration, event.clear_by),
             ("waiver", "temporary", "the Windows runner lands"),
         )
-        self.assert_refused(self.change, rung="departure", approver="operator", item="DFS-9")
+        self.assert_refused(self.change, rung="departure", item="DFS-9")
 
     def test_an_alteration_names_one_the_package_plans(self) -> None:
-        self.assertEqual(self.change("alteration", approver="operator", item="ALT-1").item, "ALT-1")
-        self.assert_refused(self.change, rung="alteration", approver="operator", item="ALT-9")
-        self.assert_refused(self.change, rung="attachment", approver="operator", item="ALT-1")
+        self.assertEqual(self.change("alteration", item="ALT-1").item, "ALT-1")
+        self.assert_refused(self.change, rung="alteration", item="ALT-9")
+        self.assert_refused(self.change, rung="attachment", item="ALT-1")
 
     def test_an_unknown_rung_is_refused(self) -> None:
-        self.assert_refused(self.change, rung="engineering_order", approver="operator")
+        self.assert_refused(self.change, rung="engineering_order")
 
     def test_no_change_before_initiation_or_after_close(self) -> None:
-        request = ChangeRequest(
-            work_package="WP-02-astral", rung="attachment", approver="operator", change="Add."
-        )
+        request = ChangeRequest(work_package="WP-02-astral", rung="attachment", change="Add.")
         with self.assertRaises(WorkPackageLedgerError):
             record_work_package_change(_catalog(), self.ledger, request)
         for step in _LIFECYCLE[1:]:
             self.move(step, **_PAYLOADS[step])
-        self.assert_refused(self.change, rung="attachment", approver="operator")
+        self.assert_refused(self.change, rung="attachment")
 
 
 class IssueClosedTests(_LedgerCase):
@@ -672,7 +845,7 @@ class IssueClosedTests(_LedgerCase):
 class CorpusTests(_LedgerCase):
     def test_the_corpus_projection_accounts_for_both_events(self) -> None:
         self.walk_to("frozen")
-        self.change("attachment", approver="operator")
+        self.change("attachment")
         fidelity = project_corpus(self.ledger).fidelity
         self.assertTrue(fidelity.complete, fidelity)
 

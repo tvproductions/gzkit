@@ -159,7 +159,7 @@ class _FenceCase(unittest.TestCase):
         )
 
     def _unblock(self) -> None:
-        self._wp("unblock", _PACKAGE, "--ruling", "go on", "--operator", "g0")
+        self._wp("unblock", _PACKAGE, "--operator-text", "go on", "--attestor", "g0")
 
     def _accept(self) -> None:
         self._wp("accept", _PACKAGE, "--evidence", "e")
@@ -252,7 +252,7 @@ class TestTheExits(_FenceCase):
 
     def _exit(self, name: str) -> None:
         self._block()
-        self._wp("unblock", _PACKAGE, "--ruling", name, "--operator", "g0", "--exit", name)
+        self._wp("unblock", _PACKAGE, "--operator-text", name, "--attestor", "g0", "--exit", name)
 
     def _refused(self) -> bool:
         args = ["wp", "dispatch", _PACKAGE, "--role", "Implementer", "--model", "m"]
@@ -301,7 +301,7 @@ class TestTheRecoveryProse(unittest.TestCase):
 
     def test_each_reason_names_a_runnable_recovery(self) -> None:
         for reason, *needed in (
-            ("blocked", f"gz wp unblock {_PACKAGE}", "--ruling", "--operator", "--exit"),
+            ("blocked", f"gz wp unblock {_PACKAGE}", "--operator-text", "--attestor", "--exit"),
             ("accepted", f"gz wp close {_PACKAGE}", "--decision", "--attestor", "--residual-risk"),
             ("stopped", f"gz wp accept {_PACKAGE}", "--evidence", f"gz wp close {_PACKAGE}"),
             ("unreadable", "gz validate --ledger"),

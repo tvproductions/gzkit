@@ -190,7 +190,12 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
             git_project(root)
             mx_enter_cmd(reason="r", attestor="g0", inspection_scope=[], project_root=root)
             claimed = lock_manager.read_lock(root, "lease-under-test")
-            mx_exit_cmd(attestor="g0", project_root=root, _run_guards=lambda _r: 0)
+            mx_exit_cmd(
+                attestor="g0",
+                operator_text="return it to service",
+                project_root=root,
+                _run_guards=lambda _r: 0,
+            )
             released = lock_manager.read_lock(root, "lease-under-test")
         self.assertIsNotNone(claimed)
         self.assertIsNone(released)

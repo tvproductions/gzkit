@@ -187,8 +187,8 @@ class TestTheOrdersGate(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
 
     def hang_a_tag(self) -> str:
         """Seat a hung tag on the order, the gate under test the verb's own (refusal 6)."""
@@ -331,7 +331,7 @@ class TestTheOrdersRoundBound(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "go", "--operator", "g0")
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "go", "--attestor", "g0")
         self.dispatch()
 
     def test_the_orders_block_writes_the_orders_refutations(self) -> None:
@@ -385,10 +385,11 @@ class TestTheOrdersDeparture(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("change", _PACKAGE, "--rung", "departure", "--approver", "operator",
+        self.wp("change", _PACKAGE, "--rung", "departure", "--attestor", "g0", "--operator-text",
+                "change it",
                 "--change", "bounded", "--item", item)  # fmt: skip
-        self.wp("unblock", _PACKAGE, "--order", order, "--ruling", "depart", "--operator", "g0",
-                "--exit", "departure", "--req", req)  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", order, "--operator-text", "depart", "--attestor",
+                "g0", "--exit", "departure", "--req", req)  # fmt: skip
 
     def test_a_departed_req_leaves_the_orders_obligations_and_roster(self) -> None:
         order = "ORD-02-matcher"
@@ -460,8 +461,8 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
         self.wp(
             "block",
             _PACKAGE,
@@ -553,8 +554,8 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
         self.accept()
         words = ("--attestor", "g0", "--attestation-text", "ruled", "--evidence", "gate 5")
         output = self.wp("order", "close", _ORDER, "--decision", "proceed", *words,
@@ -580,8 +581,8 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value=None):
             self.accept()
         self.assertIs(self.rows("order_transitioned")[-1]["acceptance_ready"], _READY)
@@ -606,8 +607,8 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value="outside"):
             self.accept()
         self.assertEqual(self.state(), "accepted")
@@ -628,8 +629,8 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
             "--next-action",
             "n",
         )
-        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator", "g0",
-                "--exit", "terminate")  # fmt: skip
+        self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
+                "g0", "--exit", "terminate")  # fmt: skip
         with mock.patch(_FOOTPRINT, return_value=None):
             self.accept()
         self.approve(self.proof())
@@ -660,7 +661,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
                 "--next-action",
                 "n",
             )
-            self.wp("unblock", _PACKAGE, "--order", _ORDER, "--ruling", "stop", "--operator",
+            self.wp("unblock", _PACKAGE, "--order", _ORDER, "--operator-text", "stop", "--attestor",
                     "g0", "--exit", "terminate")  # fmt: skip
             with mock.patch(_FOOTPRINT, return_value=None):
                 self.accept()
