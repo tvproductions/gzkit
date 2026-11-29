@@ -35,8 +35,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 (ruling 245). It refuses, booking nothing, with exit 3:
 
 - a package that is not a repair package, or an order not one of its orders;
-- a package not initiated, or an order neither frozen (a hanging point) nor commenced
-  (a clearing point);
+- a package not initiated, a hanging point on an order not frozen, or a clearing point
+  on an order not commenced (rulings 14 and 243);
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in neither form;
 - a point an accepted inspection with no finding already signs;

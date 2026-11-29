@@ -34,9 +34,9 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger
     from gzkit.models.catalog import Catalog
 
-#: The order states an (I) point is inspected in: a hanging before commencement, a
-#: clearing while the order is commenced (rulings 14 and 243).
-_INSPECTABLE = frozenset({"frozen", "commenced"})
+#: The order state each kind of (I) point is inspected in: a hanging before commencement,
+#: a clearing while the order is commenced (rulings 14, 131, 132 and 243).
+_INSPECTABLE: dict[str, str] = {"hang": "frozen", "clear": "commenced"}
 
 
 class InspectionError(ValueError):
@@ -89,11 +89,6 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
             f"Work package {package.id} is {state or 'not initiated'}; an order works only "
             "while its repair package is initiated (RP-12 rulings 2 and 44)."
         )
-    if (state := order_state(ledger, order.id)) not in _INSPECTABLE:
-        _refuse(
-            f"Order {order.id} is {state or 'not opened'}; its (I) points are inspected while "
-            "it is frozen, a tag's hanging, or commenced, its clearing (RP-12 rulings 14, 243)."
-        )
     refusal = hold_refusal(
         ledger,
         package.id,
@@ -123,18 +118,17 @@ def _live_inspection(ledger: Ledger, order: str, point: str) -> str | None:
         for row in ledger.query(event_type="acceptance_recorded")
         if row.extra.get("dispatch_id")
     }
-    for row in ledger.query(event_type="work_package_dispatched"):
-        held = row.extra
-        dispatch_id = str(held.get("dispatch_id"))
-        if (
-            held.get("role") == QAI
-            and held.get("order") == order
-            and held.get("subject") == point
-            and dispatch_id not in spent
-            and dispatch_over(ledger, dispatch_id) is None
-        ):
-            return dispatch_id
-    return None
+    minted = [
+        str(row.extra["dispatch_id"])
+        for row in ledger.query(event_type="work_package_dispatched")
+        if row.extra.get("dispatch_id")
+        and (row.extra.get("role"), row.extra.get("order"), row.extra.get("subject"))
+        == (QAI, order, point)
+    ]
+    return next(
+        (held for held in minted if held not in spent and dispatch_over(ledger, held) is None),
+        None,
+    )
 
 
 def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
@@ -157,6 +151,13 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             f"Order {request.order} owes no point {request.point}: it owes one at each tag it "
             f"hung and each it cleared (RP-12 rulings 14 and 242). Owed: {named}."
         )
+    wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
+    if state != wanted:
+        _refuse(
+            f"Order {request.order} is {state or 'not opened'}; a tag's {point.kind}ing point is "
+            f"inspected while its order is {wanted}, a hanging before commencement and a "
+            "clearing while it is commenced (RP-12 rulings 14 and 243)."
+        )
     if point.point_id in signed_points(ledger, request.order):
         _refuse(
             f"Point {point.point_id} is signed already, by an accepted inspection with no "
@@ -174,7 +175,8 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
 def _events(point: InspectionPoint) -> list[str]:
     booked = [point.issue, point.hang, point.clearance, point.clear]
     return [
-        f"{event.event}: {json.dumps(event.model_dump(mode='json'), sort_keys=True)}"
+        f"{event.event}: "
+        f"{json.dumps(event.model_dump(mode='json', exclude_unset=True), sort_keys=True)}"
         for event in booked
         if event is not None
     ]
@@ -275,6 +277,7 @@ def record_inspection_dispatch(
             "order": request.order,
         }
     )
-    ledger.append(ledger_row(event))
+    # Composed before the append, so a dispatch is never booked without its brief.
     brief = compose_brief(point, dispatch_id, root, digest)
+    ledger.append(ledger_row(event))
     return Inspection(event=event, point=point, brief=brief)

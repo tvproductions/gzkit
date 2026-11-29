@@ -703,6 +703,27 @@ class TestTheOrdersDeparture(_OrderAcceptance):
         )
         self.assertNotIn("roster changed", blockers)
 
+    def test_a_departure_leaves_the_orders_inspections_standing(self) -> None:
+        """Ruling 247: an inspection names no obligation, so no departure moves it out."""
+        order, qai, point = "ORD-02-matcher", "D-00000000000000c1", "TAG-01-stamp/hang"
+        self.wp("acceptance", order, "init", "--author", "implementing-session")
+        Ledger(Path(".gzkit") / "ledger.jsonl").append(
+            ledger_row(
+                WorkPackageDispatchedEvent(
+                    event="work_package_dispatched", id=_PACKAGE, work_package=_PACKAGE,
+                    role="QAI", model="m", subject=point, dispatch_id=qai,
+                    intended_root=self.root.as_posix(), order=order,
+                )
+            )
+        )  # fmt: skip
+        digest = input_digest(self.root, resolve_brief(self.root, order))
+        receipt = _under(inspection_receipt(digest), qai)
+        first = record_review(self.root, order, receipt)
+        self.depart(order, "REQ-3", "DFS-3")
+        self.assertEqual([review.id for review in load_history(self.root, order).reviews],
+                         [first.id])  # fmt: skip
+        self.assertEqual(record_review(self.root, order, receipt).id, first.id)
+
     def test_an_order_whose_every_req_departed_owes_nothing_to_accept(self) -> None:
         self.depart(_ORDER, "REQ-1", "DFS-1")
         with self.assertRaisesRegex(ValueError, "holds no acceptance obligation"):

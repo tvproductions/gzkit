@@ -8,6 +8,7 @@ commencement (ruling 243).
 """
 
 import json
+import secrets
 import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -22,7 +23,12 @@ from gzkit.mx.inspection import (
 )
 from gzkit.mx.inspection_points import owed_points, signed_points, unsigned_points
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
-from gzkit.work_package_run import DISPATCH_LINE_PREFIX, record_dispatch_void
+from gzkit.work_package_run import (
+    DISPATCH_LINE_PREFIX,
+    BlockRequest,
+    record_dispatch_void,
+    record_work_package_block,
+)
 from tests.mx.inspected import inspection_receipt, sign_points
 from tests.test_tag_out import (
     _ORDER,
@@ -93,6 +99,32 @@ class ClearingPointTests(_ClearCase):
         self.assertIsNotNone(clearing.clear)
         self.assertIsNotNone(clearing.clearance)
 
+    def test_the_kind_filter_reads_one_kind_alone(self) -> None:
+        self.clear()
+        self.assertEqual(unsigned_points(self.ledger, _ORDER, "hang"), [])
+        self.assertEqual(len(unsigned_points(self.ledger, _ORDER, "clear")), 1)
+
+    def test_the_clearing_points_brief_quotes_four_events_and_the_removal(self) -> None:
+        """Ruling 246: a clearing's brief carries the tag's issue, hang, clearance and clear."""
+        self.clear()
+        point = f"{self.tag.tag_id}/clear"
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=point,
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        minted = record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+        )
+        events = [line.split(":", 1)[0] for line in minted.brief.splitlines() if line[:4] == "tag_"]
+        self.assertEqual(
+            events, ["tag_issued", "tag_hung", "tag_clearance_authorized", "tag_cleared"]
+        )
+        check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
+        self.assertIn(self.tag.removal_procedure.rstrip("."), check)
+
     def test_the_clearing_point_is_unsigned_until_inspected(self) -> None:
         """Ruling 243: every owed point holds readiness, the clearing's included."""
         self.clear()
@@ -109,14 +141,22 @@ class SignedPointTests(_HangCase):
         verdict: str = "accepted",
         findings: tuple[dict[str, str], ...] = (),
     ) -> None:
-        receipt = inspection_receipt(verdict=verdict, findings=findings)
+        self.book_receipt(point, inspection_receipt(verdict=verdict, findings=findings), tier)
+
+    def book_receipt(
+        self,
+        point: str,
+        receipt: dict[str, object],
+        tier: CheckTier = "inspection",
+        order: str = _ORDER,
+    ) -> None:
         self.ledger.append(
             acceptance_recorded_event(
-                _ORDER,
+                order,
                 "review",
                 receipt,
                 check_tier=tier,
-                dispatch_id="D-00000000000000a1",
+                dispatch_id=f"D-{secrets.token_hex(8)}",
                 point=point,
             )
         )
@@ -134,6 +174,28 @@ class SignedPointTests(_HangCase):
         finding = {"id": "f-1", "kind": "counterexample", "description": "Not isolated."}
         self.book_review(point, verdict="refuted")
         self.book_review(point, findings=(finding,))
+        self.assertEqual(signed_points(self.ledger, _ORDER), set())
+
+    def test_a_row_replay_would_refuse_signs_nothing(self) -> None:
+        """A failed receipt, two envelopes, another stage or a malformed finding sign nothing."""
+        self.hang()
+        point = _hang_point(self.tag.tag_id)
+        good = inspection_receipt()
+        twice = str(good["stdout_tail"]) * 2
+        malformed = inspection_receipt(findings=({"id": "f-1"},))
+        for receipt in (
+            {**good, "exit_status": 1},
+            {**good, "run_id": "not-an-arb-step"},
+            {**good, "stdout_tail": twice},
+            {**good, "stdout_tail": str(good["stdout_tail"]).replace('"inspection"', '"spec"')},
+            malformed,
+        ):
+            self.book_receipt(point, receipt)
+        self.assertEqual(signed_points(self.ledger, _ORDER), set())
+
+    def test_another_orders_row_signs_nothing_here(self) -> None:
+        self.hang()
+        self.book_receipt(_hang_point(self.tag.tag_id), inspection_receipt(), order="ORD-09-x")
         self.assertEqual(signed_points(self.ledger, _ORDER), set())
 
     def test_a_second_person_row_naming_a_point_signs_nothing(self) -> None:
@@ -172,31 +234,41 @@ class InspectTests(_InspectCase):
             (REVIEW_SCHEMA, "inspection", _DIGEST),
         )
         self.assertEqual((envelope["obligation_ids"], envelope["proof_ids"]), ([], []))
-        self.assertIn(self.tag.surface, inspection.brief)
+        check = next(line for line in lines if line.startswith("The check this point owes"))
+        self.assertIn(self.tag.surface, check)
+        self.assertIn(self.tag.position, check)
 
-    def assert_inspect_refused(self, point: str, **fields: object) -> str:
+    def assert_inspect_refused(self, point: str, failed: str = "", **fields: object) -> str:
+        """Assert the inspection is refused by the check *failed* names, booking nothing.
+
+        Returns:
+            The refusal's text.
+
+        """
         before = _rows(self.path)
         raised = _raised(lambda: self.inspect(point, **fields))
         self.assertIsInstance(raised, InspectionError)
+        self.assertIn(failed, str(raised))
         self.assertEqual(_rows(self.path), before)
         return str(raised)
 
     def test_a_point_not_owed_is_refused(self) -> None:
         """Ruling 245: an unhung tag owes no point, and a malformed id names none."""
-        for point in (_hang_point(self.tag.tag_id), "TAG-01-x/red", "ORD-01-import"):
+        self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
+        for point in ("TAG-01-x/red", "ORD-01-import"):
             with self.subTest(point=point):
-                self.assert_inspect_refused(point)
+                self.assert_inspect_refused(point, "names no (I) point")
 
     def test_a_signed_point_is_refused(self) -> None:
         self.hang()
         sign_points(self.ledger, _ORDER)
-        self.assertIn("signed already", self.assert_inspect_refused(_hang_point(self.tag.tag_id)))
+        self.assert_inspect_refused(_hang_point(self.tag.tag_id), "signed already")
 
     def test_a_point_holding_a_live_qai_dispatch_is_refused(self) -> None:
         self.hang()
         point = _hang_point(self.tag.tag_id)
         live = self.inspect(point).event.dispatch_id
-        self.assertIn(live, self.assert_inspect_refused(point))
+        self.assert_inspect_refused(point, str(live))
 
     def test_a_voided_or_spent_dispatch_leaves_the_point_open(self) -> None:
         """Ruling 241: a dispatch signs one review; a refuted round takes a new dispatch."""
@@ -220,9 +292,13 @@ class InspectTests(_InspectCase):
     def test_another_package_or_a_delivery_package_is_refused(self) -> None:
         self.hang()
         point = _hang_point(self.tag.tag_id)
-        for package in (_SPARE, "WP-02-build", "WP-99-missing"):
+        for package, failed in (
+            (_SPARE, "not one of"),
+            ("WP-02-build", "not a repair one"),
+            ("WP-99-missing", "not in data/catalog"),
+        ):
             with self.subTest(package=package):
-                self.assert_inspect_refused(point, work_package=package)
+                self.assert_inspect_refused(point, failed, work_package=package)
 
     def test_an_order_whose_package_is_not_a_repair_package_is_refused(self) -> None:
         """Ruling 245: an (I) point is owed by a repair package's order alone."""
@@ -232,12 +308,32 @@ class InspectTests(_InspectCase):
             for held in self.catalog.work_packages
         ]
         self.catalog = self.catalog.model_copy(update={"work_packages": packages})
-        refusal = self.assert_inspect_refused(_hang_point(self.tag.tag_id))
-        self.assertIn("not a repair one", refusal)
+        self.assert_inspect_refused(_hang_point(self.tag.tag_id), "not a repair one")
 
     def test_an_empty_model_is_refused(self) -> None:
         self.hang()
-        self.assert_inspect_refused(_hang_point(self.tag.tag_id), model=" ")
+        self.assert_inspect_refused(_hang_point(self.tag.tag_id), "model tier", model=" ")
+
+    def test_a_hanging_point_after_commencement_is_refused_for_the_orders_state(self) -> None:
+        """Rulings 14 and 243: a hanging is inspected before commencement alone."""
+        self.hang()
+        point = _hang_point(self.tag.tag_id)
+        sign_points(self.ledger, _ORDER)
+        self.move("commenced")
+        self.assert_inspect_refused(point, "inspected while its order is frozen")
+
+    def test_a_blocked_order_takes_no_inspection(self) -> None:
+        """Rulings 13 and 59: an order held by a stop takes no dispatch, a QAI's included."""
+        self.hang()
+        block = BlockRequest(
+            work_package=_REPAIR,
+            reason="r",
+            next_action="n",
+            trigger="operator-decision",
+            order=_ORDER,
+        )
+        record_work_package_block(self.catalog, self.ledger, block, refutations={})
+        self.assert_inspect_refused(_hang_point(self.tag.tag_id), "blocked")
 
 
 class CommencementGateTests(_HangCase):

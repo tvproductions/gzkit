@@ -13,8 +13,9 @@ from typing import override
 
 from gzkit.acceptance import Proof
 from gzkit.acceptance_errors import AcceptanceBeforeCommencementError
-from gzkit.acceptance_store import record_proof, record_review
+from gzkit.acceptance_store import record_human_review, record_proof, record_review
 from gzkit.cli import main
+from gzkit.commands.validate_cmd import dispatch_validator_scope
 from tests.commands.test_wp_acceptance import _receipt
 from tests.commands.test_wp_order_acceptance import _under
 from tests.commands.test_wp_tag import _HungTagCase
@@ -95,7 +96,7 @@ class InspectionBeforeCommencement(_FrozenHungCase):
         self.wp("order", "commence", _ORDER, "--evidence", "E")
 
     def test_the_frozen_orders_acceptance_refuses_a_proof_and_a_second_person_review(self) -> None:
-        """Ruling 248: a proof and a second-person review wait on commencement."""
+        """Ruling 248: a proof, a second-person review and a human review wait on commencement."""
         proof = Proof.model_construct(obligation_id="REQ-1", input_digest="d", id="p-1")
         self.assertIsInstance(
             _raised(lambda: record_proof(Path.cwd(), _ORDER, proof)),
@@ -106,6 +107,16 @@ class InspectionBeforeCommencement(_FrozenHungCase):
             _raised(lambda: record_review(Path.cwd(), _ORDER, review)),
             AcceptanceBeforeCommencementError,
         )
+        human = _raised(
+            lambda: record_human_review(
+                Path.cwd(),
+                _ORDER,
+                attestor="g0",
+                ruling="r",
+                dispatch_scope=dispatch_validator_scope,
+            )
+        )
+        self.assertIsInstance(human, AcceptanceBeforeCommencementError)
         self.assertEqual(
             [row["record_type"] for row in self.rows("acceptance_recorded")], ["contract"]
         )

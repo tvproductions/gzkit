@@ -19,9 +19,9 @@ through it without a cycle.
 import re
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from gzkit.acceptance import review_objects
+from gzkit.acceptance import ReviewResponse, review_objects
 from gzkit.events import (
     INSPECTION_POINT_PATTERN,
     InspectionPointKind,
@@ -106,6 +106,34 @@ def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
     return points
 
 
+def _judgment(payload: dict[str, Any]) -> ReviewResponse | None:
+    """Read a review row's one judgment as replay reads it, or None where replay would refuse.
+
+    The receipt is a successful ARB step's, holding exactly one review envelope that
+    validates (`gzkit.acceptance_store.review_from_receipt`, whose module imports this
+    leaf, so the checks a signature turns on are repeated here).
+
+    Returns:
+        The judgment, or None.
+
+    """
+    run_id = payload.get("run_id")
+    if (
+        payload.get("schema") != "gzkit.arb.step_receipt.v1"
+        or payload.get("exit_status") != 0
+        or not str(run_id).startswith("arb-step-")
+    ):
+        return None
+    found = review_objects(str(payload.get("stdout_tail", "")))
+    found.extend(review_objects(str(payload.get("stderr_tail", ""))))
+    if len(found) != 1:
+        return None
+    try:
+        return ReviewResponse.model_validate(found[0])
+    except ValidationError:
+        return None
+
+
 def _signs(row: LedgerEvent) -> str | None:
     """Read the point a review row signs: an accepted inspection with no finding.
 
@@ -120,13 +148,10 @@ def _signs(row: LedgerEvent) -> str | None:
     payload: Any = extra.get("payload")
     if not isinstance(point, str) or not isinstance(payload, dict):
         return None
-    found = review_objects(str(payload.get("stdout_tail", "")))
-    found.extend(review_objects(str(payload.get("stderr_tail", ""))))
-    if len(found) != 1:
+    judgment = _judgment(payload)
+    if judgment is None or judgment.stage != "inspection":
         return None
-    review = found[0]
-    accepted = review.get("verdict", "accepted") == "accepted" and not review.get("findings")
-    return point if accepted and review.get("stage") == "inspection" else None
+    return point if judgment.verdict == "accepted" and not judgment.findings else None
 
 
 def signed_points(ledger: Ledger, order: str) -> set[str]:

@@ -249,7 +249,11 @@ def _without_departed(root: Path, obpi_id: str, history: AcceptanceHistory) -> A
     gone = {proof.id for proof in history.proofs} - {proof.id for proof in kept}
     reviews = [_scoped(review, departed, gone) for review in history.reviews]
     history.proofs = kept
-    history.reviews = [review for review in reviews if review.obligation_ids]
+    # An inspection names no obligation and signs its point alone (RP-12 ruling 247), so a
+    # departure never moves it out.
+    history.reviews = [
+        review for review in reviews if review.obligation_ids or review.stage == "inspection"
+    ]
     return history
 
 
@@ -779,10 +783,13 @@ def record_human_review(
         review is already recorded; a review that fails validation raises instead.
 
     Raises:
+        AcceptanceBeforeCommencementError: The order is frozen (RP-12 ruling 248).
         ValueError: A package is past its round limit, so the block comes first (ruling
             20), or the ruling has no current proof to judge.
 
     """
+    if inspections_only(acceptance_ledger(root), obpi_id):
+        raise AcceptanceBeforeCommencementError(obpi_id, "a human review")
     if is_run_id(obpi_id):
         refusal = round_bound_refusal(root, obpi_id)
         if refusal not in {None, ""}:
