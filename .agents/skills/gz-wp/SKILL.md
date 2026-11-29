@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-28
 metadata:
-  skill-version: "0.30.0"
+  skill-version: "0.30.1"
 model: sonnet
 ---
 
@@ -245,8 +245,8 @@ REQ, arm no fix cycle, and no stopping exit holds them (rulings 109, 132, 135). 
 stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
 it; a performer names its stamped `--dispatch <D-id>` in place of `--order` (rulings 206,
 207). It holds the order alone until its resolver's answer clears it, an authorized remedy
-admitting its own acts (rulings 13, 59, 215, 218); a frozen order fences its footprint until
-it commences (ruling 116), and a blocked, accepted or stopped order the tree (ruling 58):
+admitting its own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen
+order fences its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):
 
 ```bash
 uv run gz wp dispatch <WP-id> --order <ORD-id> --role Implementer --model <tier> --req REQ-<n>
