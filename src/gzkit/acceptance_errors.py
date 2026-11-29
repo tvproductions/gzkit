@@ -185,12 +185,16 @@ class ReviewDispatchRoleError(ValueError):
 class ReviewDispatchOrderError(ValueError):
     """A repair order's review names another order's or package's dispatch (RP-12 ruling 241)."""
 
-    def __init__(self, order: str, dispatch_id: str, dispatched_on: str | None) -> None:
-        """Build the refusal message from ``order``, ``dispatch_id`` and ``dispatched_on``."""
-        self.order, self.dispatch_id, self.dispatched_on = order, dispatch_id, dispatched_on
+    def __init__(
+        self, order: str, dispatch_id: str, package: str, dispatched_on: str | None
+    ) -> None:
+        """Build the refusal from the review's order and the dispatch's package and order."""
+        self.order, self.dispatch_id = order, dispatch_id
+        self.package, self.dispatched_on = package, dispatched_on
         super().__init__(
             f"The review on repair order {order} names dispatch {dispatch_id}, dispatched on "
-            f"{dispatched_on or 'no order'}, and a review is signed only by a dispatch on its "
+            f"{package} order {dispatched_on or '(none)'}, and a review is signed only by a "
+            "dispatch on its "
             "own order and package (RP-12 ruling 241). Dispatch a reviewer on this order and "
             "re-run the review under its line."
         )

@@ -29,6 +29,7 @@ from gzkit.acceptance_errors import (
 from gzkit.acceptance_execution import canonical_obligations, input_digest
 from gzkit.acceptance_store import (
     acceptance_status,
+    bind_review,
     load_history,
     record_proof,
     record_review,
@@ -111,7 +112,7 @@ class _OrderAcceptance(_CommencedOrder):
 
 
 class TestTheReviewsCheckTier(_OrderAcceptance):
-    """A repair order's review takes its tier from its dispatch (RP-12 rulings 15, 238, 239)."""
+    """A repair order's review takes its tier from its dispatch (RP-12 rulings 15, 238 to 241)."""
 
     _QAI_ID = "D-00000000000000a1"
 
@@ -251,6 +252,43 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         held["work_packages"][0]["id"] = "WP-09-renamed"
         store.write_text(json.dumps(held), encoding="utf-8")
         self.assertIsInstance(self.import_under(signer), ReviewOrderPackageUnknownError)
+        self.assertEqual(
+            sum(row["record_type"] == "review" for row in self.rows("acceptance_recorded")), 0
+        )
+
+    def test_an_order_with_no_package_on_the_ledger_is_refused(self) -> None:
+        """Ruling 240: an order the ledger names no package for binds nothing."""
+        receipt = _under(_receipt(self.held, "spec", verdict="accepted"), self.reviewer())
+        refusal = _raised(lambda: bind_review(self.root, "ORD-09-unopened", receipt))
+        self.assertIsInstance(refusal, ReviewOrderPackageUnknownError)
+
+    def test_a_receipt_imported_twice_returns_the_held_review(self) -> None:
+        """Ruling 241 with the duplicate check: a re-import is no second signature."""
+        signer = self.reviewer()
+        receipt = _under(_receipt(self.held, "spec", verdict="accepted"), signer)
+        first = record_review(self.root, _ORDER, receipt)
+        self.assertEqual(record_review(self.root, _ORDER, receipt).id, first.id)
+        self.assertEqual(self.booked_reviews(), 1)
+
+    def test_a_catalog_change_leaves_a_booked_review_standing(self) -> None:
+        """Ruling 240: replay reads the booked tier, never the catalog."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        self.assertIsNone(self.import_under(self._QAI_ID))
+        store = Path("data") / "catalog" / "work_packages.json"
+        held = json.loads(store.read_text(encoding="utf-8"))
+        held["work_packages"][0]["kind"] = "delivery"
+        store.write_text(json.dumps(held), encoding="utf-8")
+        self.assertEqual(
+            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
+            ["inspection"],
+        )
+
+    def test_a_row_carrying_a_dispatch_but_no_tier_is_refused_on_replay(self) -> None:
+        """Ruling 240: only a row carrying neither field reads second person."""
+        receipt = _receipt(self.held, "spec", verdict="accepted")
+        row = acceptance_recorded_event(_ORDER, "review", receipt, dispatch_id=self._QAI_ID)
+        Ledger(Path(".gzkit") / "ledger.jsonl").append(row)
+        self.assertIsInstance(_raised(lambda: load_history(self.root, _ORDER)), ValueError)
 
 
 class TestTheOrdersContract(_OrderAcceptance):

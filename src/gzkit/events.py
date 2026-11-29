@@ -443,6 +443,9 @@ class ObpiUnblockedEvent(_EventBase):
     operator: str = Field(..., min_length=1, description="Who ruled")
 
 
+#: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits.
+DISPATCH_ID_PATTERN = "D-[0-9a-f]{16}"
+
 #: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
 #: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` on a review
 #: is another field, cross-vendor or not (ruling 238).
@@ -465,7 +468,9 @@ class AcceptanceRecordedEvent(_EventBase):
         None, description="The review's check tier its import bound (RP-12 ruling 240)"
     )
     dispatch_id: str | None = Field(
-        None, min_length=1, description="The reviewer's dispatch the import bound (ruling 240)"
+        None,
+        pattern=f"^{DISPATCH_ID_PATTERN}$",
+        description="The reviewer's dispatch the import bound (ruling 240)",
     )
 
 
@@ -1962,8 +1967,6 @@ class WorkPackageIssueClosedEvent(_EventBase):
     reviewer: str = Field(..., min_length=1, description="The reviewer who confirmed the fix")
 
 
-#: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits.
-DISPATCH_ID_PATTERN = "D-[0-9a-f]{16}"
 #: A slug, the last part of a tag's or an entry's id: lowercase words joined by hyphens.
 SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*"
 #: A tag's id, in the grammar of orders and packages (RP-12 ruling 111): ``TAG-<NN>-<slug>``.

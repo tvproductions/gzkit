@@ -205,9 +205,7 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
             # second agent-authored interpretation cannot replace the receipt. The
             # check tier is the one the import booked on the row, a row booked
             # before carrying none and reading second person (RP-12 rulings 239, 240).
-            review = _with_check_tier(
-                review_from_receipt(payload), event.extra.get("check_tier") or "second-person"
-            )
+            review = _with_check_tier(review_from_receipt(payload), _booked_tier(event.extra))
             history.reviews.append(_at_ledger_position(review, history.proofs))
         elif kind == "human-review":
             history.reviews.append(_at_ledger_position(_human_review(payload), history.proofs))
@@ -426,7 +424,22 @@ class ReviewBinding(BaseModel):
 _SECOND_PERSON = ReviewBinding(check_tier="second-person")
 
 
-def _with_check_tier(review: Review, check_tier: str) -> Review:
+def _booked_tier(row: dict[str, Any]) -> object:
+    """Read the check tier a review row booked; a row carrying neither field reads second person.
+
+    A row carrying a dispatch but no tier was never written by the import, so its tier is
+    returned as it stands and the closed set refuses it (RP-12 ruling 240).
+
+    Returns:
+        The booked tier, ``"second-person"`` for a row booked before the binding.
+
+    """
+    if "check_tier" not in row and "dispatch_id" not in row:
+        return "second-person"
+    return row.get("check_tier")
+
+
+def _with_check_tier(review: Review, check_tier: object) -> Review:
     """Return *review* carrying *check_tier*, validated against the closed set."""
     return Review.model_validate({**review.model_dump(), "check_tier": check_tier})
 
@@ -498,7 +511,7 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
     if dispatch is None:
         raise ReviewDispatchUnknownError(obpi_id, dispatch_id)
     if dispatch.order != obpi_id or dispatch.work_package != package_id:
-        raise ReviewDispatchOrderError(obpi_id, dispatch_id, dispatch.order)
+        raise ReviewDispatchOrderError(obpi_id, dispatch_id, dispatch.work_package, dispatch.order)
     if dispatch_id in _bound_dispatches(root):
         raise ReviewDispatchSpentError(obpi_id, dispatch_id)
     if dispatch.role not in _SIGNING_ROLES:
