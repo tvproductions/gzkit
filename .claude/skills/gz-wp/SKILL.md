@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-28
+last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.31.0"
+  skill-version: "0.31.1"
 model: sonnet
 ---
 
@@ -243,7 +243,7 @@ order's freeze holds, while it is commenced (ruling 57); `Repair` and `Restorati
 REQ, arm no fix cycle, and no stopping exit holds them (rulings 109, 132, 135). A block is a
 stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
 it; a performer names its stamped `--dispatch <D-id>` in place of `--order` (rulings 206,
-207). It holds the order alone until its resolver's answer clears it or the operator's
+207). It holds its trigger's reach, the order, a `scope-change` the package, a tag discrepancy or surveillance hold the surface (rulings 11, 209, 210, 231), until its resolver's answer clears it or the operator's
 `--lift` ends it, on their words alone (rulings 222, 223), an authorized remedy admitting its
 own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen order fences
 its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):

@@ -519,15 +519,17 @@ def _console() -> tuple[io.StringIO, AbstractContextManager[object]]:
 
 
 class TestMxExitThroughTheCli(unittest.TestCase):
-    """``gz mx exit --attestor g0`` as the operator runs it: no test seam injected.
+    """``gz mx exit --attestor g0 --operator-text WORDS`` as the operator runs it: no test seam.
 
-    The CLI's dispatch calls ``mx_exit_cmd(attestor=...)`` with the attestor alone, so
-    the handler is called that way; going through ``gzkit.cli.main`` would place this
-    module under the hexagon test rules for one test.
+    The CLI's dispatch calls ``mx_exit_cmd(attestor=..., operator_text=...)`` with the
+    attestor and the operator's words alone, so the handler is called that way; going
+    through ``gzkit.cli.main`` would place this module under the hexagon test rules for
+    one test.
     """
 
     def test_the_cli_closes_the_hangar_running_the_full_strength_guards(self) -> None:
-        # docs/user/manpages/mx-exit.md: usage `gz mx exit --attestor ATTESTOR`; "Runs every
+        # docs/user/manpages/mx-exit.md: usage `gz mx exit --attestor ATTESTOR
+        # --operator-text WORDS`; "Runs every
         # guard at full strength against the project"; exit 0, "Hangar closed successfully";
         # the close books one `mx_session_closed` and only then removes the marker.
         with TemporaryDirectory() as tmp:
