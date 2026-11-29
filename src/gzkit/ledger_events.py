@@ -14,6 +14,7 @@ from gzkit.ledger_events_errors import RetirementFloorOverlapError
 
 if TYPE_CHECKING:
     from gzkit.event_evidence import EventAnchor
+    from gzkit.events import CheckTier
 
 # ---------------------------------------------------------------------------
 # Event factory functions for type safety and documentation
@@ -79,11 +80,15 @@ def acceptance_recorded_event(
     obpi_id: str,
     record_type: Literal["contract", "proof", "review", "human-review"],
     payload: dict[str, Any],
+    *,
+    check_tier: CheckTier | None = None,
+    dispatch_id: str | None = None,
 ) -> LedgerEvent:
     """Capture acceptance evidence without a completion or attestation transition.
 
     The typed envelope validates the record kind before the ledger writer sees
     it. Contract/proof/review payload validation belongs to the acceptance store.
+    A review's import passes the check tier and dispatch it bound (RP-12 ruling 240).
 
     Returns:
         The ``acceptance_recorded`` LedgerEvent, keyed by ``obpi_id``.
@@ -92,7 +97,12 @@ def acceptance_recorded_event(
     from gzkit.events import AcceptanceRecordedEvent
 
     typed = AcceptanceRecordedEvent(
-        event="acceptance_recorded", id=obpi_id, record_type=record_type, payload=payload
+        event="acceptance_recorded",
+        id=obpi_id,
+        record_type=record_type,
+        payload=payload,
+        check_tier=check_tier,
+        dispatch_id=dispatch_id,
     )
     return ledger_row(typed)
 

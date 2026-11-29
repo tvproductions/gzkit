@@ -13,6 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.adversary_workspace import ReplayRecord
+from gzkit.events import CheckTier
 
 
 class AcceptanceModel(BaseModel):
@@ -150,12 +151,6 @@ class ReviewJudgment(AcceptanceModel):
     )
 
 
-#: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
-#: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` is another
-#: field, cross-vendor or not (ruling 238).
-CheckTier = Literal["second-person", "inspection"]
-
-
 class Review(ReviewJudgment):
     """A receipt-bound judgment of explicitly named obligations and proofs."""
 
@@ -166,7 +161,8 @@ class Review(ReviewJudgment):
         default="second-person",
         description=(
             "Second person or inspection, read from the reviewer's dispatch record on a repair "
-            "package's order and never supplied by the caller (RP-12 rulings 15, 238 and 239)"
+            "package's order at import, booked on its row and never supplied by the caller "
+            "(RP-12 rulings 15 and 238 to 240)"
         ),
     )
     recorded_current_ids: tuple[str, ...] | None = Field(

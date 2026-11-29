@@ -15,7 +15,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import (
     REVIEW_SCHEMA,
-    CheckTier,
     Obligation,
     Proof,
     Readiness,
@@ -37,10 +36,13 @@ from gzkit.acceptance_errors import (
     HumanReviewRulingError,
     NoCanonicalBriefError,
     ProofIdReplacedError,
+    ReviewDispatchOrderError,
     ReviewDispatchRoleError,
+    ReviewDispatchSpentError,
     ReviewDispatchUnknownError,
     ReviewDispatchUnreadError,
     ReviewInvocationUnrecordedError,
+    ReviewOrderPackageUnknownError,
     ReviewReceiptCommandError,
     ReviewReceiptIdentityError,
     ReviewReceiptOutputError,
@@ -66,6 +68,7 @@ from gzkit.acceptance_package import (
 )
 from gzkit.adversary_workspace import validate_replay_records
 from gzkit.config import GzkitConfig
+from gzkit.events import CheckTier
 from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
@@ -153,9 +156,15 @@ def _append(
     obpi_id: str,
     record_type: Literal["contract", "proof", "review", "human-review"],
     payload: dict[str, Any],
+    binding: ReviewBinding | None = None,
 ) -> None:
     """Append through the ledger's durable writer, never edit its JSONL."""
-    acceptance_ledger(root).append(acceptance_recorded_event(obpi_id, record_type, payload))
+    tier, dispatch_id = (binding.check_tier, binding.dispatch_id) if binding else (None, None)
+    acceptance_ledger(root).append(
+        acceptance_recorded_event(
+            obpi_id, record_type, payload, check_tier=tier, dispatch_id=dispatch_id
+        )
+    )
 
 
 def load_history(root: Path, obpi_id: str) -> AcceptanceHistory:
@@ -193,10 +202,13 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
             history.proofs.append(Proof.model_validate(payload))
         elif kind == "review":
             # Re-derive the same judgment from the captured executed output. A
-            # second agent-authored interpretation cannot replace the receipt.
-            history.reviews.append(
-                _at_ledger_position(_tiered_review(root, obpi_id, payload), history.proofs)
+            # second agent-authored interpretation cannot replace the receipt. The
+            # check tier is the one the import booked on the row, a row booked
+            # before carrying none and reading second person (RP-12 rulings 239, 240).
+            review = _with_check_tier(
+                review_from_receipt(payload), event.extra.get("check_tier") or "second-person"
             )
+            history.reviews.append(_at_ledger_position(review, history.proofs))
         elif kind == "human-review":
             history.reviews.append(_at_ledger_position(_human_review(payload), history.proofs))
         else:
@@ -400,33 +412,82 @@ _SIGNING_ROLES: dict[str, CheckTier] = {
 }
 
 
-def _is_repair_order(root: Path, obpi_id: str) -> bool:
-    if not is_order_id(obpi_id):
-        return False
-    package_id = order_work_package(acceptance_ledger(root), obpi_id)
-    held = next((wp for wp in load_catalog(root).work_packages if wp.id == package_id), None)
-    return held is not None and held.kind == "repair"
+class ReviewBinding(BaseModel):
+    """What a review's import binds and books on its row (RP-12 rulings 238 to 241)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    check_tier: CheckTier = Field(..., description="The review's check tier")
+    dispatch_id: str | None = Field(
+        None, description="The reviewer's dispatch, on a repair package's order alone"
+    )
 
 
-def review_check_tier(root: Path, obpi_id: str, receipt: dict[str, Any]) -> CheckTier:
-    """Read a review's check tier from its reviewer's dispatch (RP-12 rulings 15, 238, 239).
+_SECOND_PERSON = ReviewBinding(check_tier="second-person")
 
-    A review on a repair package's order is bound to the one dispatch its receipt's recorded
-    command names, and that dispatch's role sets the tier. Every other review, an OBPI's, a
-    delivery package's or a delivery package's order's, records second person with no
-    dispatch read. Import and replay both read it here, so they cannot disagree.
+
+def _with_check_tier(review: Review, check_tier: str) -> Review:
+    """Return *review* carrying *check_tier*, validated against the closed set."""
+    return Review.model_validate({**review.model_dump(), "check_tier": check_tier})
+
+
+def _repair_order_package(root: Path, obpi_id: str) -> str | None:
+    """Read the repair package an order belongs to, or None when it is not a repair order.
 
     Returns:
-        ``"inspection"`` for a QAI dispatch, otherwise ``"second-person"``.
+        The repair package's id, or None for an OBPI, a delivery package's order or no order.
+
+    Raises:
+        ReviewOrderPackageUnknownError: when the order's package is not on the ledger or
+            not in the catalog, read as no binding rather than as second person (ruling 240).
+
+    """
+    if not is_order_id(obpi_id):
+        return None
+    package_id = order_work_package(acceptance_ledger(root), obpi_id)
+    held = next((wp for wp in load_catalog(root).work_packages if wp.id == package_id), None)
+    if package_id is None or held is None:
+        raise ReviewOrderPackageUnknownError(obpi_id, package_id)
+    return package_id if held.kind == "repair" else None
+
+
+def _bound_dispatches(root: Path) -> set[str]:
+    """Read every dispatch a booked review is already bound to (RP-12 ruling 241).
+
+    Returns:
+        The dispatch ids booked on review rows.
+
+    """
+    return {
+        str(row.extra["dispatch_id"])
+        for row in acceptance_ledger(root).query(event_type="acceptance_recorded")
+        if row.extra.get("dispatch_id")
+    }
+
+
+def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBinding:
+    """Bind a review being imported to its reviewer's dispatch (RP-12 rulings 15, 238 to 241).
+
+    A review on a repair package's order is bound to the one dispatch its receipt's recorded
+    command names: that dispatch is the order's, on the order's package, signs no other
+    booked review, and its role sets the tier. Every other review, an OBPI's, a delivery
+    package's or a delivery package's order's, binds second person with no dispatch read.
+    The import books the binding on the review's row and replay reads it back (ruling 240).
+
+    Returns:
+        The check tier, with the dispatch on a repair package's order.
 
     Raises:
         ReviewDispatchUnreadError: when a repair order's command names no dispatch or two.
         ReviewDispatchUnknownError: when the ledger does not hold the dispatch, or voided it.
+        ReviewDispatchOrderError: when the dispatch is another order's or package's.
+        ReviewDispatchSpentError: when a booked review is already bound to the dispatch.
         ReviewDispatchRoleError: when the dispatch's role reviews nothing.
 
     """
-    if not _is_repair_order(root, obpi_id):
-        return "second-person"
+    package_id = _repair_order_package(root, obpi_id)
+    if package_id is None:
+        return _SECOND_PERSON
     step = receipt.get("step")
     command = step.get("command") if isinstance(step, dict) else None
     words = command if isinstance(command, list) else []
@@ -436,15 +497,13 @@ def review_check_tier(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Chec
     dispatch = find_dispatch(acceptance_ledger(root), dispatch_id)
     if dispatch is None:
         raise ReviewDispatchUnknownError(obpi_id, dispatch_id)
+    if dispatch.order != obpi_id or dispatch.work_package != package_id:
+        raise ReviewDispatchOrderError(obpi_id, dispatch_id, dispatch.order)
+    if dispatch_id in _bound_dispatches(root):
+        raise ReviewDispatchSpentError(obpi_id, dispatch_id)
     if dispatch.role not in _SIGNING_ROLES:
         raise ReviewDispatchRoleError(obpi_id, dispatch_id, dispatch.role)
-    return _SIGNING_ROLES[dispatch.role]
-
-
-def _tiered_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
-    """Import or replay one receipt's review with its check tier (RP-12 ruling 238)."""
-    review = review_from_receipt(receipt)
-    return review.model_copy(update={"check_tier": review_check_tier(root, obpi_id, receipt)})
+    return ReviewBinding(check_tier=_SIGNING_ROLES[dispatch.role], dispatch_id=dispatch_id)
 
 
 def _stale_review_message(root: Path, brief: AcceptanceSource, reviewed: str) -> str:
@@ -623,12 +682,15 @@ def refutation_counts(root: Path, work_package: str) -> dict[str, int]:
 def record_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
     """Retain authenticated observations; readiness separately checks applicability."""
     history = load_history(root, obpi_id)
-    review = _at_ledger_position(_tiered_review(root, obpi_id, receipt), history.proofs)
+    review = _at_ledger_position(review_from_receipt(receipt), history.proofs)
     if not _validate_new_review(root, obpi_id, review):
         return next(item for item in history.reviews if item.id == review.id)
+    # New imports only: the binding is read once, here, and booked on the row (ruling 240).
+    binding = bind_review(root, obpi_id, receipt)
+    review = _with_check_tier(review, binding.check_tier)
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
-    _append(root, obpi_id, "review", receipt)
+    _append(root, obpi_id, "review", receipt, binding)
     return review
 
 

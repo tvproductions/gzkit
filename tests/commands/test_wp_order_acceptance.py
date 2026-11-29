@@ -19,9 +19,12 @@ from unittest import mock
 from gzkit.acceptance import Proof
 from gzkit.acceptance_errors import (
     NoCanonicalBriefError,
+    ReviewDispatchOrderError,
     ReviewDispatchRoleError,
+    ReviewDispatchSpentError,
     ReviewDispatchUnknownError,
     ReviewDispatchUnreadError,
+    ReviewOrderPackageUnknownError,
 )
 from gzkit.acceptance_execution import canonical_obligations, input_digest
 from gzkit.acceptance_store import (
@@ -36,6 +39,7 @@ from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.events import DiscrepancyRecordedEvent, WorkPackageDispatchedEvent
 from gzkit.ledger import Ledger, ledger_row
+from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.registries import RegistryError
 from gzkit.work_package_run import dispatch_line, record_dispatch_void
 from tests.commands.test_wp_acceptance import _receipt
@@ -79,17 +83,20 @@ class _OrderAcceptance(_CommencedOrder):
         record_proof(self.root, _ORDER, proof)
         return proof
 
-    def reviewer(self) -> str:
-        """Book one SpecReviewer dispatch on the order, its id the reviews' binding (ruling 238)."""
-        if not hasattr(self, "_reviewer"):
-            words = ("--role", "SpecReviewer", "--model", "m", "--req", "REQ-1")
-            self.wp("dispatch", _PACKAGE, "--order", _ORDER, *words)
-            self._reviewer = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
-        return self._reviewer
+    def reviewer(self, role: str = "SpecReviewer") -> str:
+        """Book a reviewer dispatch on the order, one review's binding (rulings 238, 241)."""
+        self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
+                "--req", "REQ-1")  # fmt: skip
+        return str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
+
+    def book_reviewers(self, count: int) -> None:
+        """Book reviewer dispatches ahead, for reviews imported once the order is accepted."""
+        self._booked = [self.reviewer() for _ in range(count)]
 
     def review(self, proof: Proof, stage: str = "adversarial", verdict: str = "refuted") -> None:
-        receipt = _under(_receipt(proof, stage, verdict=verdict), self.reviewer())
-        record_review(self.root, _ORDER, receipt)
+        booked = getattr(self, "_booked", [])
+        signer = booked.pop(0) if booked else self.reviewer()
+        record_review(self.root, _ORDER, _under(_receipt(proof, stage, verdict=verdict), signer))
 
     def approve(self, proof: Proof) -> None:
         for stage in ("spec", "quality", "adversarial"):
@@ -114,20 +121,22 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         self.init()
         self.held = self.proof()
 
-    def seat_dispatch(self, role: str, dispatch_id: str) -> None:
-        """Seat a dispatch row no verb books in task 1, as a QAI's (ruling 237)."""
+    def seat_dispatch(
+        self, role: str, dispatch_id: str, package: str = _PACKAGE, order: str = _ORDER
+    ) -> None:
+        """Seat a dispatch row no verb books here: a QAI's (ruling 237), or another order's."""
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
             ledger_row(
                 WorkPackageDispatchedEvent(
                     event="work_package_dispatched",
-                    id=_PACKAGE,
-                    work_package=_PACKAGE,
+                    id=package,
+                    work_package=package,
                     role=role,
                     model="m",
-                    subject=_ORDER,
+                    subject=order,
                     dispatch_id=dispatch_id,
                     intended_root=self.root.as_posix(),
-                    order=_ORDER,
+                    order=order,
                 )
             )
         )
@@ -140,10 +149,7 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         return len(load_history(self.root, _ORDER).reviews)
 
     def test_each_reviewers_dispatch_signs_second_person(self) -> None:
-        words = ("--model", "m", "--req", "REQ-1")
-        self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "QualityReviewer", *words)
-        quality = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
-        signers = (("spec", self.reviewer()), ("quality", quality))
+        signers = (("spec", self.reviewer()), ("quality", self.reviewer("QualityReviewer")))
         for stage, dispatch_id in signers:
             with self.subTest(stage=stage):
                 receipt = _under(_receipt(self.held, stage, verdict="accepted"), dispatch_id)
@@ -193,6 +199,58 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         implementer = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
         self.assertIsInstance(self.import_under(implementer), ReviewDispatchRoleError)
         self.assertEqual(self.booked_reviews(), 0)
+
+    def test_another_orders_or_packages_dispatch_is_refused_and_books_nothing(self) -> None:
+        """Ruling 241: a review is signed only by a dispatch on its own order and package."""
+        elsewhere = (
+            ("D-00000000000000b1", _PACKAGE, "ORD-02-other"),
+            ("D-00000000000000b2", "WP-02-other", _ORDER),
+        )
+        for dispatch_id, package, order in elsewhere:
+            with self.subTest(package=package, order=order):
+                self.seat_dispatch("SpecReviewer", dispatch_id, package, order)
+                self.assertIsInstance(self.import_under(dispatch_id), ReviewDispatchOrderError)
+                self.assertEqual(self.booked_reviews(), 0)
+
+    def test_a_dispatch_signs_one_review(self) -> None:
+        """Ruling 241: a second review under a dispatch already bound is refused."""
+        signer = self.reviewer()
+        self.assertIsNone(self.import_under(signer))
+        receipt = _under(_receipt(self.held, "quality", verdict="accepted"), signer)
+        refusal = _raised(lambda: record_review(self.root, _ORDER, receipt))
+        self.assertIsInstance(refusal, ReviewDispatchSpentError)
+        self.assertEqual(self.booked_reviews(), 1)
+
+    def test_a_booked_review_stands_after_its_dispatch_is_voided(self) -> None:
+        """Ruling 240: replay reads the tier booked on the row and re-reads no dispatch."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        self.assertIsNone(self.import_under(self._QAI_ID))
+        ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
+        record_dispatch_void(ledger, _PACKAGE, self._QAI_ID, "spent")
+        self.assertEqual(
+            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
+            ["inspection"],
+        )
+
+    def test_a_row_booked_before_the_binding_replays_second_person(self) -> None:
+        """Rulings 239 and 240: a repair order's review row with no binding reads second person."""
+        receipt = _receipt(self.held, "spec", verdict="accepted")
+        Ledger(Path(".gzkit") / "ledger.jsonl").append(
+            acceptance_recorded_event(_ORDER, "review", receipt)
+        )
+        self.assertEqual(
+            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
+            ["second-person"],
+        )
+
+    def test_an_order_whose_package_left_the_catalog_is_refused(self) -> None:
+        """Ruling 240: the binding unread is refused, never read as second person."""
+        signer = self.reviewer()
+        store = Path("data") / "catalog" / "work_packages.json"
+        held = json.loads(store.read_text(encoding="utf-8"))
+        held["work_packages"][0]["id"] = "WP-09-renamed"
+        store.write_text(json.dumps(held), encoding="utf-8")
+        self.assertIsInstance(self.import_under(signer), ReviewOrderPackageUnknownError)
 
 
 class TestTheOrdersContract(_OrderAcceptance):
@@ -731,7 +789,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
     def test_readiness_earned_after_acceptance_earns_no_proceed(self) -> None:
         """Ruling 84: Gate 5 reads the readiness booked at acceptance, not a later one."""
         self.init()
-        self.reviewer()  # booked while commenced; the reviews below bind to it (ruling 238)
+        self.book_reviewers(3)  # booked while commenced, one per review below (ruling 241)
         self.wp(
             "block",
             _PACKAGE,

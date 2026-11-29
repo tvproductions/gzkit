@@ -182,6 +182,47 @@ class ReviewDispatchRoleError(ValueError):
         )
 
 
+class ReviewDispatchOrderError(ValueError):
+    """A repair order's review names another order's or package's dispatch (RP-12 ruling 241)."""
+
+    def __init__(self, order: str, dispatch_id: str, dispatched_on: str | None) -> None:
+        """Build the refusal message from ``order``, ``dispatch_id`` and ``dispatched_on``."""
+        self.order, self.dispatch_id, self.dispatched_on = order, dispatch_id, dispatched_on
+        super().__init__(
+            f"The review on repair order {order} names dispatch {dispatch_id}, dispatched on "
+            f"{dispatched_on or 'no order'}, and a review is signed only by a dispatch on its "
+            "own order and package (RP-12 ruling 241). Dispatch a reviewer on this order and "
+            "re-run the review under its line."
+        )
+
+
+class ReviewDispatchSpentError(ValueError):
+    """A repair order's review names a dispatch a booked review is already bound to."""
+
+    def __init__(self, order: str, dispatch_id: str) -> None:
+        """Build the refusal message from ``order`` and ``dispatch_id``."""
+        self.order, self.dispatch_id = order, dispatch_id
+        super().__init__(
+            f"The review on repair order {order} names dispatch {dispatch_id}, which already "
+            "signed a booked review, and a reviewer dispatch signs one review (RP-12 ruling "
+            "241). Dispatch a reviewer for this round and re-run the review under its line."
+        )
+
+
+class ReviewOrderPackageUnknownError(ValueError):
+    """A review names an order whose package the ledger or the catalog does not hold."""
+
+    def __init__(self, order: str, package: str | None) -> None:
+        """Build the refusal message from ``order`` and ``package``."""
+        self.order, self.package = order, package
+        super().__init__(
+            f"The review names order {order}, whose package "
+            f"{package or '(none on the ledger)'} the catalog does not hold, so its binding "
+            "cannot be read and is refused rather than read as second person (RP-12 ruling "
+            "240). Restore the package to data/catalog/work_packages.json."
+        )
+
+
 class CallerSuppliedReviewIdError(ValueError):
     """A review payload supplies an ID the executed receipt assigns."""
 

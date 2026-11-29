@@ -49,7 +49,9 @@
       "required": ["record_type", "payload"],
       "properties": {
         "record_type": {"type": "string", "enum": ["contract", "proof", "review", "human-review"]},
-        "payload": {"type": "object"}
+        "payload": {"type": "object"},
+        "check_tier": {"type": "string", "enum": ["second-person", "inspection"]},
+        "dispatch_id": {"type": "string", "minLength": 1}
       }
     },
     "project_init": {

@@ -443,12 +443,30 @@ class ObpiUnblockedEvent(_EventBase):
     operator: str = Field(..., min_length=1, description="Who ruled")
 
 
+#: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
+#: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` on a review
+#: is another field, cross-vendor or not (ruling 238).
+CheckTier = Literal["second-person", "inspection"]
+
+
 class AcceptanceRecordedEvent(_EventBase):
-    """Immutable acceptance contract, executed proof, or receipted review (GHI #985)."""
+    """Immutable acceptance contract, executed proof, or receipted review (GHI #985).
+
+    A review row booked from RP-12 ruling 240 on carries the check tier its import bound,
+    and the reviewer's dispatch where the import read one (a repair package's order,
+    ruling 238); replay reads both back and re-reads no dispatch. A row carrying neither,
+    booked before, replays as second person (ruling 239).
+    """
 
     event: Literal["acceptance_recorded"]
     record_type: Literal["contract", "proof", "review", "human-review"]
     payload: dict[str, Any] = Field(..., description="Captured canonical or executed record")
+    check_tier: CheckTier | None = Field(
+        None, description="The review's check tier its import bound (RP-12 ruling 240)"
+    )
+    dispatch_id: str | None = Field(
+        None, min_length=1, description="The reviewer's dispatch the import bound (ruling 240)"
+    )
 
 
 class Stage2DispatchRecordedEvent(_EventBase):
