@@ -778,7 +778,9 @@ def record_review(
     """
     history = load_history(root, obpi_id)
     review = _at_ledger_position(review_from_receipt(receipt), history.proofs)
-    if review.stage != "inspection" and inspections_only(acceptance_ledger(root), obpi_id):
+    # Built once: the helpers below read and write this one ledger.
+    ledger = acceptance_ledger(root)
+    if review.stage != "inspection" and inspections_only(ledger, obpi_id):
         raise AcceptanceBeforeCommencementError(obpi_id, f"a {review.stage} review")
     if not _validate_new_review(root, obpi_id, review):
         return next(item for item in history.reviews if item.id == review.id)
@@ -789,8 +791,8 @@ def record_review(
     review = _with_check_tier(review, binding.check_tier, binding.point)
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
-    booked = _inspector_rows(root, obpi_id, review, binding, read_session)
-    acceptance_ledger(root).append_many(
+    booked = _inspector_rows(root, ledger, obpi_id, review, binding, read_session=read_session)
+    ledger.append_many(
         [_acceptance_row(obpi_id, "review", receipt, binding)]
         + [ledger_row(event) for event in booked]
     )
@@ -799,9 +801,11 @@ def record_review(
 
 def _inspector_rows(
     root: Path,
+    ledger: Ledger,
     obpi_id: str,
     review: Review,
     binding: ReviewBinding,
+    *,
     read_session: Callable[[], str | None] | None,
 ) -> list[DiscrepancyRecordedEvent | WorkPackageBlockedEvent]:
     """Build what a refuted (I) review's import books beside it, or refuse (251, 252, 257).
@@ -821,7 +825,7 @@ def _inspector_rows(
     """
     if review.stage != "inspection" or review.verdict != "refuted":
         return []
-    package_id = order_work_package(acceptance_ledger(root), obpi_id)
+    package_id = order_work_package(ledger, obpi_id)
     if not review.findings:
         msg = (
             f"Review {review.id} refutes {review.point} with no finding; a refuted inspection "
@@ -829,7 +833,6 @@ def _inspector_rows(
             "rulings 16 and 251). Return the inspection again with its findings."
         )
         raise ValueError(msg)
-    ledger = acceptance_ledger(root)
     lines = inspector_rejection_lines(
         ledger,
         InspectorRejection(
@@ -846,13 +849,20 @@ def _inspector_rows(
         mx_session_id=read_session() if read_session is not None else None,
     )
     stop = _inspector_stop(
-        root, obpi_id, package_id=str(package_id), review=review, binding=binding, lines=lines
+        root,
+        ledger,
+        obpi_id,
+        package_id=str(package_id),
+        review=review,
+        binding=binding,
+        lines=lines,
     )
     return [*lines, *stop]
 
 
 def _inspector_stop(
     root: Path,
+    ledger: Ledger,
     obpi_id: str,
     *,
     package_id: str,
@@ -869,7 +879,6 @@ def _inspector_stop(
         ValueError: Another stop stands on the order, or the review carries `stop`.
 
     """
-    ledger = acceptance_ledger(root)
     standing = standing_stop(ledger, package_id, obpi_id)
     if review.stop is not None:
         msg = (

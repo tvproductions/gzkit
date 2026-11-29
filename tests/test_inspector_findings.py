@@ -18,12 +18,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
 
+from gzkit import work_package_run
 from gzkit.acceptance_store import record_review
 from gzkit.events import DiscrepancyRecordedEvent, WorkPackageBlockedEvent
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import load_catalog
+from gzkit.mx import inspection
 from gzkit.mx.discrepancies import DiscrepancyClear, record_discrepancy_clear
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
+from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
 from gzkit.mx.inspection_points import review_id, signed_points
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, holds, standing_stop
@@ -544,3 +547,46 @@ class TheInspectorsLineHasOneClearingPath(_FindingsCase):
         self.assertIsInstance(raised, ValueError)
         self.assertIn("--answer buy-back", " ".join(str(raised).split()))
         self.assertEqual(self.ledger_rows("discrepancy_cleared"), [])
+
+
+class EachReadIsTakenOnce(_FindingsCase):
+    """Review findings 6 and 10(a): an unblock resolves its buy-back once, and an inspect
+    request reads the open inspector's lines only when a deficiency stop is weighed."""
+
+    def test_a_buy_back_unblock_resolves_the_buy_back_once(self) -> None:
+        self.refute()
+        line = self.line()
+        entry = self.book_entry(self.performer(), line)
+        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        with mock.patch(
+            "gzkit.work_package_run.bought_back", wraps=work_package_run.bought_back
+        ) as resolved:
+            self.assertIsNone(self.buy_back(review))
+        # The mark, the evidence and the clears all carry the one read.
+        self.assertEqual(resolved.call_count, 1)
+        unblock = self.rows("work_package_unblocked")[-1]
+        self.assertEqual((unblock["review"], unblock["dispatch_id"]), (review, self.last_qai))
+        cleared = self.ledger_rows("discrepancy_cleared")
+        self.assertEqual([c["discrepancy_id"] for c in cleared], [line])
+
+    def test_an_inspect_request_with_no_stop_standing_reads_no_open_lines(self) -> None:
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
+        request = InspectRequest(
+            work_package=_PACKAGE,
+            order=_ORDER,
+            point="not-a-point",
+            model="sonnet",
+            root=str(self.root.resolve()),
+        )
+        with mock.patch(
+            "gzkit.mx.inspection.open_inspector_lines", wraps=inspection.open_inspector_lines
+        ) as read:
+            raised = _raised(
+                lambda: record_inspection_dispatch(
+                    load_catalog(self.root), self.ledger, request, input_digest=lambda: "d"
+                )
+            )
+        # Refused past the order's check, at the point, with no stop weighed on the way.
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn("names no (I) point", " ".join(str(raised).split()))
+        self.assertEqual(read.call_count, 0)

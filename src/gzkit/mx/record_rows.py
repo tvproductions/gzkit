@@ -106,3 +106,37 @@ def open_discrepancies(ledger: Ledger) -> list[Discrepancy]:
 
     """
     return [line for line in discrepancy_list(ledger) if line.is_open]
+
+
+class OpenLine(BaseModel):
+    """An open inspector's line of the order, and the entries citing it (ruling 254)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    line: DiscrepancyRecordedEvent = Field(..., description="The line as the import booked it")
+    entries: tuple[str, ...] = Field(..., description="The entries on the order citing it")
+
+
+def open_inspector_lines(ledger: Ledger, order: str) -> list[OpenLine]:
+    """Read an order's open inspector's lines and the entries citing each (rulings 251, 255).
+
+    The one reader of both: the re-inspection's brief (`gzkit.mx.inspection`) and the
+    buy-back's check (`gzkit.work_package_run.bought_back`) read the lines from here.
+
+    Returns:
+        Each open `inspector-rejection` line of *order*, oldest first, with the entries on
+        the order whose rework cites it, in ledger order.
+
+    """
+    citing: dict[str, list[str]] = {}
+    for row in ledger.query(event_type="entry_booked"):
+        if row.extra.get("order") == order:
+            for cited in row.extra.get("discrepancies") or ():
+                citing.setdefault(str(cited), []).append(str(row.extra.get("entry_id")))
+    return [
+        OpenLine(line=item.record, entries=tuple(citing.get(item.record.discrepancy_id, ())))
+        for item in discrepancy_list(ledger)
+        if item.is_open
+        and item.record.order == order
+        and item.record.source == "inspector-rejection"
+    ]

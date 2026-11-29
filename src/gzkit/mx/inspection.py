@@ -16,15 +16,16 @@ rule 4). A refusal writes nothing.
 
 import json
 import secrets
+from functools import cache
 from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import REVIEW_SCHEMA
-from gzkit.events import DiscrepancyRecordedEvent, WorkPackageDispatchedEvent
+from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
-from gzkit.mx.record_rows import discrepancy_list
+from gzkit.mx.record_rows import OpenLine, open_inspector_lines
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
 from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
@@ -56,15 +57,6 @@ class InspectRequest(BaseModel):
     point: str = Field(..., description="The point, <TAG-id>/hang or <TAG-id>/clear")
     model: str = Field(..., description="The model tier the inspector runs on")
     root: str = Field(..., description="The absolute project root the dispatch is for")
-
-
-class OpenLine(BaseModel):
-    """An open inspector's line of the order, and the entries citing it (ruling 254)."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    line: DiscrepancyRecordedEvent = Field(..., description="The line as the import booked it")
-    entries: tuple[str, ...] = Field(..., description="The entries on the order citing it")
 
 
 class Inspection(BaseModel):
@@ -103,8 +95,13 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
         )
     # Rulings 253 and 254: the buy-back is the accepted re-inspection of the point the refuted
     # review left unsigned, minted while the order's deficiency stands, so that stop admits
-    # the QAI dispatch on a point holding an open inspector's line, and nothing else.
-    lined = {line.line.point for line in open_inspector_lines(ledger, order.id)}
+    # the QAI dispatch on a point holding an open inspector's line, and nothing else. The
+    # lines are read only when such a stop is weighed, and once.
+
+    @cache
+    def lined() -> frozenset[str | None]:
+        return frozenset(line.line.point for line in open_inspector_lines(ledger, order.id))
+
     refusal = hold_refusal(
         ledger,
         package.id,
@@ -117,7 +114,7 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
         admits=lambda hold: (
             hold.trigger == "inspector-deficiency"
             and hold.stands_on(package.id, order.id)
-            and request.point in lined
+            and request.point in lined()
         ),
     )
     if refusal is not None:
@@ -197,27 +194,6 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             f"{request.work_package} --void {live} --reason <why>` (RP-12 ruling 245)."
         )
     return point
-
-
-def open_inspector_lines(ledger: Ledger, order: str) -> list[OpenLine]:
-    """Read an order's open inspector's lines and the entries citing each (rulings 251, 255).
-
-    Returns:
-        Each open `inspector-rejection` line of *order*, oldest first, with its citing entries.
-
-    """
-    citing: dict[str, list[str]] = {}
-    for row in ledger.query(event_type="entry_booked"):
-        if row.extra.get("order") == order:
-            for cited in row.extra.get("discrepancies") or ():
-                citing.setdefault(str(cited), []).append(str(row.extra.get("entry_id")))
-    return [
-        OpenLine(line=item.record, entries=tuple(citing.get(item.record.discrepancy_id, ())))
-        for item in discrepancy_list(ledger)
-        if item.is_open
-        and item.record.order == order
-        and item.record.source == "inspector-rejection"
-    ]
 
 
 def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:

@@ -67,7 +67,7 @@ from gzkit.events import (
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.mx.inspection_points import BookedReview, booked_review
-from gzkit.mx.record_rows import discrepancy_list
+from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.tag_rows import tag_issues
 from gzkit.order_ledger import (
     STOPPING_EXITS,
@@ -1468,36 +1468,38 @@ def _check_mark(
     *,
     stamped: bool,
     mx_session_id: str | None,
-) -> dict[str, str]:
+) -> tuple[dict[str, str], BuyBackRead | None]:
     """Check the resolver's mark: the operator's words, the MX session or the QAI dispatch.
 
     The resolver is the trigger's, the operator once escalated (rulings 12, 13 and 216);
     the coordinator's mark is the open MX session read from the marker, its call
     unstamped (ruling 214); the inspector's is the buy-back review's bound QAI dispatch,
-    read from the ledger and never typed (ruling 253).
+    read from the ledger and never typed (ruling 253), the buy-back resolved here once for
+    the unblock's mark, evidence and clears.
 
     Returns:
-        The mark's fields for the event.
+        The mark's fields for the event, and the buy-back the inspector's mark is read from,
+        None for any other resolver.
 
     """
     named = f"The {answer} answer on the {hold.trigger} stop"
     if hold.resolver == "inspector":
-        return _inspectors_mark(ledger, hold, request, stamped=stamped, mx_session_id=mx_session_id)
+        read = _inspectors_mark(ledger, hold, request, stamped=stamped, mx_session_id=mx_session_id)
+        return {"dispatch_id": read.dispatch_id}, read
     if hold.resolver == "operator":
         escalated = (
             "It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). "
             if hold.escalated
             else ""
         )
-        return _stored_words(
-            operator_mark(
-                named,
-                request.attestor,
-                request.operator_text,
-                stamped=stamped,
-                recovery=f"{escalated}Run {hold.lift()}.",
-            )
+        words = operator_mark(
+            named,
+            request.attestor,
+            request.operator_text,
+            stamped=stamped,
+            recovery=f"{escalated}Run {hold.lift()}.",
         )
+        return _stored_words(words), None
     if hold.resolver != "coordinator":
         _refuse(
             f"{named} is the {hold.resolver}'s, and no mark is read for that resolver: a "
@@ -1523,7 +1525,7 @@ def _check_mark(
             "(RP-12 rulings 3 and 214). Have the operator open one through the gz-mx skill "
             "(`uv run gz mx enter`), then answer it again."
         )
-    return {"mx_session_id": str(mx_session_id).strip()}
+    return {"mx_session_id": str(mx_session_id).strip()}, None
 
 
 def _stored_words(mark: OperatorMark | OperatorActRefusal) -> dict[str, str]:
@@ -1809,22 +1811,6 @@ def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedRe
     return review
 
 
-def _citing_entries(ledger: Ledger, order: str) -> dict[str, set[str]]:
-    """Read, for each line, the entries on its order whose rework cites it (ruling 255).
-
-    Returns:
-        Each cited line's citing entries.
-
-    """
-    citing: dict[str, set[str]] = {}
-    for row in ledger.query(event_type="entry_booked"):
-        if row.extra.get("order") != order:
-            continue
-        for line in row.extra.get("discrepancies") or ():
-            citing.setdefault(str(line), set()).add(str(row.extra.get("entry_id")))
-    return citing
-
-
 def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     """Resolve a buy-back against the ledger, or refuse it (RP-12 rulings 16, 251 to 255).
 
@@ -1837,13 +1823,10 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     """
     review = _buy_back_review(ledger, hold, wanted)
     order = str(hold.order)
-    open_lines = {
-        line.record.discrepancy_id
-        for line in discrepancy_list(ledger)
-        if line.is_open
-        and line.record.order == order
-        and line.record.source == "inspector-rejection"
+    citing = {
+        item.line.discrepancy_id: set(item.entries) for item in open_inspector_lines(ledger, order)
     }
+    open_lines = set(citing)
     named = {item.discrepancy_id: set(item.entry_ids) for item in review.judgment.buy_back}
     if stray := sorted(set(named) - open_lines):
         _refuse(
@@ -1857,7 +1840,6 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
             f"line of {order}; the buy-back clears the lines and resolves the stop together, "
             "so it names every one (RP-12 rulings 251 and 252)."
         )
-    citing = _citing_entries(ledger, order)
     for line, entries in sorted(named.items()):
         cited = citing.get(line, set())
         if not cited:
@@ -1886,11 +1868,12 @@ def _inspectors_mark(
     *,
     stamped: bool,
     mx_session_id: str | None,
-) -> dict[str, str]:
+) -> BuyBackRead:
     """Check the buy-back is the coordinator's unstamped call, its mark the review's dispatch.
 
     Returns:
-        The inspector's mark for the event: the buy-back review's bound QAI dispatch.
+        The buy-back, resolved after the call's own refusals; its bound QAI dispatch is the
+        inspector's mark for the event.
 
     """
     named = f"The buy-back on the {hold.trigger} stop"
@@ -1912,11 +1895,11 @@ def _inspectors_mark(
             "(RP-12 rulings 9 and 251). Have the operator open one through the gz-mx skill "
             "(`uv run gz mx enter`), then answer it again."
         )
-    return {"dispatch_id": bought_back(ledger, hold, request.review).dispatch_id}
+    return bought_back(ledger, hold, request.review)
 
 
 def _buy_back_clears(
-    ledger: Ledger, hold: Hold, review: str | None, mx_session_id: str
+    hold: Hold, read: BuyBackRead, mx_session_id: str
 ) -> list[DiscrepancyClearedEvent]:
     """Build each named line's clear, its evidence the buy-back review (RP-12 ruling 251).
 
@@ -1924,7 +1907,6 @@ def _buy_back_clears(
         One `discrepancy_cleared` per line the buy-back names.
 
     """
-    read = bought_back(ledger, hold, review)
     return [
         DiscrepancyClearedEvent.model_validate(
             {
@@ -1979,8 +1961,12 @@ def _evidence(
     request: UnblockRequest,
     *,
     commits: CommitReader | None,
+    resolved: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Resolve the evidence the answer cites against the ledger, or git (rulings 13, 217).
+
+    *resolved* holds a field this unblock has resolved already, its value: the buy-back's
+    review, read once by the inspector's mark, is taken from it, never resolved again.
 
     Returns:
         The evidence field for the event, or none for an answer that cites none.
@@ -1996,6 +1982,8 @@ def _evidence(
             )
     if cited is None:
         return {}
+    if resolved is not None and cited in resolved:
+        return {cited: resolved[cited]}
     return {cited: EVIDENCE_RESOLVERS[cited](ledger, package, hold, request, commits)}
 
 
@@ -2057,6 +2045,25 @@ def _record_lift(
     return event
 
 
+def _open_stop(ledger: Ledger, package: WorkPackage, order: str | None) -> Hold:
+    """Read the stop an unblock answers, or refuse: one stands on a run (RP-12 ruling 59).
+
+    Returns:
+        The standing stop on *order*, or on the package when no order is named.
+
+    """
+    hold = standing_stop(ledger, package.id, order)
+    if hold is None:
+        named = order not in {None, ""}
+        why = "RP-12 ruling 59" if named else "RP-14 specification ruling 13"
+        _refuse(
+            f"{f'Order {order}' if named else f'Work package {package.id}'} is not blocked; an "
+            f"unblock records the resolver's answer on an open stop ({why}). Read the run's "
+            "position with `uv run gz wp runs`."
+        )
+    return hold
+
+
 def record_work_package_unblock(
     catalog: Catalog,
     ledger: Ledger,
@@ -2093,23 +2100,25 @@ def record_work_package_unblock(
     _require_order(package, order, "unblock")
     if order is not None:
         _package_order(catalog, package, order)
-    hold = standing_stop(ledger, package.id, order)
-    if hold is None:
-        named = order not in {None, ""}
-        why = "RP-12 ruling 59" if named else "RP-14 specification ruling 13"
-        _refuse(
-            f"{f'Order {order}' if named else f'Work package {package.id}'} is not blocked; an "
-            f"unblock records the resolver's answer on an open stop ({why}). Read the run's "
-            "position with `uv run gz wp runs`."
-        )
+    hold = _open_stop(ledger, package, order)
     if request.lift:
         return _record_lift(ledger, package, hold, request)
     if request.exit_taken is not None:
         _check_paused_find_exit(ledger, hold)
     answer = _check_answer(hold, request.answer)
-    mark = _check_mark(ledger, hold, answer, request, stamped=stamped, mx_session_id=mx_session_id)
+    mark, bought = _check_mark(
+        ledger, hold, answer, request, stamped=stamped, mx_session_id=mx_session_id
+    )
     covered = _check_exits(package, ledger, hold, answer, request)
-    evidence = _evidence(ledger, package, hold, answer, request, commits=commits)
+    evidence = _evidence(
+        ledger,
+        package,
+        hold,
+        answer,
+        request,
+        commits=commits,
+        resolved=None if bought is None else {"review": bought.review_id},
+    )
     event = WorkPackageUnblockedEvent.model_validate(
         {
             "event": "work_package_unblocked",
@@ -2124,9 +2133,11 @@ def record_work_package_unblock(
             **evidence,
         }
     )
+    # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
+    # is the one the mark resolved.
     clears = (
-        _buy_back_clears(ledger, hold, request.review, str(mx_session_id))
-        if answer == "buy-back"
+        _buy_back_clears(hold, bought, str(mx_session_id))
+        if answer == "buy-back" and bought is not None
         else []
     )
     # One write: an unblock without its clears would end the stop and strand the lines.
