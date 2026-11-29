@@ -24,7 +24,7 @@ from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
-from gzkit.order_ledger import order_state
+from gzkit.order_ledger import order_state, paused_carried_tags
 from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
@@ -152,11 +152,16 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             f"hung and each it cleared (RP-12 rulings 14 and 242). Owed: {named}."
         )
     wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
-    if state != wanted:
+    # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there.
+    carried = point.kind == "clear" and point.issue.tag_id in paused_carried_tags(
+        ledger, request.order
+    )
+    if state != wanted and not carried:
         _refuse(
             f"Order {request.order} is {state or 'not opened'}; a tag's {point.kind}ing point is "
             f"inspected while its order is {wanted}, a hanging before commencement and a "
-            "clearing while it is commenced (RP-12 rulings 14 and 243)."
+            "clearing while it is commenced, or paused with the tag carried (RP-12 rulings 14, "
+            "243 and 249)."
         )
     if point.point_id in signed_points(ledger, request.order):
         _refuse(

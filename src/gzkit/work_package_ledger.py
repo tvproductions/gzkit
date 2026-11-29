@@ -46,6 +46,7 @@ from gzkit.events import (
 )
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import CatalogReq, RepairReq
+from gzkit.mx.inspection_points import unsigned_points
 from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
@@ -853,7 +854,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
 
     Rulings 76 and 79 hold the close on its orders; ruling 30 and refusal 6 hold it on
     every tag its orders hung and nobody cleared, read through the leaf `order_tags`
-    (ruling 141).
+    (ruling 141); ruling 249 on every (I) point they owe and no inspection signs.
     """
     if move.decision is not None:
         _refuse(
@@ -889,6 +890,15 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             "runs `uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found "
             "<position>`, and the carrying line is cleared citing that tag. The package stays "
             "open until then."
+        )
+    if unsigned := [point.point_id for order in moves for point in unsigned_points(ledger, order)]:
+        _refuse(
+            f"Repair package {package.id} closes only once every (I) point its orders owe "
+            f"carries an accepted inspection with no finding; {', '.join(unsigned)} is "
+            "unsigned (RP-12 rulings 14 and 249). Mint each point's QAI dispatch with `uv run "
+            f"gz wp inspect {package.id} --order <ORD-id> --point <point> --model <tier>`, "
+            "relay its brief, and import the review with `uv run gz wp acceptance <ORD-id> "
+            "review --receipt <path>`."
         )
 
 

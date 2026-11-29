@@ -36,7 +36,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 
 - a package that is not a repair package, or an order not one of its orders;
 - a package not initiated, a hanging point on an order not frozen, or a clearing point
-  on an order not commenced (rulings 14 and 243);
+  on an order not commenced, a carried tag's clearing admitted on the order Gate 5 paused
+  for it (rulings 14, 187, 243 and 249);
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in neither form;
 - a point an accepted inspection with no finding already signs;
@@ -59,7 +60,7 @@ The import binds the review to the dispatch its receipt names, sets its check ti
 `inspection` and books the point on the row; a review naming its own point, or of another
 stage under a QAI dispatch, is refused (rulings 244 and 247). An accepted inspection with
 no finding signs the point. `gz wp order commence` refuses while any hanging point is
-unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243).
+unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243); a repair package's `gz wp close` refuses while any of its orders owes an unsigned point (ruling 249).
 
 ## Exit codes
 

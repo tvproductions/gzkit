@@ -49,6 +49,7 @@ from gzkit.work_package_ledger import (
     work_package_lane,
     work_package_state,
 )
+from tests.mx.inspected import sign_points
 from tests.test_order_ledger import _raised
 from tests.test_tag_rows import seat_clear, seat_hang, seat_issue
 
@@ -415,7 +416,20 @@ class RepairLifecycleTests(_LedgerCase):
         seat_issue(self.ledger, 1, order="ORD-01-x")
         seat_hang(self.ledger, 1, order="ORD-01-x")
         seat_clear(self.ledger, 1, order="ORD-01-x")
+        sign_points(self.ledger, "ORD-01-x", None)
         self.assertEqual(self.close().to_state, "closed")
+
+    def test_an_unsigned_point_holds_the_close_and_is_named(self) -> None:
+        """Ruling 249: nothing returns to service with an uninspected point."""
+        self.withdraw_an_order()
+        tag = seat_issue(self.ledger, 1, order="ORD-01-x")
+        seat_hang(self.ledger, 1, order="ORD-01-x")
+        seat_clear(self.ledger, 1, order="ORD-01-x")
+        sign_points(self.ledger, "ORD-01-x", "hang")
+        refusal = _raised(self.close)
+        self.assertIsInstance(refusal, WorkPackageLedgerError)
+        self.assertIn(f"{tag}/clear", str(refusal))
+        self.assertNotIn(f"{tag}/hang", str(refusal))
 
     def test_another_packages_hung_tag_does_not_hold_the_close(self) -> None:
         """Ruling 30: the close reads the tags its own orders hung."""

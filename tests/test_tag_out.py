@@ -45,6 +45,7 @@ from gzkit.mx.discrepancies import (
     record_discrepancy,
     record_discrepancy_clear,
 )
+from gzkit.mx.inspection import InspectRequest, record_inspection_dispatch
 from gzkit.mx.tag_out import (
     TagIssue,
     TagOutError,
@@ -1054,6 +1055,23 @@ class PausedCarryTests(_ClearanceCase):
         )  # fmt: skip
         # with every carried tag cleared, the paused order takes no further Restoration
         self.assertIsNotNone(_raised(lambda: self.book("Restoration")))
+        # Ruling 249: the carried clearing is inspected on its paused order, and the
+        # package's close waits on it.
+        point = f"{self.tag.tag_id}/clear"
+        refused = _raised(lambda: record_work_package_transition(self.catalog, self.ledger, close))
+        self.assertIn(point, str(refused))
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=point,
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        minted = record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: "d"
+        )
+        self.assertEqual(minted.event.subject, point)
+        sign_points(self.ledger, _ORDER, None)
         closed = record_work_package_transition(self.catalog, self.ledger, close)
         self.assertEqual(closed.to_state, "closed")
 
