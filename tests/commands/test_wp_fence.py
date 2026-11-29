@@ -439,7 +439,7 @@ class TestThePinnedOrder(_FenceCase):
             ):
                 # when
                 refusal = pinned_write_refusal(Path(), _SOURCE)
-                # then the config and the ledger are read once, refused or not
+                # then the fence is read once per call, refused or not
                 self.assertEqual(refusal is not None, blocked)
                 self.assertEqual(reader.call_count, 1)
 
