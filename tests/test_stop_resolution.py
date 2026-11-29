@@ -16,7 +16,9 @@ commit is resolved by git (ruling 217). A rework remedy admits the stopped order
 performer dispatch, its entries and its footprint writes by both fence arms; a tag
 discrepancy's the Restoration dispatch and the clear on the stopped surface, never the
 coordinator's clearance (ruling 218). A stopping exit outranks a rework remedy, which
-admits nothing on a stopped order (ruling 219), and a clear under the tag remedy that
+admits nothing on a stopped order (ruling 219), the rework remedy alone, a tag
+discrepancy's still admitting the Restoration dispatch and the clear there (ruling 233),
+and a clear under the tag remedy that
 finds the tag out of position again is refused naming the find (ruling 220). A refusal
 writes nothing.
 """
@@ -1194,9 +1196,10 @@ class AReworkStopOnAStoppedOrderTakesNoRemedyStep(_RemedyCase):
         self.assert_names_no_answer(refusal)
 
 
-class ATagRemedyAdmitsTheRestoration(_RemedyCase):
-    """Ruling 218: the Restoration dispatch and the clear of a tag on the stopped surface,
-    and not the coordinator's clearance, which the clear reuses."""
+class _TagRemedyCase(_RemedyCase):
+    """A tag hung on `ORD-01-import`'s path, its clearance and its clear by a Restoration."""
+
+    restorer: str
 
     @override
     def setUp(self) -> None:
@@ -1212,7 +1215,6 @@ class ATagRemedyAdmitsTheRestoration(_RemedyCase):
             "mx_session_id": _SESSION,
         }
         self.ledger.append(ledger_row(TagHungEvent.model_validate(hang)))
-        self.restorer = self.book("Restoration")
 
     def authorize_clearance(self) -> None:
         row = {
@@ -1239,6 +1241,16 @@ class ATagRemedyAdmitsTheRestoration(_RemedyCase):
             mx_session_id=_SESSION,
             read_refutations=lambda _order: {},
         )
+
+
+class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
+    """Ruling 218: the Restoration dispatch and the clear of a tag on the stopped surface,
+    and not the coordinator's clearance, which the clear reuses."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.restorer = self.book("Restoration")
 
     def test_before_the_remedy_the_restoration_and_the_clear_are_held(self) -> None:
         self.authorize_clearance()
@@ -1294,6 +1306,43 @@ class ATagRemedyAdmitsTheRestoration(_RemedyCase):
         self.answer("remedy-authorized")
         self.assertTrue(is_held(self.ledger, _STAMP, _SIBLING), "its footprint covers the path")
         self.refused(WorkPackageLedgerError, lambda: self.book("Restoration", order=_SIBLING))
+
+
+class AStoppingExitOutranksTheReworkRemedyAlone(_TagRemedyCase):
+    """Ruling 233, amending 219: on an order that took a stopping exit the rework remedy
+    admits nothing, while a tag discrepancy's remedy still admits the Restoration dispatch
+    and the clear of the tag the order hung, which acceptance requires (ruling 142)."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.early = self.book("Implementer")
+        self.authorize_clearance()
+        self.stop_by_an_exit()
+
+    def test_a_rework_remedy_admits_no_dispatch_entry_or_write(self) -> None:
+        # given: a rework stop on the terminated order, its remedy authorized
+        self.stop("rework")
+        self.answer("remedy-authorized")
+        # then: no performer's dispatch, no entry and no footprint write by either arm
+        self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
+        self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
+        self.refused(EntryError, lambda: self.entry(self.early))
+        self.assertIsNotNone(work_package_write_refusal(self.root, "src/stamp.py"))
+        self.assertIsNotNone(_work_package_commit_refusal(self.root, ["src/stamp.py"]))
+
+    def test_a_tag_remedy_admits_the_restoration_and_the_clear(self) -> None:
+        # given: a tag discrepancy on the surface the terminated order is tagged on
+        self.discrepancy(_PATH)
+        self.answer("remedy-authorized")
+        # when: the Restoration is dispatched and clears the tag
+        self.restorer = self.book("Restoration")
+        cleared = self.clear()
+        # then: both are booked, and the tag no longer hangs
+        self.assertTrue(self.restorer.startswith("D-"))
+        self.assertIsInstance(cleared, TagClearedEvent)
+        (tag,) = (tag for tag in tag_log(self.ledger) if tag.issue.tag_id == self.issue.tag_id)
+        self.assertIsNotNone(tag.clear, "the stopped order's tag is cleared")
 
 
 class TheGitReader(unittest.TestCase):
