@@ -164,9 +164,9 @@ def main() -> None:
         # second copy would drift from the pre-commit guard that shares
         # it, and this hook is the arm Bash writes bypass (GHI #844).
         from gzkit.pipeline_stage_fence import (
-            frozen_order_write_refusal,
             is_production_path,
             marker_stage,
+            pinned_write_refusal,
             post_authoring_message,
             refuses_production_write,
             work_package_write_refusal,
@@ -177,9 +177,10 @@ def main() -> None:
     # An open MX marker, the hangar or safe mode, lowers this gate to
     # advisory with every other guard outside the floor; the hard-gate
     # exit re-runs it at full strength (operator ruling 2026-10-17, R6).
-    # A frozen order's footprint is held before that demotion: tags
-    # exist only while an MX session is open, so a demoted check would
-    # never refuse where it is needed (RP-12 ruling 146).
+    # A frozen order's footprint and a stop's hold are held before that
+    # demotion: tags and repair stops exist only while an MX session is
+    # open, so a demoted check would never refuse where it is needed
+    # (RP-12 rulings 146 and 230).
     try:
         from gzkit.mx import checkpoint as _checkpoint
     except ImportError:
@@ -194,9 +195,7 @@ def main() -> None:
     except Exception:
         advisory = False
     if _checkpoint is not None and advisory:
-        _refuse_if(
-            _fence_refusal(frozen_order_write_refusal, is_production_path, project_root, rel_path)
-        )
+        _refuse_if(_fence_refusal(pinned_write_refusal, is_production_path, project_root, rel_path))
         print(_checkpoint.demote_notice("pipeline-gate"), file=sys.stderr)
         sys.exit(0)
 

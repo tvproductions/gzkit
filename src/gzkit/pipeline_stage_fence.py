@@ -136,9 +136,10 @@ def frozen_order_write_refusal(project_root: Path, rel_path: str) -> str | None:
     """Return the refusal for a production write a frozen order's footprint holds, if any.
 
     The hook runs this before its MX demotion, so the frozen-order fence refuses at
-    write time while the hangar is open, where tags exist (RP-12 ruling 146); every
-    other fence keeps its demotion. An unreadable ledger hides every frozen order, so
-    it holds the write here too, failing closed (ruling 148).
+    write time while the hangar is open, where tags exist (RP-12 ruling 146), as
+    :func:`stop_hold_write_refusal` does for a stop's hold (ruling 230); every other
+    fence keeps its demotion. An unreadable ledger hides every frozen order, so it
+    holds the write here too, failing closed (ruling 148).
 
     Returns:
         The message to print, or None when no frozen order holds the path and the
@@ -162,6 +163,48 @@ def frozen_order_write_refusal(project_root: Path, rel_path: str) -> str | None:
         None,
     )
     return work_package_write_message(fence, rel_path) if fence else None
+
+
+def stop_hold_write_refusal(project_root: Path, rel_path: str) -> str | None:
+    """Return the refusal for a production write a stop's hold holds, if any.
+
+    The hook runs this before its MX demotion, as it runs the frozen-order fence, so a
+    stop's hold refuses at write time at every level: repair stops arise only with the
+    marker open, so a demoted hold would never refuse where it is needed (RP-12 ruling
+    230). A rework remedy's admission still applies (ruling 218); the accepted and
+    stopped arms keep their demotion (ruling 146).
+
+    Returns:
+        The message to print, or None when no stop holds the path.
+
+    """
+    if not is_production_path(rel_path):
+        return None
+    from gzkit.work_package_fence import (  # noqa: PLC0415 - keeps this module a stdlib leaf
+        fenced_packages,
+        work_package_write_message,
+    )
+
+    fence = next(
+        (f for f in fenced_packages(project_root) if f.reason == "blocked" and f.holds(rel_path)),
+        None,
+    )
+    return work_package_write_message(fence, rel_path) if fence else None
+
+
+def pinned_write_refusal(project_root: Path, rel_path: str) -> str | None:
+    """Return the refusal of a fence the hook checks before its MX demotion, if any.
+
+    The frozen-order footprint (RP-12 ruling 146) and a stop's hold (ruling 230) refuse
+    at write time at every level; every other fence keeps its demotion.
+
+    Returns:
+        The first refusal, or None when neither fence holds the path.
+
+    """
+    return frozen_order_write_refusal(project_root, rel_path) or stop_hold_write_refusal(
+        project_root, rel_path
+    )
 
 
 def post_authoring_message(obpi_id: str, stage: str, rel_path: str) -> str:

@@ -521,6 +521,28 @@ class TestTheGeneratedHook(_FenceCase):
         self.assertEqual((held.returncode, outside.returncode), (2, 0), msg=held.stderr)
         self.assertIn("ORD-01-fix", held.stderr)
 
+    def test_a_stops_hold_refuses_the_write_under_the_marker(self) -> None:
+        # given a stop holding the package and an open MX marker (RP-12 ruling 230)
+        self._commence()
+        self._block()
+        open_marker(Path.cwd())
+        # when
+        held, test = self._hook(_SOURCE), self._hook(_TEST)
+        # then the hold refuses the production write before the demotion; tests stay open
+        self.assertEqual((held.returncode, test.returncode), (2, 0), msg=held.stderr)
+        self.assertIn(f"{_PACKAGE} is blocked", held.stderr)
+        self.assertIn(f"gz wp unblock {_PACKAGE}", held.stderr)
+
+    def test_an_accepted_package_keeps_its_demotion_under_the_marker(self) -> None:
+        # given an accepted package, no stop holding it, and an open MX marker
+        self._commence()
+        self._accept()
+        open_marker(Path.cwd())
+        # when
+        result = self._hook(_SOURCE)
+        # then only the stop's hold and the frozen footprint are pinned (rulings 146, 230)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+
     def test_tests_stay_writable_under_a_block(self) -> None:
         self._commence()
         self._block()
