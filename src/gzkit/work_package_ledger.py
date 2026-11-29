@@ -468,10 +468,9 @@ def remedies_rework(
     A rework stop once its remedy is authorized, and an inspector's deficiency from its
     booking (ruling 252), admit the performer's dispatch on the stopped order, its entries
     and the production writes inside its sealed footprint; every other act stays held. An
-    order that took
-    a stopping exit takes no further repair, so the remedy admits nothing there: the
-    stopping exit outranks it, failing closed (ruling 219). ``stopped`` is that exit as
-    a caller reading many holds on the order has read it once; None reads it here.
+    order that took a stopping exit takes no further repair, so the remedy admits nothing
+    there: the stopping exit outranks it, failing closed (ruling 219). ``stopped`` is that
+    exit as a caller reading many holds on the order has read it once; None reads it here.
 
     Returns:
         True when the hold is a rework stop on this run with its remedy authorized, or an

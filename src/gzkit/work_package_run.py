@@ -41,7 +41,7 @@ from datetime import UTC, datetime
 from functools import cache
 from itertools import starmap
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
+from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -1795,20 +1795,29 @@ def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedRe
             f"Review {review.review_id} is a {review.check_tier or 'second-person'} review; a "
             "buy-back is an (I) review, refused from a second-person review (RP-12 ruling 16)."
         )
-    dispatch = find_dispatch(ledger, review.dispatch_id or "")
-    if dispatch is None or dispatch.role != QAI or dispatch.order != order:
-        role = "no dispatch" if dispatch is None else f"a {dispatch.role} dispatch"
-        _refuse(
-            f"Review {review.review_id} is bound to {role} on {getattr(dispatch, 'order', None)}; "
-            f"a buy-back is signed by a QAI dispatch on {order}, never the craftsman's own "
-            "dispatch (RP-12 rulings 16 and 253)."
-        )
+    _check_buy_back_dispatch(ledger, review, order)
     if review.judgment.verdict != "accepted":
         _refuse(
             f"Review {review.review_id} is refuted; a buy-back is the accepted re-inspection "
             "of the point the refuted review left unsigned (RP-12 ruling 254)."
         )
     return review
+
+
+def _check_buy_back_dispatch(ledger: Ledger, review: BookedReview, order: str) -> None:
+    """Refuse a buy-back's review bound to anything but a QAI dispatch on its order (253)."""
+    dispatch = find_dispatch(ledger, review.dispatch_id or "")
+    if dispatch is not None and dispatch.role == QAI and dispatch.order == order:
+        return
+    bound = (
+        f"{review.dispatch_id or 'no dispatch'}, which no dispatch row books"
+        if dispatch is None
+        else f"a {dispatch.role} dispatch on {dispatch.order}"
+    )
+    _refuse(
+        f"Review {review.review_id} is bound to {bound}; a buy-back is signed by a QAI "
+        f"dispatch on {order}, never the craftsman's own dispatch (RP-12 rulings 16 and 253)."
+    )
 
 
 def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
@@ -1826,8 +1835,20 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     citing = {
         item.line.discrepancy_id: set(item.entries) for item in open_inspector_lines(ledger, order)
     }
-    open_lines = set(citing)
     named = {item.discrepancy_id: set(item.entry_ids) for item in review.judgment.buy_back}
+    _check_buy_back_lines(review, order, named, set(citing))
+    _check_buy_back_entries(review, order, named, citing)
+    return BuyBackRead(
+        review_id=review.review_id,
+        dispatch_id=str(review.dispatch_id),
+        lines=tuple(sorted(named)),
+    )
+
+
+def _check_buy_back_lines(
+    review: BookedReview, order: str, named: dict[str, set[str]], open_lines: set[str]
+) -> None:
+    """Refuse a buy-back naming a line not open on the order, or leaving an open one out."""
     if stray := sorted(set(named) - open_lines):
         _refuse(
             f"Review {review.review_id} buys back {', '.join(stray)}, not an open inspector's "
@@ -1840,6 +1861,12 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
             f"line of {order}; the buy-back clears the lines and resolves the stop together, "
             "so it names every one (RP-12 rulings 251 and 252)."
         )
+
+
+def _check_buy_back_entries(
+    review: BookedReview, order: str, named: dict[str, set[str]], citing: dict[str, set[str]]
+) -> None:
+    """Refuse a line no entry cites, or one named with other entries than those citing it."""
     for line, entries in sorted(named.items()):
         cited = citing.get(line, set())
         if not cited:
@@ -1854,11 +1881,6 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
                 f"{line}, and the entries citing it are {', '.join(sorted(cited))}; the buy-back "
                 "names each entry that cites its line, and only those (RP-12 ruling 255)."
             )
-    return BuyBackRead(
-        review_id=review.review_id,
-        dispatch_id=str(review.dispatch_id),
-        lines=tuple(sorted(named)),
-    )
 
 
 def _inspectors_mark(
@@ -2088,6 +2110,41 @@ def record_work_package_unblock(
         The event booked.
 
     """
+    call = _UnblockCall(request, stamped, mx_session_id, commits)
+    package, hold = _unblock_hold(catalog, ledger, call)
+    if request.lift:
+        return _record_lift(ledger, package, hold, request)
+    fields, bought = _resolution(ledger, package, hold, call)
+    event = WorkPackageUnblockedEvent.model_validate(fields)
+    # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
+    # is the one the mark resolved.
+    clears = (
+        _buy_back_clears(hold, bought, str(mx_session_id))
+        if event.answer == "buy-back" and bought is not None
+        else []
+    )
+    # One write: an unblock without its clears would end the stop and strand the lines.
+    ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
+    return event
+
+
+class _UnblockCall(NamedTuple):
+    """The unblock's request and the marks the command read, carried to its helpers."""
+
+    request: UnblockRequest
+    stamped: bool
+    mx_session_id: str | None
+    commits: CommitReader | None
+
+
+def _unblock_hold(catalog: Catalog, ledger: Ledger, call: _UnblockCall) -> tuple[WorkPackage, Hold]:
+    """Read the package and the stop an unblock answers, refusing a call that takes none.
+
+    Returns:
+        The package and the standing stop.
+
+    """
+    request, stamped = call.request, call.stamped
     if stamped and request.lift:
         _refuse(stamped_act_refusal("The operator's lift of a stop"))
     package = _package(catalog, request.work_package)
@@ -2100,14 +2157,24 @@ def record_work_package_unblock(
     _require_order(package, order, "unblock")
     if order is not None:
         _package_order(catalog, package, order)
-    hold = _open_stop(ledger, package, order)
-    if request.lift:
-        return _record_lift(ledger, package, hold, request)
+    return package, _open_stop(ledger, package, order)
+
+
+def _resolution(
+    ledger: Ledger, package: WorkPackage, hold: Hold, call: _UnblockCall
+) -> tuple[dict[str, object], BuyBackRead | None]:
+    """Check an answer's mark, exits and evidence against the stop it resolves.
+
+    Returns:
+        The unblock event's fields, and the buy-back's read when the answer is one.
+
+    """
+    request, order = call.request, call.request.order
     if request.exit_taken is not None:
         _check_paused_find_exit(ledger, hold)
     answer = _check_answer(hold, request.answer)
     mark, bought = _check_mark(
-        ledger, hold, answer, request, stamped=stamped, mx_session_id=mx_session_id
+        ledger, hold, answer, request, stamped=call.stamped, mx_session_id=call.mx_session_id
     )
     covered = _check_exits(package, ledger, hold, answer, request)
     evidence = _evidence(
@@ -2116,30 +2183,19 @@ def record_work_package_unblock(
         hold,
         answer,
         request,
-        commits=commits,
+        commits=call.commits,
         resolved=None if bought is None else {"review": bought.review_id},
     )
-    event = WorkPackageUnblockedEvent.model_validate(
-        {
-            "event": "work_package_unblocked",
-            "id": order or package.id,
-            "work_package": package.id,
-            "order": order,
-            "answer": answer,
-            **mark,
-            "exit_taken": request.exit_taken,
-            "req": request.req,
-            "covered": covered,
-            **evidence,
-        }
-    )
-    # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
-    # is the one the mark resolved.
-    clears = (
-        _buy_back_clears(hold, bought, str(mx_session_id))
-        if answer == "buy-back" and bought is not None
-        else []
-    )
-    # One write: an unblock without its clears would end the stop and strand the lines.
-    ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
-    return event
+    fields = {
+        "event": "work_package_unblocked",
+        "id": order or package.id,
+        "work_package": package.id,
+        "order": order,
+        "answer": answer,
+        **mark,
+        "exit_taken": request.exit_taken,
+        "req": request.req,
+        "covered": covered,
+        **evidence,
+    }
+    return fields, bought

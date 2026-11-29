@@ -812,9 +812,11 @@ def _inspector_rows(
 
     One line per finding, and the inspector's deficiency stop on the point's order from the
     bound QAI dispatch, the finder; a stop already standing there as the order's own
-    deficiency takes the new lines, any other stop refuses the import. A refuted review
-    carrying `stop` is refused while the deficiency stands on its run, since one stop stands
-    on a run at a time (ruling 59), an open question put to the operator.
+    deficiency takes the new lines. Any other stop standing there refuses the import from
+    the stop's build, `inspector_stop_event`, whose `_block_event` runs `_check_blockable`,
+    the check every block takes (ruling 59). A refuted review carrying `stop` is refused
+    while the deficiency stands on its run, since one stop stands on a run at a time
+    (ruling 59), an open question put to the operator.
 
     Returns:
         The rows to append after the review's, in order; none for any other review.
@@ -876,7 +878,8 @@ def _inspector_stop(
         The stop's event, or none.
 
     Raises:
-        ValueError: Another stop stands on the order, or the review carries `stop`.
+        ValueError: The review carries `stop`, or the stop's build refuses the block, as
+            `_check_blockable` does while another stop stands on the order.
 
     """
     standing = standing_stop(ledger, package_id, obpi_id)

@@ -38,7 +38,7 @@ from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _raised
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
 
 _SESSION = "mx-20261129-task3"
 _FINDING = {
@@ -100,6 +100,28 @@ class _FindingsCase(_ReviewTierCase):
 
     def ledger_rows(self, event: str) -> list[dict[str, Any]]:
         return [row for row in self.rows(event) if row.get("order") == _ORDER]
+
+    def booked(self) -> tuple[object, ...]:
+        """What an import or a buy-back books: reviews, lines, stops, unblocks and clears."""
+        return (
+            self.booked_reviews(),
+            self.rows("discrepancy_recorded"),
+            self.rows("work_package_blocked"),
+            self.rows("work_package_unblocked"),
+            self.rows("discrepancy_cleared"),
+        )
+
+    def refusal(
+        self, act: Callable[[], object], pins: str, error: type[ValueError] = ValueError
+    ) -> str:
+        """Run a refused act: its error pins `pins`, and nothing it books is written."""
+        before = self.booked()
+        raised = act()
+        self.assertIsInstance(raised, error)
+        message = " ".join(str(raised).split())
+        self.assertIn(pins, message)
+        self.assertEqual(self.booked(), before)
+        return message
 
     def receipt(
         self, dispatch_id: str, verdict: str, findings: tuple[dict[str, str], ...] = (), **more: Any
@@ -216,11 +238,8 @@ class TheRefutedImportBooksItsFindings(_FindingsCase):
 
     def test_with_no_mx_session_open_the_import_books_nothing(self) -> None:
         self.seat_dispatch("QAI", self._QAI_ID)
-        before = self.booked_reviews()
-        refusal = self.import_review(self.receipt(self._QAI_ID, "refuted", (_FINDING,)), None)
-        self.assertIsInstance(refusal, ValueError)
-        self.assertEqual(self.booked_reviews(), before)
-        self.assertEqual(self.ledger_rows("discrepancy_recorded"), [])
+        receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,))
+        self.refusal(lambda: self.import_review(receipt, None), "No MX session is open")
 
     def test_a_refuted_inspection_with_no_finding_is_refused(self) -> None:
         self.seat_dispatch("QAI", self._QAI_ID)
@@ -232,11 +251,9 @@ class TheRefutedImportBooksItsFindings(_FindingsCase):
         self.wp("block", _PACKAGE, "--trigger", "rework", "--order", _ORDER,
                 "--reason", "R", "--next-action", "N")  # fmt: skip
         self.seat_dispatch("QAI", self._QAI_ID)
-        before = self.booked_reviews()
-        refusal = self.import_review(self.receipt(self._QAI_ID, "refuted", (_FINDING,)))
-        self.assertIsInstance(refusal, WorkPackageLedgerError)
-        self.assertEqual(self.booked_reviews(), before)
-        self.assertEqual(self.ledger_rows("discrepancy_recorded"), [])
+        receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,))
+        pins = f"Order {_ORDER} is already blocked on the coordinator: one stop stands"
+        self.refusal(lambda: self.import_review(receipt), pins, WorkPackageLedgerError)
 
     def test_a_second_refutation_joins_the_standing_deficiency(self) -> None:
         self.refute()
@@ -257,15 +274,17 @@ class TheInspectorsStopOnAReview(_FindingsCase):
 
     def test_a_stop_on_an_accepted_inspection_is_refused(self) -> None:
         self.seat_dispatch("QAI", self._QAI_ID)
-        refusal = self.import_review(self.receipt(self._QAI_ID, "accepted", stop=self._STOP))
-        self.assertIsInstance(refusal, ValueError)
-        self.assertIn("ruling 257", str(refusal))
+        receipt = self.receipt(self._QAI_ID, "accepted", stop=self._STOP)
+        self.refusal(
+            lambda: self.import_review(receipt), "an inspector's stop is a refuted inspection's"
+        )
 
     def test_a_stop_on_a_second_person_review_is_refused(self) -> None:
         reviewer = self.reviewer()
         receipt = _rewritten(_under(self.receipt_of_spec(), reviewer), stop=self._STOP)
-        self.assertIsInstance(
-            _raised(lambda: record_review(self.root, _ORDER, receipt)), ValueError
+        self.refusal(
+            lambda: _raised(lambda: record_review(self.root, _ORDER, receipt)),
+            "only an inspection carries a buy-back or a stop",
         )
 
     def test_a_buy_back_on_a_refuted_inspection_is_refused(self) -> None:
@@ -273,9 +292,7 @@ class TheInspectorsStopOnAReview(_FindingsCase):
         self.seat_dispatch("QAI", self._QAI_ID)
         buy_back = [{"discrepancy_id": "DSC-01-x", "entry_ids": []}]
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), buy_back=buy_back)
-        refusal = self.import_review(receipt)
-        self.assertIsInstance(refusal, ValueError)
-        self.assertIn("a buy-back is an accepted inspection", str(refusal))
+        self.refusal(lambda: self.import_review(receipt), "a buy-back is an accepted inspection")
 
     def test_an_inspectors_line_without_its_provenance_or_blocking_grade_is_refused(self) -> None:
         """Rulings 251 and 256: the event carries the provenance and the blocking grade."""
@@ -304,18 +321,15 @@ class TheInspectorsStopOnAReview(_FindingsCase):
         self.seat_dispatch("QAI", self._QAI_ID)
         stop = {"trigger": "rework", "reason": "r"}
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), stop=stop)
-        self.assertIsInstance(self.import_review(receipt), ValueError)
+        pins = "stop.trigger Input should be 'unclear-procedure' or 'scope-change'"
+        self.refusal(lambda: self.import_review(receipt), pins)
 
     def test_a_refuted_re_inspection_carrying_a_stop_is_refused_while_one_stands(self) -> None:
         # The deficiency stands on the run, and one stop stands on a run at a time (ruling 59).
         self.refute()
         self.seat_dispatch("QAI", self._REINSPECT)
-        before = len(self.ledger_rows("discrepancy_recorded"))
         receipt = self.receipt(self._REINSPECT, "refuted", (_FINDING,), stop=self._STOP)
-        refusal = self.import_review(receipt)
-        self.assertIsInstance(refusal, ValueError)
-        self.assertIn("one stop stands on a run at a time", " ".join(str(refusal).split()))
-        self.assertEqual(len(self.ledger_rows("discrepancy_recorded")), before)
+        self.refusal(lambda: self.import_review(receipt), "one stop stands on a run at a time")
 
     def receipt_of_spec(self) -> dict[str, object]:
         from tests.commands.test_wp_acceptance import _receipt  # noqa: PLC0415 - one test's
@@ -330,13 +344,29 @@ class TheDeficiencyAdmitsItsRework(_FindingsCase):
         self.refute()
         performer = self.performer()
         entry = self.book_entry(performer, self.line())
-        self.assertTrue(entry.startswith("ENT-"))
+        booked = [row for row in self.ledger_rows("entry_booked") if row["entry_id"] == entry]
+        self.assertEqual([row["dispatch_id"] for row in booked], [performer])
+        stop = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        self.assertEqual(getattr(stop, "trigger", None), "inspector-deficiency")
 
     def test_a_reviewer_and_a_lifecycle_move_stay_held(self) -> None:
         self.refute()
+        held = self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "SpecReviewer",
+                       "--model", "m", "--req", "REQ-1", code=3)  # fmt: skip
+        stop = f"Order {_ORDER} is blocked on the inspector; it"
+        buy_back = f"--order {_ORDER} --answer buy-back --review"
+        self.assertIn(f"{stop} takes no dispatch until", " ".join(held.split()))
+        self.assertIn(buy_back, held)
+        moved = " ".join(self.gz("accept", _ORDER, "--evidence", "e", code=3).split())
+        self.assertIn(f"{stop} does not move until", moved)
+        self.assertIn(buy_back, moved)
+
+    def test_with_no_stop_standing_the_reviewers_dispatch_is_admitted(self) -> None:
+        """The control: the same dispatch the deficiency holds passes with no stop."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        self.assertIsNone(self.import_review(self.receipt(self._QAI_ID, "accepted")))
         self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "SpecReviewer",
-                "--model", "m", "--req", "REQ-1", code=3)  # fmt: skip
-        self.gz("accept", _ORDER, "--evidence", "e", code=3)
+                "--model", "m", "--req", "REQ-1")  # fmt: skip
 
     def test_the_fence_admits_a_write_inside_the_footprint_and_holds_one_outside(self) -> None:
         self.refute()
@@ -395,14 +425,7 @@ class TheBuyBack(_FindingsCase):
         self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
 
     def refused(self, review: str | None, pins: str, **fields: Any) -> str:
-        before = (len(self.rows("work_package_unblocked")), len(self.rows("discrepancy_cleared")))
-        raised = self.buy_back(review, **fields)
-        self.assertIsInstance(raised, WorkPackageLedgerError)
-        message = " ".join(str(raised).split())
-        self.assertIn(pins, message)
-        after = (len(self.rows("work_package_unblocked")), len(self.rows("discrepancy_cleared")))
-        self.assertEqual(after, before)
-        return message
+        return self.refusal(lambda: self.buy_back(review, **fields), pins, WorkPackageLedgerError)
 
     def test_no_review_named_is_refused(self) -> None:
         self.ready()
@@ -480,6 +503,24 @@ class TheBuyBack(_FindingsCase):
             )
         )  # fmt: skip
         self.refused(review_id(receipt), "never the craftsman's own dispatch")
+
+    def test_a_review_bound_to_a_dispatch_the_ledger_never_booked_is_refused(self) -> None:
+        # A row an import never books: an inspection bound to a dispatch no row seats.
+        line, entry = self.ready()
+        from gzkit.ledger_events import acceptance_recorded_event  # noqa: PLC0415 - one test's
+
+        unseated = "D-00000000000000fe"
+        receipt = self.receipt(
+            unseated, "accepted", buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}]
+        )
+        self.ledger.append(
+            acceptance_recorded_event(
+                _ORDER, "review", receipt, check_tier="inspection", dispatch_id=unseated,
+                point=self._POINT,
+            )
+        )  # fmt: skip
+        message = self.refused(review_id(receipt), f"is bound to {unseated}, which no dispatch")
+        self.assertNotIn("None", message)
 
 
 class EachActIsOneLedgerWrite(_FindingsCase):
