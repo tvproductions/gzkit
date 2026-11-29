@@ -74,6 +74,7 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
+from tests.mx.inspected import sign_points
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -231,6 +232,9 @@ class _TagCase(unittest.TestCase):
         record_work_package_transition(self.catalog, self.ledger, request)
 
     def move(self, to_state: str, order: str = _ORDER, **fields: object) -> None:
+        if to_state == "commenced":
+            # Ruling 243: a hung tag's hanging point is inspected before commencement.
+            sign_points(self.ledger, order)
         request = OrderMove.model_validate(
             {"order": order, "to_state": to_state, "evidence": "evt-1", **fields}
         )

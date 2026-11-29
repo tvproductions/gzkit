@@ -107,6 +107,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp close`](wp-close.md) | Close an accepted work package through Gate 5 |
 | [`gz wp change`](wp-change.md) | Record one change on the change ladder, or an alteration or departure |
 | [`gz wp dispatch`](wp-dispatch.md) | Record a dispatch on a commenced package, holding the fix-cycle bound |
+| [`gz wp inspect`](wp-inspect.md) | Mint a QAI dispatch against an owed (I) point and print its brief |
 | [`gz wp acceptance`](wp-acceptance.md) | Execute proof, record independent reviews and derive readiness on a work package |
 | [`gz wp block`](wp-block.md) | Book a stop: a package or order awaits its resolver |
 | [`gz wp unblock`](wp-unblock.md) | Record a stop's resolution, or the operator's lift of it |

@@ -1053,6 +1053,19 @@ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model so
 uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-<id>
 ```
 
+Each hung tag owes an (I) point at its hanging, and each cleared tag one at its
+clearing. The coordinator dispatches no inspector: the runtime mints the QAI dispatch
+on a point and prints the brief to relay unaltered. Import the inspector's receipt into
+the order's acceptance, which a frozen order opens for inspections alone. The order
+commences only once each hanging point carries an accepted inspection with no finding,
+and reads ready only once every point does (RP-12 rulings 14, 236 and 242 to 248):
+
+```bash
+uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/hang --model sonnet
+uv run gz wp acceptance ORD-01-import init --author <implementer-id>
+uv run gz wp acceptance ORD-01-import review --receipt <path>
+```
+
 Once the work is done and the order is commenced, the coordinator authorizes each
 tag's clearance from the main session. The hanging dispatch must be over: its
 subagent's end is booked when it stops, and a dispatch killed or abandoned is

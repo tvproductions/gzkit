@@ -336,6 +336,19 @@ class OutputFormatter:
         else:
             self._console.print(str(data))
 
+    def emit_verbatim(self, text: str) -> None:
+        """Print *text* exactly as written: no wrap, markup, emoji or highlight.
+
+        For a block a reader relays unaltered, such as the QAI's composed brief (RP-12
+        ruling 246), which a wrap at the terminal's width would split mid-value.
+        """
+        if self._mode == OutputMode.QUIET:
+            return
+        if self._mode == OutputMode.JSON:
+            print(text, file=sys.stdout)  # noqa: T201
+            return
+        self._console.print(text, markup=False, emoji=False, highlight=False, soft_wrap=True)
+
     def emit_error(self, message: str) -> None:
         """Write an error message to stderr regardless of output mode.
 

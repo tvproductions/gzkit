@@ -23,11 +23,13 @@ from typing import Any, override
 from gzkit.cli import main
 from gzkit.cli.main import _build_parser
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
+from gzkit.ledger import Ledger
 from gzkit.mx import marker
 from gzkit.mx.marker import Marker
 from tests.commands.common import CliRunner, _quick_init
 from tests.commands.test_wp_order import _help_parser, _seed_catalog
 from tests.mx.held import open_marker
+from tests.mx.inspected import sign_points
 
 _ISSUE = (
     "ORD-01-import",
@@ -448,6 +450,8 @@ class TagAuthorizeWiringTests(_HungTagCase):
         self.stamp_as(self.dispatch)
         self.assertEqual(self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
+        # Ruling 243: the hanging point is inspected before the order commences.
+        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
         for args in (
             ["wp", "order", "commence", "ORD-01-import", "--evidence", "E"],
             [*("wp", "dispatch", "WP-01-stamp", "--void", self.dispatch), "--reason", "killed"],
@@ -528,6 +532,8 @@ class TagClearWiringTests(_HungTagCase):
         self.stamp_as(self.dispatch)
         self.assertEqual(self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
+        # Ruling 243: the hanging point is inspected before the order commences.
+        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
         root = Path.cwd().resolve().as_posix()
         for args in (
             ["wp", "order", "commence", "ORD-01-import", "--evidence", "E"],

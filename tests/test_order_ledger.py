@@ -61,6 +61,7 @@ from gzkit.work_package_run import (
     record_work_package_block,
     record_work_package_unblock,
 )
+from tests.mx.inspected import sign_points
 from tests.test_tag_rows import seat_clear, seat_hang, seat_issue
 
 
@@ -171,6 +172,9 @@ class _OrderCase(unittest.TestCase):
         record_work_package_transition(self.catalog, self.ledger, request)
 
     def move(self, to_state: str, **fields: object) -> OrderTransitionedEvent:
+        if to_state == "commenced":
+            # Ruling 243: a hung tag's hanging point is inspected before commencement.
+            sign_points(self.ledger, str(fields.get("order", "ORD-01-import")))
         request = OrderMove.model_validate(
             {"order": "ORD-01-import", "to_state": to_state, "evidence": "evt-1", **fields}
         )
@@ -183,6 +187,8 @@ class _OrderCase(unittest.TestCase):
             self.move(step, order=order, **{**_PAYLOADS[step], **extra})
 
     def assert_refused(self, to_state: str, **fields: object) -> str:
+        if to_state == "commenced":
+            sign_points(self.ledger, str(fields.get("order", "ORD-01-import")))
         before = _rows(self.path)
         raised = _raised(lambda: self.move(to_state, **fields))
         self.assertIsInstance(raised, OrderLedgerError)

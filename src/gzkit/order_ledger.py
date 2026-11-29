@@ -38,6 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from gzkit.events import BaselinedReq, CarriedTag, OrderTransitionedEvent, WorkPackageDecision
 from gzkit.ledger import ledger_row
 from gzkit.models.catalog import RepairReq
+from gzkit.mx.inspection_points import unsigned_points
 from gzkit.mx.record_rows import DUE_BY, malformed_row_message, open_discrepancies
 from gzkit.mx.tag_rows import order_tags
 from gzkit.work_package_ledger import (
@@ -548,7 +549,8 @@ def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
 
     Ruling 108 waits on every tag issued on the order; ruling 117 has an order with
     none commence only on the coordinator's stated no-isolation, refused when a tag
-    is issued; ruling 143 excuses a stopped order, which does no work.
+    is issued; ruling 143 excuses a stopped order, which does no work. Ruling 243
+    waits on an accepted (I) review at each tag's hanging point.
     """
     stated = move.no_isolation
     if stated is not None and not stated.strip():
@@ -580,6 +582,17 @@ def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
             f"frozen order (`uv run gz wp dispatch {order.work_package} --order {order.id} "
             "--role Repair --model <tier>`) and have its subagent run `uv run gz wp tag "
             "hang <TAG-id> --dispatch D-<id>` for each, then commence."
+        )
+    if unsigned := unsigned_points(ledger, order.id, "hang"):
+        names = ", ".join(point.point_id for point in unsigned)
+        _refuse(
+            f"Order {order.id} has hung tag(s) no inspector has checked: {names}. It "
+            "commences only once each tag hanging carries an accepted (I) review with no "
+            "finding, so no work runs on an isolation unchecked (RP-12 rulings 14 and 243). "
+            f"Mint each point's QAI dispatch with `uv run gz wp inspect {order.work_package} "
+            f"--order {order.id} --point <TAG-id>/hang --model <tier>`, relay its brief, and "
+            f"import the review with `uv run gz wp acceptance {order.id} review --receipt "
+            "<path>`, then commence."
         )
 
 

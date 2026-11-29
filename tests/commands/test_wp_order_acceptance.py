@@ -18,6 +18,7 @@ from unittest import mock
 
 from gzkit.acceptance import Proof
 from gzkit.acceptance_errors import (
+    CallerSuppliedReviewPointError,
     NoCanonicalBriefError,
     ReviewDispatchOrderError,
     ReviewDispatchRoleError,
@@ -25,6 +26,7 @@ from gzkit.acceptance_errors import (
     ReviewDispatchUnknownError,
     ReviewDispatchUnreadError,
     ReviewOrderPackageUnknownError,
+    ReviewStageTierError,
 )
 from gzkit.acceptance_execution import canonical_obligations, input_digest
 from gzkit.acceptance_store import (
@@ -43,8 +45,9 @@ from gzkit.ledger import Ledger, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.registries import RegistryError
 from gzkit.work_package_run import dispatch_line, record_dispatch_void
-from tests.commands.test_wp_acceptance import _receipt
+from tests.commands.test_wp_acceptance import _finding, _receipt, _rewritten
 from tests.commands.test_wp_order_run import _ORDER, _PACKAGE, _CommencedOrder
+from tests.mx.inspected import inspection_receipt, sign_points
 from tests.test_order_ledger import _raised
 from tests.test_tag_rows import seat_hang, seat_issue
 
@@ -111,10 +114,12 @@ class _OrderAcceptance(_CommencedOrder):
         return moves[-1]["to_state"] if moves else None
 
 
-class TestTheReviewsCheckTier(_OrderAcceptance):
+class _ReviewTierCase(_OrderAcceptance):
     """A repair order's review takes its tier from its dispatch (RP-12 rulings 15, 238 to 241)."""
 
     _QAI_ID = "D-00000000000000a1"
+    #: The point a seated QAI dispatch names, its subject (rulings 244 and 245).
+    _POINT = "TAG-01-stamp/hang"
 
     @override
     def setUp(self) -> None:
@@ -123,9 +128,14 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         self.held = self.proof()
 
     def seat_dispatch(
-        self, role: str, dispatch_id: str, package: str = _PACKAGE, order: str = _ORDER
+        self,
+        role: str,
+        dispatch_id: str,
+        package: str = _PACKAGE,
+        order: str = _ORDER,
+        subject: str | None = None,
     ) -> None:
-        """Seat a dispatch row no verb books here: a QAI's (ruling 237), or another order's."""
+        """Seat a dispatch row no verb books here: a QAI's on a point, or another order's."""
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
             ledger_row(
                 WorkPackageDispatchedEvent(
@@ -134,7 +144,7 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
                     work_package=package,
                     role=role,
                     model="m",
-                    subject=order,
+                    subject=subject or (self._POINT if role == "QAI" else order),
                     dispatch_id=dispatch_id,
                     intended_root=self.root.as_posix(),
                     order=order,
@@ -146,8 +156,18 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         receipt = _under(_receipt(self.held, "spec", verdict="accepted"), *dispatch_ids)
         return _raised(lambda: record_review(self.root, _ORDER, receipt))
 
+    def inspect_under(self, dispatch_id: str, **review: object) -> object:
+        """Import an inspection-stage review under *dispatch_id* (ruling 247)."""
+        receipt = _under(inspection_receipt(self.held.input_digest), dispatch_id)
+        receipt = _rewritten(receipt, **review) if review else receipt
+        return _raised(lambda: record_review(self.root, _ORDER, receipt))
+
     def booked_reviews(self) -> int:
         return len(load_history(self.root, _ORDER).reviews)
+
+
+class TestTheReviewsCheckTier(_ReviewTierCase):
+    """Each review binds its dispatch's tier, once, on its own order (rulings 238 to 241)."""
 
     def test_each_reviewers_dispatch_signs_second_person(self) -> None:
         signers = (("spec", self.reviewer()), ("quality", self.reviewer("QualityReviewer")))
@@ -170,15 +190,6 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         store.write_text(json.dumps(held), encoding="utf-8")
         receipt = _receipt(self.held, "spec", verdict="accepted")
         self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "second-person")
-
-    def test_a_qai_dispatch_signs_inspection_on_import_and_on_replay(self) -> None:
-        self.seat_dispatch("QAI", self._QAI_ID)
-        receipt = _under(_receipt(self.held, "spec", verdict="accepted"), self._QAI_ID)
-        self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "inspection")
-        self.assertEqual(
-            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
-            ["inspection"],
-        )
 
     def test_a_receipt_naming_no_dispatch_or_two_is_refused_and_books_nothing(self) -> None:
         self.seat_dispatch("QAI", self._QAI_ID)
@@ -225,7 +236,7 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
     def test_a_booked_review_stands_after_its_dispatch_is_voided(self) -> None:
         """Ruling 240: replay reads the tier booked on the row and re-reads no dispatch."""
         self.seat_dispatch("QAI", self._QAI_ID)
-        self.assertIsNone(self.import_under(self._QAI_ID))
+        self.assertIsNone(self.inspect_under(self._QAI_ID))
         ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
         record_dispatch_void(ledger, _PACKAGE, self._QAI_ID, "spent")
         self.assertEqual(
@@ -273,7 +284,7 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
     def test_a_catalog_change_leaves_a_booked_review_standing(self) -> None:
         """Ruling 240: replay reads the booked tier, never the catalog."""
         self.seat_dispatch("QAI", self._QAI_ID)
-        self.assertIsNone(self.import_under(self._QAI_ID))
+        self.assertIsNone(self.inspect_under(self._QAI_ID))
         store = Path("data") / "catalog" / "work_packages.json"
         held = json.loads(store.read_text(encoding="utf-8"))
         held["work_packages"][0]["kind"] = "delivery"
@@ -289,6 +300,58 @@ class TestTheReviewsCheckTier(_OrderAcceptance):
         row = acceptance_recorded_event(_ORDER, "review", receipt, dispatch_id=self._QAI_ID)
         Ledger(Path(".gzkit") / "ledger.jsonl").append(row)
         self.assertIsInstance(_raised(lambda: load_history(self.root, _ORDER)), ValueError)
+
+
+class TestTheInspectionsBinding(_ReviewTierCase):
+    """An inspection takes its own stage and its dispatch's point (rulings 244 and 247)."""
+
+    def test_a_qai_dispatch_signs_inspection_on_import_and_on_replay(self) -> None:
+        """Rulings 244 and 247: an inspection books its tier and its dispatch's point."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        receipt = _under(inspection_receipt(self.held.input_digest), self._QAI_ID)
+        imported = record_review(self.root, _ORDER, receipt)
+        self.assertEqual((imported.check_tier, imported.point), ("inspection", self._POINT))
+        self.assertEqual(self.rows("acceptance_recorded")[-1]["point"], self._POINT)
+        self.assertEqual(
+            [
+                (review.check_tier, review.point)
+                for review in load_history(self.root, _ORDER).reviews
+            ],
+            [("inspection", self._POINT)],
+        )
+
+    def test_a_qai_dispatchs_review_of_another_stage_is_refused(self) -> None:
+        """Ruling 247: a QAI dispatch's review takes the inspection stage alone."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        self.assertIsInstance(self.import_under(self._QAI_ID), ReviewStageTierError)
+        self.assertEqual(self.booked_reviews(), 0)
+
+    def test_an_inspection_under_a_reviewers_dispatch_is_refused(self) -> None:
+        """Ruling 247: only a QAI dispatch signs an inspection; a reviewer's is second person."""
+        self.assertIsInstance(self.inspect_under(self.reviewer()), ReviewStageTierError)
+        self.assertEqual(self.booked_reviews(), 0)
+
+    def test_an_inspection_naming_its_own_point_is_refused(self) -> None:
+        """Ruling 244: the point is the dispatch's subject, never the review's."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        refusal = self.inspect_under(self._QAI_ID, point=self._POINT)
+        self.assertIsInstance(refusal, CallerSuppliedReviewPointError)
+        self.assertEqual(self.booked_reviews(), 0)
+
+    def test_an_inspection_naming_an_obligation_or_closing_a_finding_is_refused(self) -> None:
+        """Ruling 247: an inspection judges its point alone; the buy-back is task 3's."""
+        self.seat_dispatch("QAI", self._QAI_ID)
+        finding = _finding("f-1", "REQ-1")
+        closure = {"finding_id": "f-1", "obligation_id": "REQ-1", "proof_id": self.held.id}
+        scoped = (
+            {"obligation_ids": [self.held.obligation_id]},
+            {"verdict": "refuted", "findings": [finding]},
+            {"closures": [closure]},
+        )
+        for fields in scoped:
+            with self.subTest(fields=sorted(fields)):
+                self.assertIsInstance(self.inspect_under(self._QAI_ID, **fields), ValueError)
+                self.assertEqual(self.booked_reviews(), 0)
 
 
 class TestTheOrdersContract(_OrderAcceptance):
@@ -414,6 +477,20 @@ class TestTheOrdersGate(_OrderAcceptance):
         # Ruling 84: excused, yet its readiness is read and booked: no proof, not ready.
         self.assertEqual(self.state(), "accepted")
         self.assertIs(self.rows("order_transitioned")[-1]["acceptance_ready"], _NOT_READY)
+
+    def point_blockers(self, point: str) -> list[str]:
+        status = acceptance_status(self.root, _ORDER, dispatch_scope=dispatch_validator_scope)
+        return [blocker for blocker in status.blockers if point in blocker]
+
+    def test_an_unsigned_owed_point_holds_readiness_and_names_its_verb(self) -> None:
+        """Rulings 14, 15 and 243: an order reads ready only with every owed point signed."""
+        self.init()
+        point = f"{self.hang_a_tag()}/hang"
+        held = self.point_blockers(point)
+        self.assertEqual(len(held), 1)
+        self.assertIn(f"gz wp inspect {_PACKAGE} --order {_ORDER} --point {point}", held[0])
+        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), _ORDER)
+        self.assertEqual(self.point_blockers(point), [])
 
     def test_a_hung_tag_is_named_beside_another_blocker(self) -> None:
         """Refusal 6 and ruling 88: the hung tag and the clear's steps sit with every blocker."""

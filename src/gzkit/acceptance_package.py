@@ -35,6 +35,9 @@ if TYPE_CHECKING:
 STORE_PATH = "data/catalog/work_packages.json"
 ORDER_STORE_PATH = "data/catalog/orders.json"
 _ACCEPTABLE_STATES = frozenset({"commenced", "accepted", "closed"})
+#: A frozen repair order's acceptance opens for its inspections alone, the hanging
+#: point preceding commencement (RP-12 rulings 243 and 248).
+_INSPECTABLE_STATES = _ACCEPTABLE_STATES | {"frozen"}
 
 
 class PackageContract(BaseModel):
@@ -161,6 +164,8 @@ def _baseline_requirements(
 def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageContract:
     """Build the acceptance contract of a commenced order (RP-12 ruling 60).
 
+    A frozen repair order's contract is built too, for its inspections alone (ruling 248).
+
     Returns:
         The contract: the order's record and its frozen REQs at their revisions.
 
@@ -173,7 +178,10 @@ def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageCo
         msg = f"Order {order_id!r} is not in {ORDER_STORE_PATH}."
         raise ValueError(msg)
     state = order_state(ledger, order.id)
-    if state not in _ACCEPTABLE_STATES:
+    repair = any(
+        held.id == order.work_package and held.kind == "repair" for held in catalog.work_packages
+    )
+    if state not in (_INSPECTABLE_STATES if repair else _ACCEPTABLE_STATES):
         msg = f"Order {order.id} is {state or 'not opened'}, not commenced."
         raise ValueError(msg)
     baseline = order_baseline(ledger, order.id)
@@ -190,6 +198,16 @@ def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageCo
             "requirements": requirements,
         }
     )
+
+
+def inspections_only(ledger: Ledger, run_id: str) -> bool:
+    """Say whether acceptance on *run_id* admits its inspections alone (RP-12 ruling 248).
+
+    Returns:
+        True for a frozen order, whose acceptance opens only for an (I) review.
+
+    """
+    return is_order_id(run_id) and order_state(ledger, run_id) == "frozen"
 
 
 def run_contract(catalog: Catalog, ledger: Ledger, run_id: str) -> PackageContract:

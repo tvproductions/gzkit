@@ -83,12 +83,14 @@ def acceptance_recorded_event(
     *,
     check_tier: CheckTier | None = None,
     dispatch_id: str | None = None,
+    point: str | None = None,
 ) -> LedgerEvent:
     """Capture acceptance evidence without a completion or attestation transition.
 
     The typed envelope validates the record kind before the ledger writer sees
     it. Contract/proof/review payload validation belongs to the acceptance store.
-    A review's import passes the check tier and dispatch it bound (RP-12 ruling 240).
+    A review's import passes the check tier and dispatch it bound (RP-12 ruling 240), and an
+    inspection's the point it signs (ruling 244).
 
     Returns:
         The ``acceptance_recorded`` LedgerEvent, keyed by ``obpi_id``.
@@ -103,6 +105,7 @@ def acceptance_recorded_event(
         payload=payload,
         check_tier=check_tier,
         dispatch_id=dispatch_id,
+        point=point,
     )
     return ledger_row(typed)
 

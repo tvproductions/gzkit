@@ -117,7 +117,11 @@ class Ground(AcceptanceModel):
 class ReviewJudgment(AcceptanceModel):
     """Reviewer-owned judgment fields, shared by transport and persisted records."""
 
-    stage: Literal["spec", "quality", "adversarial"] = Field(description="Review responsibility")
+    # `inspection` admitted by RP-12 ruling 247: an (I) review's own stage, kept out of the
+    # stage judgments and read per point (`.gzkit/rules/models.md` § Closed sets).
+    stage: Literal["spec", "quality", "adversarial", "inspection"] = Field(
+        description="Review responsibility"
+    )
     input_digest: str = Field(min_length=1, description="Actual input snapshot reviewed")
     obligation_ids: tuple[str, ...] = Field(description="Explicit acceptance subject of the review")
     proof_ids: tuple[str, ...] = Field(description="Exact proof records examined")
@@ -163,6 +167,13 @@ class Review(ReviewJudgment):
             "Second person or inspection, read from the reviewer's dispatch record on a repair "
             "package's order at import, booked on its row and never supplied by the caller "
             "(RP-12 rulings 15 and 238 to 240)"
+        ),
+    )
+    point: str | None = Field(
+        default=None,
+        description=(
+            "The (I) point an inspection signs, its QAI dispatch's subject, booked on its row at "
+            "import and never supplied by the caller (RP-12 rulings 244 and 247)"
         ),
     )
     recorded_current_ids: tuple[str, ...] | None = Field(
@@ -288,6 +299,8 @@ def _review_scope_errors(
     prefix = f"Review {review.id}: "
     if review.reviewer_id == author_id:
         errors.append(prefix + "implementer cannot supply independent review")
+    if review.stage == "inspection":
+        return [*errors, *_inspection_scope_errors(review, prefix)]
     if not review.obligation_ids:
         errors.append(prefix + "empty acceptance scope")
     if len(set(review.obligation_ids)) != len(review.obligation_ids):
@@ -302,6 +315,27 @@ def _review_scope_errors(
         if obligation_id not in obligations:
             errors.append(prefix + f"unknown obligation {obligation_id}")
     errors.extend(_review_proof_scope_errors(review, proofs))
+    return errors
+
+
+def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
+    """Hold an (I) review to its point alone (RP-12 ruling 247).
+
+    It names no obligation and no proof, so it never enters the stage judgments; its
+    findings name no obligation, and it closes none, the buy-back landing at O6 task 3
+    (ruling 16).
+
+    Returns:
+        The scope errors, empty for an (I) review that judges its point alone.
+
+    """
+    errors = []
+    if review.obligation_ids or review.proof_ids or review.accepted_proof_ids:
+        errors.append(prefix + "an inspection names no obligation or proof (RP-12 ruling 247)")
+    if any(finding.obligation_id for finding in review.findings):
+        errors.append(prefix + "an inspection's findings name no obligation (RP-12 ruling 247)")
+    if review.closures:
+        errors.append(prefix + "an inspection closes no finding until the buy-back (ruling 16)")
     return errors
 
 

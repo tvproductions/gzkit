@@ -30,7 +30,11 @@ repair package must be initiated and not closed (rulings 2 and 44).
 Commencement waits on the tag-out log. The order commences only once every tag
 issued on it (`gz wp tag issue`) is hung by its Repair dispatch (`gz wp tag
 hang`), so no work runs on a surface not yet isolated; the refusal names each tag
-not hung (ruling 108). An order with no tag issued commences only on the
+not hung (ruling 108). Each hung tag's hanging point then waits on an accepted
+(I) review with no finding, minted by [`gz wp inspect`](wp-inspect.md) and imported
+into the frozen order's acceptance, so no work runs on an isolation no inspector
+has checked; the refusal names each unsigned point (rulings 14, 243 and 248). An
+order with no tag issued commences only on the
 coordinator's stated reason, `--no-isolation "<why>"`, recorded on the
 `commenced` event; with a tag issued the option is refused (ruling 117). An order
 a `terminate` or `reopen` exit stopped does no work, so it commences without its

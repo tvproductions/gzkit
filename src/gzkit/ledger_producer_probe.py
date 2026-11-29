@@ -1025,8 +1025,61 @@ def _probe_tag_hang(root: Path, event_type: str = "tag_hung") -> ProducerObserva
     )
 
 
+def _seat_inspected(catalog: Catalog, ledger: Ledger, tag_id: str) -> None:
+    """Sign the tag's hanging point, as a QAI's imported inspection signs it (RP-12 ruling 243).
+
+    The QAI dispatch is minted by its own writer; the import's row is seated through the
+    typed builder, since the probe's catalog lives in memory and the import reads it from
+    disk. The row carries what the import books: the tier, the dispatch and the point.
+    """
+    from gzkit.ledger_events import acceptance_recorded_event  # noqa: PLC0415 - when probed
+    from gzkit.mx import inspection  # noqa: PLC0415
+
+    point = f"{tag_id}/hang"
+    minted = inspection.record_inspection_dispatch(
+        catalog,
+        ledger,
+        inspection.InspectRequest(
+            work_package=_REPAIR_PACKAGE,
+            order=_ORDER,
+            point=point,
+            model=_AUTHOR,
+            root=ledger.path.resolve().parents[1].as_posix(),
+        ),
+        input_digest=lambda: _AUTHOR,
+    )
+    review = {
+        "schema": "gzkit.acceptance.review.v1",
+        "stage": "inspection",
+        "input_digest": _AUTHOR,
+        "obligation_ids": [],
+        "proof_ids": [],
+        "reviewer_id": _AUTHOR,
+        "verdict": "accepted",
+        "findings": [],
+    }
+    receipt = {
+        "schema": "gzkit.arb.step_receipt.v1",
+        "exit_status": 0,
+        "run_id": "arb-step-producer-probe-inspection",
+        "step": {"command": ["claude", "-p", minted.brief]},
+        "stdout_tail": json.dumps(review),
+        "stderr_tail": "",
+    }
+    ledger.append(
+        acceptance_recorded_event(
+            _ORDER,
+            "review",
+            receipt,
+            check_tier="inspection",
+            dispatch_id=minted.event.dispatch_id,
+            point=point,
+        )
+    )
+
+
 def _seat_hung_and_ended(catalog: Catalog, ledger: Ledger, tag_id: str, dispatch_id: str) -> None:
-    """Hang the tag, commence its order and end the hanging dispatch, a clearance's ground."""
+    """Hang the tag, inspect its hanging, commence its order and end the hanging dispatch."""
     from gzkit import order_ledger  # noqa: PLC0415 - the writers; import only when probed
     from gzkit import work_package_run as run  # noqa: PLC0415
     from gzkit.mx import tag_out  # noqa: PLC0415
@@ -1034,6 +1087,7 @@ def _seat_hung_and_ended(catalog: Catalog, ledger: Ledger, tag_id: str, dispatch
     tag_out.record_tag_hang(
         ledger, tag_id, dispatch_id, stamped_id=dispatch_id, mx_session_id=_AUTHOR
     )
+    _seat_inspected(catalog, ledger, tag_id)
     order_ledger.record_order_transition(
         catalog,
         ledger,

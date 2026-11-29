@@ -51,7 +51,8 @@
         "record_type": {"type": "string", "enum": ["contract", "proof", "review", "human-review"]},
         "payload": {"type": "object"},
         "check_tier": {"type": ["string", "null"], "enum": ["second-person", "inspection", null]},
-        "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"}
+        "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"},
+        "point": {"type": ["string", "null"], "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(hang|clear)$"}
       }
     },
     "project_init": {

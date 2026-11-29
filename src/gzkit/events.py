@@ -445,6 +445,17 @@ class ObpiUnblockedEvent(_EventBase):
 
 #: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits.
 DISPATCH_ID_PATTERN = "D-[0-9a-f]{16}"
+#: A slug, the last part of a tag's or an entry's id: lowercase words joined by hyphens.
+SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*"
+#: A tag's id, in the grammar of orders and packages (RP-12 ruling 111): ``TAG-<NN>-<slug>``.
+TAG_ID_PATTERN = f"TAG-[0-9]{{2,}}-{SLUG_PATTERN}"
+#: The kinds of (I) point a repair order carries (RP-12 rulings 14 and 242), a closed set:
+#: a tag's hanging and its clearing, owed from the tag-out log today; a restored control's
+#: red witness and the order's final inspection, declared here and owed from O6 task 4.
+InspectionPointKind = Literal["hang", "clear", "red", "final"]
+#: An (I) point's id as `gz wp inspect --point` takes it (ruling 245): a tag's point,
+#: ``<TAG-id>/hang`` or ``<TAG-id>/clear``. Task 4 widens it with its two kinds.
+INSPECTION_POINT_PATTERN = f"{TAG_ID_PATTERN}/(hang|clear)"
 
 #: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
 #: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` on a review
@@ -458,7 +469,8 @@ class AcceptanceRecordedEvent(_EventBase):
     A review row booked from RP-12 ruling 240 on carries the check tier its import bound,
     and the reviewer's dispatch where the import read one (a repair package's order,
     ruling 238); replay reads both back and re-reads no dispatch. A row carrying neither,
-    booked before, replays as second person (ruling 239).
+    booked before, replays as second person (ruling 239). An inspection's row also carries
+    the point it signs, read from its QAI dispatch's subject (rulings 244 and 247).
     """
 
     event: Literal["acceptance_recorded"]
@@ -471,6 +483,11 @@ class AcceptanceRecordedEvent(_EventBase):
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
         description="The reviewer's dispatch the import bound (ruling 240)",
+    )
+    point: str | None = Field(
+        None,
+        pattern=f"^{INSPECTION_POINT_PATTERN}$",
+        description="The (I) point an inspection signs, its QAI dispatch's subject (ruling 244)",
     )
 
 
@@ -1967,10 +1984,6 @@ class WorkPackageIssueClosedEvent(_EventBase):
     reviewer: str = Field(..., min_length=1, description="The reviewer who confirmed the fix")
 
 
-#: A slug, the last part of a tag's or an entry's id: lowercase words joined by hyphens.
-SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*"
-#: A tag's id, in the grammar of orders and packages (RP-12 ruling 111): ``TAG-<NN>-<slug>``.
-TAG_ID_PATTERN = f"TAG-[0-9]{{2,}}-{SLUG_PATTERN}"
 #: A maintenance-record entry's id, in the same grammar (RP-12 ruling 169): ``ENT-<NN>-<slug>``.
 ENTRY_ID_PATTERN = f"ENT-[0-9]{{2,}}-{SLUG_PATTERN}"
 #: A discrepancy's id, in the same grammar (RP-12 ruling 169): ``DSC-<NN>-<slug>``.

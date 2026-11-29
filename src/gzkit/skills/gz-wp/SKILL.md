@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.32.0"
+  skill-version: "0.33.0"
 model: sonnet
 ---
 
@@ -65,12 +65,9 @@ refuse and name the order's verb (RP-12 ruling 44).
    airlock and books `airlock_in`.
    Commit its work under a `Task:` trailer starting with the lowercased package id,
    `TASK-wp-02-resume-#1185`, how the exit knows the commit; a defect fix keeps its own.
-4. **Prove and review.** `uv run gz wp acceptance <WP-id> init --author <session>`,
-   then `prove --spec <file>` and `review --receipt <run-id>`, on the frozen REQs.
-   Spec, quality and adversarial reviews approve each proof. A package gets three
-   adversarial rounds with a mapped finding; dispatch, accept and `human-review`
-   then refuse until `gz wp block` and the operator's unblock. See
-   `docs/user/manpages/wp-acceptance.md`.
+4. **Prove and review.** `uv run gz wp acceptance <WP-id> init --author <session>`, then
+   `prove --spec <file>` and `review --receipt <run-id>` on the frozen REQs; spec, quality
+   and adversarial reviews approve each proof, its round limit in the `wp-acceptance` manpage.
 5. **Accept** at final inspection with no tag still hung, once
    `uv run gz wp acceptance <WP-id> status` reads ready:
    `uv run gz wp accept <WP-id> --evidence <inspection>`. This crosses the airlock
@@ -105,10 +102,8 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    put that line in the dispatched agent's prompt, and name another project's root
    with `--root <dir>` when the dispatch is meant for one (RP-12 rulings 1 and 35).
    A stamped `gz` call from any other root exits 3 before it writes (ruling 36).
-   A dispatch you booked and will not spawn, or handed to a harness with no
-   hooks, holds ad hoc subagents to no root while it is open: void it from the
-   main session with `uv run gz wp dispatch <WP-id> --void <D-id> --reason "<why>"`
-   (rulings 40 and 42).
+   Void a dispatch you will not spawn, or one handed to a harness with no hooks, from the
+   main session: `uv run gz wp dispatch <WP-id> --void <D-id> --reason "<why>"` (rulings 40, 42).
 2. **At the bound the dispatch refuses (exit 3).** Do not route around it: a further
    repair cycle does not exist. Escalate:
    `uv run gz wp block <WP-id> --trigger operator-decision --reason "<why>" --next-action "<decision>"`. The
@@ -193,9 +188,18 @@ cannot hang. A hung tag reads open until its clear (RP-12 rulings 6, 120, 129 to
 uv run gz wp tag hang <TAG-id> --dispatch D-<id> [--json]
 ```
 
-Once every tag issued on the order is hung, record commencement from the main
-session; an order with no tag commences only on a stated `--no-isolation`, and a
-stopped order owes neither (rulings 108, 117, 143, 144):
+Each hung tag owes an (I) point at its hanging, each cleared one at its clearing; the runtime
+alone mints the QAI dispatch, whose brief you relay unaltered, and the inspector's receipt is
+imported with `gz wp acceptance <ORD-id> review --receipt <path>`, on a frozen order after
+`init`. An accepted inspection with no finding signs the point (rulings 14, 236, 242 to 248):
+
+```bash
+uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --model <tier> [--json]
+```
+
+Once every tag issued on the order is hung and each hanging point is signed, record
+commencement from the main session; an order with no tag commences only on a stated
+`--no-isolation`, and a stopped order owes neither (rulings 108, 117, 143, 144, 243):
 
 ```bash
 uv run gz wp order commence <ORD-id> --evidence "<what justifies it>" [--no-isolation "<why>"]
@@ -270,14 +274,12 @@ uv run gz wp acceptance <ORD-id> status
 uv run gz wp order accept <ORD-id> --evidence "<final inspection>"
 ```
 
-Gate 5 at the order closes it, on the operator's verbatim words, which you relay
-and never author. It closes from `accepted`, or from `opened` as a terminate alone;
-each decision carries its own field and refuses the others': proceed the residual
-risk, redirect an order of the same package already opened and not frozen, pause
-the revisit condition, terminate nothing more. A subagent's call is refused
-(rulings 73 to 77). A proceed is refused unless the order's acceptance booked it
-ready (rulings 80 and 84), and when another order's proceed already holds one of
-its REQs at that revision (ruling 82):
+Gate 5 at the order closes it on the operator's verbatim words, relayed, never authored,
+from `accepted`, or from `opened` as a terminate. Each decision carries its own field: proceed
+the residual risk, redirect an opened, unfrozen order of the same package, pause the revisit
+condition, terminate nothing more; a subagent's call is refused (rulings 73 to 77). A proceed
+is refused unless acceptance booked the order ready (80, 84), or when another order's
+proceed holds one of its REQs at that revision (82):
 
 ```bash
 uv run gz wp order close <ORD-id> --decision proceed --attestor g0 --attestation-text "<the operator's words>" --residual-risk "<text>" --evidence "<what justifies it>"
@@ -306,7 +308,5 @@ or an order's, has reached, a frozen order holding a live dispatch among them (r
 
 ## Red Flags
 
-- Writing `data/catalog/work_packages.json` with an editor or a script
-- An `--operator-text` the operator did not say
 - A change order recorded without `--work-stopped`
 - Calling a remodel a departure from specification

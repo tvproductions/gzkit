@@ -141,6 +141,50 @@ class CallerSuppliedReviewCheckTierError(ValueError):
         )
 
 
+class CallerSuppliedReviewPointError(ValueError):
+    """A review payload names the (I) point its QAI dispatch decides (RP-12 ruling 244)."""
+
+    def __init__(self) -> None:
+        """Build the fixed refusal message."""
+        super().__init__(
+            "The (I) point an inspection signs is its QAI dispatch's subject, booked at import "
+            "and never named by the review (RP-12 ruling 244); drop `point` from the review "
+            "object."
+        )
+
+
+class AcceptanceBeforeCommencementError(ValueError):
+    """A frozen order's acceptance takes a record other than an inspection (RP-12 ruling 248)."""
+
+    def __init__(self, order: str, record: str) -> None:
+        """Build the refusal from the frozen order and the record refused."""
+        self.order, self.record = order, record
+        super().__init__(
+            f"Order {order} is frozen, and its acceptance admits init, an inspection-stage "
+            f"review and status alone; {record} waits until the order commences (RP-12 "
+            f"rulings 60 and 248). Commence it with `uv run gz wp order commence {order} "
+            "--evidence <ref>` once each tag's hanging point is inspected."
+        )
+
+
+class ReviewStageTierError(ValueError):
+    """A review's stage disagrees with its dispatch's check tier (RP-12 ruling 247)."""
+
+    def __init__(self, obpi_id: str, stage: str, check_tier: str) -> None:
+        """Build the refusal from the review's subject, its stage and the tier it bound."""
+        self.obpi_id, self.stage, self.check_tier = obpi_id, stage, check_tier
+        wanted = (
+            "an `inspection` stage, the stage a QAI dispatch's review takes"
+            if check_tier == "inspection"
+            else "a spec, quality or adversarial stage; only a QAI dispatch signs an inspection"
+        )
+        super().__init__(
+            f"The review on {obpi_id} carries the {stage!r} stage, and its check tier is "
+            f"{check_tier}: it takes {wanted} (RP-12 ruling 247). Re-run the review with the "
+            "stage its dispatch signs."
+        )
+
+
 class ReviewDispatchUnreadError(ValueError):
     """A repair order's review receipt names no dispatch, or two (RP-12 ruling 238)."""
 

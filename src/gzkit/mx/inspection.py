@@ -1,0 +1,280 @@
+"""The one verb that mints a QAI dispatch, against an owed (I) point (RP-12 O6 task 2).
+
+`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the coordinator dispatches
+no inspector (A5, refusal 3), so `gz wp dispatch` refuses `--role QAI` (ruling 236)
+and the runtime mints a QAI dispatch only against an (I) point the order's record
+owes, its subject that point (rulings 236 and 245). The runtime composes the
+inspector's brief from the point's own events, the check the point owes and the
+return contract, and prints it whole for the coordinator to relay unaltered; nothing
+in it is the coordinator's (ruling 246). A relayed prompt could still be edited, so
+this stops mistakes and shortcuts, not forgery (ruling 1's limit).
+
+The writer takes the catalog, the ledger and the order's current acceptance input
+digest as parameters and reads no file itself (`.gzkit/rules/hexagonal-architecture.md`
+rule 4). A refusal writes nothing.
+"""
+
+import json
+import secrets
+from typing import TYPE_CHECKING, NoReturn
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.events import WorkPackageDispatchedEvent
+from gzkit.ledger import ledger_row
+from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
+from gzkit.order_ledger import order_state
+from gzkit.work_package_ledger import hold_refusal, work_package_state
+from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from gzkit.ledger import Ledger
+    from gzkit.models.catalog import Catalog
+
+#: The order states an (I) point is inspected in: a hanging before commencement, a
+#: clearing while the order is commenced (rulings 14 and 243).
+_INSPECTABLE = frozenset({"frozen", "commenced"})
+
+
+class InspectionError(ValueError):
+    """`gz wp inspect` is refused; nothing is booked."""
+
+
+class InspectRequest(BaseModel):
+    """One requested QAI dispatch against an owed (I) point (ruling 245)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    work_package: str = Field(..., description="The repair package, WP-<NN>-<slug>")
+    order: str = Field(..., description="The order that owes the point, ORD-<NN>-<slug>")
+    point: str = Field(..., description="The point, <TAG-id>/hang or <TAG-id>/clear")
+    model: str = Field(..., description="The model tier the inspector runs on")
+    root: str = Field(..., description="The absolute project root the dispatch is for")
+
+
+class Inspection(BaseModel):
+    """A minted QAI dispatch, its point, and the brief composed for it (ruling 246)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    event: WorkPackageDispatchedEvent = Field(..., description="The QAI dispatch booked")
+    point: InspectionPoint = Field(..., description="The point it inspects")
+    brief: str = Field(..., description="The brief, for the coordinator to relay unaltered")
+
+
+def _refuse(message: str) -> NoReturn:
+    raise InspectionError(message)
+
+
+def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> None:
+    """Refuse a package or order that takes no inspection (rulings 2, 13, 44, 59 and 245)."""
+    package = next((wp for wp in catalog.work_packages if wp.id == request.work_package), None)
+    if package is None or package.kind != "repair":
+        what = "not in data/catalog/work_packages.json" if package is None else "not a repair one"
+        _refuse(
+            f"Work package {request.work_package!r} is {what}; an (I) point is owed by a repair "
+            "package's order alone (RP-12 rulings 14 and 245)."
+        )
+    order = next((held for held in catalog.orders if held.id == request.order), None)
+    if order is None or order.work_package != package.id:
+        _refuse(
+            f"Order {request.order!r} is not one of {package.id}'s orders; read it with "
+            f"`uv run gz wp order show {request.order}` (RP-12 rulings 57 and 245)."
+        )
+    if (state := work_package_state(ledger, package.id)) != "initiated":
+        _refuse(
+            f"Work package {package.id} is {state or 'not initiated'}; an order works only "
+            "while its repair package is initiated (RP-12 rulings 2 and 44)."
+        )
+    if (state := order_state(ledger, order.id)) not in _INSPECTABLE:
+        _refuse(
+            f"Order {order.id} is {state or 'not opened'}; its (I) points are inspected while "
+            "it is frozen, a tag's hanging, or commenced, its clearing (RP-12 rulings 14, 243)."
+        )
+    refusal = hold_refusal(
+        ledger,
+        package.id,
+        order.id,
+        own=lambda hold: (
+            f"Order {order.id} is blocked on the {hold.resolver}; it takes no dispatch until "
+            f"{hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
+        ),
+        acts="dispatches",
+    )
+    if refusal is not None:
+        _refuse(refusal)
+
+
+def _live_inspection(ledger: Ledger, order: str, point: str) -> str | None:
+    """Read a QAI dispatch on the point still live: not over, and signing no booked review.
+
+    A dispatch bound to a booked review is spent (ruling 241), so a refuted inspection
+    leaves its point unsigned and open to a new dispatch.
+
+    Returns:
+        The live dispatch's id, or None.
+
+    """
+    spent = {
+        str(row.extra["dispatch_id"])
+        for row in ledger.query(event_type="acceptance_recorded")
+        if row.extra.get("dispatch_id")
+    }
+    for row in ledger.query(event_type="work_package_dispatched"):
+        held = row.extra
+        dispatch_id = str(held.get("dispatch_id"))
+        if (
+            held.get("role") == QAI
+            and held.get("order") == order
+            and held.get("subject") == point
+            and dispatch_id not in spent
+            and dispatch_over(ledger, dispatch_id) is None
+        ):
+            return dispatch_id
+    return None
+
+
+def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
+    """Read the point the request names, refusing one not owed, signed or held (ruling 245).
+
+    Returns:
+        The owed point.
+
+    """
+    if not is_point_id(request.point):
+        _refuse(
+            f"--point {request.point!r} names no (I) point; a point is <TAG-id>/hang or "
+            "<TAG-id>/clear (RP-12 ruling 245)."
+        )
+    owed = {point.point_id: point for point in owed_points(ledger, request.order)}
+    point = owed.get(request.point)
+    if point is None:
+        named = ", ".join(owed) or "none yet"
+        _refuse(
+            f"Order {request.order} owes no point {request.point}: it owes one at each tag it "
+            f"hung and each it cleared (RP-12 rulings 14 and 242). Owed: {named}."
+        )
+    if point.point_id in signed_points(ledger, request.order):
+        _refuse(
+            f"Point {point.point_id} is signed already, by an accepted inspection with no "
+            "finding; it takes no second QAI dispatch (RP-12 rulings 241 and 245)."
+        )
+    if (live := _live_inspection(ledger, request.order, point.point_id)) is not None:
+        _refuse(
+            f"Point {point.point_id} holds QAI dispatch {live}, live and signing no review; "
+            "relay its brief, or void it with `uv run gz wp dispatch "
+            f"{request.work_package} --void {live} --reason <why>` (RP-12 ruling 245)."
+        )
+    return point
+
+
+def _events(point: InspectionPoint) -> list[str]:
+    booked = [point.issue, point.hang, point.clearance, point.clear]
+    return [
+        f"{event.event}: {json.dumps(event.model_dump(mode='json'), sort_keys=True)}"
+        for event in booked
+        if event is not None
+    ]
+
+
+def _check(point: InspectionPoint) -> str:
+    issue = point.issue
+    if point.kind == "hang":
+        return (
+            f"Check that the surface {issue.surface} is isolated in the position the tag "
+            f"declares, {issue.position}, guarding against the hazard it names: "
+            f"{issue.hazard.rstrip('.')}"
+        )
+    found = point.clear.position_found if point.clear is not None else "unrecorded"
+    return (
+        f"Check that the surface {issue.surface} is restored by the tag's removal procedure, "
+        f"{issue.removal_procedure.rstrip('.')}, under the clearance authorized above, the clear "
+        f"having found it in the position {found}"
+    )
+
+
+def compose_brief(point: InspectionPoint, dispatch_id: str, root: str, digest: str) -> str:
+    """Compose the QAI's brief from the point's own events, its check and the return contract.
+
+    Nothing in it is written by the coordinator; the QAI persona joins it at O8
+    (rulings 20 to 24 and 246).
+
+    Returns:
+        The brief, its first line the dispatch line (ruling 1).
+
+    """
+    kind = "a tag's hanging" if point.kind == "hang" else "a tag's clearing"
+    envelope = {
+        "schema": REVIEW_SCHEMA,
+        "stage": "inspection",
+        "input_digest": digest,
+        "obligation_ids": [],
+        "proof_ids": [],
+        "reviewer_id": "<your reviewer id>",
+        "verdict": "accepted",
+        "findings": [],
+    }
+    return "\n".join(
+        [
+            dispatch_line(dispatch_id),
+            "",
+            (
+                f"You are the inspector (QAI) the runtime dispatched on order {point.order} of "
+                f"repair package {point.work_package}, for the project at {root}."
+            ),
+            f"Your subject is one (I) point: {point.point_id}, {kind} (RP-12 rulings 14, 236).",
+            "",
+            "The point's events, as the ledger booked them:",
+            *_events(point),
+            "",
+            f"The check this point owes: {_check(point)}.",
+            "",
+            "Read only; make no edit. Return exactly one review object:",
+            json.dumps(envelope),
+            (
+                'A verdict of "accepted" with no finding signs the point. A verdict of "refuted" '
+                'leaves it unsigned, each finding written {"id", "kind": "counterexample", '
+                '"description"}, naming no obligation. Your findings reach the operator unedited.'
+            ),
+        ]
+    )
+
+
+def record_inspection_dispatch(
+    catalog: Catalog, ledger: Ledger, request: InspectRequest, *, input_digest: Callable[[], str]
+) -> Inspection:
+    """Mint one QAI dispatch against an owed (I) point and compose its brief (ruling 236).
+
+    *input_digest* reads the order's current acceptance input digest, the one the
+    review envelope names; it is read only once every refusal has passed.
+
+    Returns:
+        The dispatch booked, its point and its brief.
+
+    """
+    _check_order(catalog, ledger, request)
+    if not request.model.strip():
+        _refuse("A dispatch names its model tier; it is empty.")
+    point = _owed_point(ledger, request)
+    digest = input_digest()
+    dispatch_id, root = f"D-{secrets.token_hex(8)}", normalized_root(request.root)
+    event = WorkPackageDispatchedEvent.model_validate(
+        {
+            "event": "work_package_dispatched",
+            "id": request.work_package,
+            "work_package": request.work_package,
+            "role": QAI,
+            "model": request.model.strip(),
+            "subject": point.point_id,
+            "reason": None,
+            "dispatch_id": dispatch_id,
+            "intended_root": root,
+            "order": request.order,
+        }
+    )
+    ledger.append(ledger_row(event))
+    brief = compose_brief(point, dispatch_id, root, digest)
+    return Inspection(event=event, point=point, brief=brief)

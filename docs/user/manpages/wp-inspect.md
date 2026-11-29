@@ -1,0 +1,125 @@
+# gz wp inspect
+
+Mint the one QAI dispatch the runtime books, against an (I) point a repair order
+owes, and print the inspector's brief for the coordinator to relay unaltered.
+
+## Usage
+
+```bash
+gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --model <tier> [--root <dir>] [OPTIONS]
+```
+
+## Options
+
+| Flag | Description |
+|------|-------------|
+| `WP-id` | The repair package's id, `WP-<NN>-<slug>`. Required |
+| `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
+| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging, or `<TAG-id>/clear`, its clearing. Required |
+| `--model` | The model tier the inspector runs on. Required |
+| `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
+| `--json` | Output as JSON: `dispatch_id`, `point`, `order`, `work_package`, `intended_root` and the `brief` |
+| `--quiet`, `-q` | Suppress non-error output |
+| `--verbose`, `-v` | Enable verbose output |
+| `--debug` | Enable debug mode with full tracebacks |
+
+## Description
+
+The coordinator dispatches no inspector (`docs/governance/harbor-ro12-contractor-kit.md`,
+A5 and refusal 3), so `gz wp dispatch --role QAI` is refused and this verb is the only
+path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order owes an
+(I) point at each tag it hung and each tag it cleared, read from the tag-out log's events
+(rulings 14 and 242); the red-witness and final-inspection points land with O6 task 4.
+
+The verb books one `work_package_dispatched` event, role `QAI`, its subject the point
+(ruling 245). It refuses, booking nothing, with exit 3:
+
+- a package that is not a repair package, or an order not one of its orders;
+- a package not initiated, or an order neither frozen (a hanging point) nor commenced
+  (a clearing point);
+- an order held by a stop (rulings 13 and 59);
+- a point the order does not owe, or an id in neither form;
+- a point an accepted inspection with no finding already signs;
+- a point holding a QAI dispatch that is live and bound to no review. A voided or ended
+  dispatch, or one spent on a refuted inspection, leaves the point open to a new one
+  (ruling 241).
+
+The brief is composed by the runtime and printed whole, unwrapped (ruling 246). It holds
+the dispatch line, the point, its order and package, the point's tag-out events quoted as
+the ledger booked them, the one check the point owes, and the return contract: one review
+envelope of stage `inspection` naming no obligation and no proof, carrying the order's
+current acceptance input digest. Nothing in it is the coordinator's; the QAI persona joins
+it at O8. A relayed prompt could still be edited, so this stops mistakes and shortcuts,
+not forgery (ruling 1's limit).
+
+The inspector's review is imported with `gz wp acceptance <ORD-id> review --receipt
+<path>` once the order's acceptance is initialized, on a frozen order too: a frozen repair
+order's acceptance admits `init`, an inspection's review and `status` alone (ruling 248).
+The import binds the review to the dispatch its receipt names, sets its check tier
+`inspection` and books the point on the row; a review naming its own point, or of another
+stage under a QAI dispatch, is refused (rulings 244 and 247). An accepted inspection with
+no finding signs the point. `gz wp order commence` refuses while any hanging point is
+unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243).
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | The QAI dispatch is booked and its brief printed |
+| 1 | User or configuration error: `--root` empty, or not an existing directory |
+| 2 | Usage error: a required flag is missing |
+| 3 | Policy breach: the inspection is refused and nothing is booked |
+
+## Examples
+
+Observed in the fixture project of `tests/commands/test_wp_inspect.py`, at its temporary
+root `/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh`, holding `WP-01-stamp` initiated and `ORD-01-import` frozen with
+`TAG-01-stamp-hook` hung:
+
+```console
+$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/hang --model sonnet
+Minted QAI dispatch D-ba582a847549052b on point TAG-01-stamp-hook/hang of order
+ORD-01-import, for
+/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
+Relay this brief to the inspector unaltered:
+GZKIT-DISPATCH: D-ba582a847549052b
+
+You are the inspector (QAI) the runtime dispatched on order ORD-01-import of repair package WP-01-stamp, for the project at /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
+Your subject is one (I) point: TAG-01-stamp-hook/hang, a tag's hanging (RP-12 rulings 14, 236).
+
+The point's events, as the ledger booked them:
+tag_issued: {"check_level": "C", "event": "tag_issued", "hazard": "The scope reads a half-built map.", "id": "TAG-01-stamp-hook", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-01-stamp-hook", "ts": "2026-11-29T15:39:44.390485+00:00", "work_package": "WP-01-stamp"}
+tag_hung: {"check_level": "C", "dispatch_id": "D-3ab340ea2b687eb0", "event": "tag_hung", "hazard": "The scope reads a half-built map.", "id": "TAG-01-stamp-hook", "issued_by_session": "test-session", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-01-stamp-hook", "ts": "2026-11-29T15:39:44.411958+00:00", "work_package": "WP-01-stamp"}
+
+The check this point owes: Check that the surface validator:hexagon-tests is isolated in the position the tag declares, off, guarding against the hazard it names: The scope reads a half-built map.
+
+Read only; make no edit. Return exactly one review object:
+{"schema": "gzkit.acceptance.review.v1", "stage": "inspection", "input_digest": "3fd66eeda0e952dd815808f7043dea98bda510c85bc474d046aa90976f7a116e", "obligation_ids": [], "proof_ids": [], "reviewer_id": "<your reviewer id>", "verdict": "accepted", "findings": []}
+A verdict of "accepted" with no finding signs the point. A verdict of "refuted" leaves it unsigned, each finding written {"id", "kind": "counterexample", "description"}, naming no obligation. Your findings reach the operator unedited.
+```
+
+A point the order does not owe yet, and the commencement the unsigned hanging point holds:
+
+```console
+$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/clear --model sonnet
+Order ORD-01-import owes no point TAG-01-stamp-hook/clear: it owes one at each
+tag it hung and each it cleared (RP-12 rulings 14 and 242). Owed:
+TAG-01-stamp-hook/hang.
+$ uv run gz wp order commence ORD-01-import --evidence E
+Order ORD-01-import has hung tag(s) no inspector has checked:
+TAG-01-stamp-hook/hang. It commences only once each tag hanging carries an
+accepted (I) review with no finding, so no work runs on an isolation unchecked
+(RP-12 rulings 14 and 243). Mint each point's QAI dispatch with `uv run gz wp
+inspect WP-01-stamp --order ORD-01-import --point <TAG-id>/hang --model <tier>`,
+relay its brief, and import the review with `uv run gz wp acceptance
+ORD-01-import review --receipt <path>`, then commence. Nothing was written;
+correct the call and re-run `uv run gz wp order commence <ORD-id> --evidence
+<text> [--no-isolation <why>]`.
+```
+
+## See also
+
+- [`gz wp dispatch`](wp-dispatch.md), which refuses `--role QAI`
+- [`gz wp acceptance`](wp-acceptance.md), which imports the inspector's review
+- [`gz wp order commence`](wp-order-commence.md), held by an unsigned hanging point
+- [`gz wp tag hang`](wp-tag-hang.md) and [`gz wp tag clear`](wp-tag-clear.md), whose events owe the points

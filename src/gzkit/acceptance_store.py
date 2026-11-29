@@ -27,9 +27,11 @@ from gzkit.acceptance import (
 )
 from gzkit.acceptance_errors import (
     AcceptanceAlreadyInitializedError,
+    AcceptanceBeforeCommencementError,
     AcceptanceUninitializedError,
     CallerSuppliedReviewCheckTierError,
     CallerSuppliedReviewIdError,
+    CallerSuppliedReviewPointError,
     CallerSuppliedReviewTierError,
     ContractReplacedError,
     HumanReviewAttestorError,
@@ -46,6 +48,7 @@ from gzkit.acceptance_errors import (
     ReviewReceiptCommandError,
     ReviewReceiptIdentityError,
     ReviewReceiptOutputError,
+    ReviewStageTierError,
     StaleProofObligationError,
     TierTwoAdversarialFallbackError,
     UnknownAcceptanceRecordTypeError,
@@ -61,6 +64,7 @@ from gzkit.acceptance_execution import (
 from gzkit.acceptance_grounds import refuse_uncited_approval
 from gzkit.acceptance_package import (
     departed_reqs,
+    inspections_only,
     is_order_id,
     is_run_id,
     is_work_package_id,
@@ -72,6 +76,7 @@ from gzkit.events import CheckTier
 from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
+from gzkit.mx.inspection_points import unsigned_points
 from gzkit.order_ledger import order_work_package
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.registries import RegistryError
@@ -159,10 +164,17 @@ def _append(
     binding: ReviewBinding | None = None,
 ) -> None:
     """Append through the ledger's durable writer, never edit its JSONL."""
-    tier, dispatch_id = (binding.check_tier, binding.dispatch_id) if binding else (None, None)
+    tier, dispatch_id, point = (
+        (binding.check_tier, binding.dispatch_id, binding.point) if binding else (None, None, None)
+    )
     acceptance_ledger(root).append(
         acceptance_recorded_event(
-            obpi_id, record_type, payload, check_tier=tier, dispatch_id=dispatch_id
+            obpi_id,
+            record_type,
+            payload,
+            check_tier=tier,
+            dispatch_id=dispatch_id,
+            point=point,
         )
     )
 
@@ -204,8 +216,11 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
             # Re-derive the same judgment from the captured executed output. A
             # second agent-authored interpretation cannot replace the receipt. The
             # check tier is the one the import booked on the row, a row booked
-            # before carrying none and reading second person (RP-12 rulings 239, 240).
-            review = _with_check_tier(review_from_receipt(payload), _booked_tier(event.extra))
+            # before carrying none and reading second person (RP-12 rulings 239, 240), and
+            # an inspection's point is the one its row booked (ruling 244).
+            review = _with_check_tier(
+                review_from_receipt(payload), _booked_tier(event.extra), event.extra.get("point")
+            )
             history.reviews.append(_at_ledger_position(review, history.proofs))
         elif kind == "human-review":
             history.reviews.append(_at_ledger_position(_human_review(payload), history.proofs))
@@ -279,7 +294,17 @@ def initialize(root: Path, obpi_id: str, author_id: str) -> Contract:
 
 
 def record_proof(root: Path, obpi_id: str, proof: Proof) -> None:
-    """Persist a proof produced by the execution path, including failed controls."""
+    """Persist a proof produced by the execution path, including failed controls.
+
+    Raises:
+        AcceptanceBeforeCommencementError: when the order is frozen (RP-12 ruling 248).
+        AcceptanceUninitializedError: when no contract is recorded.
+        StaleProofObligationError: when the proof names no current obligation's contract.
+        ProofIdReplacedError: when a proof with the same id is already recorded.
+
+    """
+    if inspections_only(acceptance_ledger(root), obpi_id):
+        raise AcceptanceBeforeCommencementError(obpi_id, "a proof")
     history = load_history(root, obpi_id)
     if history.contract is None:
         raise AcceptanceUninitializedError("proof")
@@ -325,6 +350,7 @@ def _refuse_caller_supplied(payload: dict[str, Any]) -> None:
     Raises:
         CallerSuppliedReviewTierError: when the payload supplies its own transport tier.
         CallerSuppliedReviewCheckTierError: when it supplies its own check tier (ruling 15).
+        CallerSuppliedReviewPointError: when it names its own (I) point (ruling 244).
         CallerSuppliedReviewIdError: when it supplies its own review or receipt ID.
 
     """
@@ -332,6 +358,8 @@ def _refuse_caller_supplied(payload: dict[str, Any]) -> None:
         raise CallerSuppliedReviewTierError
     if "check_tier" in payload:
         raise CallerSuppliedReviewCheckTierError
+    if "point" in payload:
+        raise CallerSuppliedReviewPointError
     if "id" in payload or "receipt_id" in payload:
         raise CallerSuppliedReviewIdError
 
@@ -419,6 +447,9 @@ class ReviewBinding(BaseModel):
     dispatch_id: str | None = Field(
         None, description="The reviewer's dispatch, on a repair package's order alone"
     )
+    point: str | None = Field(
+        None, description="The (I) point an inspection signs, its dispatch's subject (ruling 244)"
+    )
 
 
 _SECOND_PERSON = ReviewBinding(check_tier="second-person")
@@ -439,9 +470,9 @@ def _booked_tier(row: dict[str, Any]) -> object:
     return row.get("check_tier")
 
 
-def _with_check_tier(review: Review, check_tier: object) -> Review:
-    """Return *review* carrying *check_tier*, validated against the closed set."""
-    return Review.model_validate({**review.model_dump(), "check_tier": check_tier})
+def _with_check_tier(review: Review, check_tier: object, point: object = None) -> Review:
+    """Return *review* carrying *check_tier* and *point*, validated against the closed set."""
+    return Review.model_validate({**review.model_dump(), "check_tier": check_tier, "point": point})
 
 
 def _repair_order_package(root: Path, obpi_id: str) -> str | None:
@@ -485,7 +516,8 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
     command names: that dispatch is the order's, on the order's package, signs no other
     booked review, and its role sets the tier. Every other review, an OBPI's, a delivery
     package's or a delivery package's order's, binds second person with no dispatch read.
-    The import books the binding on the review's row and replay reads it back (ruling 240).
+    The import books the binding on the review's row and replay reads it back (ruling 240);
+    a QAI dispatch's binding carries the point it was minted for (ruling 244).
 
     Returns:
         The check tier, with the dispatch on a repair package's order.
@@ -516,7 +548,11 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
         raise ReviewDispatchSpentError(obpi_id, dispatch_id)
     if dispatch.role not in _SIGNING_ROLES:
         raise ReviewDispatchRoleError(obpi_id, dispatch_id, dispatch.role)
-    return ReviewBinding(check_tier=_SIGNING_ROLES[dispatch.role], dispatch_id=dispatch_id)
+    # An inspection signs the point its QAI dispatch was minted for (ruling 244).
+    point = dispatch.subject if dispatch.role == QAI else None
+    return ReviewBinding(
+        check_tier=_SIGNING_ROLES[dispatch.role], dispatch_id=dispatch_id, point=point
+    )
 
 
 def _stale_review_message(root: Path, brief: AcceptanceSource, reviewed: str) -> str:
@@ -696,11 +732,15 @@ def record_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
     """Retain authenticated observations; readiness separately checks applicability."""
     history = load_history(root, obpi_id)
     review = _at_ledger_position(review_from_receipt(receipt), history.proofs)
+    if review.stage != "inspection" and inspections_only(acceptance_ledger(root), obpi_id):
+        raise AcceptanceBeforeCommencementError(obpi_id, f"a {review.stage} review")
     if not _validate_new_review(root, obpi_id, review):
         return next(item for item in history.reviews if item.id == review.id)
     # New imports only: the binding is read once, here, and booked on the row (ruling 240).
     binding = bind_review(root, obpi_id, receipt)
-    review = _with_check_tier(review, binding.check_tier)
+    if (review.stage == "inspection") != (binding.check_tier == "inspection"):
+        raise ReviewStageTierError(obpi_id, review.stage, binding.check_tier)
+    review = _with_check_tier(review, binding.check_tier, binding.point)
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
     _append(root, obpi_id, "review", receipt, binding)
@@ -858,9 +898,10 @@ def acceptance_status(
             obligation_ids=obligation_ids,
             required_review_stages=required_stages,
         )
-        live_blockers = _live_proof_blockers(
-            root, current, history.proofs, obligation_ids, dispatch_scope
-        )
+        live_blockers = [
+            *_live_proof_blockers(root, current, history.proofs, obligation_ids, dispatch_scope),
+            *_point_blockers(root, obpi_id),
+        ]
         return Readiness(
             ready=status.ready and not live_blockers,
             blockers=(*status.blockers, *live_blockers),
@@ -868,6 +909,27 @@ def acceptance_status(
         )
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         return Readiness(ready=False, blockers=(str(exc),), open_findings=())
+
+
+def _point_blockers(root: Path, obpi_id: str) -> list[str]:
+    """Hold a repair order's readiness on every owed (I) point no inspection signs.
+
+    An order reads ready only with an accepted (I) review, with no finding, at every
+    point it owes; no (I) point falls inside the work (RP-12 rulings 14, 15 and 243).
+
+    Returns:
+        One blocker per unsigned point, naming the verb that mints its inspection.
+
+    """
+    if _repair_order_package(root, obpi_id) is None:
+        return []
+    return [
+        f"{point.point_id}: the (I) point {obpi_id} owes has no accepted inspection with no "
+        f"finding; mint its QAI dispatch with `uv run gz wp inspect {point.work_package} "
+        f"--order {obpi_id} --point {point.point_id} --model <tier>` (RP-12 rulings 14, 15 "
+        "and 243)"
+        for point in unsigned_points(acceptance_ledger(root), obpi_id)
+    ]
 
 
 def _live_proof_blockers(

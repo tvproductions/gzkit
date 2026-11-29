@@ -100,6 +100,27 @@ class TestHumanMode(unittest.TestCase):
             self.assertIn("error msg", mock_err.getvalue())
 
 
+class TestVerbatimEmit(unittest.TestCase):
+    """A relayed block prints as written, unwrapped (RP-12 ruling 246)."""
+
+    def test_a_line_past_the_width_is_not_wrapped_and_brackets_survive(self) -> None:
+        fmt = OutputFormatter("human")
+        buf = io.StringIO()
+        fmt._console = __import__("rich.console", fromlist=["Console"]).Console(
+            file=buf, no_color=True, width=40
+        )
+        text = 'GZKIT-DISPATCH: D-0\n{"hazard": "' + "word " * 20 + '[bold]x[/bold]"}'
+        fmt.emit_verbatim(text)
+        self.assertEqual(buf.getvalue(), text + "\n")
+
+    def test_quiet_mode_prints_nothing(self) -> None:
+        fmt = OutputFormatter("quiet")
+        buf = io.StringIO()
+        fmt._console = __import__("rich.console", fromlist=["Console"]).Console(file=buf)
+        fmt.emit_verbatim("anything")
+        self.assertEqual(buf.getvalue(), "")
+
+
 class TestJsonMode(unittest.TestCase):
     """Test json mode — data to stdout, logs to stderr."""
 

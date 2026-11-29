@@ -18,7 +18,7 @@ gz wp dispatch <WP-id> --void <D-id> --reason <why> [OPTIONS]
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The work package's id. Required |
-| `--role` | `Implementer`, `SpecReviewer`, `QualityReviewer` or `SingleDriver`; on a repair package's order also `Repair` (a frozen order) or `Restoration` (a commenced order, or a paused one still holding a carried tag, ruling 187). Required to book |
+| `--role` | `Implementer`, `SpecReviewer`, `QualityReviewer` or `SingleDriver`; on a repair package's order also `Repair` (a frozen order) or `Restoration` (a commenced order, or a paused one still holding a carried tag, ruling 187). `QAI` is refused: the coordinator dispatches no inspector, and [`gz wp inspect`](wp-inspect.md) mints the QAI dispatch (rulings 236 and 245). Required to book |
 | `--model` | The model tier. Required to book |
 | `--req` | The frozen REQ dispatched against. Required to book, except that `Repair` and `Restoration` name none |
 | `--reason` | Why the run is single-driver: required with `SingleDriver`, refused otherwise. With `--void`, why the dispatch is abandoned, required |

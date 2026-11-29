@@ -102,7 +102,7 @@ RESTORATION = "Restoration"
 #: The inspector's role (RP-12 ruling 236): a role a dispatch record can carry, never one
 #: `gz wp dispatch` takes, so it stands outside ROLES; the coordinator dispatches no
 #: inspector (A5, refusal 3), and a QAI dispatch is minted only against an owed (I) point
-#: by the verb O6 task 2 lands (ruling 237).
+#: by `gz wp inspect` (rulings 237 and 245, `gzkit.mx.inspection`).
 QAI = "QAI"
 # The closed set of roles widened by Repair and Restoration, the craftsman's two
 # positions (RP-12 ruling 109, operator, 2026-11-16).
@@ -602,7 +602,8 @@ def _check_role(package: WorkPackage, request: DispatchRequest) -> None:
         _refuse(
             "The coordinator dispatches no inspector (A5, refusal 3): `gz wp dispatch` takes "
             "no QAI role. A QAI dispatch is minted by the runtime only against an (I) point "
-            "the order's record owes, by the verb O6 task 2 lands (RP-12 rulings 236 and 237)."
+            "the order's record owes: `uv run gz wp inspect <WP-id> --order <ORD-id> --point "
+            "<TAG-id>/hang --model <tier>` (RP-12 rulings 236, 237 and 245)."
         )
     if request.role not in ROLES:
         _refuse(f"Dispatch role {request.role!r} is not one of {', '.join(ROLES)}.")
@@ -659,7 +660,7 @@ def _check_not_stopped(ledger: Ledger, work_package: str, order: str | None) -> 
             )
 
 
-def _intended_root(root: str) -> str:
+def normalized_root(root: str) -> str:
     """Read a dispatch's root as one absolute, normal, forward-slash path.
 
     A root is absolute on either platform, a drive-rooted Windows path or a
@@ -732,7 +733,7 @@ def record_work_package_dispatch(
     )
     if refusal is not None:
         _refuse(refusal)
-    intended_root = _intended_root(request.root)
+    intended_root = normalized_root(request.root)
     if request.role in _IMPLEMENTING:
         _check_not_stopped(ledger, package.id, None)
         if request.order is not None:
