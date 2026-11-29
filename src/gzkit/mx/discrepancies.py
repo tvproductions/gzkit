@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, NoReturn, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark
 from gzkit.events import (
     SLUG_PATTERN,
     DiscrepancyClearedEvent,
@@ -39,7 +40,7 @@ from gzkit.mx.record_rows import DUE_BY, DiscrepancyError, discrepancy_list
 from gzkit.mx.series import next_series_id, next_series_ids
 from gzkit.mx.tag_out import tag_log
 from gzkit.order_ledger import TERMINATED, carried_tags, order_state
-from gzkit.work_package_ledger import work_package_state
+from gzkit.work_package_ledger import standing_stop, work_package_state
 from gzkit.work_package_run import PERFORMERS, REVIEW_IMPORT, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
@@ -140,6 +141,8 @@ class DiscrepancyClear(BaseModel):
     root_cause: str | None = Field(None, description="Its root cause (ruling 181)")
     corrective_action: str | None = Field(None, description="Its corrective action")
     recurs: tuple[str, ...] = Field((), description="Citations the recurrence check reads")
+    attestor: str | None = Field(None, description="The operator, on an inspector's line")
+    operator_text: str | None = Field(None, description="Their words, on an inspector's line")
 
 
 def _refuse(message: str) -> NoReturn:
@@ -643,18 +646,98 @@ def record_discrepancy_clear(
         )
     _check_session(mx_session_id, "clear")
     line = _open_line(ledger, request.discrepancy)
-    if line.source == INSPECTOR_REJECTION:
-        _refuse(
-            f"{line.discrepancy_id} is an inspector's rejection, cleared only by the buy-back "
-            "that resolves its order's deficiency stop, one clearing path (RP-12 rulings 251 "
-            f"and 252): `uv run gz wp unblock {line.work_package} --order {line.order} --answer "
-            "buy-back --review <review-id>`."
+    words = _check_inspector_clear(ledger, line, request)
+    if words is not None:
+        recurs = _check_cause(request, line.grade, witnesses)
+        return _book_clear(
+            ledger, line, request, recurs=recurs, mx_session_id=mx_session_id, words=words
         )
     _check_carry_clear(ledger, line, request)
     _check_evidence(ledger, request, line.work_package)
     recurs = _check_cause(request, line.grade, witnesses)
     if request.ghi is not None:
         _check_issue(request.ghi, witnesses)
+    return _book_clear(
+        ledger, line, request, recurs=recurs, mx_session_id=mx_session_id, words=None
+    )
+
+
+def _check_inspector_clear(
+    ledger: Ledger, line: DiscrepancyRecordedEvent, request: DiscrepancyClear
+) -> OperatorMark | None:
+    """Read the operator's clear of an inspector's line, or refuse it (rulings 251, 261, 263).
+
+    While the order's inspector's deficiency stands, the buy-back is the one clearing
+    path; once it is lifted (ruling 261), or on an order that took none (ruling 263), the
+    operator clears the line on their verbatim words alone. Any other line is the
+    coordinator's clear on its evidence, which carries no operator's words.
+
+    Returns:
+        The operator's mark on an inspector's line, or None for any other line.
+
+    """
+    worded = any((given or "").strip() for given in (request.attestor, request.operator_text))
+    if line.source != INSPECTOR_REJECTION:
+        if worded:
+            _refuse(
+                f"{line.discrepancy_id} is cleared on its evidence by the coordinator, and the "
+                "operator's words clear an inspector's line alone (RP-12 rulings 172 and 261). "
+                "Clear it again without --attestor and --operator-text."
+            )
+        return None
+    standing = standing_stop(ledger, line.work_package, line.order)
+    if standing is not None and standing.trigger == "inspector-deficiency":
+        _refuse(
+            f"{line.discrepancy_id} is an inspector's rejection, and {line.order}'s deficiency "
+            "stop stands, so the buy-back that resolves it is the one clearing path (RP-12 "
+            f"rulings 251, 252 and 261): `uv run gz wp unblock {line.work_package} --order "
+            f"{line.order} --answer buy-back --review <review-id>`."
+        )
+    cited = [
+        flag
+        for flag, given in (
+            ("--entry", request.entry),
+            ("--tag", request.tag),
+            ("--ghi", request.ghi),
+        )
+        if given is not None
+    ]
+    clear = f"uv run gz wp discrepancy clear {line.discrepancy_id} --attestor g0 --operator-text"
+    recovery = f"Clear it again: `{clear} '<words>' --root-cause <r> --corrective-action <c>`."
+    if cited:
+        _refuse(
+            f"The operator's clear of {line.discrepancy_id}, an inspector's rejection, rests on "
+            f"the operator's words alone, never {', '.join(cited)} (RP-12 rulings 261 and 263). "
+            f"{recovery}"
+        )
+    mark = operator_mark(
+        f"The clear of {line.discrepancy_id}, an inspector's rejection with no deficiency "
+        "standing (RP-12 rulings 261 and 263),",
+        request.attestor,
+        request.operator_text,
+        stamped=False,
+        recovery=recovery,
+    )
+    if isinstance(mark, OperatorActRefusal):
+        _refuse(mark.message)
+    return mark
+
+
+def _book_clear(
+    ledger: Ledger,
+    line: DiscrepancyRecordedEvent,
+    request: DiscrepancyClear,
+    *,
+    recurs: tuple[str, ...],
+    mx_session_id: str | None,
+    words: OperatorMark | None,
+) -> DiscrepancyClearedEvent:
+    """Append the clear, the operator's words on an inspector's line (ruling 261).
+
+    Returns:
+        The event booked.
+
+    """
     event = DiscrepancyClearedEvent.model_validate(
         {
             "event": "discrepancy_cleared",
@@ -669,6 +752,8 @@ def record_discrepancy_clear(
             "corrective_action": request.corrective_action,
             "recurs": list(recurs),
             "mx_session_id": mx_session_id,
+            "attestor": words.attestor if words is not None else None,
+            "operator_text": words.operator_text if words is not None else None,
         }
     )
     ledger.append(ledger_row(event))

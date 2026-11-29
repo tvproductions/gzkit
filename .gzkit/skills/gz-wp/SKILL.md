@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.36.0"
+  skill-version: "0.37.0"
 model: sonnet
 ---
 
@@ -196,14 +196,13 @@ uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/cle
 ```
 
 A refuted inspection's import books each finding as a blocking line and the order's
-`inspector-deficiency` stop, which admits its rework, entries citing each line with
-`--discrepancy`; re-inspect the point, its accepted review's `buy_back` naming that point's
-lines and entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`;
-each point is bought back on its own, the last clearing the order's lines resolving the stop (260).
-A refuted re-inspection's typed `stop` escalates the deficiency to the operator, whose one
-answer on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change),
-hands it back, the lines still open, for the buy-back (ruling 258). On a frozen order the live
-Repair dispatch books a refuted hanging point's rework, citing open inspector's lines alone (259).
+`inspector-deficiency` stop, admitting its rework, entries citing each line with `--discrepancy`
+(on a frozen order the live Repair dispatch's, ruling 259); re-inspect the point, its accepted
+review's `buy_back` naming that point's lines and entries, then `gz wp unblock <WP-id> --order
+<ORD-id> --answer buy-back --review <id>`, one buy-back per point, the last resolving the stop
+(260). A re-inspection's typed `stop` escalates the deficiency to the operator, whose one answer
+on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change), hands it back
+for the buy-back, the lines still open (ruling 258).
 
 Once every tag issued on the order is hung and each hanging point is signed, record
 commencement from the main session; an order with no tag commences only on a stated
@@ -236,14 +235,15 @@ uv run gz wp entry show [--json]
 ```
 
 What the work leaves broken goes on the list of discrepancies, always on an order (rulings 9,
-178): the coordinator's call names `--order`, a performer's stamped call records only a find
-in the work. Grade `blocks-return-to-service`, or `due-by-event` with the event in text. The
-coordinator alone clears, citing an entry, a cleared tag or the open issue it was filed as;
-a blocking or recurring line carries root cause and corrective action (rulings 172, 179 to 181):
+178): the coordinator's call names `--order`, a performer's stamped call records a find. Grade
+`blocks-return-to-service`, or `due-by-event` with the event in text. The coordinator clears,
+citing an entry, a cleared tag or the issue it was filed as; an inspector's line with no
+deficiency standing, the operator alone on their words (261, 263); a blocking or recurring line
+carries root cause and corrective action (rulings 172, 179 to 181):
 
 ```bash
 uv run gz wp discrepancy record --order <ORD-id> --slug <slug> --grade <grade> --source <source> --description "<what is wrong>" [--due-by "<event>"] [--tag <TAG-id>]
-uv run gz wp discrepancy clear <DSC-id> (--entry <ENT-id> | --tag <TAG-id> | --ghi <n>) [--root-cause "<text>" --corrective-action "<text>"] [--recurs <cite>]
+uv run gz wp discrepancy clear <DSC-id> (--entry <ENT-id> | --tag <TAG-id> | --ghi <n> | --attestor g0 --operator-text "<words>") [--root-cause "<text>" --corrective-action "<text>"] [--recurs <cite>]
 uv run gz wp discrepancy show [--all] [--json]
 ```
 

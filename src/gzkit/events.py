@@ -2951,6 +2951,12 @@ class DiscrepancyClearedEvent(_EventBase):
         pattern="^[0-9a-f]{64}$",
         description="The buy-back review that clears an inspector's line (RP-12 ruling 251)",
     )
+    attestor: str | None = Field(
+        None, min_length=1, description="The operator clearing an inspector's line (ruling 261)"
+    )
+    operator_text: str | None = Field(
+        None, min_length=1, description="The operator's verbatim words at that clear (261)"
+    )
 
 
 TypedLedgerEvent = Annotated[

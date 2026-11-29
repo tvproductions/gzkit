@@ -1294,6 +1294,16 @@ def _check_blockable(
     _check_order_blockable(ledger, package.id, order, paused_find=paused_find)
 
 
+def order_takes_no_block(ledger: Ledger, order: str) -> bool:
+    """Read whether an order takes no block: not opened, accepted (ruling 69), or closed.
+
+    Returns:
+        True for an order in a state no block reaches, a paused order included.
+
+    """
+    return order_state(ledger, order) in _UNBLOCKABLE
+
+
 def _check_order_blockable(
     ledger: Ledger, work_package: str, order: str, *, paused_find: bool
 ) -> None:
@@ -1304,7 +1314,7 @@ def _check_order_blockable(
     """
     state = order_state(ledger, order)
     paused_carry = paused_find and holds_paused_carry(ledger, order)
-    if state in _UNBLOCKABLE and not paused_carry:
+    if order_takes_no_block(ledger, order) and not paused_carry:
         _refuse(
             f"Order {order} is {state or 'not opened'}; it takes no block"
             f"{_ACCEPTED_NOTE if state == 'accepted' else '.'}"

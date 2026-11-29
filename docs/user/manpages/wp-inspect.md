@@ -70,7 +70,7 @@ entries citing each, notes in one sentence any lines open at other points (rulin
 `stop` field, `unclear-procedure` or `scope-change` (rulings 254, 255 and 257). The
 import of a refuted re-inspection carrying `stop` books its findings' lines and escalates
 the standing deficiency to the operator, whose pen-and-ink change or change order, on
-their words, hands it back for the buy-back (ruling 258). The coordinator then answers the
+their words, hands it back for the buy-back (ruling 258). On an order that takes no block, paused carrying a tag or accepted or closed before its package closes, a refuted inspection's import books its lines alone and no stop, and the operator clears each with `gz wp discrepancy clear` on their words (ruling 263). The coordinator then answers the
 stop with `gz wp unblock --answer buy-back --review <review-id>` (ruling 253). `gz wp order commence` refuses while any hanging point is
 unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243); a repair package's `gz wp close` refuses while any of its orders owes an unsigned point (ruling 249).
 

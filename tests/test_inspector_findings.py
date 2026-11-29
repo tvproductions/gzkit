@@ -21,12 +21,14 @@ from unittest import mock
 
 from gzkit import work_package_run
 from gzkit.acceptance_store import record_review
+from gzkit.commands.wp_discrepancy import _cleared_line
 from gzkit.events import (
     DiscrepancyRecordedEvent,
+    OrderTransitionedEvent,
     WorkPackageBlockedEvent,
     WorkPackageUnblockedEvent,
 )
-from gzkit.ledger import Ledger
+from gzkit.ledger import Ledger, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
 from gzkit.mx import inspection
@@ -34,7 +36,7 @@ from gzkit.mx.discrepancies import DiscrepancyClear, record_discrepancy_clear
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
 from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
 from gzkit.mx.inspection_points import review_id, signed_points
-from gzkit.mx.record_rows import open_inspector_lines
+from gzkit.mx.record_rows import discrepancy_list, open_inspector_lines
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, holds, standing_stop
 from gzkit.work_package_run import UnblockRequest, record_work_package_unblock
@@ -942,27 +944,154 @@ class EachActIsOneLedgerWrite(_FindingsCase):
         self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
 
 
-class TheInspectorsLineHasOneClearingPath(_FindingsCase):
-    """Ruling 251: only the buy-back clears an inspector's line."""
+class _OperatorClearCase(_FindingsCase):
+    """The operator's clear of an inspector's line, words and ruling 181's two fields."""
 
-    def test_the_discrepancy_clear_refuses_an_inspectors_line(self) -> None:
-        self.refute()
-        line = self.line()
-        entry = self.book_entry(self.performer(), line)
-        raised = _raised(
+    _WORDS: ClassVar[dict[str, str]] = {"attestor": "g0", "operator_text": "clear it"}
+    _CAUSE: ClassVar[dict[str, str]] = {"root_cause": "r", "corrective_action": "c"}
+
+    def clear(self, line: str, *, stamped_id: str | None = None, **fields: Any) -> object:
+        return _raised(
             lambda: record_discrepancy_clear(
                 self.ledger,
-                DiscrepancyClear(
-                    discrepancy=line, entry=entry, root_cause="r", corrective_action="c"
-                ),
-                stamped_id=None,
+                DiscrepancyClear(discrepancy=line, **fields),
+                stamped_id=stamped_id,
                 mx_session_id=_SESSION,
                 witnesses=_Witnesses(),
             )
         )
-        self.assertIsInstance(raised, ValueError)
-        self.assertIn("--answer buy-back", " ".join(str(raised).split()))
-        self.assertEqual(self.ledger_rows("discrepancy_cleared"), [])
+
+    def lift(self) -> None:
+        request = UnblockRequest(work_package=_PACKAGE, order=_ORDER, lift=True, **self._WORDS)
+        self.assertIsNone(
+            _raised(
+                lambda: record_work_package_unblock(
+                    load_catalog(self.root), self.ledger, request, mx_session_id=_SESSION
+                )
+            )
+        )
+
+    def open_lines(self) -> list[str]:
+        return [item.line.discrepancy_id for item in open_inspector_lines(self.ledger, _ORDER)]
+
+
+class TheInspectorsLineHasOneClearingPathWhileTheStopStands(_OperatorClearCase):
+    """Rulings 251 and 261: while the deficiency stands, only the buy-back clears its line."""
+
+    def test_the_discrepancy_clear_refuses_an_inspectors_line_on_its_evidence(self) -> None:
+        self.refute()
+        line = self.line()
+        entry = self.book_entry(self.performer(), line)
+        pins = "--answer buy-back"
+        self.refusal(lambda: self.clear(line, entry=entry, **self._CAUSE), pins)
+
+    def test_the_operators_clear_is_refused_while_the_deficiency_stands(self) -> None:
+        self.refute()
+        line = self.line()
+        message = self.refusal(
+            lambda: self.clear(line, **self._WORDS, **self._CAUSE), "deficiency stop stands"
+        )
+        self.assertIn("rulings 251, 252 and 261", message)
+
+
+class TheOperatorClearsALiftedDeficiencysLines(_OperatorClearCase):
+    """Ruling 261: once lifted, the operator clears each inspector's line on their words."""
+
+    def test_the_operators_clear_books_the_clear_and_the_line_closes(self) -> None:
+        self.refute(_FINDING, _SECOND_FINDING)
+        self.lift()
+        first, second = self.open_lines()
+        self.assertIsNone(self.clear(first, **self._WORDS, **self._CAUSE))
+        cleared = self.ledger_rows("discrepancy_cleared")
+        self.assertEqual(
+            [(c["discrepancy_id"], c["attestor"], c["operator_text"], c["root_cause"],
+              c["corrective_action"], c.get("review_id")) for c in cleared],
+            [(first, "g0", "clear it", "r", "c", None)],
+        )  # fmt: skip
+        self.assertEqual(self.open_lines(), [second])
+        recorded = self.ledger_rows("discrepancy_recorded")[0]
+        self.assertEqual(recorded["source"], "inspector-rejection")
+        self.assertEqual(recorded["dispatch_id"], self._QAI_ID)
+
+    def test_the_show_view_names_the_operators_words_as_the_clears_ground(self) -> None:
+        self.refute()
+        self.lift()
+        line = self.line()
+        self.assertIsNone(self.clear(line, **self._WORDS, **self._CAUSE))
+        shown = next(
+            item for item in discrepancy_list(self.ledger) if item.record.discrepancy_id == line
+        )
+        self.assertTrue(_cleared_line(shown).endswith(" on the operator's words (g0)"))
+
+    def test_no_operator_words_are_refused(self) -> None:
+        self.refute()
+        self.lift()
+        line = self.line()
+        for words in ({}, {"attestor": "g0"}, {"attestor": "g0", "operator_text": " "}):
+            with self.subTest(words=words):
+                self.refusal(lambda w=words: self.clear(line, **w, **self._CAUSE), "--attestor")
+
+    def test_a_stamped_call_is_refused(self) -> None:
+        self.refute()
+        self.lift()
+        line = self.line()
+        clear = lambda: self.clear(  # noqa: E731
+            line, stamped_id=self._QAI_ID, **self._WORDS, **self._CAUSE
+        )
+        self.refusal(clear, f"stamped with {self._QAI_ID}")
+
+    def test_a_blank_or_missing_root_cause_or_corrective_action_is_refused(self) -> None:
+        self.refute()
+        self.lift()
+        line = self.line()
+        for cause in (
+            {"root_cause": " ", "corrective_action": "c"},
+            {"root_cause": "r", "corrective_action": " "},
+            {"root_cause": "r"},
+            {},
+        ):
+            with self.subTest(cause=cause):
+                self.refusal(lambda c=cause: self.clear(line, **self._WORDS, **c), "181")
+
+    def test_evidence_beside_the_words_is_refused(self) -> None:
+        self.refute()
+        self.lift()
+        line = self.line()
+        clear = lambda: self.clear(line, ghi=7, **self._WORDS, **self._CAUSE)  # noqa: E731
+        self.refusal(clear, "the operator's words alone, never --ghi")
+
+
+class AnOrderTakingNoBlockBooksTheLinesAlone(_OperatorClearCase):
+    """Ruling 263: on an order that takes no block the import books its lines and no stop."""
+
+    def accepted(self) -> None:
+        """Seat the order's acceptance, a state no block reaches (ruling 69)."""
+        self.ledger.append(
+            ledger_row(
+                OrderTransitionedEvent.model_validate(
+                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
+                     "work_package": _PACKAGE, "to_state": "accepted", "evidence": "e"}
+                )
+            )
+        )  # fmt: skip
+
+    def test_the_import_books_its_lines_and_no_stop_and_the_operator_clears_them(self) -> None:
+        self.accepted()
+        self.refute()
+        self.assertEqual(len(self.ledger_rows("discrepancy_recorded")), 1)
+        self.assertEqual(self.ledger_rows("work_package_blocked"), [])
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
+        line = self.line()
+        self.assertEqual(self.open_lines(), [line])
+        self.assertIsNone(self.clear(line, **self._WORDS, **self._CAUSE))
+        self.assertEqual(self.open_lines(), [])
+
+    def test_a_stop_on_such_an_orders_import_is_refused(self) -> None:
+        self.accepted()
+        self.seat_dispatch("QAI", self._QAI_ID)
+        stop = {"trigger": "scope-change", "reason": "The rework rewrote the hook."}
+        receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), stop=stop)
+        self.refusal(lambda: self.import_review(receipt), "ruling 263")
 
 
 class EachReadIsTakenOnce(_FindingsCase):

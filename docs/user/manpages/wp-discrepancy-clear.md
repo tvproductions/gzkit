@@ -6,7 +6,8 @@ Clear a line on the list of discrepancies on its evidence, the coordinator's cal
 
 ```bash
 gz wp discrepancy clear <DSC-id> [--entry <ENT-id>] [--tag <TAG-id>] [--ghi <n>] \
-  [--root-cause <text>] [--corrective-action <text>] [--recurs <cite>]... [OPTIONS]
+  [--root-cause <text>] [--corrective-action <text>] [--recurs <cite>]... \
+  [--attestor <id> --operator-text <words>] [OPTIONS]
 ```
 
 ## Options
@@ -20,6 +21,8 @@ gz wp discrepancy clear <DSC-id> [--entry <ENT-id>] [--tag <TAG-id>] [--ghi <n>]
 | `--root-cause` | The line's root cause |
 | `--corrective-action` | The line's corrective action |
 | `--recurs` | An insight record's `ts` or a `#GHI` of the same failure; repeatable |
+| `--attestor` | The operator clearing an inspector's line, `g0` (ruling 261) |
+| `--operator-text` | The operator's verbatim words clearing an inspector's line |
 | `--json` | Output the booked `discrepancy_cleared` event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -61,10 +64,15 @@ with its evidence (RP-12 ruling 9). `docs/governance/harbor-ro12-contractor-kit.
   tag in its place is refused, and so is `--ghi`, which would take the line out
   of its package; an entry beside the carried tag is admitted (ruling 185).
 - A line is cleared once.
-- An inspector's rejection is cleared by the buy-back alone, one clearing path:
-  `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <review-id>`
-  books its clear, its evidence the buy-back review, and this verb refuses it
-  (RP-12 rulings 251 and 252).
+- An inspector's rejection is cleared by the buy-back alone while its order's
+  inspector's deficiency stands: `gz wp unblock <WP-id> --order <ORD-id> --answer
+  buy-back --review <review-id>` books its clear, its evidence the buy-back review,
+  and this verb refuses it (RP-12 rulings 251 and 252). Once the operator lifts the
+  deficiency (ruling 261), or on an order that took none because it takes no block
+  (ruling 263), this verb clears it on the operator's verbatim words alone,
+  `--attestor g0 --operator-text <words>`, with `--root-cause` and
+  `--corrective-action`; `--entry`, `--tag` and `--ghi` are refused beside the
+  words, and the words are refused on any other line.
 
 A refusal names what failed, why and what to do, and books nothing.
 

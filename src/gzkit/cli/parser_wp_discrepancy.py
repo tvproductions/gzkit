@@ -195,6 +195,12 @@ def _register_wp_discrepancy(
         metavar="CITE",
         help="An insight ts or #GHI of the same failure; repeatable",
     )
+    p_discrepancy_clear.add_argument(
+        "--attestor", help="The operator clearing an inspector's line, g0 (ruling 261)"
+    )
+    p_discrepancy_clear.add_argument(
+        "--operator-text", help="The operator's verbatim words clearing an inspector's line"
+    )
     add_json_flag(p_discrepancy_clear)
     p_discrepancy_clear.set_defaults(
         func=lambda a: _lazy("wp_discrepancy_clear_cmd")(
@@ -206,6 +212,8 @@ def _register_wp_discrepancy(
                 "root_cause": a.root_cause,
                 "corrective_action": a.corrective_action,
                 "recurs": tuple(a.recurs),
+                "attestor": a.attestor,
+                "operator_text": a.operator_text,
             },
             called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
             as_json=a.as_json,

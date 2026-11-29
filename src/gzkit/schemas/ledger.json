@@ -3569,6 +3569,20 @@
             "null"
           ],
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "attestor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
         }
       }
     },

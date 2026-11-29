@@ -89,6 +89,7 @@ from gzkit.work_package_run import (
     BlockRequest,
     find_dispatch,
     inspector_stop_event,
+    order_takes_no_block,
     read_dispatch_id,
 )
 
@@ -889,6 +890,9 @@ def _inspector_stop(
         return [_inspector_escalation(obpi_id, standing, review.id, review.stop, binding)]
     if standing is not None and standing.trigger == "inspector-deficiency":
         return []
+    if standing is None and order_takes_no_block(ledger, obpi_id):
+        # Ruling 263: no stop and no buy-back reach it; the lines alone, the operator's clear.
+        return []
     ids = ", ".join(line.discrepancy_id for line in lines)
     request = BlockRequest(
         work_package=package_id,
@@ -941,7 +945,8 @@ def _inspector_escalation(
             f"no inspector's deficiency stands on {obpi_id}, and the stop escalates the "
             "standing deficiency of a re-inspection (RP-12 ruling 258). Return the "
             "inspection refuted with its findings and no `stop`; its import books the "
-            "deficiency, and a later re-inspection carries the stop"
+            "deficiency, and a later re-inspection carries the stop, or on an order that takes "
+            "no block books the lines alone, which the operator clears (RP-12 ruling 263)"
         )
     elif standing.trigger != "inspector-deficiency":
         why = (

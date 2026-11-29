@@ -67,6 +67,8 @@ _HUMAN_ACT = frozenset(
         "gz wp change",
         # RP-12 rulings 222, 223 and 225: the operator's answers and lift are their act.
         "gz wp unblock",
+        # RP-12 rulings 261 and 263: the operator's clear of an inspector's line is their act.
+        "gz wp discrepancy clear",
     }
 )
 

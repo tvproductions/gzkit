@@ -242,6 +242,9 @@ def _cleared_line(line: Discrepancy) -> str:
         )
         if cite not in {None, ""}
     ]
+    if not cited and clear.attestor is not None:
+        # Ruling 261: an inspector's line the operator clears rests on their words alone.
+        cited = [f"the operator's words ({clear.attestor})"]
     return f"{clear.ts} on {', '.join(cited)}"
 
 
