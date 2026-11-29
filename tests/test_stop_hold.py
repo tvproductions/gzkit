@@ -392,6 +392,40 @@ class PathSurfaceReach(_HoldCase):
         )
 
 
+class DirectorySurfaceReach(_HoldCase):
+    """Ruling 231: a `path:` surface holds every live order whose footprint covers the
+    path or holds an entry at or under it, so a directory reaches the files inside it."""
+
+    def stop_on(self, surface: str) -> None:
+        self.seat_tag("TAG-01-dir", _IMPORT, surface)
+        self.discrepancy(surface)
+
+    def test_a_directory_surface_holds_the_orders_working_inside_it(self) -> None:
+        # given a stop on `src`, a directory: ORD-02's seal is a file inside it, ORD-03's
+        # covers it, and ORD-04's is a document outside it
+        self.stop_on("path:src")
+        # when / then
+        self.assertEqual(
+            self.held(), {_IMPORT: True, _SIBLING: True, _ACROSS: True, _DISTANT: False}
+        )
+
+    def test_a_directory_surface_reaches_a_document_inside_it_alone(self) -> None:
+        # given a stop on `docs/`, written with its trailing slash: only ORD-04's seal is inside
+        self.stop_on("path:docs/")
+        # when / then the stop's own order is held, and of the others ORD-04 alone
+        self.assertEqual(
+            self.held(), {_IMPORT: True, _SIBLING: False, _ACROSS: False, _DISTANT: True}
+        )
+
+    def test_a_name_prefix_is_not_a_directory(self) -> None:
+        # given a stop on `docs/apar`, a prefix of ORD-04's `docs/apart.md` but no directory
+        self.stop_on("path:docs/apar")
+        # when / then nothing outside the stop's own order is reached
+        self.assertEqual(
+            self.held(), {_IMPORT: True, _SIBLING: False, _ACROSS: False, _DISTANT: False}
+        )
+
+
 class ControlSurfaceReach(_HoldCase):
     """Ruling 210: a control surface reaches by its tags alone until RP-13's MEL."""
 

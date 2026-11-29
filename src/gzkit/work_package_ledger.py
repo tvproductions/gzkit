@@ -256,7 +256,16 @@ def _is_live(ledger: Ledger, order: str) -> bool:
     return order_state(ledger, order) != "closed" or holds_paused_carry(ledger, order)
 
 
-def _footprint_covers(ledger: Ledger, work_package: str, path: str) -> bool:
+def _footprint_reaches(ledger: Ledger, work_package: str, path: str) -> bool:
+    """Say whether a package's sealed footprint works at a `path:` surface (rulings 210, 231).
+
+    The footprint covers the path, or holds an entry at or under it, so a stop on a
+    directory reaches an order whose seal is a file inside that directory.
+
+    Returns:
+        True when the footprint covers the path or has an entry at or under it.
+
+    """
     footprint = sealed_footprint(ledger, work_package)
     if footprint is None or len(footprint) == 0:
         return False
@@ -264,7 +273,12 @@ def _footprint_covers(ledger: Ledger, work_package: str, path: str) -> bool:
     # keeping every other read light, as the fence reads it (`FencedPackage.holds`).
     from gzkit.hooks.obpi import allow_pattern, path_is_allowlisted  # noqa: PLC0415
 
-    return path_is_allowlisted(path, [allow_pattern(m) for m in footprint])
+    surface = path.strip().replace("\\", "/").rstrip("/")
+    if path_is_allowlisted(surface, [allow_pattern(m) for m in footprint]):
+        return True
+    # Ruling 231: an entry at or under the surface's path, compared by whole segments.
+    entries = (m.strip().replace("\\", "/") for m in footprint)
+    return any(entry == surface or entry.startswith(f"{surface}/") for entry in entries)
 
 
 def _reaches(
@@ -278,8 +292,8 @@ def _reaches(
     Its own run always. A package stop holds its package and every order in it, the
     package's run being its orders' (ruling 44). A surface stop holds every live order
     (ruling 211) with a tag issued on its surface and, on a `path:` surface, every live
-    order whose package's sealed footprint covers the path; a control surface reaches
-    by its tags alone (ruling 210).
+    order whose package's sealed footprint covers the path or holds an entry at or under
+    it (ruling 231); a control surface reaches by its tags alone (ruling 210).
 
     Returns:
         True when the stop holds the run.
@@ -294,7 +308,7 @@ def _reaches(
         return False
     keys = _stop_surfaces(issues, hold.surface)
     touches = bool(keys & _order_surfaces(issues, order)) or any(
-        kind == "path" and _footprint_covers(ledger, work_package, name) for kind, name in keys
+        kind == "path" and _footprint_reaches(ledger, work_package, name) for kind, name in keys
     )
     return touches and _is_live(ledger, order)
 
