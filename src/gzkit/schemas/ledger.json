@@ -3720,6 +3720,9 @@
               "min_length": 1
             }
           }
+        },
+        "handed_back": {
+          "type": "boolean"
         }
       }
     },

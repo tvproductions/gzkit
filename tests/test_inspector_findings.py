@@ -41,6 +41,12 @@ from tests.commands.test_wp_order_acceptance import _ReviewTierCase, _under
 from tests.commands.test_wp_order_run import _ORDER, _PACKAGE
 from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _raised
+from tests.test_stop_record import (
+    OPERATOR_WORDS,
+    FakeCommits,
+    amending_commit,
+    seat_change_order,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -442,6 +448,162 @@ class TheInspectorsStopEscalatesTheDeficiency(_FindingsCase):
             {**words},
             {"inspector_stop": {"trigger": "rework", "reason": "r"}},
         )
+        for change in broken:
+            with self.subTest(change=change):
+                self.assertIsInstance(
+                    _raised(
+                        lambda c=change: WorkPackageUnblockedEvent.model_validate({**row, **c})
+                    ),
+                    ValueError,
+                )
+
+
+class TheOperatorsAnswerHandsTheStopBack(_FindingsCase):
+    """Ruling 258: the operator's answer hands the escalated stop back to the inspector."""
+
+    _ESCALATING = "D-00000000000000c1"
+    _ANSWERS: ClassVar[dict[str, str]] = {
+        "unclear-procedure": "pen-and-ink",
+        "scope-change": "change-order",
+    }
+
+    def escalate(self, trigger: str, dispatch_id: str = _ESCALATING) -> None:
+        """Import a refuted re-inspection carrying `stop`, escalating the deficiency."""
+        self.seat_dispatch("QAI", dispatch_id)
+        stop = {"trigger": trigger, "reason": "The rework rewrote the hook."}
+        finding = {**_FINDING, "id": f"F-{dispatch_id[-2:]}"}
+        self.assertIsNone(
+            self.import_review(self.receipt(dispatch_id, "refuted", (finding,), stop=stop))
+        )
+
+    def answer(
+        self,
+        answer: str,
+        *,
+        words: dict[str, str] | None = None,
+        stamped: bool = False,
+        **fields: Any,
+    ) -> object:
+        """Answer the order's standing stop as the operator would; the refusal, or None."""
+        hold = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert hold is not None
+        commit = amending_commit(hold.booked_at)
+        if answer == "pen-and-ink":
+            fields.setdefault("commit", commit.sha)
+        if answer == "change-order":
+            seat_change_order(self.ledger, _PACKAGE, hold.booked_at)
+        request = UnblockRequest(
+            work_package=_PACKAGE,
+            order=_ORDER,
+            answer=answer,
+            **(OPERATOR_WORDS if words is None else words),
+            **fields,
+        )
+        return _raised(
+            lambda: record_work_package_unblock(
+                load_catalog(self.root),
+                self.ledger,
+                request,
+                stamped=stamped,
+                mx_session_id=_SESSION,
+                commits=FakeCommits(commit),
+            )
+        )
+
+    def assert_handed_back(self, trigger: str) -> None:
+        self.refute()
+        self.escalate(trigger)
+        self.assertIsNone(self.answer(self._ANSWERS[trigger]))
+        event = WorkPackageUnblockedEvent.model_validate(self.rows("work_package_unblocked")[-1])
+        self.assertEqual(
+            (event.answer, event.handed_back, event.ruling, event.dispatch_id),
+            (self._ANSWERS[trigger], True, "go on", None),
+        )
+        hold = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert hold is not None
+        self.assertEqual(
+            (hold.trigger, hold.escalated, hold.escalated_for, hold.resolver),
+            ("inspector-deficiency", False, None, "inspector"),
+        )
+        self.assertEqual(hold.next_answers(), ("buy-back",))
+        self.assertIn("--answer buy-back", hold.lift())
+        self.assertEqual(len(self.rows("work_package_blocked")), 1, "ruling 59: one stop")
+        self.assertEqual(len(self.ledger_rows("discrepancy_recorded")), 2)
+        self.assertEqual(self.ledger_rows("discrepancy_cleared"), [], "the lines stay open")
+
+    def test_the_pen_and_ink_change_hands_an_unclear_procedure_back(self) -> None:
+        self.assert_handed_back("unclear-procedure")
+
+    def test_the_change_order_hands_a_change_of_scope_back(self) -> None:
+        self.assert_handed_back("scope-change")
+
+    def test_after_the_hand_back_the_buy_back_clears_the_lines_and_resolves_the_stop(
+        self,
+    ) -> None:
+        self.assert_handed_back("unclear-procedure")
+        lines = [str(row["discrepancy_id"]) for row in self.ledger_rows("discrepancy_recorded")]
+        entry = self.book_entry(self.performer(), *lines)
+        review = self.reinspect(
+            buy_back=[{"discrepancy_id": line, "entry_ids": [entry]} for line in lines]
+        )
+        self.assertIsNone(self.buy_back(review))
+        cleared = self.ledger_rows("discrepancy_cleared")
+        self.assertEqual(sorted(c["discrepancy_id"] for c in cleared), sorted(lines))
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
+
+    def test_after_the_hand_back_a_new_stop_escalates_again(self) -> None:
+        self.assert_handed_back("unclear-procedure")
+        self.escalate("scope-change", "D-00000000000000c2")
+        hold = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert hold is not None
+        self.assertEqual((hold.escalated, hold.escalated_for), (True, "scope-change"))
+        self.assertEqual(len(self.rows("work_package_blocked")), 1, "ruling 59: one stop")
+
+    def test_the_other_answer_is_refused(self) -> None:
+        self.refute()
+        self.escalate("unclear-procedure")
+        self.refusal(lambda: self.answer("change-order"), "and not 'change-order'")
+
+    def test_the_buy_back_while_escalated_is_refused(self) -> None:
+        self.refute()
+        self.escalate("scope-change")
+        message = self.refusal(lambda: self.buy_back("ab" * 32), "takes change-order now")
+        self.assertIn("ruling 258", message)
+
+    def test_no_operator_words_are_refused(self) -> None:
+        self.refute()
+        self.escalate("unclear-procedure")
+        self.refusal(lambda: self.answer("pen-and-ink", words={}), "--operator-text")
+
+    def test_a_stamped_call_is_refused(self) -> None:
+        self.refute()
+        self.escalate("unclear-procedure")
+        self.refusal(lambda: self.answer("pen-and-ink", stamped=True), "subagent")
+
+    def test_the_event_carries_the_hand_back_on_the_operators_two_answers_alone(self) -> None:
+        words = {"ruling": "w", "operator": "g0"}
+        row = {
+            "event": "work_package_unblocked", "id": _ORDER, "work_package": _PACKAGE,
+            "order": _ORDER, "covered": (), "handed_back": True, **words,
+        }  # fmt: skip
+        answers = (
+            {"answer": "pen-and-ink", "commit": "a" * 40},
+            {"answer": "change-order", "change_booked_at": "2026-11-29T00:00:00Z"},
+        )
+        for answer in answers:
+            with self.subTest(answer=answer):
+                self.assertTrue(
+                    WorkPackageUnblockedEvent.model_validate({**row, **answer}).handed_back
+                )
+        broken = (
+            {"answer": "escalate"},
+            {"answer": "rework-done", "entries": ("ENT-20261129-reisolate",)},
+            {"answer": "operator-ruling"},
+            {"answer": "buy-back", "review": "ab" * 32, "dispatch_id": self._REINSPECT,
+             "ruling": None, "operator": None},
+            {"answer": "pen-and-ink", "commit": "a" * 40, "ruling": None, "operator": None,
+             "mx_session_id": _SESSION},
+        )  # fmt: skip
         for change in broken:
             with self.subTest(change=change):
                 self.assertIsInstance(

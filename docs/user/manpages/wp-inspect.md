@@ -68,8 +68,10 @@ left unsigned: the deficiency admits its QAI dispatch on a point holding an open
 inspector's line, and holds every other point; its brief adds the order's open lines, the
 entries citing each, and the review's `buy_back` field, and a refuted re-inspection's
 `stop` field, `unclear-procedure` or `scope-change` (rulings 254, 255 and 257). The
-coordinator then answers the stop with `gz wp unblock --answer buy-back --review
-<review-id>` (ruling 253). `gz wp order commence` refuses while any hanging point is
+import of a refuted re-inspection carrying `stop` books its findings' lines and escalates
+the standing deficiency to the operator, whose pen-and-ink change or change order, on
+their words, hands it back for the buy-back (ruling 258). The coordinator then answers the
+stop with `gz wp unblock --answer buy-back --review <review-id>` (ruling 253). `gz wp order commence` refuses while any hanging point is
 unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243); a repair package's `gz wp close` refuses while any of its orders owes an unsigned point (ruling 249).
 
 ## Exit codes

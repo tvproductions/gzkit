@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.33.0"
+  skill-version: "0.34.0"
 model: sonnet
 ---
 
@@ -199,6 +199,9 @@ A refuted inspection's import books each finding as a blocking line and the orde
 `inspector-deficiency` stop, which admits its rework, entries citing each line with
 `--discrepancy`; re-inspect the point, its accepted review's `buy_back` naming the lines and
 entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`.
+A refuted re-inspection's typed `stop` escalates the deficiency to the operator, whose one
+answer on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change),
+hands it back, the lines still open, for the buy-back (ruling 258).
 
 Once every tag issued on the order is hung and each hanging point is signed, record
 commencement from the main session; an order with no tag commences only on a stated
@@ -305,8 +308,3 @@ or an order's, has reached, a frozen order holding a live dispatch among them (r
 | "The operator clearly wants this started" | Initiation carries the operator's words. Without them there is no initiation. |
 | "This scope change is small, pen and ink will do" | Pen and ink is administrative. A change to scope, boundary or test is a change order, and work stops. |
 | "The close can default the attestor" | Gate 5 is the operator's own act; `--attestor` is never defaulted. |
-
-## Red Flags
-
-- A change order recorded without `--work-stopped`
-- Calling a remodel a departure from specification

@@ -50,7 +50,7 @@ resolver, and the answer fixes the evidence it cites:
 | `out-of-specification` | `change-order` or `accepted-departure` | operator | a change order naming the stop (`gz wp change --stop`), or `--departure` |
 | `destructive` | `operator-ruling` | operator | none |
 | `scope-change` | `change-order` | operator | a change order naming the stop (`gz wp change --stop`) |
-| `inspector-deficiency` | `buy-back` | inspector | the import of a refuted (I) review (RP-12 ruling 252) |
+| `inspector-deficiency` | `buy-back`; once a re-inspection's `stop` escalates it, `pen-and-ink` for an unclear procedure or `change-order` for a change of scope, which hands it back for the `buy-back` | inspector; the operator once escalated | the import of a refuted (I) review (RP-12 rulings 252 and 258) |
 | `operator-decision` | `operator-ruling` | operator | none; an exit at the bound |
 
 The resolver is the stop's own, read from its trigger, never typed (rulings 12, 13
@@ -243,7 +243,7 @@ and take an exit: reopen, departure, hold, terminate.
 | 0 | The answer was booked; a clearing answer lifted the stop |
 | 1 | The work package is not in the store |
 | 2 | Usage error, an `--answer` outside the ten included |
-| 3 | The unblock is refused, nothing booked: the package or order not blocked, the order not one of the package's, a repair package's unblock with no order, an answer the trigger or the stop's state does not take, the buy-back and the surveillance resolution until O6 and O8, the wrong resolver's mark or none, an operator's answer or a lift on a subagent's stamped call, a lift beside an answer, an exit or evidence, evidence the ledger or git does not resolve or an answer does not cite, an exit off the operator's decision owed or on a paused order's find block, and git unreadable |
+| 3 | The unblock is refused, nothing booked: the package or order not blocked, the order not one of the package's, a repair package's unblock with no order, an answer the trigger or the stop's state does not take, the surveillance resolution until O8, an escalated inspector's deficiency answered with anything but its trigger's one answer, the wrong resolver's mark or none, an operator's answer or a lift on a subagent's stamped call, a lift beside an answer, an exit or evidence, evidence the ledger or git does not resolve or an answer does not cite, an exit off the operator's decision owed or on a paused order's find block, and git unreadable |
 
 ## See also
 
@@ -269,4 +269,19 @@ and the dispatch, and one `discrepancy_cleared` per line, its evidence the revie
 
 ```bash
 uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer buy-back --review 77844d1288af0cac6107eb42ca42f9af3c4c34ed19e667a59a17b6946c2bbc0a
+```
+
+A refuted re-inspection carrying a typed `stop` (ruling 257) escalates the standing
+deficiency to the operator in place, carrying the stop's trigger and reason; one stop
+stands on the order throughout (rulings 59 and 258). The escalated deficiency takes one
+answer on the operator's words, refused on a subagent's stamped call: the pen-and-ink
+change, citing its commit, for an unclear procedure, or a change order naming the stop
+(`gz wp change --stop`) for a change of scope. That answer clears nothing: it hands the
+stop back as the inspector's deficiency (`handed_back` on the unblock), its next answer
+the buy-back again, and the order's inspector's lines stay open until the buy-back clears
+them. A later re-inspection's `stop` may escalate it again.
+
+```bash
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit <sha> --attestor g0 --operator-text <words>
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer change-order --attestor g0 --operator-text <words>
 ```

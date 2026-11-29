@@ -1412,6 +1412,12 @@ def _out_of_turn(hold: Hold, answer: str) -> str:
         The reason, cited.
 
     """
+    if hold.escalated_for is not None:
+        return (
+            f"the inspector's {hold.escalated_for} stop escalated it, and the operator now "
+            f"answers it with {hold.next_answers()[0]} alone, which hands it back to the "
+            "inspector for the buy-back (RP-12 ruling 258)"
+        )
     if hold.escalated:
         return (
             "it is escalated, once, and the operator now answers it with the pen-and-ink "
@@ -1442,6 +1448,9 @@ def _check_answer(hold: Hold, answer: str | None) -> StopAnswer:
     if "escalate" in fits:
         # Ruling 216: a trigger that escalates takes the operator's answers once escalated.
         fits = (*fits, *ESCALATED_ANSWERS)
+    if hold.escalated_for is not None:
+        # Ruling 258: an inspector's escalated deficiency takes the one its trigger fits.
+        fits = (*fits, *hold.next_answers())
     if answer not in fits:
         _refuse(
             f"The {hold.trigger} stop takes {', '.join(dict.fromkeys(fits))}, and not {answer!r} "
@@ -2197,5 +2206,8 @@ def _resolution(
         "req": request.req,
         "covered": covered,
         **evidence,
+        # Ruling 258: the operator's answer to an escalated inspector's deficiency hands
+        # the stop back to the inspector, clearing nothing.
+        "handed_back": hold.escalated_for is not None,
     }
     return fields, bought

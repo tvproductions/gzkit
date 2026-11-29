@@ -197,7 +197,8 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
 
     A block seats a stop on its run; a clearing answer lifts it; an escalate or a remedy
     authorized keeps it standing, re-seated at that row (RP-12 rulings 13, 215 and 216),
-    an import's escalation with the inspector's typed stop it carries (ruling 258).
+    an import's escalation with the inspector's typed stop it carries, and the operator's
+    answer to it hands the stop back to the inspector (ruling 258).
 
     Returns:
         Each standing stop, keyed by its package and its order or None, in the order
@@ -213,20 +214,32 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
         if row.event == "work_package_blocked":
             standing[run] = _hold(row)
         elif held is not None and not unblock_clears(row.extra):
-            escalated = row.extra.get("answer") == "escalate"
-            inspector_stop = row.extra.get("inspector_stop") or {}
-            standing[run] = held.model_copy(
-                update=(
-                    {
-                        "escalated": True,
-                        "resolver": "operator",
-                        "escalated_for": inspector_stop.get("trigger"),
-                    }
-                    if escalated
-                    else {"remedy_since": row.ts}
-                )
-            )
+            standing[run] = held.model_copy(update=_reseated(held, row))
     return standing
+
+
+def _reseated(held: Hold, row: LedgerEvent) -> dict[str, object]:
+    """Read how an answer that clears nothing re-seats the stop it stands on (13, 215, 216).
+
+    An escalate hands it to the operator, an import's with the inspector's typed stop it
+    carries; the operator's answer to that escalation hands it back as the inspector's
+    deficiency, its trigger's resolver again (ruling 258); a remedy authorized dates it.
+
+    Returns:
+        The hold's fields the row changes.
+
+    """
+    if row.extra.get("handed_back"):
+        _reach, resolver = stop_route(held.trigger, held.order)
+        return {"escalated": False, "escalated_for": None, "resolver": resolver}
+    if row.extra.get("answer") == "escalate":
+        inspector_stop = row.extra.get("inspector_stop") or {}
+        return {
+            "escalated": True,
+            "resolver": "operator",
+            "escalated_for": inspector_stop.get("trigger"),
+        }
+    return {"remedy_since": row.ts}
 
 
 def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -> Hold | None:

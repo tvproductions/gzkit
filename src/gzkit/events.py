@@ -2344,13 +2344,15 @@ def unblock_clears(event: Mapping[str, object]) -> bool:
 
     A row booked before RP-12 O5 task 3 carries no answer and reads as the operator's
     ruling, which clears (rulings 13 and 215); the operator's lift carries no answer and
-    ends the stop it stands on whatever its trigger (rulings 222 and 223).
+    ends the stop it stands on whatever its trigger (rulings 222 and 223). The operator's
+    answer to an escalated inspector's deficiency hands the stop back, clearing nothing
+    (ruling 258).
 
     Returns:
         True when the row lifts the stop standing on its run.
 
     """
-    return event.get("answer") not in NON_CLEARING_ANSWERS
+    return event.get("answer") not in NON_CLEARING_ANSWERS and not event.get("handed_back")
 
 
 class WorkPackageUnblockedEvent(_EventBase):
@@ -2427,6 +2429,12 @@ class WorkPackageUnblockedEvent(_EventBase):
         None,
         description="The inspector's typed stop an import's escalation carries (ruling 258)",
     )
+    handed_back: bool = Field(
+        default=False,
+        description=(
+            "The operator's answer hands the stop back as the inspector's deficiency (258)"
+        ),
+    )
 
     @model_validator(mode="after")
     def _one_mark_and_its_evidence(self) -> Self:
@@ -2466,13 +2474,15 @@ class WorkPackageUnblockedEvent(_EventBase):
         return self
 
     def _the_inspectors_mark_alone(self) -> None:
-        """Refuse the inspector's mark or typed stop off the inspector's two rows (253, 258).
+        """Refuse the inspector's mark, typed stop or hand-back off their own rows (253, 258).
 
         The QAI dispatch marks the buy-back, and the escalation an import books on the
-        standing deficiency, which alone carries the inspector's typed stop.
+        standing deficiency, which alone carries the inspector's typed stop; the hand-back
+        rides the operator's answer to that escalation.
 
         Raises:
-            ValueError: The mark on another answer, or the typed stop off that escalation.
+            ValueError: The mark on another answer, the typed stop off that escalation, or
+                the hand-back off the operator's answer to it.
 
         """
         escalation = self.answer == "escalate" and self.inspector_stop is not None
@@ -2486,6 +2496,13 @@ class WorkPackageUnblockedEvent(_EventBase):
             msg = (
                 "The inspector's typed stop rides the escalation of the standing deficiency "
                 "alone (RP-12 ruling 258)."
+            )
+            raise ValueError(msg)
+        operators = self.ruling is not None and self.answer in INSPECTOR_ESCALATION_ANSWERS.values()
+        if self.handed_back and not operators:
+            msg = (
+                "The hand-back rides the operator's pen-and-ink change or change order on an "
+                "escalated inspector's deficiency alone, on their words (RP-12 ruling 258)."
             )
             raise ValueError(msg)
 
