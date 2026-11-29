@@ -2346,13 +2346,16 @@ def unblock_clears(event: Mapping[str, object]) -> bool:
     ruling, which clears (rulings 13 and 215); the operator's lift carries no answer and
     ends the stop it stands on whatever its trigger (rulings 222 and 223). The operator's
     answer to an escalated inspector's deficiency hands the stop back, clearing nothing
-    (ruling 258).
+    (ruling 258). A buy-back leaving another point's lines open clears its own, leaving the
+    stop standing (ruling 260).
 
     Returns:
         True when the row lifts the stop standing on its run.
 
     """
-    return event.get("answer") not in NON_CLEARING_ANSWERS and not event.get("handed_back")
+    if event.get("handed_back") or event.get("stop_stands"):
+        return False
+    return event.get("answer") not in NON_CLEARING_ANSWERS
 
 
 class WorkPackageUnblockedEvent(_EventBase):
@@ -2435,6 +2438,13 @@ class WorkPackageUnblockedEvent(_EventBase):
             "The operator's answer hands the stop back as the inspector's deficiency (258)"
         ),
     )
+    stop_stands: bool = Field(
+        default=False,
+        description=(
+            "The buy-back clears its point's lines, other points' left open, the stop standing "
+            "(ruling 260)"
+        ),
+    )
 
     @model_validator(mode="after")
     def _one_mark_and_its_evidence(self) -> Self:
@@ -2503,6 +2513,12 @@ class WorkPackageUnblockedEvent(_EventBase):
             msg = (
                 "The hand-back rides the operator's pen-and-ink change or change order on an "
                 "escalated inspector's deficiency alone, on their words (RP-12 ruling 258)."
+            )
+            raise ValueError(msg)
+        if self.stop_stands and self.answer != "buy-back":
+            msg = (
+                "The stop stands after a buy-back alone, one leaving another point's lines "
+                "open (RP-12 ruling 260)."
             )
             raise ValueError(msg)
 

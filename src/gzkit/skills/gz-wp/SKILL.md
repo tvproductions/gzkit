@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.35.0"
+  skill-version: "0.36.0"
 model: sonnet
 ---
 
@@ -197,8 +197,9 @@ uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/cle
 
 A refuted inspection's import books each finding as a blocking line and the order's
 `inspector-deficiency` stop, which admits its rework, entries citing each line with
-`--discrepancy`; re-inspect the point, its accepted review's `buy_back` naming the lines and
-entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`.
+`--discrepancy`; re-inspect the point, its accepted review's `buy_back` naming that point's
+lines and entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`;
+each point is bought back on its own, the last clearing the order's lines resolving the stop (260).
 A refuted re-inspection's typed `stop` escalates the deficiency to the operator, whose one
 answer on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change),
 hands it back, the lines still open, for the buy-back (ruling 258). On a frozen order the live

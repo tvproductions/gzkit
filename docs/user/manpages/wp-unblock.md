@@ -259,13 +259,18 @@ line on the list of discrepancies per finding, each graded *blocks return to ser
 unstamped call naming the accepted re-inspection of the point with `--review`; it takes
 no `--operator-text` or `--attestor`, its mark is the review's bound QAI dispatch, read
 from the ledger and never typed, and the open MX session is read for the clears it books
-(ruling 253). The review's `buy_back` field names each open inspector's line of the order
-and the entries citing it (`gz wp entry book --discrepancy`). The unblock is refused for a
-review the order does not book, a second-person review, a review bound to anything but a
-QAI dispatch on the order, a refuted review, a line not open on the order, an open line
-left out, a line no entry cites ("no rework cited") and entries other than exactly those
-citing the line (rulings 16 and 255). On success it books the unblock carrying the review
-and the dispatch, and one `discrepancy_cleared` per line, its evidence the review.
+(ruling 253). A buy-back is per point: the review's `buy_back` field names each open
+inspector's line of the point it re-inspects, that point's lines alone, and the entries
+citing each (`gz wp entry book --discrepancy`). The unblock is refused for a review the
+order does not book, a second-person review, a review bound to anything but a QAI
+dispatch on the order, a refuted review, a line not open on the order, a review of a point
+holding no open inspector's line, a line of another point, an open line of its point left
+out, a line no entry cites ("no rework cited") and entries other than exactly those citing
+the line (rulings 16, 255 and 260). On success it books the unblock carrying the review
+and the dispatch, and one `discrepancy_cleared` per line, its evidence the review. When
+other points of the order still hold open inspector's lines, the unblock carries
+`stop_stands` and the stop stands; the buy-back that clears the order's last open
+inspector's line resolves it (ruling 260).
 
 ```bash
 uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer buy-back --review 77844d1288af0cac6107eb42ca42f9af3c4c34ed19e667a59a17b6946c2bbc0a

@@ -223,7 +223,8 @@ def _reseated(held: Hold, row: LedgerEvent) -> dict[str, object]:
 
     An escalate hands it to the operator, an import's with the inspector's typed stop it
     carries; the operator's answer to that escalation hands it back as the inspector's
-    deficiency, its trigger's resolver again (ruling 258); a remedy authorized dates it.
+    deficiency, its trigger's resolver again (ruling 258); a buy-back leaving another
+    point's lines open leaves it as it stood (ruling 260); a remedy authorized dates it.
 
     Returns:
         The hold's fields the row changes.
@@ -232,6 +233,8 @@ def _reseated(held: Hold, row: LedgerEvent) -> dict[str, object]:
     if row.extra.get("handed_back"):
         _reach, resolver = stop_route(held.trigger, held.order)
         return {"escalated": False, "escalated_for": None, "resolver": resolver}
+    if row.extra.get("stop_stands"):
+        return {}
     if row.extra.get("answer") == "escalate":
         inspector_stop = row.extra.get("inspector_stop") or {}
         return {

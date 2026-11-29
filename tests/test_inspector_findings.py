@@ -742,10 +742,14 @@ class TheBuyBack(_FindingsCase):
         )
         self.refused(review, "not an open inspector's line")
 
-    def test_an_open_line_left_out_is_refused(self) -> None:
-        self.ready()
-        review = self.reinspect(buy_back=[])
+    def test_an_open_line_of_its_point_left_out_is_refused(self) -> None:
+        # Ruling 260: the buy-back names its point's open lines, none left out.
+        self.refute(_FINDING, _SECOND_FINDING)
+        first, _ = (row["discrepancy_id"] for row in self.ledger_rows("discrepancy_recorded"))
+        entry = self.book_entry(self.performer(), first)
+        review = self.reinspect(buy_back=[{"discrepancy_id": first, "entry_ids": [entry]}])
         self.refused(review, "leaves out")
+        self.refused(review, "rulings 254 and 260")
 
     def test_a_line_no_entry_cites_is_refused(self) -> None:
         self.refute()
@@ -802,6 +806,96 @@ class TheBuyBack(_FindingsCase):
         )  # fmt: skip
         message = self.refused(review_id(receipt), f"is bound to {unseated}, which no dispatch")
         self.assertNotIn("None", message)
+
+
+class TheBuyBackIsPerPoint(_FindingsCase):
+    """Ruling 260: a buy-back names its point's open lines; the last resolves the stop."""
+
+    _OTHER = "TAG-01-stamp/clear"
+    _OTHER_QAI = "D-00000000000000a2"
+
+    def two_points(self) -> tuple[tuple[str, str], tuple[str, str]]:
+        """Refute both points of the order, each line's rework booked.
+
+        Returns:
+            Each point's line and the entry citing it, the first point's first.
+
+        """
+        self.refute(_FINDING)
+        self.seat_dispatch("QAI", self._OTHER_QAI, subject=self._OTHER)
+        other = self.receipt(self._OTHER_QAI, "refuted", (_SECOND_FINDING,))
+        self.assertIsNone(self.import_review(other))
+        lines = [str(row["discrepancy_id"]) for row in self.ledger_rows("discrepancy_recorded")]
+        self.assertEqual(len(lines), 2)
+        performer = self.performer()
+        return (
+            (lines[0], self.book_entry(performer, lines[0])),
+            (lines[1], self.book_entry(performer, lines[1])),
+        )
+
+    def reinspect_at(self, point: str, *named: tuple[str, str]) -> str:
+        """Import an accepted re-inspection of *point*, buying back *named*."""
+        self._minted = getattr(self, "_minted", 0) + 1
+        dispatch_id = f"D-00000000000000{0xC1 + self._minted:x}"
+        self.seat_dispatch("QAI", dispatch_id, subject=point)
+        receipt = self.receipt(
+            dispatch_id,
+            "accepted",
+            buy_back=[{"discrepancy_id": line, "entry_ids": [entry]} for line, entry in named],
+        )
+        self.assertIsNone(self.import_review(receipt))
+        return review_id(receipt)
+
+    def open_lines(self) -> list[str]:
+        return [item.line.discrepancy_id for item in open_inspector_lines(self.ledger, _ORDER)]
+
+    def refused(self, review: str, pins: str) -> None:
+        self.refusal(lambda: self.buy_back(review), pins, WorkPackageLedgerError)
+
+    def test_each_points_buy_back_clears_its_lines_and_the_last_resolves_the_stop(self) -> None:
+        a, b = self.two_points()
+        self.assertIsNone(self.buy_back(self.reinspect_at(self._POINT, a)))
+        self.assertEqual(self.open_lines(), [b[0]], "the first clears its point's line alone")
+        self.assertIsNotNone(standing_stop(self.ledger, _PACKAGE, _ORDER), "the stop stands")
+        self.assertTrue(self.rows("work_package_unblocked")[-1]["stop_stands"])
+        self.assertIsNone(self.buy_back(self.reinspect_at(self._OTHER, b)))
+        self.assertEqual(self.open_lines(), [])
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER), "the last resolves it")
+        self.assertFalse(self.rows("work_package_unblocked")[-1]["stop_stands"])
+        cleared = [row["discrepancy_id"] for row in self.ledger_rows("discrepancy_cleared")]
+        self.assertEqual(cleared, [a[0], b[0]])
+
+    def test_a_review_of_a_point_holding_no_open_line_is_refused(self) -> None:
+        self.refute()
+        line = self.line()
+        entry = self.book_entry(self.performer(), line)
+        self.refused(self.reinspect_at(self._OTHER, (line, entry)), "holds no open inspector's")
+
+    def test_a_review_naming_a_line_of_another_point_is_refused(self) -> None:
+        a, b = self.two_points()
+        review = self.reinspect_at(self._POINT, a, b)
+        self.refused(review, f"{b[0]}, an open inspector's line of {self._OTHER}")
+        self.refused(review, "ruling 260")
+
+    def test_the_stop_stands_flag_rides_the_buy_back_alone(self) -> None:
+        words = {"ruling": "w", "operator": "g0"}
+        row = {
+            "event": "work_package_unblocked", "id": _ORDER, "work_package": _PACKAGE,
+            "order": _ORDER, "covered": (), "stop_stands": True,
+        }  # fmt: skip
+        bought = {"answer": "buy-back", "review": "ab" * 32, "dispatch_id": self._REINSPECT}
+        self.assertTrue(WorkPackageUnblockedEvent.model_validate({**row, **bought}).stop_stands)
+        for change in (
+            {"answer": "operator-ruling", **words},
+            {"answer": "escalate", **words},
+            {"answer": "pen-and-ink", "commit": "a" * 40, **words},
+        ):
+            with self.subTest(change=change):
+                raised = _raised(
+                    lambda c=change: WorkPackageUnblockedEvent.model_validate({**row, **c})
+                )
+                self.assertIsInstance(raised, ValueError)
+                self.assertIn("ruling 260", str(raised))
 
 
 class EachActIsOneLedgerWrite(_FindingsCase):
@@ -1001,3 +1095,25 @@ class TheRepairDispatchBooksTheHangingRework(test_inspection._RefutedHangCase):
         record_work_package_unblock(self.catalog, self.ledger, request, mx_session_id=_SESSION)
         self.assertEqual(self.lines(), [])
         self.assertIsNone(standing_stop(self.ledger, test_tag_out._REPAIR, _TAG_ORDER))
+
+
+class TheReInspectionsBriefNamesItsPointsLines(test_inspection._RefutedHangCase):
+    """Ruling 260: the re-inspection's brief lists its point's open lines as the ones to buy."""
+
+    def test_the_brief_lists_the_points_lines_and_says_others_stand(self) -> None:
+        point, other = self.refuted()
+        elsewhere = test_inspection.InspectorFinding(finding_id="F-2", description="Leaks.")
+        rejection = test_inspection.InspectorRejection(
+            order=test_inspection._ORDER, work_package=test_inspection._REPAIR, point=other,
+            review_id="cd" * 32, dispatch_id="D-00000000000000e1", findings=(elsewhere,),
+        )  # fmt: skip
+        for line in test_inspection.inspector_rejection_lines(
+            self.ledger, rejection, mx_session_id="mx-s"
+        ):
+            self.ledger.append(test_inspection.ledger_row(line))
+        lines = self.inspect(point).brief.splitlines()
+        named = [text for text in lines if text.startswith("- DSC-")]
+        self.assertEqual(len(named), 1, "the point's one open line alone is listed")
+        self.assertIn(self._FINDING.description, named[0])
+        self.assertNotIn(elsewhere.description, " ".join(lines))
+        self.assertIn("other points", " ".join(lines))

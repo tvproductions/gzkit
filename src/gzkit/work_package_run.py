@@ -1777,6 +1777,9 @@ class BuyBackRead(BaseModel):
     review_id: str = Field(..., description="The accepted (I) review that buys back")
     dispatch_id: str = Field(..., description="Its bound QAI dispatch, the inspector's mark")
     lines: tuple[str, ...] = Field(..., description="The inspector's lines it clears")
+    stop_stands: bool = Field(
+        ..., description="Another point's open lines leave the stop standing (ruling 260)"
+    )
 
 
 def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedReview:
@@ -1830,45 +1833,63 @@ def _check_buy_back_dispatch(ledger: Ledger, review: BookedReview, order: str) -
 
 
 def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
-    """Resolve a buy-back against the ledger, or refuse it (RP-12 rulings 16, 251 to 255).
+    """Resolve a buy-back against the ledger, or refuse it (RP-12 rulings 16, 251 to 260).
 
-    The review names each open inspector's line of the stop's order, none left out, each
-    with exactly the entries on the order whose rework cites it, and at least one.
+    The review names each open inspector's line of the point it re-inspects, none left out
+    and none of another point, each with exactly the entries on the order whose rework
+    cites it, and at least one; lines open at other points leave the stop standing (260).
 
     Returns:
-        The review, its mark and the lines it clears.
+        The review, its mark, the lines it clears and whether the stop stands after it.
 
     """
     review = _buy_back_review(ledger, hold, wanted)
     order = str(hold.order)
-    citing = {
-        item.line.discrepancy_id: set(item.entries) for item in open_inspector_lines(ledger, order)
-    }
+    open_lines = open_inspector_lines(ledger, order)
+    citing = {item.line.discrepancy_id: set(item.entries) for item in open_lines}
+    at = {item.line.discrepancy_id: item.line.point for item in open_lines}
     named = {item.discrepancy_id: set(item.entry_ids) for item in review.judgment.buy_back}
-    _check_buy_back_lines(review, order, named, set(citing))
+    _check_buy_back_lines(review, order, named, at)
     _check_buy_back_entries(review, order, named, citing)
     return BuyBackRead(
         review_id=review.review_id,
         dispatch_id=str(review.dispatch_id),
         lines=tuple(sorted(named)),
+        stop_stands=bool(set(citing) - set(named)),
     )
 
 
 def _check_buy_back_lines(
-    review: BookedReview, order: str, named: dict[str, set[str]], open_lines: set[str]
+    review: BookedReview, order: str, named: dict[str, set[str]], at: dict[str, str | None]
 ) -> None:
-    """Refuse a buy-back naming a line not open on the order, or leaving an open one out."""
-    if stray := sorted(set(named) - open_lines):
+    """Refuse a buy-back whose lines are not exactly its point's open ones (251, 255, 260).
+
+    *at* maps each open inspector's line of the order to the point it was found at.
+    """
+    if stray := sorted(set(named) - set(at)):
         _refuse(
             f"Review {review.review_id} buys back {', '.join(stray)}, not an open inspector's "
             f"line of {order}; a buy-back names the open lines its order's deficiency stands on "
             "(RP-12 rulings 251 and 255). `uv run gz wp discrepancy show` reads them."
         )
-    if missing := sorted(open_lines - set(named)):
+    own = {line for line, point in at.items() if point == review.point}
+    if not own:
+        _refuse(
+            f"Review {review.review_id} re-inspects {review.point}, which holds no open "
+            f"inspector's line of {order}; a buy-back is the re-inspection of a point holding "
+            "one (RP-12 ruling 260)."
+        )
+    for line in sorted(set(named) - own):
+        _refuse(
+            f"Review {review.review_id} buys back {line}, an open inspector's line of {at[line]}; "
+            f"a buy-back names the lines of the point it re-inspects, {review.point}, alone "
+            "(RP-12 ruling 260)."
+        )
+    if missing := sorted(own - set(named)):
         _refuse(
             f"Review {review.review_id} leaves out {', '.join(missing)}, an open inspector's "
-            f"line of {order}; the buy-back clears the lines and resolves the stop together, "
-            "so it names every one (RP-12 rulings 251 and 252)."
+            f"line of {review.point}; the buy-back signs its point and clears its lines "
+            "together, so it names every one (RP-12 rulings 254 and 260)."
         )
 
 
@@ -2209,5 +2230,7 @@ def _resolution(
         # Ruling 258: the operator's answer to an escalated inspector's deficiency hands
         # the stop back to the inspector, clearing nothing.
         "handed_back": hold.escalated_for is not None,
+        # Ruling 260: a buy-back leaving another point's lines open leaves the stop standing.
+        "stop_stands": bought is not None and bought.stop_stands,
     }
     return fields, bought

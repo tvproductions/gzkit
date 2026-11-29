@@ -197,29 +197,38 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
 
 
 def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
-    """Write the buy-back's part of the brief: the lines open and their rework (ruling 254).
+    """Write the buy-back's part of the brief: the point's open lines and rework (254, 260).
 
     Returns:
-        The brief's lines, none when the order holds no open inspector's line.
+        The brief's lines, none when the point holds no open inspector's line.
 
     """
-    if not lines:
+    own = [open_line for open_line in lines if open_line.line.point == point.point_id]
+    if not own:
         return []
-    written = []
-    for open_line in lines:
-        line = open_line.line
-        at = "" if line.point == point.point_id else f", found at {line.point}"
-        written.append(
-            f"- {line.discrepancy_id}{at}: {line.description} Rework cited: "
-            f"{', '.join(open_line.entries) or 'none'}."
-        )
+    written = [
+        f"- {open_line.line.discrepancy_id}: {open_line.line.description} Rework cited: "
+        f"{', '.join(open_line.entries) or 'none'}."
+        for open_line in own
+    ]
+    others = (
+        [
+            (
+                "Lines open at other points keep the order's stop standing after this "
+                "buy-back; their own re-inspections buy them back (RP-12 ruling 260)."
+            )
+        ]
+        if len(own) < len(lines)
+        else []
+    )
     return [
         "",
         (
-            "This is a re-inspection: the order's deficiency stop stands on these open lines, "
-            "and the entries citing each (RP-12 rulings 251, 252 and 254):"
+            "This is a re-inspection: the order's deficiency stop stands on this point's open "
+            "lines, and the entries citing each (RP-12 rulings 251, 252, 254 and 260):"
         ),
         *written,
+        *others,
         (
             'To buy back, return "accepted" with no finding and "buy_back": one '
             '{"discrepancy_id", "entry_ids"} per line above, each naming every entry citing it, '

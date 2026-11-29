@@ -3723,6 +3723,9 @@
         },
         "handed_back": {
           "type": "boolean"
+        },
+        "stop_stands": {
+          "type": "boolean"
         }
       }
     },

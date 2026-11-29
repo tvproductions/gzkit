@@ -65,8 +65,8 @@ inspector's line graded *blocks return to service* and one `inspector-deficiency
 the order from the bound QAI dispatch, the stop admitting the order's rework (rulings 251,
 252 and 256). The buy-back is the accepted re-inspection of the point the refuted review
 left unsigned: the deficiency admits its QAI dispatch on a point holding an open
-inspector's line, and holds every other point; its brief adds the order's open lines, the
-entries citing each, and the review's `buy_back` field, and a refuted re-inspection's
+inspector's line, and holds every other point; its brief adds the point's open lines, the
+entries citing each, notes in one sentence any lines open at other points (ruling 260), and the review's `buy_back` field, and a refuted re-inspection's
 `stop` field, `unclear-procedure` or `scope-change` (rulings 254, 255 and 257). The
 import of a refuted re-inspection carrying `stop` books its findings' lines and escalates
 the standing deficiency to the operator, whose pen-and-ink change or change order, on
