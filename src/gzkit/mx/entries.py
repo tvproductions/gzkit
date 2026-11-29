@@ -35,11 +35,11 @@ from gzkit.events import (
     OrderTransitionedEvent,
 )
 from gzkit.ledger import ledger_row
-from gzkit.mx.record_rows import discrepancy_list, malformed_row_message
+from gzkit.mx.record_rows import discrepancy_list, malformed_row_message, open_inspector_lines
 from gzkit.mx.series import next_series_id
 from gzkit.order_ledger import order_state
-from gzkit.work_package_ledger import hold_refusal, remedies_rework
-from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
+from gzkit.work_package_ledger import hold_refusal, remedies_rework, standing_stop
+from gzkit.work_package_run import PERFORMERS, REPAIR, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -324,11 +324,58 @@ def _entry_waits(hold: Hold) -> str:
     return f"Book the entry once {hold.lift()} records its resolution."
 
 
-def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
+_FROZEN_REWORK = (
+    "On a frozen order only its live Repair dispatch books an entry, while the inspector's "
+    "deficiency stands, citing an open inspector's line of the order (RP-12 ruling 259)."
+)
+
+
+def _check_performs(dispatch: DispatchRecord, order_now: str | None) -> str:
+    """Refuse a dispatch that does not perform maintenance on a commenced order (175).
+
+    Returns:
+        The commenced order the dispatch is bound to.
+
+    """
+    order = dispatch.order
+    if dispatch.role not in PERFORMERS or order is None:
+        has_order = order not in {None, ""}
+        _refuse(
+            f"Dispatch {dispatch.dispatch_id} is a {dispatch.role} dispatch"
+            f"{'' if has_order else ' on no order'}; an entry is booked by a dispatch that "
+            "performs maintenance on an order, Implementer, SingleDriver or Restoration "
+            "(RP-12 ruling 175). Book it from the dispatch that did the work."
+        )
+    if order_now != "commenced":
+        frozen = f" {_FROZEN_REWORK}" if order_now == "frozen" else ""
+        _refuse(
+            f"Order {order} is {order_now or 'not opened'}; maintenance is done on a commenced "
+            "order, where its performers are dispatched, and no work lands before commencement "
+            f"(refusal 2; RP-12 rulings 57 and 132).{frozen} `uv run gz wp order show {order}` "
+            "reads its state."
+        )
+    return order
+
+
+def _check_deficiency(ledger: Ledger, dispatch: DispatchRecord, order: str) -> None:
+    """Refuse the Repair dispatch's entry on a frozen order no deficiency stops (259)."""
+    hold = standing_stop(ledger, dispatch.work_package, order)
+    if hold is None or hold.trigger != "inspector-deficiency":
+        _refuse(
+            f"Dispatch {dispatch.dispatch_id} is {order}'s Repair dispatch, and no inspector's "
+            f"deficiency stands on the frozen order; the Repair dispatch hangs its tags and "
+            "books an entry only for the rework of a refuted hanging point (RP-12 rulings 108 "
+            "and 175, narrowed by ruling 259). Hang the tags with `uv run gz wp tag hang`; "
+            "the order's performers book their entries once it commences."
+        )
+
+
+def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str, bool]:
     """Read the performing dispatch and its order, refusing one that may not book an entry.
 
     Returns:
-        The live dispatch's record and the commenced, unblocked order it is bound to.
+        The live dispatch's record, the order it is bound to, and whether it is the frozen
+        order's Repair dispatch booking a refuted hanging point's rework (ruling 259).
 
     """
     dispatch = find_dispatch(ledger, dispatch_id)
@@ -340,22 +387,13 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
             "1, 42, 115 and 160). The entry is booked by the live dispatch that did the work."
         )
     order = dispatch.order
-    if dispatch.role not in PERFORMERS or order is None:
-        has_order = order not in {None, ""}
-        _refuse(
-            f"Dispatch {dispatch_id} is a {dispatch.role} dispatch"
-            f"{'' if has_order else ' on no order'}; an entry is booked by a dispatch that "
-            "performs maintenance on an order, Implementer, SingleDriver or Restoration "
-            "(RP-12 ruling 175). Book it from the dispatch that did the work."
-        )
-    order_now = order_state(ledger, order)
-    if order_now != "commenced":
-        _refuse(
-            f"Order {order} is {order_now or 'not opened'}; maintenance is done on a commenced "
-            "order, where its performers are dispatched, and no work lands before commencement "
-            f"(refusal 2; RP-12 rulings 57 and 132). `uv run gz wp order show {order}` reads "
-            "its state."
-        )
+    order_now = None if order is None else order_state(ledger, order)
+    rework = dispatch.role == REPAIR and order_now == "frozen"
+    if rework and order is not None:
+        _check_deficiency(ledger, dispatch, order)
+    else:
+        rework = False
+        order = _check_performs(dispatch, order_now)
     refusal = hold_refusal(
         ledger,
         dispatch.work_package,
@@ -366,12 +404,38 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
         ),
         acts="entries",
         # Ruling 218: a rework remedy admits the stopped order's entries, unless a stopping
-        # exit stopped the order (ruling 219).
+        # exit stopped the order (ruling 219); ruling 252's deficiency admits them from its
+        # booking, the frozen order's Repair dispatch's among them (ruling 259).
         admits=lambda hold: remedies_rework(ledger, hold, dispatch.work_package, order),
     )
     if refusal is not None:
         _refuse(refusal)
-    return dispatch, order
+    return dispatch, order, rework
+
+
+def _check_rework_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[str, ...]:
+    """Refuse a frozen order's Repair entry not citing open inspector's lines alone (259).
+
+    Returns:
+        The lines cited, once each, in the order cited.
+
+    """
+    inspectors = {
+        open_line.line.discrepancy_id for open_line in open_inspector_lines(ledger, order)
+    }
+    strays = [cited for cited in request.discrepancies if cited not in inspectors]
+    if not request.discrepancies or strays:
+        cites = (
+            f"cites {', '.join(strays)}, not an open inspector's line of {order}"
+            if strays
+            else "cites no line"
+        )
+        _refuse(
+            f"The entry {cites}. {_FROZEN_REWORK} Book it again with `--discrepancy` naming "
+            f"each line its rework answers, {', '.join(sorted(inspectors))}; `uv run gz wp "
+            "discrepancy show` reads the list."
+        )
+    return tuple(dict.fromkeys(request.discrepancies))
 
 
 def _check_cited_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[str, ...]:
@@ -410,8 +474,9 @@ def record_entry_book(
 
     """
     _check_request(request, stamped_id, mx_session_id)
-    dispatch, order = _performer(ledger, request.dispatch)
-    cited = _check_cited_lines(ledger, request, order)
+    dispatch, order, rework = _performer(ledger, request.dispatch)
+    check_lines = _check_rework_lines if rework else _check_cited_lines
+    cited = check_lines(ledger, request, order)
     entry_id = next_entry_id(ledger, request.slug)
     event = EntryBookedEvent.model_validate(
         {

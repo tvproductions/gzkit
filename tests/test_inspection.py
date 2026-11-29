@@ -419,8 +419,8 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class ReInspectionTests(_InspectCase):
-    """Rulings 252 to 254: the buy-back is the re-inspection of the point left unsigned."""
+class _RefutedHangCase(_InspectCase):
+    """A frozen order whose hanging point is refuted, its deficiency standing (ruling 252)."""
 
     _FINDING = InspectorFinding(finding_id="F-1", description="The hook still fires.")
 
@@ -458,6 +458,10 @@ class ReInspectionTests(_InspectCase):
         )
         self.ledger.append(ledger_row(event))
         return point, _hang_point(other.tag_id)
+
+
+class ReInspectionTests(_RefutedHangCase):
+    """Rulings 252 to 254: the buy-back is the re-inspection of the point left unsigned."""
 
     def test_the_deficiency_admits_the_re_inspection_of_its_point(self) -> None:
         point, _ = self.refuted()

@@ -27,15 +27,18 @@ from gzkit.events import (
     WorkPackageUnblockedEvent,
 )
 from gzkit.ledger import Ledger
+from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
 from gzkit.mx import inspection
 from gzkit.mx.discrepancies import DiscrepancyClear, record_discrepancy_clear
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
 from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
 from gzkit.mx.inspection_points import review_id, signed_points
+from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, holds, standing_stop
 from gzkit.work_package_run import UnblockRequest, record_work_package_unblock
+from tests import test_inspection, test_tag_out
 from tests.commands.test_wp_acceptance import _rewritten
 from tests.commands.test_wp_order_acceptance import _ReviewTierCase, _under
 from tests.commands.test_wp_order_run import _ORDER, _PACKAGE
@@ -52,6 +55,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
 
 _SESSION = "mx-20261129-task3"
+_TAG_ORDER = test_tag_out._ORDER
 _FINDING = {
     "id": "F-1 Isolation leaks",
     "kind": "counterexample",
@@ -908,3 +912,92 @@ class EachReadIsTakenOnce(_FindingsCase):
         self.assertIsInstance(raised, InspectionError)
         self.assertIn("names no (I) point", " ".join(str(raised).split()))
         self.assertEqual(read.call_count, 0)
+
+
+class TheRepairDispatchBooksTheHangingRework(test_inspection._RefutedHangCase):
+    """Ruling 259: on a frozen order its deficiency stops, the Repair dispatch books the rework."""
+
+    def entry(self, *lines: str, dispatch_id: str | None = None) -> str:
+        dispatch_id = dispatch_id or self.dispatch
+        event = record_entry_book(
+            self.ledger,
+            EntryBook(
+                slug="rehang",
+                dispatch=dispatch_id,
+                description="Re-hung the tag on the hook's registration.",
+                before="fires",
+                after="silent",
+                witness="uv run -m unittest tests.test_hook",
+                discrepancies=lines,
+            ),
+            stamped_id=dispatch_id,
+            mx_session_id=_SESSION,
+        )
+        return event.entry_id
+
+    def entries(self) -> list[dict[str, Any]]:
+        return [row for row in test_tag_out._rows(self.path) if row["event"] == "entry_booked"]
+
+    def lines(self) -> list[str]:
+        return [line.line.discrepancy_id for line in open_inspector_lines(self.ledger, _TAG_ORDER)]
+
+    def refused(self, act: Callable[[], object], pins: str) -> None:
+        """The entry is refused naming ruling 259 and *pins*, and no entry is written."""
+        before = self.entries()
+        raised = test_tag_out._raised(act)
+        self.assertIsInstance(raised, EntryError)
+        message = " ".join(str(raised).split())
+        self.assertIn("ruling 259", message)
+        self.assertIn(pins, message)
+        self.assertEqual(self.entries(), before)
+
+    def test_the_repair_dispatch_books_an_entry_citing_the_open_line(self) -> None:
+        self.refuted()
+        line = self.lines()[0]
+        entry = self.entry(line)
+        booked = self.entries()[-1]
+        self.assertEqual(
+            (booked["entry_id"], booked["dispatch_id"], booked["order"], booked["discrepancies"]),
+            (entry, self.dispatch, _TAG_ORDER, [line]),
+        )
+
+    def test_an_entry_citing_no_line_is_refused(self) -> None:
+        self.refuted()
+        self.refused(self.entry, "cites no line")
+
+    def test_an_entry_citing_a_line_not_an_open_inspectors_line_is_refused(self) -> None:
+        self.refuted()
+        line = self.lines()[0]
+        self.refused(lambda: self.entry(line, "DSC-99-absent"), "DSC-99-absent")
+
+    def test_with_no_deficiency_standing_the_entry_is_refused(self) -> None:
+        self.hang()
+        self.refused(lambda: self.entry("DSC-01-absent"), "no inspector's deficiency stands")
+
+    def test_a_dispatch_other_than_the_repair_dispatch_is_refused(self) -> None:
+        self.refuted()
+        line = self.lines()[0]
+        other = self.seat_dispatch("Implementer", _TAG_ORDER)
+        self.refused(lambda: self.entry(line, dispatch_id=other), "its live Repair dispatch")
+
+    def test_the_buy_back_citing_the_entry_clears_the_line(self) -> None:
+        point, _ = self.refuted()
+        line = self.lines()[0]
+        entry = self.entry(line)
+        minted = str(self.inspect(point).event.dispatch_id)
+        receipt = _rewritten(
+            inspection_receipt(), buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}]
+        )
+        self.ledger.append(
+            acceptance_recorded_event(
+                _TAG_ORDER, "review", receipt, check_tier="inspection", dispatch_id=minted,
+                point=point,
+            )
+        )  # fmt: skip
+        request = UnblockRequest(
+            work_package=test_tag_out._REPAIR, order=_TAG_ORDER, answer="buy-back",
+            review=review_id(receipt),
+        )  # fmt: skip
+        record_work_package_unblock(self.catalog, self.ledger, request, mx_session_id=_SESSION)
+        self.assertEqual(self.lines(), [])
+        self.assertIsNone(standing_stop(self.ledger, test_tag_out._REPAIR, _TAG_ORDER))

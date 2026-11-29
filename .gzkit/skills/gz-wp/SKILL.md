@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.34.0"
+  skill-version: "0.35.0"
 model: sonnet
 ---
 
@@ -201,7 +201,8 @@ A refuted inspection's import books each finding as a blocking line and the orde
 entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`.
 A refuted re-inspection's typed `stop` escalates the deficiency to the operator, whose one
 answer on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change),
-hands it back, the lines still open, for the buy-back (ruling 258).
+hands it back, the lines still open, for the buy-back (ruling 258). On a frozen order the live
+Repair dispatch books a refuted hanging point's rework, citing open inspector's lines alone (259).
 
 Once every tag issued on the order is hung and each hanging point is signed, record
 commencement from the main session; an order with no tag commences only on a stated

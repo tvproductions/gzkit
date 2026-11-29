@@ -44,6 +44,14 @@ holds the rulings cited here.
 - The order is commenced, where its performers are dispatched, and not held by a
   stop on it or one whose reach covers it (rulings 57, 59, 132 and 210). An order stopped by an exit still takes entries: the
   stop ends new work, not the record of the work done (ruling 177).
+- One case narrows the two above: while an inspector's deficiency stands on a
+  frozen order, a refuted hanging point's, the order's live `Repair` dispatch
+  books the rework it did on the tag, and only an entry whose `--discrepancy`
+  names at least one open inspector's line of that order and nothing else, so
+  the buy-back can cite it (ruling 259). It is refused, naming ruling 259, when
+  it cites no line or a line that is not an open inspector's line of the order,
+  or when no inspector's deficiency stands; on a frozen order any other
+  dispatch is refused too.
 - The entry says what was done and the measurement before and after, with the
   witness that measured them, none blank (ruling 173). Its id is the next
   `ENT-<NN>-<slug>`, numbered past every entry the ledger's history names, a
@@ -102,7 +110,7 @@ after, with the command or receipt that measured them (RP-12 rulings 8 and 173;
 | 0 | Booked |
 | 1 | The project is not initialized |
 | 2 | Usage or System/IO error |
-| 3 | Refused: no MX session open or a marker present but not on (its repair named), the call not stamped with the dispatch named, a malformed slug or a blank field, the dispatch not a live `Implementer`, `SingleDriver` or `Restoration` on an order, or the order not commenced, or blocked; nothing booked |
+| 3 | Refused: no MX session open or a marker present but not on (its repair named), the call not stamped with the dispatch named, a malformed slug or a blank field, the dispatch not a live `Implementer`, `SingleDriver` or `Restoration` on an order, or the order not commenced, or blocked; on a frozen order, the `Repair` dispatch with no inspector's deficiency standing or citing no open inspector's line or another line (ruling 259); nothing booked |
 
 ## See also
 
