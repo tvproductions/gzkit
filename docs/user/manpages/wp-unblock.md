@@ -267,7 +267,9 @@ dispatch on the order, a refuted review, a line not open on the order, a review 
 holding no open inspector's line, a line of another point, an open line of its point left
 out, a line no entry cites ("no rework cited") and entries other than exactly those citing
 the line (rulings 16, 255 and 260). On success it books the unblock carrying the review
-and the dispatch, and one `discrepancy_cleared` per line, its evidence the review. When
+and the dispatch, and one `discrepancy_cleared` per line, its evidence the review and
+its root cause and corrective action those the line's `buy_back` item gives, the
+inspector's judgment of the rework, booked as given (rulings 181 and 262). When
 other points of the order still hold open inspector's lines, the unblock carries
 `stop_stands` and the stop stands; the buy-back that clears the order's last open
 inspector's line resolves it (ruling 260).

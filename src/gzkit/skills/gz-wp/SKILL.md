@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.37.0"
+  skill-version: "0.38.0"
 model: sonnet
 ---
 
@@ -198,11 +198,11 @@ uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/cle
 A refuted inspection's import books each finding as a blocking line and the order's
 `inspector-deficiency` stop, admitting its rework, entries citing each line with `--discrepancy`
 (on a frozen order the live Repair dispatch's, ruling 259); re-inspect the point, its accepted
-review's `buy_back` naming that point's lines and entries, then `gz wp unblock <WP-id> --order
-<ORD-id> --answer buy-back --review <id>`, one buy-back per point, the last resolving the stop
-(260). A re-inspection's typed `stop` escalates the deficiency to the operator, whose one answer
-on their words, `pen-and-ink` (unclear procedure) or `change-order` (scope change), hands it back
-for the buy-back, the lines still open (ruling 258).
+review's `buy_back` naming that point's lines, entries, root cause and corrective action (262),
+then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`, one buy-back per
+point, the last resolving the stop (260). A re-inspection's typed `stop` escalates the deficiency
+to the operator, whose one answer on their words, `pen-and-ink` (unclear procedure) or
+`change-order` (scope change), hands it back for the buy-back, the lines still open (ruling 258).
 
 Once every tag issued on the order is hung and each hanging point is signed, record
 commencement from the main session; an order with no tag commences only on a stated

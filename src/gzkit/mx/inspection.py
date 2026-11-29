@@ -197,7 +197,7 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
 
 
 def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
-    """Write the buy-back's part of the brief: the point's open lines and rework (254, 260).
+    """Write the buy-back's part of the brief: the point's open lines and rework (254, 260, 262).
 
     Returns:
         The brief's lines, none when the point holds no open inspector's line.
@@ -231,8 +231,11 @@ def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
         *others,
         (
             'To buy back, return "accepted" with no finding and "buy_back": one '
-            '{"discrepancy_id", "entry_ids"} per line above, each naming every entry citing it, '
-            "having judged the rework stayed within its finding (rulings 16 and 255). Rework "
+            '{"discrepancy_id", "entry_ids", "root_cause", "corrective_action"} per line above, '
+            "each naming every entry citing it, having judged the rework stayed within its "
+            "finding (rulings 16 and 255). Its root cause and corrective action are your "
+            "judgment of the rework you inspected, never blank, and the line's clear books them "
+            "as given (rulings 181 and 262). Rework "
             'past its finding is not bought back: return "refuted" with its findings and '
             '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"}, which its '
             "import escalates to the operator on the standing deficiency (rulings 257 and 258)."

@@ -15,6 +15,7 @@ import json
 import os
 import stat
 from contextlib import contextmanager
+from itertools import starmap
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
@@ -69,6 +70,21 @@ _SECOND_FINDING = {
     "kind": "counterexample",
     "description": "The off tag is not read at registration.",
 }
+
+
+def _bought(
+    line: str,
+    *entries: str,
+    root_cause: str = "The hook was registered before the tag was read.",
+    corrective_action: str = "Read the tag before registering the hook.",
+) -> dict[str, Any]:
+    """One `buy_back` item: the line, the entries citing it and the inspector's judgment (262)."""
+    return {
+        "discrepancy_id": line,
+        "entry_ids": list(entries),
+        "root_cause": root_cause,
+        "corrective_action": corrective_action,
+    }
 
 
 @contextmanager
@@ -307,7 +323,7 @@ class TheInspectorsStopOnAReview(_FindingsCase):
     def test_a_buy_back_on_a_refuted_inspection_is_refused(self) -> None:
         """Ruling 255: a buy-back is an accepted inspection's field alone."""
         self.seat_dispatch("QAI", self._QAI_ID)
-        buy_back = [{"discrepancy_id": "DSC-01-x", "entry_ids": []}]
+        buy_back = [_bought("DSC-01-x")]
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), buy_back=buy_back)
         self.refusal(lambda: self.import_review(receipt), "a buy-back is an accepted inspection")
 
@@ -549,9 +565,7 @@ class TheOperatorsAnswerHandsTheStopBack(_FindingsCase):
         self.assert_handed_back("unclear-procedure")
         lines = [str(row["discrepancy_id"]) for row in self.ledger_rows("discrepancy_recorded")]
         entry = self.book_entry(self.performer(), *lines)
-        review = self.reinspect(
-            buy_back=[{"discrepancy_id": line, "entry_ids": [entry]} for line in lines]
-        )
+        review = self.reinspect(buy_back=[_bought(line, entry) for line in lines])
         self.assertIsNone(self.buy_back(review))
         cleared = self.ledger_rows("discrepancy_cleared")
         self.assertEqual(sorted(c["discrepancy_id"] for c in cleared), sorted(lines))
@@ -694,7 +708,7 @@ class TheBuyBack(_FindingsCase):
 
     def test_the_buy_back_clears_the_lines_and_resolves_the_stop(self) -> None:
         line, entry = self.ready()
-        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        review = self.reinspect(buy_back=[_bought(line, entry)])
         self.assertIsNone(self.buy_back(review))
         unblock = self.rows("work_package_unblocked")[-1]
         self.assertEqual(
@@ -706,6 +720,50 @@ class TheBuyBack(_FindingsCase):
         self.assertEqual([(c["discrepancy_id"], c["review_id"]) for c in cleared], [(line, review)])
         self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
         self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
+
+    def test_each_clear_carries_its_items_root_cause_and_corrective_action(self) -> None:
+        """Rulings 181 and 262: each line's clear books the inspector's judgment, unedited."""
+        self.refute(_FINDING, _SECOND_FINDING)
+        first, second = (row["discrepancy_id"] for row in self.ledger_rows("discrepancy_recorded"))
+        entry = self.book_entry(self.performer(), first, second)
+        judged = {
+            first: ("The hook was registered  before the tag was read.", "Read the tag first."),
+            second: ("Registration skipped the off tag.", "Consult the tag at registration. "),
+        }
+        review = self.reinspect(
+            buy_back=[
+                _bought(line, entry, root_cause=cause, corrective_action=action)
+                for line, (cause, action) in judged.items()
+            ]
+        )
+        self.assertIsNone(self.buy_back(review))
+        cleared = {
+            row["discrepancy_id"]: (row["root_cause"], row["corrective_action"])
+            for row in self.ledger_rows("discrepancy_cleared")
+        }
+        self.assertEqual(cleared, judged)
+
+    def test_an_item_lacking_its_root_cause_or_corrective_action_is_refused(self) -> None:
+        """Ruling 262: each item carries both, refused blank; the import books nothing."""
+        line, entry = self.ready()
+        for minted, (field, given, pins) in enumerate(
+            (
+                ("root_cause", None, "root_cause Field required"),
+                ("corrective_action", None, "corrective_action Field required"),
+                ("root_cause", "", "root_cause String should have at least 1 character"),
+                ("corrective_action", " \t ", "corrective_action Value error, is blank"),
+            )
+        ):
+            with self.subTest(field=field, given=given):
+                item = _bought(line, entry)
+                if given is None:
+                    del item[field]
+                else:
+                    item[field] = given
+                dispatch_id = f"D-00000000000000{0xD1 + minted:x}"
+                self.seat_dispatch("QAI", dispatch_id)
+                receipt = self.receipt(dispatch_id, "accepted", buy_back=[item])
+                self.refusal(lambda receipt=receipt: self.import_review(receipt), pins)
 
     def refused(self, review: str | None, pins: str, **fields: Any) -> str:
         return self.refusal(lambda: self.buy_back(review, **fields), pins, WorkPackageLedgerError)
@@ -738,8 +796,8 @@ class TheBuyBack(_FindingsCase):
         line, entry = self.ready()
         review = self.reinspect(
             buy_back=[
-                {"discrepancy_id": line, "entry_ids": [entry]},
-                {"discrepancy_id": "DSC-99-absent", "entry_ids": [entry]},
+                _bought(line, entry),
+                _bought("DSC-99-absent", entry),
             ]
         )
         self.refused(review, "not an open inspector's line")
@@ -749,7 +807,7 @@ class TheBuyBack(_FindingsCase):
         self.refute(_FINDING, _SECOND_FINDING)
         first, _ = (row["discrepancy_id"] for row in self.ledger_rows("discrepancy_recorded"))
         entry = self.book_entry(self.performer(), first)
-        review = self.reinspect(buy_back=[{"discrepancy_id": first, "entry_ids": [entry]}])
+        review = self.reinspect(buy_back=[_bought(first, entry)])
         self.refused(review, "leaves out")
         self.refused(review, "rulings 254 and 260")
 
@@ -757,7 +815,7 @@ class TheBuyBack(_FindingsCase):
         self.refute()
         line = self.line()
         self.book_entry(self.performer())
-        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": []}])
+        review = self.reinspect(buy_back=[_bought(line)])
         self.refused(review, "no rework cited")
 
     def test_entries_not_exactly_those_citing_the_line_are_refused(self) -> None:
@@ -765,12 +823,12 @@ class TheBuyBack(_FindingsCase):
         second = self.book_entry(self.performer(), line)
         for named in ([entry], [entry, second, "ENT-99-absent"]):
             with self.subTest(named=named):
-                review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": named}])
+                review = self.reinspect(buy_back=[_bought(line, *named)])
                 self.refused(review, "names each entry that cites its line")
 
     def test_a_stamped_call_or_the_operators_words_are_refused(self) -> None:
         line, entry = self.ready()
-        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        review = self.reinspect(buy_back=[_bought(line, entry)])
         self.refused(review, "stamped as a subagent's", stamped=True)
         self.refused(review, "never by the operator's words", operator_text="go", attestor="g0")
 
@@ -780,9 +838,7 @@ class TheBuyBack(_FindingsCase):
         from gzkit.ledger_events import acceptance_recorded_event  # noqa: PLC0415 - one test's
 
         craftsman = self.performer()
-        receipt = self.receipt(
-            craftsman, "accepted", buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}]
-        )
+        receipt = self.receipt(craftsman, "accepted", buy_back=[_bought(line, entry)])
         self.ledger.append(
             acceptance_recorded_event(
                 _ORDER, "review", receipt, check_tier="inspection", dispatch_id=craftsman,
@@ -797,9 +853,7 @@ class TheBuyBack(_FindingsCase):
         from gzkit.ledger_events import acceptance_recorded_event  # noqa: PLC0415 - one test's
 
         unseated = "D-00000000000000fe"
-        receipt = self.receipt(
-            unseated, "accepted", buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}]
-        )
+        receipt = self.receipt(unseated, "accepted", buy_back=[_bought(line, entry)])
         self.ledger.append(
             acceptance_recorded_event(
                 _ORDER, "review", receipt, check_tier="inspection", dispatch_id=unseated,
@@ -843,7 +897,7 @@ class TheBuyBackIsPerPoint(_FindingsCase):
         receipt = self.receipt(
             dispatch_id,
             "accepted",
-            buy_back=[{"discrepancy_id": line, "entry_ids": [entry]} for line, entry in named],
+            buy_back=list(starmap(_bought, named)),
         )
         self.assertIsNone(self.import_review(receipt))
         return review_id(receipt)
@@ -930,7 +984,7 @@ class EachActIsOneLedgerWrite(_FindingsCase):
         self.refute()
         line = self.line()
         entry = self.book_entry(self.performer(), line)
-        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        review = self.reinspect(buy_back=[_bought(line, entry)])
         before = len(self.stored())
         with _fsync_failing_on(2):
             failure = self.buy_back(review)
@@ -1102,7 +1156,7 @@ class EachReadIsTakenOnce(_FindingsCase):
         self.refute()
         line = self.line()
         entry = self.book_entry(self.performer(), line)
-        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        review = self.reinspect(buy_back=[_bought(line, entry)])
         with mock.patch(
             "gzkit.work_package_run.bought_back", wraps=work_package_run.bought_back
         ) as resolved:
@@ -1208,9 +1262,7 @@ class TheRepairDispatchBooksTheHangingRework(test_inspection._RefutedHangCase):
         line = self.lines()[0]
         entry = self.entry(line)
         minted = str(self.inspect(point).event.dispatch_id)
-        receipt = _rewritten(
-            inspection_receipt(), buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}]
-        )
+        receipt = _rewritten(inspection_receipt(), buy_back=[_bought(line, entry)])
         self.ledger.append(
             acceptance_recorded_event(
                 _TAG_ORDER, "review", receipt, check_tier="inspection", dispatch_id=minted,

@@ -10,7 +10,7 @@ import json
 from collections.abc import Sequence
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from gzkit.adversary_workspace import ReplayRecord
 from gzkit.events import DISCREPANCY_ID_PATTERN, ENTRY_ID_PATTERN, CheckTier, InspectorStop
@@ -112,6 +112,21 @@ class BuyBack(AcceptanceModel):
     entry_ids: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
         default=(), description="Every entry citing the line, each judged within the finding"
     )
+    root_cause: str = Field(
+        min_length=1, description="The inspector's root cause of the line (rulings 181, 262)"
+    )
+    corrective_action: str = Field(
+        min_length=1, description="The inspector's corrective action of the line (181, 262)"
+    )
+
+    @field_validator("root_cause", "corrective_action")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        """Refuse a whitespace-only judgment, blank as ruling 181's clear reads it (262)."""
+        if not value.strip():
+            msg = "is blank; the inspector judges the rework it inspected (RP-12 ruling 262)"
+            raise ValueError(msg)
+        return value
 
 
 class Ground(AcceptanceModel):

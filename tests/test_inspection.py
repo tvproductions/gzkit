@@ -482,7 +482,8 @@ class ReInspectionTests(_RefutedHangCase):
         self.assertIn(self._FINDING.description, line)
         self.assertIn("Rework cited: none", line)
         guidance = " ".join(lines)
-        for field in ('"buy_back"', '"stop"', "unclear-procedure", "scope-change"):
+        fields = ('"buy_back"', '"root_cause"', '"corrective_action"', '"stop"')
+        for field in (*fields, "unclear-procedure", "scope-change"):
             with self.subTest(field=field):
                 self.assertIn(field, guidance)
 

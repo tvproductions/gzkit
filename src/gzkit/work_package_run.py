@@ -1787,6 +1787,10 @@ class BuyBackRead(BaseModel):
     review_id: str = Field(..., description="The accepted (I) review that buys back")
     dispatch_id: str = Field(..., description="Its bound QAI dispatch, the inspector's mark")
     lines: tuple[str, ...] = Field(..., description="The inspector's lines it clears")
+    judged: dict[str, tuple[str, str]] = Field(
+        ...,
+        description="Each line's root cause and corrective action, the inspector's (ruling 262)",
+    )
     stop_stands: bool = Field(
         ..., description="Another point's open lines leave the stop standing (ruling 260)"
     )
@@ -1865,6 +1869,10 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
         review_id=review.review_id,
         dispatch_id=str(review.dispatch_id),
         lines=tuple(sorted(named)),
+        judged={
+            item.discrepancy_id: (item.root_cause, item.corrective_action)
+            for item in review.judgment.buy_back
+        },
         stop_stands=bool(set(citing) - set(named)),
     )
 
@@ -1965,6 +1973,9 @@ def _buy_back_clears(
 ) -> list[DiscrepancyClearedEvent]:
     """Build each named line's clear, its evidence the buy-back review (RP-12 ruling 251).
 
+    Each clear carries the inspector's root cause and corrective action of its line, as
+    the review gave them (rulings 181 and 262).
+
     Returns:
         One `discrepancy_cleared` per line the buy-back names.
 
@@ -1978,6 +1989,8 @@ def _buy_back_clears(
                 "order": hold.order,
                 "work_package": hold.work_package,
                 "review_id": read.review_id,
+                "root_cause": read.judged[line][0],
+                "corrective_action": read.judged[line][1],
                 "mx_session_id": mx_session_id,
             }
         )
