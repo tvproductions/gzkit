@@ -26,8 +26,10 @@ from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transit
 from gzkit.work_package_run import (
     DISPATCH_LINE_PREFIX,
     BlockRequest,
+    UnblockRequest,
     record_dispatch_void,
     record_work_package_block,
+    record_work_package_unblock,
 )
 from tests.mx.inspected import inspection_receipt, sign_points
 from tests.test_tag_out import (
@@ -334,6 +336,59 @@ class InspectTests(_InspectCase):
         )
         record_work_package_block(self.catalog, self.ledger, block, refutations={})
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "blocked")
+
+
+class StoppedOrderTests(_InspectCase):
+    """Ruling 250: a stopped order's points stay inspectable until its package closes."""
+
+    def stop_and_commence(self) -> None:
+        block = BlockRequest(
+            work_package=_REPAIR,
+            reason="r",
+            next_action="rule",
+            trigger="operator-decision",
+            order=_ORDER,
+        )
+        record_work_package_block(self.catalog, self.ledger, block, refutations={})
+        stop = UnblockRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            operator_text="stop it",
+            attestor="g0",
+            exit_taken="terminate",
+        )
+        record_work_package_unblock(self.catalog, self.ledger, stop)
+        move = OrderMove(order=_ORDER, to_state="commenced", evidence="stopped")
+        record_order_transition(self.catalog, self.ledger, move)
+
+    def test_a_stopped_orders_hanging_point_is_inspected_after_commencement(self) -> None:
+        self.hang()
+        self.stop_and_commence()
+        point = _hang_point(self.tag.tag_id)
+        self.assertEqual(self.inspect(point).event.subject, point)
+
+
+class AcceptedClearingTests(_ClearCase):
+    def test_an_accepted_orders_uncarried_clearing_is_refused(self) -> None:
+        """Rulings 243 and 249: off its commenced order only a carried clearing is admitted."""
+        self.clear()
+        self.seat_move("commenced", "accepted", acceptance_ready=True)
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=f"{self.tag.tag_id}/clear",
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        before = _rows(self.path)
+        refusal = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+            )
+        )
+        self.assertIsInstance(refusal, InspectionError)
+        self.assertIn("inspected while its order is commenced", str(refusal))
+        self.assertEqual(_rows(self.path), before)
 
 
 class CommencementGateTests(_HangCase):

@@ -37,7 +37,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 - a package that is not a repair package, or an order not one of its orders;
 - a package not initiated, a hanging point on an order not frozen, or a clearing point
   on an order not commenced, a carried tag's clearing admitted on the order Gate 5 paused
-  for it (rulings 14, 187, 243 and 249);
+  for it, and every point of an order a stopping exit stopped admitted in any state until
+  its package closes (rulings 14, 187, 243, 249 and 250);
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in neither form;
 - a point an accepted inspection with no finding already signs;

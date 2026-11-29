@@ -24,7 +24,7 @@ from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
-from gzkit.order_ledger import order_state, paused_carried_tags
+from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
 from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
@@ -35,7 +35,9 @@ if TYPE_CHECKING:
     from gzkit.models.catalog import Catalog
 
 #: The order state each kind of (I) point is inspected in: a hanging before commencement,
-#: a clearing while the order is commenced (rulings 14, 131, 132 and 243).
+#: a clearing while the order is commenced (rulings 14, 131, 132 and 243), a carried tag's
+#: clearing also on the order Gate 5 paused for it, and a stopped order's every point in
+#: any state (rulings 249 and 250, read in `_owed_point`).
 _INSPECTABLE: dict[str, str] = {"hang": "frozen", "clear": "commenced"}
 
 
@@ -156,12 +158,13 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     carried = point.kind == "clear" and point.issue.tag_id in paused_carried_tags(
         ledger, request.order
     )
-    if state != wanted and not carried:
+    # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
+    if state != wanted and not carried and not order_took_stopping_exit(ledger, request.order):
         _refuse(
             f"Order {request.order} is {state or 'not opened'}; a tag's {point.kind}ing point is "
             f"inspected while its order is {wanted}, a hanging before commencement and a "
-            "clearing while it is commenced, or paused with the tag carried (RP-12 rulings 14, "
-            "243 and 249)."
+            "clearing while it is commenced, or paused with the tag carried, and any point of a "
+            "stopped order (RP-12 rulings 14, 243, 249 and 250)."
         )
     if point.point_id in signed_points(ledger, request.order):
         _refuse(
