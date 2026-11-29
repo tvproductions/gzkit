@@ -1135,6 +1135,17 @@ class _OperatorClearCase(_FindingsCase):
     def open_lines(self) -> list[str]:
         return [item.line.discrepancy_id for item in open_inspector_lines(self.ledger, _ORDER)]
 
+    def accepted(self) -> None:
+        """Seat the order's acceptance, a state no block reaches (ruling 69)."""
+        self.ledger.append(
+            ledger_row(
+                OrderTransitionedEvent.model_validate(
+                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
+                     "work_package": _PACKAGE, "to_state": "accepted", "evidence": "e"}
+                )
+            )
+        )  # fmt: skip
+
 
 class TheInspectorsLineHasOneClearingPathWhileTheStopStands(_OperatorClearCase):
     """Rulings 251 and 261: while the deficiency stands, only the buy-back clears its line."""
@@ -1225,17 +1236,6 @@ class TheOperatorClearsALiftedDeficiencysLines(_OperatorClearCase):
 class AnOrderTakingNoBlockBooksTheLinesAlone(_OperatorClearCase):
     """Ruling 263: on an order that takes no block the import books its lines and no stop."""
 
-    def accepted(self) -> None:
-        """Seat the order's acceptance, a state no block reaches (ruling 69)."""
-        self.ledger.append(
-            ledger_row(
-                OrderTransitionedEvent.model_validate(
-                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
-                     "work_package": _PACKAGE, "to_state": "accepted", "evidence": "e"}
-                )
-            )
-        )  # fmt: skip
-
     def test_the_import_books_its_lines_and_no_stop_and_the_operator_clears_them(self) -> None:
         self.accepted()
         self.refute()
@@ -1253,6 +1253,55 @@ class AnOrderTakingNoBlockBooksTheLinesAlone(_OperatorClearCase):
         stop = {"trigger": "scope-change", "reason": "The rework rewrote the hook."}
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), stop=stop)
         self.refusal(lambda: self.import_review(receipt), "ruling 263")
+
+
+class APausedOrdersFindBlockTakesNoDeficiencyStop(_OperatorClearCase):
+    """Ruling 264: under a paused order's carried-tag find block, the import books lines alone."""
+
+    def paused_under_a_find_block(self) -> list[dict[str, Any]]:
+        """Seat Gate 5's pause and the find block its out-of-position clear books (188, 207)."""
+        self.accepted()
+        self.ledger.append(
+            ledger_row(
+                OrderTransitionedEvent.model_validate(
+                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
+                     "work_package": _PACKAGE, "from_state": "accepted", "to_state": "closed",
+                     "evidence": "e", "decision": "pause", "attestor": "g0",
+                     "attestation_text": "pause it", "revisit_condition": "the carry"}
+                )
+            )
+        )  # fmt: skip
+        block = WorkPackageBlockedEvent.model_validate(
+            {"event": "work_package_blocked", "id": _ORDER, "work_package": _PACKAGE,
+             "order": _ORDER, "reason": "The tag was found advisory.", "fix_cycles": {},
+             "next_operator_action": "Authorize the remedy.", "refutations": {}, "bound": 0,
+             "at_bound": (), "held": (), "exits_used": (), "reopened": (),
+             "trigger": "tag-discrepancy", "reach": "surface", "resolver": "coordinator",
+             "surface": "hook:stamp", "dispatch_id": "D-00000000000000c1"}
+        )  # fmt: skip
+        self.ledger.append(ledger_row(block))
+        return self.ledger_rows("work_package_blocked")
+
+    def test_the_import_books_its_lines_and_no_stop_beside_the_find_block(self) -> None:
+        blocked = self.paused_under_a_find_block()
+        self.refute()
+        self.assertEqual(len(self.ledger_rows("discrepancy_recorded")), 1)
+        recorded = self.ledger_rows("discrepancy_recorded")[0]
+        self.assertEqual(recorded["grade"], "blocks-return-to-service")
+        self.assertEqual(self.ledger_rows("work_package_blocked"), blocked)
+        standing = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert standing is not None
+        self.assertEqual(standing.trigger, "tag-discrepancy")
+
+    def test_the_operator_clears_the_line_while_the_find_block_stands(self) -> None:
+        self.paused_under_a_find_block()
+        self.refute()
+        line = self.line()
+        self.assertIsNone(self.clear(line, **self._WORDS, **self._CAUSE))
+        self.assertEqual(self.open_lines(), [])
+        standing = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert standing is not None
+        self.assertEqual(standing.trigger, "tag-discrepancy")
 
 
 class EachReadIsTakenOnce(_FindingsCase):

@@ -816,9 +816,11 @@ def _inspector_rows(
 
     One line per finding, and the inspector's deficiency stop on the point's order from the
     bound QAI dispatch, the finder; a stop already standing there as the order's own
-    deficiency takes the new lines. Any other stop standing there refuses the import from
-    the stop's build, `inspector_stop_event`, whose `_block_event` runs `_check_blockable`,
-    the check every block takes (ruling 59). A refuted re-inspection carrying `stop`
+    deficiency takes the new lines, and an order taking no block takes the lines alone,
+    a paused order's carried-tag find block standing or not (rulings 263 and 264). Any
+    other stop standing there refuses the import from the stop's build,
+    `inspector_stop_event`, whose `_block_event` runs `_check_blockable`, the check every
+    block takes (ruling 59). A refuted re-inspection carrying `stop`
     arrives while the deficiency stands, and one stop stands on a run (ruling 59), so its
     import escalates that deficiency to the operator, carrying the typed stop (ruling 258).
     An accepted re-inspection books nothing beside it, its `buy_back` checked first.
@@ -931,6 +933,9 @@ def _inspector_stop(
 ) -> list[WorkPackageBlockedEvent | WorkPackageUnblockedEvent]:
     """Build the deficiency stop the import books, none when the order's own stands.
 
+    An order taking no block takes no stop, whatever stop stands on it (RP-12 rulings 263
+    and 264): a paused order's carried-tag find block refuses no import.
+
     A review carrying `stop` books the escalation of the standing deficiency in its place
     (RP-12 ruling 258); `_inspector_escalation` refuses the stop it cannot carry, and the
     stop's build refuses the block, as `_check_blockable` does while another stop stands
@@ -950,8 +955,9 @@ def _inspector_stop(
         ]
     if standing is not None and standing.trigger == "inspector-deficiency":
         return []
-    if standing is None and order_takes_no_block(ledger, obpi_id):
-        # Ruling 263: no stop and no buy-back reach it; the lines alone, the operator's clear.
+    if order_takes_no_block(ledger, obpi_id):
+        # Ruling 263: no stop and no buy-back reach it; the lines alone, the operator's clear,
+        # a paused order's carried-tag find block standing or not (ruling 264).
         return []
     ids = ", ".join(line.discrepancy_id for line in lines)
     request = BlockRequest(
