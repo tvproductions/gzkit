@@ -14,6 +14,7 @@ import re
 import unittest
 from pathlib import Path
 
+from gzkit.skills_audit import _read_frontmatter
 from gzkit.traceability import covers
 from tests.vendor_surfaces import PROJECT_ROOT, skill_mirror_paths
 
@@ -197,7 +198,6 @@ class TestSkillSelfCloseDrift(unittest.TestCase):
         (config-SSOT tautological-test anti-pattern; operator directive
         2026-06-04, agent-insights.jsonl entry on hard-coding ridiculousness).
         """
-        import re as _re
 
         def _parse_semver(v: str) -> tuple[int, int, int]:
             parts = v.split(".")
@@ -215,23 +215,12 @@ class TestSkillSelfCloseDrift(unittest.TestCase):
             ".gzkit/skills/gz-obpi-lock/SKILL.md": "6.1.0",
         }
         for rel_path, baseline_version in post_obpi_05_baseline.items():
-            path = REPO_ROOT / rel_path
-            if not path.exists():
-                self.fail(f"Expected edited skill not found: {rel_path}")
-            text = path.read_text(encoding="utf-8")
-            # Extract YAML frontmatter (between first two ---)
-            fm_match = _re.match(r"^---\n(.*?)\n---", text, _re.DOTALL)
-            self.assertIsNotNone(fm_match, f"No frontmatter found in {rel_path}")
-            assert fm_match is not None
-            fm_text = fm_match.group(1)
-            # skill-version may be at top-level or nested under metadata:
-            sv_match = _re.search(r'skill-version[:\s]+"?([^"\n]+)"?', fm_text)
-            self.assertIsNotNone(
-                sv_match,
-                f"skill-version not found in {rel_path}",
-            )
-            assert sv_match is not None
-            actual = sv_match.group(1).strip().strip('"')
+            # Read through the frontmatter reader `gz skill audit` uses: an absent or
+            # unreadable skill reads as no frontmatter at all.
+            frontmatter = _read_frontmatter(REPO_ROOT / rel_path)
+            self.assertTrue(frontmatter, f"Expected edited skill not found: {rel_path}")
+            actual = frontmatter.get("metadata.skill-version", "")
+            self.assertTrue(actual, f"skill-version not found in {rel_path}")
             self.assertGreaterEqual(
                 _parse_semver(actual),
                 _parse_semver(baseline_version),

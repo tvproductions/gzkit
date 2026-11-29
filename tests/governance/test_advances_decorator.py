@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from typing import override
 
+from gzkit.rules import load_rule
 from gzkit.tasks import (
     TaskAttributionRecord,
     advances,
@@ -210,8 +211,8 @@ class TestAdvancesIsNotCountedAsAChannel(unittest.TestCase):
     """
 
     def test_channel_table_excludes_advances(self):
-        text = _RULE.read_text(encoding="utf-8")
-        channels = _rule_channel_rows(text)
+        # The rule as gzkit loads and delivers it, through its canonical-rule reader.
+        channels = _rule_channel_rows(load_rule(_RULE).body)
         self.assertTrue(channels, "the rule's channel table has no rows")
         self.assertFalse(
             [name for name in channels if "@advances" in name],
@@ -219,7 +220,7 @@ class TestAdvancesIsNotCountedAsAChannel(unittest.TestCase):
         )
 
     def test_invariant_count_matches_channel_table(self):
-        text = _RULE.read_text(encoding="utf-8")
+        text = load_rule(_RULE).body
         match = re.search(r"at least one of (\w+) discovery channels", text)
         self.assertIsNotNone(match, "the rule's invariant names no channel count")
         assert match is not None

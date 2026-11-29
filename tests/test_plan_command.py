@@ -17,6 +17,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from gzkit.skills_audit import _read_frontmatter
 from gzkit.traceability import covers
 
 _PROJECT_ROOT = Path(__file__).parent.parent
@@ -29,9 +30,13 @@ class TestGzAdrCreateSkillEnrichment(unittest.TestCase):
 
     @covers("REQ-0.0.57-02-05")
     def test_skill_version_bumped_to_6_5_or_higher(self) -> None:
-        """Canonical SKILL.md skill-version must be >= 6.5.0 (minor bump for doctrine change)."""
-        content = _SKILL_CANONICAL.read_text(encoding="utf-8")
-        m = re.search(r'skill-version:\s*"(\d+)\.(\d+)\.(\d+)"', content)
+        """Canonical SKILL.md skill-version must be >= 6.5.0 (minor bump for doctrine change).
+
+        Read through the frontmatter reader `gz skill audit` uses, so the version is
+        the one the audit sees.
+        """
+        version = _read_frontmatter(_SKILL_CANONICAL).get("metadata.skill-version", "")
+        m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
         self.assertIsNotNone(m, "skill-version frontmatter field must exist")
         assert m is not None
         major, minor, _patch = (int(g) for g in m.groups())
@@ -43,12 +48,14 @@ class TestGzAdrCreateSkillEnrichment(unittest.TestCase):
 
     @covers("REQ-0.0.57-02-05")
     def test_last_reviewed_bumped_to_landing_date_or_later(self) -> None:
-        """Canonical SKILL.md last_reviewed must be on or after 2026-05-23 (landing-day floor)."""
-        content = _SKILL_CANONICAL.read_text(encoding="utf-8")
-        m = re.search(r"last_reviewed:\s*(\d{4}-\d{2}-\d{2})", content)
+        """Canonical SKILL.md last_reviewed must be on or after 2026-05-23 (landing-day floor).
+
+        Read through the frontmatter reader `gz skill audit` uses.
+        """
+        stamp = _read_frontmatter(_SKILL_CANONICAL).get("last_reviewed", "")
+        m = re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp)
         self.assertIsNotNone(m, "last_reviewed frontmatter field must exist")
-        assert m is not None
-        reviewed = date.fromisoformat(m.group(1))
+        reviewed = date.fromisoformat(stamp)
         self.assertGreaterEqual(
             reviewed,
             date(2026, 5, 23),
