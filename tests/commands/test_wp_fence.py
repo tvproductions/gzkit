@@ -24,6 +24,7 @@ from unittest import mock
 from gzkit.cli import main
 from gzkit.hooks import guards
 from gzkit.hooks.scripts.routing import _pipeline_gate_script
+from gzkit.pipeline_stage_fence import pinned_write_refusal
 from gzkit.work_package_fence import (
     FencedPackage,
     fenced_packages,
@@ -390,6 +391,59 @@ class TestTheCommitGuard(_FenceCase):
         self.assertEqual(self._guard(), 1)
 
 
+class TestThePinnedOrder(_FenceCase):
+    """The pinned check reads the fence once and judges unreadable, frozen, then blocked.
+
+    The order is rulings 148, 146 and 230: an unreadable ledger hides every hold, and a
+    frozen footprint's refusal names the order a stop's hold would not.
+    """
+
+    def test_a_frozen_footprint_outranks_a_stops_hold(self) -> None:
+        # given a path held both by a stop on the package and by a frozen order
+        self._commence()
+        self._block()
+        _seat_frozen_order([_SOURCE])
+        fences = fenced_packages(Path())
+        self.assertEqual([f.reason for f in fences], ["blocked", "frozen"])
+        self.assertTrue(all(f.holds(_SOURCE) for f in fences))
+        # when
+        refusal = pinned_write_refusal(Path(), _SOURCE)
+        # then the frozen order's refusal wins, though the read lists the stop first
+        self.assertEqual(refusal, work_package_write_message(fences[1], _SOURCE))
+
+    def test_an_unreadable_ledger_outranks_a_hold(self) -> None:
+        # given one fence read that lists a stop's hold and a frozen order before an
+        # unreadable ledger, all three holding the path
+        self._commence()
+        self._block()
+        _seat_frozen_order([_SOURCE])
+        unreadable = FencedPackage(work_package="the ledger", reason="unreadable")
+        read = (*fenced_packages(Path()), unreadable)
+        # when
+        with mock.patch("gzkit.work_package_fence.fenced_packages", return_value=read):
+            refusal = pinned_write_refusal(Path(), _SOURCE)
+        # then the unreadable ledger's refusal wins (ruling 148)
+        self.assertEqual(refusal, work_package_write_message(unreadable, _SOURCE))
+
+    def test_each_call_reads_the_fence_once(self) -> None:
+        # given a commenced package, then a stop holding it
+        self._commence()
+        for blocked in (False, True):
+            if blocked:
+                self._block()
+            with (
+                self.subTest(blocked=blocked),
+                mock.patch(
+                    "gzkit.work_package_fence.fenced_packages", wraps=fenced_packages
+                ) as reader,
+            ):
+                # when
+                refusal = pinned_write_refusal(Path(), _SOURCE)
+                # then the config and the ledger are read once, refused or not
+                self.assertEqual(refusal is not None, blocked)
+                self.assertEqual(reader.call_count, 1)
+
+
 class TestTheGeneratedHook(_FenceCase):
     """The write arm, run as the process Claude Code runs."""
 
@@ -543,8 +597,8 @@ class TestTheGeneratedHook(_FenceCase):
         # then only the stop's hold and the frozen footprint are pinned (rulings 146, 230)
         self.assertEqual(result.returncode, 0, msg=result.stderr)
 
-    def test_a_stopped_package_keeps_its_demotion_under_the_marker(self) -> None:
-        # given a package stopped by its terminate exit, no stop holding it, an open marker
+    def _stop_by_terminate(self) -> None:
+        """Stop the package by its terminate exit, so no stop holds it (ruling 59)."""
         self._commence()
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self._wp("dispatch", _PACKAGE, "--role", role, "--model", "m", "--req", _REQ)
@@ -554,6 +608,32 @@ class TestTheGeneratedHook(_FenceCase):
             "--exit", "terminate",
         )  # fmt: skip
         self.assertEqual(self._reasons(), {_PACKAGE: "stopped"})
+
+    def test_a_stopped_package_refuses_the_write_and_says_how_to_recover(self) -> None:
+        # given a package stopped by its terminate exit and no MX marker
+        self._stop_by_terminate()
+        # when
+        result = self._hook(_SOURCE)
+        # then the full-strength fence refuses it, so the marker case below is a demotion
+        self.assertEqual(result.returncode, 2, msg=result.stderr)
+        self.assertIn(f"gz wp accept {_PACKAGE}", result.stderr)
+
+    def test_a_frozen_footprint_outranks_a_stops_hold_under_the_marker(self) -> None:
+        # given a stop holding the package, an order frozen on the path, an open marker
+        self._commence()
+        self._block()
+        _seat_frozen_order([_SOURCE])
+        open_marker(Path.cwd())
+        # when
+        result = self._hook(_SOURCE)
+        # then the frozen order's refusal is the one printed (rulings 146 and 230)
+        self.assertEqual(result.returncode, 2, msg=result.stderr)
+        self.assertIn("ORD-01-fix", result.stderr)
+        self.assertNotIn(f"{_PACKAGE} is blocked", result.stderr)
+
+    def test_a_stopped_package_keeps_its_demotion_under_the_marker(self) -> None:
+        # given a package stopped by its terminate exit, no stop holding it, an open marker
+        self._stop_by_terminate()
         open_marker(Path.cwd())
         # when
         result = self._hook(_SOURCE)

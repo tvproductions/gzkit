@@ -193,20 +193,6 @@ def frozen_order_write_refusal(project_root: Path, rel_path: str) -> str | None:
     return _first_refusal(project_root, rel_path, (_unreadable, _frozen_holds))
 
 
-def stop_hold_write_refusal(project_root: Path, rel_path: str) -> str | None:
-    """Return the refusal for a production write a stop's hold holds, if any.
-
-    Repair stops arise only with the marker open, so a demoted hold would never refuse
-    where it is needed (RP-12 ruling 230). A rework remedy's admission still applies
-    (ruling 218).
-
-    Returns:
-        The message to print, or None when no stop holds the path.
-
-    """
-    return _first_refusal(project_root, rel_path, (_blocked_holds,))
-
-
 def pinned_write_refusal(project_root: Path, rel_path: str) -> str | None:
     """Return the refusal of a fence the hook checks before its MX demotion, if any.
 

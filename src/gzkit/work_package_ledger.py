@@ -1177,7 +1177,7 @@ def record_work_package_change(
         _refuse(f"A {change.rung} change keeps the content it supersedes; none was given.")
     if change.work_stopped != (change.rung == "change_order"):
         _refuse("Work stops on a change order, and only a change order stops it.")
-    _check_stop(ledger, package.id, change)
+    stop = _check_stop(ledger, package.id, change)
     fields = _rung_fields(catalog, package, change)
     mark = _coordinators_mark(read_session) if pen_and_ink else words
     event = WorkPackageChangedEvent.model_validate(
@@ -1188,6 +1188,7 @@ def record_work_package_change(
             "event": "work_package_changed",
             "id": package.id,
             "change": change.change.strip(),
+            "stop": stop,
         }
     )
     ledger.append(ledger_row(event))
@@ -1198,17 +1199,23 @@ def record_work_package_change(
 STOP_RUNGS: frozenset[str] = frozenset({"change_order", "departure"})
 
 
-def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> None:
-    """Refuse a stop named off its two rungs, empty, or one no standing stop was booked at (232)."""
+def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> str | None:
+    """Refuse a stop named off its two rungs, empty, or one no standing stop was booked at (232).
+
+    Returns:
+        The booking named, stripped once for matching and for the stored row, or None.
+
+    """
     if change.stop is None:
-        return
+        return None
+    stop = change.stop.strip()
     if change.rung not in STOP_RUNGS:
         _refuse(
             f"The {change.rung} rung answers no stop: a change order and a departure alone "
             "name the stop they answer, by its booking (RP-12 ruling 232). Run it again "
             "without --stop."
         )
-    if not change.stop.strip():
+    if not stop:
         _refuse(
             f"--stop is empty: a {change.rung} on {work_package} names the stop it answers "
             "by its booking, and an empty one names no stop (RP-12 ruling 232). `uv run gz "
@@ -1219,13 +1226,14 @@ def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> Non
         for (package, _), hold in _standing(ledger).items()
         if package == work_package
     )
-    if change.stop not in bookings:
+    if stop not in bookings:
         _refuse(
-            f"No standing stop on {work_package} was booked at {change.stop}; a change order "
+            f"No standing stop on {work_package} was booked at {stop}; a change order "
             "or a departure names the stop it answers by its booking (RP-12 ruling 232). The "
             f"standing stops' bookings: {', '.join(bookings) or 'none'}. `uv run gz wp runs` "
             "prints each stop with its booking."
         )
+    return stop
 
 
 def _closed_issues(ledger: Ledger, work_package: str) -> set[int]:

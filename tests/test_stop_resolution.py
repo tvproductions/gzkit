@@ -1421,10 +1421,6 @@ class TheGitReader(unittest.TestCase):
         self.assertFalse(read.on_head)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class AStopsEvidenceNamesTheStop(_HoldCase):
     """Ruling 232: a change order or a departure answers the stop it names by its booking.
 
@@ -1553,10 +1549,24 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
         self.assertEqual(row["event"], "work_package_changed")
         row["ts"] = self.booked[_SIBLING]
         self.path.write_text("\n".join([*lines[:-1], json.dumps(row)]) + "\n", encoding="utf-8")
+        # and a fresh ledger over the file, so no cached row from before the rewrite is read
+        self.ledger = Ledger(self.path)
+        change = self.ledger.query(event_type="work_package_changed")[-1]
+        self.assertEqual(change.ts, self.booked[_SIBLING], "the read sees the same tick")
         # when the stop is answered by that change order
         self.answer(_SIBLING, "change-order")
         # then the change the write accepted is the one the read finds: the stop clears
         self.assertIsNone(standing_stop(self.ledger, _STAMP, _SIBLING))
+
+    def test_a_padded_booking_matches_and_is_stored_stripped(self) -> None:
+        # given the sibling's booking with whitespace around it, as a shell may pass it
+        booking = self.booked[_SIBLING]
+        # when a change order names it
+        event = self.change("change_order", stop=f"  {booking}\t")
+        # then it answers that stop, and the row names the booking itself
+        self.assertEqual(event.stop, booking)
+        stored = self.ledger.query(event_type="work_package_changed")[-1]
+        self.assertEqual(stored.extra["stop"], booking)
 
     def test_an_empty_stop_is_refused_with_how_to_read_the_booking(self) -> None:
         before = _rows(self.path)
@@ -1574,3 +1584,7 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
         with self.assertRaises(WorkPackageLedgerError) as caught:
             self.change("attachment", stop=self.booked[_IMPORT])
         self.assertIn("The attachment rung answers no stop", str(caught.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
