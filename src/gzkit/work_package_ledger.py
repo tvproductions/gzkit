@@ -256,14 +256,67 @@ def _is_live(ledger: Ledger, order: str) -> bool:
     return order_state(ledger, order) != "closed" or holds_paused_carry(ledger, order)
 
 
+#: The characters that make a footprint entry a glob (`fnmatch`'s, which the fence reads).
+_WILDCARDS = frozenset("*?[")
+
+
+def _bare_path(path: str) -> str:
+    """Normalize a path or footprint entry: forward slashes, no leading `./`, no trailing `/`.
+
+    Returns:
+        The path as the reach compares it.
+
+    """
+    bare = path.strip().replace("\\", "/")
+    while bare.startswith("./"):
+        bare = bare[2:]
+    return bare.rstrip("/")
+
+
+def _literal_prefix(entry: str) -> str:
+    """Read a footprint entry's literal prefix: its whole segments before the first wildcard.
+
+    Returns:
+        The prefix, empty when the first segment holds a wildcard.
+
+    """
+    segments = entry.split("/")
+    literal = next(
+        (i for i, segment in enumerate(segments) if _WILDCARDS & set(segment)), len(segments)
+    )
+    return "/".join(segments[:literal])
+
+
+def _entry_reaches(entry: str, surface: str) -> bool:
+    """Say whether one footprint entry works at or under a directory surface (ruling 231).
+
+    A path entry reaches when it is at or under the surface; a glob when its literal
+    prefix is at, above or below it, so `src/**/*.py` reaches `src/gzkit/sub`.
+
+    Returns:
+        True when the entry reaches the surface.
+
+    """
+    if not _WILDCARDS & set(entry):
+        return entry == surface or entry.startswith(f"{surface}/")
+    prefix = _literal_prefix(entry)
+    return (
+        not prefix
+        or prefix == surface
+        or prefix.startswith(f"{surface}/")
+        or surface.startswith(f"{prefix}/")
+    )
+
+
 def _footprint_reaches(ledger: Ledger, work_package: str, path: str) -> bool:
     """Say whether a package's sealed footprint works at a `path:` surface (rulings 210, 231).
 
     The footprint covers the path, or holds an entry at or under it, so a stop on a
-    directory reaches an order whose seal is a file inside that directory.
+    directory reaches an order whose seal is a file inside that directory; a glob entry
+    reaches when its literal prefix is at, above or below the path.
 
     Returns:
-        True when the footprint covers the path or has an entry at or under it.
+        True when the footprint covers the path or has an entry that reaches it.
 
     """
     footprint = sealed_footprint(ledger, work_package)
@@ -273,12 +326,12 @@ def _footprint_reaches(ledger: Ledger, work_package: str, path: str) -> bool:
     # keeping every other read light, as the fence reads it (`FencedPackage.holds`).
     from gzkit.hooks.obpi import allow_pattern, path_is_allowlisted  # noqa: PLC0415
 
-    surface = path.strip().replace("\\", "/").rstrip("/")
+    surface = _bare_path(path)
+    entries = [_bare_path(m) for m in footprint]
     if path_is_allowlisted(surface, [allow_pattern(m) for m in footprint]):
         return True
     # Ruling 231: an entry at or under the surface's path, compared by whole segments.
-    entries = (m.strip().replace("\\", "/") for m in footprint)
-    return any(entry == surface or entry.startswith(f"{surface}/") for entry in entries)
+    return any(_entry_reaches(entry, surface) for entry in entries if entry)
 
 
 def _reaches(
@@ -1146,7 +1199,7 @@ STOP_RUNGS: frozenset[str] = frozenset({"change_order", "departure"})
 
 
 def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> None:
-    """Refuse a stop named off its two rungs, or one no standing stop was booked at (232)."""
+    """Refuse a stop named off its two rungs, empty, or one no standing stop was booked at (232)."""
     if change.stop is None:
         return
     if change.rung not in STOP_RUNGS:
@@ -1154,6 +1207,12 @@ def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> Non
             f"The {change.rung} rung answers no stop: a change order and a departure alone "
             "name the stop they answer, by its booking (RP-12 ruling 232). Run it again "
             "without --stop."
+        )
+    if not change.stop.strip():
+        _refuse(
+            f"--stop is empty: a {change.rung} on {work_package} names the stop it answers "
+            "by its booking, and an empty one names no stop (RP-12 ruling 232). `uv run gz "
+            "wp runs` prints each stop with its booking; run it again with that booking."
         )
     bookings = sorted(
         hold.booked_at

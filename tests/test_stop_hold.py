@@ -111,8 +111,8 @@ def _req(req_id: str, work_package: str) -> RepairReq:
     )
 
 
-def _catalog() -> Catalog:
-    packages = {wp: modules for _, wp, _, modules in _ORDERS}
+def _catalog(footprints: dict[str, tuple[str, ...]] | None = None) -> Catalog:
+    packages = {wp: modules for _, wp, _, modules in _ORDERS} | (footprints or {})
     return Catalog(
         families=(),
         outcomes=(),
@@ -140,6 +140,10 @@ class _HoldCase(unittest.TestCase):
 
     @override
     def setUp(self) -> None:
+        self.seat_packages(_catalog())
+
+    def seat_packages(self, catalog: Catalog) -> None:
+        """Initiate the packages and walk every order to commenced, in a fresh project."""
         self._dir = TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.root = Path(self._dir.name)
@@ -148,7 +152,7 @@ class _HoldCase(unittest.TestCase):
         )
         self.path = self.root / "ledger.jsonl"
         self.ledger = Ledger(self.path)
-        self.catalog = _catalog()
+        self.catalog = catalog
         for wp in (_STAMP, _OTHER, _APART):
             record_work_package_transition(
                 self.catalog,
@@ -416,6 +420,34 @@ class DirectorySurfaceReach(_HoldCase):
         self.assertEqual(
             self.held(), {_IMPORT: True, _SIBLING: False, _ACROSS: False, _DISTANT: True}
         )
+
+    def test_a_directory_surface_reaches_a_glob_whose_literal_prefix_meets_it(self) -> None:
+        # given a stop on `src/gzkit/sub` and WP-03-other's footprint one glob or path
+        # entry each time; a glob's literal prefix runs to its first wildcard segment
+        for entry, reached in (
+            ("src/**/*.py", True),  # prefix `src`, above the surface
+            ("**/*.py", True),  # no literal prefix: above every surface
+            ("src/gzkit/sub/*.py", True),  # prefix at the surface
+            ("src/gzkit/sub/deep/**/*.py", True),  # prefix below it
+            ("./src/gzkit/sub/a.py", True),  # a leading `./` is the same path
+            ("docs/**/*.md", False),  # prefix beside it
+            ("src/gzkit/subway/*.py", False),  # a name prefix, not a directory
+            ("src/gzkit/sub*/*.py", True),  # wildcard in a segment: prefix `src/gzkit`
+        ):
+            with self.subTest(entry):
+                self.seat_packages(_catalog({_OTHER: (entry,)}))
+                # when
+                self.stop_on("path:src/gzkit/sub")
+                # then
+                self.assertEqual(self.held()[_ACROSS], reached)
+
+    def test_a_leading_dot_slash_on_the_surface_is_the_same_path(self) -> None:
+        # given a stop on `./src/gzkit/sub` and a footprint entry inside `src/gzkit/sub`
+        self.seat_packages(_catalog({_OTHER: ("src/gzkit/sub/a.py",)}))
+        # when
+        self.stop_on("path:./src/gzkit/sub")
+        # then
+        self.assertTrue(self.held()[_ACROSS])
 
     def test_a_name_prefix_is_not_a_directory(self) -> None:
         # given a stop on `docs/apar`, a prefix of ORD-04's `docs/apart.md` but no directory

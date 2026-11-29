@@ -451,7 +451,7 @@ class TestTheGeneratedHook(_FenceCase):
         # given an open MX marker, the one check above the demotion raising (ruling 157)
         open_marker(Path.cwd())
         # when
-        result = self._crashing_hook(_SOURCE, "frozen_order_write_refusal")
+        result = self._crashing_hook(_SOURCE, "pinned_write_refusal")
         # then the write is held, exit 2, and the refusal names its cause and next step
         self.assertEqual(result.returncode, 2, msg=result.stderr)
         # output-contract: guardrail-feedback-prose, what failed, why, and the next step
@@ -537,6 +537,23 @@ class TestTheGeneratedHook(_FenceCase):
         # given an accepted package, no stop holding it, and an open MX marker
         self._commence()
         self._accept()
+        open_marker(Path.cwd())
+        # when
+        result = self._hook(_SOURCE)
+        # then only the stop's hold and the frozen footprint are pinned (rulings 146, 230)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+
+    def test_a_stopped_package_keeps_its_demotion_under_the_marker(self) -> None:
+        # given a package stopped by its terminate exit, no stop holding it, an open marker
+        self._commence()
+        for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
+            self._wp("dispatch", _PACKAGE, "--role", role, "--model", "m", "--req", _REQ)
+        self._block()
+        self._wp(
+            "unblock", _PACKAGE, "--operator-text", "terminate", "--attestor", "g0",
+            "--exit", "terminate",
+        )  # fmt: skip
+        self.assertEqual(self._reasons(), {_PACKAGE: "stopped"})
         open_marker(Path.cwd())
         # when
         result = self._hook(_SOURCE)

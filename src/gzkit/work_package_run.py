@@ -1596,16 +1596,16 @@ def _corrected_tags(ledger: Ledger, hold: Hold, tags: tuple[str, ...]) -> tuple[
 def _answers_stop(row: LedgerEvent, rung: str, hold: Hold) -> bool:
     """Read whether a change on this rung names this stop by its booking (rulings 13, 232).
 
+    The write admitted the booking only while the stop stood, which already orders the
+    change after it, so no clock comparison is made here: one would refuse a change
+    booked in the stop's own clock tick that the write accepted (`_check_stop`).
+
     Returns:
         True when the row names the stop's booking; a row naming another stop, or none
         as one booked before ruling 232 does, answers nothing.
 
     """
-    return (
-        row.extra.get("rung") == rung
-        and row.extra.get("stop") == hold.booked_at
-        and row.ts > hold.booked_at
-    )
+    return row.extra.get("rung") == rung and row.extra.get("stop") == hold.booked_at
 
 
 def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:

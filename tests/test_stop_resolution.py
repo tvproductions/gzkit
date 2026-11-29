@@ -25,6 +25,7 @@ writes nothing.
 
 import argparse
 import contextlib
+import json
 import subprocess
 import unittest
 from datetime import datetime, timedelta
@@ -1541,6 +1542,32 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
             message = " ".join(str(caught.exception).split())
             self.assertIn(f"No standing stop on {_STAMP} was booked at 2000-01-01", message)
             self.assertIn(self.booked[_IMPORT], message, "the refusal names the bookings")
+        self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
+
+    def test_a_change_in_the_stops_own_clock_tick_answers_it(self) -> None:
+        # given a change order naming the sibling's stop, its row stated at the stop's
+        # own booking: the write accepted it against the standing stop (ruling 232)
+        self.change("change_order", stop=self.booked[_SIBLING])
+        lines = self.path.read_text(encoding="utf-8").splitlines()
+        row = json.loads(lines[-1])
+        self.assertEqual(row["event"], "work_package_changed")
+        row["ts"] = self.booked[_SIBLING]
+        self.path.write_text("\n".join([*lines[:-1], json.dumps(row)]) + "\n", encoding="utf-8")
+        # when the stop is answered by that change order
+        self.answer(_SIBLING, "change-order")
+        # then the change the write accepted is the one the read finds: the stop clears
+        self.assertIsNone(standing_stop(self.ledger, _STAMP, _SIBLING))
+
+    def test_an_empty_stop_is_refused_with_how_to_read_the_booking(self) -> None:
+        before = _rows(self.path)
+        for stop in ("", "   "):
+            with self.subTest(repr(stop)), self.assertRaises(WorkPackageLedgerError) as caught:
+                self.change("change_order", stop=stop)
+            message = " ".join(str(caught.exception).split())
+            # output-contract: guardrail-feedback-prose, what failed, why, and the next step
+            self.assertIn("--stop is empty", message)
+            self.assertIn("RP-12 ruling 232", message)
+            self.assertIn("uv run gz wp runs", message)
         self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
 
     def test_a_stop_on_a_rung_that_answers_none_is_refused(self) -> None:
