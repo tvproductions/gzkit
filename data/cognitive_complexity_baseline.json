@@ -17,11 +17,6 @@
       "score": 17
     },
     {
-      "file": "src/gzkit/acceptance_store.py",
-      "function": "review_from_receipt",
-      "score": 16
-    },
-    {
       "file": "src/gzkit/adr_eval.py",
       "function": "compute_verdict",
       "score": 18

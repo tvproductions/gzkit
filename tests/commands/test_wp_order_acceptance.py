@@ -17,7 +17,12 @@ from typing import override
 from unittest import mock
 
 from gzkit.acceptance import Proof
-from gzkit.acceptance_errors import NoCanonicalBriefError
+from gzkit.acceptance_errors import (
+    NoCanonicalBriefError,
+    ReviewDispatchRoleError,
+    ReviewDispatchUnknownError,
+    ReviewDispatchUnreadError,
+)
 from gzkit.acceptance_execution import canonical_obligations, input_digest
 from gzkit.acceptance_store import (
     acceptance_status,
@@ -29,9 +34,10 @@ from gzkit.acceptance_store import (
 )
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
-from gzkit.events import DiscrepancyRecordedEvent
+from gzkit.events import DiscrepancyRecordedEvent, WorkPackageDispatchedEvent
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.registries import RegistryError
+from gzkit.work_package_run import dispatch_line, record_dispatch_void
 from tests.commands.test_wp_acceptance import _receipt
 from tests.commands.test_wp_order_run import _ORDER, _PACKAGE, _CommencedOrder
 from tests.test_order_ledger import _raised
@@ -40,6 +46,13 @@ from tests.test_tag_rows import seat_hang, seat_issue
 _FOOTPRINT = "gzkit.commands.wp_order.footprint_refusal"
 #: The readiness an `accepted` move books (ruling 84), compared by identity.
 _READY, _NOT_READY = True, False
+
+
+def _under(receipt: dict[str, object], *dispatch_ids: str) -> dict[str, object]:
+    """Return *receipt* with each dispatch's printed line in its recorded prompt (ruling 238)."""
+    step = dict(receipt["step"])  # ty: ignore[no-matching-overload]
+    prompt = "\n".join(["Review the order.", *map(dispatch_line, dispatch_ids)])
+    return {**receipt, "step": {**step, "command": [*step["command"], prompt]}}
 
 
 class _OrderAcceptance(_CommencedOrder):
@@ -66,8 +79,17 @@ class _OrderAcceptance(_CommencedOrder):
         record_proof(self.root, _ORDER, proof)
         return proof
 
+    def reviewer(self) -> str:
+        """Book one SpecReviewer dispatch on the order, its id the reviews' binding (ruling 238)."""
+        if not hasattr(self, "_reviewer"):
+            words = ("--role", "SpecReviewer", "--model", "m", "--req", "REQ-1")
+            self.wp("dispatch", _PACKAGE, "--order", _ORDER, *words)
+            self._reviewer = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
+        return self._reviewer
+
     def review(self, proof: Proof, stage: str = "adversarial", verdict: str = "refuted") -> None:
-        record_review(self.root, _ORDER, _receipt(proof, stage, verdict=verdict))
+        receipt = _under(_receipt(proof, stage, verdict=verdict), self.reviewer())
+        record_review(self.root, _ORDER, receipt)
 
     def approve(self, proof: Proof) -> None:
         for stage in ("spec", "quality", "adversarial"):
@@ -79,6 +101,80 @@ class _OrderAcceptance(_CommencedOrder):
     def state(self) -> str | None:
         moves = [row for row in self.rows("order_transitioned") if row["order"] == _ORDER]
         return moves[-1]["to_state"] if moves else None
+
+
+class TestTheReviewsCheckTier(_OrderAcceptance):
+    """A repair order's review takes its tier from its dispatch (RP-12 rulings 15, 238, 239)."""
+
+    _QAI_ID = "D-00000000000000a1"
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.init()
+        self.held = self.proof()
+
+    def seat_dispatch(self, role: str, dispatch_id: str) -> None:
+        """Seat a dispatch row no verb books in task 1, as a QAI's (ruling 237)."""
+        Ledger(Path(".gzkit") / "ledger.jsonl").append(
+            ledger_row(
+                WorkPackageDispatchedEvent(
+                    event="work_package_dispatched",
+                    id=_PACKAGE,
+                    work_package=_PACKAGE,
+                    role=role,
+                    model="m",
+                    subject=_ORDER,
+                    dispatch_id=dispatch_id,
+                    intended_root=self.root.as_posix(),
+                    order=_ORDER,
+                )
+            )
+        )
+
+    def import_under(self, *dispatch_ids: str) -> object:
+        receipt = _under(_receipt(self.held, "spec", verdict="accepted"), *dispatch_ids)
+        return _raised(lambda: record_review(self.root, _ORDER, receipt))
+
+    def booked_reviews(self) -> int:
+        return len(load_history(self.root, _ORDER).reviews)
+
+    def test_a_reviewers_dispatch_signs_second_person(self) -> None:
+        self.assertIsNone(self.import_under(self.reviewer()))
+        self.assertEqual(
+            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
+            ["second-person"],
+        )
+
+    def test_a_qai_dispatch_signs_inspection_on_import_and_on_replay(self) -> None:
+        self.seat_dispatch("QAI", self._QAI_ID)
+        receipt = _under(_receipt(self.held, "spec", verdict="accepted"), self._QAI_ID)
+        self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "inspection")
+        self.assertEqual(
+            [review.check_tier for review in load_history(self.root, _ORDER).reviews],
+            ["inspection"],
+        )
+
+    def test_a_receipt_naming_no_dispatch_or_two_is_refused_and_books_nothing(self) -> None:
+        self.seat_dispatch("QAI", self._QAI_ID)
+        for ids in ((), (self.reviewer(), self._QAI_ID)):
+            with self.subTest(ids=ids):
+                self.assertIsInstance(self.import_under(*ids), ReviewDispatchUnreadError)
+                self.assertEqual(self.booked_reviews(), 0)
+
+    def test_an_unknown_or_voided_dispatch_is_refused_and_books_nothing(self) -> None:
+        voided = self.reviewer()
+        record_dispatch_void(Ledger(Path(".gzkit") / "ledger.jsonl"), _PACKAGE, voided, "spent")
+        for dispatch_id in ("D-00000000000000ff", voided):
+            with self.subTest(dispatch_id=dispatch_id):
+                self.assertIsInstance(self.import_under(dispatch_id), ReviewDispatchUnknownError)
+                self.assertEqual(self.booked_reviews(), 0)
+
+    def test_a_dispatch_whose_role_reviews_nothing_is_refused_and_books_nothing(self) -> None:
+        self.dispatch()
+        implementer = str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
+        self.assertIsInstance(self.import_under(implementer), ReviewDispatchRoleError)
+        self.assertEqual(self.booked_reviews(), 0)
 
 
 class TestTheOrdersContract(_OrderAcceptance):
@@ -617,6 +713,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
     def test_readiness_earned_after_acceptance_earns_no_proceed(self) -> None:
         """Ruling 84: Gate 5 reads the readiness booked at acceptance, not a later one."""
         self.init()
+        self.reviewer()  # booked while commenced; the reviews below bind to it (ruling 238)
         self.wp(
             "block",
             _PACKAGE,

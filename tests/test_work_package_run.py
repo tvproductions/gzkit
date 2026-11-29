@@ -479,8 +479,16 @@ class Dispatch(_Run):
             with self.subTest(verb=verb):
                 self._refused(f"wp {verb} {_REPAIR} --order", event, call)
 
+    def test_the_coordinator_dispatches_no_inspector(self) -> None:
+        """Refusal 3 (RP-12 rulings 236, 237): `--role QAI` is refused, booking nothing."""
+        self._refused("236", "work_package_dispatched", lambda: self._dispatch("QAI", req=None))
+        self._refused("236", "work_package_dispatched", lambda: self._dispatch("QAI"))
+
     def test_an_unknown_role_and_an_empty_model_are_refused(self) -> None:
-        self._refused("role", "work_package_dispatched", lambda: self._dispatch("Narrator"))
+        refusal = self._refused(
+            "role", "work_package_dispatched", lambda: self._dispatch("Narrator")
+        )
+        self.assertNotIn("236", refusal)
         request = DispatchRequest(
             work_package=_FIRST,
             role="Implementer",

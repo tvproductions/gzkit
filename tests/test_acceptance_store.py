@@ -8,7 +8,11 @@ from typing import override
 from unittest.mock import patch
 
 from gzkit.acceptance import Proof
-from gzkit.acceptance_errors import HumanReviewAttestorError, NoCanonicalBriefError
+from gzkit.acceptance_errors import (
+    CallerSuppliedReviewCheckTierError,
+    HumanReviewAttestorError,
+    NoCanonicalBriefError,
+)
 from gzkit.acceptance_execution import (
     canonical_obligations,
     execution_conditions_digest,
@@ -516,6 +520,24 @@ class AcceptanceStoreTests(ExecutionFixture):
         receipt["stdout_tail"] = json.dumps(payload)
         with self.assertRaisesRegex(ValueError, "derived from the execution transport"):
             review_from_receipt(receipt)
+
+    def test_review_claiming_its_own_check_tier_is_refused(self):
+        """The check tier is read from the dispatch, never supplied (RP-12 rulings 15, 238)."""
+        proof = self.prove_and_record()
+        receipt = self.receipt(proof)
+        payload = json.loads(receipt["stdout_tail"].removeprefix("```json\n").removesuffix("\n```"))
+        payload["check_tier"] = "inspection"
+        receipt["stdout_tail"] = json.dumps(payload)
+        self.assertIsInstance(
+            _raised(lambda: review_from_receipt(receipt)), CallerSuppliedReviewCheckTierError
+        )
+
+    def test_a_construction_review_records_second_person(self):
+        """RP-12 ruling 239: an OBPI's review reads second person, on import and on replay."""
+        proof = self.prove_and_record()
+        recorded = record_review(self.root, OBPI, self.receipt(proof))
+        self.assertEqual(recorded.check_tier, "second-person")
+        self.assertEqual(load_history(self.root, OBPI).reviews[-1].check_tier, "second-person")
 
     def test_explicit_human_review_preserves_ruling_without_recording_attestation(self):
         proof = self.prove_and_record()

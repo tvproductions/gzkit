@@ -99,6 +99,11 @@ IMPLEMENTER = "Implementer"
 SINGLE_DRIVER = "SingleDriver"
 REPAIR = "Repair"
 RESTORATION = "Restoration"
+#: The inspector's role (RP-12 ruling 236): a role a dispatch record can carry, never one
+#: `gz wp dispatch` takes, so it stands outside ROLES; the coordinator dispatches no
+#: inspector (A5, refusal 3), and a QAI dispatch is minted only against an owed (I) point
+#: by the verb O6 task 2 lands (ruling 237).
+QAI = "QAI"
 # The closed set of roles widened by Repair and Restoration, the craftsman's two
 # positions (RP-12 ruling 109, operator, 2026-11-16).
 ROLES: tuple[str, ...] = (
@@ -593,6 +598,12 @@ def _dispatch_subject(
 
 
 def _check_role(package: WorkPackage, request: DispatchRequest) -> None:
+    if request.role == QAI:
+        _refuse(
+            "The coordinator dispatches no inspector (A5, refusal 3): `gz wp dispatch` takes "
+            "no QAI role. A QAI dispatch is minted by the runtime only against an (I) point "
+            "the order's record owes, by the verb O6 task 2 lands (RP-12 rulings 236 and 237)."
+        )
     if request.role not in ROLES:
         _refuse(f"Dispatch role {request.role!r} is not one of {', '.join(ROLES)}.")
     if not request.model.strip():

@@ -183,7 +183,10 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_dispatch.add_argument(
         "--role",
         default=None,
-        help="Implementer, SpecReviewer, QualityReviewer, SingleDriver, Repair or Restoration",
+        help=(
+            "Implementer, SpecReviewer, QualityReviewer, SingleDriver, Repair or Restoration; "
+            "QAI is refused, the coordinator dispatching no inspector (RP-12 ruling 236)"
+        ),
     )
     p_dispatch.add_argument("--model", default=None, help="The model tier; required to book")
     p_dispatch.add_argument(

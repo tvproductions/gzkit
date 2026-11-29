@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import (
     REVIEW_SCHEMA,
+    CheckTier,
     Obligation,
     Proof,
     Readiness,
@@ -28,6 +29,7 @@ from gzkit.acceptance import (
 from gzkit.acceptance_errors import (
     AcceptanceAlreadyInitializedError,
     AcceptanceUninitializedError,
+    CallerSuppliedReviewCheckTierError,
     CallerSuppliedReviewIdError,
     CallerSuppliedReviewTierError,
     ContractReplacedError,
@@ -35,6 +37,9 @@ from gzkit.acceptance_errors import (
     HumanReviewRulingError,
     NoCanonicalBriefError,
     ProofIdReplacedError,
+    ReviewDispatchRoleError,
+    ReviewDispatchUnknownError,
+    ReviewDispatchUnreadError,
     ReviewInvocationUnrecordedError,
     ReviewReceiptCommandError,
     ReviewReceiptIdentityError,
@@ -70,6 +75,7 @@ from gzkit.registries import RegistryError
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import resolve_support_proof
 from gzkit.work_package_ledger import package_rows
+from gzkit.work_package_run import QAI, find_dispatch, read_dispatch_id
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -189,7 +195,7 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
             # Re-derive the same judgment from the captured executed output. A
             # second agent-authored interpretation cannot replace the receipt.
             history.reviews.append(
-                _at_ledger_position(review_from_receipt(payload), history.proofs)
+                _at_ledger_position(_tiered_review(root, obpi_id, payload), history.proofs)
             )
         elif kind == "human-review":
             history.reviews.append(_at_ledger_position(_human_review(payload), history.proofs))
@@ -303,6 +309,23 @@ def _refuse_inadequate_replay(judgment: ReviewResponse) -> None:
         )
 
 
+def _refuse_caller_supplied(payload: dict[str, Any]) -> None:
+    """Refuse a review payload naming what the receipt and the dispatch decide.
+
+    Raises:
+        CallerSuppliedReviewTierError: when the payload supplies its own transport tier.
+        CallerSuppliedReviewCheckTierError: when it supplies its own check tier (ruling 15).
+        CallerSuppliedReviewIdError: when it supplies its own review or receipt ID.
+
+    """
+    if "tier" in payload:
+        raise CallerSuppliedReviewTierError
+    if "check_tier" in payload:
+        raise CallerSuppliedReviewCheckTierError
+    if "id" in payload or "receipt_id" in payload:
+        raise CallerSuppliedReviewIdError
+
+
 def review_from_receipt(receipt: dict[str, Any]) -> Review:
     """Extract exactly one review from a successful ARB execution's output.
 
@@ -321,8 +344,6 @@ def review_from_receipt(receipt: dict[str, Any]) -> Review:
         ReviewReceiptCommandError: when the receipt records no executable command.
         ReviewInvocationUnrecordedError: when no independent agent invocation is recorded.
         TierTwoAdversarialFallbackError: when a tier-2 adversarial review gives no fallback reason.
-        CallerSuppliedReviewTierError: when the payload supplies its own tier.
-        CallerSuppliedReviewIdError: when the payload supplies its own review or receipt ID.
 
     """
     from gzkit.commands.obpi_complete_adversarial import (  # noqa: PLC0415
@@ -359,10 +380,7 @@ def review_from_receipt(receipt: dict[str, Any]) -> Review:
         and not str(payload.get("fallback_reason", "")).strip()
     ):
         raise TierTwoAdversarialFallbackError
-    if "tier" in payload:
-        raise CallerSuppliedReviewTierError
-    if "id" in payload or "receipt_id" in payload:
-        raise CallerSuppliedReviewIdError
+    _refuse_caller_supplied(payload)
     judgment = ReviewResponse.model_validate({"schema": REVIEW_SCHEMA, **payload})
     _refuse_inadequate_replay(judgment)
     digest = hashlib.sha256(json.dumps(receipt, sort_keys=True).encode()).hexdigest()
@@ -372,6 +390,61 @@ def review_from_receipt(receipt: dict[str, Any]) -> Review:
         tier=1 if cross_vendor else 2,
         **judgment.model_dump(exclude={"schema_name"}),
     )
+
+
+#: The roles whose dispatch signs a review, and the check tier each signs (RP-12 ruling 238).
+_SIGNING_ROLES: dict[str, CheckTier] = {
+    "SpecReviewer": "second-person",
+    "QualityReviewer": "second-person",
+    QAI: "inspection",
+}
+
+
+def _is_repair_order(root: Path, obpi_id: str) -> bool:
+    if not is_order_id(obpi_id):
+        return False
+    package_id = order_work_package(acceptance_ledger(root), obpi_id)
+    held = next((wp for wp in load_catalog(root).work_packages if wp.id == package_id), None)
+    return held is not None and held.kind == "repair"
+
+
+def review_check_tier(root: Path, obpi_id: str, receipt: dict[str, Any]) -> CheckTier:
+    """Read a review's check tier from its reviewer's dispatch (RP-12 rulings 15, 238, 239).
+
+    A review on a repair package's order is bound to the one dispatch its receipt's recorded
+    command names, and that dispatch's role sets the tier. Every other review, an OBPI's, a
+    delivery package's or a delivery package's order's, records second person with no
+    dispatch read. Import and replay both read it here, so they cannot disagree.
+
+    Returns:
+        ``"inspection"`` for a QAI dispatch, otherwise ``"second-person"``.
+
+    Raises:
+        ReviewDispatchUnreadError: when a repair order's command names no dispatch or two.
+        ReviewDispatchUnknownError: when the ledger does not hold the dispatch, or voided it.
+        ReviewDispatchRoleError: when the dispatch's role reviews nothing.
+
+    """
+    if not _is_repair_order(root, obpi_id):
+        return "second-person"
+    step = receipt.get("step")
+    command = step.get("command") if isinstance(step, dict) else None
+    words = command if isinstance(command, list) else []
+    dispatch_id = read_dispatch_id("\n".join(str(word) for word in words))
+    if dispatch_id is None:
+        raise ReviewDispatchUnreadError(obpi_id)
+    dispatch = find_dispatch(acceptance_ledger(root), dispatch_id)
+    if dispatch is None:
+        raise ReviewDispatchUnknownError(obpi_id, dispatch_id)
+    if dispatch.role not in _SIGNING_ROLES:
+        raise ReviewDispatchRoleError(obpi_id, dispatch_id, dispatch.role)
+    return _SIGNING_ROLES[dispatch.role]
+
+
+def _tiered_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
+    """Import or replay one receipt's review with its check tier (RP-12 ruling 238)."""
+    review = review_from_receipt(receipt)
+    return review.model_copy(update={"check_tier": review_check_tier(root, obpi_id, receipt)})
 
 
 def _stale_review_message(root: Path, brief: AcceptanceSource, reviewed: str) -> str:
@@ -550,7 +623,7 @@ def refutation_counts(root: Path, work_package: str) -> dict[str, int]:
 def record_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
     """Retain authenticated observations; readiness separately checks applicability."""
     history = load_history(root, obpi_id)
-    review = _at_ledger_position(review_from_receipt(receipt), history.proofs)
+    review = _at_ledger_position(_tiered_review(root, obpi_id, receipt), history.proofs)
     if not _validate_new_review(root, obpi_id, review):
         return next(item for item in history.reviews if item.id == review.id)
     # New imports only: replaying history must never reinterpret a recorded review.
