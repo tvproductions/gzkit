@@ -1112,7 +1112,10 @@ class TheGitReader(unittest.TestCase):
             # when / then
             with self.assertRaises(CommitsUnreadableError) as caught:
                 GitCommitReader(Path(broken)).read("HEAD")
-        self.assertIn("not a git repository", str(caught.exception))
+        # git's own cause is its exit status and the first line of its stderr (ruling
+        # 193); the wording after `fatal:` varies by git build, Windows reads the
+        # gitfile as "does not point to a valid repository"
+        self.assertRegex(str(caught.exception), r"exited 128: fatal: \S")
 
     def test_a_commit_off_heads_history_is_not_on_head(self) -> None:
         self.git("checkout", "-q", "-b", "aside")
