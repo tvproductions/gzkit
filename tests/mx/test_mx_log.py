@@ -23,7 +23,7 @@ from gzkit.events import EntryBookedEvent
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.mx import log, marker
 from gzkit.mx.entries import EntryError
-from gzkit.mx.git_commits import CommitsUnreadableError, git_log
+from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader, git_log
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase, _isolated_git_env
 from tests.commands.test_mx_exit import _answer
@@ -959,6 +959,20 @@ class TestGitReaderNamesItsCause(unittest.TestCase):
             raised = _raised(lambda: git_log(Path(), [], ("%s",)))
         self.assertIsInstance(raised, CommitsUnreadableError)
         self.assertEqual(str(raised), "`git log` exited -9: no message")
+
+    def test_both_readers_name_gits_first_line_alone(self) -> None:
+        # given: a git that fails with its cause and a hint after it
+        said = subprocess.CompletedProcess(
+            ["git"], 128, stdout="", stderr="fatal: the cause\nhint: a remedy\n"
+        )
+        with patch("gzkit.mx.git_commits.subprocess.run", return_value=said):
+            # when: the log's reader and the commit reader each read it
+            logged = _raised(lambda: git_log(Path(), [], ("%s",)))
+            read = _raised(lambda: GitCommitReader(Path()).read("HEAD"))
+        # then: each names git's cause, the first line, and not the hint
+        for raised in (logged, read):
+            self.assertIsInstance(raised, CommitsUnreadableError)
+            self.assertTrue(str(raised).endswith(": fatal: the cause"), str(raised))
 
 
 if __name__ == "__main__":

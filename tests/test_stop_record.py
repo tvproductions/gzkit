@@ -34,6 +34,7 @@ from gzkit.events import (
     WorkPackageChangedEvent,
     WorkPackageDispatchedEvent,
     WorkPackageUnblockedEvent,
+    stop_route,
     stop_trigger,
 )
 from gzkit.ledger import Ledger, ledger_row
@@ -268,6 +269,24 @@ def seat_change_order(ledger: Ledger, work_package: str) -> None:
         "work_stopped": True,
     }
     ledger.append(ledger_row(WorkPackageChangedEvent.model_validate(row)))
+
+
+def decision_owed(work_package: str, order: str | None = None) -> dict[str, object]:
+    """Compose the operator's decision owed that holds a blocked fence (rulings 206, 210).
+
+    Returns:
+        The hold's fields, its reach and resolver read from the trigger's route.
+
+    """
+    reach, resolver = stop_route("operator-decision", order)
+    return {
+        "work_package": work_package,
+        "order": order,
+        "trigger": "operator-decision",
+        "reach": reach,
+        "resolver": resolver,
+        "booked_at": "2026-11-28T00:00:00+00:00",
+    }
 
 
 def answer_stop(

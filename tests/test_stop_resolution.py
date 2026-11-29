@@ -68,6 +68,7 @@ from gzkit.pipeline_stage_fence import work_package_write_refusal
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, is_held, standing_stop
 from gzkit.work_package_run import (
+    EVIDENCE_RESOLVERS,
     CommitRead,
     CommitReaderNotWiredError,
     DispatchRequest,
@@ -708,6 +709,16 @@ class TheEvidenceTableIsOne(unittest.TestCase):
         cited = {field for field in ANSWER_EVIDENCE.values() if field is not None}
         self.assertEqual(cited, set(EVIDENCE))
 
+    def test_the_requests_evidence_fields_are_the_tables_typed_fields(self) -> None:
+        # given: the request's fields less its run, its answer, its mark and its exit
+        evidence = set(UnblockRequest.model_fields) - _REQUEST_RESOLUTION_FIELDS
+        # then: each typed field of the table is the request's, and no other
+        typed = {name for name, field in EVIDENCE.items() if field.flag is not None}
+        self.assertEqual(evidence, typed)
+
+    def test_every_evidence_field_has_its_resolver(self) -> None:
+        self.assertEqual(set(EVIDENCE_RESOLVERS), set(EVIDENCE))
+
 
 def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
     """Read a parser's subcommands by name.
@@ -720,6 +731,10 @@ def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.Argument
     return dict(action.choices)
 
 
+#: The request's fields that are not evidence: the run, the answer, its mark and its exit.
+_REQUEST_RESOLUTION_FIELDS = frozenset(
+    {"work_package", "order", "answer", "ruling", "operator", "exit_taken", "req"}
+)
 #: The verb's flags that are not evidence: the run, the answer, its mark and its exit, and
 #: the flags every verb carries.
 _RESOLUTION_FLAGS = frozenset(
@@ -762,6 +777,33 @@ class _RemedyCase(_HoldCase):
         )
         return record_entry_book(self.ledger, book, stamped_id=dispatch, mx_session_id=_SESSION)
 
+    def stop_by_an_exit(self) -> None:
+        """Stop the order with a terminate exit at the operator's decision owed (ruling 59)."""
+        self.stop("operator-decision")
+        stopped = UnblockRequest(
+            work_package=_STAMP,
+            order=_IMPORT,
+            ruling="stop the order",
+            operator="g0",
+            exit_taken="terminate",
+        )
+        record_work_package_unblock(self.catalog, self.ledger, stopped)
+
+    def assert_names_no_answer(self, refusal: str) -> None:
+        """Assert a refusal says no answer clears the stop and names none (ruling 219).
+
+        No entry can be booked under the remedy, so rework done cannot succeed; the stop
+        stands until the operator's lift without a resolution, task 4's (ruling 32).
+        """
+        # output-contract: the refusal's next step is the one the ledger can take
+        said = " ".join(refusal.split())
+        self.assertIn("took a stopping exit", said)
+        self.assertIn("no answer clears the stop", said)
+        self.assertIn("ruling 219", said)
+        self.assertIn("lifts it without a resolution", said)
+        self.assertIn("task 4", said)
+        self.assertNotIn("--answer", said, "no answer the stop takes can succeed")
+
 
 class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
     """Ruling 218: a performer's dispatch on the stopped order, its entries and its footprint
@@ -777,6 +819,7 @@ class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
         self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
         refusal = " ".join(self.refused(EntryError, lambda: self.entry(self.early)).split())
         self.assertIn("--answer remedy-authorized` authorizes the remedy", refusal)
+        self.assertNotIn("stopping exit", refusal, "the order took no stopping exit")
         self.assertIsNotNone(work_package_write_refusal(self.root, "src/stamp.py"))
 
     def test_an_entry_held_by_another_trigger_names_no_remedy(self) -> None:
@@ -784,6 +827,7 @@ class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
         self.stop("destructive")
         refusal = self.refused(EntryError, lambda: self.entry(self.early))
         self.assertNotIn("remedy", refusal, "only a rework stop's remedy admits entries")
+        self.assertNotIn("stopping exit", refusal, "the order took no stopping exit")
 
     def test_the_remedy_admits_a_performers_dispatch_and_its_entries(self) -> None:
         self.answer("remedy-authorized")
@@ -829,15 +873,7 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
     def setUp(self) -> None:
         super().setUp()
         self.early = self.book("Implementer")
-        self.stop("operator-decision")
-        stopped = UnblockRequest(
-            work_package=_STAMP,
-            order=_IMPORT,
-            ruling="stop the order",
-            operator="g0",
-            exit_taken="terminate",
-        )
-        record_work_package_unblock(self.catalog, self.ledger, stopped)
+        self.stop_by_an_exit()
         self.stop("rework")
         self.answer("remedy-authorized")
 
@@ -848,9 +884,21 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
         self.assertIsNone(fence.admits, "the remedy admits no footprint on a stopped order")
 
     def test_the_remedy_admits_no_performers_dispatch(self) -> None:
-        for role in ("Implementer", "Restoration"):
-            with self.subTest(role=role):
-                self.refused(WorkPackageLedgerError, lambda role=role: self.book(role))
+        # Restoration is the witness: ruling 218 would admit it, and only ruling 219 refuses.
+        self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
+        # Belt and braces: an Implementer is refused on a stopped order by
+        # `_check_not_stopped` whatever the remedy, so this witnesses that check and not
+        # ruling 219.
+        self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
+
+    def test_each_refusal_names_no_answer_that_cannot_succeed(self) -> None:
+        dispatch = self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
+        entry = self.refused(EntryError, lambda: self.entry(self.early))
+        write = work_package_write_refusal(self.root, "src/stamp.py")
+        assert write is not None
+        for act, refusal in (("dispatch", dispatch), ("entry", entry), ("write", write)):
+            with self.subTest(act=act):
+                self.assert_names_no_answer(refusal)
 
     def test_the_remedy_admits_no_entry(self) -> None:
         refusal = " ".join(self.refused(EntryError, lambda: self.entry(self.early)).split())
@@ -862,6 +910,43 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
         self.answer("remedy-authorized", order=_SIBLING)
         # then: its performer's dispatch is admitted, as ruling 218 reads
         self.assertTrue(self.book("Implementer", order=_SIBLING).startswith("D-"))
+
+
+class AReworkStopOnAStoppedOrderTakesNoRemedyStep(_RemedyCase):
+    """Ruling 219 before the remedy: a stopped order's rework remedy admits nothing, so no
+    refusal names the remedy as the step that admits the order's entries or writes."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.early = self.book("Implementer")
+        self.stop_by_an_exit()
+        self.stop("rework")
+
+    def test_the_entry_refusal_names_the_stopping_exit_not_the_remedy(self) -> None:
+        refusal = self.refused(EntryError, lambda: self.entry(self.early))
+        self.assert_names_no_answer(refusal)
+        self.assertNotIn("admits the stopped order's entries", " ".join(refusal.split()))
+
+    def test_the_dispatch_and_the_write_name_no_answer(self) -> None:
+        dispatch = self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
+        write = work_package_write_refusal(self.root, "src/stamp.py")
+        assert write is not None
+        for act, refusal in (("dispatch", dispatch), ("write", write)):
+            with self.subTest(act=act):
+                self.assert_names_no_answer(refusal)
+
+    def test_every_held_act_on_the_order_names_no_answer(self) -> None:
+        # given: the class of refusal `hold_refusal` writes, here an order's move
+        move = OrderMove.model_validate(
+            {"order": _IMPORT, "to_state": "accepted", "evidence": "evt-2"}
+        )
+        # when
+        refusal = self.refused(
+            OrderLedgerError, lambda: record_order_transition(self.catalog, self.ledger, move)
+        )
+        # then
+        self.assert_names_no_answer(refusal)
 
 
 class ATagRemedyAdmitsTheRestoration(_RemedyCase):

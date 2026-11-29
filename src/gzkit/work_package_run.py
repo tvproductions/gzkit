@@ -1607,6 +1607,33 @@ def _accepted_departure(
     return str(departure)
 
 
+#: Each evidence field's resolver, keyed on `gzkit.events.EVIDENCE` (rulings 13, 215 and
+#: 217): the ledger, the package, the stop, the request and git's reader in, the field's
+#: value out. `_evidence` reads the cited field's resolver from here, so a field the table
+#: lacks raises rather than resolving to nothing, and `tests/test_stop_resolution.py` holds
+#: its keys to `EVIDENCE`'s.
+EVIDENCE_RESOLVERS: dict[
+    str,
+    Callable[[Ledger, WorkPackage, Hold, UnblockRequest, CommitReader | None], object],
+] = {
+    "commit": lambda _ledger, _package, hold, request, commits: _pen_and_ink(
+        hold, request.commit, commits
+    ),
+    "entries": lambda ledger, _package, hold, request, _commits: _rework_entries(
+        ledger, hold, request.entries
+    ),
+    "tags": lambda ledger, _package, hold, request, _commits: _corrected_tags(
+        ledger, hold, request.tags
+    ),
+    "change_booked_at": lambda ledger, package, hold, _request, _commits: _change_order(
+        ledger, package, hold
+    ),
+    "departure": lambda ledger, package, hold, request, _commits: _accepted_departure(
+        ledger, package, hold, request.departure
+    ),
+}
+
+
 def _evidence(
     ledger: Ledger,
     package: WorkPackage,
@@ -1630,17 +1657,9 @@ def _evidence(
             _refuse(
                 f"The {answer} answer cites no {field.flag} (RP-12 ruling 13). Run {hold.lift()}."
             )
-    if cited == "commit":
-        return {"commit": _pen_and_ink(hold, request.commit, commits)}
-    if cited == "entries":
-        return {"entries": _rework_entries(ledger, hold, request.entries)}
-    if cited == "tags":
-        return {"tags": _corrected_tags(ledger, hold, request.tags)}
-    if cited == "change_booked_at":
-        return {"change_booked_at": _change_order(ledger, package, hold)}
-    if cited == "departure":
-        return {"departure": _accepted_departure(ledger, package, hold, request.departure)}
-    return {}
+    if cited is None:
+        return {}
+    return {cited: EVIDENCE_RESOLVERS[cited](ledger, package, hold, request, commits)}
 
 
 def record_work_package_unblock(

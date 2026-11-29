@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
-from gzkit.events import BaselinedReq, OrderTransitionedEvent, stop_route
+from gzkit.events import BaselinedReq, OrderTransitionedEvent
 from gzkit.ledger import ledger_row
 from gzkit.order_ledger import (
     OrderLedgerError,
@@ -61,6 +61,7 @@ from tests.test_order_ledger import (
     _raised,
     _rows,
 )
+from tests.test_stop_record import decision_owed
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -367,7 +368,7 @@ class BlockOnAnOrder(_OrderRun):
                 # output-contract: the recovery step is the refusal's contract
                 self.assertNotIn("closes through Gate 5", refusal)
 
-    def test_a_block_names_its_reason_and_the_decision_owed(self) -> None:
+    def test_a_block_names_its_reason_and_thedecision_owed(self) -> None:
         """Ruling 59: a block carries why the order cannot proceed and what the operator owes."""
         for reason, next_action in (("  ", "rule on it"), ("refuted", "  ")):
             request = BlockRequest(
@@ -871,29 +872,11 @@ class InFlightOnAnOrder(_OrderRun):
         self.assertEqual([run.order for run in self.runs()], [_ORDER])
 
 
-def _decision_owed(work_package: str, order: str | None = None) -> dict[str, object]:
-    """Compose the operator's decision owed that holds a blocked fence (rulings 206, 210).
-
-    Returns:
-        The hold's fields, its reach and resolver read from the trigger's route.
-
-    """
-    reach, resolver = stop_route("operator-decision", order)
-    return {
-        "work_package": work_package,
-        "order": order,
-        "trigger": "operator-decision",
-        "reach": reach,
-        "resolver": resolver,
-        "booked_at": "2026-11-28T00:00:00+00:00",
-    }
-
-
 class OrderFenceRecovery(unittest.TestCase):
     """The refusal names the order and the step that lifts it (ruling 58)."""
 
     def refusals(self, reason: str) -> tuple[str, str]:
-        held = [_decision_owed(_PACKAGE, _ORDER)] if reason == "blocked" else []
+        held = [decision_owed(_PACKAGE, _ORDER)] if reason == "blocked" else []
         fence = FencedPackage.model_validate(
             {"work_package": _PACKAGE, "order": _ORDER, "reason": reason, "held_by": held}
         )
@@ -938,11 +921,11 @@ class OrderFenceRecovery(unittest.TestCase):
                 "work_package": _PACKAGE,
                 "order": _ORDER,
                 "reason": "blocked",
-                "held_by": [_decision_owed(_PACKAGE, _ORDER)],
+                "held_by": [decision_owed(_PACKAGE, _ORDER)],
             }
         )
         package = FencedPackage.model_validate(
-            {"work_package": _PACKAGE, "reason": "blocked", "held_by": [_decision_owed(_PACKAGE)]}
+            {"work_package": _PACKAGE, "reason": "blocked", "held_by": [decision_owed(_PACKAGE)]}
         )
         for fence, why in (
             (

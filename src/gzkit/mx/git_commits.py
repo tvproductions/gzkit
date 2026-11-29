@@ -50,23 +50,9 @@ def git_log(root: Path, selection: list[str], fields: tuple[str, ...]) -> list[l
 
     """
     pretty = "%H" + "".join(FIELD_SEP + field for field in fields) + RECORD_SEP
-    cmd = ["git", "log", *selection, f"--pretty=format:{pretty}"]
-    try:
-        result = subprocess.run(  # noqa: S603 — the git log argv this module builds
-            resolve_argv(cmd),
-            cwd=root,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=False,
-        )
-    except OSError as exc:
-        msg = f"git could not run ({exc})"
-        raise CommitsUnreadableError(msg) from exc
+    result = _git(root, ["log", *selection, f"--pretty=format:{pretty}"])
     if result.returncode != 0:
-        cause = result.stderr.strip().splitlines()[0] if result.stderr.strip() else "no message"
-        msg = f"`git log` exited {result.returncode}: {cause}"
+        msg = f"`git log` exited {result.returncode}: {_cause(result)}"
         raise CommitsUnreadableError(msg)
     records: list[list[str]] = []
     # git puts a newline between records; strip only that, never str.strip(), which
@@ -124,6 +110,20 @@ def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
         raise CommitsUnreadableError(msg) from exc
 
 
+def _cause(result: subprocess.CompletedProcess[str]) -> str:
+    """Read git's own cause from a failed command: the first line of its stderr (ruling 193).
+
+    The first line is git's ``fatal:`` or ``error:``; the hints that may follow it are not
+    the cause, and every view that names the cause renders it on one line.
+
+    Returns:
+        That line, or ``no message`` when git wrote none.
+
+    """
+    lines = result.stderr.strip().splitlines()
+    return lines[0] if lines else "no message"
+
+
 class GitCommitReader:
     """The git adapter behind `gzkit.work_package_run.CommitReader` (RP-12 ruling 217).
 
@@ -148,16 +148,13 @@ class GitCommitReader:
                 resolved; the message carries git's own cause.
 
         """
-        # --end-of-options keeps a ref spelled like an option a ref, whatever git's option
-        # parsing becomes; the `^{commit}` suffix already keeps today's git from reading one.
-        resolved = _git(
-            self._root,
-            ["rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}"],
-        )
+        # No --end-of-options: the `^{commit}` suffix already keeps a ref spelled like an
+        # option from parsing as one, and a git whose rev-parse predates the flag may read it as
+        # a revision, so a real commit may read as missing.
+        resolved = _git(self._root, ["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
         if resolved.returncode not in {0, 1}:
             # Exit 1 is git's "no such commit"; any other is a git that cannot be read.
-            cause = resolved.stderr.strip() or "no message"
-            msg = f"`git rev-parse` exited {resolved.returncode}: {cause}"
+            msg = f"`git rev-parse` exited {resolved.returncode}: {_cause(resolved)}"
             raise CommitsUnreadableError(msg)
         if resolved.returncode == 1 or not resolved.stdout.strip():
             return None
@@ -186,9 +183,8 @@ class GitCommitReader:
             ("merge-base", ancestry, {0, 1}),
         ):
             if read.returncode not in answers:
-                cause = read.stderr.strip() or "no message"
                 msg = f"git could not read commit {sha}: `git {step}` exited {read.returncode}: "
-                raise CommitsUnreadableError(msg + cause)
+                raise CommitsUnreadableError(msg + _cause(read))
         return CommitRead(
             sha=sha,
             committed_at=shown.stdout.strip(),

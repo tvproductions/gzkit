@@ -334,7 +334,8 @@ def hold_refusal(
     the act's refusal for a stop on the run itself; a stop reaching it from another
     run is named with the unblock that answers it, on that run (ruling 210), after
     ``own`` when both stand, so answering the run's own stop is not read as the whole
-    way.
+    way. A rework stop on an order a stopping exit stopped takes no answer that can
+    clear it, so its refusal says so in place of ``own``'s unblock (ruling 219).
 
     Returns:
         The refusal, or None.
@@ -347,45 +348,94 @@ def hold_refusal(
         return None
     own_stop = held[0].stands_on(work_package, order)
     reaching = held[1:] if own_stop else held
+    named = f"Work package {work_package}" if order is None else f"Order {order}"
+    first = (
+        f"{named} is blocked on the {held[0].resolver}, and a blocked run's {acts} are held. "
+        f"{stopped_rework_stands(held[0])}."
+        if own_stop and rework_on_a_stopped_order(ledger, held[0])
+        else own(held[0])
+    )
     if not reaching:
-        return own(held[0])
+        return first
     by = "; and by ".join(hold.describe() for hold in reaching)
     lifts = " and ".join(hold.lift() for hold in reaching)
     if own_stop:
         return (
-            f"{own(held[0])} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
+            f"{first} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
             "records its resolution."
         )
-    named = f"Work package {work_package}" if order is None else f"Order {order}"
     return (
         f"{named} is held by {by}, and a held run's acts are held, its {acts} among them "
         f"(RP-12 rulings 11 and 210). Act again once {lifts} records its resolution."
     )
 
 
-def remedies_rework(ledger: Ledger, hold: Hold, work_package: str, order: str | None) -> bool:
+def remedies_rework(
+    ledger: Ledger,
+    hold: Hold,
+    work_package: str,
+    order: str | None,
+    *,
+    stopped: bool | None = None,
+) -> bool:
     """Say whether a rework stop's authorized remedy admits its own order's work (ruling 218).
 
     The performer's dispatch on the stopped order, its entries and the production
     writes inside its sealed footprint; every other act stays held. An order that took
     a stopping exit takes no further repair, so the remedy admits nothing there: the
-    stopping exit outranks it, failing closed (ruling 219).
+    stopping exit outranks it, failing closed (ruling 219). ``stopped`` is that exit as
+    a caller reading many holds on the order has read it once; None reads it here.
 
     Returns:
         True when the hold is a rework stop on this run with its remedy authorized, on an
         order that took no stopping exit.
 
     """
-    if not (
+    if order is None or not (
         hold.trigger == "rework"
         and hold.remedy_since is not None
         and hold.stands_on(work_package, order)
     ):
         return False
+    return not (_took_stopping_exit(ledger, order) if stopped is None else stopped)
+
+
+def _took_stopping_exit(ledger: Ledger, order: str) -> bool:
     # Cycle avoidance: `gzkit.order_ledger` imports this module.
     from gzkit.order_ledger import order_took_stopping_exit  # noqa: PLC0415
 
-    return order is not None and not order_took_stopping_exit(ledger, order)
+    return order_took_stopping_exit(ledger, order)
+
+
+def rework_on_a_stopped_order(ledger: Ledger, hold: Hold) -> bool:
+    """Say whether a rework stop stands on an order a stopping exit stopped (ruling 219).
+
+    Returns:
+        True when no answer can clear the stop: its remedy admits nothing on that order,
+        so no entry can be booked for rework done.
+
+    """
+    return (
+        hold.trigger == "rework"
+        and hold.order is not None
+        and _took_stopping_exit(ledger, hold.order)
+    )
+
+
+def stopped_rework_stands(hold: Hold) -> str:
+    """Say why a rework stop on a stopped order cannot clear by answer (rulings 32 and 219).
+
+    Returns:
+        The sentence, unpunctuated at its end, naming no command: the operator's lift
+        without a resolution is RP-12 O5 task 4's to land.
+
+    """
+    return (
+        f"Order {hold.order} took a stopping exit and takes no further repair, so ruling 219 "
+        "holds it and the rework remedy admits nothing there: no entry can be booked for "
+        "rework done, so no answer clears the stop, and it stands until the operator lifts "
+        "it without a resolution, which RP-12 O5 task 4 lands (ruling 32)"
+    )
 
 
 def _remedied_surface(hold: Hold, issues: Sequence[TagIssuedEvent]) -> set[tuple[str, str]]:

@@ -52,7 +52,13 @@ from gzkit.config import GzkitConfig
 from gzkit.ledger import Ledger
 from gzkit.mx.tag_rows import TagOutError
 from gzkit.order_ledger import OrderLedgerError, order_took_stopping_exit
-from gzkit.work_package_ledger import Hold, holds, remedies_rework, sealed_footprint
+from gzkit.work_package_ledger import (
+    Hold,
+    holds,
+    remedies_rework,
+    sealed_footprint,
+    stopped_rework_stands,
+)
 from gzkit.work_package_run import took_stopping_exit
 
 if TYPE_CHECKING:
@@ -83,6 +89,9 @@ class FencedPackage(BaseModel):
     )
     admits: tuple[str, ...] | None = Field(
         None, description="The footprint a rework remedy admits writes inside (ruling 218)"
+    )
+    stopped: bool = Field(
+        default=False, description="Its order took a stopping exit (rulings 59 and 219)"
     )
 
     @model_validator(mode="after")
@@ -186,29 +195,44 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
                 )
             )
             continue
-        if state not in _ORDER_FENCEABLE:
-            continue
-        held = holds(ledger, package, order)
-        if held:
-            reason = "blocked"
-        elif state == "accepted":
-            reason = "accepted"
-        elif order_took_stopping_exit(ledger, order):
-            reason = "stopped"
-        else:
-            continue
-        # Ruling 218: a rework remedy standing alone on the order admits its footprint, and
-        # ruling 219: never on an order a stopping exit stopped, whose tree stays held.
-        remedied = bool(held) and all(
-            remedies_rework(ledger, hold, package, order) for hold in held
-        )
-        admits = (sealed_footprint(ledger, package) or ()) if remedied else None
-        fenced.append(
-            FencedPackage(
-                work_package=package, order=order, reason=reason, held_by=held, admits=admits
-            )
-        )
+        if state in _ORDER_FENCEABLE and (fence := _fenced_order(ledger, package, order, state)):
+            fenced.append(fence)
     return fenced
+
+
+def _fenced_order(ledger: Ledger, package: str, order: str, state: str) -> FencedPackage | None:
+    """Read whether a commenced or accepted order holds the fence (rulings 58, 218 and 219).
+
+    Returns:
+        The order's fence when it is blocked, accepted or stopped, else None.
+
+    """
+    held = holds(ledger, package, order)
+    # One read of the stopping exit per order, none for an accepted order nothing holds.
+    stopped = (bool(held) or state != "accepted") and order_took_stopping_exit(ledger, order)
+    if held:
+        reason = "blocked"
+    elif state == "accepted":
+        reason = "accepted"
+    elif stopped:
+        reason = "stopped"
+    else:
+        return None
+    # Ruling 218: a rework remedy standing alone on the order admits its footprint, and
+    # ruling 219: never on an order a stopping exit stopped, so no remedy is read there.
+    remedied = (
+        bool(held)
+        and not stopped
+        and all(remedies_rework(ledger, hold, package, order, stopped=False) for hold in held)
+    )
+    return FencedPackage(
+        work_package=package,
+        order=order,
+        reason=reason,
+        held_by=held,
+        admits=(sealed_footprint(ledger, package) or ()) if remedied else None,
+        stopped=stopped,
+    )
 
 
 def _close(work_package: str) -> str:
@@ -249,10 +273,16 @@ def _blocked_recovery(fence: FencedPackage) -> str:
     """Name the answer the run's own stop takes next, and its resolver (RP-12 ruling 13).
 
     Returns:
-        The recovery; an exit is named only on the operator's decision owed, the bound's.
+        The recovery; an exit is named only on the operator's decision owed, the bound's,
+        and no answer on a rework stop whose order took a stopping exit (ruling 219).
 
     """
     hold = fence.held_by[0]
+    if fence.stopped and hold.trigger == "rework":
+        return (
+            f"{stopped_rework_stands(hold)}; if the fence still holds, its next refusal names "
+            "the next step"
+        )
     bound = (
         ", adding `--exit <exit>` if the block found a subject at the bound"
         if hold.trigger == "operator-decision"

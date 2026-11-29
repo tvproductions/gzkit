@@ -32,7 +32,7 @@ from gzkit.work_package_fence import (
 from tests.commands.common import CliRunner, _quick_init
 from tests.mx.held import open_marker
 from tests.test_order_ledger import _raised
-from tests.test_order_run import _decision_owed
+from tests.test_stop_record import decision_owed
 
 _PACKAGE = "WP-01-loop"
 #: Today's block, the operator's decision owed (RP-12 ruling 206).
@@ -293,7 +293,7 @@ class TestTheRecoveryProse(unittest.TestCase):
     """Each refusal gives the next step with the flags its verb requires."""
 
     def _refusal(self, reason: str) -> str:
-        held = [_decision_owed(_PACKAGE)] if reason == "blocked" else []
+        held = [decision_owed(_PACKAGE)] if reason == "blocked" else []
         fence = FencedPackage.model_validate(
             {"work_package": _PACKAGE, "reason": reason, "held_by": held}
         )

@@ -306,21 +306,19 @@ def _check_request(request: EntryBook, stamped_id: str | None, mx_session_id: st
 def _entry_waits(hold: Hold) -> str:
     """Say when a held order's entry can be booked: a rework remedy's admits it (218).
 
+    A rework stop on an order a stopping exit stopped never reaches here: `hold_refusal`
+    reads that exit and names the stop's standing in place of this step (ruling 219).
+
     Returns:
         The step the entry waits on, the remedy named on rework alone.
 
     """
-    if hold.trigger != "rework":
-        return f"Book the entry once {hold.lift()} records its resolution."
-    if hold.remedy_since is None:
+    if hold.trigger == "rework" and hold.remedy_since is None:
         return (
             f"Book the entry once {hold.lift()} authorizes the remedy, which admits the "
             "stopped order's entries (RP-12 rulings 215 and 218)."
         )
-    return (
-        f"Order {hold.order} took a stopping exit and takes no further repair, so the rework "
-        "remedy admits no entry on it (RP-12 ruling 219)."
-    )
+    return f"Book the entry once {hold.lift()} records its resolution."
 
 
 def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
