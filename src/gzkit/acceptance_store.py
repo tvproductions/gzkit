@@ -72,7 +72,7 @@ from gzkit.acceptance_package import (
 )
 from gzkit.adversary_workspace import validate_replay_records
 from gzkit.config import GzkitConfig
-from gzkit.events import CheckTier
+from gzkit.events import CheckTier, WorkPackageUnblockedEvent
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
@@ -95,8 +95,9 @@ from gzkit.work_package_run import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from gzkit.events import DiscrepancyRecordedEvent, WorkPackageBlockedEvent
+    from gzkit.events import DiscrepancyRecordedEvent, InspectorStop, WorkPackageBlockedEvent
     from gzkit.req_kind_support import ScopeDispatcher
+    from gzkit.work_package_ledger import Hold
 
 
 class Contract(BaseModel):
@@ -807,16 +808,16 @@ def _inspector_rows(
     binding: ReviewBinding,
     *,
     read_session: Callable[[], str | None] | None,
-) -> list[DiscrepancyRecordedEvent | WorkPackageBlockedEvent]:
-    """Build what a refuted (I) review's import books beside it, or refuse (251, 252, 257).
+) -> list[DiscrepancyRecordedEvent | WorkPackageBlockedEvent | WorkPackageUnblockedEvent]:
+    """Build what a refuted (I) review's import books beside it, or refuse (251, 252, 258).
 
     One line per finding, and the inspector's deficiency stop on the point's order from the
     bound QAI dispatch, the finder; a stop already standing there as the order's own
     deficiency takes the new lines. Any other stop standing there refuses the import from
     the stop's build, `inspector_stop_event`, whose `_block_event` runs `_check_blockable`,
-    the check every block takes (ruling 59). A refuted review carrying `stop` is refused
-    while the deficiency stands on its run, since one stop stands on a run at a time
-    (ruling 59), an open question put to the operator.
+    the check every block takes (ruling 59). A refuted re-inspection carrying `stop`
+    arrives while the deficiency stands, and one stop stands on a run (ruling 59), so its
+    import escalates that deficiency to the operator, carrying the typed stop (ruling 258).
 
     Returns:
         The rows to append after the review's, in order; none for any other review.
@@ -871,26 +872,21 @@ def _inspector_stop(
     review: Review,
     binding: ReviewBinding,
     lines: list[DiscrepancyRecordedEvent],
-) -> list[WorkPackageBlockedEvent]:
-    """Build the deficiency stop the import books, or none when the order's own stands.
+) -> list[WorkPackageBlockedEvent | WorkPackageUnblockedEvent]:
+    """Build the deficiency stop the import books, none when the order's own stands.
+
+    A review carrying `stop` books the escalation of the standing deficiency in its place
+    (RP-12 ruling 258); `_inspector_escalation` refuses the stop it cannot carry, and the
+    stop's build refuses the block, as `_check_blockable` does while another stop stands
+    on the order, each with a `ValueError` and nothing written.
 
     Returns:
-        The stop's event, or none.
-
-    Raises:
-        ValueError: The review carries `stop`, or the stop's build refuses the block, as
-            `_check_blockable` does while another stop stands on the order.
+        The stop's event, the escalation's, or none.
 
     """
     standing = standing_stop(ledger, package_id, obpi_id)
     if review.stop is not None:
-        msg = (
-            f"Review {review.id} carries the inspector's {review.stop.trigger} stop, and the "
-            f"inspector's deficiency stands on {obpi_id} with this import, while one stop stands "
-            "on a run at a time (RP-12 rulings 59, 252 and 257); nothing was written. The "
-            "operator rules how the two stand together."
-        )
-        raise ValueError(msg)
+        return [_inspector_escalation(obpi_id, standing, review.id, review.stop, binding)]
     if standing is not None and standing.trigger == "inspector-deficiency":
         return []
     ids = ", ".join(line.discrepancy_id for line in lines)
@@ -916,6 +912,64 @@ def _inspector_stop(
             refutations=refutation_counts(root, obpi_id),
         )
     ]
+
+
+def _inspector_escalation(
+    obpi_id: str,
+    standing: Hold | None,
+    review_id: str,
+    stop: InspectorStop,
+    binding: ReviewBinding,
+) -> WorkPackageUnblockedEvent:
+    """Build the escalation of the standing deficiency a re-inspection's stop books (258).
+
+    The order's own deficiency stands, unescalated, and one stop stands on a run (ruling
+    59), so the typed stop is carried to the operator on the deficiency, as ruling 216
+    escalates an unclear procedure, its mark the review's bound QAI dispatch (ruling 253).
+
+    Returns:
+        The `escalate` row, carrying the inspector's typed stop.
+
+    Raises:
+        ValueError: No deficiency stands on the order, it stands escalated already, or
+            another trigger's stop stands there; nothing is written.
+
+    """
+    named = f"Review {review_id} carries the inspector's {stop.trigger} stop"
+    if standing is None:
+        why = (
+            f"no inspector's deficiency stands on {obpi_id}, and the stop escalates the "
+            "standing deficiency of a re-inspection (RP-12 ruling 258). Return the "
+            "inspection refuted with its findings and no `stop`; its import books the "
+            "deficiency, and a later re-inspection carries the stop"
+        )
+    elif standing.trigger != "inspector-deficiency":
+        why = (
+            f"the {standing.trigger} stop stands on {obpi_id}, and the stop escalates the "
+            "order's own inspector's deficiency alone, one stop standing on a run (RP-12 "
+            f"ruling 258, keeping ruling 59). Its {standing.resolver} answers the "
+            f"{standing.trigger} stop first: {standing.lift()}"
+        )
+    elif standing.escalated:
+        why = (
+            f"the inspector's deficiency on {obpi_id} is escalated already, and the operator "
+            f"answers it before another stop is carried (RP-12 ruling 258): {standing.lift()}"
+        )
+    else:
+        return WorkPackageUnblockedEvent.model_validate(
+            {
+                "event": "work_package_unblocked",
+                "id": obpi_id,
+                "work_package": standing.work_package,
+                "order": obpi_id,
+                "answer": "escalate",
+                "dispatch_id": str(binding.dispatch_id),
+                "inspector_stop": stop.model_dump(),
+                "covered": (),
+            }
+        )
+    msg = f"{named}, but {why}; nothing was written."
+    raise ValueError(msg)
 
 
 def _human_review(payload: dict[str, Any]) -> Review:

@@ -28,8 +28,10 @@ from gzkit.events import (
     ANSWER_EVIDENCE,
     ESCALATED_ANSWERS,
     EVIDENCE,
+    INSPECTOR_ESCALATION_ANSWERS,
     STOP_ANSWERS,
     BaselinedReq,
+    InspectorStopTrigger,
     StopAnswer,
     StopReach,
     StopResolver,
@@ -86,7 +88,12 @@ class Hold(BaseModel):
     resolver: StopResolver = Field(
         ..., description="Who answers it now: its trigger's, the operator once escalated (216)"
     )
-    escalated: bool = Field(default=False, description="The coordinator escalated it (216)")
+    escalated: bool = Field(
+        default=False, description="Escalated by the coordinator (216) or an import (258)"
+    )
+    escalated_for: InspectorStopTrigger | None = Field(
+        None, description="The inspector's typed stop its import escalated it for (258)"
+    )
     remedy_since: str | None = Field(
         None, description="The ts its remedy was authorized at; None before (ruling 215)"
     )
@@ -105,10 +112,13 @@ class Hold(BaseModel):
         """Read the answers the stop takes now (RP-12 rulings 13, 215 and 216).
 
         Returns:
-            The operator's two once escalated; for rework and a tag discrepancy the
-            remedy's authorization, then its clearing answer; else the trigger's own.
+            The operator's two once escalated, or the one an inspector's typed stop fits
+            (ruling 258); for rework and a tag discrepancy the remedy's authorization, then
+            its clearing answer; else the trigger's own.
 
         """
+        if self.escalated_for is not None:
+            return (INSPECTOR_ESCALATION_ANSWERS[self.escalated_for],)
         if self.escalated:
             return ESCALATED_ANSWERS
         answers = STOP_ANSWERS[self.trigger]
@@ -186,7 +196,8 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
     """Read each run's standing stop, with the answers that cleared nothing carried on it.
 
     A block seats a stop on its run; a clearing answer lifts it; an escalate or a remedy
-    authorized keeps it standing, re-seated at that row (RP-12 rulings 13, 215 and 216).
+    authorized keeps it standing, re-seated at that row (RP-12 rulings 13, 215 and 216),
+    an import's escalation with the inspector's typed stop it carries (ruling 258).
 
     Returns:
         Each standing stop, keyed by its package and its order or None, in the order
@@ -203,9 +214,14 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
             standing[run] = _hold(row)
         elif held is not None and not unblock_clears(row.extra):
             escalated = row.extra.get("answer") == "escalate"
+            inspector_stop = row.extra.get("inspector_stop") or {}
             standing[run] = held.model_copy(
                 update=(
-                    {"escalated": True, "resolver": "operator"}
+                    {
+                        "escalated": True,
+                        "resolver": "operator",
+                        "escalated_for": inspector_stop.get("trigger"),
+                    }
                     if escalated
                     else {"remedy_since": row.ts}
                 )

@@ -7,7 +7,8 @@ books each finding as an inspector's line graded blocks return to service (rulin
 buy-back is the accepted re-inspection named on `gz wp unblock`, its mark the review's
 bound QAI dispatch (ruling 253), its lines and entries a typed `buy_back` (ruling 255),
 cleared by it alone (ruling 251); a refuted re-inspection may carry a typed `stop`
-(ruling 257).
+(ruling 257), which its import escalates to the operator on the standing deficiency
+(ruling 258).
 """
 
 import json
@@ -20,7 +21,11 @@ from unittest import mock
 
 from gzkit import work_package_run
 from gzkit.acceptance_store import record_review
-from gzkit.events import DiscrepancyRecordedEvent, WorkPackageBlockedEvent
+from gzkit.events import (
+    DiscrepancyRecordedEvent,
+    WorkPackageBlockedEvent,
+    WorkPackageUnblockedEvent,
+)
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import load_catalog
 from gzkit.mx import inspection
@@ -324,17 +329,127 @@ class TheInspectorsStopOnAReview(_FindingsCase):
         pins = "stop.trigger Input should be 'unclear-procedure' or 'scope-change'"
         self.refusal(lambda: self.import_review(receipt), pins)
 
-    def test_a_refuted_re_inspection_carrying_a_stop_is_refused_while_one_stands(self) -> None:
-        # The deficiency stands on the run, and one stop stands on a run at a time (ruling 59).
-        self.refute()
-        self.seat_dispatch("QAI", self._REINSPECT)
-        receipt = self.receipt(self._REINSPECT, "refuted", (_FINDING,), stop=self._STOP)
-        self.refusal(lambda: self.import_review(receipt), "one stop stands on a run at a time")
-
     def receipt_of_spec(self) -> dict[str, object]:
         from tests.commands.test_wp_acceptance import _receipt  # noqa: PLC0415 - one test's
 
         return _receipt(self.held, "spec", verdict="accepted")
+
+
+class TheInspectorsStopEscalatesTheDeficiency(_FindingsCase):
+    """Ruling 258: a re-inspection's `stop` escalates the standing deficiency in place."""
+
+    _ANSWERS: ClassVar[dict[str, str]] = {
+        "unclear-procedure": "pen-and-ink",
+        "scope-change": "change-order",
+    }
+
+    def stop_on_reinspection(
+        self, trigger: str = "scope-change", dispatch_id: str = _FindingsCase._REINSPECT
+    ) -> dict[str, object]:
+        self.seat_dispatch("QAI", dispatch_id)
+        stop = {"trigger": trigger, "reason": "The rework rewrote the hook."}
+        return self.receipt(dispatch_id, "refuted", ({**_FINDING, "id": "F-9"},), stop=stop)
+
+    def test_the_import_books_its_lines_and_one_escalation_from_the_qai_dispatch(self) -> None:
+        self.refute()
+        receipt = self.stop_on_reinspection()
+        self.assertIsNone(self.import_review(receipt))
+        lines = [
+            DiscrepancyRecordedEvent.model_validate(row)
+            for row in self.ledger_rows("discrepancy_recorded")
+        ]
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(
+            (lines[1].source, lines[1].grade, lines[1].review_id, lines[1].dispatch_id),
+            ("inspector-rejection", "blocks-return-to-service", review_id(receipt),
+             self._REINSPECT),
+        )  # fmt: skip
+        self.assertEqual(len(self.rows("work_package_blocked")), 1, "no second stop is booked")
+        escalations = [
+            WorkPackageUnblockedEvent.model_validate(row)
+            for row in self.rows("work_package_unblocked")
+        ]
+        self.assertEqual(len(escalations), 1)
+        escalation = escalations[0]
+        self.assertEqual(
+            (escalation.answer, escalation.order, escalation.dispatch_id, escalation.ruling,
+             escalation.mx_session_id),
+            ("escalate", _ORDER, self._REINSPECT, None, None),
+        )  # fmt: skip
+        stop = escalation.inspector_stop
+        self.assertEqual(
+            (getattr(stop, "trigger", None), getattr(stop, "reason", None)),
+            ("scope-change", "The rework rewrote the hook."),
+        )
+        standing = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        self.assertEqual(getattr(standing, "trigger", None), "inspector-deficiency")
+
+    def assert_escalated_for(self, trigger: str) -> None:
+        answer = self._ANSWERS[trigger]
+        self.refute()
+        self.assertIsNone(self.import_review(self.stop_on_reinspection(trigger)))
+        hold = standing_stop(self.ledger, _PACKAGE, _ORDER)
+        assert hold is not None
+        self.assertEqual(
+            (hold.trigger, hold.escalated, hold.resolver, hold.escalated_for),
+            ("inspector-deficiency", True, "operator", trigger),
+        )
+        self.assertEqual(hold.next_answers(), (answer,))
+        lift = hold.lift()
+        self.assertIn(f"--answer {answer}", lift)
+        self.assertIn("--operator-text", lift)
+        self.assertNotIn("--answer buy-back", lift)
+
+    def test_an_unclear_procedure_escalated_takes_the_pen_and_ink_change(self) -> None:
+        self.assert_escalated_for("unclear-procedure")
+
+    def test_a_change_of_scope_escalated_takes_the_change_order(self) -> None:
+        self.assert_escalated_for("scope-change")
+
+    def test_a_stop_with_no_deficiency_standing_is_refused(self) -> None:
+        receipt = self.stop_on_reinspection(dispatch_id=self._QAI_ID)
+        message = self.refusal(
+            lambda: self.import_review(receipt), "no inspector's deficiency stands on"
+        )
+        self.assertIn("ruling 258", message)
+
+    def test_a_stop_on_a_deficiency_already_escalated_is_refused(self) -> None:
+        self.refute()
+        self.assertIsNone(self.import_review(self.stop_on_reinspection()))
+        again = self.stop_on_reinspection("unclear-procedure", "D-00000000000000b3")
+        message = self.refusal(lambda: self.import_review(again), "is escalated already")
+        self.assertIn("ruling 258", message)
+
+    def test_a_stop_while_another_triggers_stop_stands_is_refused(self) -> None:
+        self.wp("block", _PACKAGE, "--trigger", "rework", "--order", _ORDER,
+                "--reason", "R", "--next-action", "N")  # fmt: skip
+        receipt = self.stop_on_reinspection(dispatch_id=self._QAI_ID)
+        message = self.refusal(lambda: self.import_review(receipt), "the rework stop stands on")
+        self.assertIn("ruling 258", message)
+
+    def test_the_event_carries_the_inspectors_stop_on_its_escalation_alone(self) -> None:
+        row = {
+            "event": "work_package_unblocked", "id": _ORDER, "work_package": _PACKAGE,
+            "order": _ORDER, "covered": (), "answer": "escalate",
+            "dispatch_id": self._REINSPECT,
+            "inspector_stop": {"trigger": "unclear-procedure", "reason": "r"},
+        }  # fmt: skip
+        self.assertIsNotNone(WorkPackageUnblockedEvent.model_validate(row))
+        words = {"dispatch_id": None, "ruling": "w", "operator": "g0"}
+        broken = (
+            {"answer": "pen-and-ink", "commit": "a" * 40, **words},
+            {"inspector_stop": None},
+            {**words},
+            {"inspector_stop": {"trigger": "rework", "reason": "r"}},
+        )
+        for change in broken:
+            with self.subTest(change=change):
+                self.assertIsInstance(
+                    _raised(
+                        lambda c=change: WorkPackageUnblockedEvent.model_validate({**row, **c})
+                    ),
+                    ValueError,
+                )
 
 
 class TheDeficiencyAdmitsItsRework(_FindingsCase):

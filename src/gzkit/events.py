@@ -2251,6 +2251,30 @@ STOP_ANSWERS: dict[StopTrigger, tuple[StopAnswer, ...]] = {
 }
 #: The answers an escalated stop takes, each on the operator's words (RP-12 ruling 216).
 ESCALATED_ANSWERS: tuple[StopAnswer, ...] = ("pen-and-ink", "change-order")
+#: The triggers an inspector's stop on rework past its finding takes (RP-12 rulings 16 and
+#: 257): the record's C4 list's unclear procedure and change of scope, a closed set.
+InspectorStopTrigger = Literal["unclear-procedure", "scope-change"]
+#: The one answer an escalated inspector's deficiency takes, on the operator's words, read
+#: from the trigger its escalation carries (RP-12 ruling 258).
+INSPECTOR_ESCALATION_ANSWERS: dict[InspectorStopTrigger, StopAnswer] = {
+    "unclear-procedure": "pen-and-ink",
+    "scope-change": "change-order",
+}
+
+
+class InspectorStop(BaseModel):
+    """The stop a refuted re-inspection carries on rework past its finding (ruling 257).
+
+    Its import escalates the order's standing deficiency to the operator, carrying this
+    trigger and reason on the escalation (RP-12 ruling 258).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    trigger: InspectorStopTrigger = Field(description="Unclear procedure or change of scope")
+    reason: str = Field(min_length=1, description="Why the rework passed its finding")
+
+
 #: The answers that clear nothing (rulings 13, 215 and 216): escalate hands the stop to the
 #: operator, and a remedy authorized admits that remedy's acts alone.
 NON_CLEARING_ANSWERS: frozenset[StopAnswer] = frozenset({"escalate", "remedy-authorized"})
@@ -2394,7 +2418,14 @@ class WorkPackageUnblockedEvent(_EventBase):
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
-        description="The inspector's mark: the buy-back review's bound QAI dispatch (ruling 253)",
+        description=(
+            "The inspector's mark: the buy-back's or the escalating review's bound QAI "
+            "dispatch (rulings 253 and 258)"
+        ),
+    )
+    inspector_stop: InspectorStop | None = Field(
+        None,
+        description="The inspector's typed stop an import's escalation carries (ruling 258)",
     )
 
     @model_validator(mode="after")
@@ -2421,9 +2452,7 @@ class WorkPackageUnblockedEvent(_EventBase):
                 "rulings 13, 214 and 253)."
             )
             raise ValueError(msg)
-        if (self.dispatch_id is not None) != (self.answer == "buy-back"):
-            msg = "The inspector's mark is the buy-back's, and only the buy-back's (ruling 253)."
-            raise ValueError(msg)
+        self._the_inspectors_mark_alone()
         if self.answer is None and words[0] is None:
             msg = "A row with no answer predates RP-12 O5 task 3 and carries the operator's words."
             raise ValueError(msg)
@@ -2435,6 +2464,30 @@ class WorkPackageUnblockedEvent(_EventBase):
             raise ValueError(msg)
         self._the_answers_evidence_alone()
         return self
+
+    def _the_inspectors_mark_alone(self) -> None:
+        """Refuse the inspector's mark or typed stop off the inspector's two rows (253, 258).
+
+        The QAI dispatch marks the buy-back, and the escalation an import books on the
+        standing deficiency, which alone carries the inspector's typed stop.
+
+        Raises:
+            ValueError: The mark on another answer, or the typed stop off that escalation.
+
+        """
+        escalation = self.answer == "escalate" and self.inspector_stop is not None
+        if (self.dispatch_id is not None) != (self.answer == "buy-back" or escalation):
+            msg = (
+                "The inspector's mark is the buy-back's and the escalation's of its typed stop, "
+                "and only theirs (RP-12 rulings 253 and 258)."
+            )
+            raise ValueError(msg)
+        if self.inspector_stop is not None and not escalation:
+            msg = (
+                "The inspector's typed stop rides the escalation of the standing deficiency "
+                "alone (RP-12 ruling 258)."
+            )
+            raise ValueError(msg)
 
     def _the_answers_evidence_alone(self) -> None:
         """Refuse evidence the answer does not cite, or an answer missing its own (ruling 13).

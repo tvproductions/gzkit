@@ -13,11 +13,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.adversary_workspace import ReplayRecord
-from gzkit.events import DISCREPANCY_ID_PATTERN, ENTRY_ID_PATTERN, CheckTier
-
-#: The triggers an inspector's stop on rework past its finding takes (RP-12 rulings 16 and
-#: 257): the record's C4 list's unclear procedure and change of scope, a closed set.
-InspectorStopTrigger = Literal["unclear-procedure", "scope-change"]
+from gzkit.events import DISCREPANCY_ID_PATTERN, ENTRY_ID_PATTERN, CheckTier, InspectorStop
 
 
 class AcceptanceModel(BaseModel):
@@ -116,13 +112,6 @@ class BuyBack(AcceptanceModel):
     entry_ids: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
         default=(), description="Every entry citing the line, each judged within the finding"
     )
-
-
-class InspectorStop(AcceptanceModel):
-    """The stop a refuted re-inspection books on rework past its finding (ruling 257)."""
-
-    trigger: InspectorStopTrigger = Field(description="Unclear procedure or change of scope")
-    reason: str = Field(min_length=1, description="Why the rework passed its finding")
 
 
 class Ground(AcceptanceModel):

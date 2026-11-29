@@ -3702,6 +3702,24 @@
             "null"
           ],
           "pattern": "^D-[0-9a-f]{16}$"
+        },
+        "inspector_stop": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "trigger": {
+              "enum": [
+                "unclear-procedure",
+                "scope-change"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "min_length": 1
+            }
+          }
         }
       }
     },

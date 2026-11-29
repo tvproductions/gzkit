@@ -225,7 +225,8 @@ def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
             '{"discrepancy_id", "entry_ids"} per line above, each naming every entry citing it, '
             "having judged the rework stayed within its finding (rulings 16 and 255). Rework "
             'past its finding is not bought back: return "refuted" with its findings and '
-            '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"} (ruling 257).'
+            '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"}, which its '
+            "import escalates to the operator on the standing deficiency (rulings 257 and 258)."
         ),
     ]
 
