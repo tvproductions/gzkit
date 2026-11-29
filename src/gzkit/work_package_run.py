@@ -2074,7 +2074,8 @@ def record_work_package_unblock(
     the open MX session the command read from the marker, the coordinator's mark. An
     escalate or a remedy authorized clears nothing; every other answer clears the stop.
     ``request.lift`` books the operator's lift instead, which ends any stop without a
-    resolution (rulings 222 and 223).
+    resolution (rulings 222 and 223). A buy-back's unblock and its clears are booked in
+    one ledger write.
 
     Returns:
         The event booked.
@@ -2128,7 +2129,6 @@ def record_work_package_unblock(
         if answer == "buy-back"
         else []
     )
-    ledger.append(ledger_row(event))
-    for clear in clears:
-        ledger.append(ledger_row(clear))
+    # One write: an unblock without its clears would end the stop and strand the lines.
+    ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
     return event

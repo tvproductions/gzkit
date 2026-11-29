@@ -10,7 +10,7 @@ import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, ClassVar, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
@@ -19,6 +19,9 @@ from gzkit.durability import commit_directory_entry
 from gzkit.file_lock import exclusive_file_lock
 from gzkit.ledger_corrections import LEDGER_SCHEMA, evidence_events, live_events
 from gzkit.obpi_lifecycle import fold_renames
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 #: Backward scan block for :meth:`Ledger.restore_record_boundary`. The trailing
 #: segment is at most ONE row, and rows run a few hundred bytes, so the first
@@ -554,7 +557,22 @@ class Ledger:
             return BoundaryRepair("discarded", size - boundary)
 
     def append(self, event: LedgerEvent) -> None:
-        """Append an event to the ledger.
+        """Append an event to the ledger, a one-row :meth:`append_many`.
+
+        Args:
+            event: The event to append.
+
+        """
+        self.append_many((event,))
+
+    def append_many(self, events: Sequence[LedgerEvent]) -> None:
+        """Append the events of one act as ONE write: one lock, one fsync, one rollback.
+
+        An act that books several rows — an inspection import's review, lines and
+        stop; a buy-back's unblock and clears — books them all or none of them.
+        Appended one at a time, a failure after the first row stranded the rest,
+        and a re-run met the first row and refused or returned early. An empty
+        sequence is a no-op.
 
         The whole transaction — fragment recovery, the `ts` stamp, the length
         probe, the write and the rollback — runs under ONE inter-process lock
@@ -576,9 +594,11 @@ class Ledger:
         under concurrency.
 
         Args:
-            event: The event to append.
+            events: The act's events, written in this order.
 
         """
+        if not events:
+            return
         # The lock's sidecar is opened BESIDE the ledger, so the directory has
         # to exist before the lock can be taken. Only the directory: the ledger
         # file itself is created under the lock, with its entry, by
@@ -587,13 +607,15 @@ class Ledger:
 
         # Serialize fully BEFORE touching the file so a serialization error
         # cannot leave a partial JSONL line on disk (failure-atomic, GHI #687).
-        payload = event.model_dump()
-        line = json.dumps(payload, separators=(",", ":")) + "\n"
+        # Every event of the act, so no row is written unless all of them serialize.
+        payloads = [event.model_dump() for event in events]
+        for payload in payloads:
+            json.dumps(payload, separators=(",", ":"))
 
         # A caller that STATED `ts` means it — a re-parsed row, a deliberate
         # fixture — and the writer may not overwrite it. An unstated one is only
         # a default, and defaults are what the stamp below replaces.
-        stamp_under_lock = "ts" not in event.model_fields_set
+        stamp_under_lock = ["ts" not in event.model_fields_set for event in events]
 
         with exclusive_file_lock(self.path):
             self._establish_creation()
@@ -629,10 +651,15 @@ class Ledger:
             # pair — the invariant `validate_ledger` witnesses (GHI #812),
             # broken by its own producer (GHI #1074). Re-serializing one
             # already-dumped `str` field cannot introduce a new failure, so the
-            # failure-atomicity established above still holds.
-            if stamp_under_lock:
-                payload["ts"] = datetime.now(UTC).isoformat()
-                line = json.dumps(payload, separators=(",", ":")) + "\n"
+            # failure-atomicity established above still holds. Each unstated
+            # row of the act is stamped in turn, so the act's own rows replay
+            # non-descending too.
+            for payload, stamp in zip(payloads, stamp_under_lock, strict=True):
+                if stamp:
+                    payload["ts"] = datetime.now(UTC).isoformat()
+            lines = "".join(
+                json.dumps(payload, separators=(",", ":")) + "\n" for payload in payloads
+            )
 
             # Record the pre-append length so a mid-write failure (disk full,
             # I/O error, interrupted write) can be rolled back to a clean record
@@ -643,7 +670,7 @@ class Ledger:
 
             with self.path.open("a", encoding="utf-8") as f:
                 try:
-                    f.write(line)
+                    f.write(lines)
                     # `flush` pushes the Python buffer to the OS; `fsync` pushes
                     # the OS page cache to the device. Only the second one makes
                     # the row survive a power loss (GHI #952), and this method

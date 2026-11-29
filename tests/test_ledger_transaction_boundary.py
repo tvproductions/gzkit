@@ -21,7 +21,9 @@ committed row is the whole defect.
 """
 
 import json
+import os
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -30,6 +32,7 @@ import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 from gzkit.ledger import BoundaryRepair, Ledger, LedgerEvent, read_corrected_rows
 from gzkit.validate_pkg.ledger_check import validate_ledger
@@ -701,6 +704,73 @@ class TestTsIsFixedUnderTheWriteLock(unittest.TestCase):
             written = [r for r in _appended_rows(path) if r["id"] == "STATED"]
 
         self.assertEqual([r["ts"] for r in written], [stated])
+
+
+class TestAppendManyIsOneTransaction(unittest.TestCase):
+    """Several rows of one act are one write: one lock, one fsync, one rollback.
+
+    An act that booked its rows one ``append`` at a time stranded the rest when a
+    failure struck after the first; ``append_many`` makes the act all-or-nothing.
+    """
+
+    def test_a_failed_batch_restores_the_pre_write_length(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            events = [LedgerEvent(event="adr_created", id=f"B{index}") for index in range(3)]
+            with (
+                mock.patch("gzkit.ledger.os.fsync", side_effect=OSError(28, "disk full")),
+                self.assertRaises(OSError),
+            ):
+                Ledger(path).append_many(events)
+            self.assertEqual(path.read_text(encoding="utf-8"), _SEED)
+
+    def test_the_batch_is_made_durable_by_one_fsync(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            events = [LedgerEvent(event="adr_created", id=f"B{index}") for index in range(3)]
+            real = os.fsync
+            files: list[int] = []
+
+            def fsync(fd: int) -> None:
+                # Only the FILE barrier is the row's; the directory-entry barrier is not
+                # an ``os.fsync`` on every platform (GHI #982), so it is not counted.
+                if stat.S_ISREG(os.fstat(fd).st_mode):
+                    files.append(fd)
+                real(fd)
+
+            with mock.patch("gzkit.ledger.os.fsync", fsync):
+                Ledger(path).append_many(events)
+            self.assertEqual(len(files), 1)
+            self.assertEqual(_ids_on_disk(path), ["SEED", "B0", "B1", "B2"])
+
+    def test_unstated_ts_are_stamped_under_the_lock_in_non_descending_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            built_first = LedgerEvent(event="adr_created", id="BUILT-FIRST")
+            time.sleep(0.002)
+            built_second = LedgerEvent(event="adr_created", id="BUILT-SECOND")
+            stated = _event("STATED", "2026-01-02T03:04:05+00:00")
+            Ledger(path).append_many([built_second, stated, built_first])
+            rows = _appended_rows(path)
+        self.assertEqual([r["id"] for r in rows], ["BUILT-SECOND", "STATED", "BUILT-FIRST"])
+        self.assertEqual(rows[1]["ts"], "2026-01-02T03:04:05+00:00")
+        stamps = [datetime.fromisoformat(str(rows[i]["ts"])) for i in (0, 2)]
+        self.assertEqual(
+            stamps, sorted(stamps), "the row written second must not precede the first"
+        )
+        self.assertLess(
+            datetime.fromisoformat(built_first.ts),
+            stamps[0],
+            "an unstated ts is fixed at the write, not at construction",
+        )
+
+    def test_an_empty_batch_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger" / "ledger.jsonl"
+            Ledger(path).append_many([])
+            self.assertFalse(path.parent.exists())
 
 
 if __name__ == "__main__":  # pragma: no cover - unittest entry point

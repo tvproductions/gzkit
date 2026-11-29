@@ -172,18 +172,31 @@ def _append(
     binding: ReviewBinding | None = None,
 ) -> None:
     """Append through the ledger's durable writer, never edit its JSONL."""
+    acceptance_ledger(root).append(_acceptance_row(obpi_id, record_type, payload, binding))
+
+
+def _acceptance_row(
+    obpi_id: str,
+    record_type: Literal["contract", "proof", "review", "human-review"],
+    payload: dict[str, Any],
+    binding: ReviewBinding | None = None,
+) -> LedgerEvent:
+    """Build the acceptance row, the binding booked on it when one is given.
+
+    Returns:
+        The ``acceptance_recorded`` event, not yet appended.
+
+    """
     tier, dispatch_id, point = (
         (binding.check_tier, binding.dispatch_id, binding.point) if binding else (None, None, None)
     )
-    acceptance_ledger(root).append(
-        acceptance_recorded_event(
-            obpi_id,
-            record_type,
-            payload,
-            check_tier=tier,
-            dispatch_id=dispatch_id,
-            point=point,
-        )
+    return acceptance_recorded_event(
+        obpi_id,
+        record_type,
+        payload,
+        check_tier=tier,
+        dispatch_id=dispatch_id,
+        point=point,
     )
 
 
@@ -752,7 +765,8 @@ def record_review(
     A refuted (I) review's import also books each finding as an inspector's line and the
     inspector's deficiency stop on the point's order (RP-12 rulings 251, 252 and 256), the
     lines recording the open MX session *read_session* reads, asked only then; a refusal
-    books nothing, the review included.
+    books nothing, the review included, and the review, lines and stop are booked in one
+    ledger write, so a failure part-way books none of them.
 
     Returns:
         The review, the one already recorded for a re-import of the same receipt.
@@ -776,10 +790,10 @@ def record_review(
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
     booked = _inspector_rows(root, obpi_id, review, binding, read_session)
-    _append(root, obpi_id, "review", receipt, binding)
-    ledger = acceptance_ledger(root)
-    for event in booked:
-        ledger.append(ledger_row(event))
+    acceptance_ledger(root).append_many(
+        [_acceptance_row(obpi_id, "review", receipt, binding)]
+        + [ledger_row(event) for event in booked]
+    )
     return review
 
 

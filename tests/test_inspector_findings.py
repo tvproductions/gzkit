@@ -10,8 +10,13 @@ cleared by it alone (ruling 251); a refuted re-inspection may carry a typed `sto
 (ruling 257).
 """
 
+import json
+import os
+import stat
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
+from unittest import mock
 
 from gzkit.acceptance_store import record_review
 from gzkit.events import DiscrepancyRecordedEvent, WorkPackageBlockedEvent
@@ -29,12 +34,42 @@ from tests.commands.test_wp_order_run import _ORDER, _PACKAGE
 from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _raised
 
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
 _SESSION = "mx-20261129-task3"
 _FINDING = {
     "id": "F-1 Isolation leaks",
     "kind": "counterexample",
     "description": "The hook still fires while the tag says off.",
 }
+
+_SECOND_FINDING = {
+    "id": "F-2 Tag ignored",
+    "kind": "counterexample",
+    "description": "The off tag is not read at registration.",
+}
+
+
+@contextmanager
+def _fsync_failing_on(call: int) -> Generator[None]:
+    """Fail the *call*-th ``os.fsync`` of the ledger FILE, as a full disk would.
+
+    Only a regular file's barrier is counted: the directory-entry barrier the writer
+    also takes is not a row, and counting it would move the failure off the rows.
+    """
+    real = os.fsync
+    made = 0
+
+    def fsync(fd: int) -> None:
+        nonlocal made
+        made += stat.S_ISREG(os.fstat(fd).st_mode)
+        if made == call and stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(28, "No space left on device")
+        real(fd)
+
+    with mock.patch("gzkit.ledger.os.fsync", fsync):
+        yield
 
 
 class _Witnesses:
@@ -442,6 +477,50 @@ class TheBuyBack(_FindingsCase):
             )
         )  # fmt: skip
         self.refused(review_id(receipt), "never the craftsman's own dispatch")
+
+
+class EachActIsOneLedgerWrite(_FindingsCase):
+    """An import's or a buy-back's rows are booked together or not at all (review finding 2).
+
+    A failure after the first row stranded the rest: a re-import returns early as a
+    duplicate, so the lines and the stop were lost for good; a buy-back's unblock without
+    its clears left the stop gone and the lines open, with no verb left to clear them.
+    """
+
+    def stored(self) -> list[dict[str, Any]]:
+        path = Path(".gzkit") / "ledger.jsonl"
+        return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def test_an_import_books_its_review_lines_and_stop_together_or_not_at_all(self) -> None:
+        self.seat_dispatch("QAI", self._QAI_ID)
+        receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING, _SECOND_FINDING))
+        before = len(self.stored())
+        with _fsync_failing_on(2):
+            failure = self.import_review(receipt)
+        booked = [row["event"] for row in self.stored()[before:]]
+        self.assertIn(len(booked), {0, 4}, f"a partial import was booked: {booked}")
+        if failure is not None:
+            self.assertEqual(booked, [], "a failed import must book nothing")
+            self.assertIsNone(self.import_review(receipt), "a failed import must be retryable")
+        self.assertEqual(len(self.ledger_rows("discrepancy_recorded")), 2)
+        self.assertIsNotNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
+
+    def test_a_buy_back_books_its_unblock_and_clears_together_or_not_at_all(self) -> None:
+        self.refute()
+        line = self.line()
+        entry = self.book_entry(self.performer(), line)
+        review = self.reinspect(buy_back=[{"discrepancy_id": line, "entry_ids": [entry]}])
+        before = len(self.stored())
+        with _fsync_failing_on(2):
+            failure = self.buy_back(review)
+        booked = [row["event"] for row in self.stored()[before:]]
+        self.assertIn(len(booked), {0, 2}, f"a partial buy-back was booked: {booked}")
+        if failure is not None:
+            self.assertEqual(booked, [], "a failed buy-back must book nothing")
+            self.assertIsNone(self.buy_back(review), "a failed buy-back must be retryable")
+        cleared = self.ledger_rows("discrepancy_cleared")
+        self.assertEqual([c["discrepancy_id"] for c in cleared], [line])
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
 
 
 class TheInspectorsLineHasOneClearingPath(_FindingsCase):
