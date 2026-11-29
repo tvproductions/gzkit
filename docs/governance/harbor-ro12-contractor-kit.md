@@ -359,6 +359,20 @@ Held for each task's opening: the trigger list's exact members (task 1); how the
 
 Outside O5: the buy-back an inspector's deficiency resolves to, at O6 (ruling 16); the surveillance dispatch, at O8 (ruling 24), O5 landing the surveillance hold's trigger alone; the carry of the contract's open lines, at O9 (ruling 10).
 
+### O6's task cut, approved 2026-11-29
+
+**Status: approved; task 1 opened.** The operator, by selection: *"A: Approve, start task 1 (Rec.)"* (a dated record). O6 lands inspection (rulings 14 to 16 and 18; refusals 3, 5 and 8 and row 11 of § The witness floor, ruling 29) in five tasks, worked in order, each opening with its own questions one at a time and closing on an independent review:
+
+1. The inspector and the tier: a `QAI` dispatch the runtime dispatches, refused when the coordinator dispatches one (A3, A5, refusal 3); each review carrying its tier, second person or inspection, read from the reviewer's dispatch record and never supplied by the caller, construction's reviews recording second person (ruling 15, row 11).
+2. The (I) points and readiness: an (I) review naming the point it signs, a tag's hanging or clearing, a control's red witness or the final inspection; an order read ready only with an (I) review at every fixed point, none falling inside the work (ruling 14, row 11).
+3. The findings and the buy-back: the inspector's rejection on the list of discrepancies, the inspector's deficiency stop and the inspector's resolver mark opened (rulings 172, 207 and 234); the buy-back an (I) review closing named findings and citing the rework's entries, refused from a second-person review, from the craftsman's own dispatch and with no rework cited; the buy-back answer on `gz wp unblock` opened (rulings 16 and 213, refusal 5).
+4. The final inspection and the red witness: the final inspection at the order checking its record complete, every tag it hung cleared and its surfaces restored, the order's Gate 5 following it (ruling 14); each restored control's red-witness (I) review, without which the final inspection refuses, and § Mode Contract's Accepted column derived from that event (ruling 18, refusal 8).
+5. The close: no full-strength dock trial and no `gz check` (ruling 201), then O6's Gate 5.
+
+Held for each task's opening: how the runtime, and never the coordinator, dispatches the QAI (task 1); how construction's existing reviews take their tier (task 2); where a buy-back's finding ids come from, the list of discrepancies or the review's findings (task 3); how a restored control is identified, and whether the rows whose red witness O1 and O3 already had inspected are booked accepted now (task 4); the close's inspection form, ruling 27 putting the QAI on the trials from O8 (task 5).
+
+Outside O6: the composed shift turnover, at O7 (ruling 19); the QAI persona, the crosswalk and the surveillance dispatch, at O8 (rulings 20 to 24); the carry, at O9 (ruling 10).
+
 ### O1's Gate 5, attested 2026-11-20
 
 **Status: O1 closed, decision proceed.** O1's Gate 5, recorded here under ruling 165 until O4's maintenance record takes it (a dated record). Attestor: **g0**. The operator's words, verbatim: *"Proceed: O1 attested"*.
