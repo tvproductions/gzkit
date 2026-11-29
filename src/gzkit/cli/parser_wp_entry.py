@@ -75,7 +75,8 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "measurement before and after with its witness, on the order the\n"
             "dispatch is bound to, under the open MX session. Only the call\n"
             "stamped with the dispatch it names may book (RP-12 rulings 8, 167,\n"
-            "169, 173, 175)."
+            "169, 173, 175). --discrepancy cites an open line of the order the\n"
+            "rework answers, which the buy-back reads (rulings 16, 255)."
         ),
         epilog=build_epilog(_BOOK_EXAMPLES, exit_codes=_BOOK_EXIT_CODES),
     )
@@ -92,6 +93,14 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
     p_entry_book.add_argument(
         "--witness", required=True, help="The command or receipt that measured them"
     )
+    p_entry_book.add_argument(
+        "--discrepancy",
+        dest="discrepancies",
+        action="append",
+        default=[],
+        metavar="DSC-ID",
+        help="An open line of the order this rework cites, repeatable (rulings 16, 255)",
+    )
     add_json_flag(p_entry_book)
     p_entry_book.set_defaults(
         func=lambda a: _lazy("wp_entry_book_cmd")(
@@ -102,6 +111,7 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
                 "before": a.before,
                 "after": a.after,
                 "witness": a.witness,
+                "discrepancies": tuple(a.discrepancies),
             },
             stamped_dispatch_id=getattr(a, "stamped_dispatch_id", None),
             as_json=a.as_json,

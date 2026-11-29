@@ -55,6 +55,7 @@ from gzkit.ledger import Ledger
 from gzkit.mx.tag_rows import TagOutError
 from gzkit.order_ledger import OrderLedgerError, order_took_stopping_exit
 from gzkit.work_package_ledger import (
+    REWORK_STOPS,
     Hold,
     holds,
     remedies_rework,
@@ -280,7 +281,7 @@ def _blocked_recovery(fence: FencedPackage) -> str:
 
     """
     hold = fence.held_by[0]
-    if fence.stopped and hold.trigger == "rework":
+    if fence.stopped and hold.trigger in REWORK_STOPS:
         return (
             f"{stopped_rework_stands(hold)}; if the fence still holds, its next refusal names "
             "the next step"

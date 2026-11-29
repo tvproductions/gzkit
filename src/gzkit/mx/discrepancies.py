@@ -36,11 +36,11 @@ from gzkit.insights.recurrence import check_recurrence
 from gzkit.ledger import ledger_row
 from gzkit.mx.entries import maintenance_record
 from gzkit.mx.record_rows import DUE_BY, DiscrepancyError, discrepancy_list
-from gzkit.mx.series import next_series_id
+from gzkit.mx.series import next_series_id, next_series_ids
 from gzkit.mx.tag_out import tag_log
 from gzkit.order_ledger import TERMINATED, carried_tags, order_state
 from gzkit.work_package_ledger import work_package_state
-from gzkit.work_package_run import PERFORMERS, dispatch_over, find_dispatch
+from gzkit.work_package_run import PERFORMERS, REVIEW_IMPORT, dispatch_over, find_dispatch
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,6 +53,8 @@ if TYPE_CHECKING:
 BLOCKS: DiscrepancyGrade = "blocks-return-to-service"
 #: The source a performer's stamped call records (ruling 172).
 FOUND_IN_WORK: DiscrepancySource = "found-in-work"
+#: The source a refuted (I) review's import books, one line per finding (ruling 251).
+INSPECTOR_REJECTION: DiscrepancySource = "inspector-rejection"
 #: A discrepancy's slug: lowercase words joined by hyphens, as an entry's (ruling 169).
 _SLUG = re.compile(f"^{SLUG_PATTERN}$")
 
@@ -102,6 +104,28 @@ class DiscrepancyRecord(BaseModel):
     order: str | None = Field(None, description="The order, the coordinator's call alone")
     dispatch: str | None = Field(None, description="The performer's dispatch, a find in the work")
     tag: str | None = Field(None, description="A tag issued on the order, the coordinator's")
+
+
+class InspectorFinding(BaseModel):
+    """One finding of a refuted (I) review, as its import books it (RP-12 ruling 251)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    finding_id: str = Field(..., description="The review's own id for the finding")
+    description: str = Field(..., description="What is wrong, the inspector's words unedited")
+
+
+class InspectorRejection(BaseModel):
+    """A refuted (I) review's findings and their provenance (RP-12 rulings 251 and 256)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    order: str = Field(..., description="The order the point is on")
+    work_package: str = Field(..., description="The order's repair package")
+    point: str = Field(..., description="The (I) point inspected")
+    review_id: str = Field(..., description="The refuted review's id, its receipt's digest")
+    dispatch_id: str = Field(..., description="The review's bound QAI dispatch, the finder")
+    findings: tuple[InspectorFinding, ...] = Field(..., description="The findings, in order")
 
 
 class DiscrepancyClear(BaseModel):
@@ -168,9 +192,10 @@ def _check_line(request: DiscrepancyRecord) -> None:
         )
     if request.source == "inspector-rejection":
         _refuse(
-            "An inspector's rejection is recorded by the QAI dispatch O6 lands, which is not "
-            "built (RP-12 ruling 172). Record the line as `left-broken` from the coordinator's "
-            "call if the work left it broken, or wait on O6."
+            "An inspector's rejection is booked by the import of the refuted (I) review alone, "
+            "one line per finding, from its bound QAI dispatch; `gz wp discrepancy record` "
+            "books it from no caller (RP-12 rulings 172 and 251). Import the inspector's "
+            f"review: `{REVIEW_IMPORT}`."
         )
 
 
@@ -354,6 +379,55 @@ def record_discrepancy(
     )
     ledger.append(ledger_row(event))
     return event
+
+
+def _finding_slug(finding_id: str) -> str:
+    """Read a line's slug from its finding's id: lowercase words joined by hyphens (169).
+
+    Returns:
+        The slug, ``inspector-rejection`` when the id holds no letter or digit.
+
+    """
+    words = re.findall(r"[a-z0-9]+", finding_id.lower())
+    return "-".join(words)[:40].strip("-") or "inspector-rejection"
+
+
+def inspector_rejection_lines(
+    ledger: Ledger, rejection: InspectorRejection, *, mx_session_id: str | None
+) -> list[DiscrepancyRecordedEvent]:
+    """Build one line per finding of a refuted (I) review, or refuse; nothing is written.
+
+    Each line's source is `inspector-rejection`, its grade blocks return to service
+    (ruling 256), and it carries the point, the review, the finding and the QAI dispatch
+    (ruling 251). The import that calls this appends the lines with the review.
+
+    Returns:
+        The lines' events, numbered on in the one series (rulings 169 and 176).
+
+    """
+    _check_session(mx_session_id, "record")
+    slugs = tuple(_finding_slug(finding.finding_id) for finding in rejection.findings)
+    ids = next_series_ids(ledger, "discrepancy_recorded", "DSC", slugs)
+    return [
+        DiscrepancyRecordedEvent.model_validate(
+            {
+                "event": "discrepancy_recorded",
+                "id": discrepancy_id,
+                "discrepancy_id": discrepancy_id,
+                "order": rejection.order,
+                "work_package": rejection.work_package,
+                "grade": BLOCKS,
+                "source": INSPECTOR_REJECTION,
+                "description": finding.description,
+                "dispatch_id": rejection.dispatch_id,
+                "mx_session_id": mx_session_id,
+                "point": rejection.point,
+                "review_id": rejection.review_id,
+                "finding_id": finding.finding_id,
+            }
+        )
+        for discrepancy_id, finding in zip(ids, rejection.findings, strict=True)
+    ]
 
 
 def _open_line(ledger: Ledger, discrepancy_id: str) -> DiscrepancyRecordedEvent:
@@ -569,6 +643,13 @@ def record_discrepancy_clear(
         )
     _check_session(mx_session_id, "clear")
     line = _open_line(ledger, request.discrepancy)
+    if line.source == INSPECTOR_REJECTION:
+        _refuse(
+            f"{line.discrepancy_id} is an inspector's rejection, cleared only by the buy-back "
+            "that resolves its order's deficiency stop, one clearing path (RP-12 rulings 251 "
+            f"and 252): `uv run gz wp unblock {line.work_package} --order {line.order} --answer "
+            "buy-back --review <review-id>`."
+        )
     _check_carry_clear(ledger, line, request)
     _check_evidence(ledger, request, line.work_package)
     recurs = _check_cause(request, line.grade, witnesses)

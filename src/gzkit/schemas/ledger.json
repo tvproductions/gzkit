@@ -3397,6 +3397,13 @@
         "mx_session_id": {
           "type": "string",
           "min_length": 1
+        },
+        "discrepancies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^DSC-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          }
         }
       }
     },
@@ -3466,6 +3473,27 @@
         "mx_session_id": {
           "type": "string",
           "min_length": 1
+        },
+        "point": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(hang|clear)$"
+        },
+        "review_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "finding_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
         }
       }
     },
@@ -3534,6 +3562,13 @@
         "mx_session_id": {
           "type": "string",
           "min_length": 1
+        },
+        "review_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
         }
       }
     },
@@ -3653,6 +3688,20 @@
         },
         "lift": {
           "type": "boolean"
+        },
+        "review": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "dispatch_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^D-[0-9a-f]{16}$"
         }
       }
     },

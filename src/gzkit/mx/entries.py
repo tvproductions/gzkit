@@ -35,7 +35,7 @@ from gzkit.events import (
     OrderTransitionedEvent,
 )
 from gzkit.ledger import ledger_row
-from gzkit.mx.record_rows import malformed_row_message
+from gzkit.mx.record_rows import discrepancy_list, malformed_row_message
 from gzkit.mx.series import next_series_id
 from gzkit.order_ledger import order_state
 from gzkit.work_package_ledger import hold_refusal, remedies_rework
@@ -73,6 +73,9 @@ class EntryBook(BaseModel):
     before: str = Field(..., description="The measurement before (ruling 173)")
     after: str = Field(..., description="The measurement after (ruling 173)")
     witness: str = Field(..., description="The command or receipt that measured them")
+    discrepancies: tuple[str, ...] = Field(
+        (), description="Open lines of the entry's order its rework cites (rulings 16, 255)"
+    )
 
 
 def _refuse(message: str) -> NoReturn:
@@ -371,6 +374,28 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str]:
     return dispatch, order
 
 
+def _check_cited_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[str, ...]:
+    """Refuse a cited line not open on the entry's own order (RP-12 rulings 16 and 255).
+
+    Returns:
+        The lines cited, once each, in the order cited.
+
+    """
+    open_lines = {
+        line.record.discrepancy_id
+        for line in discrepancy_list(ledger)
+        if line.is_open and line.record.order == order
+    }
+    for cited in request.discrepancies:
+        if cited not in open_lines:
+            _refuse(
+                f"--discrepancy {cited} is not an open line of {order}; an entry's rework cites "
+                "the open lines of its own order, which the buy-back reads (RP-12 rulings 16 "
+                "and 255). `uv run gz wp discrepancy show` reads the list."
+            )
+    return tuple(dict.fromkeys(request.discrepancies))
+
+
 def record_entry_book(
     ledger: Ledger,
     request: EntryBook,
@@ -386,6 +411,7 @@ def record_entry_book(
     """
     _check_request(request, stamped_id, mx_session_id)
     dispatch, order = _performer(ledger, request.dispatch)
+    cited = _check_cited_lines(ledger, request, order)
     entry_id = next_entry_id(ledger, request.slug)
     event = EntryBookedEvent.model_validate(
         {
@@ -400,6 +426,7 @@ def record_entry_book(
             "after": request.after,
             "witness": request.witness,
             "mx_session_id": mx_session_id,
+            "discrepancies": cited,
         }
     )
     ledger.append(ledger_row(event))

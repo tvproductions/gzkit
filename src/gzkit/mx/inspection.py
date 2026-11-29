@@ -21,9 +21,10 @@ from typing import TYPE_CHECKING, NoReturn
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import REVIEW_SCHEMA
-from gzkit.events import WorkPackageDispatchedEvent
+from gzkit.events import DiscrepancyRecordedEvent, WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
+from gzkit.mx.record_rows import discrepancy_list
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
 from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
@@ -55,6 +56,15 @@ class InspectRequest(BaseModel):
     point: str = Field(..., description="The point, <TAG-id>/hang or <TAG-id>/clear")
     model: str = Field(..., description="The model tier the inspector runs on")
     root: str = Field(..., description="The absolute project root the dispatch is for")
+
+
+class OpenLine(BaseModel):
+    """An open inspector's line of the order, and the entries citing it (ruling 254)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    line: DiscrepancyRecordedEvent = Field(..., description="The line as the import booked it")
+    entries: tuple[str, ...] = Field(..., description="The entries on the order citing it")
 
 
 class Inspection(BaseModel):
@@ -91,6 +101,10 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
             f"Work package {package.id} is {state or 'not initiated'}; an order works only "
             "while its repair package is initiated (RP-12 rulings 2 and 44)."
         )
+    # Rulings 253 and 254: the buy-back is the accepted re-inspection of the point the refuted
+    # review left unsigned, minted while the order's deficiency stands, so that stop admits
+    # the QAI dispatch on a point holding an open inspector's line, and nothing else.
+    lined = {line.line.point for line in open_inspector_lines(ledger, order.id)}
     refusal = hold_refusal(
         ledger,
         package.id,
@@ -100,6 +114,11 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
             f"{hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
         ),
         acts="dispatches",
+        admits=lambda hold: (
+            hold.trigger == "inspector-deficiency"
+            and hold.stands_on(package.id, order.id)
+            and request.point in lined
+        ),
     )
     if refusal is not None:
         _refuse(refusal)
@@ -180,6 +199,61 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     return point
 
 
+def open_inspector_lines(ledger: Ledger, order: str) -> list[OpenLine]:
+    """Read an order's open inspector's lines and the entries citing each (rulings 251, 255).
+
+    Returns:
+        Each open `inspector-rejection` line of *order*, oldest first, with its citing entries.
+
+    """
+    citing: dict[str, list[str]] = {}
+    for row in ledger.query(event_type="entry_booked"):
+        if row.extra.get("order") == order:
+            for cited in row.extra.get("discrepancies") or ():
+                citing.setdefault(str(cited), []).append(str(row.extra.get("entry_id")))
+    return [
+        OpenLine(line=item.record, entries=tuple(citing.get(item.record.discrepancy_id, ())))
+        for item in discrepancy_list(ledger)
+        if item.is_open
+        and item.record.order == order
+        and item.record.source == "inspector-rejection"
+    ]
+
+
+def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
+    """Write the buy-back's part of the brief: the lines open and their rework (ruling 254).
+
+    Returns:
+        The brief's lines, none when the order holds no open inspector's line.
+
+    """
+    if not lines:
+        return []
+    written = []
+    for open_line in lines:
+        line = open_line.line
+        at = "" if line.point == point.point_id else f", found at {line.point}"
+        written.append(
+            f"- {line.discrepancy_id}{at}: {line.description} Rework cited: "
+            f"{', '.join(open_line.entries) or 'none'}."
+        )
+    return [
+        "",
+        (
+            "This is a re-inspection: the order's deficiency stop stands on these open lines, "
+            "and the entries citing each (RP-12 rulings 251, 252 and 254):"
+        ),
+        *written,
+        (
+            'To buy back, return "accepted" with no finding and "buy_back": one '
+            '{"discrepancy_id", "entry_ids"} per line above, each naming every entry citing it, '
+            "having judged the rework stayed within its finding (rulings 16 and 255). Rework "
+            'past its finding is not bought back: return "refuted" with its findings and '
+            '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"} (ruling 257).'
+        ),
+    ]
+
+
 def _events(point: InspectionPoint) -> list[str]:
     booked = [point.issue, point.hang, point.clearance, point.clear]
     return [
@@ -206,11 +280,18 @@ def _check(point: InspectionPoint) -> str:
     )
 
 
-def compose_brief(point: InspectionPoint, dispatch_id: str, root: str, digest: str) -> str:
+def compose_brief(
+    point: InspectionPoint,
+    dispatch_id: str,
+    root: str,
+    digest: str,
+    lines: list[OpenLine] | None = None,
+) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
     Nothing in it is written by the coordinator; the QAI persona joins it at O8
-    (rulings 20 to 24 and 246).
+    (rulings 20 to 24 and 246). A re-inspection's brief adds the order's open inspector's
+    lines and the entries citing each, and the `buy_back` and `stop` fields (ruling 254).
 
     Returns:
         The brief, its first line the dispatch line (ruling 1).
@@ -241,6 +322,7 @@ def compose_brief(point: InspectionPoint, dispatch_id: str, root: str, digest: s
             *_events(point),
             "",
             f"The check this point owes: {_check(point)}.",
+            *_buy_back_lines(point, lines or []),
             "",
             "Read only; make no edit. Return exactly one review object:",
             json.dumps(envelope),
@@ -286,6 +368,8 @@ def record_inspection_dispatch(
         }
     )
     # Composed before the append, so a dispatch is never booked without its brief.
-    brief = compose_brief(point, dispatch_id, root, digest)
+    brief = compose_brief(
+        point, dispatch_id, root, digest, open_inspector_lines(ledger, request.order)
+    )
     ledger.append(ledger_row(event))
     return Inspection(event=event, point=point, brief=brief)

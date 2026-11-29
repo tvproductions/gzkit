@@ -43,7 +43,9 @@ here.
   stopped by an exit still take lines, a discrepancy often being what holds one
   (ruling 178). A line with no order waits on O9's carry.
 - The coordinator's unstamped call names `--order` and records any source but an
-  inspector's rejection, which the QAI dispatch O6 lands will record; it may cite a
+  inspector's rejection, which the import of a refuted (I) review alone books, one
+  line per finding (`gz wp acceptance <ORD-id> review --receipt`, rulings 251 and
+  256); it may cite a
   `--tag` issued on that order, the carry ruling 171 reads (rulings 114 and 172).
 - A performer's stamped call records a find in the work: the call is stamped with
   the live `Implementer`, `SingleDriver` or `Restoration` dispatch `--dispatch`
@@ -91,9 +93,11 @@ An inspector's rejection, exit 3:
 ```console
 $ uv run gz wp discrepancy record --source inspector-rejection --order ORD-01-import \
     --slug x --grade blocks-return-to-service --description d
-An inspector's rejection is recorded by the QAI dispatch O6 lands, which is not
-built (RP-12 ruling 172). Record the line as `left-broken` from the
-coordinator's call if the work left it broken, or wait on O6.
+An inspector's rejection is booked by the import of the refuted (I) review
+alone, one line per finding, from its bound QAI dispatch; `gz wp discrepancy
+record` books it from no caller (RP-12 rulings 172 and 251). Import the
+inspector's review: `uv run gz wp acceptance <ORD-id> review --receipt
+<arb-run-id>`.
 ```
 
 From the `Restoration` dispatch's stamped call, exit 0:

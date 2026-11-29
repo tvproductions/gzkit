@@ -612,11 +612,12 @@ class TheUnbuiltPositionsAndTheClear(_StopCase):
     def test_a_surveillance_hold_waits_on_o8(self) -> None:
         self.assertIn("O8", self.refused("surveillance-hold", order=_ORDER))
 
-    def test_an_inspectors_deficiency_waits_on_o6(self) -> None:
-        self.assertIn("O6", self.refused("inspector-deficiency", order=_ORDER))
+    def test_an_inspectors_deficiency_is_booked_by_the_import_alone(self) -> None:
+        """Ruling 252: `gz wp block` books it from no caller; the refusal names the import."""
+        self.assertIn("review --receipt", self.refused("inspector-deficiency", order=_ORDER))
 
     def test_a_performer_cannot_book_the_unbuilt_triggers_either(self) -> None:
-        for trigger, order in (("surveillance-hold", "O8"), ("inspector-deficiency", "O6")):
+        for trigger, order in (("surveillance-hold", "O8"), ("inspector-deficiency", "import")):
             with self.subTest(trigger=trigger):
                 message = self.refused(trigger, stamped_id=self.dispatch, dispatch=self.dispatch)
                 self.assertIn(order, message)

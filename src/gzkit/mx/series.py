@@ -14,6 +14,21 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger
 
 
+def next_series_ids(
+    ledger: Ledger, event_type: str, prefix: str, slugs: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Return the next ids for rows one act books together, each past the one before it.
+
+    Returns:
+        One ``<prefix>-<NN>-<slug>`` per slug, numbered on from `next_series_id`'s.
+
+    """
+    if not slugs:
+        return ()
+    first = int(next_series_id(ledger, event_type, prefix, slugs[0]).split("-")[1])
+    return tuple(f"{prefix}-{first + index:02d}-{slug}" for index, slug in enumerate(slugs))
+
+
 def next_series_id(ledger: Ledger, event_type: str, prefix: str, slug: str) -> str:
     """Return the next id in ``prefix``'s series: the highest number its history names, plus one.
 

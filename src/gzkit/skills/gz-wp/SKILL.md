@@ -164,14 +164,12 @@ uv run gz wp order freeze <ORD-id> --baseline REQ-<n>@<rev> --risk-note "<risk>"
   --review-receipt <receipt> [--approve-alteration <id>] --evidence "<what justifies it>"
 ```
 
-Before the order commences, issue a tag for each surface the repair isolates. The
-issue is the coordinator's act, from the main session while an MX session is open,
-on an opened or frozen order; a subagent's call is refused. The surface is
-`<kind>:<name>`: `validator:` a scope in its flag's spelling, `check:` a step lower
-case and hyphenated, `hook:` a registered script or pre-commit id, bare or as
-`hook:settings:<script>` or `hook:pre-commit:<id>`, `path:` a repo path. One open
-tag per surface (rulings 110 to 127). `gz wp tag show` reads the open log, every tag
-with `--all`; any session may run it (rulings 4 and 110):
+Before the order commences, issue a tag for each surface the repair isolates, the
+coordinator's act from the main session while an MX session is open, on an opened or frozen
+order. The surface is `<kind>:<name>`: `validator:` a scope in its flag's spelling, `check:`
+a step lower case and hyphenated, `hook:` a registered script or pre-commit id, bare or as
+`hook:settings:<script>` or `hook:pre-commit:<id>`, `path:` a repo path; one open tag per
+surface (rulings 110 to 127). `gz wp tag show` reads the open log, `--all` every tag:
 
 ```bash
 uv run gz wp tag issue <ORD-id> --slug <slug> --class <Danger|Caution> --surface <kind>:<name> \
@@ -180,9 +178,9 @@ uv run gz wp tag issue <ORD-id> --slug <slug> --class <Danger|Caution> --surface
 uv run gz wp tag show [--all] [--json]
 ```
 
-Once the order is frozen, book a `Repair` dispatch on it; its subagent hangs each
-tag, the call stamped with the dispatch `--dispatch` names, so the main session
-cannot hang. A hung tag reads open until its clear (RP-12 rulings 6, 120, 129 to 133):
+Once the order is frozen, book a `Repair` dispatch on it; its subagent hangs each tag, its
+call stamped with the dispatch `--dispatch` names; a hung tag reads open until its clear
+(RP-12 rulings 6, 120, 129 to 133):
 
 ```bash
 uv run gz wp tag hang <TAG-id> --dispatch D-<id> [--json]
@@ -197,6 +195,11 @@ imported with `gz wp acceptance <ORD-id> review --receipt <path>`, on a frozen o
 uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --model <tier> [--json]
 ```
 
+A refuted inspection's import books each finding as a blocking line and the order's
+`inspector-deficiency` stop, which admits its rework, entries citing each line with
+`--discrepancy`; re-inspect the point, its accepted review's `buy_back` naming the lines and
+entries, then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`.
+
 Once every tag issued on the order is hung and each hanging point is signed, record
 commencement from the main session; an order with no tag commences only on a stated
 `--no-isolation`, and a stopped order owes neither (rulings 108, 117, 143, 144, 243):
@@ -205,28 +208,25 @@ commencement from the main session; an order with no tag commences only on a sta
 uv run gz wp order commence <ORD-id> --evidence "<what justifies it>" [--no-isolation "<why>"]
 ```
 
-Once the work is done, authorize each hung tag's clearance from the main session.
-The hanging dispatch must be over: ended (its `SubagentStop` books it) or voided
-with `gz wp dispatch <WP-id> --void D-<id> --reason "<why>"` after a kill (RP-12
-rulings 6, 7, 114, 115, 118 and 138). Then book a `Restoration` dispatch; its
-subagent clears each authorized tag, never one that claimed the hanging dispatch,
-naming the position found. Found as hung, the tag reads closed; found otherwise,
-`on` among them, the order is blocked, the verb exits 3 and the tag stays hung:
-put the block to the operator (rulings 129, 137 to 140):
+Once the work is done, authorize each hung tag's clearance from the main session, the
+hanging dispatch over: ended (its `SubagentStop` books it) or voided with `gz wp dispatch
+<WP-id> --void D-<id> --reason "<why>"` after a kill (rulings 6, 7, 114, 115, 118, 138). A
+`Restoration` dispatch's subagent, never one that claimed the hanging dispatch, clears each
+naming the position found; found otherwise than hung, the order is blocked, the verb exits
+3 and the tag stays hung: put the block to the operator (rulings 129, 137 to 140):
 
 ```bash
 uv run gz wp tag authorize <TAG-id> [--json]
 uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found <off|advisory|recording|on> [--json]
 ```
 
-Each act of maintenance on a commenced order is booked in the maintenance record from
-the stamped call of the live `Implementer`, `SingleDriver` or `Restoration` that did the
-work, never the main session; the landing commit names it in its subject, `(ENT-<NN>-<slug>)`,
-and `show` reads one no commit names as not landed (RP-12 rulings 8, 167, 169 to 177, 192):
+Each act of maintenance on a commenced order is booked from the stamped call of the live
+`Implementer`, `SingleDriver` or `Restoration` that did it; the landing commit names it in its
+subject, `(ENT-<NN>-<slug>)`, and `show` reads one no commit names as not landed (rulings 8, 167 to 192):
 
 ```bash
-uv run gz wp entry book --dispatch D-<id> --slug <slug> --description "<what was done>" \
-  --before "<measurement>" --after "<measurement>" --witness "<command or receipt>" [--json]
+uv run gz wp entry book --dispatch D-<id> --slug <slug> --description "<what was done>" --before "<m>" \
+  --after "<m>" --witness "<command or receipt>" [--discrepancy <DSC-id>]... [--json]
 uv run gz wp entry show [--json]
 ```
 

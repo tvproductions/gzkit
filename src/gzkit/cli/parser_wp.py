@@ -328,6 +328,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
                 "gz wp unblock WP-01-x --order ORD-01-y --answer remedy-authorized",
                 "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-01-z",
                 'gz wp unblock WP-01-x --order ORD-01-y --lift --attestor g0 --operator-text "go"',
+                "gz wp unblock WP-01-x --order ORD-01-y --answer buy-back --review <review-id>",
             ]
         ),
     )
@@ -375,6 +376,9 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_unblock.add_argument(
         "--departure", default=None, help="accepted-departure: the waiver recorded since"
     )
+    p_unblock.add_argument(
+        "--review", default=None, help="buy-back: the accepted (I) review that buys back"
+    )
     add_json_flag(p_unblock)
     p_unblock.set_defaults(
         func=lambda a: _lazy("wp_unblock_cmd")(
@@ -391,6 +395,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
                 "entries": tuple(a.entries),
                 "tags": tuple(a.tags),
                 "departure": a.departure,
+                "review": a.review,
             },
             called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
             as_json=a.as_json,

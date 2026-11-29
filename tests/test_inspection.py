@@ -14,19 +14,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.ledger import ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
+from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
 from gzkit.mx.inspection import (
     Inspection,
     InspectionError,
     InspectRequest,
     record_inspection_dispatch,
 )
-from gzkit.mx.inspection_points import owed_points, signed_points, unsigned_points
+from gzkit.mx.inspection_points import owed_points, review_id, signed_points, unsigned_points
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
 from gzkit.work_package_run import (
     DISPATCH_LINE_PREFIX,
     BlockRequest,
     UnblockRequest,
+    inspector_stop_event,
     record_dispatch_void,
     record_work_package_block,
     record_work_package_unblock,
@@ -72,6 +75,20 @@ class _InspectCase(_HangCase):
             request,
             input_digest=lambda: _DIGEST,
         )
+
+    def assert_inspect_refused(self, point: str, failed: str = "", **fields: object) -> str:
+        """Assert the inspection is refused by the check *failed* names, booking nothing.
+
+        Returns:
+            The refusal's text.
+
+        """
+        before = _rows(self.path)
+        raised = _raised(lambda: self.inspect(point, **fields))
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn(failed, str(raised))
+        self.assertEqual(_rows(self.path), before)
+        return str(raised)
 
 
 class OwedPointTests(_HangCase):
@@ -240,20 +257,6 @@ class InspectTests(_InspectCase):
         self.assertIn(self.tag.surface, check)
         self.assertIn(self.tag.position, check)
 
-    def assert_inspect_refused(self, point: str, failed: str = "", **fields: object) -> str:
-        """Assert the inspection is refused by the check *failed* names, booking nothing.
-
-        Returns:
-            The refusal's text.
-
-        """
-        before = _rows(self.path)
-        raised = _raised(lambda: self.inspect(point, **fields))
-        self.assertIsInstance(raised, InspectionError)
-        self.assertIn(failed, str(raised))
-        self.assertEqual(_rows(self.path), before)
-        return str(raised)
-
     def test_a_point_not_owed_is_refused(self) -> None:
         """Ruling 245: an unhung tag owes no point, and a malformed id names none."""
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
@@ -414,3 +417,72 @@ class CommencementGateTests(_HangCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReInspectionTests(_InspectCase):
+    """Rulings 252 to 254: the buy-back is the re-inspection of the point left unsigned."""
+
+    _FINDING = InspectorFinding(finding_id="F-1", description="The hook still fires.")
+
+    def refuted(self) -> tuple[str, str]:
+        """Hang two tags, then book the hanging point's refutation as its import books it.
+
+        Returns:
+            The refuted point and the other tag's point.
+
+        """
+        self.hang()
+        other = self.issue(slug="second", surface="path:src/stamp.py")
+        self.hang(tag_id=other.tag_id)
+        point = _hang_point(self.tag.tag_id)
+        minted = str(self.inspect(point).event.dispatch_id)
+        receipt = inspection_receipt(verdict="refuted")
+        self.ledger.append(
+            acceptance_recorded_event(
+                _ORDER, "review", receipt, check_tier="inspection", dispatch_id=minted,
+                point=point,
+            )
+        )  # fmt: skip
+        rejection = InspectorRejection(
+            order=_ORDER, work_package=_REPAIR, point=point, review_id=review_id(receipt),
+            dispatch_id=minted, findings=(self._FINDING,),
+        )  # fmt: skip
+        for line in inspector_rejection_lines(self.ledger, rejection, mx_session_id="mx-s"):
+            self.ledger.append(ledger_row(line))
+        stop = BlockRequest(
+            work_package=_REPAIR, order=_ORDER, trigger="inspector-deficiency", reason="r",
+            next_action="n",
+        )  # fmt: skip
+        event = inspector_stop_event(
+            self.catalog, self.ledger, stop, dispatch_id=minted, refutations={}
+        )
+        self.ledger.append(ledger_row(event))
+        return point, _hang_point(other.tag_id)
+
+    def test_the_deficiency_admits_the_re_inspection_of_its_point(self) -> None:
+        point, _ = self.refuted()
+        minted: list[Inspection] = []
+        self.assertIsNone(_raised(lambda: minted.append(self.inspect(point))))
+        self.assertEqual(minted[0].event.subject, point)
+
+    def test_the_deficiency_holds_an_inspection_of_another_point(self) -> None:
+        _, other = self.refuted()
+        self.assert_inspect_refused(other, "blocked")
+
+    def test_the_re_inspections_brief_names_the_open_lines_and_the_two_fields(self) -> None:
+        point, _ = self.refuted()
+        lines = self.inspect(point).brief.splitlines()
+        named = [text for text in lines if text.startswith("- DSC-")]
+        self.assertEqual(len(named), 1, "the one open line is named")
+        line = named[0]
+        self.assertIn(self._FINDING.description, line)
+        self.assertIn("Rework cited: none", line)
+        guidance = " ".join(lines)
+        for field in ('"buy_back"', '"stop"', "unclear-procedure", "scope-change"):
+            with self.subTest(field=field):
+                self.assertIn(field, guidance)
+
+    def test_a_first_inspections_brief_names_no_buy_back(self) -> None:
+        self.hang()
+        brief = self.inspect(_hang_point(self.tag.tag_id)).brief
+        self.assertNotIn("buy_back", brief)

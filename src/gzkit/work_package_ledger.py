@@ -61,6 +61,10 @@ _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
 OPERATOR_WORDS_FLAGS = " --attestor g0 --operator-text <words>"
 #: The triggers whose remedy is authorized before the stop clears on its evidence (215).
 _REMEDIED: frozenset[StopTrigger] = frozenset({"rework", "tag-discrepancy"})
+#: The stops that admit their own order's rework: rework once its remedy is authorized
+#: (ruling 218), and the inspector's deficiency from its booking, which takes no remedy
+#: authorized and is answered by the buy-back alone (rulings 213 and 252).
+REWORK_STOPS: frozenset[StopTrigger] = frozenset({"rework", "inspector-deficiency"})
 
 
 class Hold(BaseModel):
@@ -459,24 +463,25 @@ def remedies_rework(
     *,
     stopped: bool | None = None,
 ) -> bool:
-    """Say whether a rework stop's authorized remedy admits its own order's work (ruling 218).
+    """Say whether a stop admits its own order's rework (rulings 218 and 252).
 
-    The performer's dispatch on the stopped order, its entries and the production
-    writes inside its sealed footprint; every other act stays held. An order that took
+    A rework stop once its remedy is authorized, and an inspector's deficiency from its
+    booking (ruling 252), admit the performer's dispatch on the stopped order, its entries
+    and the production writes inside its sealed footprint; every other act stays held. An
+    order that took
     a stopping exit takes no further repair, so the remedy admits nothing there: the
     stopping exit outranks it, failing closed (ruling 219). ``stopped`` is that exit as
     a caller reading many holds on the order has read it once; None reads it here.
 
     Returns:
-        True when the hold is a rework stop on this run with its remedy authorized, on an
-        order that took no stopping exit.
+        True when the hold is a rework stop on this run with its remedy authorized, or an
+        inspector's deficiency on it, on an order that took no stopping exit.
 
     """
-    if order is None or not (
-        hold.trigger == "rework"
-        and hold.remedy_since is not None
-        and hold.stands_on(work_package, order)
-    ):
+    admitting = hold.trigger == "inspector-deficiency" or (
+        hold.trigger == "rework" and hold.remedy_since is not None
+    )
+    if order is None or not (admitting and hold.stands_on(work_package, order)):
         return False
     return not (_took_stopping_exit(ledger, order) if stopped is None else stopped)
 
@@ -491,13 +496,16 @@ def _took_stopping_exit(ledger: Ledger, order: str) -> bool:
 def rework_on_a_stopped_order(ledger: Ledger, hold: Hold) -> bool:
     """Say whether a rework stop stands on an order a stopping exit stopped (ruling 219).
 
+    An inspector's deficiency is one too (ruling 252): its buy-back cites rework entries,
+    which a stopped order cannot book.
+
     Returns:
         True when no answer can clear the stop: its remedy admits nothing on that order,
-        so no entry can be booked for rework done.
+        so no entry can be booked for rework done or the buy-back.
 
     """
     return (
-        hold.trigger == "rework"
+        hold.trigger in REWORK_STOPS
         and hold.order is not None
         and _took_stopping_exit(ledger, hold.order)
     )
@@ -514,7 +522,8 @@ def stopped_rework_stands(hold: Hold) -> str:
     return (
         f"Order {hold.order} took a stopping exit and takes no further repair, so ruling 219 "
         "holds it and the rework remedy admits nothing there: no entry can be booked for "
-        "rework done, so no answer clears the stop, and it stands until the operator lifts "
+        "rework done or a buy-back, so no answer clears the stop, and it stands until the "
+        "operator lifts "
         f"it without a resolution, {hold.operator_lift()} (RP-12 rulings 222 and 223)"
     )
 

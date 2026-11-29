@@ -898,7 +898,8 @@ def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> 
     """
     order = str(fields.get("order") or "") or None
     hold = standing_stop(ledger, str(fields["work_package"]), order)
-    if fields.get("lift") or hold is None or hold.resolver != "coordinator":
+    # The buy-back's clears record the open MX session too (RP-12 rulings 9 and 251).
+    if fields.get("lift") or hold is None or hold.resolver not in {"coordinator", "inspector"}:
         return None
     return _mx_mark(root, ledger, act="to carry the coordinator's answer", again="answer the stop")
 

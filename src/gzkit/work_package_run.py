@@ -52,6 +52,7 @@ from gzkit.events import (
     ESCALATED_ANSWERS,
     EVIDENCE,
     STOP_ANSWERS,
+    DiscrepancyClearedEvent,
     DispatchClaimedEvent,
     DispatchEndedEvent,
     DispatchOver,
@@ -65,6 +66,8 @@ from gzkit.events import (
     stop_route,
 )
 from gzkit.ledger import Ledger, ledger_row
+from gzkit.mx.inspection_points import BookedReview, booked_review
+from gzkit.mx.record_rows import discrepancy_list
 from gzkit.mx.tag_rows import tag_issues
 from gzkit.order_ledger import (
     STOPPING_EXITS,
@@ -129,8 +132,12 @@ COORDINATOR_TRIGGERS: frozenset[StopTrigger] = PERFORMER_TRIGGERS | _OPERATOR_DE
 #: The positions whose stops wait on an order not yet built (ruling 207).
 _UNBUILT_TRIGGERS: dict[str, str] = {
     "surveillance-hold": "O8 builds the surveillant's position (RP-12 ruling 24)",
-    "inspector-deficiency": "O6 builds the inspector's dispatch (RP-12 rulings 14 and 16)",
 }
+#: The stops only an import books, never `gz wp block` (RP-12 rulings 252 and 257): the
+#: inspector's deficiency, booked from the refuted (I) review's bound QAI dispatch.
+_IMPORTED_TRIGGERS: frozenset[StopTrigger] = frozenset({"inspector-deficiency"})
+#: The import of a refuted (I) review, the inspector's stops' one booking (rulings 252, 257).
+REVIEW_IMPORT = "uv run gz wp acceptance <ORD-id> review --receipt <arb-run-id>"
 _IMPLEMENTING = frozenset({IMPLEMENTER, SINGLE_DRIVER})
 _REVIEWING = frozenset({"SpecReviewer", "QualityReviewer"})
 _CRAFTSMAN = frozenset({REPAIR, RESTORATION})
@@ -227,6 +234,7 @@ class UnblockRequest(BaseModel):
     entries: tuple[str, ...] = Field((), description="The rework's entries (rulings 13, 215)")
     tags: tuple[str, ...] = Field((), description="The tags that correct it (ruling 215)")
     departure: str | None = Field(None, description="The accepted departure's id (ruling 13)")
+    review: str | None = Field(None, description="The buy-back's accepted (I) review (253, 254)")
 
 
 class CommitRead(BaseModel):
@@ -1069,6 +1077,12 @@ def _stop_order(
 
     """
     trigger = request.trigger
+    if trigger in _IMPORTED_TRIGGERS:
+        _refuse(
+            f"The {trigger} stop is booked by the import of a refuted (I) review alone, from "
+            f"its bound QAI dispatch, the finder; `gz wp block` books it from no caller (RP-12 "
+            f"rulings 207 and 252). Import the inspector's review: `{REVIEW_IMPORT}`."
+        )
     if trigger in _UNBUILT_TRIGGERS:
         _refuse(
             f"The {trigger} stop is booked by a position not yet built: "
@@ -1134,6 +1148,70 @@ def record_work_package_block(
     """
     package = _package(catalog, request.work_package)
     order = _stop_order(ledger, package, request, stamped_id=stamped_id, by_tag_clear=by_tag_clear)
+    event = _block_event(
+        catalog,
+        ledger,
+        package,
+        request,
+        order,
+        refutations=refutations,
+        paused_find=paused_find,
+        finder=stamped_id or None,
+    )
+    ledger.append(ledger_row(event))
+    return event
+
+
+def inspector_stop_event(
+    catalog: Catalog,
+    ledger: Ledger,
+    request: BlockRequest,
+    *,
+    dispatch_id: str,
+    refutations: Mapping[str, int],
+) -> WorkPackageBlockedEvent:
+    """Build the stop a refuted (I) review's import books, or refuse it; nothing is written.
+
+    The import is the one booking of the inspector's deficiency (ruling 252) and of the
+    inspector's stop on rework past its finding (ruling 257), booked from the review's bound
+    QAI dispatch, the finder (ruling 207); its reach and resolver are read from its trigger.
+    The caller appends the event once every other row the import books is built.
+
+    Returns:
+        The stop's event, not yet appended.
+
+    """
+    package = _package(catalog, request.work_package)
+    if request.order is None:
+        _refuse("An inspector's stop names the order its point is on (RP-12 rulings 207, 252).")
+    return _block_event(
+        catalog,
+        ledger,
+        package,
+        request,
+        request.order,
+        refutations=refutations,
+        finder=dispatch_id,
+    )
+
+
+def _block_event(
+    catalog: Catalog,
+    ledger: Ledger,
+    package: WorkPackage,
+    request: BlockRequest,
+    order: str | None,
+    *,
+    refutations: Mapping[str, int],
+    paused_find: bool = False,
+    finder: str | None,
+) -> WorkPackageBlockedEvent:
+    """Build a stop's event with the runtime's own facts, refusing a run that takes none.
+
+    Returns:
+        The event, not yet appended.
+
+    """
     _check_blockable(catalog, ledger, package, order, paused_find=paused_find)
     if not request.reason.strip() or not request.next_action.strip():
         _refuse("A block names its reason and the decision its resolver owes.")
@@ -1148,7 +1226,7 @@ def record_work_package_block(
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
     reach, resolver = stop_route(request.trigger, order)
-    event = WorkPackageBlockedEvent.model_validate(
+    return WorkPackageBlockedEvent.model_validate(
         {
             "event": "work_package_blocked",
             "id": order or package.id,
@@ -1173,11 +1251,9 @@ def record_work_package_block(
             "reach": reach,
             "resolver": resolver,
             "surface": (request.surface or "").strip() or None if reach == "surface" else None,
-            "dispatch_id": stamped_id or None,
+            "dispatch_id": finder,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
 
 
 #: The states that take no block: not open, accepted (ruling 69), or closed.
@@ -1319,10 +1395,9 @@ def _check_paused_find_exit(ledger: Ledger, hold: Hold) -> None:
         )
 
 
-#: The answers seated and refused until their order builds the evidence (RP-12 ruling 213).
+#: The answers seated and refused until their order builds the evidence (RP-12 ruling 213);
+#: O6 task 3 lifted the buy-back's (rulings 251 to 255).
 _UNBUILT_ANSWERS: dict[str, str] = {
-    "buy-back": "O6 builds the buy-back record, the (I) review closing named findings "
-    "(RP-12 rulings 16 and 213)",
     "surveillance-resolved": "O8 builds the surveillant's position and the evidence events "
     "its resolution cites (RP-12 rulings 24 and 213)",
 }
@@ -1386,19 +1461,28 @@ def _check_answer(hold: Hold, answer: str | None) -> StopAnswer:
 
 
 def _check_mark(
-    hold: Hold, answer: str, request: UnblockRequest, *, stamped: bool, mx_session_id: str | None
+    ledger: Ledger,
+    hold: Hold,
+    answer: str,
+    request: UnblockRequest,
+    *,
+    stamped: bool,
+    mx_session_id: str | None,
 ) -> dict[str, str]:
-    """Check the resolver's mark: the operator's words, or the coordinator's MX session.
+    """Check the resolver's mark: the operator's words, the MX session or the QAI dispatch.
 
     The resolver is the trigger's, the operator once escalated (rulings 12, 13 and 216);
     the coordinator's mark is the open MX session read from the marker, its call
-    unstamped (ruling 214).
+    unstamped (ruling 214); the inspector's is the buy-back review's bound QAI dispatch,
+    read from the ledger and never typed (ruling 253).
 
     Returns:
         The mark's fields for the event.
 
     """
     named = f"The {answer} answer on the {hold.trigger} stop"
+    if hold.resolver == "inspector":
+        return _inspectors_mark(ledger, hold, request, stamped=stamped, mx_session_id=mx_session_id)
     if hold.resolver == "operator":
         escalated = (
             "It is escalated, so the coordinator no longer answers it (RP-12 ruling 216). "
@@ -1674,6 +1758,189 @@ def _accepted_departure(
     return str(departure)
 
 
+class BuyBackRead(BaseModel):
+    """A buy-back as the unblock reads it from the ledger (RP-12 rulings 16, 253 to 255)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    review_id: str = Field(..., description="The accepted (I) review that buys back")
+    dispatch_id: str = Field(..., description="Its bound QAI dispatch, the inspector's mark")
+    lines: tuple[str, ...] = Field(..., description="The inspector's lines it clears")
+
+
+def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedReview:
+    """Read the buy-back's review: an accepted inspection on the stop's order (16, 253).
+
+    Returns:
+        The review as booked.
+
+    """
+    order = str(hold.order)
+    if not (wanted or "").strip():
+        _refuse(
+            "The buy-back names the accepted (I) review that buys back, the re-inspection of "
+            f"the point left unsigned (RP-12 rulings 253 and 254). Run {hold.lift()}."
+        )
+    review = booked_review(ledger, order, str(wanted).strip())
+    if review is None:
+        _refuse(
+            f"Order {order} books no review {wanted}; the buy-back names a review its "
+            f"acceptance booked (RP-12 ruling 253). `uv run gz wp acceptance {order} status` "
+            "reads them."
+        )
+    if review.check_tier != "inspection":
+        _refuse(
+            f"Review {review.review_id} is a {review.check_tier or 'second-person'} review; a "
+            "buy-back is an (I) review, refused from a second-person review (RP-12 ruling 16)."
+        )
+    dispatch = find_dispatch(ledger, review.dispatch_id or "")
+    if dispatch is None or dispatch.role != QAI or dispatch.order != order:
+        role = "no dispatch" if dispatch is None else f"a {dispatch.role} dispatch"
+        _refuse(
+            f"Review {review.review_id} is bound to {role} on {getattr(dispatch, 'order', None)}; "
+            f"a buy-back is signed by a QAI dispatch on {order}, never the craftsman's own "
+            "dispatch (RP-12 rulings 16 and 253)."
+        )
+    if review.judgment.verdict != "accepted":
+        _refuse(
+            f"Review {review.review_id} is refuted; a buy-back is the accepted re-inspection "
+            "of the point the refuted review left unsigned (RP-12 ruling 254)."
+        )
+    return review
+
+
+def _citing_entries(ledger: Ledger, order: str) -> dict[str, set[str]]:
+    """Read, for each line, the entries on its order whose rework cites it (ruling 255).
+
+    Returns:
+        Each cited line's citing entries.
+
+    """
+    citing: dict[str, set[str]] = {}
+    for row in ledger.query(event_type="entry_booked"):
+        if row.extra.get("order") != order:
+            continue
+        for line in row.extra.get("discrepancies") or ():
+            citing.setdefault(str(line), set()).add(str(row.extra.get("entry_id")))
+    return citing
+
+
+def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
+    """Resolve a buy-back against the ledger, or refuse it (RP-12 rulings 16, 251 to 255).
+
+    The review names each open inspector's line of the stop's order, none left out, each
+    with exactly the entries on the order whose rework cites it, and at least one.
+
+    Returns:
+        The review, its mark and the lines it clears.
+
+    """
+    review = _buy_back_review(ledger, hold, wanted)
+    order = str(hold.order)
+    open_lines = {
+        line.record.discrepancy_id
+        for line in discrepancy_list(ledger)
+        if line.is_open
+        and line.record.order == order
+        and line.record.source == "inspector-rejection"
+    }
+    named = {item.discrepancy_id: set(item.entry_ids) for item in review.judgment.buy_back}
+    if stray := sorted(set(named) - open_lines):
+        _refuse(
+            f"Review {review.review_id} buys back {', '.join(stray)}, not an open inspector's "
+            f"line of {order}; a buy-back names the open lines its order's deficiency stands on "
+            "(RP-12 rulings 251 and 255). `uv run gz wp discrepancy show` reads them."
+        )
+    if missing := sorted(open_lines - set(named)):
+        _refuse(
+            f"Review {review.review_id} leaves out {', '.join(missing)}, an open inspector's "
+            f"line of {order}; the buy-back clears the lines and resolves the stop together, "
+            "so it names every one (RP-12 rulings 251 and 252)."
+        )
+    citing = _citing_entries(ledger, order)
+    for line, entries in sorted(named.items()):
+        cited = citing.get(line, set())
+        if not cited:
+            _refuse(
+                f"No entry on {order} cites {line}: no rework cited, and a buy-back is refused "
+                "with no rework cited (RP-12 rulings 16 and 255). The rework's entries cite the "
+                "line with `gz wp entry book --discrepancy`."
+            )
+        if entries != cited:
+            _refuse(
+                f"Review {review.review_id} names {', '.join(sorted(entries)) or 'no entry'} for "
+                f"{line}, and the entries citing it are {', '.join(sorted(cited))}; the buy-back "
+                "names each entry that cites its line, and only those (RP-12 ruling 255)."
+            )
+    return BuyBackRead(
+        review_id=review.review_id,
+        dispatch_id=str(review.dispatch_id),
+        lines=tuple(sorted(named)),
+    )
+
+
+def _inspectors_mark(
+    ledger: Ledger,
+    hold: Hold,
+    request: UnblockRequest,
+    *,
+    stamped: bool,
+    mx_session_id: str | None,
+) -> dict[str, str]:
+    """Check the buy-back is the coordinator's unstamped call, its mark the review's dispatch.
+
+    Returns:
+        The inspector's mark for the event: the buy-back review's bound QAI dispatch.
+
+    """
+    named = f"The buy-back on the {hold.trigger} stop"
+    if stamped:
+        _refuse(
+            f"{named} is the coordinator's unstamped call naming the review that buys back, and "
+            "this call is stamped as a subagent's; the inspector runs no verb (RP-12 ruling "
+            "253). Report it in the handback; the coordinator answers it."
+        )
+    if (request.operator_text or "").strip() or (request.attestor or "").strip():
+        _refuse(
+            f"{named} is marked by the review's bound QAI dispatch, read from the ledger, never "
+            f"by the operator's words (RP-12 ruling 253). Run it again without --operator-text "
+            f"and --attestor: {hold.lift()}."
+        )
+    if not (mx_session_id or "").strip():
+        _refuse(
+            f"{named} clears the inspector's lines, and each clear records the open MX session "
+            "(RP-12 rulings 9 and 251). Have the operator open one through the gz-mx skill "
+            "(`uv run gz mx enter`), then answer it again."
+        )
+    return {"dispatch_id": bought_back(ledger, hold, request.review).dispatch_id}
+
+
+def _buy_back_clears(
+    ledger: Ledger, hold: Hold, review: str | None, mx_session_id: str
+) -> list[DiscrepancyClearedEvent]:
+    """Build each named line's clear, its evidence the buy-back review (RP-12 ruling 251).
+
+    Returns:
+        One `discrepancy_cleared` per line the buy-back names.
+
+    """
+    read = bought_back(ledger, hold, review)
+    return [
+        DiscrepancyClearedEvent.model_validate(
+            {
+                "event": "discrepancy_cleared",
+                "id": line,
+                "discrepancy_id": line,
+                "order": hold.order,
+                "work_package": hold.work_package,
+                "review_id": read.review_id,
+                "mx_session_id": mx_session_id,
+            }
+        )
+        for line in read.lines
+    ]
+
+
 #: Each evidence field's resolver, keyed on `gzkit.events.EVIDENCE` (rulings 13, 215 and
 #: 217): the ledger, the package, the stop, the request and git's reader in, the field's
 #: value out. `_evidence` reads the cited field's resolver from here, so a field the table
@@ -1697,6 +1964,9 @@ EVIDENCE_RESOLVERS: dict[
     ),
     "departure": lambda ledger, package, hold, request, _commits: _accepted_departure(
         ledger, package, hold, request.departure
+    ),
+    "review": lambda ledger, _package, hold, request, _commits: (
+        bought_back(ledger, hold, request.review).review_id
     ),
 }
 
@@ -1836,7 +2106,7 @@ def record_work_package_unblock(
     if request.exit_taken is not None:
         _check_paused_find_exit(ledger, hold)
     answer = _check_answer(hold, request.answer)
-    mark = _check_mark(hold, answer, request, stamped=stamped, mx_session_id=mx_session_id)
+    mark = _check_mark(ledger, hold, answer, request, stamped=stamped, mx_session_id=mx_session_id)
     covered = _check_exits(package, ledger, hold, answer, request)
     evidence = _evidence(ledger, package, hold, answer, request, commits=commits)
     event = WorkPackageUnblockedEvent.model_validate(
@@ -1853,5 +2123,12 @@ def record_work_package_unblock(
             **evidence,
         }
     )
+    clears = (
+        _buy_back_clears(ledger, hold, request.review, str(mx_session_id))
+        if answer == "buy-back"
+        else []
+    )
     ledger.append(ledger_row(event))
+    for clear in clears:
+        ledger.append(ledger_row(clear))
     return event

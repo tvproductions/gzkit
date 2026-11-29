@@ -6,7 +6,7 @@ Book a maintenance-record entry, as the stamped call of the dispatch that did th
 
 ```bash
 gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
-  --before <text> --after <text> --witness <text> [OPTIONS]
+  --before <text> --after <text> --witness <text> [--discrepancy <DSC-id>]... [OPTIONS]
 ```
 
 ## Options
@@ -19,6 +19,7 @@ gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
 | `--before` | The measurement before. Required |
 | `--after` | The measurement after. Required |
 | `--witness` | The command or receipt that measured them. Required |
+| `--discrepancy` | An open line of the entry's own order its rework cites, repeatable; a line not open on that order is refused. The buy-back reads it (RP-12 rulings 16 and 255) |
 | `--json` | Output the booked `entry_booked` event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |

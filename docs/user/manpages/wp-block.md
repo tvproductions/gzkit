@@ -40,7 +40,7 @@ never from the caller (ruling 207, after ruling 11 and the contractor-kit record
 | `operator-decision` (the fix-cycle bound escalated) | the order, or the package with no order | the operator | the coordinator |
 | `tag-discrepancy` | the tag's surface | the coordinator | the tag clear that finds it out of position |
 | `surveillance-hold` | the surface | the coordinator | refused until O8 builds the surveillant |
-| `inspector-deficiency` | the order | the inspector | refused until O6 builds the inspector |
+| `inspector-deficiency` | the order | the inspector | booked by the import of a refuted (I) review alone, from its bound QAI dispatch, and refused here from every caller (RP-12 ruling 252); it admits its order's rework, the performer's dispatch, its entries and the writes inside the sealed footprint |
 
 The coordinator's unstamped call names `--order`, which every trigger but
 `operator-decision` requires. A performer's call, stamped as a live `Implementer`,

@@ -8,7 +8,7 @@ the operator's lift of any stop without a resolution (rulings 222 and 223).
 ## Usage
 
 ```bash
-gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--attestor <who> --operator-text <words>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
+gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--attestor <who> --operator-text <words>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--review <review-id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
 gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text <words>
 ```
 
@@ -25,6 +25,7 @@ gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text
 | `--entry` | `rework-done`: a maintenance record entry booked on the stopped order since the remedy was authorized. Repeatable |
 | `--tag` | `tag-corrected`: a tag issued on the stopped surface with a tag-out event since the remedy was authorized. Repeatable |
 | `--departure` | `accepted-departure`: a waiver of the package recorded through `gz wp change --rung departure --stop <booking>`, naming this stop by its booking (RP-12 ruling 232) |
+| `--review` | `buy-back`: the accepted (I) review that buys back, the re-inspection of the point the refuted review left unsigned, by its id (RP-12 rulings 253 and 254) |
 | `--exit` | `reopen`, `departure`, `hold` or `terminate`. The operator's ruling on the operator's decision owed alone; required at the bound |
 | `--req` | The REQ a `reopen` or `departure` exit names, from the frozen baseline |
 | `--order` | The order, `ORD-<NN>-<slug>`, one of the package's; its stop alone is answered |
@@ -49,7 +50,7 @@ resolver, and the answer fixes the evidence it cites:
 | `out-of-specification` | `change-order` or `accepted-departure` | operator | a change order naming the stop (`gz wp change --stop`), or `--departure` |
 | `destructive` | `operator-ruling` | operator | none |
 | `scope-change` | `change-order` | operator | a change order naming the stop (`gz wp change --stop`) |
-| `inspector-deficiency` | `buy-back`, refused until O6 | inspector | built at O6 |
+| `inspector-deficiency` | `buy-back` | inspector | the import of a refuted (I) review (RP-12 ruling 252) |
 | `operator-decision` | `operator-ruling` | operator | none; an exit at the bound |
 
 The resolver is the stop's own, read from its trigger, never typed (rulings 12, 13
@@ -249,3 +250,23 @@ and take an exit: reopen, departure, hold, terminate.
 [`gz wp block`](wp-block.md), [`gz wp dispatch`](wp-dispatch.md),
 [`gz wp change`](wp-change.md), [`gz wp close`](wp-close.md),
 [`gz wp entry book`](wp-entry-book.md), [`gz wp tag clear`](wp-tag-clear.md)
+
+## The buy-back
+
+An inspector's deficiency is booked by the import of a refuted (I) review, with one
+line on the list of discrepancies per finding, each graded *blocks return to service*
+(RP-12 rulings 251, 252 and 256). Its one answer is the buy-back, the coordinator's
+unstamped call naming the accepted re-inspection of the point with `--review`; it takes
+no `--operator-text` or `--attestor`, its mark is the review's bound QAI dispatch, read
+from the ledger and never typed, and the open MX session is read for the clears it books
+(ruling 253). The review's `buy_back` field names each open inspector's line of the order
+and the entries citing it (`gz wp entry book --discrepancy`). The unblock is refused for a
+review the order does not book, a second-person review, a review bound to anything but a
+QAI dispatch on the order, a refuted review, a line not open on the order, an open line
+left out, a line no entry cites ("no rework cited") and entries other than exactly those
+citing the line (rulings 16 and 255). On success it books the unblock carrying the review
+and the dispatch, and one `discrepancy_cleared` per line, its evidence the review.
+
+```bash
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer buy-back --review 77844d1288af0cac6107eb42ca42f9af3c4c34ed19e667a59a17b6946c2bbc0a
+```

@@ -8,12 +8,16 @@ Historical reviews and findings remain inputs even after replacement proofs.
 
 import json
 from collections.abc import Sequence
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.adversary_workspace import ReplayRecord
-from gzkit.events import CheckTier
+from gzkit.events import DISCREPANCY_ID_PATTERN, ENTRY_ID_PATTERN, CheckTier
+
+#: The triggers an inspector's stop on rework past its finding takes (RP-12 rulings 16 and
+#: 257): the record's C4 list's unclear procedure and change of scope, a closed set.
+InspectorStopTrigger = Literal["unclear-procedure", "scope-change"]
 
 
 class AcceptanceModel(BaseModel):
@@ -103,6 +107,24 @@ class Closure(AcceptanceModel):
     proof_id: str = Field(min_length=1, description="Exact proof independently judged to close it")
 
 
+class BuyBack(AcceptanceModel):
+    """One line an (I) review buys back, and the rework's entries citing it (ruling 255)."""
+
+    discrepancy_id: str = Field(
+        pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="The inspector's line bought back"
+    )
+    entry_ids: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
+        default=(), description="Every entry citing the line, each judged within the finding"
+    )
+
+
+class InspectorStop(AcceptanceModel):
+    """The stop a refuted re-inspection books on rework past its finding (ruling 257)."""
+
+    trigger: InspectorStopTrigger = Field(description="Unclear procedure or change of scope")
+    reason: str = Field(min_length=1, description="Why the rework passed its finding")
+
+
 class Ground(AcceptanceModel):
     """What a reviewer read that grounds one approval; the importer confirms it (GHI #994)."""
 
@@ -152,6 +174,14 @@ class ReviewJudgment(AcceptanceModel):
             "Checks the reviewer could not perform; its own coverage, never a finding "
             "and never an approval (GHI #941, #1095)"
         ),
+    )
+    buy_back: tuple[BuyBack, ...] = Field(
+        default=(),
+        description="An accepted inspection's lines bought back and their entries (ruling 255)",
+    )
+    stop: InspectorStop | None = Field(
+        default=None,
+        description="A refuted inspection's stop on rework past its finding (ruling 257)",
     )
 
 
@@ -301,6 +331,8 @@ def _review_scope_errors(
         errors.append(prefix + "implementer cannot supply independent review")
     if review.stage == "inspection":
         return [*errors, *_inspection_scope_errors(review, prefix)]
+    if review.buy_back or review.stop is not None:
+        errors.append(prefix + "only an inspection carries a buy-back or a stop (rulings 255, 257)")
     if not review.obligation_ids:
         errors.append(prefix + "empty acceptance scope")
     if len(set(review.obligation_ids)) != len(review.obligation_ids):
@@ -322,8 +354,9 @@ def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
     """Hold an (I) review to its point alone (RP-12 ruling 247).
 
     It names no obligation and no proof, so it never enters the stage judgments; its
-    findings name no obligation, and it closes none, the buy-back landing at O6 task 3
-    (ruling 16).
+    findings name no obligation, and it closes none through `closures`, acceptance's: an
+    accepted inspection buys back through `buy_back` and a refuted one may carry `stop`
+    (rulings 16, 255 and 257).
 
     Returns:
         The scope errors, empty for an (I) review that judges its point alone.
@@ -335,7 +368,13 @@ def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
     if any(finding.obligation_id for finding in review.findings):
         errors.append(prefix + "an inspection's findings name no obligation (RP-12 ruling 247)")
     if review.closures:
-        errors.append(prefix + "an inspection closes no finding until the buy-back (ruling 16)")
+        errors.append(
+            prefix + "an inspection closes no finding; it buys back in `buy_back` (ruling 255)"
+        )
+    if review.buy_back and review.verdict != "accepted":
+        errors.append(prefix + "a buy-back is an accepted inspection (RP-12 rulings 16 and 254)")
+    if review.stop is not None and review.verdict != "refuted":
+        errors.append(prefix + "an inspector's stop is a refuted inspection's (RP-12 ruling 257)")
     return errors
 
 

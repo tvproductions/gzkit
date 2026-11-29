@@ -16,6 +16,8 @@ envelope's scanner, so the order's ledger and the acceptance store read points
 through it without a cycle.
 """
 
+import hashlib
+import json
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -104,6 +106,54 @@ def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
             for kind in kinds
         )
     return points
+
+
+def review_id(payload: dict[str, Any]) -> str:
+    """Name a review row by the id replay gives its review: its receipt's SHA-256 digest.
+
+    Returns:
+        The digest `gzkit.acceptance_store.review_from_receipt` names the review by.
+
+    """
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+class BookedReview(BaseModel):
+    """One review row of an order as the ledger booked it, with its judgment (ruling 253)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    review_id: str = Field(..., description="The review's id, its receipt's digest")
+    check_tier: str | None = Field(None, description="The check tier its import bound")
+    dispatch_id: str | None = Field(None, description="The reviewer's dispatch its import bound")
+    point: str | None = Field(None, description="The (I) point an inspection signs")
+    judgment: ReviewResponse = Field(..., description="The review's one judgment")
+
+
+def booked_review(ledger: Ledger, order: str, wanted: str) -> BookedReview | None:
+    """Read one review an order's acceptance booked, by its id, as replay would read it.
+
+    Returns:
+        The review, or None when the order books no readable review by that id.
+
+    """
+    for row in ledger.query(event_type="acceptance_recorded"):
+        payload: Any = row.extra.get("payload")
+        if row.id != order or row.extra.get("record_type") != "review":
+            continue
+        if not isinstance(payload, dict) or review_id(payload) != wanted:
+            continue
+        judgment = _judgment(payload)
+        if judgment is None:
+            return None
+        return BookedReview(
+            review_id=wanted,
+            check_tier=row.extra.get("check_tier"),
+            dispatch_id=row.extra.get("dispatch_id"),
+            point=row.extra.get("point"),
+            judgment=judgment,
+        )
+    return None
 
 
 def _judgment(payload: dict[str, Any]) -> ReviewResponse | None:

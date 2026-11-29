@@ -2295,10 +2295,12 @@ EVIDENCE: dict[str, EvidenceField] = {
     "tags": EvidenceField(flag="--tag", placeholder="<TAG-id>"),
     "change_booked_at": EvidenceField(),
     "departure": EvidenceField(flag="--departure", placeholder="<id>"),
+    # RP-12 ruling 253: the buy-back cites the accepted (I) review that buys back.
+    "review": EvidenceField(flag="--review", placeholder="<review-id>"),
 }
 #: The evidence field each answer cites (rulings 13, 215 and 217), a key of `EVIDENCE`; None
-#: cites none. The two answers refused until O6 and O8 carry none until those orders build
-#: their evidence (ruling 213).
+#: cites none. The surveillance resolution, refused until O8, carries none until that order
+#: builds its evidence (ruling 213); the buy-back cites its review (ruling 253).
 ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
     "pen-and-ink": "commit",
     "escalate": None,
@@ -2309,7 +2311,7 @@ ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
     "accepted-departure": "departure",
     "operator-ruling": None,
     "surveillance-resolved": None,
-    "buy-back": None,
+    "buy-back": "review",
 }
 
 
@@ -2384,6 +2386,16 @@ class WorkPackageUnblockedEvent(_EventBase):
     lift: bool = Field(
         default=False, description="The operator's lift, no resolution (rulings 222 and 223)"
     )
+    review: str | None = Field(
+        None,
+        pattern="^[0-9a-f]{64}$",
+        description="The buy-back's accepted (I) review, its id (RP-12 rulings 253 and 254)",
+    )
+    dispatch_id: str | None = Field(
+        None,
+        pattern=f"^{DISPATCH_ID_PATTERN}$",
+        description="The inspector's mark: the buy-back review's bound QAI dispatch (ruling 253)",
+    )
 
     @model_validator(mode="after")
     def _one_mark_and_its_evidence(self) -> Self:
@@ -2401,11 +2413,16 @@ class WorkPackageUnblockedEvent(_EventBase):
         if (words[0] is None) != (words[1] is None):
             msg = "The operator's mark is the ruling and who ruled, both (RP-12 ruling 13)."
             raise ValueError(msg)
-        if (words[0] is None) == (self.mx_session_id is None):
+        marks = (words[0], self.mx_session_id, self.dispatch_id)
+        if sum(mark is not None for mark in marks) != 1:
             msg = (
-                "A resolution carries one mark, the operator's words or the coordinator's MX "
-                "session, never both and never neither (RP-12 rulings 13 and 214)."
+                "A resolution carries one mark, the operator's words, the coordinator's MX "
+                "session or the inspector's QAI dispatch, never two and never none (RP-12 "
+                "rulings 13, 214 and 253)."
             )
+            raise ValueError(msg)
+        if (self.dispatch_id is not None) != (self.answer == "buy-back"):
+            msg = "The inspector's mark is the buy-back's, and only the buy-back's (ruling 253)."
             raise ValueError(msg)
         if self.answer is None and words[0] is None:
             msg = "A row with no answer predates RP-12 O5 task 3 and carries the operator's words."
@@ -2718,6 +2735,10 @@ class EntryBookedEvent(_EventBase):
         ..., min_length=1, description="The command or receipt that measured them (ruling 173)"
     )
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the entry")
+    discrepancies: tuple[Annotated[str, Field(pattern=f"^{DISCREPANCY_ID_PATTERN}$")], ...] = Field(
+        (),
+        description="The open lines of its order the entry's rework cites (RP-12 rulings 16, 255)",
+    )
 
 
 class DiscrepancyRecordedEvent(_EventBase):
@@ -2751,9 +2772,57 @@ class DiscrepancyRecordedEvent(_EventBase):
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
-        description="The performer that found it, None for the coordinator's call (ruling 172)",
+        description=(
+            "The performer that found it, or the inspector's QAI dispatch; None for the "
+            "coordinator's call (rulings 172 and 251)"
+        ),
     )
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the record")
+    point: str | None = Field(
+        None,
+        pattern=f"^{INSPECTION_POINT_PATTERN}$",
+        description="The (I) point an inspector's rejection was found at (ruling 251)",
+    )
+    review_id: str | None = Field(
+        None,
+        pattern="^[0-9a-f]{64}$",
+        description="The refuted inspection review the line is booked from (ruling 251)",
+    )
+    finding_id: str | None = Field(
+        None, min_length=1, description="The review's finding the line books (ruling 251)"
+    )
+
+    @model_validator(mode="after")
+    def _an_inspectors_line_carries_its_provenance(self) -> Self:
+        """Refuse an inspector's line without its provenance, or provenance on another line.
+
+        Ruling 251 books each finding of a refuted inspection as a line, its point, review,
+        finding and QAI dispatch carried; ruling 256 grades it blocking return to service.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: An inspector's line missing a provenance field or not blocking, or
+                a provenance field on a line of another source.
+
+        """
+        provenance = (self.point, self.review_id, self.finding_id)
+        if self.source != "inspector-rejection":
+            if any(value is not None for value in provenance):
+                msg = "Only an inspector's rejection carries a point, review and finding (251)."
+                raise ValueError(msg)
+            return self
+        if any(value is None for value in (*provenance, self.dispatch_id)):
+            msg = (
+                "An inspector's rejection carries its point, review, finding and QAI dispatch "
+                "(RP-12 ruling 251)."
+            )
+            raise ValueError(msg)
+        if self.grade != "blocks-return-to-service":
+            msg = "An inspector's rejection blocks return to service (RP-12 ruling 256)."
+            raise ValueError(msg)
+        return self
 
 
 class DiscrepancyClearedEvent(_EventBase):
@@ -2791,6 +2860,11 @@ class DiscrepancyClearedEvent(_EventBase):
         description="Insight timestamps or GHIs the recurrence check read (ruling 181)",
     )
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the clear")
+    review_id: str | None = Field(
+        None,
+        pattern="^[0-9a-f]{64}$",
+        description="The buy-back review that clears an inspector's line (RP-12 ruling 251)",
+    )
 
 
 TypedLedgerEvent = Annotated[

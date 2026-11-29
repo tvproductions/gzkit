@@ -61,6 +61,10 @@ with its evidence (RP-12 ruling 9). `docs/governance/harbor-ro12-contractor-kit.
   tag in its place is refused, and so is `--ghi`, which would take the line out
   of its package; an entry beside the carried tag is admitted (ruling 185).
 - A line is cleared once.
+- An inspector's rejection is cleared by the buy-back alone, one clearing path:
+  `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <review-id>`
+  books its clear, its evidence the buy-back review, and this verb refuses it
+  (RP-12 rulings 251 and 252).
 
 A refusal names what failed, why and what to do, and books nothing.
 
@@ -122,7 +126,7 @@ clear it again; nothing was written.
 | 0 | Cleared |
 | 1 | The project is not initialized, or `--recurs` was given and `data/recurrence_threshold.json` is missing or malformed |
 | 2 | Usage or System/IO error, or the GitHub API gave no answer about the issue `--ghi` cites or a GHI `--recurs` cites; nothing booked |
-| 3 | Refused: a subagent's call, no MX session open or a marker present but not on (its repair named), a line not recorded or already cleared, no evidence, an entry or tag not of the line's package or a tag not cleared, a carrying line cleared by anything but its carried tag's clear, an issue number below 1, an issue the API says does not exist or an issue closed, a blank field, root cause and corrective action missing where the line blocks return to service or recurs, `--recurs` on a blocking line, short of the threshold or naming nothing, or an entry or tag row the clear reads that does not parse (its void named); nothing booked |
+| 3 | Refused: a subagent's call, an inspector's rejection (the buy-back clears it), no MX session open or a marker present but not on (its repair named), a line not recorded or already cleared, no evidence, an entry or tag not of the line's package or a tag not cleared, a carrying line cleared by anything but its carried tag's clear, an issue number below 1, an issue the API says does not exist or an issue closed, a blank field, root cause and corrective action missing where the line blocks return to service or recurs, `--recurs` on a blocking line, short of the threshold or naming nothing, or an entry or tag row the clear reads that does not parse (its void named); nothing booked |
 
 ## See also
 

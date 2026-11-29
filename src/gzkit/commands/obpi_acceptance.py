@@ -11,6 +11,7 @@ from gzkit.acceptance_context import build_review_context
 from gzkit.acceptance_execution import prove
 from gzkit.acceptance_package import is_run_id
 from gzkit.acceptance_store import (
+    acceptance_ledger,
     acceptance_verb,
     initialize,
     load_history,
@@ -23,6 +24,7 @@ from gzkit.arb.paths import receipts_root
 from gzkit.cli.helpers.exit_codes import EXIT_USER_ERROR
 from gzkit.commands.common import get_project_root
 from gzkit.commands.obpi_precomplete import ObpiEntryError, resolve_obpi_at_entry
+from gzkit.commands.open_session import open_session_id
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.config import GzkitConfig
 from gzkit.pipeline_runtime import RunCrossing, record_run_position
@@ -273,7 +275,20 @@ def _execute_review(
     captured = json.loads(path.read_text(encoding="utf-8"))
     if captured.get("run_id") != receipt:
         raise ReceiptIdentityMismatchError
-    review = record_review(root, obpi_id, captured)
+    review = record_review(
+        root,
+        obpi_id,
+        captured,
+        read_session=lambda: open_session_id(
+            root,
+            acceptance_ledger(root).path,
+            why=(
+                "to book the inspector's lines under. Each line records the MX session open "
+                "at it (RP-12 rulings 9 and 251)"
+            ),
+            again="import the review",
+        ),
+    )
     if review.stage == "adversarial":
         _record_review_round(root, launch_id)
     return review.model_dump(mode="json"), True

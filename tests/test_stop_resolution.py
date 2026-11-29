@@ -303,9 +303,10 @@ class TheAnswerFitsTheTrigger(_ResolveCase):
         self.stop("operator-decision", order=_ORDER)
         self.refused_answer("lifted", pins="and not 'lifted'", words=OPERATOR_WORDS)
 
-    def test_the_inspectors_deficiency_takes_the_buy_back_refused_until_o6(self) -> None:
+    def test_the_inspectors_deficiency_takes_the_buy_back_on_its_review(self) -> None:
+        """Rulings 213 and 253: the buy-back is taken now, and cites the review that buys back."""
         self.seat_stop("inspector-deficiency", reach="order", resolver="inspector")
-        self.refused_answer("buy-back", pins="refused until O6")
+        self.refused_answer("buy-back", pins="names the accepted (I) review")
 
     def test_the_surveillance_hold_takes_its_resolution_refused_until_o8(self) -> None:
         self.seat_stop(
@@ -367,9 +368,9 @@ class TheResolverMarksIt(_ResolveCase):
                     answer, pins="stamped as a subagent's", stamped=True, words=words, **fields
                 )
 
-    def test_a_resolver_neither_the_operator_nor_the_coordinator_is_refused(self) -> None:
-        # given an inspector's stop, which no answer reaches before O6 builds its mark
-        # (ruling 234); the hold is built directly, since buy-back is refused earlier
+    def test_the_inspectors_answer_never_passes_on_the_coordinators_mark(self) -> None:
+        # given an inspector's stop, whose mark ruling 253 reads from the buy-back's review
+        # (ruling 234); the hold is built directly
         hold = Hold(
             work_package=_REPAIR,
             order=_ORDER,
@@ -379,13 +380,15 @@ class TheResolverMarksIt(_ResolveCase):
             booked_at="2026-11-29T00:00:00+00:00",
         )
         request = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="buy-back")
-        # when the answer carries the coordinator's MX mark
+        # when the answer carries the coordinator's MX session and names no review
         with self.assertRaises(WorkPackageLedgerError) as caught:
-            _check_mark(hold, "buy-back", request, stamped=False, mx_session_id=SESSION)
-        # then it is refused, never read as the coordinator's, naming the resolver and why
+            _check_mark(
+                Ledger(self.path), hold, "buy-back", request, stamped=False, mx_session_id=SESSION
+            )
+        # then it is refused, never read as the coordinator's: the mark is the review's
         message = " ".join(str(caught.exception).split())
-        self.assertIn("inspector", message)
-        self.assertIn("RP-12 ruling 234", message)
+        self.assertIn("names the accepted (I) review", message)
+        self.assertIn("rulings 253", message)
 
     def test_an_operators_answer_carries_the_words_and_no_mx_session(self) -> None:
         self.stop("destructive", order=_ORDER)

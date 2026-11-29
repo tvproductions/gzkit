@@ -73,21 +73,29 @@ from gzkit.acceptance_package import (
 from gzkit.adversary_workspace import validate_replay_records
 from gzkit.config import GzkitConfig
 from gzkit.events import CheckTier
-from gzkit.ledger import Ledger, LedgerEvent
+from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
+from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
 from gzkit.mx.inspection_points import unsigned_points
 from gzkit.order_ledger import order_work_package
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.registries import RegistryError
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import resolve_support_proof
-from gzkit.work_package_ledger import package_rows
-from gzkit.work_package_run import QAI, find_dispatch, read_dispatch_id
+from gzkit.work_package_ledger import package_rows, standing_stop
+from gzkit.work_package_run import (
+    QAI,
+    BlockRequest,
+    find_dispatch,
+    inspector_stop_event,
+    read_dispatch_id,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
+    from gzkit.events import DiscrepancyRecordedEvent, WorkPackageBlockedEvent
     from gzkit.req_kind_support import ScopeDispatcher
 
 
@@ -732,8 +740,28 @@ def refutation_counts(root: Path, work_package: str) -> dict[str, int]:
     return counts
 
 
-def record_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
-    """Retain authenticated observations; readiness separately checks applicability."""
+def record_review(
+    root: Path,
+    obpi_id: str,
+    receipt: dict[str, Any],
+    *,
+    read_session: Callable[[], str | None] | None = None,
+) -> Review:
+    """Retain authenticated observations; readiness separately checks applicability.
+
+    A refuted (I) review's import also books each finding as an inspector's line and the
+    inspector's deficiency stop on the point's order (RP-12 rulings 251, 252 and 256), the
+    lines recording the open MX session *read_session* reads, asked only then; a refusal
+    books nothing, the review included.
+
+    Returns:
+        The review, the one already recorded for a re-import of the same receipt.
+
+    Raises:
+        AcceptanceBeforeCommencementError: A review other than an inspection on a frozen order.
+        ReviewStageTierError: An inspection off a QAI dispatch, or another stage on one.
+
+    """
     history = load_history(root, obpi_id)
     review = _at_ledger_position(review_from_receipt(receipt), history.proofs)
     if review.stage != "inspection" and inspections_only(acceptance_ledger(root), obpi_id):
@@ -747,8 +775,121 @@ def record_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> Review:
     review = _with_check_tier(review, binding.check_tier, binding.point)
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
+    booked = _inspector_rows(root, obpi_id, review, binding, read_session)
     _append(root, obpi_id, "review", receipt, binding)
+    ledger = acceptance_ledger(root)
+    for event in booked:
+        ledger.append(ledger_row(event))
     return review
+
+
+def _inspector_rows(
+    root: Path,
+    obpi_id: str,
+    review: Review,
+    binding: ReviewBinding,
+    read_session: Callable[[], str | None] | None,
+) -> list[DiscrepancyRecordedEvent | WorkPackageBlockedEvent]:
+    """Build what a refuted (I) review's import books beside it, or refuse (251, 252, 257).
+
+    One line per finding, and the inspector's deficiency stop on the point's order from the
+    bound QAI dispatch, the finder; a stop already standing there as the order's own
+    deficiency takes the new lines, any other stop refuses the import. A refuted review
+    carrying `stop` is refused while the deficiency stands on its run, since one stop stands
+    on a run at a time (ruling 59), an open question put to the operator.
+
+    Returns:
+        The rows to append after the review's, in order; none for any other review.
+
+    Raises:
+        ValueError: The rows cannot be booked; nothing is written.
+
+    """
+    if review.stage != "inspection" or review.verdict != "refuted":
+        return []
+    package_id = order_work_package(acceptance_ledger(root), obpi_id)
+    if not review.findings:
+        msg = (
+            f"Review {review.id} refutes {review.point} with no finding; a refuted inspection "
+            "names each finding, which its import books as a line the buy-back closes (RP-12 "
+            "rulings 16 and 251). Return the inspection again with its findings."
+        )
+        raise ValueError(msg)
+    ledger = acceptance_ledger(root)
+    lines = inspector_rejection_lines(
+        ledger,
+        InspectorRejection(
+            order=obpi_id,
+            work_package=str(package_id),
+            point=str(binding.point),
+            review_id=review.id,
+            dispatch_id=str(binding.dispatch_id),
+            findings=tuple(
+                InspectorFinding(finding_id=finding.id, description=finding.description)
+                for finding in review.findings
+            ),
+        ),
+        mx_session_id=read_session() if read_session is not None else None,
+    )
+    stop = _inspector_stop(
+        root, obpi_id, package_id=str(package_id), review=review, binding=binding, lines=lines
+    )
+    return [*lines, *stop]
+
+
+def _inspector_stop(
+    root: Path,
+    obpi_id: str,
+    *,
+    package_id: str,
+    review: Review,
+    binding: ReviewBinding,
+    lines: list[DiscrepancyRecordedEvent],
+) -> list[WorkPackageBlockedEvent]:
+    """Build the deficiency stop the import books, or none when the order's own stands.
+
+    Returns:
+        The stop's event, or none.
+
+    Raises:
+        ValueError: Another stop stands on the order, or the review carries `stop`.
+
+    """
+    ledger = acceptance_ledger(root)
+    standing = standing_stop(ledger, package_id, obpi_id)
+    if review.stop is not None:
+        msg = (
+            f"Review {review.id} carries the inspector's {review.stop.trigger} stop, and the "
+            f"inspector's deficiency stands on {obpi_id} with this import, while one stop stands "
+            "on a run at a time (RP-12 rulings 59, 252 and 257); nothing was written. The "
+            "operator rules how the two stand together."
+        )
+        raise ValueError(msg)
+    if standing is not None and standing.trigger == "inspector-deficiency":
+        return []
+    ids = ", ".join(line.discrepancy_id for line in lines)
+    request = BlockRequest(
+        work_package=package_id,
+        order=obpi_id,
+        trigger="inspector-deficiency",
+        reason=f"The inspection of {binding.point}, review {review.id}, is refuted: {ids}.",
+        next_action=(
+            "The buy-back: rework within each finding, its entries citing the line (`gz wp "
+            "entry book --discrepancy <DSC-id>`), then the accepted re-inspection of "
+            f"{binding.point} (`gz wp inspect {package_id} --order {obpi_id} --point "
+            f"{binding.point} --model <tier>`), named by `gz wp unblock {package_id} --order "
+            f"{obpi_id} --answer buy-back --review <review-id>` (RP-12 rulings 16, 252 to 255)."
+        ),
+    )
+    return [
+        inspector_stop_event(
+            load_catalog(root),
+            ledger,
+            request,
+            dispatch_id=str(binding.dispatch_id),
+            refutations=refutation_counts(root, obpi_id),
+        )
+    ]
 
 
 def _human_review(payload: dict[str, Any]) -> Review:
