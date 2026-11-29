@@ -78,15 +78,17 @@ from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
 from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
 from gzkit.mx.inspection_points import unsigned_points
+from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.order_ledger import order_work_package
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.registries import RegistryError
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import resolve_support_proof
-from gzkit.work_package_ledger import package_rows, standing_stop
+from gzkit.work_package_ledger import WorkPackageLedgerError, package_rows, standing_stop
 from gzkit.work_package_run import (
     QAI,
     BlockRequest,
+    check_buy_back,
     find_dispatch,
     inspector_stop_event,
     order_takes_no_block,
@@ -819,6 +821,7 @@ def _inspector_rows(
     the check every block takes (ruling 59). A refuted re-inspection carrying `stop`
     arrives while the deficiency stands, and one stop stands on a run (ruling 59), so its
     import escalates that deficiency to the operator, carrying the typed stop (ruling 258).
+    An accepted re-inspection books nothing beside it, its `buy_back` checked first.
 
     Returns:
         The rows to append after the review's, in order; none for any other review.
@@ -827,7 +830,11 @@ def _inspector_rows(
         ValueError: The rows cannot be booked; nothing is written.
 
     """
-    if review.stage != "inspection" or review.verdict != "refuted":
+    if review.stage != "inspection":
+        return []
+    if review.verdict == "accepted":
+        _check_reinspection_buy_back(ledger, obpi_id, review)
+    if review.verdict != "refuted":
         return []
     package_id = order_work_package(ledger, obpi_id)
     if not review.findings:
@@ -864,6 +871,39 @@ def _inspector_rows(
     return [*lines, *stop]
 
 
+def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -> None:
+    """Refuse an accepted re-inspection whose `buy_back` the unblock would refuse (254, 255).
+
+    An accepted inspection with no finding signs its point at import, and `gz wp inspect`
+    refuses a signed point, so while the order's inspector's deficiency stands, a review of
+    a point holding an open inspector's line passes the buy-back's own check here, signing
+    the point and buying back being one act (RP-12 ruling 254). Nothing is written on a
+    refusal, so the point stays unsigned and its QAI dispatch, bound to no review, takes
+    the corrected review.
+
+    Raises:
+        ValueError: The `buy_back` names other lines or entries than the point's open ones.
+
+    """
+    standing = standing_stop(ledger, str(order_work_package(ledger, obpi_id)), obpi_id)
+    if standing is None or standing.trigger != "inspector-deficiency":
+        return
+    if all(item.line.point != review.point for item in open_inspector_lines(ledger, obpi_id)):
+        return
+    try:
+        check_buy_back(ledger, obpi_id, review.id, review.point, review.buy_back)
+    except WorkPackageLedgerError as refused:
+        msg = (
+            f"Review {review.id} accepts {review.point}, which holds an open inspector's line "
+            f"while {obpi_id}'s inspector's deficiency stands; signing the point and buying "
+            "back are one act, so the import checks its `buy_back` as the unblock does (RP-12 "
+            f"rulings 254 and 255): {refused} Nothing was written: {review.point} stays "
+            "unsigned and its QAI dispatch is bound to no review. Return the re-inspection "
+            "again with its `buy_back` corrected."
+        )
+        raise ValueError(msg) from refused
+
+
 def _inspector_stop(
     root: Path,
     ledger: Ledger,
@@ -887,7 +927,12 @@ def _inspector_stop(
     """
     standing = standing_stop(ledger, package_id, obpi_id)
     if review.stop is not None:
-        return [_inspector_escalation(obpi_id, standing, review.id, review.stop, binding)]
+        held = any(
+            item.line.point == binding.point for item in open_inspector_lines(ledger, obpi_id)
+        )
+        return [
+            _inspector_escalation(obpi_id, standing, review.id, review.stop, binding, held=held)
+        ]
     if standing is not None and standing.trigger == "inspector-deficiency":
         return []
     if standing is None and order_takes_no_block(ledger, obpi_id):
@@ -924,19 +969,23 @@ def _inspector_escalation(
     review_id: str,
     stop: InspectorStop,
     binding: ReviewBinding,
+    *,
+    held: bool,
 ) -> WorkPackageUnblockedEvent:
     """Build the escalation of the standing deficiency a re-inspection's stop books (258).
 
     The order's own deficiency stands, unescalated, and one stop stands on a run (ruling
     59), so the typed stop is carried to the operator on the deficiency, as ruling 216
     escalates an unclear procedure, its mark the review's bound QAI dispatch (ruling 253).
+    The review re-inspects a point *held*, holding an open inspector's line (ruling 257).
 
     Returns:
         The `escalate` row, carrying the inspector's typed stop.
 
     Raises:
-        ValueError: No deficiency stands on the order, it stands escalated already, or
-            another trigger's stop stands there; nothing is written.
+        ValueError: No deficiency stands on the order, it stands escalated already,
+            another trigger's stop stands there, or the review's point holds no open
+            inspector's line; nothing is written.
 
     """
     named = f"Review {review_id} carries the inspector's {stop.trigger} stop"
@@ -959,6 +1008,13 @@ def _inspector_escalation(
         why = (
             f"the inspector's deficiency on {obpi_id} is escalated already, and the operator "
             f"answers it before another stop is carried (RP-12 ruling 258): {standing.lift()}"
+        )
+    elif not held:
+        why = (
+            f"{binding.point} holds no open inspector's line of {obpi_id}, and the stop is a "
+            "refuted re-inspection's, escalating the deficiency its point's lines stand on "
+            "(RP-12 rulings 257 and 258). Return the inspection refuted with its findings and "
+            "no `stop`; its import books its lines on the standing deficiency"
         )
     else:
         return WorkPackageUnblockedEvent.model_validate(

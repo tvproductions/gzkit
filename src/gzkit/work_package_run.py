@@ -95,6 +95,7 @@ from gzkit.work_package_ledger import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
+    from gzkit.acceptance import BuyBack
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, Order, WorkPackage
 
@@ -1859,12 +1860,9 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     """
     review = _buy_back_review(ledger, hold, wanted)
     order = str(hold.order)
-    open_lines = open_inspector_lines(ledger, order)
-    citing = {item.line.discrepancy_id: set(item.entries) for item in open_lines}
-    at = {item.line.discrepancy_id: item.line.point for item in open_lines}
-    named = {item.discrepancy_id: set(item.entry_ids) for item in review.judgment.buy_back}
-    _check_buy_back_lines(review, order, named, at)
-    _check_buy_back_entries(review, order, named, citing)
+    named, citing = check_buy_back(
+        ledger, order, review.review_id, review.point, review.judgment.buy_back
+    )
     return BuyBackRead(
         review_id=review.review_id,
         dispatch_id=str(review.dispatch_id),
@@ -1877,8 +1875,39 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     )
 
 
+def check_buy_back(
+    ledger: Ledger, order: str, review: str, point: str | None, items: Iterable[BuyBack]
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Refuse a re-inspection's `buy_back` its point's open lines refute (251, 255, 260).
+
+    The one check of a buy-back's lines and entries: the unblock runs it on the review it
+    names, and the import of an accepted re-inspection runs it before signing the point,
+    signing the point and buying back being one act (RP-12 ruling 254).
+
+    Returns:
+        The lines *items* name, each with its entries, and each open inspector's line of
+        *order* with the entries citing it.
+
+    """
+    open_lines = open_inspector_lines(ledger, order)
+    citing = {item.line.discrepancy_id: set(item.entries) for item in open_lines}
+    at = {item.line.discrepancy_id: item.line.point for item in open_lines}
+    named = {item.discrepancy_id: set(item.entry_ids) for item in items}
+    reviewed = _Reviewed(review, point)
+    _check_buy_back_lines(reviewed, order, named, at)
+    _check_buy_back_entries(reviewed, order, named, citing)
+    return named, citing
+
+
+class _Reviewed(NamedTuple):
+    """The review a buy-back's check names: its id and the point it re-inspects."""
+
+    review_id: str
+    point: str | None
+
+
 def _check_buy_back_lines(
-    review: BookedReview, order: str, named: dict[str, set[str]], at: dict[str, str | None]
+    review: _Reviewed, order: str, named: dict[str, set[str]], at: dict[str, str | None]
 ) -> None:
     """Refuse a buy-back whose lines are not exactly its point's open ones (251, 255, 260).
 
@@ -1912,7 +1941,7 @@ def _check_buy_back_lines(
 
 
 def _check_buy_back_entries(
-    review: BookedReview, order: str, named: dict[str, set[str]], citing: dict[str, set[str]]
+    review: _Reviewed, order: str, named: dict[str, set[str]], citing: dict[str, set[str]]
 ) -> None:
     """Refuse a line no entry cites, or one named with other entries than those citing it."""
     for line, entries in sorted(named.items()):

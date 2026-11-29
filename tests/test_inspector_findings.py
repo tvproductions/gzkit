@@ -768,6 +768,17 @@ class TheBuyBack(_FindingsCase):
     def refused(self, review: str | None, pins: str, **fields: Any) -> str:
         return self.refusal(lambda: self.buy_back(review, **fields), pins, WorkPackageLedgerError)
 
+    def refused_at_import(self, pins: str, *items: dict[str, Any]) -> str:
+        """Rulings 254 and 255: the import refuses the `buy_back` the unblock would refuse."""
+        self._minted = getattr(self, "_minted", 0) + 1
+        dispatch_id = f"D-00000000000000{0xE1 + self._minted:x}"
+        self.seat_dispatch("QAI", dispatch_id)
+        receipt = self.receipt(dispatch_id, "accepted", buy_back=list(items))
+        message = self.refusal(lambda: self.import_review(receipt), pins)
+        self.assertIn("rulings 254 and 255", message)
+        self.assertNotIn(self._POINT, signed_points(self.ledger, _ORDER))
+        return message
+
     def test_no_review_named_is_refused(self) -> None:
         self.ready()
         self.refused(None, "names the accepted (I) review")
@@ -794,37 +805,32 @@ class TheBuyBack(_FindingsCase):
 
     def test_a_line_not_open_on_the_order_is_refused(self) -> None:
         line, entry = self.ready()
-        review = self.reinspect(
-            buy_back=[
-                _bought(line, entry),
-                _bought("DSC-99-absent", entry),
-            ]
+        self.refused_at_import(
+            "not an open inspector's line", _bought(line, entry), _bought("DSC-99-absent", entry)
         )
-        self.refused(review, "not an open inspector's line")
 
     def test_an_open_line_of_its_point_left_out_is_refused(self) -> None:
         # Ruling 260: the buy-back names its point's open lines, none left out.
         self.refute(_FINDING, _SECOND_FINDING)
         first, _ = (row["discrepancy_id"] for row in self.ledger_rows("discrepancy_recorded"))
         entry = self.book_entry(self.performer(), first)
-        review = self.reinspect(buy_back=[_bought(first, entry)])
-        self.refused(review, "leaves out")
-        self.refused(review, "rulings 254 and 260")
+        message = self.refused_at_import("leaves out", _bought(first, entry))
+        self.assertIn("rulings 254 and 260", message)
 
     def test_a_line_no_entry_cites_is_refused(self) -> None:
         self.refute()
         line = self.line()
         self.book_entry(self.performer())
-        review = self.reinspect(buy_back=[_bought(line)])
-        self.refused(review, "no rework cited")
+        self.refused_at_import("no rework cited", _bought(line))
 
     def test_entries_not_exactly_those_citing_the_line_are_refused(self) -> None:
         line, entry = self.ready()
         second = self.book_entry(self.performer(), line)
         for named in ([entry], [entry, second, "ENT-99-absent"]):
             with self.subTest(named=named):
-                review = self.reinspect(buy_back=[_bought(line, *named)])
-                self.refused(review, "names each entry that cites its line")
+                self.refused_at_import(
+                    "names each entry that cites its line", _bought(line, *named)
+                )
 
     def test_a_stamped_call_or_the_operators_words_are_refused(self) -> None:
         line, entry = self.ready()
@@ -928,10 +934,18 @@ class TheBuyBackIsPerPoint(_FindingsCase):
         self.refused(self.reinspect_at(self._OTHER, (line, entry)), "holds no open inspector's")
 
     def test_a_review_naming_a_line_of_another_point_is_refused(self) -> None:
+        # Rulings 254 and 255: refused at its import, the unblock's check run there.
         a, b = self.two_points()
-        review = self.reinspect_at(self._POINT, a, b)
-        self.refused(review, f"{b[0]}, an open inspector's line of {self._OTHER}")
-        self.refused(review, "ruling 260")
+        dispatch_id = "D-00000000000000cf"
+        self.seat_dispatch("QAI", dispatch_id, subject=self._POINT)
+        receipt = self.receipt(dispatch_id, "accepted", buy_back=list(starmap(_bought, (a, b))))
+        message = self.refusal(
+            lambda: self.import_review(receipt),
+            f"{b[0]}, an open inspector's line of {self._OTHER}",
+        )
+        self.assertIn("ruling 260", message)
+        self.assertIn("rulings 254 and 255", message)
+        self.assertNotIn(self._POINT, signed_points(self.ledger, _ORDER))
 
     def test_the_stop_stands_flag_rides_the_buy_back_alone(self) -> None:
         words = {"ruling": "w", "operator": "g0"}
@@ -952,6 +966,64 @@ class TheBuyBackIsPerPoint(_FindingsCase):
                 )
                 self.assertIsInstance(raised, ValueError)
                 self.assertIn("ruling 260", str(raised))
+
+
+class TheImportChecksTheBuyBack(_FindingsCase):
+    """Rulings 254 and 255: signing the point and buying back are one act, checked at import.
+
+    An accepted inspection with no finding signs its point at import, and `gz wp inspect`
+    refuses a signed point, so a re-inspection whose `buy_back` the unblock would refuse is
+    refused at its import, writing nothing: the point stays unsigned and its QAI dispatch,
+    bound to no review, takes the corrected re-inspection.
+    """
+
+    _OTHER = TheBuyBackIsPerPoint._OTHER
+
+    def two_lines(self) -> tuple[str, str, str]:
+        self.refute(_FINDING, _SECOND_FINDING)
+        first, second = (row["discrepancy_id"] for row in self.ledger_rows("discrepancy_recorded"))
+        return first, second, self.book_entry(self.performer(), first, second)
+
+    def test_a_buy_back_leaving_out_a_line_is_refused_at_import_and_signs_nothing(self) -> None:
+        first, _, entry = self.two_lines()
+        self.seat_dispatch("QAI", self._REINSPECT)
+        receipt = self.receipt(self._REINSPECT, "accepted", buy_back=[_bought(first, entry)])
+        message = self.refusal(lambda: self.import_review(receipt), "leaves out")
+        self.assertIn("rulings 254 and 255", message)
+        self.assertIn("with its `buy_back` corrected", message)
+        self.assertNotIn(self._POINT, signed_points(self.ledger, _ORDER))
+
+    def test_the_corrected_re_inspection_imports_under_the_same_dispatch_and_buys_back(
+        self,
+    ) -> None:
+        first, second, entry = self.two_lines()
+        self.seat_dispatch("QAI", self._REINSPECT)
+        wrong = self.receipt(self._REINSPECT, "accepted", buy_back=[_bought(first, entry)])
+        self.assertIsInstance(self.import_review(wrong), ValueError)
+        right = self.receipt(
+            self._REINSPECT, "accepted", buy_back=[_bought(first, entry), _bought(second, entry)]
+        )
+        self.assertIsNone(self.import_review(right))
+        self.assertIsNone(self.buy_back(review_id(right)))
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
+        self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
+
+    def test_an_accepted_inspection_of_a_point_holding_no_open_line_imports(self) -> None:
+        self.refute()
+        dispatch_id = "D-00000000000000c9"
+        self.seat_dispatch("QAI", dispatch_id, subject=self._OTHER)
+        self.assertIsNone(self.import_review(self.receipt(dispatch_id, "accepted")))
+        self.assertIn(self._OTHER, signed_points(self.ledger, _ORDER))
+
+    def test_a_stop_on_a_first_inspection_of_another_point_is_refused(self) -> None:
+        """Rulings 257 and 258: the stop escalates a re-inspection of a point holding a line."""
+        self.refute()
+        dispatch_id = "D-00000000000000ca"
+        self.seat_dispatch("QAI", dispatch_id, subject=self._OTHER)
+        stop = {"trigger": "scope-change", "reason": "The rework rewrote the hook."}
+        receipt = self.receipt(dispatch_id, "refuted", (_SECOND_FINDING,), stop=stop)
+        message = self.refusal(lambda: self.import_review(receipt), "holds no open inspector's")
+        self.assertIn("rulings 257 and 258", message)
 
 
 class EachActIsOneLedgerWrite(_FindingsCase):
