@@ -727,6 +727,11 @@ def _register_wp_close_change(
     p_change.add_argument("--supplement", default=None, help="The supplement's package id")
     p_change.add_argument("--item", default=None, help="Alteration or departure id")
     p_change.add_argument(
+        "--stop",
+        default=None,
+        help="The booking of the stop a change order or departure answers (ruling 232)",
+    )
+    p_change.add_argument(
         "--configuration-change",
         choices=("reconnected", "replaced", "retired"),
         default=None,
@@ -770,6 +775,7 @@ def _register_wp_close_change(
                 "work_stopped": a.work_stopped,
                 "supplement": a.supplement,
                 "item": a.item,
+                "stop": a.stop,
             },
             item_fields={
                 "configuration_change": a.configuration_change,

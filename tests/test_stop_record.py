@@ -260,8 +260,12 @@ def _seat_tag(ledger: Ledger, work_package: str, order: str, surface: str) -> st
     return tag_id
 
 
-def seat_change_order(ledger: Ledger, work_package: str) -> None:
-    """Seat a change order on the package by hand; `gz wp change`'s refusals are its own."""
+def seat_change_order(ledger: Ledger, work_package: str, stop: str | None) -> None:
+    """Seat a change order on the package by hand; `gz wp change`'s refusals are its own.
+
+    ``stop`` is the booking of the stop it answers (RP-12 ruling 232); None seats the shape
+    of a row booked before that ruling, which answers no stop.
+    """
     row = {
         "event": "work_package_changed",
         "id": work_package,
@@ -270,6 +274,7 @@ def seat_change_order(ledger: Ledger, work_package: str) -> None:
         "approver": "operator",
         "change": "The scope is amended.",
         "work_stopped": True,
+        "stop": stop,
     }
     ledger.append(ledger_row(WorkPackageChangedEvent.model_validate(row)))
 
@@ -351,7 +356,7 @@ def clear_stop(
         commit = amending_commit(hold.booked_at)
         return answer_stop(*run, "pen-and-ink", commit=commit.sha, commits=FakeCommits(commit))
     if hold.trigger in {"out-of-specification", "scope-change"}:
-        seat_change_order(ledger, work_package)
+        seat_change_order(ledger, work_package, hold.booked_at)
         return answer_stop(*run, "change-order")
     return answer_stop(*run, "operator-ruling")
 

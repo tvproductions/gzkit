@@ -2547,6 +2547,13 @@
             "string",
             "null"
           ]
+        },
+        "stop": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "min_length": 1
         }
       }
     },

@@ -242,6 +242,25 @@ class TestRunsRendering(_RunsCase):
         self.assertIn(_FIRST, result.output)
         self.assertIn("REQ-1@1", result.output)
 
+    def test_the_report_prints_a_stops_booking(self) -> None:
+        """RP-12 ruling 235: a run's standing stop is printed with its booking."""
+        self._commence(_FIRST)
+        result = self.runner.invoke(
+            main,
+            ["wp", "block", _FIRST, "--trigger", "operator-decision", "--reason", "r",
+             "--next-action", "a"],
+        )  # fmt: skip
+        self.assertEqual(result.exit_code, 0, msg=result.output)
+        lines = Path(".gzkit/ledger.jsonl").read_text(encoding="utf-8").splitlines()
+        (booked,) = [
+            row["ts"]
+            for row in map(json.loads, filter(str.strip, lines))
+            if row.get("event") == "work_package_blocked"
+        ]
+        result = self.runner.invoke(main, ["wp", "runs"])
+        self.assertEqual(result.exit_code, 0, msg=result.output)
+        self.assertIn(f"  stop: operator-decision, booked at {booked}", result.output.splitlines())
+
     def test_a_block_reason_is_text_and_never_markup(self) -> None:
         """A free-text reason reaches the report whole, whatever brackets it holds."""
         self._commence(_FIRST)

@@ -569,6 +569,9 @@ class ChangeRequest(BaseModel):
     supplement: str | None = Field(None, description="The supplement's work package id")
     item: str | None = Field(None, description="The alteration or departure id")
     modules: tuple[str, ...] = Field((), description="Paths a change order adds to the footprint")
+    stop: str | None = Field(
+        None, description="The booking of the stop it answers, on two rungs (RP-12 ruling 232)"
+    )
 
 
 def _refuse(message: str) -> NoReturn:
@@ -1121,6 +1124,7 @@ def record_work_package_change(
         _refuse(f"A {change.rung} change keeps the content it supersedes; none was given.")
     if change.work_stopped != (change.rung == "change_order"):
         _refuse("Work stops on a change order, and only a change order stops it.")
+    _check_stop(ledger, package.id, change)
     fields = _rung_fields(catalog, package, change)
     mark = _coordinators_mark(read_session) if pen_and_ink else words
     event = WorkPackageChangedEvent.model_validate(
@@ -1135,6 +1139,34 @@ def record_work_package_change(
     )
     ledger.append(ledger_row(event))
     return event
+
+
+#: The rungs whose change answers a stop, naming it by its booking (RP-12 ruling 232).
+STOP_RUNGS: frozenset[str] = frozenset({"change_order", "departure"})
+
+
+def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> None:
+    """Refuse a stop named off its two rungs, or one no standing stop was booked at (232)."""
+    if change.stop is None:
+        return
+    if change.rung not in STOP_RUNGS:
+        _refuse(
+            f"The {change.rung} rung answers no stop: a change order and a departure alone "
+            "name the stop they answer, by its booking (RP-12 ruling 232). Run it again "
+            "without --stop."
+        )
+    bookings = sorted(
+        hold.booked_at
+        for (package, _), hold in _standing(ledger).items()
+        if package == work_package
+    )
+    if change.stop not in bookings:
+        _refuse(
+            f"No standing stop on {work_package} was booked at {change.stop}; a change order "
+            "or a departure names the stop it answers by its booking (RP-12 ruling 232). The "
+            f"standing stops' bookings: {', '.join(bookings) or 'none'}. `uv run gz wp runs` "
+            "prints each stop with its booking."
+        )
 
 
 def _closed_issues(ledger: Ledger, work_package: str) -> set[int]:

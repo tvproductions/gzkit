@@ -1593,8 +1593,23 @@ def _corrected_tags(ledger: Ledger, hold: Hold, tags: tuple[str, ...]) -> tuple[
     return tuple(dict.fromkeys(tags))
 
 
+def _answers_stop(row: LedgerEvent, rung: str, hold: Hold) -> bool:
+    """Read whether a change on this rung names this stop by its booking (rulings 13, 232).
+
+    Returns:
+        True when the row names the stop's booking; a row naming another stop, or none
+        as one booked before ruling 232 does, answers nothing.
+
+    """
+    return (
+        row.extra.get("rung") == rung
+        and row.extra.get("stop") == hold.booked_at
+        and row.ts > hold.booked_at
+    )
+
+
 def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:
-    """Read the change order the answer cites, recorded on the package since the stop (13).
+    """Read the change order the answer cites, naming the stop by its booking (13, 232).
 
     Returns:
         The change order's ts.
@@ -1603,13 +1618,14 @@ def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:
     rows = [
         row
         for row in package_rows(ledger, "work_package_changed", package.id)
-        if row.extra.get("rung") == "change_order" and row.ts > hold.booked_at
+        if _answers_stop(row, "change_order", hold)
     ]
     if not rows:
         _refuse(
-            f"No change order is recorded on {package.id} since the stop was booked at "
-            f"{hold.booked_at}; a change order amends the package's scope first (RP-12 ruling "
-            f"13). Record it: `uv run gz wp change {package.id} --rung change_order"
+            f"No change order is recorded on {package.id} for the stop booked at "
+            f"{hold.booked_at}: a change order amends the package's scope first, and answers "
+            "only the stop it names by its booking (RP-12 rulings 13 and 232). Record it: "
+            f"`uv run gz wp change {package.id} --rung change_order --stop {hold.booked_at}"
             f"{OPERATOR_WORDS_FLAGS} --change <text> --superseded <text> --work-stopped`, then "
             "answer the stop."
         )
@@ -1619,7 +1635,7 @@ def _change_order(ledger: Ledger, package: WorkPackage, hold: Hold) -> str:
 def _accepted_departure(
     ledger: Ledger, package: WorkPackage, hold: Hold, departure: str | None
 ) -> str:
-    """Resolve the accepted departure: a waiver of the package recorded since the stop (13).
+    """Resolve the accepted departure: a waiver recorded naming the stop (rulings 13, 232).
 
     Returns:
         The departure's id.
@@ -1632,11 +1648,16 @@ def _accepted_departure(
             f"{departure or 'none'} is not one ({', '.join(sorted(waivers)) or 'none held'}) "
             f"(RP-12 ruling 13). Run {hold.lift()}."
         )
-    if not _departure_recorded(ledger, package.id, {str(departure)}, hold.booked_at):
+    if not any(
+        _answers_stop(row, "departure", hold) and row.extra.get("item") == departure
+        for row in package_rows(ledger, "work_package_changed", package.id)
+    ):
         _refuse(
-            f"Departure {departure} is not recorded since the stop was booked at "
-            f"{hold.booked_at}; `uv run gz wp change {package.id} --rung departure` records it "
-            "(RP-12 ruling 13)."
+            f"Departure {departure} is not recorded for the stop booked at {hold.booked_at}: "
+            "a departure answers only the stop it names by its booking (RP-12 rulings 13 and "
+            f"232). Record it: `uv run gz wp change {package.id} --rung departure --item "
+            f"{departure} --stop {hold.booked_at}{OPERATOR_WORDS_FLAGS} --change <text>`, then "
+            "answer the stop."
         )
     return str(departure)
 

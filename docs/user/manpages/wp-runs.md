@@ -58,6 +58,10 @@ delivery package commenced and held at the bound, and repair package `WP-01-stam
 whose order `ORD-01-import` is commenced and unblocked and whose order
 `ORD-02-matcher` was accepted after a `terminate` exit:
 
+A run with a stop standing on it prints `stop: <trigger>, booked at <ts>`, the booking
+`gz wp change --stop` names (RP-12 ruling 235), for example
+`  stop: operator-decision, booked at 2026-11-29T09:37:44.476874+00:00`.
+
 ```console
 $ uv run gz wp runs
 WP-02-loop (delivery), state: commenced

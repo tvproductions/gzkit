@@ -21,6 +21,7 @@ gz wp change <WP-id> --rung <rung> [--attestor <who> --operator-text <words>] --
 | `--work-stopped` | Work stopped. Required on a change order, refused on any other rung |
 | `--supplement` | The supplement's work package id (supplement only) |
 | `--item` | The alteration or departure id the change records |
+| `--stop` | The booking of the standing stop a change order or a departure answers, as `gz wp block` and `gz wp runs` print it. It answers that stop alone; refused on any other rung and when no standing stop on the package was booked at it (RP-12 ruling 232) |
 | `--configuration-change` | A new alteration's configuration change: `reconnected`, `replaced` or `retired` |
 | `--module` | A path this change order adds to a repair package's footprint. It must exist, or be a path the package changed and left behind, and not be a vendor mirror. Repeatable; refused on any other rung |
 | `--drop-module` | A path this change order drops from the footprint. Repeatable; refused once the package is frozen, because a frozen footprint only grows |

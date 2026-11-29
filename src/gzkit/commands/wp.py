@@ -630,6 +630,10 @@ def wp_runs_cmd(*, as_json: bool) -> None:
         fmt.emit(f"{on}{run.work_package} ({run.kind}), state: {run.state}")
         for line in _position_lines(run):
             fmt.emit(f"  {line}")
+        hold = standing_stop(ledger, run.work_package, run.order)
+        if hold is not None:
+            # The booking a change order or a departure names with --stop (RP-12 235).
+            fmt.emit(f"  stop: {hold.trigger}, booked at {hold.booked_at}")
 
 
 def wp_resolve_cmd(
@@ -865,6 +869,10 @@ def wp_block_cmd(
     held = f"order {order} of {work_package}" if order not in {None, ""} else work_package
     fmt.emit(f"Blocked {held} on the {event.resolver}: {event.next_operator_action}")
     fmt.emit(f"  trigger: {event.trigger}, holding the {event.reach}")
+    # The ledger's own stamp is the booking (RP-12 ruling 235), never the event's in-memory ts.
+    hold = standing_stop(ledger, work_package, order)
+    if hold is not None:
+        fmt.emit(f"  stop booked at: {hold.booked_at}")
     cycles = ", ".join(f"{subject}: {n}" for subject, n in event.fix_cycles.items())
     fmt.emit(f"  fix cycles (bound {event.bound}): {cycles or 'none'}")
     refuted = ", ".join(f"{subject}: {n}" for subject, n in event.refutations.items())

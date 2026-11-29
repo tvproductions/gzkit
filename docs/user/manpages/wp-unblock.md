@@ -24,7 +24,7 @@ gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text
 | `--commit` | `pen-and-ink`: the commit that amends the procedure, any form git resolves; the full id is recorded |
 | `--entry` | `rework-done`: a maintenance record entry booked on the stopped order since the remedy was authorized. Repeatable |
 | `--tag` | `tag-corrected`: a tag issued on the stopped surface with a tag-out event since the remedy was authorized. Repeatable |
-| `--departure` | `accepted-departure`: a waiver of the package recorded through `gz wp change --rung departure` since the stop |
+| `--departure` | `accepted-departure`: a waiver of the package recorded through `gz wp change --rung departure --stop <booking>`, naming this stop by its booking (RP-12 ruling 232) |
 | `--exit` | `reopen`, `departure`, `hold` or `terminate`. The operator's ruling on the operator's decision owed alone; required at the bound |
 | `--req` | The REQ a `reopen` or `departure` exit names, from the frozen baseline |
 | `--order` | The order, `ORD-<NN>-<slug>`, one of the package's; its stop alone is answered |
@@ -42,13 +42,13 @@ resolver, and the answer fixes the evidence it cites:
 
 | Trigger | Answers, in order | Resolver | Evidence |
 |---------|-------------------|----------|----------|
-| `unclear-procedure` | `pen-and-ink` or `escalate`; once escalated, `pen-and-ink` or `change-order` | coordinator; the operator once escalated | `--commit`; a change order since the stop |
+| `unclear-procedure` | `pen-and-ink` or `escalate`; once escalated, `pen-and-ink` or `change-order` | coordinator; the operator once escalated | `--commit`; a change order naming the stop (`gz wp change --stop`) |
 | `rework` | `remedy-authorized`, then `rework-done` | coordinator | none, then `--entry` |
 | `tag-discrepancy` | `remedy-authorized`, then `tag-corrected` | coordinator | none, then `--tag` |
 | `surveillance-hold` | `surveillance-resolved`, refused until O8 | coordinator | built at O8 |
-| `out-of-specification` | `change-order` or `accepted-departure` | operator | a change order since the stop, or `--departure` |
+| `out-of-specification` | `change-order` or `accepted-departure` | operator | a change order naming the stop (`gz wp change --stop`), or `--departure` |
 | `destructive` | `operator-ruling` | operator | none |
-| `scope-change` | `change-order` | operator | a change order since the stop |
+| `scope-change` | `change-order` | operator | a change order naming the stop (`gz wp change --stop`) |
 | `inspector-deficiency` | `buy-back`, refused until O6 | inspector | built at O6 |
 | `operator-decision` | `operator-ruling` | operator | none; an exit at the bound |
 

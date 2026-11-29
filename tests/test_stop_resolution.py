@@ -66,9 +66,17 @@ from gzkit.mx.tag_out import (
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
 from gzkit.pipeline_stage_fence import work_package_write_refusal
 from gzkit.work_package_fence import fenced_packages
-from gzkit.work_package_ledger import Hold, WorkPackageLedgerError, is_held, standing_stop
+from gzkit.work_package_ledger import (
+    ChangeRequest,
+    Hold,
+    WorkPackageLedgerError,
+    is_held,
+    record_work_package_change,
+    standing_stop,
+)
 from gzkit.work_package_run import (
     EVIDENCE_RESOLVERS,
+    BlockRequest,
     CommitRead,
     CommitReaderNotWiredError,
     DispatchRequest,
@@ -76,6 +84,7 @@ from gzkit.work_package_run import (
     _check_mark,
     history_move,
     order_run_position,
+    record_work_package_block,
     record_work_package_dispatch,
     record_work_package_unblock,
 )
@@ -174,6 +183,17 @@ class TheStoredResolution(unittest.TestCase):
 
 class _ResolveCase(_StopCase):
     """The order commenced with its Implementer dispatched; the resolver's answers."""
+
+    def booking(self) -> str:
+        """Read the booking of the order's standing stop, which its evidence names (232).
+
+        Returns:
+            The stop's booking.
+
+        """
+        hold = standing_stop(self.ledger, _REPAIR, _ORDER)
+        self.assertIsNotNone(hold)
+        return str(hold.booked_at if hold else "")
 
     def answer(
         self,
@@ -572,12 +592,12 @@ class AnUnclearProcedureEscalates(_ResolveCase):
 
     def test_once_escalated_the_operator_answers_with_a_change_order(self) -> None:
         self.escalate()
-        seat_change_order(self.ledger, _REPAIR)
+        seat_change_order(self.ledger, _REPAIR, self.booking())
         self.answer("change-order", words=OPERATOR_WORDS)
         self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
 
     def test_a_change_order_waits_on_the_escalation(self) -> None:
-        seat_change_order(self.ledger, _REPAIR)
+        seat_change_order(self.ledger, _REPAIR, self.booking())
         waits = "a change order answers it once the coordinator escalates it"
         self.refused_answer("change-order", pins=waits, words=OPERATOR_WORDS)
         self.refused_answer("change-order", pins=waits)
@@ -760,7 +780,7 @@ class AResultOutsideItsSpecification(_ResolveCase):
         )
 
     def test_a_change_order_before_the_stop_is_refused(self) -> None:
-        seat_change_order(self.ledger, _REPAIR)
+        seat_change_order(self.ledger, _REPAIR, None)
         self.stop("out-of-specification", order=_ORDER)
         self.refused_answer(
             "change-order", pins="No change order is recorded on", words=OPERATOR_WORDS
@@ -768,7 +788,7 @@ class AResultOutsideItsSpecification(_ResolveCase):
 
     def test_a_change_order_since_clears_and_is_cited_by_its_ts(self) -> None:
         self.stop("out-of-specification", order=_ORDER)
-        seat_change_order(self.ledger, _REPAIR)
+        seat_change_order(self.ledger, _REPAIR, self.booking())
         change = self.ledger.query(event_type="work_package_changed")[-1]
         event = self.answer("change-order", words=OPERATOR_WORDS)
         self.assertEqual(event.change_booked_at, change.ts)
@@ -780,7 +800,7 @@ class AResultOutsideItsSpecification(_ResolveCase):
         # not an accepted departure.
         self.refused_answer(
             "accepted-departure",
-            pins="Departure DEP-1 is not recorded since the stop",
+            pins="Departure DEP-1 is not recorded for the stop",
             words=OPERATOR_WORDS,
             departure="DEP-1",
         )
@@ -788,14 +808,17 @@ class AResultOutsideItsSpecification(_ResolveCase):
         self.refused_answer(
             "accepted-departure", pins="DEP-2 is not one", words=OPERATOR_WORDS, departure="DEP-2"
         )
-        seat_departure(self, "DEP-1")
+        seat_departure(self, "DEP-1", stop=self.booking())
         event = self.answer("accepted-departure", words=OPERATOR_WORDS, departure="DEP-1")
         self.assertEqual(event.departure, "DEP-1")
         self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
 
 
-def seat_departure(case: _ResolveCase, item: str) -> None:
-    """Seat a departure recorded on the package by hand; `gz wp change` refuses on its own."""
+def seat_departure(case: _ResolveCase, item: str, *, stop: str | None = None) -> None:
+    """Seat a departure recorded on the package by hand; `gz wp change` refuses on its own.
+
+    ``stop`` is the booking of the stop it answers (RP-12 ruling 232).
+    """
     row = {
         "event": "work_package_changed",
         "id": _REPAIR,
@@ -806,6 +829,7 @@ def seat_departure(case: _ResolveCase, item: str) -> None:
         "item": item,
         "form": "waiver" if item == "DEP-1" else "deviation",
         "duration": "permanent",
+        "stop": stop,
     }
     case.ledger.append(ledger_row(WorkPackageChangedEvent.model_validate(row)))
 
@@ -1349,3 +1373,128 @@ class TheGitReader(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AStopsEvidenceNamesTheStop(_HoldCase):
+    """Ruling 232: a change order or a departure answers the stop it names by its booking.
+
+    `WP-01-stamp` holds two orders, each stopped out of its specification, so evidence
+    recorded for one order's stop is the test of whether it clears the other's.
+    """
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        waiver = Departure(
+            id="DEP-1",
+            description="Waived.",
+            form="waiver",
+            duration="permanent",
+            clear_by=None,
+            req=None,
+        )
+        packages = tuple(
+            wp.model_copy(update={"departures": (waiver,)}) if wp.id == _STAMP else wp
+            for wp in self.catalog.work_packages
+        )
+        self.catalog = self.catalog.model_copy(update={"work_packages": packages})
+        self.booked = {order: self._stop(order) for order in (_IMPORT, _SIBLING)}
+
+    def _stop(self, order: str) -> str:
+        request = BlockRequest.model_validate(
+            {
+                "work_package": _STAMP,
+                "order": order,
+                "reason": "why",
+                "next_action": "rule on it",
+                "trigger": "out-of-specification",
+            }
+        )
+        record_work_package_block(self.catalog, self.ledger, request, refutations={})
+        hold = standing_stop(self.ledger, _STAMP, order)
+        self.assertIsNotNone(hold)
+        return str(hold.booked_at if hold else "")
+
+    def change(self, rung: str, **fields: object) -> WorkPackageChangedEvent:
+        base: dict[str, object] = {
+            "work_package": _STAMP,
+            "rung": rung,
+            "change": "Amended.",
+            **OPERATOR_WORDS,
+        }
+        if rung == "change_order":
+            base |= {"superseded": "The old scope.", "work_stopped": True}
+        if rung == "departure":
+            base["item"] = "DEP-1"
+        request = ChangeRequest.model_validate({**base, **fields})
+        return record_work_package_change(self.catalog, self.ledger, request)
+
+    def answer(self, order: str, answer: str, **fields: object) -> WorkPackageUnblockedEvent:
+        request = UnblockRequest.model_validate(
+            {"work_package": _STAMP, "order": order, "answer": answer, **OPERATOR_WORDS, **fields}
+        )
+        return record_work_package_unblock(self.catalog, self.ledger, request)
+
+    def refused_answer(self, run: tuple[str, str], pins: str, **fields: object) -> str:
+        before = _rows(self.path)
+        with self.assertRaises(WorkPackageLedgerError) as caught:
+            self.answer(*run, **fields)
+        self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
+        message = " ".join(str(caught.exception).split())
+        self.assertIn(pins, message)
+        return message
+
+    def test_a_change_order_answers_the_stop_it_names_alone(self) -> None:
+        event = self.change("change_order", stop=self.booked[_SIBLING])
+        self.assertEqual(event.stop, self.booked[_SIBLING])
+        message = self.refused_answer(
+            (_IMPORT, "change-order"), f"for the stop booked at {self.booked[_IMPORT]}"
+        )
+        self.assertIn(f"--rung change_order --stop {self.booked[_IMPORT]}", message)
+        self.assertIsNotNone(standing_stop(self.ledger, _STAMP, _IMPORT))
+        self.answer(_SIBLING, "change-order")
+        self.assertIsNone(standing_stop(self.ledger, _STAMP, _SIBLING))
+
+    def test_a_change_order_naming_no_stop_answers_none(self) -> None:
+        # The shape of a row booked before ruling 232: it parses and answers no stop.
+        self.assertIsNone(self.change("change_order").stop)
+        for order in (_IMPORT, _SIBLING):
+            with self.subTest(order):
+                self.refused_answer(
+                    (order, "change-order"), f"for the stop booked at {self.booked[order]}"
+                )
+
+    def test_an_accepted_departure_answers_the_stop_it_names_alone(self) -> None:
+        self.change("departure", stop=self.booked[_SIBLING])
+        message = self.refused_answer(
+            (_IMPORT, "accepted-departure"),
+            f"Departure DEP-1 is not recorded for the stop booked at {self.booked[_IMPORT]}",
+            departure="DEP-1",
+        )
+        self.assertIn(f"--item DEP-1 --stop {self.booked[_IMPORT]}", message)
+        self.answer(_SIBLING, "accepted-departure", departure="DEP-1")
+        self.assertIsNone(standing_stop(self.ledger, _STAMP, _SIBLING))
+        self.assertIsNotNone(standing_stop(self.ledger, _STAMP, _IMPORT))
+
+    def test_a_departure_naming_no_stop_answers_none(self) -> None:
+        self.change("departure")
+        self.refused_answer(
+            (_IMPORT, "accepted-departure"),
+            "Departure DEP-1 is not recorded for the stop booked at",
+            departure="DEP-1",
+        )
+
+    def test_a_booking_no_standing_stop_carries_is_refused(self) -> None:
+        before = _rows(self.path)
+        for rung in ("change_order", "departure"):
+            with self.subTest(rung), self.assertRaises(WorkPackageLedgerError) as caught:
+                self.change(rung, stop="2000-01-01T00:00:00+00:00")
+            message = " ".join(str(caught.exception).split())
+            self.assertIn(f"No standing stop on {_STAMP} was booked at 2000-01-01", message)
+            self.assertIn(self.booked[_IMPORT], message, "the refusal names the bookings")
+        self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
+
+    def test_a_stop_on_a_rung_that_answers_none_is_refused(self) -> None:
+        with self.assertRaises(WorkPackageLedgerError) as caught:
+            self.change("attachment", stop=self.booked[_IMPORT])
+        self.assertIn("The attachment rung answers no stop", str(caught.exception))

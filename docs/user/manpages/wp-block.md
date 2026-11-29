@@ -79,7 +79,9 @@ with the evidence the answer cites (RP-12 ruling 13; [`gz wp unblock`](wp-unbloc
 Rework and a tag discrepancy are answered twice: the resolver's `remedy-authorized`
 clears nothing and admits that remedy's acts alone, then `rework-done` or
 `tag-corrected` on the evidence booked since lifts the stop (rulings 215 and 218).
-Every refusal a held act reads names the stop's resolver and its next answer.
+Every refusal a held act reads names the stop's resolver and its next answer. The text
+output prints the stop's booking, the `--stop` a change order or a departure names to
+answer this stop alone (RP-12 rulings 232 and 235).
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
 it from the ledger: each subject's fix cycles, the bound, the subjects newly at the
@@ -124,6 +126,7 @@ with `REQ-7@2` at the bound:
 $ uv run gz wp block WP-01-loop --trigger operator-decision --reason "REQ refuted again" --next-action "rule on the exit"
 Blocked WP-01-loop on the operator: rule on the exit
   trigger: operator-decision, holding the package
+  stop booked at: 2026-11-29T09:37:44.438302+00:00
   fix cycles (bound 2): REQ-7@2: 2
   refutations: REQ-7@2: 0
   at the bound: REQ-7@2
@@ -139,6 +142,7 @@ Blocked WP-01-loop on the operator: rule on the exit
 $ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-1"
 Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
   trigger: operator-decision, holding the order
+  stop booked at: 2026-11-29T09:37:44.438302+00:00
   fix cycles (bound 2): REQ-1@1: 0
   refutations: REQ-1@1: 0
   at the bound: none
@@ -162,6 +166,7 @@ $ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedu
 Blocked order ORD-01-import of WP-01-stamp on the coordinator: amend the
 procedure
   trigger: unclear-procedure, holding the order
+  stop booked at: 2026-11-29T09:37:44.438302+00:00
   fix cycles (bound 2): REQ-1@1: 0
   refutations: REQ-1@1: 0
   at the bound: none

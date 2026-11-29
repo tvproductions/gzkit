@@ -1867,6 +1867,9 @@ class WorkPackageChangedEvent(_EventBase):
     operator's five rungs carry the attestor and the operator's words verbatim, pen and
     ink the coordinator's mark, the open MX session's id. A row booked before RP-12 O5
     task 4 carries the approver alone and still parses.
+
+    A change order or a departure names the stop it answers by its booking, ``stop``, and
+    answers that stop alone; a row booked before ruling 232 names none and answers none.
     """
 
     event: Literal["work_package_changed"]
@@ -1895,6 +1898,11 @@ class WorkPackageChangedEvent(_EventBase):
         None, description="A departure's duration"
     )
     clear_by: str | None = Field(None, description="A temporary departure's clear-by condition")
+    stop: str | None = Field(
+        None,
+        min_length=1,
+        description="The booking of the stop a change order or departure answers (RP-12 232)",
+    )
 
     @model_validator(mode="after")
     def _the_approvers_mark(self) -> Self:

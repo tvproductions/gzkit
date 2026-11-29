@@ -406,6 +406,9 @@ class PackageRunOutputContract(_PackageCase):
                 "  trigger: operator-decision, holding the package",
             ],
         )
+        # RP-12 ruling 235: the stop's booking, the `--stop` a change order names, is printed.
+        (row,) = _blocked_rows()
+        self.assertIn(f"  stop booked at: {row['ts']}", blocked.splitlines())
 
     def test_a_package_unblock_names_the_package_and_its_exit(self) -> None:
         # output-contract: docs/user/manpages/wp-unblock.md's example is the verb's output.
@@ -456,3 +459,10 @@ class PackageDispatchOutputContract(_PackageCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _blocked_rows() -> list[dict[str, Any]]:
+    """Read the ledger's block rows, in the isolated filesystem's project."""
+    lines = Path(".gzkit/ledger.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines if line.strip()]
+    return [row for row in rows if row.get("event") == "work_package_blocked"]

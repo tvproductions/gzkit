@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-29
 metadata:
-  skill-version: "0.31.1"
+  skill-version: "0.32.0"
 model: sonnet
 ---
 
@@ -126,11 +126,11 @@ operator on `--attestor g0 --operator-text "<their exact words>"` (rulings 221, 
 | Rung | Approver | Must carry |
 |------|----------|------------|
 | `pen_and_ink` | coordinator, marked by the open MX session | `--superseded` |
-| `change_order` | operator | `--superseded`, `--work-stopped` (work stops when the need is found) |
+| `change_order` | operator | `--superseded [--stop <booking>]`, `--work-stopped` (work stops when the need is found) |
 | `attachment` | operator | added work inside the boundary, no new tag-outs |
 | `supplement` | operator | `--supplement <WP-id>`; a test change by change order is one |
 | `alteration` | operator | `--item <id>` (`--configuration-change` for a new one) |
-| `departure` | operator | `--item <id> --form deviation\|waiver --duration temporary\|permanent [--clear-by]` |
+| `departure` | operator | `--item <id> --form deviation\|waiver --duration temporary\|permanent [--clear-by] [--stop <booking>]` |
 
 An order sits inside a package: the unit Gate 5 sits at (RP-12 O2). Write its
 record with the next `ORD-<NN>-<slug>`; its kind is its package's. Only a repair

@@ -305,6 +305,22 @@ class ChangeTests(_WpCase):
         (event,) = _ledger_rows("work_package_changed")
         self.assertEqual((event["duration"], event["clear_by"]), ("temporary", "the runner lands"))
 
+    def test_a_stop_names_a_standing_stop_on_its_own_rungs_alone(self) -> None:
+        """RP-12 ruling 232: `--stop` names a standing stop's booking, on two rungs alone."""
+        words = ("--attestor", "g0", "--operator-text", "change it")
+        output = self.gz(
+            "change", "WP-01-resume", "--rung", "departure", *words, "--change", "No runner.",
+            "--item", "DFS-1", "--form", "waiver", "--duration", "permanent",
+            "--stop", "2000-01-01T00:00:00+00:00", code=3,
+        )  # fmt: skip
+        self.assertIn("No standing stop on WP-01-resume was booked at", " ".join(output.split()))
+        output = self.gz(
+            "change", "WP-01-resume", "--rung", "attachment", *words, "--change", "C",
+            "--stop", "2000-01-01T00:00:00+00:00", code=3,
+        )  # fmt: skip
+        self.assertIn("The attachment rung answers no stop", " ".join(output.split()))
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
+
     def test_a_refused_change_leaves_the_record_and_the_ledger_as_they_were(self) -> None:
         # RP-12 ruling 221: a departure without the operator's words is refused.
         self.gz(
