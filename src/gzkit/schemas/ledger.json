@@ -50,8 +50,8 @@
       "properties": {
         "record_type": {"type": "string", "enum": ["contract", "proof", "review", "human-review"]},
         "payload": {"type": "object"},
-        "check_tier": {"type": "string", "enum": ["second-person", "inspection"]},
-        "dispatch_id": {"type": "string", "pattern": "^D-[0-9a-f]{16}$"}
+        "check_tier": {"type": ["string", "null"], "enum": ["second-person", "inspection", null]},
+        "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"}
       }
     },
     "project_init": {
