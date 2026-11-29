@@ -66,13 +66,14 @@ from gzkit.mx.tag_out import (
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
 from gzkit.pipeline_stage_fence import work_package_write_refusal
 from gzkit.work_package_fence import fenced_packages
-from gzkit.work_package_ledger import WorkPackageLedgerError, is_held, standing_stop
+from gzkit.work_package_ledger import Hold, WorkPackageLedgerError, is_held, standing_stop
 from gzkit.work_package_run import (
     EVIDENCE_RESOLVERS,
     CommitRead,
     CommitReaderNotWiredError,
     DispatchRequest,
     UnblockRequest,
+    _check_mark,
     history_move,
     order_run_position,
     record_work_package_dispatch,
@@ -342,6 +343,26 @@ class TheResolverMarksIt(_ResolveCase):
                 self.refused_answer(
                     answer, pins="stamped as a subagent's", stamped=True, words=words, **fields
                 )
+
+    def test_a_resolver_neither_the_operator_nor_the_coordinator_is_refused(self) -> None:
+        # given an inspector's stop, which no answer reaches before O6 builds its mark
+        # (ruling 234); the hold is built directly, since buy-back is refused earlier
+        hold = Hold(
+            work_package=_REPAIR,
+            order=_ORDER,
+            trigger="inspector-deficiency",
+            reach="order",
+            resolver="inspector",
+            booked_at="2026-11-29T00:00:00+00:00",
+        )
+        request = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="buy-back")
+        # when the answer carries the coordinator's MX mark
+        with self.assertRaises(WorkPackageLedgerError) as caught:
+            _check_mark(hold, "buy-back", request, stamped=False, mx_session_id=SESSION)
+        # then it is refused, never read as the coordinator's, naming the resolver and why
+        message = " ".join(str(caught.exception).split())
+        self.assertIn("inspector", message)
+        self.assertIn("RP-12 ruling 234", message)
 
     def test_an_operators_answer_carries_the_words_and_no_mx_session(self) -> None:
         self.stop("destructive", order=_ORDER)

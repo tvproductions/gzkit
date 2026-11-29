@@ -1402,6 +1402,13 @@ def _check_mark(
                 recovery=f"{escalated}Run {hold.lift()}.",
             )
         )
+    if hold.resolver != "coordinator":
+        _refuse(
+            f"{named} is the {hold.resolver}'s, and no mark is read for that resolver: a "
+            "resolver's mark is read for the operator and the coordinator alone, so an answer "
+            "never passes on another's mark (RP-12 ruling 234). The operator may lift the "
+            f"stop instead: {hold.operator_lift()}."
+        )
     if stamped:
         _refuse(
             f"{named} is the coordinator's, and this call is stamped as a subagent's; the "
