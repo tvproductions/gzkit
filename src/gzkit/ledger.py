@@ -585,8 +585,9 @@ class Ledger:
         The stamp belongs inside that lock for the same reason (GHI #1074): `ts`
         is what orders the ledger, so fixing it anywhere but the critical section
         that serializes writes lets two writers commit in one order while
-        claiming another. An event whose caller STATED a `ts` keeps it; an
-        unstated one is fixed here, at the instant the row is committed.
+        claiming another. An event whose caller STATED a `ts` keeps it as given; an
+        unstated one is fixed here, at the instant the row is committed, so only
+        the act's stamped rows are non-descending among themselves.
 
         The lock is :func:`~gzkit.file_lock.exclusive_file_lock`, the
         repository's one implementation, rather than a second one here — two
@@ -652,8 +653,9 @@ class Ledger:
             # broken by its own producer (GHI #1074). Re-serializing one
             # already-dumped `str` field cannot introduce a new failure, so the
             # failure-atomicity established above still holds. Each unstated
-            # row of the act is stamped in turn, so the act's own rows replay
-            # non-descending too.
+            # row of the act is stamped in turn, so the act's STAMPED rows
+            # replay non-descending among themselves; a `ts` the caller stated
+            # is kept as given, even where it falls between two stamped rows.
             for payload, stamp in zip(payloads, stamp_under_lock, strict=True):
                 if stamp:
                     payload["ts"] = datetime.now(UTC).isoformat()

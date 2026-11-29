@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
 from gzkit.events import (
     ANSWER_EVIDENCE,
@@ -95,7 +96,6 @@ from gzkit.work_package_ledger import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
-    from gzkit.acceptance import BuyBack
     from gzkit.ledger import LedgerEvent
     from gzkit.models.catalog import Catalog, Order, WorkPackage
 
@@ -1787,14 +1787,21 @@ class BuyBackRead(BaseModel):
 
     review_id: str = Field(..., description="The accepted (I) review that buys back")
     dispatch_id: str = Field(..., description="Its bound QAI dispatch, the inspector's mark")
-    lines: tuple[str, ...] = Field(..., description="The inspector's lines it clears")
-    judged: dict[str, tuple[str, str]] = Field(
+    items: tuple[BuyBack, ...] = Field(
         ...,
-        description="Each line's root cause and corrective action, the inspector's (ruling 262)",
+        description=(
+            "The inspector's lines it clears, by line, each with the inspector's root cause "
+            "and corrective action (rulings 255 and 262)"
+        ),
     )
     stop_stands: bool = Field(
         ..., description="Another point's open lines leave the stop standing (ruling 260)"
     )
+
+    @property
+    def lines(self) -> tuple[str, ...]:
+        """The inspector's lines the buy-back clears, in `discrepancy_id` order."""
+        return tuple(item.discrepancy_id for item in self.items)
 
 
 def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedReview:
@@ -1866,11 +1873,7 @@ def bought_back(ledger: Ledger, hold: Hold, wanted: str | None) -> BuyBackRead:
     return BuyBackRead(
         review_id=review.review_id,
         dispatch_id=str(review.dispatch_id),
-        lines=tuple(sorted(named)),
-        judged={
-            item.discrepancy_id: (item.root_cause, item.corrective_action)
-            for item in review.judgment.buy_back
-        },
+        items=tuple(sorted(review.judgment.buy_back, key=lambda item: item.discrepancy_id)),
         stop_stands=bool(set(citing) - set(named)),
     )
 
@@ -2013,17 +2016,17 @@ def _buy_back_clears(
         DiscrepancyClearedEvent.model_validate(
             {
                 "event": "discrepancy_cleared",
-                "id": line,
-                "discrepancy_id": line,
+                "id": item.discrepancy_id,
+                "discrepancy_id": item.discrepancy_id,
                 "order": hold.order,
                 "work_package": hold.work_package,
                 "review_id": read.review_id,
-                "root_cause": read.judged[line][0],
-                "corrective_action": read.judged[line][1],
+                "root_cause": item.root_cause,
+                "corrective_action": item.corrective_action,
                 "mx_session_id": mx_session_id,
             }
         )
-        for line in read.lines
+        for item in read.items
     ]
 
 

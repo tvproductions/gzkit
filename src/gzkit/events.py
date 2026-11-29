@@ -2508,6 +2508,16 @@ class WorkPackageUnblockedEvent(_EventBase):
                 "alone (RP-12 ruling 258)."
             )
             raise ValueError(msg)
+        self._the_inspectors_riders_alone()
+
+    def _the_inspectors_riders_alone(self) -> None:
+        """Refuse the hand-back off the operator's escalated answer, `stop_stands` off a buy-back.
+
+        Raises:
+            ValueError: The hand-back off the operator's answer to an escalation, or
+                `stop_stands` on any answer but the buy-back (rulings 258 and 260).
+
+        """
         operators = self.ruling is not None and self.answer in INSPECTOR_ESCALATION_ANSWERS.values()
         if self.handed_back and not operators:
             msg = (

@@ -279,7 +279,7 @@ def compose_brief(
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
     Nothing in it is written by the coordinator; the QAI persona joins it at O8
-    (rulings 20 to 24 and 246). A re-inspection's brief adds the order's open inspector's
+    (rulings 20 to 24 and 246). A re-inspection's brief adds its point's open inspector's
     lines and the entries citing each, and the `buy_back` and `stop` fields (ruling 254).
 
     Returns:

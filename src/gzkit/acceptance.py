@@ -377,6 +377,12 @@ def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
         )
     if review.buy_back and review.verdict != "accepted":
         errors.append(prefix + "a buy-back is an accepted inspection (RP-12 rulings 16 and 254)")
+    bought = [item.discrepancy_id for item in review.buy_back]
+    errors.extend(
+        prefix + f"the buy-back names {line} twice; it names each line it buys back once, "
+        "with every entry citing it (RP-12 ruling 255)"
+        for line in sorted({line for line in bought if bought.count(line) > 1})
+    )
     if review.stop is not None and review.verdict != "refuted":
         errors.append(prefix + "an inspector's stop is a refuted inspection's (RP-12 ruling 257)")
     return errors

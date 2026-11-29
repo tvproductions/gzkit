@@ -36,7 +36,7 @@ from gzkit.events import (
 from gzkit.insights.recurrence import check_recurrence
 from gzkit.ledger import ledger_row
 from gzkit.mx.entries import maintenance_record
-from gzkit.mx.record_rows import DUE_BY, DiscrepancyError, discrepancy_list
+from gzkit.mx.record_rows import DUE_BY, INSPECTOR_REJECTION, DiscrepancyError, discrepancy_list
 from gzkit.mx.series import next_series_id, next_series_ids
 from gzkit.mx.tag_out import tag_log
 from gzkit.order_ledger import TERMINATED, carried_tags, order_state
@@ -54,8 +54,6 @@ if TYPE_CHECKING:
 BLOCKS: DiscrepancyGrade = "blocks-return-to-service"
 #: The source a performer's stamped call records (ruling 172).
 FOUND_IN_WORK: DiscrepancySource = "found-in-work"
-#: The source a refuted (I) review's import books, one line per finding (ruling 251).
-INSPECTOR_REJECTION: DiscrepancySource = "inspector-rejection"
 #: A discrepancy's slug: lowercase words joined by hyphens, as an entry's (ruling 169).
 _SLUG = re.compile(f"^{SLUG_PATTERN}$")
 
@@ -662,6 +660,27 @@ def record_discrepancy_clear(
     )
 
 
+def _check_words_alone(
+    line: DiscrepancyRecordedEvent, request: DiscrepancyClear, recovery: str
+) -> None:
+    """Refuse the operator's clear of an inspector's line citing any evidence (261, 263)."""
+    cited = [
+        flag
+        for flag, given in (
+            ("--entry", request.entry),
+            ("--tag", request.tag),
+            ("--ghi", request.ghi),
+        )
+        if given is not None
+    ]
+    if cited:
+        _refuse(
+            f"The operator's clear of {line.discrepancy_id}, an inspector's rejection, rests on "
+            f"the operator's words alone, never {', '.join(cited)} (RP-12 rulings 261 and 263). "
+            f"{recovery}"
+        )
+
+
 def _check_inspector_clear(
     ledger: Ledger, line: DiscrepancyRecordedEvent, request: DiscrepancyClear
 ) -> OperatorMark | None:
@@ -693,23 +712,9 @@ def _check_inspector_clear(
             f"rulings 251, 252 and 261): `uv run gz wp unblock {line.work_package} --order "
             f"{line.order} --answer buy-back --review <review-id>`."
         )
-    cited = [
-        flag
-        for flag, given in (
-            ("--entry", request.entry),
-            ("--tag", request.tag),
-            ("--ghi", request.ghi),
-        )
-        if given is not None
-    ]
     clear = f"uv run gz wp discrepancy clear {line.discrepancy_id} --attestor g0 --operator-text"
     recovery = f"Clear it again: `{clear} '<words>' --root-cause <r> --corrective-action <c>`."
-    if cited:
-        _refuse(
-            f"The operator's clear of {line.discrepancy_id}, an inspector's rejection, rests on "
-            f"the operator's words alone, never {', '.join(cited)} (RP-12 rulings 261 and 263). "
-            f"{recovery}"
-        )
+    _check_words_alone(line, request, recovery)
     mark = operator_mark(
         f"The clear of {line.discrepancy_id}, an inspector's rejection with no deficiency "
         "standing (RP-12 rulings 261 and 263),",

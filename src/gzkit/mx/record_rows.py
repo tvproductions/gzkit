@@ -13,11 +13,18 @@ from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from gzkit.events import DiscrepancyClearedEvent, DiscrepancyGrade, DiscrepancyRecordedEvent
+from gzkit.events import (
+    DiscrepancyClearedEvent,
+    DiscrepancyGrade,
+    DiscrepancyRecordedEvent,
+    DiscrepancySource,
+)
 
 if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
 
+#: The source a refuted (I) review's import books, one line per finding (ruling 251).
+INSPECTOR_REJECTION: DiscrepancySource = "inspector-rejection"
 #: The grade a line is due by a named event under, the one a carry reads (rulings 9, 171, 179).
 DUE_BY: DiscrepancyGrade = "due-by-event"
 
@@ -136,7 +143,5 @@ def open_inspector_lines(ledger: Ledger, order: str) -> list[OpenLine]:
     return [
         OpenLine(line=item.record, entries=tuple(citing.get(item.record.discrepancy_id, ())))
         for item in discrepancy_list(ledger)
-        if item.is_open
-        and item.record.order == order
-        and item.record.source == "inspector-rejection"
+        if item.is_open and item.record.order == order and item.record.source == INSPECTOR_REJECTION
     ]
