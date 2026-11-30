@@ -287,8 +287,8 @@ The agent's reading, recorded and not ruled: RP-12 ruling 14 and the contractor-
 
 **Review.** Written at `docs/rnd/inspection-method/review.md` and walked with the operator in session, outcome by outcome, at the operator's request (*"review the rnd outcomes with me here"*); each outcome's answer is recorded in the decision *the review, walked with the operator in session*.
 
-**Sign-off.** *"fund"* — **fund**, 2026-11-30. Row 2 has its go (GHI #1421, filed on the operator's *"all three"*); rows 1, 4, 5 and 7 each still await the operator's go on that row.
+**Sign-off.** *"fund"* — **fund**, 2026-11-30. Row 2 has its go (GHI #1421, filed on the operator's *"all three"*). Rows 1, 4, 5 and 7 have their go, by selection, 2026-11-30: *"Row 4: amendments (Rec.), Row 5: build route (Rec.), Row 1: dock-trial package, Row 7: follow-on runs"*. Row 1's go confirms the proposal; the operator still initiates the package at the drydock's close.
 
 ## What this record does not license
 
-No ruling on RP-12's page, no change to § Mode Contract's Accepted cells, no amendment of the doctrine or the contract, no build of RP-12 O6 task 4's points or pair runner, no dock-trial package and no follow-on run is started by this record. Row 2 is carried out (GHI #1421); rows 1, 4, 5 and 7 each await the operator's go on that row.
+No ruling on RP-12's page, no change to § Mode Contract's Accepted cells, no amendment of the doctrine or the contract, no build of RP-12 O6 task 4's points or pair runner, no dock-trial package and no follow-on run is started by this record. Row 2 is carried out (GHI #1421); rows 1, 4, 5 and 7 have their go and are carried out by their own commits, each citing this record.
