@@ -424,8 +424,10 @@ class _RefutedHangCase(_InspectCase):
 
     _FINDING = InspectorFinding(finding_id="F-1", description="The hook still fires.")
 
-    def refuted(self) -> tuple[str, str]:
+    def refuted(self, *, stop: bool = True) -> tuple[str, str]:
         """Hang two tags, then book the hanging point's refutation as its import books it.
+
+        With *stop* false the lines are booked and no deficiency stands (ruling 265).
 
         Returns:
             The refuted point and the other tag's point.
@@ -449,14 +451,15 @@ class _RefutedHangCase(_InspectCase):
         )  # fmt: skip
         for line in inspector_rejection_lines(self.ledger, rejection, mx_session_id="mx-s"):
             self.ledger.append(ledger_row(line))
-        stop = BlockRequest(
-            work_package=_REPAIR, order=_ORDER, trigger="inspector-deficiency", reason="r",
-            next_action="n",
-        )  # fmt: skip
-        event = inspector_stop_event(
-            self.catalog, self.ledger, stop, dispatch_id=minted, refutations={}
-        )
-        self.ledger.append(ledger_row(event))
+        if stop:
+            request = BlockRequest(
+                work_package=_REPAIR, order=_ORDER, trigger="inspector-deficiency", reason="r",
+                next_action="n",
+            )  # fmt: skip
+            event = inspector_stop_event(
+                self.catalog, self.ledger, request, dispatch_id=minted, refutations={}
+            )
+            self.ledger.append(ledger_row(event))
         return point, _hang_point(other.tag_id)
 
 

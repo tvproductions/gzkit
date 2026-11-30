@@ -27,7 +27,7 @@ from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
 from gzkit.mx.record_rows import OpenLine, open_inspector_lines
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
-from gzkit.work_package_ledger import hold_refusal, work_package_state
+from gzkit.work_package_ledger import hold_refusal, standing_stop, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
 if TYPE_CHECKING:
@@ -196,8 +196,13 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     return point
 
 
-def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
+def _buy_back_lines(
+    point: InspectionPoint, lines: list[OpenLine], *, deficiency: bool
+) -> list[str]:
     """Write the buy-back's part of the brief: the point's open lines and rework (254, 260, 262).
+
+    The `buy_back` and `stop` fields are offered only while the order's inspector's
+    deficiency stands; with none standing, the operator clears each line (ruling 265).
 
     Returns:
         The brief's lines, none when the point holds no open inspector's line.
@@ -211,6 +216,21 @@ def _buy_back_lines(point: InspectionPoint, lines: list[OpenLine]) -> list[str]:
         f"{', '.join(open_line.entries) or 'none'}."
         for open_line in own
     ]
+    if not deficiency:
+        return [
+            "",
+            (
+                "This is a re-inspection of a point holding open inspector's lines, but no "
+                "inspector's deficiency stands on the order: the operator lifted it, or the "
+                "order takes no block, so the operator clears each line (RP-12 rulings 261, "
+                "263 and 264):"
+            ),
+            *written,
+            (
+                'Return no "buy_back" and no "stop"; either is refused at its import (RP-12 '
+                "rulings 258 and 265)."
+            ),
+        ]
     others = (
         [
             (
@@ -275,12 +295,15 @@ def compose_brief(
     root: str,
     digest: str,
     lines: list[OpenLine] | None = None,
+    *,
+    deficiency: bool = False,
 ) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
     Nothing in it is written by the coordinator; the QAI persona joins it at O8
     (rulings 20 to 24 and 246). A re-inspection's brief adds its point's open inspector's
-    lines and the entries citing each, and the `buy_back` and `stop` fields (ruling 254).
+    lines and the entries citing each, and the `buy_back` and `stop` fields while the order's
+    inspector's deficiency stands (rulings 254 and 265).
 
     Returns:
         The brief, its first line the dispatch line (ruling 1).
@@ -311,7 +334,7 @@ def compose_brief(
             *_events(point),
             "",
             f"The check this point owes: {_check(point)}.",
-            *_buy_back_lines(point, lines or []),
+            *_buy_back_lines(point, lines or [], deficiency=deficiency),
             "",
             "Read only; make no edit. Return exactly one review object:",
             json.dumps(envelope),
@@ -357,8 +380,14 @@ def record_inspection_dispatch(
         }
     )
     # Composed before the append, so a dispatch is never booked without its brief.
+    standing = standing_stop(ledger, request.work_package, request.order)
     brief = compose_brief(
-        point, dispatch_id, root, digest, open_inspector_lines(ledger, request.order)
+        point,
+        dispatch_id,
+        root,
+        digest,
+        open_inspector_lines(ledger, request.order),
+        deficiency=standing is not None and standing.trigger == "inspector-deficiency",
     )
     ledger.append(ledger_row(event))
     return Inspection(event=event, point=point, brief=brief)

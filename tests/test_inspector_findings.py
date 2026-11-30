@@ -1147,6 +1147,30 @@ class _OperatorClearCase(_FindingsCase):
             )
         )  # fmt: skip
 
+    def paused_under_a_find_block(self) -> list[dict[str, Any]]:
+        """Seat Gate 5's pause and the find block its out-of-position clear books (188, 207)."""
+        self.accepted()
+        self.ledger.append(
+            ledger_row(
+                OrderTransitionedEvent.model_validate(
+                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
+                     "work_package": _PACKAGE, "from_state": "accepted", "to_state": "closed",
+                     "evidence": "e", "decision": "pause", "attestor": "g0",
+                     "attestation_text": "pause it", "revisit_condition": "the carry"}
+                )
+            )
+        )  # fmt: skip
+        block = WorkPackageBlockedEvent.model_validate(
+            {"event": "work_package_blocked", "id": _ORDER, "work_package": _PACKAGE,
+             "order": _ORDER, "reason": "The tag was found advisory.", "fix_cycles": {},
+             "next_operator_action": "Authorize the remedy.", "refutations": {}, "bound": 0,
+             "at_bound": (), "held": (), "exits_used": (), "reopened": (),
+             "trigger": "tag-discrepancy", "reach": "surface", "resolver": "coordinator",
+             "surface": "hook:stamp", "dispatch_id": "D-00000000000000c1"}
+        )  # fmt: skip
+        self.ledger.append(ledger_row(block))
+        return self.ledger_rows("work_package_blocked")
+
 
 class TheInspectorsLineHasOneClearingPathWhileTheStopStands(_OperatorClearCase):
     """Rulings 251 and 261: while the deficiency stands, only the buy-back clears its line."""
@@ -1281,33 +1305,15 @@ class ABuyBackWithNoDeficiencyStandingIsRefused(_OperatorClearCase):
         self.refute()
         self.assert_refused_then_signs_without_it(self.line())
 
+    def test_beside_a_paused_orders_find_block(self) -> None:
+        """A stop stands, but not an inspector's deficiency (ruling 264)."""
+        self.paused_under_a_find_block()
+        self.refute()
+        self.assert_refused_then_signs_without_it(self.line())
+
 
 class APausedOrdersFindBlockTakesNoDeficiencyStop(_OperatorClearCase):
     """Ruling 264: under a paused order's carried-tag find block, the import books lines alone."""
-
-    def paused_under_a_find_block(self) -> list[dict[str, Any]]:
-        """Seat Gate 5's pause and the find block its out-of-position clear books (188, 207)."""
-        self.accepted()
-        self.ledger.append(
-            ledger_row(
-                OrderTransitionedEvent.model_validate(
-                    {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
-                     "work_package": _PACKAGE, "from_state": "accepted", "to_state": "closed",
-                     "evidence": "e", "decision": "pause", "attestor": "g0",
-                     "attestation_text": "pause it", "revisit_condition": "the carry"}
-                )
-            )
-        )  # fmt: skip
-        block = WorkPackageBlockedEvent.model_validate(
-            {"event": "work_package_blocked", "id": _ORDER, "work_package": _PACKAGE,
-             "order": _ORDER, "reason": "The tag was found advisory.", "fix_cycles": {},
-             "next_operator_action": "Authorize the remedy.", "refutations": {}, "bound": 0,
-             "at_bound": (), "held": (), "exits_used": (), "reopened": (),
-             "trigger": "tag-discrepancy", "reach": "surface", "resolver": "coordinator",
-             "surface": "hook:stamp", "dispatch_id": "D-00000000000000c1"}
-        )  # fmt: skip
-        self.ledger.append(ledger_row(block))
-        return self.ledger_rows("work_package_blocked")
 
     def test_the_import_books_its_lines_and_no_stop_beside_the_find_block(self) -> None:
         blocked = self.paused_under_a_find_block()
@@ -1481,6 +1487,30 @@ class TheReInspectionsBriefNamesItsPointsLines(test_inspection._RefutedHangCase)
         self.assertIn(self._FINDING.description, named[0])
         self.assertNotIn(elsewhere.description, " ".join(lines))
         self.assertIn("other points", " ".join(lines))
+
+
+class TheBriefOffersTheBuyBackWhileTheDeficiencyStands(test_inspection._RefutedHangCase):
+    """Ruling 265: the brief asks for a `buy_back` only while the order's inspector's
+    deficiency stands; with none standing, the lines are the operator's to clear."""
+
+    # output-contract: the brief is the inspector's instructions, relayed unaltered (246).
+
+    def test_with_the_deficiency_standing_the_brief_asks_for_the_buy_back(self) -> None:
+        point, _ = self.refuted()
+        brief = " ".join(self.inspect(point).brief.split())
+        self.assertIn('To buy back, return "accepted"', brief)
+        self.assertNotIn('Return no "buy_back"', brief)
+
+    def test_with_none_standing_the_brief_lists_the_lines_and_asks_for_no_buy_back(
+        self,
+    ) -> None:
+        point, _ = self.refuted(stop=False)
+        lines = self.inspect(point).brief.splitlines()
+        brief = " ".join(" ".join(lines).split())
+        self.assertEqual(len([text for text in lines if text.startswith("- DSC-")]), 1)
+        self.assertNotIn("To buy back", brief)
+        self.assertIn("no inspector's deficiency stands", brief)
+        self.assertIn('Return no "buy_back" and no "stop"', brief)
 
 
 class TheBuyBacksLinesAreInIdOrder(_FindingsCase):
