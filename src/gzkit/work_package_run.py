@@ -1801,7 +1801,7 @@ class BuyBackRead(BaseModel):
     @property
     def lines(self) -> tuple[str, ...]:
         """The inspector's lines the buy-back clears, in `discrepancy_id` order."""
-        return tuple(item.discrepancy_id for item in self.items)
+        return tuple(sorted(item.discrepancy_id for item in self.items))
 
 
 def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedReview:

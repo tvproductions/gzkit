@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from unittest import mock
 
 from gzkit import work_package_run
+from gzkit.acceptance import BuyBack
 from gzkit.acceptance_store import record_review
 from gzkit.commands.wp_discrepancy import _cleared_line
 from gzkit.events import (
@@ -1454,3 +1455,20 @@ class TheReInspectionsBriefNamesItsPointsLines(test_inspection._RefutedHangCase)
         self.assertIn(self._FINDING.description, named[0])
         self.assertNotIn(elsewhere.description, " ".join(lines))
         self.assertIn("other points", " ".join(lines))
+
+
+class TheBuyBacksLinesAreInIdOrder(_FindingsCase):
+    """Confirming review nit 3: `BuyBackRead.lines` is `discrepancy_id` order whatever its
+    constructor, not only the order `bought_back` sorts its items into."""
+
+    def test_lines_are_sorted_from_items_given_out_of_order(self) -> None:
+        def item(line: str) -> BuyBack:
+            return BuyBack(discrepancy_id=line, root_cause="cause", corrective_action="action")
+
+        read = work_package_run.BuyBackRead(
+            review_id="r",
+            dispatch_id="d",
+            items=(item("DSC-02-b"), item("DSC-01-a")),
+            stop_stands=False,
+        )
+        self.assertEqual(read.lines, ("DSC-01-a", "DSC-02-b"))
