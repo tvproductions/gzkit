@@ -884,11 +884,13 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
     the corrected review.
 
     A `buy_back` at a point holding no open inspector's line is refused whatever stands:
-    a buy-back is the re-inspection of a line-holding point (rulings 254 and 260).
+    a buy-back is the re-inspection of a line-holding point (rulings 254 and 260). One
+    with no inspector's deficiency standing is refused too: after the operator's lift, or on
+    an order that takes no block, the operator clears each line (RP-12 ruling 265).
 
     Raises:
         ValueError: The `buy_back` names other lines or entries than the point's open ones,
-            or the point holds none.
+            the point holds none, or no inspector's deficiency stands.
 
     """
     holds_a_line = any(
@@ -905,7 +907,18 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
         )
         raise ValueError(msg)
     standing = standing_stop(ledger, str(order_work_package(ledger, obpi_id)), obpi_id)
-    if standing is None or standing.trigger != "inspector-deficiency" or not holds_a_line:
+    deficiency = standing is not None and standing.trigger == "inspector-deficiency"
+    if review.buy_back and not deficiency:
+        msg = (
+            f"Review {review.id} accepts {review.point} and carries a `buy_back`, but no "
+            f"inspector's deficiency stands on {obpi_id}: the buy-back clears lines only on "
+            "the unblock of a standing deficiency, and after the operator's lift or on an "
+            "order that takes no block the operator clears each line (RP-12 ruling 265). "
+            f"Nothing was written: {review.point} stays unsigned and its QAI dispatch is "
+            "bound to no review. Return the review again without its `buy_back`."
+        )
+        raise ValueError(msg)
+    if not deficiency or not holds_a_line:
         return
     try:
         check_buy_back(ledger, obpi_id, review.id, review.point, review.buy_back)

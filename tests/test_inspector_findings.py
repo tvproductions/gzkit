@@ -1256,6 +1256,32 @@ class AnOrderTakingNoBlockBooksTheLinesAlone(_OperatorClearCase):
         self.refusal(lambda: self.import_review(receipt), "ruling 263")
 
 
+class ABuyBackWithNoDeficiencyStandingIsRefused(_OperatorClearCase):
+    """Ruling 265: with no deficiency standing, an accepted re-inspection's `buy_back` is
+    refused at import, writing nothing; returned without it, the review signs its point and
+    the lines stay the operator's to clear."""
+
+    def assert_refused_then_signs_without_it(self, line: str) -> None:
+        self.seat_dispatch("QAI", self._REINSPECT)
+        carrying = self.receipt(self._REINSPECT, "accepted", buy_back=[_bought(line)])
+        message = self.refusal(lambda: self.import_review(carrying), "no inspector's deficiency")
+        self.assertIn("ruling 265", message)
+        self.assertNotIn(self._POINT, signed_points(self.ledger, _ORDER))
+        self.assertIsNone(self.import_review(self.receipt(self._REINSPECT, "accepted")))
+        self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
+        self.assertEqual(self.open_lines(), [line])
+
+    def test_after_the_operators_lift(self) -> None:
+        self.refute()
+        self.lift()
+        self.assert_refused_then_signs_without_it(self.line())
+
+    def test_on_an_order_that_takes_no_block(self) -> None:
+        self.accepted()
+        self.refute()
+        self.assert_refused_then_signs_without_it(self.line())
+
+
 class APausedOrdersFindBlockTakesNoDeficiencyStop(_OperatorClearCase):
     """Ruling 264: under a paused order's carried-tag find block, the import books lines alone."""
 
