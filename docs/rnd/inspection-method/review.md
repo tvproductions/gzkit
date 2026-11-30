@@ -47,7 +47,7 @@ Each task keeps its second-person reviews (spec and quality) throughout. Work do
    - it carries every final inspection still lacking;
    - it closes on its own final inspection and your Gate 5.
    You initiate it at the drydock's close. Every other control is accepted by its own package's return to service (staging, ruled in review: *"C"*).
-2. **GHI.** None. Every defect found lands under row 4.
+2. **GHI.** GHI #1421: retired and untaken terms still live across canon, the safe-mode prompt first. The inspection defects themselves land under row 4.
 3. **Chore.** None. The method runs once per drydock.
 4. **Canon amendments, on your go.**
    - **RP-12's page:**
@@ -59,15 +59,17 @@ Each task keeps its second-person reviews (spec and quality) throughout. Work do
      - the Accepted cells reconciled;
      - ruling 165's wording corrected by a dated note;
      - the retired *tranche* replaced by *repair order* across the contract (124 uses) and RP-12's page (5 uses).
+   - **RP-12 O8's term witness** widened to all of canon, put as a ruling at O8's opening.
    - **The doctrine's § Seaworthy and the contract's exit conditions:** the dock trial before the sea trial, its scope and runner, and sea-trial deficiencies as blocking lines.
 5. **Build, route for you to select.**
    - the enumerator of altered controls (git against a control registry, RP-13's MEL if it is first);
    - the pair runner, built on `gz arb red --commit`'s hunk reversion, and its receipt shape;
    - the declared control's point id in O6 task 4.
+   Route ruled in review: the pair runner and the point to O6 task 4, the enumerator to RP-13.
 6. **No action.**
    - Mutation sweeps are not part of the method.
    - The earlier trial inspections stand as evidence of their orders and are not redone.
-7. **Further research.** A follow-on run: *inspection at civil rule*, i.e. how a control built outside a drydock reaches accepted when no dock trial follows.
+7. **Further research.** Two follow-on runs: *the glossary's home*, where a ruled term and its rejected synonyms live so a witness can read them; and *inspection at civil rule*, how a control built outside a drydock reaches accepted when no dock trial follows.
 
 ## The costs, in the open
 
