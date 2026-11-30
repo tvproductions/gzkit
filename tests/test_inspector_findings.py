@@ -36,9 +36,15 @@ from gzkit.models.catalog import load_catalog
 from gzkit.mx import inspection
 from gzkit.mx.discrepancies import DiscrepancyClear, record_discrepancy_clear
 from gzkit.mx.entries import EntryBook, EntryError, record_entry_book
-from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
-from gzkit.mx.inspection_points import review_id, signed_points
+from gzkit.mx.inspection import (
+    InspectionError,
+    InspectRequest,
+    compose_brief,
+    record_inspection_dispatch,
+)
+from gzkit.mx.inspection_points import owed_points, review_id, signed_points
 from gzkit.mx.record_rows import discrepancy_list, open_inspector_lines
+from gzkit.mx.reinspection import ReinspectionTerms, reinspection_terms
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, holds, standing_stop
 from gzkit.work_package_run import UnblockRequest, record_work_package_unblock
@@ -1312,6 +1318,65 @@ class ABuyBackWithNoDeficiencyStandingIsRefused(_OperatorClearCase):
         self.assert_refused_then_signs_without_it(self.line())
 
 
+class TheImportAdmitsWhatTheTermsSay(_OperatorClearCase):
+    """Ruling 265's class: in every state the buy-back meets, the import refuses a `buy_back`
+    or `stop` as barred exactly where the re-inspection's terms bar it, and the terms are the
+    rulings' (254, 257, 258, 260 and 263 to 265)."""
+
+    _ESCALATING = "D-00000000000000e7"
+    _STOP: ClassVar[dict[str, str]] = {"trigger": "scope-change", "reason": "Rewrote it."}
+
+    def assert_import_matches_terms(
+        self, offers: tuple[bool, bool], point: str = _FindingsCase._POINT
+    ) -> None:
+        terms = reinspection_terms(
+            self.ledger, _ORDER, point, open_inspector_lines(self.ledger, _ORDER)
+        )
+        self.assertEqual((terms.buy_back, terms.stop), offers)
+        self.seat_dispatch("QAI", self._REINSPECT, subject=point)
+        carrying = self.receipt(self._REINSPECT, "accepted", buy_back=[_bought(self.line())])
+        raised = self.import_review(carrying)
+        # No entry cites the line, so the buy-back is refused either way; a bar refuses it
+        # before the buy-back's own check, which carries its cause.
+        self.assertIsInstance(raised, ValueError)
+        assert isinstance(raised, ValueError)
+        self.assertEqual(raised.__cause__ is None, not terms.buy_back)
+        stopping = self.receipt(self._REINSPECT, "refuted", (_SECOND_FINDING,), stop=self._STOP)
+        self.assertEqual(self.import_review(stopping) is None, terms.stop)
+
+    def test_the_deficiency_standing(self) -> None:
+        self.refute()
+        self.assert_import_matches_terms((True, True))
+
+    def test_the_deficiency_escalated(self) -> None:
+        self.refute()
+        self.seat_dispatch("QAI", self._ESCALATING)
+        escalating = self.receipt(
+            self._ESCALATING, "refuted", ({**_FINDING, "id": "F-9"},), stop=self._STOP
+        )
+        self.assertIsNone(self.import_review(escalating))
+        self.assert_import_matches_terms((True, False))
+
+    def test_the_deficiency_lifted(self) -> None:
+        self.refute()
+        self.lift()
+        self.assert_import_matches_terms((False, False))
+
+    def test_an_order_taking_no_block(self) -> None:
+        self.accepted()
+        self.refute()
+        self.assert_import_matches_terms((False, False))
+
+    def test_a_paused_orders_find_block(self) -> None:
+        self.paused_under_a_find_block()
+        self.refute()
+        self.assert_import_matches_terms((False, False))
+
+    def test_a_point_holding_no_line(self) -> None:
+        self.refute()
+        self.assert_import_matches_terms((False, False), point=TheBuyBackIsPerPoint._OTHER)
+
+
 class APausedOrdersFindBlockTakesNoDeficiencyStop(_OperatorClearCase):
     """Ruling 264: under a paused order's carried-tag find block, the import books lines alone."""
 
@@ -1542,6 +1607,45 @@ class TheEscalatedDeficiencysBriefOffersNoStop(test_inspection._RefutedHangCase)
         self.assertIn('To buy back, return "accepted"', brief)
         self.assertNotIn('"stop": {"trigger"', brief)
         self.assertIn("stands escalated", brief)
+
+
+class TheBriefOffersWhatTheTermsSay(test_inspection._RefutedHangCase):
+    """Ruling 265's class: the brief offers a `buy_back` or `stop` exactly where the
+    re-inspection's terms admit it, and says what a refuted return books."""
+
+    # output-contract: the brief is the inspector's instructions, relayed unaltered (246).
+
+    def test_each_terms_offers_what_it_admits(self) -> None:
+        point_id, _ = self.refuted()
+        order = test_inspection._ORDER
+        point = next(item for item in owed_points(self.ledger, order) if item.point_id == point_id)
+        lines = open_inspector_lines(self.ledger, order)
+        deficiency = standing_stop(self.ledger, test_inspection._REPAIR, order)
+        assert deficiency is not None
+        holds = {
+            "standing": deficiency,
+            "escalated": deficiency.model_copy(
+                update={"escalated": True, "escalated_for": "scope-change"}
+            ),
+            "find block": deficiency.model_copy(update={"trigger": "tag-discrepancy"}),
+            "none": None,
+        }
+        for name, held, takes_block in (
+            ("standing", True, True),
+            ("escalated", True, True),
+            ("none", True, True),
+            ("none", True, False),
+            ("find block", True, False),
+            ("standing", False, True),
+        ):
+            with self.subTest(stop=name, held=held, takes_block=takes_block):
+                terms = ReinspectionTerms(standing=holds[name], held=held, takes_block=takes_block)
+                composed = compose_brief(point, "D-0000000000000001", "/r", "d", lines, terms=terms)
+                brief = " ".join(composed.split())
+                self.assertEqual('"buy_back": one' in brief, terms.buy_back)
+                self.assertEqual('"stop": {"trigger"' in brief, terms.stop)
+                if held and not terms.buy_back:
+                    self.assertEqual("a new inspector's deficiency" in brief, takes_block)
 
 
 class TheBuyBacksLinesAreInIdOrder(_FindingsCase):
