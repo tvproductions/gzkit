@@ -25,10 +25,10 @@ from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
-from gzkit.mx.record_rows import OpenLine, open_inspector_lines
+from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.reinspection import ReinspectionTerms, reinspection_terms
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
-from gzkit.work_package_ledger import hold_refusal, is_inspector_deficiency, work_package_state
+from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
 if TYPE_CHECKING:
@@ -96,12 +96,14 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
         )
     # Rulings 253 and 254: the buy-back is the accepted re-inspection of the point the refuted
     # review left unsigned, minted while the order's deficiency stands, so that stop admits
-    # the QAI dispatch on a point holding an open inspector's line, and nothing else. The
-    # lines are read only when such a stop is weighed, and once.
+    # the QAI dispatch where the re-inspection's terms admit a `buy_back` or a `stop`, the
+    # terms its brief and its import read (ruling 265), and nothing else. The lines are read
+    # only when such a stop is weighed, and once.
 
     @cache
-    def lined() -> frozenset[str | None]:
-        return frozenset(line.line.point for line in open_inspector_lines(ledger, order.id))
+    def terms() -> ReinspectionTerms:
+        lines = open_inspector_lines(ledger, order.id)
+        return reinspection_terms(ledger, order.id, request.point, lines)
 
     refusal = hold_refusal(
         ledger,
@@ -113,9 +115,7 @@ def _check_order(catalog: Catalog, ledger: Ledger, request: InspectRequest) -> N
         ),
         acts="dispatches",
         admits=lambda hold: (
-            is_inspector_deficiency(hold)
-            and hold.stands_on(package.id, order.id)
-            and request.point in lined()
+            hold.stands_on(package.id, order.id) and (terms().buy_back or terms().stop)
         ),
     )
     if refusal is not None:
@@ -197,13 +197,11 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     return point
 
 
-def _buy_back_lines(
-    point: InspectionPoint, lines: list[OpenLine], terms: ReinspectionTerms
-) -> list[str]:
+def _buy_back_lines(terms: ReinspectionTerms) -> list[str]:
     """Write the buy-back's part of the brief: the point's open lines and rework (254, 260, 262).
 
-    Its `buy_back` and `stop` offers and what it says a refuted return books are *terms*',
-    the ones the import's refusals read, so the brief offers what the import admits (265).
+    Its lines, its `buy_back` and `stop` offers and what it says a refuted return books are
+    *terms*', the ones the dispatch and the import read, so it offers what they admit (265).
 
     Returns:
         The brief's lines, none when the point holds no open inspector's line.
@@ -211,20 +209,18 @@ def _buy_back_lines(
     """
     if not terms.held:
         return []
-    own = [open_line for open_line in lines if open_line.line.point == point.point_id]
     written = [
         f"- {open_line.line.discrepancy_id}: {open_line.line.description} Rework cited: "
         f"{', '.join(open_line.entries) or 'none'}."
-        for open_line in own
+        for open_line in terms.own_lines
     ]
     if not terms.buy_back:
         return [
             "",
             (
                 "This is a re-inspection of a point holding open inspector's lines, but no "
-                "inspector's deficiency stands on the order: the operator lifted it, or the "
-                "order takes no block, so the operator clears each line (RP-12 rulings 261, "
-                "263 and 264):"
+                "inspector's deficiency stands on the order, so the operator clears each line "
+                "(RP-12 rulings 261, 263 and 264):"
             ),
             *written,
             (
@@ -239,7 +235,7 @@ def _buy_back_lines(
                 "buy-back; their own re-inspections buy them back (RP-12 ruling 260)."
             )
         ]
-        if len(own) < len(lines)
+        if len(terms.own_lines) < len(terms.lines)
         else []
     )
     return [
@@ -269,15 +265,20 @@ def _refuted_return(terms: ReinspectionTerms) -> str:
         The sentence.
 
     """
-    if terms.refuted_books_a_stop:
+    if terms.refuted_books == "new-deficiency":
         return (
             'A "refuted" review books its findings as lines and a new inspector\'s '
             "deficiency, which puts every open line back under the buy-back (rulings 251 and "
             "252)."
         )
+    if terms.refuted_books == "alone":
+        return (
+            'A "refuted" review books its findings as lines alone, the operator clearing each '
+            "(rulings 263 and 264)."
+        )
     return (
-        'A "refuted" review books its findings as lines alone, the operator clearing each '
-        "(rulings 263 and 264)."
+        'A "refuted" review is refused while another stop stands on the order, which its '
+        "resolver answers first (RP-12 ruling 59)."
     )
 
 
@@ -288,12 +289,14 @@ def _stop_offer(terms: ReinspectionTerms) -> str:
         The sentence.
 
     """
-    if not terms.stop:
+    if terms.stop_bar == "escalated":
         return (
             "The deficiency stands escalated to the operator on an inspector's stop already, "
             'so a "stop" is refused until the operator\'s answer hands it back, and the '
             "buy-back's unblock waits for that answer (RP-12 ruling 258)."
         )
+    if not terms.stop:
+        return 'Return no "stop"; it is refused at its import (RP-12 rulings 257 and 258).'
     return (
         'Rework past its finding is not bought back: return "refuted" with its findings and '
         '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"}, which its '
@@ -332,9 +335,8 @@ def compose_brief(
     dispatch_id: str,
     root: str,
     digest: str,
-    lines: list[OpenLine] | None = None,
     *,
-    terms: ReinspectionTerms | None = None,
+    terms: ReinspectionTerms,
 ) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
@@ -372,7 +374,7 @@ def compose_brief(
             *_events(point),
             "",
             f"The check this point owes: {_check(point)}.",
-            *(_buy_back_lines(point, lines or [], terms) if terms is not None else []),
+            *_buy_back_lines(terms),
             "",
             "Read only; make no edit. Return exactly one review object:",
             json.dumps(envelope),
@@ -424,7 +426,6 @@ def record_inspection_dispatch(
         dispatch_id,
         root,
         digest,
-        lines,
         terms=reinspection_terms(ledger, request.order, point.point_id, lines),
     )
     ledger.append(ledger_row(event))
