@@ -444,8 +444,9 @@ witness, or earlier at the operator's word:
    reason and replacement), or open (a rationale or approval gap put to the operator). Originals and
    their actual approval history are preserved, and no approval is fabricated. The inventory is a
    handback record, not an omnibus ADR. Pool entries are intentions and are not inventoried.
-10. The sea trial has passed, before the handback in item 9 is put for ratification (added
-    2026-10-28; operator: *"A"*; record decision *the sea trial gates exit, in either of two approved
+10. The drydock's dock trial has passed, then the sea trial, before the handback in item 9 is put for
+    ratification (the dock trial added 2026-11-30, § Rulings of 2026-11-30; the sea trial added
+    2026-10-28, operator: *"A"*, record decision *the sea trial gates exit, in either of two approved
     forms*). The ruled text: *"The ship leaves the drydock only after a sea trial, done by the normal
     crew rather than the contractors, in one of two approved forms. Best: a fresh project on the
     released wheel running one work package end to end. Better: an increment of real work in gzkit
@@ -1173,6 +1174,24 @@ From the R&D run [`repair-work-organization`](../rnd/repair-work-organization.md
   (Recommended)"*. The pool ADRs are not among its roots, operator verbatim: *"the pool adr will be
   phased out and drained into the requirements catalog/backlog, why bother? so much of what we are
   doing now is related to what we are trying to achieve in the dry dock"*.
+
+## Rulings of 2026-11-30
+
+- **The inspection method, and one dock trial before the sea trial.** The operator signed off the
+  inspection-method R&D run (`docs/rnd/inspection-method.md`), verbatim: *"fund"*, and gave its row 4
+  its go by selection: *"Row 4: amendments (Rec.), Row 5: build route (Rec.), Row 1: dock-trial
+  package, Row 7: follow-on runs"*. A control is accepted only on the QAI's (I) review of one
+  red-green pair, at the latest by its repair package's return to service; a repair order closes on
+  the QAI's final inspection, then the operator's Gate 5; a repair package returns to service on a
+  read of those. Before the sea trial the drydock holds one dock trial (JFMM ¶ 3.6.8.3.7: *"Dock
+  Trials must, as a minimum, test those equipments/systems repaired or altered during the
+  availability"*), run by the crew (DFARS 252.217-7010(d)(1)) over every control altered since the
+  drydock opened, code and model-oriented, booked as its own repair package and rerunning every
+  pair, the QAI inspecting only the pairs of controls changed after their package was accepted and
+  those of packages closed before the method. Item 10 of § Exit is amended to carry it; the items
+  keep their numbers. A sea-trial deficiency is a line on § List of discrepancies graded *blocks
+  return to service*, so item 8 holds the exit until it is cleared. RP-12's page carries the method
+  as its ruling 267.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
