@@ -84,7 +84,12 @@ from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
 from gzkit.registries import RegistryError
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import resolve_support_proof
-from gzkit.work_package_ledger import WorkPackageLedgerError, package_rows, standing_stop
+from gzkit.work_package_ledger import (
+    WorkPackageLedgerError,
+    is_inspector_deficiency,
+    package_rows,
+    standing_stop,
+)
 from gzkit.work_package_run import (
     QAI,
     BlockRequest,
@@ -907,7 +912,7 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
         )
         raise ValueError(msg)
     standing = standing_stop(ledger, str(order_work_package(ledger, obpi_id)), obpi_id)
-    deficiency = standing is not None and standing.trigger == "inspector-deficiency"
+    deficiency = is_inspector_deficiency(standing)
     if review.buy_back and not deficiency:
         msg = (
             f"Review {review.id} accepts {review.point} and carries a `buy_back`, but no "
@@ -966,7 +971,7 @@ def _inspector_stop(
         return [
             _inspector_escalation(obpi_id, standing, review.id, review.stop, binding, held=held)
         ]
-    if standing is not None and standing.trigger == "inspector-deficiency":
+    if is_inspector_deficiency(standing):
         return []
     if order_takes_no_block(ledger, obpi_id):
         # Ruling 263: no stop and no buy-back reach it; the lines alone, the operator's clear,

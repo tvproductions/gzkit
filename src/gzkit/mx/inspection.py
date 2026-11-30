@@ -27,7 +27,13 @@ from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
 from gzkit.mx.record_rows import OpenLine, open_inspector_lines
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
-from gzkit.work_package_ledger import hold_refusal, standing_stop, work_package_state
+from gzkit.work_package_ledger import (
+    Hold,
+    hold_refusal,
+    is_inspector_deficiency,
+    standing_stop,
+    work_package_state,
+)
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
 if TYPE_CHECKING:
@@ -197,12 +203,13 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
 
 
 def _buy_back_lines(
-    point: InspectionPoint, lines: list[OpenLine], *, deficiency: bool
+    point: InspectionPoint, lines: list[OpenLine], standing: Hold | None
 ) -> list[str]:
     """Write the buy-back's part of the brief: the point's open lines and rework (254, 260, 262).
 
-    The `buy_back` and `stop` fields are offered only while the order's inspector's
-    deficiency stands; with none standing, the operator clears each line (ruling 265).
+    The `buy_back` field is offered only while the order's inspector's deficiency stands,
+    with none standing the operator clears each line (ruling 265), and the `stop` field only
+    while it stands unescalated, a second stop being refused (ruling 258).
 
     Returns:
         The brief's lines, none when the point holds no open inspector's line.
@@ -216,7 +223,7 @@ def _buy_back_lines(
         f"{', '.join(open_line.entries) or 'none'}."
         for open_line in own
     ]
-    if not deficiency:
+    if not is_inspector_deficiency(standing):
         return [
             "",
             (
@@ -228,7 +235,9 @@ def _buy_back_lines(
             *written,
             (
                 'Return no "buy_back" and no "stop"; either is refused at its import (RP-12 '
-                "rulings 258 and 265)."
+                'rulings 258 and 265). A "refuted" review books its findings as lines and, on '
+                "an order that takes a block, a new inspector's deficiency, which puts every "
+                "open line back under the buy-back (rulings 251 and 252)."
             ),
         ]
     others = (
@@ -255,12 +264,30 @@ def _buy_back_lines(
             "each naming every entry citing it, having judged the rework stayed within its "
             "finding (rulings 16 and 255). Its root cause and corrective action are your "
             "judgment of the rework you inspected, never blank, and the line's clear books them "
-            "as given (rulings 181 and 262). Rework "
-            'past its finding is not bought back: return "refuted" with its findings and '
-            '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"}, which its '
-            "import escalates to the operator on the standing deficiency (rulings 257 and 258)."
+            "as given (rulings 181 and 262)."
         ),
+        _stop_offer(standing),
     ]
+
+
+def _stop_offer(standing: Hold) -> str:
+    """Write the brief's `stop` sentence: offered while the deficiency stands unescalated (258).
+
+    Returns:
+        The sentence.
+
+    """
+    if standing.escalated:
+        return (
+            "The deficiency stands escalated to the operator on an inspector's stop already, "
+            'so a "stop" is refused until the operator\'s answer hands it back, and the '
+            "buy-back's unblock waits for that answer (RP-12 ruling 258)."
+        )
+    return (
+        'Rework past its finding is not bought back: return "refuted" with its findings and '
+        '"stop": {"trigger": "unclear-procedure" or "scope-change", "reason"}, which its '
+        "import escalates to the operator on the standing deficiency (rulings 257 and 258)."
+    )
 
 
 def _events(point: InspectionPoint) -> list[str]:
@@ -296,14 +323,14 @@ def compose_brief(
     digest: str,
     lines: list[OpenLine] | None = None,
     *,
-    deficiency: bool = False,
+    standing: Hold | None = None,
 ) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
     Nothing in it is written by the coordinator; the QAI persona joins it at O8
     (rulings 20 to 24 and 246). A re-inspection's brief adds its point's open inspector's
     lines and the entries citing each, and the `buy_back` and `stop` fields while the order's
-    inspector's deficiency stands (rulings 254 and 265).
+    inspector's deficiency stands, *standing* the order's stop (rulings 254, 258 and 265).
 
     Returns:
         The brief, its first line the dispatch line (ruling 1).
@@ -334,7 +361,7 @@ def compose_brief(
             *_events(point),
             "",
             f"The check this point owes: {_check(point)}.",
-            *_buy_back_lines(point, lines or [], deficiency=deficiency),
+            *_buy_back_lines(point, lines or [], standing),
             "",
             "Read only; make no edit. Return exactly one review object:",
             json.dumps(envelope),
@@ -380,14 +407,13 @@ def record_inspection_dispatch(
         }
     )
     # Composed before the append, so a dispatch is never booked without its brief.
-    standing = standing_stop(ledger, request.work_package, request.order)
     brief = compose_brief(
         point,
         dispatch_id,
         root,
         digest,
         open_inspector_lines(ledger, request.order),
-        deficiency=standing is not None and standing.trigger == "inspector-deficiency",
+        standing=standing_stop(ledger, request.work_package, request.order),
     )
     ledger.append(ledger_row(event))
     return Inspection(event=event, point=point, brief=brief)

@@ -19,7 +19,7 @@ rather than the caller, and refuse a move or a change the ruled grammar does not
 allow, writing nothing.
 """
 
-from typing import TYPE_CHECKING, NoReturn, get_args
+from typing import TYPE_CHECKING, NoReturn, TypeGuard, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -256,6 +256,18 @@ def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -
 
     """
     return _standing(ledger).get((work_package, order or None))
+
+
+def is_inspector_deficiency(hold: Hold | None) -> TypeGuard[Hold]:
+    """Read whether *hold* is an order's inspector's deficiency, escalated or not (252, 258).
+
+    The one test the buy-back's brief, its import and the import's stop share (ruling 265).
+
+    Returns:
+        True when the stop stands and its trigger is `inspector-deficiency`.
+
+    """
+    return hold is not None and hold.trigger == "inspector-deficiency"
 
 
 def _order_surfaces(issues: Sequence[TagIssuedEvent], order: str) -> set[tuple[str, str]]:

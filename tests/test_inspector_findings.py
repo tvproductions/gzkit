@@ -1511,6 +1511,37 @@ class TheBriefOffersTheBuyBackWhileTheDeficiencyStands(test_inspection._RefutedH
         self.assertNotIn("To buy back", brief)
         self.assertIn("no inspector's deficiency stands", brief)
         self.assertIn('Return no "buy_back" and no "stop"', brief)
+        # A refuted return books a new deficiency where the order takes a block (ruling 252).
+        self.assertIn("a new inspector's deficiency", brief)
+
+
+class TheEscalatedDeficiencysBriefOffersNoStop(test_inspection._RefutedHangCase):
+    """Ruling 258: while the deficiency stands escalated, a second `stop` is refused, so the
+    re-inspection's brief offers the buy-back and no `stop`."""
+
+    # output-contract: the brief is the inspector's instructions, relayed unaltered (246).
+
+    def test_the_brief_offers_the_buy_back_and_no_stop(self) -> None:
+        point, _ = self.refuted()
+        # The escalation a refuted re-inspection's typed stop books (ruling 258).
+        self.ledger.append(
+            ledger_row(
+                WorkPackageUnblockedEvent.model_validate(
+                    {"event": "work_package_unblocked", "id": test_inspection._ORDER,
+                     "work_package": test_inspection._REPAIR, "order": test_inspection._ORDER,
+                     "answer": "escalate", "dispatch_id": "D-00000000000000e9",
+                     "inspector_stop": {"trigger": "scope-change", "reason": "Rewrote it."},
+                     "covered": ()}
+                )
+            )
+        )  # fmt: skip
+        standing = standing_stop(self.ledger, test_inspection._REPAIR, test_inspection._ORDER)
+        assert standing is not None
+        self.assertTrue(standing.escalated)
+        brief = " ".join(self.inspect(point).brief.split())
+        self.assertIn('To buy back, return "accepted"', brief)
+        self.assertNotIn('"stop": {"trigger"', brief)
+        self.assertIn("stands escalated", brief)
 
 
 class TheBuyBacksLinesAreInIdOrder(_FindingsCase):
