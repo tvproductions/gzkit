@@ -68,10 +68,11 @@ def point_id(tag_id: str, kind: InspectionPointKind) -> str:
 
 
 def is_point_id(text: str) -> bool:
-    """Say whether *text* is a point id in the grammar ruling 245 fixes.
+    """Say whether *text* is a point id in the grammar rulings 245, 268 and 271 fix.
 
     Returns:
-        True for ``<TAG-id>/hang`` or ``<TAG-id>/clear``.
+        True for ``<TAG-id>/hang``, ``<TAG-id>/clear``, ``<TAG-id>/red``,
+        ``<ORD-id>/red/<kind>:<name>`` or ``<ORD-id>/final``.
 
     """
     return _POINT.match(text) is not None

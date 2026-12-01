@@ -103,14 +103,19 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         description=(
             "Freeze an opened order: its REQ baseline of the package's own repair REQs,\n"
             "the risk note, the reviewer's receipt and every planned alteration no\n"
-            "earlier order's freeze approved. The freeze seals the repair package's\n"
-            "footprint (RP-12 rulings 53, 56 and 63)."
+            "earlier order's freeze approved, and each control it restores untagged.\n"
+            "The freeze seals the repair package's footprint (RP-12 rulings 53, 56,\n"
+            "63, 266, 268 and 269)."
         ),
         epilog=build_epilog(
             [
                 (
                     "gz wp order freeze ORD-01-import --baseline REQ-1@1 --risk-note R"
                     " --review-receipt V --evidence E"
+                ),
+                (
+                    "gz wp order freeze ORD-02-gate --baseline REQ-2@1 --risk-note R"
+                    " --review-receipt V --declare validator:hexagon-tests --evidence E"
                 ),
             ]
         ),
@@ -128,6 +133,14 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         default=[],
         help="An alteration this freeze approves (repeatable)",
     )
+    p_order_freeze.add_argument(
+        "--declare",
+        dest="declared",
+        action="append",
+        default=[],
+        metavar="KIND:NAME",
+        help="A control the order restores untagged, owing a red witness (repeatable)",
+    )
     p_order_freeze.add_argument("--evidence", required=True, help="What justifies the freeze")
     add_json_flag(p_order_freeze)
     p_order_freeze.set_defaults(
@@ -141,6 +154,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
                 "approved_alterations": a.approved,
             },
             baseline=a.baseline,
+            declared=a.declared,
             as_json=a.as_json,
         )
     )

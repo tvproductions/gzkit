@@ -263,5 +263,45 @@ class UnknownKindTests(_ProjectCase):
         self.assertIsNone(resolved)
 
 
+class ModelSurfaceTests(_ProjectCase):
+    """Rulings 268 and 269: a freeze declares a skill or a rule by its canonical file."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        (self.root / ".gzkit" / "skills" / "gz-mx").mkdir(parents=True)
+        (self.root / ".gzkit" / "skills" / "gz-mx" / "SKILL.md").write_text("", encoding="utf-8")
+        (self.root / ".gzkit" / "rules").mkdir(parents=True)
+        (self.root / ".gzkit" / "rules" / "mx-mode.md").write_text("", encoding="utf-8")
+
+    def test_a_canonical_skill_resolves_to_its_name(self) -> None:
+        # given .gzkit/skills/gz-mx/SKILL.md in the tree
+        # when
+        resolved = self.surfaces.resolve("skill", "gz-mx")
+        # then
+        self.assertEqual(resolved, "gz-mx")
+
+    def test_a_canonical_rule_resolves_to_its_name(self) -> None:
+        # given .gzkit/rules/mx-mode.md in the tree
+        # when
+        resolved = self.surfaces.resolve("rule", "mx-mode")
+        # then
+        self.assertEqual(resolved, "mx-mode")
+
+    def test_a_skill_with_no_file_resolves_to_nothing(self) -> None:
+        # given no .gzkit/skills/gz-absent/SKILL.md
+        # when
+        resolved = self.surfaces.resolve("skill", "gz-absent")
+        # then
+        self.assertIsNone(resolved)
+
+    def test_a_name_reaching_outside_its_registry_resolves_to_nothing(self) -> None:
+        # given a rule name that is a path, not one name
+        # when
+        resolved = self.surfaces.resolve("rule", "../skills/gz-mx/SKILL")
+        # then
+        self.assertIsNone(resolved)
+
+
 if __name__ == "__main__":
     unittest.main()

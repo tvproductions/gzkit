@@ -449,13 +449,26 @@ DISPATCH_ID_PATTERN = "D-[0-9a-f]{16}"
 SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*"
 #: A tag's id, in the grammar of orders and packages (RP-12 ruling 111): ``TAG-<NN>-<slug>``.
 TAG_ID_PATTERN = f"TAG-[0-9]{{2,}}-{SLUG_PATTERN}"
+#: An order's id inside another id, as `gzkit.models.catalog` writes it: ``ORD-<NN>-<slug>``.
+ORDER_ID_IN_ID_PATTERN = f"ORD-[0-9]{{2,}}-{SLUG_PATTERN}"
 #: The kinds of (I) point a repair order carries (RP-12 rulings 14 and 242), a closed set:
-#: a tag's hanging and its clearing, owed from the tag-out log today; a restored control's
-#: red witness and the order's final inspection, declared here and owed from O6 task 4.
+#: a tag's hanging and its clearing, owed from the tag-out log; a restored control's red
+#: witness (rulings 266 and 268) and the order's final inspection (ruling 271).
 InspectionPointKind = Literal["hang", "clear", "red", "final"]
-#: An (I) point's id as `gz wp inspect --point` takes it (ruling 245): a tag's point,
-#: ``<TAG-id>/hang`` or ``<TAG-id>/clear``. Task 4 widens it with its two kinds.
-INSPECTION_POINT_PATTERN = f"{TAG_ID_PATTERN}/(hang|clear)"
+#: The kinds of control an order's freeze may declare, a closed set (RP-12 ruling 269):
+#: the three tag kinds that owe a red witness (ruling 266) and the two model-oriented kinds
+#: ruling 267 accepts on a declared self-test.
+DeclaredControlKind = Literal["validator", "check", "hook", "skill", "rule"]
+#: A declared control as its freeze and its point write it (RP-12 ruling 268):
+#: ``<kind>:<name>``, the name in its registry's written form, `check:module-size`.
+DECLARED_CONTROL_PATTERN = "(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*"
+#: An (I) point's id as `gz wp inspect --point` takes it (rulings 245, 268 and 271): a
+#: tag's point, ``<TAG-id>/hang``, ``<TAG-id>/clear`` or ``<TAG-id>/red``; a declared
+#: control's red witness, ``<ORD-id>/red/<kind>:<name>``; the order's ``<ORD-id>/final``.
+INSPECTION_POINT_PATTERN = (
+    f"(?:{TAG_ID_PATTERN}/(?:hang|clear|red)"
+    f"|{ORDER_ID_IN_ID_PATTERN}/(?:final|red/{DECLARED_CONTROL_PATTERN}))"
+)
 
 #: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
 #: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` on a review
@@ -2585,6 +2598,26 @@ class CarriedTag(BaseModel):
     )
 
 
+class DeclaredControl(BaseModel):
+    """One control an order's freeze declares it restores untagged (RP-12 rulings 266, 268).
+
+    ``control`` is the written form its red-witness point is named by,
+    ``<ORD-id>/red/<control>``; ``surface_name`` is its registry's own name, as a tag's.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    control: str = Field(
+        ...,
+        pattern=f"^{DECLARED_CONTROL_PATTERN}$",
+        description="The control as written, <kind>:<name> (ruling 268)",
+    )
+    kind: DeclaredControlKind = Field(..., description="The control's kind (ruling 269)")
+    surface_name: str = Field(
+        ..., min_length=1, description="The registry's own name for it, as a tag's (ruling 123)"
+    )
+
+
 class OrderTransitionedEvent(_EventBase):
     """order_transitioned event — an order moved in its lifecycle (RP-12 O2 task 3).
 
@@ -2608,6 +2641,9 @@ class OrderTransitionedEvent(_EventBase):
     )
     modules: tuple[str, ...] = Field(
         (), description="The package's footprint the freeze seals, at frozen (ruling 56)"
+    )
+    declared_controls: tuple[DeclaredControl, ...] = Field(
+        (), description="The controls restored untagged, at frozen (rulings 266 and 268)"
     )
     decision: WorkPackageDecision | None = Field(
         None, description="The Gate 5 decision, at closed (rulings 30 and 73)"

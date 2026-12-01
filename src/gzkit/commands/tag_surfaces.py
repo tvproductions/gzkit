@@ -14,7 +14,10 @@ today, since no one control registry exists until RP-13's MEL (ruling 112):
   registry's own name records its registry, `settings:<script file>` or
   `pre-commit:<id>`, and a bare name both hold is refused (rulings 123 and 127);
 - `path:<repo path>`, a path in the tree under the project root, written with
-  forward slashes; the registry's own name is the normalized repo path.
+  forward slashes; the registry's own name is the normalized repo path;
+- `skill:<name>` and `rule:<name>`, which an order's freeze declares and no tag
+  takes (RP-12 rulings 268 and 269): a canonical skill, `.gzkit/skills/<name>/SKILL.md`,
+  and a canonical rule, `.gzkit/rules/<name>.md`; the registry's own name is the name.
 
 The command reads these registries and passes the writer what they hold, so the
 writer in `gzkit.mx.tag_out` reads none itself (ruling 119). This module is that
@@ -32,6 +35,11 @@ from gzkit.commands.validate_cmd import VALIDATOR_REGISTRY
 from gzkit.core.exceptions import ValidationError
 
 _SETTINGS = PurePosixPath(".claude/settings.json")
+#: Where a declared `skill:` or `rule:` control is held, its file under the name (ruling 269).
+_MODEL_SURFACES: dict[str, PurePosixPath] = {
+    "skill": PurePosixPath(".gzkit/skills/{name}/SKILL.md"),
+    "rule": PurePosixPath(".gzkit/rules/{name}.md"),
+}
 _PRE_COMMIT = PurePosixPath(".pre-commit-config.yaml")
 
 
@@ -109,6 +117,8 @@ class ProjectSurfaces:
             return self._path(name)
         if kind == "hook":
             return self._hook(name)
+        if kind in _MODEL_SURFACES:
+            return self._model_surface(kind, name)
         readers = {"validator": _validator_scopes, "check": _check_steps}
         if kind not in readers:
             return None
@@ -155,6 +165,19 @@ class ProjectSurfaces:
             )
             raise ValidationError(msg)
         return found[0] if found else None
+
+    def _model_surface(self, kind: str, name: str) -> str | None:
+        """Resolve a skill or a rule by its canonical file (RP-12 ruling 269).
+
+        Returns:
+            The name, when its file is in the tree; None for a name that is not one
+            path part or whose file is absent.
+
+        """
+        if not name or PurePosixPath(name).name != name or name in {".", ".."}:
+            return None
+        held = PurePosixPath(str(_MODEL_SURFACES[kind]).format(name=name))
+        return name if self._root.joinpath(*held.parts).is_file() else None
 
     def _settings_scripts(self) -> set[str]:
         path = self._root.joinpath(*_SETTINGS.parts)

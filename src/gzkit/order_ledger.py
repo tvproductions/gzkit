@@ -35,7 +35,13 @@ from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from gzkit.events import BaselinedReq, CarriedTag, OrderTransitionedEvent, WorkPackageDecision
+from gzkit.events import (
+    BaselinedReq,
+    CarriedTag,
+    DeclaredControl,
+    OrderTransitionedEvent,
+    WorkPackageDecision,
+)
 from gzkit.ledger import ledger_row
 from gzkit.models.catalog import RepairReq
 from gzkit.mx.inspection_points import unsigned_points
@@ -72,7 +78,9 @@ STOPPING_EXITS: frozenset[str] = frozenset({"reopen", "terminate"})
 #: The payload fields each target state carries; any other is refused.
 _STATE_FIELDS: dict[str, frozenset[str]] = {
     "opened": frozenset({"operator_text"}),
-    "frozen": frozenset({"baseline", "risk_note", "review_receipt", "approved_alterations"}),
+    "frozen": frozenset(
+        {"baseline", "risk_note", "review_receipt", "approved_alterations", "declared_controls"}
+    ),
     "commenced": frozenset({"no_isolation"}),
     "accepted": frozenset({"acceptance_ready"}),
     "closed": frozenset(
@@ -113,6 +121,9 @@ class OrderMove(BaseModel):
     risk_note: str | None = Field(None, description="The short risk note, at frozen")
     review_receipt: str | None = Field(None, description="The nine-criteria review receipt")
     approved_alterations: tuple[str, ...] = Field((), description="Alterations approved")
+    declared_controls: tuple[DeclaredControl, ...] = Field(
+        (), description="The controls restored untagged, at frozen (rulings 266 and 268)"
+    )
     decision: WorkPackageDecision | None = Field(None, description="The Gate 5 decision")
     attestor: str | None = Field(None, description="The Gate 5 attestor, at closed")
     attestation_text: str | None = Field(None, description="The operator's Gate 5 words")
@@ -327,9 +338,21 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
                 "New work on it is a REQ that supersedes it, written with `uv run gz wp req "
                 "new` (rulings 50 and 83)."
             )
+    _check_declared_controls(order, move)
     package = _package(catalog, order)
     _check_seal_grows(ledger, package)
     _check_alterations(ledger, order, package, move)
+
+
+def _check_declared_controls(order: Order, move: OrderMove) -> None:
+    """Refuse a control declared twice: each owes one red-witness point (ruling 268)."""
+    written = [declared.control for declared in move.declared_controls]
+    if twice := sorted({control for control in written if written.count(control) > 1}):
+        _refuse(
+            f"Order {order.id}'s freeze declares {', '.join(twice)} more than once; a declared "
+            "control owes one red-witness point, <ORD-id>/red/<kind>:<name> (RP-12 rulings 266 "
+            "and 268). Declare each once."
+        )
 
 
 def _check_not_superseded(successors: dict[str, list[str]], req: str) -> None:

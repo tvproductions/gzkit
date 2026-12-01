@@ -52,7 +52,7 @@
         "payload": {"type": "object"},
         "check_tier": {"type": ["string", "null"], "enum": ["second-person", "inspection", null]},
         "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"},
-        "point": {"type": ["string", "null"], "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(hang|clear)$"}
+        "point": {"type": ["string", "null"], "pattern": "^(?:TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"}
       }
     },
     "project_init": {
@@ -2884,6 +2884,9 @@
         "modules": {
           "type": "array"
         },
+        "declared_controls": {
+          "type": "array"
+        },
         "decision": {
           "type": [
             "string",
@@ -3479,7 +3482,7 @@
             "string",
             "null"
           ],
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(hang|clear)$"
+          "pattern": "^(?:TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"
         },
         "review_id": {
           "type": [

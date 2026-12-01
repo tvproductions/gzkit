@@ -14,16 +14,17 @@ neither.
 """
 
 import re
-from typing import NoReturn
+from typing import NoReturn, get_args
 
 from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.acceptance_store import acceptance_blockers, round_bound_refusal
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
+from gzkit.commands.tag_surfaces import ProjectSurfaces
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
-from gzkit.events import BaselinedReq, OrderTransitionedEvent
+from gzkit.events import BaselinedReq, DeclaredControl, DeclaredControlKind, OrderTransitionedEvent
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, Order, WorkPackage, load_catalog
 from gzkit.mx.record_rows import DiscrepancyError
@@ -224,7 +225,8 @@ def wp_order_new_cmd(
 _RERUN = {
     "frozen": (
         "`uv run gz wp order freeze <ORD-id> --baseline REQ-<n>@<revision> --risk-note <text> "
-        "--review-receipt <id> [--approve-alteration <id>] --evidence <text>`"
+        "--review-receipt <id> [--approve-alteration <id>] [--declare <kind>:<name>] "
+        "--evidence <text>`"
     ),
     "commenced": (
         "`uv run gz wp order commence <ORD-id> --evidence <text> [--no-isolation <why>]`"
@@ -250,17 +252,56 @@ def _baseline_entry(to_state: str, entry: str) -> BaselinedReq:
     return BaselinedReq(req=req, revision=int(revision))
 
 
+#: The kinds a freeze declares a control of, a closed set (RP-12 ruling 269).
+_DECLARED_KINDS: tuple[str, ...] = get_args(DeclaredControlKind)
+
+
+def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredControl:
+    """Resolve one ``--declare <kind>:<name>`` against today's registries (ruling 268).
+
+    A hook is written as its registry's own name, `hook:settings:<script>` or
+    `hook:pre-commit:<id>`, so one control has one red-witness point however it was
+    spelled; every other kind keeps the name it was written with.
+
+    Returns:
+        The declared control.
+
+    """
+    kind, colon, name = written.partition(":")
+    if not colon or kind not in _DECLARED_KINDS or not name:
+        _refuse_move(
+            "frozen",
+            f"--declare {written!r} is not <kind>:<name>, <kind> one of "
+            f"{', '.join(_DECLARED_KINDS)} (RP-12 rulings 268 and 269).",
+        )
+    resolved = surfaces.resolve(kind, name)
+    if resolved is None:
+        _refuse_move(
+            "frozen",
+            f"--declare {written!r} names no {kind} the project holds; a declared control "
+            "resolves against the registry that holds its kind, as a tag's surface does "
+            "(RP-12 rulings 112, 123 and 268).",
+        )
+    key = resolved if kind == "hook" else name
+    return DeclaredControl.model_validate(
+        {"control": f"{kind}:{key}", "kind": kind, "surface_name": resolved}
+    )
+
+
 def wp_order_transition_cmd(
     *,
     fields: dict[str, object],
     baseline: list[str] | None,
     as_json: bool,
+    declared: list[str] | None = None,
     called_by_subagent: bool = False,
 ) -> None:
     """Move an order one step, `frozen` or `commenced` (RP-12 O2 task 3).
 
     ``fields`` are the ``OrderMove`` fields the verb's flags supplied; a freeze's
-    ``baseline`` arrives as ``REQ-<n>@<revision>`` strings. A freeze seals the repair
+    ``baseline`` arrives as ``REQ-<n>@<revision>`` strings and its ``declared``
+    controls as ``<kind>:<name>``, each resolved against the project's registries
+    (rulings 266, 268 and 269). A freeze seals the repair
     package's footprint (ruling 56), so it is refused while that footprint does not
     hold, and approves the package's alterations no earlier freeze approved (ruling
     63); a commencement crosses the airlock inward on the package's slice (ruling 65).
@@ -292,7 +333,15 @@ def wp_order_transition_cmd(
     }:
         _refuse_move(to_state, f"{refusal} An order's freeze seals it (RP-12 ruling 56).")
     entries = [_baseline_entry(to_state, entry) for entry in baseline or ()]
-    move = OrderMove.model_validate({**fields, **({"baseline": entries} if entries else {})})
+    surfaces = ProjectSurfaces(root)
+    controls = [_declared_control(surfaces, written) for written in declared or ()]
+    move = OrderMove.model_validate(
+        {
+            **fields,
+            **({"baseline": entries} if entries else {}),
+            **({"declared_controls": controls} if controls else {}),
+        }
+    )
     try:
         event = record_order_transition(catalog, ledger, move)
     except (OrderLedgerError, TagOutError, DiscrepancyError) as exc:

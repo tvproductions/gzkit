@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, override
 
 from gzkit.events import (
     BaselinedReq,
+    DeclaredControl,
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
     OrderTransitionedEvent,
@@ -715,6 +716,52 @@ class CorpusTests(_OrderCase):
     def test_the_corpus_projection_accounts_for_the_event(self) -> None:
         self.move("opened", **_PAYLOADS["opened"])
         project_corpus(self.ledger)
+
+
+def _declared(control: str, surface_name: str | None = None) -> DeclaredControl:
+    kind, _, name = control.partition(":")
+    return DeclaredControl.model_validate(
+        {"control": control, "kind": kind, "surface_name": surface_name or name}
+    )
+
+
+class DeclaredControlTests(_OrderCase):
+    """Rulings 266, 268 and 269: a freeze declares the controls its order restores untagged."""
+
+    def test_the_freeze_books_its_declared_controls(self) -> None:
+        self.move("opened", **_PAYLOADS["opened"])
+        controls = (_declared("validator:hexagon-tests", "hexagon_tests"), _declared("skill:gz-mx"))
+        event = self.move("frozen", **_FREEZE, declared_controls=controls)
+        persisted = parse_typed_event(_rows(self.path)[-1])
+        self.assertIsInstance(persisted, OrderTransitionedEvent)
+        assert isinstance(persisted, OrderTransitionedEvent)
+        self.assertEqual(event.declared_controls, controls)
+        self.assertEqual(persisted.declared_controls, controls)
+
+    def test_a_control_declared_twice_is_refused(self) -> None:
+        self.move("opened", **_PAYLOADS["opened"])
+        twice = (_declared("rule:mx-mode"), _declared("rule:mx-mode"))
+        refusal = self.assert_refused("frozen", **_FREEZE, declared_controls=twice)
+        self.assertIn("rule:mx-mode", refusal)
+
+    def test_only_the_freeze_declares_a_control(self) -> None:
+        self.walk_to("frozen")
+        self.assert_refused(
+            "commenced",
+            no_isolation="The repair isolates nothing.",
+            declared_controls=(_declared("rule:mx-mode"),),
+        )
+
+    def test_a_kind_outside_the_five_is_not_a_declared_control(self) -> None:
+        for control in ("path:src/stamp.py", "persona:qai", "validator"):
+            with self.subTest(control=control):
+                kind = control.partition(":")[0]
+                raised = _raised(
+                    lambda c=control, k=kind: DeclaredControl.model_validate(
+                        {"control": c, "kind": k, "surface_name": "x"}
+                    )
+                )
+                self.assertIsInstance(raised, ValueError)
 
 
 if __name__ == "__main__":

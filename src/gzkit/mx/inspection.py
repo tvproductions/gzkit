@@ -159,8 +159,9 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     """
     if not is_point_id(request.point):
         _refuse(
-            f"--point {request.point!r} names no (I) point; a point is <TAG-id>/hang or "
-            "<TAG-id>/clear (RP-12 ruling 245)."
+            f"--point {request.point!r} names no (I) point; a point is <TAG-id>/hang, "
+            "<TAG-id>/clear, <TAG-id>/red, <ORD-id>/red/<kind>:<name> or <ORD-id>/final "
+            "(RP-12 rulings 245, 268 and 271)."
         )
     owed = {point.point_id: point for point in owed_points(ledger, request.order)}
     point = owed.get(request.point)

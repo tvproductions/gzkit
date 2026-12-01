@@ -23,7 +23,13 @@ from gzkit.mx.inspection import (
     InspectRequest,
     record_inspection_dispatch,
 )
-from gzkit.mx.inspection_points import owed_points, review_id, signed_points, unsigned_points
+from gzkit.mx.inspection_points import (
+    is_point_id,
+    owed_points,
+    review_id,
+    signed_points,
+    unsigned_points,
+)
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
 from gzkit.work_package_run import (
     DISPATCH_LINE_PREFIX,
@@ -258,9 +264,10 @@ class InspectTests(_InspectCase):
         self.assertIn(self.tag.position, check)
 
     def test_a_point_not_owed_is_refused(self) -> None:
-        """Ruling 245: an unhung tag owes no point, and a malformed id names none."""
+        """Rulings 245 and 268: an unhung tag owes no point, and a malformed id names none."""
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
-        for point in ("TAG-01-x/red", "ORD-01-import"):
+        self.assert_inspect_refused("TAG-01-x/red", "owes no point")
+        for point in ("TAG-01-x/final", "ORD-01-import"):
             with self.subTest(point=point):
                 self.assert_inspect_refused(point, "names no (I) point")
 
@@ -413,6 +420,36 @@ class CommencementGateTests(_HangCase):
         sign_points(self.ledger, _ORDER)
         self.assertIsNone(self.commence())
         self.assertEqual(_rows(self.path)[-1]["to_state"], "commenced")
+
+
+class PointGrammarTests(unittest.TestCase):
+    """Rulings 245, 268 and 271: the five shapes of an (I) point's id, and no other."""
+
+    def test_each_ruled_shape_is_a_point(self) -> None:
+        for point in (
+            "TAG-01-stamp/hang",
+            "TAG-01-stamp/clear",
+            "TAG-01-stamp/red",
+            "ORD-01-import/red/validator:hexagon-tests",
+            "ORD-01-import/red/hook:settings:dispatch-stamp.py",
+            "ORD-01-import/red/rule:mx-mode",
+            "ORD-01-import/final",
+        ):
+            with self.subTest(point=point):
+                self.assertTrue(is_point_id(point))
+
+    def test_a_shape_no_ruling_admits_is_not_a_point(self) -> None:
+        for point in (
+            "TAG-01-stamp/final",
+            "ORD-01-import/hang",
+            "ORD-01-import/red",
+            "ORD-01-import/red/path:src/stamp.py",
+            "ORD-01-import/red/persona:qai",
+            "TAG-01-stamp/red/rule:mx-mode",
+            "ORD-01-import/final/extra",
+        ):
+            with self.subTest(point=point):
+                self.assertFalse(is_point_id(point))
 
 
 if __name__ == "__main__":

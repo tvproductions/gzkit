@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-29
+last_reviewed: 2026-12-01
 metadata:
-  skill-version: "0.38.0"
+  skill-version: "0.39.0"
 model: sonnet
 ---
 
@@ -150,18 +150,18 @@ uv run gz wp req new <WP-id> --statement "<what must hold again>" \
 
 Once its repair requirements are written, freeze the order on at least one of them, then
 record commencement; the order moves one step at a time while its package is initiated
-(rulings 2, 44, 61). Its baseline holds only repair REQs held on its package, each in one
-live order's baseline at a time, an accepted order holding its REQs until its Gate 5
-(rulings 53, 82). A REQ a proceed holds at that revision is refused, new work on it being
-a REQ that supersedes it (rulings 81, 83), and so is a superseded REQ, the refusal naming
-each head of its chains (rulings 85, 87). The freeze seals the package's footprint, valid
-as a brief's Allowed Paths are, so a change order may then only add a path (ruling 56), and
-approves each planned alteration no earlier order's freeze approved (ruling 63).
+(rulings 2, 44, 61). The freeze seals the package's footprint, so a change order may then
+only add a path (ruling 56), approves each planned alteration no earlier freeze approved
+(ruling 63), and declares each control the order restores untagged, `<kind>:<name>` of
+`validator`, `check`, `hook`, `skill` or `rule`, each owing a red-witness point (rulings
+266, 268, 269). The baseline REQs it refuses, and why, are in
+`docs/user/manpages/wp-order-freeze.md` (rulings 53, 81 to 87).
 Commencement crosses the airlock (ruling 65); commit under the package's `Task:` (step 3):
 
 ```bash
 uv run gz wp order freeze <ORD-id> --baseline REQ-<n>@<rev> --risk-note "<risk>" \
-  --review-receipt <receipt> [--approve-alteration <id>] --evidence "<what justifies it>"
+  --review-receipt <receipt> [--approve-alteration <id>] [--declare <kind>:<name>] \
+  --evidence "<what justifies it>"
 ```
 
 Before the order commences, issue a tag for each surface the repair isolates, the

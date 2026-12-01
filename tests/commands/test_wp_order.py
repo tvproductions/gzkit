@@ -606,6 +606,42 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertEqual(shown["baseline"], {"REQ-1": 1})
 
 
+class OrderDeclareTests(_LifecycleCase):
+    """`gz wp order freeze --declare` (RP-12 O6 task 4, rulings 266, 268 and 269)."""
+
+    def test_the_freeze_declares_a_control_by_its_registry(self) -> None:
+        """Rulings 266, 268 and 269: `--declare <kind>:<name>` resolves and is booked."""
+        skill = Path(".gzkit") / "skills" / "gz-mx"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("", encoding="utf-8")
+        self.freeze("--declare", "validator:hexagon-tests", "--declare", "skill:gz-mx")
+        self.assertEqual(
+            self.moves()[-1]["declared_controls"],
+            [
+                {
+                    "control": "validator:hexagon-tests",
+                    "kind": "validator",
+                    "surface_name": "hexagon_tests",
+                },
+                {"control": "skill:gz-mx", "kind": "skill", "surface_name": "gz-mx"},
+            ],
+        )
+
+    def test_a_declaration_no_registry_resolves_is_refused_and_nothing_written(self) -> None:
+        """Rulings 268 and 269: a kind outside the five, or a name not held, is refused."""
+        before = _ledger_rows()
+        for written, ruling in (
+            ("path:src/stamp.py", "rulings 268 and 269"),
+            ("validator", "rulings 268 and 269"),
+            ("rule:no-such-rule", "rulings 112, 123 and 268"),
+        ):
+            with self.subTest(written=written):
+                refused = self.freeze("--declare", written, code=3)
+                self.assertIn(ruling, refused)
+                self.assertIn("[--declare <kind>:<name>]", refused)
+                self.assertEqual(_ledger_rows(), before)
+
+
 class FootprintDropTests(_OrderCase):
     """A change order's dropped path on a repair package (RP-12 ruling 56)."""
 
