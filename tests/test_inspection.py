@@ -11,9 +11,10 @@ import json
 import secrets
 import unittest
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
 from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.events import BaselinedReq, DeclaredControl, TagIssuedEvent
 from gzkit.ledger import ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
@@ -44,11 +45,13 @@ from tests.mx.inspected import inspection_receipt, sign_points
 from tests.test_tag_out import (
     _ORDER,
     _REPAIR,
+    _SESSION,
     _SPARE,
     _ClearCase,
     _HangCase,
     _raised,
     _rows,
+    _TagCase,
 )
 
 if TYPE_CHECKING:
@@ -119,7 +122,7 @@ class ClearingPointTests(_ClearCase):
     def test_a_cleared_tag_owes_its_clearing_point_with_its_events(self) -> None:
         """Ruling 242: a clearing point carries the tag's four events, the clear among them."""
         self.clear()
-        clearing = owed_points(self.ledger, _ORDER)[-1]
+        clearing = next(p for p in owed_points(self.ledger, _ORDER) if p.kind == "clear")
         self.assertEqual(clearing.point_id, f"{self.tag.tag_id}/clear")
         self.assertIsNotNone(clearing.clear)
         self.assertIsNotNone(clearing.clearance)
@@ -151,10 +154,10 @@ class ClearingPointTests(_ClearCase):
         self.assertIn(self.tag.removal_procedure.rstrip("."), check)
 
     def test_the_clearing_point_is_unsigned_until_inspected(self) -> None:
-        """Ruling 243: every owed point holds readiness, the clearing's included."""
+        """Rulings 243 and 266: every owed point holds readiness, the clearing's and the red's."""
         self.clear()
         unsigned = [point.point_id for point in unsigned_points(self.ledger, _ORDER)]
-        self.assertEqual(unsigned, [f"{self.tag.tag_id}/clear"])
+        self.assertEqual(unsigned, [f"{self.tag.tag_id}/clear", f"{self.tag.tag_id}/red"])
 
 
 class SignedPointTests(_HangCase):
@@ -420,6 +423,83 @@ class CommencementGateTests(_HangCase):
         sign_points(self.ledger, _ORDER)
         self.assertIsNone(self.commence())
         self.assertEqual(_rows(self.path)[-1]["to_state"], "commenced")
+
+
+class RedWitnessPointTests(_ClearCase):
+    """Rulings 266 and 270: a tag cleared on a control surface owes a red witness."""
+
+    def test_a_cleared_control_tag_owes_its_red_witness_after_its_clearing(self) -> None:
+        self.clear()
+        owed = owed_points(self.ledger, _ORDER)
+        self.assertEqual([point.kind for point in owed], ["hang", "clear", "red"])
+        red = owed[-1]
+        self.assertEqual(red.point_id, f"{self.tag.tag_id}/red")
+        self.assertEqual(red.issue.tag_id if red.issue else None, self.tag.tag_id)
+        self.assertIsNone(red.control)
+
+    def test_an_uncleared_control_tag_owes_no_red_witness(self) -> None:
+        owed = owed_points(self.ledger, _ORDER)
+        self.assertEqual([point.kind for point in owed], ["hang"])
+
+    def test_no_dispatch_is_minted_on_a_red_point_before_its_pair_runner(self) -> None:
+        """Ruling 272: a red witness is inspected on its pair's receipt, not built yet."""
+        self.clear()
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=f"{self.tag.tag_id}/red",
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        before = _rows(self.path)
+        raised = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+            )
+        )
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn("272", str(raised))
+        self.assertEqual(_rows(self.path), before)
+
+
+class PathTagRedWitnessTests(_ClearCase):
+    """Ruling 266: a path tag's clearing restores no control, so it owes no red witness."""
+
+    @override
+    def issue(self, session: str | None = _SESSION, **fields: object) -> TagIssuedEvent:
+        return super().issue(session, **{"surface": "path:src/stamp.py", **fields})
+
+    def test_a_cleared_path_tag_owes_no_red_witness(self) -> None:
+        self.clear()
+        owed = owed_points(self.ledger, _ORDER)
+        self.assertEqual([point.kind for point in owed], ["hang", "clear"])
+
+
+class DeclaredControlPointTests(_TagCase):
+    """Rulings 266 and 268: each control a freeze declares owes a red witness, tagless."""
+
+    def test_each_declared_control_owes_a_red_witness_and_no_tag(self) -> None:
+        control = DeclaredControl.model_validate(
+            {"control": "rule:mx-mode", "kind": "rule", "surface_name": "mx-mode"}
+        )
+        self.move(
+            "frozen",
+            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            risk_note="The order restores the rule.",
+            review_receipt="review-01",
+            declared_controls=(control,),
+        )
+        owed = owed_points(self.ledger, _ORDER)
+        self.assertEqual(
+            [(point.point_id, point.kind, point.work_package) for point in owed],
+            [(f"{_ORDER}/red/rule:mx-mode", "red", _REPAIR)],
+        )
+        self.assertIsNone(owed[0].issue)
+        self.assertEqual(owed[0].control, control)
+
+    def test_an_order_frozen_with_no_declaration_owes_no_red_witness(self) -> None:
+        self.freeze()
+        self.assertEqual(owed_points(self.ledger, _ORDER), [])
 
 
 class PointGrammarTests(unittest.TestCase):

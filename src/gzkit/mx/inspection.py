@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 #: a clearing while the order is commenced (rulings 14, 131, 132 and 243), a carried tag's
 #: clearing also on the order Gate 5 paused for it, and a stopped order's every point in
 #: any state (rulings 249 and 250, read in `_owed_point`).
-_INSPECTABLE: dict[str, str] = {"hang": "frozen", "clear": "commenced"}
+_INSPECTABLE: dict[str, str] = {"hang": "frozen", "clear": "commenced", "red": "commenced"}
 
 
 class InspectionError(ValueError):
@@ -169,12 +169,23 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
         named = ", ".join(owed) or "none yet"
         _refuse(
             f"Order {request.order} owes no point {request.point}: it owes one at each tag it "
-            f"hung and each it cleared (RP-12 rulings 14 and 242). Owed: {named}."
+            "hung and each it cleared, and a red witness at each validator, check or hook tag "
+            "it cleared and each control its freeze declared (RP-12 rulings 14, 242, 266 and "
+            f"268). Owed: {named}."
+        )
+    if point.kind == "red":
+        _refuse(
+            f"Point {point.point_id} is a red witness, inspected on its control's red-green "
+            "pair and the pair's receipt (RP-12 rulings 267, 270 and 272); the pair runner "
+            "that writes that receipt is not built yet, so no QAI dispatch is minted for it. "
+            "The point stays owed."
         )
     wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
     # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there.
-    carried = point.kind == "clear" and point.issue.tag_id in paused_carried_tags(
-        ledger, request.order
+    carried = (
+        point.kind == "clear"
+        and point.issue is not None
+        and point.issue.tag_id in paused_carried_tags(ledger, request.order)
     )
     # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
     if state != wanted and not carried and not order_took_stopping_exit(ledger, request.order):
@@ -317,6 +328,8 @@ def _events(point: InspectionPoint) -> list[str]:
 
 def _check(point: InspectionPoint) -> str:
     issue = point.issue
+    if issue is None:
+        _refuse(f"Point {point.point_id} is no tag's point, so no tag check is composed for it.")
     if point.kind == "hang":
         return (
             f"Check that the surface {issue.surface} is isolated in the position the tag "

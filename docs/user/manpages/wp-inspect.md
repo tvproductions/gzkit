@@ -6,7 +6,7 @@ owes, and print the inspector's brief for the coordinator to relay unaltered.
 ## Usage
 
 ```bash
-gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --model <tier> [--root <dir>] [OPTIONS]
+gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--root <dir>] [OPTIONS]
 ```
 
 ## Options
@@ -15,7 +15,7 @@ gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --mo
 |------|-------------|
 | `WP-id` | The repair package's id, `WP-<NN>-<slug>`. Required |
 | `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
-| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging, or `<TAG-id>/clear`, its clearing. Required |
+| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; or `<ORD-id>/red/<kind>:<name>`, a declared control's. Required |
 | `--model` | The model tier the inspector runs on. Required |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
 | `--json` | Output as JSON: `dispatch_id`, `point`, `order`, `work_package`, `intended_root` and the `brief` |
@@ -29,7 +29,11 @@ The coordinator dispatches no inspector (`docs/governance/harbor-ro12-contractor
 A5 and refusal 3), so `gz wp dispatch --role QAI` is refused and this verb is the only
 path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order owes an
 (I) point at each tag it hung and each tag it cleared, read from the tag-out log's events
-(rulings 14 and 242); the red-witness and final-inspection points land with O6 task 4.
+(rulings 14 and 242), and a red-witness point at each tag it cleared on a `validator`,
+`check` or `hook` surface and at each control its freeze declares (rulings 266 and 268).
+Every owed point holds the order's readiness (ruling 243). A red-witness point is inspected
+on its control's red-green pair and the pair's receipt (rulings 267, 270 and 272); until
+the pair runner lands, no QAI dispatch is minted for one.
 
 The verb books one `work_package_dispatched` event, role `QAI`, its subject the point
 (ruling 245). It refuses, booking nothing, with exit 3:
@@ -40,7 +44,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
   for it, and every point of an order a stopping exit stopped admitted in any state until
   its package closes (rulings 14, 187, 243, 249 and 250);
 - an order held by a stop (rulings 13 and 59);
-- a point the order does not owe, or an id in neither form;
+- a point the order does not owe, or an id in none of the point forms;
+- a red-witness point, until its pair runner lands (ruling 272);
 - a point an accepted inspection with no finding already signs;
 - a point holding a QAI dispatch that is live and bound to no review. A voided or ended
   dispatch, or one spent on a refuted inspection, leaves the point open to a new one
@@ -116,8 +121,9 @@ A point the order does not owe yet, and the commencement the unsigned hanging po
 ```console
 $ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/clear --model sonnet
 Order ORD-01-import owes no point TAG-01-stamp-hook/clear: it owes one at each
-tag it hung and each it cleared (RP-12 rulings 14 and 242). Owed:
-TAG-01-stamp-hook/hang.
+tag it hung and each it cleared, and a red witness at each validator, check or
+hook tag it cleared and each control its freeze declared (RP-12 rulings 14, 242,
+266 and 268). Owed: TAG-01-stamp-hook/hang.
 $ uv run gz wp order commence ORD-01-import --evidence E
 Order ORD-01-import has hung tag(s) no inspector has checked:
 TAG-01-stamp-hook/hang. It commences only once each tag hanging carries an

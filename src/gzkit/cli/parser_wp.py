@@ -233,7 +233,9 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         "--order", required=True, help="The order that owes the point, ORD-<NN>-<slug>"
     )
     p_inspect.add_argument(
-        "--point", required=True, help="The (I) point, <TAG-id>/hang or <TAG-id>/clear"
+        "--point",
+        required=True,
+        help="The (I) point: <TAG-id>/<hang|clear|red> or <ORD-id>/red/<kind>:<name>",
     )
     p_inspect.add_argument("--model", required=True, help="The model tier the inspector runs on")
     p_inspect.add_argument(

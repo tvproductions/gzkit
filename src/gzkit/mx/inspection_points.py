@@ -3,8 +3,11 @@
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: every repair order carries
 an (I) point at each tag hanging, at each clearing, at each restored control's red
 witness and at its final inspection (ruling 14); the four kinds are the closed set
-`gzkit.events.InspectionPointKind`, and a tag's hanging and clearing are owed today,
-read from the tag-out log's events (ruling 242), task 4 adding the other two.
+`gzkit.events.InspectionPointKind`. A tag's hanging and clearing are read from the
+tag-out log's events (ruling 242); a red witness is owed by each tag the order cleared
+on a `validator`, `check` or `hook` surface and by each control its freeze declares
+(rulings 266 and 268). The final inspection is not an owed point: it is owed once
+every owed point is signed, and gates the order's close (ruling 271).
 
 A point is signed by an accepted (I) review with no finding, booked on the order's
 `acceptance_recorded` row with its check tier `inspection` and the point its QAI
@@ -26,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from gzkit.acceptance import ReviewResponse, review_objects
 from gzkit.events import (
     INSPECTION_POINT_PATTERN,
+    DeclaredControl,
     InspectionPointKind,
     TagClearanceAuthorizedEvent,
     TagClearedEvent,
@@ -38,19 +42,28 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
 
 _POINT = re.compile(f"^{INSPECTION_POINT_PATTERN}$")
+#: The tag surface kinds whose clearing restores a control, owing a red witness (ruling 266).
+RED_WITNESS_SURFACES: frozenset[str] = frozenset({"validator", "check", "hook"})
 
 
 class InspectionPoint(BaseModel):
-    """One (I) point an order owes, with the tag-out events it is read from (ruling 242)."""
+    """One (I) point an order owes, with the events it is read from (rulings 242, 266, 268).
+
+    A tag's point carries the tag's events; a declared control's red witness carries the
+    control its order's freeze declared, and no tag.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    point_id: str = Field(..., description="The point's id, <TAG-id>/hang or <TAG-id>/clear")
+    point_id: str = Field(..., description="The point's id, as `gz wp inspect --point` takes it")
     kind: InspectionPointKind = Field(..., description="The point's kind (ruling 14)")
     order: str = Field(..., description="The order that owes it")
     work_package: str = Field(..., description="The order's repair package")
-    issue: TagIssuedEvent = Field(..., description="The tag's issue, its whole line item")
-    hang: TagHungEvent = Field(..., description="The tag's hang")
+    issue: TagIssuedEvent | None = Field(None, description="The tag's issue, its line item")
+    hang: TagHungEvent | None = Field(None, description="The tag's hang")
+    control: DeclaredControl | None = Field(
+        None, description="The control a freeze declared, at its red witness (ruling 268)"
+    )
     clearance: TagClearanceAuthorizedEvent | None = Field(
         None, description="The clearance authorized, at a clearing point"
     )
@@ -58,13 +71,33 @@ class InspectionPoint(BaseModel):
 
 
 def point_id(tag_id: str, kind: InspectionPointKind) -> str:
-    """Name a tag's point as `gz wp inspect --point` takes it (ruling 245).
+    """Name a tag's point as `gz wp inspect --point` takes it (rulings 245 and 268).
 
     Returns:
         ``<TAG-id>/<kind>``.
 
     """
     return f"{tag_id}/{kind}"
+
+
+def declared_point_id(order: str, control: str) -> str:
+    """Name a declared control's red-witness point (ruling 268).
+
+    Returns:
+        ``<ORD-id>/red/<kind>:<name>``.
+
+    """
+    return f"{order}/red/{control}"
+
+
+def final_point_id(order: str) -> str:
+    """Name an order's final-inspection point (ruling 271).
+
+    Returns:
+        ``<ORD-id>/final``.
+
+    """
+    return f"{order}/final"
 
 
 def is_point_id(text: str) -> bool:
@@ -78,21 +111,56 @@ def is_point_id(text: str) -> bool:
     return _POINT.match(text) is not None
 
 
-def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
-    """Read the (I) points an order owes: one per tag it hung, one per tag it cleared.
+def _tag_kinds(issue: TagIssuedEvent, *, cleared: bool) -> tuple[InspectionPointKind, ...]:
+    """Read the kinds a hung tag owes: its hanging, then its clearing and red witness (266)."""
+    if not cleared:
+        return ("hang",)
+    return (
+        ("hang", "clear", "red")
+        if issue.surface_kind in RED_WITNESS_SURFACES
+        else (
+            "hang",
+            "clear",
+        )
+    )
+
+
+def declared_controls(ledger: Ledger, order: str) -> tuple[DeclaredControl, ...]:
+    """Read the controls the order's last freeze declared (rulings 266 and 268).
 
     Returns:
-        The points, in the tags' issue order, each hanging before its clearing.
+        The declared controls, in the freeze's order; none before a freeze.
+
+    """
+    frozen = [
+        row.extra
+        for row in ledger.query(event_type="order_transitioned")
+        if row.extra.get("order") == order and row.extra.get("to_state") == "frozen"
+    ]
+    held: Any = frozen[-1].get("declared_controls") if frozen else None
+    return tuple(DeclaredControl.model_validate(entry) for entry in held or ())
+
+
+def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
+    """Read the (I) points an order owes (rulings 14, 242, 266 and 268).
+
+    One per tag it hung and one per tag it cleared; a red witness per tag it cleared on
+    a `validator`, `check` or `hook` surface, and per control its freeze declared.
+
+    Returns:
+        The points: each tag's in its issue order, hanging, clearing, then red witness;
+        then each declared control's red witness, in the freeze's order.
 
     """
     hangs, clearances, clears = tag_hangs(ledger), tag_clearances(ledger), tag_clears(ledger)
     points: list[InspectionPoint] = []
+    work_package = None
     for issue in tag_issues(ledger):
         hang = hangs.get(issue.tag_id)
         if issue.order != order or hang is None:
             continue
+        work_package = issue.work_package
         clear = clears.get(issue.tag_id)
-        kinds: tuple[InspectionPointKind, ...] = ("hang",) if clear is None else ("hang", "clear")
         points.extend(
             InspectionPoint(
                 point_id=point_id(issue.tag_id, kind),
@@ -101,12 +169,34 @@ def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
                 work_package=issue.work_package,
                 issue=issue,
                 hang=hang,
-                clearance=clearances.get(issue.tag_id) if kind == "clear" else None,
-                clear=clear if kind == "clear" else None,
+                clearance=clearances.get(issue.tag_id) if kind != "hang" else None,
+                clear=clear if kind != "hang" else None,
             )
-            for kind in kinds
+            for kind in _tag_kinds(issue, cleared=clear is not None)
+        )
+    controls = declared_controls(ledger, order)
+    if controls:
+        package = work_package or _order_package(ledger, order)
+        points.extend(
+            InspectionPoint(
+                point_id=declared_point_id(order, control.control),
+                kind="red",
+                order=order,
+                work_package=package,
+                control=control,
+            )
+            for control in controls
         )
     return points
+
+
+def _order_package(ledger: Ledger, order: str) -> str:
+    """Read the package an order's moves name; an order with a freeze has one."""
+    return next(
+        str(row.extra["work_package"])
+        for row in ledger.query(event_type="order_transitioned")
+        if row.extra.get("order") == order
+    )
 
 
 def review_id(payload: dict[str, Any]) -> str:

@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-01
 metadata:
-  skill-version: "0.39.0"
+  skill-version: "0.39.1"
 model: sonnet
 ---
 
@@ -154,8 +154,7 @@ record commencement; the order moves one step at a time while its package is ini
 only add a path (ruling 56), approves each planned alteration no earlier freeze approved
 (ruling 63), and declares each control the order restores untagged, `<kind>:<name>` of
 `validator`, `check`, `hook`, `skill` or `rule`, each owing a red-witness point (rulings
-266, 268, 269). The baseline REQs it refuses, and why, are in
-`docs/user/manpages/wp-order-freeze.md` (rulings 53, 81 to 87).
+266, 268, 269); its baseline refusals are in `docs/user/manpages/wp-order-freeze.md`.
 Commencement crosses the airlock (ruling 65); commit under the package's `Task:` (step 3):
 
 ```bash
@@ -186,13 +185,14 @@ call stamped with the dispatch `--dispatch` names; a hung tag reads open until i
 uv run gz wp tag hang <TAG-id> --dispatch D-<id> [--json]
 ```
 
-Each hung tag owes an (I) point at its hanging, each cleared one at its clearing; the runtime
-alone mints the QAI dispatch, whose brief you relay unaltered, and the inspector's receipt is
-imported with `gz wp acceptance <ORD-id> review --receipt <path>`, on a frozen order after
-`init`. An accepted inspection with no finding signs the point (rulings 14, 236, 242 to 248):
+Each hung tag owes an (I) point at its hanging and clearing, a cleared `validator`, `check` or
+`hook` tag and each declared control a red witness; the runtime alone mints the QAI dispatch,
+whose brief you relay unaltered, the receipt imported with `gz wp acceptance <ORD-id> review
+--receipt <path>`, on a frozen order after `init`. An accepted inspection with no finding signs
+the point (rulings 14, 236, 242 to 248, 266, 268):
 
 ```bash
-uv run gz wp inspect <WP-id> --order <ORD-id> --point <TAG-id>/hang|<TAG-id>/clear --model <tier> [--json]
+uv run gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--json]
 ```
 
 A refuted inspection's import books each finding as a blocking line and the order's
