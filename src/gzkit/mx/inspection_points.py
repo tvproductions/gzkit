@@ -309,6 +309,38 @@ def signed_points(ledger: Ledger, order: str) -> set[str]:
     }
 
 
+def final_point(ledger: Ledger, order: str) -> InspectionPoint | None:
+    """Read the order's final-inspection point, once it is owed (rulings 271 and 273).
+
+    Returns:
+        ``<ORD-id>/final`` once the order was frozen and every point it owes is signed;
+        None before then, and for an order never frozen, which owes none.
+
+    """
+    frozen = any(
+        row.extra.get("order") == order and row.extra.get("to_state") == "frozen"
+        for row in ledger.query(event_type="order_transitioned")
+    )
+    if not frozen or unsigned_points(ledger, order):
+        return None
+    return InspectionPoint(
+        point_id=final_point_id(order),
+        kind="final",
+        order=order,
+        work_package=_order_package(ledger, order),
+    )
+
+
+def final_signed(ledger: Ledger, order: str) -> bool:
+    """Say whether an accepted (I) review with no finding signs the order's final point.
+
+    Returns:
+        True once ``<ORD-id>/final`` is signed (ruling 271).
+
+    """
+    return final_point_id(order) in signed_points(ledger, order)
+
+
 def unsigned_points(
     ledger: Ledger, order: str, kind: InspectionPointKind | None = None
 ) -> list[InspectionPoint]:

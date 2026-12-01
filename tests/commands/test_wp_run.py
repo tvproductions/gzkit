@@ -14,11 +14,13 @@ from unittest.mock import patch
 
 from gzkit.cli import main
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
+from gzkit.ledger import Ledger
 from gzkit.work_package_ledger import WorkPackageLedgerError
 from gzkit.work_package_run import read_dispatch_id
 from tests.commands.test_wp_acceptance import _PACKAGE as _DELIVERY
 from tests.commands.test_wp_acceptance import _REQ, _PackageCase
 from tests.commands.test_wp_order_run import _CommencedOrder
+from tests.mx.inspected import sign_final
 
 _PACKAGE = "WP-01-stamp"
 _ORDER = "ORD-01-import"
@@ -109,6 +111,9 @@ class TestTheRepairClose(_RunCase):
             ["wp", "order", "close", _ORDER, "--decision", "terminate", "--attestor", "g0",
              "--attestation-text", "the stop stands", "--evidence", "gate 5"],
         ):  # fmt: skip
+            if args[:3] == ["wp", "order", "close"]:
+                # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+                sign_final(Ledger(Path(".gzkit") / "ledger.jsonl"), _ORDER)
             result = self.runner.invoke(main, args)
             self.assertEqual(result.exit_code, 0, msg=result.output)
 

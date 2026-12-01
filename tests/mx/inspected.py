@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.ledger_events import acceptance_recorded_event
-from gzkit.mx.inspection_points import unsigned_points
+from gzkit.mx.inspection_points import final_point_id, final_signed, unsigned_points
 
 if TYPE_CHECKING:
     from gzkit.events import InspectionPointKind
@@ -51,6 +51,31 @@ def inspection_receipt(
         "stdout_tail": "```json\n" + json.dumps(review) + "\n```",
         "stderr_tail": "",
     }
+
+
+def sign_final(ledger: Ledger, order: str) -> bool:
+    """Book an accepted inspection on the order's final point, unless one already signs it.
+
+    Rulings 271 and 273 hold every Gate 5 but a pause until ``<ORD-id>/final`` is signed;
+    a test that closes an order but is not about inspection signs it here.
+
+    Returns:
+        True when a row was booked.
+
+    """
+    if final_signed(ledger, order):
+        return False
+    ledger.append(
+        acceptance_recorded_event(
+            order,
+            "review",
+            inspection_receipt(),
+            check_tier="inspection",
+            dispatch_id=f"D-{secrets.token_hex(8)}",
+            point=final_point_id(order),
+        )
+    )
+    return True
 
 
 def sign_points(ledger: Ledger, order: str, kind: InspectionPointKind | None = "hang") -> list[str]:

@@ -235,7 +235,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_inspect.add_argument(
         "--point",
         required=True,
-        help="The (I) point: <TAG-id>/<hang|clear|red> or <ORD-id>/red/<kind>:<name>",
+        help="The (I) point: <TAG-id>/<hang|clear|red>, <ORD-id>/red/<kind>:<name> or /final",
     )
     p_inspect.add_argument("--model", required=True, help="The model tier the inspector runs on")
     p_inspect.add_argument(

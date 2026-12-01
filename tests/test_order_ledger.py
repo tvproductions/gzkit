@@ -62,7 +62,7 @@ from gzkit.work_package_run import (
     record_work_package_block,
     record_work_package_unblock,
 )
-from tests.mx.inspected import sign_points
+from tests.mx.inspected import sign_final, sign_points
 from tests.test_tag_rows import seat_clear, seat_hang, seat_issue
 
 
@@ -173,13 +173,20 @@ class _OrderCase(unittest.TestCase):
         record_work_package_transition(self.catalog, self.ledger, request)
 
     def move(self, to_state: str, **fields: object) -> OrderTransitionedEvent:
+        order = str(fields.get("order", "ORD-01-import"))
         if to_state == "commenced":
             # Ruling 243: a hung tag's hanging point is inspected before commencement.
-            sign_points(self.ledger, str(fields.get("order", "ORD-01-import")))
+            sign_points(self.ledger, order)
+        if to_state == "closed":
+            # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+            sign_final(self.ledger, order)
         request = OrderMove.model_validate(
             {"order": "ORD-01-import", "to_state": to_state, "evidence": "evt-1", **fields}
         )
-        return record_order_transition(self.catalog, self.ledger, request)
+        event = record_order_transition(self.catalog, self.ledger, request)
+        if to_state == "accepted":
+            sign_final(self.ledger, order)
+        return event
 
     def walk_to(self, state: str, order: str = "ORD-01-import", **fields: object) -> None:
         states = tuple(_PAYLOADS)
@@ -190,6 +197,8 @@ class _OrderCase(unittest.TestCase):
     def assert_refused(self, to_state: str, **fields: object) -> str:
         if to_state == "commenced":
             sign_points(self.ledger, str(fields.get("order", "ORD-01-import")))
+        if to_state == "closed":
+            sign_final(self.ledger, str(fields.get("order", "ORD-01-import")))
         before = _rows(self.path)
         raised = _raised(lambda: self.move(to_state, **fields))
         self.assertIsInstance(raised, OrderLedgerError)
@@ -762,6 +771,53 @@ class DeclaredControlTests(_OrderCase):
                     )
                 )
                 self.assertIsInstance(raised, ValueError)
+
+
+class FinalInspectionGateTests(_OrderCase):
+    """Rulings 271 and 273: Gate 5 but a pause waits on the order's signed final point."""
+
+    def close_unsigned(self, **fields: object) -> Exception | None:
+        request = OrderMove.model_validate(
+            {"order": "ORD-01-import", "to_state": "closed", "evidence": "gate 5", **fields}
+        )
+        return _raised(lambda: record_order_transition(self.catalog, self.ledger, request))
+
+    def walk_unsigned_to_accepted(self) -> None:
+        for step in ("opened", "frozen", "commenced"):
+            self.move(step, **_PAYLOADS[step])
+        request = OrderMove.model_validate(
+            {"order": "ORD-01-import", "to_state": "accepted", "evidence": "e"}
+            | {"acceptance_ready": True}
+        )
+        record_order_transition(self.catalog, self.ledger, request)
+
+    def test_a_proceed_or_terminate_waits_on_the_final_point(self) -> None:
+        self.walk_unsigned_to_accepted()
+        for decision in ({**_CLOSE}, {**_CLOSE, "decision": "terminate", "residual_risk": None}):
+            with self.subTest(decision=decision["decision"]):
+                fields = {k: v for k, v in decision.items() if v is not None}
+                before = _rows(self.path)
+                raised = self.close_unsigned(**fields)
+                self.assertIsInstance(raised, OrderLedgerError)
+                self.assertIn("ORD-01-import/final", str(raised))
+                self.assertEqual(_rows(self.path), before)
+
+    def test_a_signed_final_point_lets_gate_5_close_the_order(self) -> None:
+        self.walk_unsigned_to_accepted()
+        sign_final(self.ledger, "ORD-01-import")
+        self.assertIsNone(self.close_unsigned(**_CLOSE))
+        self.assertEqual(order_state(self.ledger, "ORD-01-import"), "closed")
+
+    def test_a_pause_closes_without_the_final_point(self) -> None:
+        self.walk_unsigned_to_accepted()
+        pause = {"decision": "pause", "attestor": "g0", "attestation_text": "hold it"}
+        self.assertIsNone(self.close_unsigned(**pause, revisit_condition="the tag clears"))
+        self.assertEqual(order_state(self.ledger, "ORD-01-import"), "closed")
+
+    def test_an_order_never_frozen_terminates_without_the_final_point(self) -> None:
+        self.move("opened", **_PAYLOADS["opened"])
+        stop = {"decision": "terminate", "attestor": "g0", "attestation_text": "not needed"}
+        self.assertIsNone(self.close_unsigned(**stop))
 
 
 if __name__ == "__main__":

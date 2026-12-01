@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any, override
 
 from gzkit.cli import main
+from gzkit.ledger import Ledger
 from tests.commands.test_wp_order import _ledger_rows, _OrderCase
+from tests.mx.inspected import sign_final
 
 _PACKAGE = "WP-01-stamp"
 _ORDER = "ORD-01-import"
@@ -42,6 +44,9 @@ class _CommencedOrder(_OrderCase):
         self.gz("commence", _ORDER, "--evidence", "tags", "--no-isolation", "Edits a doc.")
 
     def wp(self, *args: str, code: int = 0) -> str:
+        if args[:2] == ("order", "close"):
+            # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+            sign_final(Ledger(Path(".gzkit") / "ledger.jsonl"), args[2])
         result = self.runner.invoke(main, ["wp", *args])
         self.assertEqual(result.exit_code, code, result.output)
         return result.output if code == 0 else " ".join(result.output.split())

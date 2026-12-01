@@ -24,7 +24,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
-from gzkit.mx.inspection_points import InspectionPoint, is_point_id, owed_points, signed_points
+from gzkit.mx.inspection_points import (
+    InspectionPoint,
+    final_point,
+    final_point_id,
+    is_point_id,
+    owed_points,
+    signed_points,
+    unsigned_points,
+)
 from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.reinspection import ReinspectionTerms, reinspection_terms
 from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
@@ -41,7 +49,19 @@ if TYPE_CHECKING:
 #: a clearing while the order is commenced (rulings 14, 131, 132 and 243), a carried tag's
 #: clearing also on the order Gate 5 paused for it, and a stopped order's every point in
 #: any state (rulings 249 and 250, read in `_owed_point`).
-_INSPECTABLE: dict[str, str] = {"hang": "frozen", "clear": "commenced", "red": "commenced"}
+_INSPECTABLE: dict[str, str] = {
+    "hang": "frozen",
+    "clear": "commenced",
+    "red": "commenced",
+    "final": "accepted",
+}
+#: What each kind of point is, as a brief and a refusal name it (rulings 14 and 266 to 271).
+_KIND_NAMES: dict[str, str] = {
+    "hang": "a tag's hanging",
+    "clear": "a tag's clearing",
+    "red": "a control's red witness",
+    "final": "the order's final inspection",
+}
 
 
 class InspectionError(ValueError):
@@ -164,7 +184,16 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             "(RP-12 rulings 245, 268 and 271)."
         )
     owed = {point.point_id: point for point in owed_points(ledger, request.order)}
+    if (final := final_point(ledger, request.order)) is not None:
+        owed[final.point_id] = final
     point = owed.get(request.point)
+    if point is None and request.point == final_point_id(request.order):
+        unsigned = ", ".join(p.point_id for p in unsigned_points(ledger, request.order))
+        _refuse(
+            f"Order {request.order}'s final inspection is owed once the order was frozen and "
+            "every other (I) point it owes is signed (RP-12 rulings 271 and 273); "
+            f"unsigned: {unsigned or 'none, but the order was never frozen'}."
+        )
     if point is None:
         named = ", ".join(owed) or "none yet"
         _refuse(
@@ -190,10 +219,11 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
     if state != wanted and not carried and not order_took_stopping_exit(ledger, request.order):
         _refuse(
-            f"Order {request.order} is {state or 'not opened'}; a tag's {point.kind}ing point is "
-            f"inspected while its order is {wanted}, a hanging before commencement and a "
-            "clearing while it is commenced, or paused with the tag carried, and any point of a "
-            "stopped order (RP-12 rulings 14, 243, 249 and 250)."
+            f"Order {request.order} is {state or 'not opened'}; {_KIND_NAMES[point.kind]} is "
+            f"inspected while its order is {wanted}: a hanging before commencement, a clearing "
+            "and a red witness while it is commenced, or a clearing paused with the tag "
+            "carried, the final inspection once it is accepted, and any point of a stopped "
+            "order (RP-12 rulings 14, 243, 249, 250, 266 and 271)."
         )
     if point.point_id in signed_points(ledger, request.order):
         _refuse(
@@ -317,6 +347,10 @@ def _stop_offer(terms: ReinspectionTerms) -> str:
 
 
 def _events(point: InspectionPoint) -> list[str]:
+    if point.kind == "final":
+        return [
+            "None of its own: the final inspection reads the order's whole record (ruling 271)."
+        ]
     booked = [point.issue, point.hang, point.clearance, point.clear]
     return [
         f"{event.event}: "
@@ -327,6 +361,14 @@ def _events(point: InspectionPoint) -> list[str]:
 
 
 def _check(point: InspectionPoint) -> str:
+    if point.kind == "final":
+        return (
+            f"Check that order {point.order}'s record is complete, every tag it hung is cleared "
+            "and each surface restored by its removal procedure, and every (I) point it owes is "
+            f"signed, reading `uv run gz wp order show {point.order}`, `uv run gz wp tag show "
+            f"--all` and `uv run gz wp acceptance {point.order} status` (RP-12 rulings 14, 267 "
+            "and 271)"
+        )
     issue = point.issue
     if issue is None:
         _refuse(f"Point {point.point_id} is no tag's point, so no tag check is composed for it.")
@@ -363,7 +405,7 @@ def compose_brief(
         The brief, its first line the dispatch line (ruling 1).
 
     """
-    kind = "a tag's hanging" if point.kind == "hang" else "a tag's clearing"
+    kind = _KIND_NAMES[point.kind]
     envelope = {
         "schema": REVIEW_SCHEMA,
         "stage": "inspection",

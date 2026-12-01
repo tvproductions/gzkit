@@ -25,6 +25,7 @@ from gzkit.mx.inspection import (
     record_inspection_dispatch,
 )
 from gzkit.mx.inspection_points import (
+    final_point,
     is_point_id,
     owed_points,
     review_id,
@@ -500,6 +501,55 @@ class DeclaredControlPointTests(_TagCase):
     def test_an_order_frozen_with_no_declaration_owes_no_red_witness(self) -> None:
         self.freeze()
         self.assertEqual(owed_points(self.ledger, _ORDER), [])
+
+
+class FinalPointTests(_ClearCase):
+    """Rulings 271 and 273: the final point is owed once every other point is signed."""
+
+    def mint(self, point: str) -> Inspection:
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=point,
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        return record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+        )
+
+    def test_the_final_point_is_not_owed_while_a_point_is_unsigned(self) -> None:
+        self.clear()
+        self.assertIsNone(final_point(self.ledger, _ORDER))
+        before = _rows(self.path)
+        raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn(f"{self.tag.tag_id}/red", str(raised))
+        self.assertEqual(_rows(self.path), before)
+
+    def test_the_final_point_is_owed_once_every_point_is_signed(self) -> None:
+        self.clear()
+        sign_points(self.ledger, _ORDER, None)
+        final = final_point(self.ledger, _ORDER)
+        self.assertIsNotNone(final)
+        assert final is not None
+        self.assertEqual((final.point_id, final.kind), (f"{_ORDER}/final", "final"))
+
+    def test_the_final_inspection_is_minted_once_the_order_is_accepted(self) -> None:
+        self.clear()
+        sign_points(self.ledger, _ORDER, None)
+        self.seat_move("commenced", "accepted", acceptance_ready=True)
+        minted = self.mint(f"{_ORDER}/final")
+        self.assertIn("the order's final inspection", minted.brief)
+        check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
+        self.assertIn(f"gz wp order show {_ORDER}", check)
+
+    def test_the_final_inspection_waits_for_acceptance(self) -> None:
+        self.clear()
+        sign_points(self.ledger, _ORDER, None)
+        raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn("accepted", str(raised))
 
 
 class PointGrammarTests(unittest.TestCase):

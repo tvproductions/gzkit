@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-01
 metadata:
-  skill-version: "0.39.1"
+  skill-version: "0.39.2"
 model: sonnet
 ---
 
@@ -283,8 +283,8 @@ Gate 5 at the order closes it on the operator's verbatim words, relayed, never a
 from `accepted`, or from `opened` as a terminate. Each decision carries its own field: proceed
 the residual risk, redirect an opened, unfrozen order of the same package, pause the revisit
 condition, terminate nothing more; a subagent's call is refused (rulings 73 to 77). A proceed
-is refused unless acceptance booked the order ready (80, 84), or when another order's
-proceed holds one of its REQs at that revision (82):
+is refused unless acceptance booked it ready (80, 84) or another proceed holds its REQs (82);
+every decision but a pause waits on a signed `<ORD-id>/final`, the QAI's final (271, 273):
 
 ```bash
 uv run gz wp order close <ORD-id> --decision proceed --attestor g0 --attestation-text "<the operator's words>" --residual-risk "<text>" --evidence "<what justifies it>"

@@ -82,6 +82,12 @@ tag authorize`](wp-tag-authorize.md), [`gz wp tag clear`](wp-tag-clear.md)). The
 repair package's close stays refused over the tag until that clear (refusal 6,
 [`gz wp close`](wp-close.md)).
 
+The order closes on its final inspection: every decision but a `pause` is refused until
+an accepted (I) review with no finding signs `<ORD-id>/final`, owed once every other point
+the order owes is signed and minted with [`gz wp inspect`](wp-inspect.md) once the order is
+accepted (rulings 14, 271 and 273). A `pause` closes without it, since a carried tag may
+still hang, and an order never frozen owes none.
+
 A refusal names what failed, why, and the call to re-run, and books nothing.
 
 ## Examples
@@ -158,6 +164,28 @@ $ uv run gz wp order close ORD-01-import --decision pause --revisit-condition "O
 ORD-01-import: accepted -> closed
 ```
 
+On the unit tests' accepted order (`tests/commands/test_wp_order_acceptance.py`), a
+`proceed` before the final inspection, then the final point minted:
+
+```console
+$ uv run gz wp order close ORD-01-import --decision proceed --attestor g0 --attestation-text 'the import holds' --residual-risk none --evidence 'gate 5'
+Order ORD-01-import closes on its final inspection, and ORD-01-import/final
+carries no accepted inspection with no finding (RP-12 rulings 14, 271 and 273).
+Once every other point the order owes is signed, mint its QAI dispatch with `uv
+run gz wp inspect WP-01-stamp --order ORD-01-import --point ORD-01-import/final
+--model <tier>`, relay its brief, and import the review with `uv run gz wp
+acceptance ORD-01-import review --receipt <path>`; a pause alone closes without
+it. Nothing was written; correct the call and re-run `uv run gz wp order close
+<ORD-id> --decision <proceed|redirect|pause|terminate> --attestor g0
+--attestation-text <words> --evidence <text> [--residual-risk <text> |
+--superseded-by <ORD-id> | --revisit-condition <text>]`.
+$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point ORD-01-import/final --model sonnet
+Minted QAI dispatch D-cd4ff454814c09f4 on point ORD-01-import/final of order
+ORD-01-import, for
+/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpsmyx8oz1.
+Relay this brief to the inspector unaltered:
+```
+
 ## Exit codes
 
 | Code | Meaning |
@@ -165,7 +193,7 @@ ORD-01-import: accepted -> closed
 | 0 | Closed |
 | 1 | The order is not in the store |
 | 2 | Usage error |
-| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, or any decision but pause while a carried tag hangs; nothing booked |
+| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, any decision but pause while a carried tag hangs, or any decision but pause before the final point is signed; nothing booked |
 
 ## See also
 

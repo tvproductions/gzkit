@@ -44,7 +44,7 @@ from gzkit.events import (
 )
 from gzkit.ledger import ledger_row
 from gzkit.models.catalog import RepairReq
-from gzkit.mx.inspection_points import unsigned_points
+from gzkit.mx.inspection_points import final_point_id, final_signed, unsigned_points
 from gzkit.mx.record_rows import DUE_BY, malformed_row_message, open_discrepancies
 from gzkit.mx.tag_rows import order_tags
 from gzkit.work_package_ledger import (
@@ -539,6 +539,27 @@ def _check_carry_pause(ledger: Ledger, order: Order, move: OrderMove) -> None:
         )
 
 
+def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> None:
+    """Refuse Gate 5 but a pause until the order's final point is signed (rulings 271, 273).
+
+    An order never frozen owes no final point (ruling 74), and a pause holds the order
+    while a carried tag may still hang (ruling 171).
+    """
+    if move.decision == "pause" or order_state(ledger, order.id) == "opened":
+        return
+    if final_signed(ledger, order.id):
+        return
+    point = final_point_id(order.id)
+    _refuse(
+        f"Order {order.id} closes on its final inspection, and {point} carries no accepted "
+        "inspection with no finding (RP-12 rulings 14, 271 and 273). Once every other point "
+        f"the order owes is signed, mint its QAI dispatch with `uv run gz wp inspect "
+        f"{order.work_package} --order {order.id} --point {point} --model <tier>`, relay its "
+        f"brief, and import the review with `uv run gz wp acceptance {order.id} review "
+        "--receipt <path>`; a pause alone closes without it."
+    )
+
+
 def _check_closed(
     catalog: Catalog,
     ledger: Ledger,
@@ -560,6 +581,7 @@ def _check_closed(
         )
     _check_decision_fields(move)
     _check_carry_pause(ledger, order, move)
+    _check_final_inspection(ledger, order, move)
     if move.decision == "redirect":
         _check_successor(catalog, ledger, order, str(move.superseded_by))
     if move.decision == "proceed":

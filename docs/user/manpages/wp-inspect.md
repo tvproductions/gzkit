@@ -15,7 +15,7 @@ gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--root <d
 |------|-------------|
 | `WP-id` | The repair package's id, `WP-<NN>-<slug>`. Required |
 | `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
-| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; or `<ORD-id>/red/<kind>:<name>`, a declared control's. Required |
+| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; `<ORD-id>/red/<kind>:<name>`, a declared control's; or `<ORD-id>/final`, the order's final inspection. Required |
 | `--model` | The model tier the inspector runs on. Required |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
 | `--json` | Output as JSON: `dispatch_id`, `point`, `order`, `work_package`, `intended_root` and the `brief` |
@@ -33,7 +33,10 @@ path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order
 `check` or `hook` surface and at each control its freeze declares (rulings 266 and 268).
 Every owed point holds the order's readiness (ruling 243). A red-witness point is inspected
 on its control's red-green pair and the pair's receipt (rulings 267, 270 and 272); until
-the pair runner lands, no QAI dispatch is minted for one.
+the pair runner lands, no QAI dispatch is minted for one. The order's final inspection,
+`<ORD-id>/final`, is owed once the order was frozen and every other point it owes is
+signed; it is inspected once the order is accepted, reads the order's whole record, and
+gates every Gate 5 decision but a pause (rulings 14, 271 and 273).
 
 The verb books one `work_package_dispatched` event, role `QAI`, its subject the point
 (ruling 245). It refuses, booking nothing, with exit 3:
@@ -46,6 +49,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in none of the point forms;
 - a red-witness point, until its pair runner lands (ruling 272);
+- the final point, before the order was frozen or while another point it owes is unsigned,
+  or on an order not accepted (rulings 271 and 273);
 - a point an accepted inspection with no finding already signs;
 - a point holding a QAI dispatch that is live and bound to no review. A voided or ended
   dispatch, or one spent on a refuted inspection, leaves the point open to a new one
