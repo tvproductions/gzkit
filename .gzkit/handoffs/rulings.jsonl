@@ -2802,3 +2802,4 @@
 {"ts": "2026-12-01T04:04:40Z", "source": "20261201T040439Z-drydock-scheduled-deps-upgraded-task4-build-next.md", "text": "Run the dependency-currency upgrade now, before task 4 (by selection: \"Now, before task 4 (Rec.)\")."}
 {"ts": "2026-12-01T04:04:40Z", "source": "20261201T040439Z-drydock-scheduled-deps-upgraded-task4-build-next.md", "text": "GHI #1420 is fixed in RP-12 O6 task 5 (by selection: \"RP-12 O6 task 5 (Rec.)\")."}
 {"ts": "2026-12-01T04:04:40Z", "source": "20261201T040439Z-drydock-scheduled-deps-upgraded-task4-build-next.md", "text": "Write a fresh handoff and git-sync (by selection: \"Handoff + git-sync (Rec.)\")."}
+{"ts": "2026-12-01T04:23:05Z", "source": "20261201T042304Z-drydock-scheduled-synced-task4-build-next.md", "text": "Write a fresh handoff and git-sync again (verbatim: \"write fresh handoff and git sync\")."}
