@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-01
 metadata:
-  skill-version: "0.39.2"
+  skill-version: "0.39.3"
 model: sonnet
 ---
 
@@ -192,7 +192,7 @@ whose brief you relay unaltered, the receipt imported with `gz wp acceptance <OR
 the point (rulings 14, 236, 242 to 248, 266, 268):
 
 ```bash
-uv run gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--json]
+uv run gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-receipt <path>] [--json]
 ```
 
 A refuted inspection's import books each finding as a blocking line and the order's

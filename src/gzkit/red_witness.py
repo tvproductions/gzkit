@@ -424,6 +424,19 @@ def _run_tests(runner: list[str], test_names: list[str], cwd: Path) -> tuple[int
     return int(result.returncode), (result.stdout or "") + (result.stderr or "")
 
 
+def run_tests_on_tree(tree: Path, test_names: list[str]) -> tuple[int, str]:
+    """Run ``test_names`` on ``tree`` with the default runner, under the red witness's bound.
+
+    The pair's green run (RP-12 ruling 274) reads the commit's tests on its own tree
+    through this seam, so both halves of a pair share one test-run bound.
+
+    Returns:
+        `(exit_code, output)`, as `_run_tests` returns them.
+
+    """
+    return _run_tests(list(DEFAULT_TEST_RUNNER), test_names, tree)
+
+
 def _falls_under(test_id: str, name: str) -> bool:
     """Report whether ``test_id`` is ``name`` itself, or lies inside a module/class ``name``."""
     return test_id == name or test_id.startswith(name + ".")
@@ -685,5 +698,6 @@ __all__ = [
     "resolve_covering_test_names",
     "resolve_introducing_base",
     "run_red_witness",
+    "run_tests_on_tree",
     "withheld_production_files",
 ]

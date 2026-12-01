@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, override
 
 from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.arb.pair_reporter import PairReceipt
 from gzkit.events import BaselinedReq, DeclaredControl, TagIssuedEvent
 from gzkit.ledger import ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
@@ -442,25 +443,80 @@ class RedWitnessPointTests(_ClearCase):
         owed = owed_points(self.ledger, _ORDER)
         self.assertEqual([point.kind for point in owed], ["hang"])
 
-    def test_no_dispatch_is_minted_on_a_red_point_before_its_pair_runner(self) -> None:
-        """Ruling 272: a red witness is inspected on its pair's receipt, not built yet."""
-        self.clear()
+    def mint_red(self, pair: PairReceipt | None) -> Inspection:
         request = InspectRequest(
             work_package=_REPAIR,
             order=_ORDER,
             point=f"{self.tag.tag_id}/red",
             model="opus",
             root=Path(self._dir.name).resolve().as_posix(),
+            pair_receipt=pair,
         )
+        return record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+        )
+
+    def pair(self, point: str | None = None, verdict: str = "paired") -> PairReceipt:
+        return PairReceipt.model_validate(
+            {
+                "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
+                "point": point or f"{self.tag.tag_id}/red",
+                "commit": "a" * 40,
+                "red_receipt": "arb-red-commit-r",
+                "red_verdict": "driven" if verdict == "paired" else "undriven",
+                "green_receipt": "arb-step-pairgreen-g",
+                "green_exit_status": 0,
+                "verdict": verdict,
+            }
+        )
+
+    def assert_red_refused(self, pair: PairReceipt | None, failed: str) -> None:
         before = _rows(self.path)
+        raised = _raised(lambda: self.mint_red(pair))
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn(failed, str(raised))
+        self.assertEqual(_rows(self.path), before)
+
+    def test_a_red_point_without_its_pair_receipt_is_refused(self) -> None:
+        """Ruling 274: a red witness is inspected on its pair, written by `gz arb pair`."""
+        self.clear()
+        self.assert_red_refused(None, "gz arb pair --commit <sha>")
+
+    def test_a_paired_receipt_mints_the_red_witness_and_its_brief_quotes_it(self) -> None:
+        self.clear()
+        minted = self.mint_red(self.pair())
+        self.assertEqual(minted.point.point_id, f"{self.tag.tag_id}/red")
+        events = [line for line in minted.brief.splitlines() if line.startswith("pair receipt:")]
+        self.assertEqual(len(events), 1)
+        self.assertIn("arb-red-commit-r", events[0])
+        check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
+        self.assertIn(self.tag.surface, check)
+
+    def test_a_pair_for_another_point_is_refused(self) -> None:
+        self.clear()
+        self.assert_red_refused(self.pair(point="TAG-09-other/red"), "not TAG-")
+
+    def test_an_unpaired_receipt_is_refused(self) -> None:
+        self.clear()
+        self.assert_red_refused(self.pair(verdict="unpaired"), "is not paired")
+
+    def test_a_pair_receipt_on_a_point_that_is_no_red_witness_is_refused(self) -> None:
+        self.clear()
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=f"{self.tag.tag_id}/clear",
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+            pair_receipt=self.pair(),
+        )
         raised = _raised(
             lambda: record_inspection_dispatch(
                 self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
             )
         )
         self.assertIsInstance(raised, InspectionError)
-        self.assertIn("272", str(raised))
-        self.assertEqual(_rows(self.path), before)
+        self.assertIn("takes no pair receipt", str(raised))
 
 
 class PathTagRedWitnessTests(_ClearCase):

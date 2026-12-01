@@ -6,7 +6,7 @@ owes, and print the inspector's brief for the coordinator to relay unaltered.
 ## Usage
 
 ```bash
-gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--root <dir>] [OPTIONS]
+gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-receipt <path>] [--root <dir>] [OPTIONS]
 ```
 
 ## Options
@@ -17,6 +17,7 @@ gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--root <d
 | `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
 | `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; `<ORD-id>/red/<kind>:<name>`, a declared control's; or `<ORD-id>/final`, the order's final inspection. Required |
 | `--model` | The model tier the inspector runs on. Required |
+| `--pair-receipt` | A red-witness point's pair receipt, written by [`gz arb pair`](arb-pair.md); required for a red point, refused for any other |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
 | `--json` | Output as JSON: `dispatch_id`, `point`, `order`, `work_package`, `intended_root` and the `brief` |
 | `--quiet`, `-q` | Suppress non-error output |
@@ -32,8 +33,9 @@ path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order
 (rulings 14 and 242), and a red-witness point at each tag it cleared on a `validator`,
 `check` or `hook` surface and at each control its freeze declares (rulings 266 and 268).
 Every owed point holds the order's readiness (ruling 243). A red-witness point is inspected
-on its control's red-green pair and the pair's receipt (rulings 267, 270 and 272); until
-the pair runner lands, no QAI dispatch is minted for one. The order's final inspection,
+on its control's red-green pair, taken with `--pair-receipt` from [`gz arb pair`](arb-pair.md)
+and quoted in the brief (rulings 267, 270, 272 and 274); a skill's or rule's pair is its
+declared self-test's receipt, which RP-13 builds, so its point waits. The order's final inspection,
 `<ORD-id>/final`, is owed once the order was frozen and every other point it owes is
 signed; it is inspected once the order is accepted, reads the order's whole record, and
 gates every Gate 5 decision but a pause (rulings 14, 271 and 273).
@@ -48,7 +50,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
   its package closes (rulings 14, 187, 243, 249 and 250);
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in none of the point forms;
-- a red-witness point, until its pair runner lands (ruling 272);
+- a red-witness point without its pair receipt, with one for another point, or with one not
+  paired, and a pair receipt on a point that is no red witness (ruling 274);
 - the final point, before the order was frozen or while another point it owes is unsigned,
   or on an order not accepted (rulings 271 and 273);
 - a point an accepted inspection with no finding already signs;

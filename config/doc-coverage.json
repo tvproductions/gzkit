@@ -182,6 +182,16 @@
       },
       "governance_relevant": false
     },
+    "arb pair": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
     "arb red": {
       "surfaces": {
         "manpage": true,

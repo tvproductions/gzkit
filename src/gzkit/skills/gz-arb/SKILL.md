@@ -5,11 +5,11 @@ description: Use to wrap QA commands in ARB receipts for attestation evidence or
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-10-24
+last_reviewed: 2026-12-01
 model: haiku
 gz_command: arb advise
 metadata:
-  skill-version: "1.4.4"
+  skill-version: "1.5.0"
 revived_on: "2026-04-14"
 revived_under: OBPI-0.25.0-33
 revival_note: "ARB surface absorbed from airlineops/opsdev/arb under OBPI-0.25.0-33. The earlier retirement (2026-04-03, 'consolidated into gz-check') was itself drift — gz check never implemented ARB receipt emission, so the rule contract in .gzkit/rules/arb.md was referencing a nonexistent surface. Revival restores parity with the rule."
@@ -60,6 +60,11 @@ Agent Self-Reporting middleware: wrap QA commands (ruff, ty, unittest, coverage)
      schema).
      Use `gz arb ty` when you need the raw `ty` output without ARB receipt
      emission, or to pass custom `ty` flags directly.
+   - `uv run gz arb pair --commit <sha> --point <red point>` — a restored code
+     control's red-green pair for its red-witness inspection (RP-12 ruling 274):
+     the red run on `gz arb red --commit`, the green run the commit's own tests,
+     each receipted, and a pair receipt `gz wp inspect --pair-receipt` takes; exit 1
+     unless paired
 2. **Validate the emitted receipts** — `uv run gz arb validate --limit 20`
 3. **Summarize recent receipts** — `uv run gz arb advise --limit 20`
 4. **Extract recurring patterns** (optional) — `uv run gz arb patterns`

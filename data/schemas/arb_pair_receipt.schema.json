@@ -1,0 +1,72 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "gzkit.arb.pair_receipt.schema.json",
+    "title": "ARB Pair Receipt",
+    "description": "The verdict of `gz arb pair`: a code control's red-green pair over one commit (RP-12 rulings 267, 270, 272 and 274). The red run is `gz arb red --commit`'s hunk reversion; the green run is the commit's own test modules on its own tree. Each run has its own receipt; this receipt names the red-witness point, the commit, both receipts and the verdict, which `gz wp inspect --pair-receipt` reads.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schema",
+        "run_id",
+        "timestamp_utc",
+        "git",
+        "point",
+        "commit",
+        "red_receipt",
+        "red_verdict",
+        "green_receipt",
+        "green_exit_status",
+        "verdict"
+    ],
+    "properties": {
+        "schema": {
+            "type": "string",
+            "const": "gzkit.arb.pair_receipt.v1",
+            "description": "Schema identifier for this receipt."
+        },
+        "run_id": {
+            "type": "string",
+            "pattern": "^arb-pair-[0-9a-f]{12}-[a-f0-9]{32}$",
+            "description": "Receipt id: arb-pair-<12-char commit>-<uuid4 hex>."
+        },
+        "timestamp_utc": {
+            "type": "string",
+            "description": "UTC timestamp of the run."
+        },
+        "git": {
+            "type": "object",
+            "description": "Git context of the working tree that ran the pair."
+        },
+        "point": {
+            "type": "string",
+            "description": "The red-witness (I) point the pair is for: <TAG-id>/red or <ORD-id>/red/<kind>:<name>."
+        },
+        "commit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$",
+            "description": "The commit both runs read, fully resolved."
+        },
+        "red_receipt": {
+            "type": "string",
+            "description": "The red run's receipt id, a gzkit.arb.red_commit_receipt.v1."
+        },
+        "red_verdict": {
+            "type": "string",
+            "enum": ["driven", "undriven", "no-tests", "no-production-hunks", "inconclusive"],
+            "description": "The commit witness's aggregate verdict."
+        },
+        "green_receipt": {
+            "type": ["string", "null"],
+            "description": "The green run's receipt id, a gzkit.arb.step_receipt.v1; null when the commit touches no test module."
+        },
+        "green_exit_status": {
+            "type": ["integer", "null"],
+            "description": "The green run's exit status; null when it did not run."
+        },
+        "verdict": {
+            "type": "string",
+            "enum": ["paired", "unpaired"],
+            "description": "paired only when the red run killed every hunk and the green run passed."
+        }
+    }
+}

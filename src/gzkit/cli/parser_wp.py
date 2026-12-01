@@ -213,8 +213,10 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Mint a QAI dispatch against an owed (I) point and print its brief",
         description=(
             "Mint the one QAI dispatch the runtime books, against an (I) point the\n"
-            "order's record owes: a tag's hanging, <TAG-id>/hang, or its clearing,\n"
-            "<TAG-id>/clear (RP-12 rulings 14, 236, 242 and 245). The coordinator\n"
+            "order's record owes: a tag's hanging, <TAG-id>/hang, its clearing,\n"
+            "<TAG-id>/clear, a red witness, <TAG-id>/red or <ORD-id>/red/<kind>:<name>,\n"
+            "taken with its pair receipt, or the final inspection, <ORD-id>/final\n"
+            "(RP-12 rulings 14, 236, 242, 245, 268, 271 and 274). The coordinator\n"
             "dispatches no inspector, so `gz wp dispatch --role QAI` is refused. It\n"
             "refuses a point not owed, one signed or holding a live QAI dispatch, and an\n"
             "order not a repair package's; it prints the brief, the dispatch line, the\n"
@@ -225,6 +227,10 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             [
                 "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/hang --model sonnet",
                 "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/clear --model m --json",
+                (
+                    "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/red --model m"
+                    " --pair-receipt artifacts/receipts/arb-pair-<id>.json"
+                ),
             ]
         ),
     )
@@ -238,6 +244,12 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="The (I) point: <TAG-id>/<hang|clear|red>, <ORD-id>/red/<kind>:<name> or /final",
     )
     p_inspect.add_argument("--model", required=True, help="The model tier the inspector runs on")
+    p_inspect.add_argument(
+        "--pair-receipt",
+        default=None,
+        metavar="PATH",
+        help="A red-witness point's pair receipt, written by `gz arb pair`",
+    )
     p_inspect.add_argument(
         "--root",
         default=None,
@@ -253,6 +265,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
                 "model": a.model,
                 "root": a.root,
             },
+            pair_receipt=a.pair_receipt,
             as_json=a.as_json,
         )
     )

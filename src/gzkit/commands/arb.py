@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from gzkit.arb.advisor import collect_arb_advice, render_arb_advice_text
+from gzkit.arb.pair_reporter import run_pair
 from gzkit.arb.patterns import collect_patterns, render_patterns_compact, render_patterns_markdown
 from gzkit.arb.ruff_reporter import run_ruff_via_arb
 from gzkit.arb.step_reporter import DEFAULT_MAX_OUTPUT_CHARS, run_step_via_arb
@@ -25,6 +26,10 @@ from gzkit.arb.validator import (
     render_validation_text,
     validate_receipts,
 )
+from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.common import get_project_root
+from gzkit.commit_witness import run_commit_witness
+from gzkit.mx.inspection_points import is_point_id
 
 if TYPE_CHECKING:
     from gzkit.commit_witness import CommitWitness
@@ -136,6 +141,70 @@ def _arb_red_commit(commit: str, quiet: bool) -> int:
             "finding about the tests.",
             file=sys.stderr,
         )
+    return 0
+
+
+#: The red-witness point shapes a pair is for (RP-12 rulings 268 and 274).
+_RED_POINT_SUFFIX = "/red"
+_DECLARED_RED_INFIX = "/red/"
+
+
+def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool = False) -> int:
+    """Run a code control's red-green pair over one commit (RP-12 rulings 270, 272 and 274).
+
+    The red run is `gz arb red --commit`'s hunk reversion, receipted and booked as that
+    verb books it; the green run is the commit's own test modules on its own tree,
+    receipted as an ARB step; the pair receipt names the point, the commit, both
+    receipts and its verdict, which `gz wp inspect --pair-receipt` takes.
+
+    Returns:
+        0 when the pair is paired; 1 when it is not, or the point is no red-witness
+        point; 2 when a run cannot be made.
+
+    """
+    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json, quiet=quiet))
+    if not is_point_id(point) or not (
+        point.endswith(_RED_POINT_SUFFIX) or _DECLARED_RED_INFIX in point
+    ):
+        fmt.emit_error(
+            f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
+            "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274)."
+        )
+        return 1
+    project_root = get_project_root()
+    started = time.perf_counter()
+    try:
+        witness = run_commit_witness(project_root, commit)
+        red_receipt = _record_commit_witness(
+            witness, project_root, int((time.perf_counter() - started) * 1000)
+        )
+        pair, payload = run_pair(project_root, point, witness, red_receipt)
+    except (OSError, RuntimeError, ValueError) as exc:
+        fmt.emit_error(f"arb pair: cannot run the pair: {exc}")
+        return _INTERNAL_ERROR
+    green = "skipped" if pair.green_exit_status is None else f"exit {pair.green_exit_status}"
+    fmt.emit(
+        payload
+        if as_json
+        else "\n".join(
+            [
+                (
+                    f"arb pair point={pair.point} commit={pair.commit[:12]} "
+                    f"verdict={pair.verdict} receipt={pair.run_id}"
+                ),
+                f"  red   {pair.red_verdict:<12} {pair.red_receipt}",
+                f"  green {green:<12} {pair.green_receipt or 'no test module to run'}",
+            ]
+        )
+    )
+    if pair.verdict != "paired":
+        fmt.emit_error(
+            f"PAIR NOT PAIRED: {pair.point} on {pair.commit[:12]} needs every hunk killed "
+            f"(red: {pair.red_verdict}) and the commit's tests passing on its own tree "
+            f"(green: {pair.green_exit_status}), so no red-witness inspection can sign it "
+            "(RP-12 rulings 267 and 274)."
+        )
+        return 1
     return 0
 
 

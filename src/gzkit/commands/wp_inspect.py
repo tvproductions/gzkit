@@ -6,10 +6,12 @@ books the dispatch and composes the brief (rulings 236, 245 and 246). The brief 
 printed whole, for the coordinator to relay unaltered.
 """
 
+import json
 from pathlib import Path
 
 from gzkit.acceptance_execution import input_digest
 from gzkit.acceptance_store import resolve_brief
+from gzkit.arb.pair_reporter import PairReceipt, read_pair_receipt
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
@@ -18,12 +20,37 @@ from gzkit.models.catalog import load_catalog
 from gzkit.mx.inspection import InspectRequest, record_inspection_dispatch
 
 
-def wp_inspect_cmd(*, fields: dict[str, object], as_json: bool) -> None:
+def _pair_receipt(path: str | None) -> PairReceipt | None:
+    """Read ``--pair-receipt`` from disk, so the writer reads no file (ruling 274).
+
+    Returns:
+        The pair receipt, or None when no path was given.
+
+    Raises:
+        ValidationError: The path names no readable pair receipt.
+
+    """
+    if path is None:
+        return None
+    try:
+        return read_pair_receipt(json.loads(Path(path).read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        msg = (
+            f"--pair-receipt {path} is no readable pair receipt: {exc}. Write one with "
+            "`uv run gz arb pair --commit <sha> --point <red point>` (RP-12 ruling 274)."
+        )
+        raise ValidationError(msg) from exc
+
+
+def wp_inspect_cmd(
+    *, fields: dict[str, object], as_json: bool, pair_receipt: str | None = None
+) -> None:
     """Mint one QAI dispatch against an owed (I) point and print its brief (ruling 236).
 
-    The point is one the order's record owes, a tag's hanging or clearing (ruling 242),
-    named `<TAG-id>/hang` or `<TAG-id>/clear` (ruling 245). The brief carries the
-    dispatch line, the point's events, its check and the return contract (ruling 246).
+    The point is one the order's record owes (rulings 242, 266, 268 and 271), named as
+    `gz wp inspect --point` takes it (rulings 245, 268 and 271); a red witness is taken
+    with its pair receipt, read here (ruling 274). The brief carries the dispatch line,
+    the point's events, its check and the return contract (ruling 246).
 
     Raises:
         PolicyBreachError: The inspection is refused; nothing is booked.
@@ -43,8 +70,11 @@ def wp_inspect_cmd(*, fields: dict[str, object], as_json: bool) -> None:
         msg = f"The intended root {intended.as_posix()} is not an existing directory."
         raise ResourceNotFoundError(msg)
     order = str(fields["order"])
+    pair = _pair_receipt(pair_receipt)
     try:
-        request = InspectRequest.model_validate({**fields, "root": intended.as_posix()})
+        request = InspectRequest.model_validate(
+            {**fields, "root": intended.as_posix(), "pair_receipt": pair}
+        )
         inspection = record_inspection_dispatch(
             catalog,
             ledger,

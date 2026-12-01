@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, NoReturn
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.arb.pair_reporter import PairReceipt
 from gzkit.events import WorkPackageDispatchedEvent
 from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import (
@@ -75,9 +76,12 @@ class InspectRequest(BaseModel):
 
     work_package: str = Field(..., description="The repair package, WP-<NN>-<slug>")
     order: str = Field(..., description="The order that owes the point, ORD-<NN>-<slug>")
-    point: str = Field(..., description="The point, <TAG-id>/hang or <TAG-id>/clear")
+    point: str = Field(..., description="The point, as `gz wp inspect --point` takes it")
     model: str = Field(..., description="The model tier the inspector runs on")
     root: str = Field(..., description="The absolute project root the dispatch is for")
+    pair_receipt: PairReceipt | None = Field(
+        None, description="A red witness's pair receipt, read by the command (ruling 274)"
+    )
 
 
 class Inspection(BaseModel):
@@ -170,6 +174,36 @@ def _live_inspection(ledger: Ledger, order: str, point: str) -> str | None:
     )
 
 
+def _check_pair(point: InspectionPoint, pair: PairReceipt | None) -> None:
+    """Refuse a red witness's dispatch without a paired receipt for it (rulings 270, 274).
+
+    A skill's or rule's pair is its declared self-test's receipt, which RP-13 builds; no
+    pair receipt is written for one, so its point waits (ruling 270).
+    """
+    if pair is None:
+        runner = (
+            "a declared self-test's receipt, which RP-13 builds (RP-12 ruling 270)"
+            if point.control is not None and point.control.kind in {"skill", "rule"}
+            else "`uv run gz arb pair --commit <sha> --point "
+            f"{point.point_id}` (RP-12 rulings 272 and 274)"
+        )
+        _refuse(
+            f"Point {point.point_id} is a red witness, inspected on its control's red-green "
+            f"pair; pass its pair receipt with --pair-receipt, written by {runner}."
+        )
+    if pair.point != point.point_id:
+        _refuse(
+            f"The pair receipt {pair.run_id} is for {pair.point}, not {point.point_id}; a "
+            "red witness is inspected on its own pair (RP-12 ruling 274)."
+        )
+    if pair.verdict != "paired":
+        _refuse(
+            f"The pair receipt {pair.run_id} is not paired (red: {pair.red_verdict}, green "
+            f"exit: {pair.green_exit_status}), so it witnesses nothing an inspection can sign "
+            "(RP-12 rulings 267 and 274)."
+        )
+
+
 def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     """Read the point the request names, refusing one not owed, signed or held (ruling 245).
 
@@ -203,11 +237,11 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             f"268). Owed: {named}."
         )
     if point.kind == "red":
+        _check_pair(point, request.pair_receipt)
+    elif request.pair_receipt is not None:
         _refuse(
-            f"Point {point.point_id} is a red witness, inspected on its control's red-green "
-            "pair and the pair's receipt (RP-12 rulings 267, 270 and 272); the pair runner "
-            "that writes that receipt is not built yet, so no QAI dispatch is minted for it. "
-            "The point stays owed."
+            f"Point {point.point_id} is {_KIND_NAMES[point.kind]}, not a red witness, so it "
+            "takes no pair receipt (RP-12 ruling 274)."
         )
     wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
     # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there.
@@ -346,21 +380,43 @@ def _stop_offer(terms: ReinspectionTerms) -> str:
     )
 
 
-def _events(point: InspectionPoint) -> list[str]:
+def _events(point: InspectionPoint, pair: PairReceipt | None = None) -> list[str]:
     if point.kind == "final":
         return [
             "None of its own: the final inspection reads the order's whole record (ruling 271)."
         ]
     booked = [point.issue, point.hang, point.clearance, point.clear]
-    return [
+    lines = [
         f"{event.event}: "
         f"{json.dumps(event.model_dump(mode='json', exclude_unset=True), sort_keys=True)}"
         for event in booked
         if event is not None
     ]
+    if point.control is not None:
+        declared = json.dumps(point.control.model_dump(mode="json"), sort_keys=True)
+        lines.append(f"declared at the order's freeze: {declared}")
+    if pair is not None:
+        lines.append(f"pair receipt: {json.dumps(pair.model_dump(mode='json'), sort_keys=True)}")
+    return lines
 
 
-def _check(point: InspectionPoint) -> str:
+def _red_check(point: InspectionPoint, pair: PairReceipt | None) -> str:
+    surface = point.issue.surface if point.issue is not None else None
+    control = surface or (point.control.control if point.control is not None else point.point_id)
+    red = pair.red_receipt if pair is not None else "unrecorded"
+    green = pair.green_receipt if pair is not None else "unrecorded"
+    return (
+        f"Check that the red-green pair above witnesses the control {control}: its red run "
+        f"(receipt {red}) reverted the production hunks of the commit that restores it and "
+        f"each failed the commit's own tests, its green run (receipt {green}) passed those "
+        "tests on the commit's own tree, and those hunks are this control's, not another's; "
+        "read both receipts under artifacts/receipts/ (RP-12 rulings 18, 267 and 274)"
+    )
+
+
+def _check(point: InspectionPoint, pair: PairReceipt | None = None) -> str:
+    if point.kind == "red":
+        return _red_check(point, pair)
     if point.kind == "final":
         return (
             f"Check that order {point.order}'s record is complete, every tag it hung is cleared "
@@ -393,8 +449,11 @@ def compose_brief(
     digest: str,
     *,
     terms: ReinspectionTerms,
+    pair: PairReceipt | None = None,
 ) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
+
+    A red witness's brief quotes its pair receipt among its events (ruling 274).
 
     Nothing in it is written by the coordinator; the QAI persona joins it at O8
     (rulings 20 to 24 and 246). A re-inspection's brief adds its point's open inspector's
@@ -427,9 +486,9 @@ def compose_brief(
             f"Your subject is one (I) point: {point.point_id}, {kind} (RP-12 rulings 14, 236).",
             "",
             "The point's events, as the ledger booked them:",
-            *_events(point),
+            *_events(point, pair),
             "",
-            f"The check this point owes: {_check(point)}.",
+            f"The check this point owes: {_check(point, pair)}.",
             *_buy_back_lines(terms),
             "",
             "Read only; make no edit. Return exactly one review object:",
@@ -483,6 +542,7 @@ def record_inspection_dispatch(
         root,
         digest,
         terms=reinspection_terms(ledger, request.order, point.point_id, lines),
+        pair=request.pair_receipt,
     )
     ledger.append(ledger_row(event))
     return Inspection(event=event, point=point, brief=brief)

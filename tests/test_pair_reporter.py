@@ -1,0 +1,119 @@
+"""The red-green pair `gz arb pair` writes (RP-12 O6 task 4, rulings 267, 270, 272 and 274).
+
+`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a code control is accepted on
+one red-green pair over the commit that restores it, the red run every hunk killed and
+the green run the commit's own tests passing on its own tree (ruling 274). Each run has
+its own receipt, and the pair receipt names the point, the commit, both receipts and its
+verdict. The red run is handed in; the green run is a fake here.
+"""
+
+import json
+import os
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import override
+from unittest import mock
+
+from gzkit.arb.pair_reporter import (
+    PAIR_SCHEMA_ID,
+    pair_verdict,
+    read_pair_receipt,
+    run_pair,
+)
+from gzkit.commands.arb import arb_pair_cmd
+from gzkit.commit_witness import CommitWitness
+
+_COMMIT = "a" * 40
+_POINT = "TAG-01-stamp-hook/red"
+
+
+class _Green:
+    """A fake green run: records its call and returns the exit it was given."""
+
+    def __init__(self, exit_status: int) -> None:
+        self.exit_status = exit_status
+        self.calls: list[tuple[str, list[str]]] = []
+
+    def __call__(self, project_root: Path, commit: str, modules: list[str]) -> tuple[int, str]:
+        self.calls.append((commit, modules))
+        return self.exit_status, "Ran 2 tests\n\nOK\n"
+
+
+class PairVerdictTests(unittest.TestCase):
+    def test_only_a_driven_red_and_a_passing_green_pair(self) -> None:
+        for red, green, expected in (
+            ("driven", 0, "paired"),
+            ("driven", 1, "unpaired"),
+            ("driven", None, "unpaired"),
+            ("undriven", 0, "unpaired"),
+            ("inconclusive", 0, "unpaired"),
+            ("no-tests", None, "unpaired"),
+        ):
+            with self.subTest(red=red, green=green):
+                self.assertEqual(pair_verdict(red, green), expected)
+
+
+class _ReceiptsCase(unittest.TestCase):
+    @override
+    def setUp(self) -> None:
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.receipts = self.root / "receipts"
+        self.enterContext(
+            mock.patch.dict(os.environ, {"GZKIT_ARB_RECEIPTS_ROOT": self.receipts.as_posix()})
+        )
+
+    def receipt(self, run_id: str) -> dict[str, object]:
+        return json.loads((self.receipts / f"{run_id}.json").read_text(encoding="utf-8"))
+
+
+class RunPairTests(_ReceiptsCase):
+    def test_a_driven_commit_whose_tests_pass_writes_a_paired_receipt(self) -> None:
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        green = _Green(0)
+        pair, payload = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=green)
+        self.assertEqual(pair.verdict, "paired")
+        self.assertEqual(green.calls, [(_COMMIT, ["tests.test_x"])])
+        written = self.receipt(pair.run_id)
+        self.assertEqual(written, payload)
+        self.assertEqual(
+            (written["schema"], written["point"], written["red_receipt"]),
+            (PAIR_SCHEMA_ID, _POINT, "arb-red-commit-r"),
+        )
+        green_receipt = self.receipt(str(pair.green_receipt))
+        self.assertEqual(green_receipt["exit_status"], 0)
+
+    def test_a_failing_green_run_leaves_the_pair_unpaired(self) -> None:
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        pair, _ = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=_Green(1))
+        self.assertEqual((pair.verdict, pair.green_exit_status), ("unpaired", 1))
+
+    def test_a_commit_touching_no_test_module_runs_no_green(self) -> None:
+        witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
+        green = _Green(0)
+        pair, _ = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=green)
+        self.assertEqual(green.calls, [])
+        self.assertEqual((pair.verdict, pair.green_receipt), ("unpaired", None))
+
+
+class ReadPairReceiptTests(_ReceiptsCase):
+    def test_a_written_receipt_reads_back(self) -> None:
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        pair, payload = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=_Green(0))
+        self.assertEqual(read_pair_receipt(payload), pair)
+
+    def test_another_schema_is_refused(self) -> None:
+        for payload in ({"schema": "gzkit.arb.step_receipt.v1"}, [], None):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                read_pair_receipt(payload)
+
+
+class ArbPairCommandTests(unittest.TestCase):
+    def test_a_point_that_is_no_red_witness_exits_1(self) -> None:
+        for point in ("TAG-01-stamp-hook/hang", "ORD-01-import/final", "not-a-point"):
+            with self.subTest(point=point):
+                self.assertEqual(arb_pair_cmd(commit="HEAD", point=point, quiet=True), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

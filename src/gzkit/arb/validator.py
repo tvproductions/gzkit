@@ -14,6 +14,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.arb.pair_reporter import PAIR_SCHEMA_ID
 from gzkit.arb.paths import receipts_root
 from gzkit.arb.red_reporter import COMMIT_SCHEMA_ID as RED_COMMIT_SCHEMA_ID
 from gzkit.arb.red_reporter import SCHEMA_ID as RED_SCHEMA_ID
@@ -115,21 +116,20 @@ def _schema_path_for_id(schema_id: str) -> Path | None:
     from gzkit.content.advisor_qc import SCHEMA_ID as ADVISOR_VERDICT_SCHEMA_ID  # noqa: PLC0415
 
     root = get_project_root()
-    if schema_id == LINT_SCHEMA_ID:
-        return root / "data" / "schemas" / "arb_lint_receipt.schema.json"
-    if schema_id == STEP_SCHEMA_ID:
-        return root / "data" / "schemas" / "arb_step_receipt.schema.json"
-    if schema_id == RED_SCHEMA_ID:
-        return root / "data" / "schemas" / "arb_red_receipt.schema.json"
-    if schema_id == RED_COMMIT_SCHEMA_ID:
-        return root / "data" / "schemas" / "arb_red_commit_receipt.schema.json"
     # The advisor-QC engine writes into the same receipts root under an
     # `arb-step-judge-` id, so this validator scans it; without an entry here
     # every verdict cited at a content attestation read as "unknown schema"
     # (GHI #1026).
-    if schema_id == ADVISOR_VERDICT_SCHEMA_ID:
-        return root / "data" / "schemas" / "arb_advisor_verdict.schema.json"
-    return None
+    files = {
+        LINT_SCHEMA_ID: "arb_lint_receipt.schema.json",
+        STEP_SCHEMA_ID: "arb_step_receipt.schema.json",
+        RED_SCHEMA_ID: "arb_red_receipt.schema.json",
+        RED_COMMIT_SCHEMA_ID: "arb_red_commit_receipt.schema.json",
+        PAIR_SCHEMA_ID: "arb_pair_receipt.schema.json",
+        ADVISOR_VERDICT_SCHEMA_ID: "arb_advisor_verdict.schema.json",
+    }
+    name = files.get(schema_id)
+    return None if name is None else root / "data" / "schemas" / name
 
 
 def _load_schema(schema_path: Path) -> dict[str, Any]:

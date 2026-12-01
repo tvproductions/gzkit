@@ -1,6 +1,6 @@
 """ARB (Agent Self-Reporting) subparser registrations for gz CLI.
 
-Registers the `gz arb` subcommand group with 10 verbs: ruff, step, red, ty,
+Registers the `gz arb` subcommand group with 11 verbs: ruff, step, red, pair, ty,
 typecheck, coverage, validate, advise, patterns, archive.
 
 See `AGENTS.md` § Attestation for the binding rule contract (the
@@ -27,6 +27,7 @@ _UNITTEST_ARGV = shlex.join(CANONICAL_STEP_COMMANDS["unittest"])
 # Map each arb_*_cmd handler to its source module.
 _LAZY_HANDLERS: dict[str, str] = {
     "arb_red_cmd": "gzkit.commands.arb",
+    "arb_pair_cmd": "gzkit.commands.arb",
     "arb_ruff_cmd": "gzkit.commands.arb",
     "arb_step_cmd": "gzkit.commands.arb",
     "arb_ty_cmd": "gzkit.commands.arb",
@@ -83,6 +84,7 @@ def register_arb_parsers(commands: argparse._SubParsersAction[StableArgumentPars
     _register_ruff(arb_commands)
     _register_step(arb_commands)
     _register_red(arb_commands)
+    _register_pair(arb_commands)
     _register_ty(arb_commands)
     _register_typecheck(arb_commands)
     _register_coverage(arb_commands)
@@ -159,6 +161,44 @@ def _register_red(arb_commands: argparse._SubParsersAction[StableArgumentParser]
             base=a.base,
             obpi=a.obpi,
             quiet=getattr(a, "quiet", False),
+        )
+    )
+
+
+def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
+    p = arb_commands.add_parser(
+        "pair",
+        help="Run a code control's red-green pair over one commit (RP-12 ruling 274)",
+        description=(
+            "Run a code control's red-green pair for its red-witness (I) point. The red "
+            "run is `gz arb red --commit`'s hunk reversion: each production hunk the commit "
+            "added, reverted alone, must fail the commit's own test modules. The green run "
+            "is those modules passing on the commit's own tree. Each run writes its "
+            "receipt, and the pair receipt names the point, the commit, both receipts and "
+            "its verdict, which `gz wp inspect --pair-receipt` takes. Exit 0 when paired; "
+            "exit 1 when not, or the point is no red-witness point (RP-12 rulings 267, "
+            "270, 272 and 274)."
+        ),
+        epilog=build_epilog(
+            [
+                "gz arb pair --commit HEAD --point TAG-01-stamp-hook/red",
+                "gz arb pair --commit 1f6ca5173 --point ORD-01-import/red/rule:mx-mode --json",
+            ]
+        ),
+    )
+    p.add_argument("--commit", required=True, help="The commit that restores the control.")
+    p.add_argument(
+        "--point",
+        required=True,
+        help="The red-witness point: <TAG-id>/red or <ORD-id>/red/<kind>:<name>.",
+    )
+    add_json_flag(p)
+    p.set_defaults(
+        func=lambda a: _arb("arb_pair_cmd")(
+            commit=a.commit,
+            point=a.point,
+            quiet=getattr(a, "quiet", False),
+            as_json=a.as_json,
         )
     )
 

@@ -43,6 +43,7 @@ class TestArbParserRegistration(unittest.TestCase):
             "ruff",
             "step",
             "red",
+            "pair",
             "ty",
             "typecheck",
             "coverage",
