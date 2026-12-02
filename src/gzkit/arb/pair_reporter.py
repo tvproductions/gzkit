@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Literal, Protocol, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from gzkit.arb.paths import receipts_root
+from gzkit.arb.red_reporter import COMMIT_SCHEMA_ID as RED_COMMIT_SCHEMA_ID
 from gzkit.arb.red_reporter import DEFAULT_MAX_OUTPUT_CHARS
 from gzkit.arb.ruff_reporter import _git_context
 from gzkit.arb.step_reporter import SCHEMA_ID as STEP_SCHEMA_ID
@@ -51,9 +52,12 @@ PairVerdict = Literal["paired", "unpaired"]
 
 
 class PairReceipt(BaseModel):
-    """The pair receipt's fields, as `gz wp inspect --pair-receipt` reads them (ruling 274)."""
+    """The pair receipt's fields, as `gz wp inspect --pair-receipt` reads them (ruling 274).
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    Strict, so a value is taken only in its own type, as the receipt's JSON schema takes it.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     run_id: str = Field(..., pattern=r"^arb-pair-[0-9a-f]{12}-[a-f0-9]{32}$", description="Id")
     point: str = Field(
@@ -127,8 +131,13 @@ def _write(receipt: dict[str, object], project_root: Path) -> str:
     return str(receipt["run_id"])
 
 
-def _green_receipt(modules: list[str], exit_status: int, output: str, duration_ms: int) -> dict:
+def _green_receipt(
+    commit: str, modules: list[str], exit_status: int, output: str, duration_ms: int
+) -> dict:
     """Render the green run as an ARB step receipt.
+
+    Its git context is the tree the run read, the commit's own in a clean throwaway
+    worktree, so the receipt names the commit it tested (ruling 274).
 
     Returns:
         The receipt payload.
@@ -143,7 +152,7 @@ def _green_receipt(modules: list[str], exit_status: int, output: str, duration_m
         },
         "run_id": f"arb-step-{GREEN_STEP_NAME}-{uuid.uuid4().hex}",
         "timestamp_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "git": _git_context(),
+        "git": {"commit": commit, "branch": None, "dirty": False},
         "exit_status": exit_status,
         "duration_ms": duration_ms,
         "stdout_tail": output[-DEFAULT_MAX_OUTPUT_CHARS:] if truncated else output,
@@ -179,7 +188,9 @@ def run_pair(
         except subprocess.TimeoutExpired:
             green_exit, output = 1, "the green run passed the red witness's test-run bound"
         duration_ms = int((time.perf_counter() - started) * 1000)
-        payload = _green_receipt(witness.test_modules, green_exit, output, duration_ms)
+        payload = _green_receipt(
+            witness.commit, witness.test_modules, green_exit, output, duration_ms
+        )
         green_receipt = _write(payload, project_root)
     pair = PairReceipt(
         run_id=f"arb-pair-{witness.commit[:12]}-{uuid.uuid4().hex}",
@@ -242,21 +253,69 @@ def pair_receipt_contradictions(pair: PairReceipt, project_root: Path) -> list[s
     red = _receipt(project_root, pair.red_receipt)
     if red is None:
         found.append(f"its red receipt {pair.red_receipt} is not under the receipts root")
-    elif (red.get("commit"), red.get("verdict")) != (pair.commit, pair.red_verdict):
-        found.append(
-            f"its red receipt {pair.red_receipt} reads commit {red.get('commit')} verdict "
-            f"{red.get('verdict')}, where the pair names {pair.commit} {pair.red_verdict}"
-        )
+    else:
+        found.extend(_red_disagreements(pair, red))
     if pair.green_receipt is not None:
         green = _receipt(project_root, pair.green_receipt)
         if green is None:
             found.append(f"its green receipt {pair.green_receipt} is not under the receipts root")
-        elif green.get("exit_status") != pair.green_exit_status:
-            found.append(
+        else:
+            found.extend(_green_disagreements(pair, green))
+    return found
+
+
+def _red_disagreements(pair: PairReceipt, red: dict) -> list[str]:
+    """Say where the red receipt is not the `gz arb red --commit` run the pair names.
+
+    Returns:
+        One sentence per disagreement.
+
+    """
+    if red.get("schema") != RED_COMMIT_SCHEMA_ID:
+        return [f"its red receipt {pair.red_receipt} is not a {RED_COMMIT_SCHEMA_ID}"]
+    if (red.get("commit"), red.get("verdict")) != (pair.commit, pair.red_verdict):
+        return [
+            (
+                f"its red receipt {pair.red_receipt} reads commit {red.get('commit')} verdict "
+                f"{red.get('verdict')}, where the pair names {pair.commit} {pair.red_verdict}"
+            )
+        ]
+    return []
+
+
+def _green_disagreements(pair: PairReceipt, green: dict) -> list[str]:
+    """Say where the green receipt is not the pair's green run of its commit.
+
+    Returns:
+        One sentence per disagreement.
+
+    """
+    step = green.get("step")
+    git = green.get("git")
+    name = step.get("name") if isinstance(step, dict) else None
+    commit = git.get("commit") if isinstance(git, dict) else None
+    if green.get("schema") != STEP_SCHEMA_ID or name != GREEN_STEP_NAME:
+        return [
+            (
+                f"its green receipt {pair.green_receipt} is not a {STEP_SCHEMA_ID} of step "
+                f"{GREEN_STEP_NAME}"
+            )
+        ]
+    if commit != pair.commit:
+        return [
+            (
+                f"its green receipt {pair.green_receipt} tested commit {commit}, where the pair "
+                f"names {pair.commit}"
+            )
+        ]
+    if green.get("exit_status") != pair.green_exit_status:
+        return [
+            (
                 f"its green receipt {pair.green_receipt} reads exit {green.get('exit_status')}, "
                 f"where the pair names exit {pair.green_exit_status}"
             )
-    return found
+        ]
+    return []
 
 
 __all__ = [

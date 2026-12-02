@@ -26,6 +26,7 @@ from gzkit.arb.pair_reporter import (
 )
 from gzkit.commands.arb import arb_pair_cmd
 from gzkit.commit_witness import CommitWitness
+from gzkit.events import INSPECTION_POINT_PATTERN
 
 _COMMIT = "a" * 40
 _POINT = "TAG-01-stamp-hook/red"
@@ -90,6 +91,15 @@ class RunPairTests(_ReceiptsCase):
         )
         green_receipt = self.receipt(str(pair.green_receipt))
         self.assertEqual(green_receipt["exit_status"], 0)
+
+    def test_the_green_receipt_records_the_commit_it_tested(self) -> None:
+        # given a driven commit whose tests run green
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        # when the pair runs
+        pair, _ = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=_Green(0))
+        # then the green receipt names the commit's own tree, clean, not the caller's checkout
+        green = self.receipt(str(pair.green_receipt))
+        self.assertEqual(green["git"], {"commit": _COMMIT, "branch": None, "dirty": False})
 
     def test_a_failing_green_run_leaves_the_pair_unpaired(self) -> None:
         witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
@@ -179,6 +189,76 @@ class PairReceiptTrustTests(_ReceiptsCase):
         self.assertIn("undriven", found[0])
         (self.receipts / "arb-red-commit-r.json").unlink()
         self.assertIn("arb-red-commit-r", pair_receipt_contradictions(pair, self.root)[0])
+
+    def _rewrite(self, run_id: object, change: dict[str, object] | None) -> None:
+        """Rewrite a written receipt: merge *change* into it, or replace it with a bare exit."""
+        path = self.receipts / f"{run_id}.json"
+        body = {"exit_status": 0} if change is None else {**self.receipt(str(run_id)), **change}
+        path.write_text(json.dumps(body), encoding="utf-8")
+
+    def test_a_green_receipt_from_another_commit_is_a_contradiction(self) -> None:
+        # given a pair whose green receipt records a passing run of another commit
+        payload = self.written()
+        self._rewrite(payload["green_receipt"], {"git": {"commit": "b" * 40, "dirty": False}})
+        # when the pair is cross-checked against its receipts
+        found = pair_receipt_contradictions(read_pair_receipt(payload), self.root)
+        # then the green receipt is not believed
+        self.assertEqual(len(found), 1)
+        self.assertIn("b" * 40, found[0])
+
+    def test_a_green_receipt_that_is_no_pair_green_step_is_a_contradiction(self) -> None:
+        # given a green receipt replaced by a bare exit status, and one from another step
+        bare, other_step = self.written(), self.written()
+        self._rewrite(bare["green_receipt"], None)
+        self._rewrite(other_step["green_receipt"], {"step": {"name": "lint", "command": ["x"]}})
+        for payload in (bare, other_step):
+            with self.subTest(green_receipt=payload["green_receipt"]):
+                # when the pair is cross-checked against its receipts
+                found = pair_receipt_contradictions(read_pair_receipt(payload), self.root)
+                # then the green receipt is not believed
+                self.assertEqual(len(found), 1)
+
+    def test_a_red_receipt_of_another_schema_is_a_contradiction(self) -> None:
+        # given a red receipt naming the pair's commit and verdict under another schema
+        payload = self.written()
+        self._rewrite(payload["red_receipt"], {"schema": "gzkit.arb.red_receipt.v1"})
+        # when the pair is cross-checked against its receipts
+        found = pair_receipt_contradictions(read_pair_receipt(payload), self.root)
+        # then the red receipt is not believed
+        self.assertEqual(len(found), 1)
+
+    def test_the_reader_and_the_schema_agree_on_every_shape(self) -> None:
+        # given receipts the runs derive and receipts they do not, each held by one rule
+        ran = self.written()
+        shapes = {
+            "whole": (ran, True),
+            "exit as text": ({**ran, "green_exit_status": "0"}, False),
+            "exit as bool": ({**ran, "green_exit_status": False}, False),
+            "empty red receipt": ({**ran, "red_receipt": ""}, False),
+            "point outside grammar": ({**ran, "point": "TAG-01-x/hung"}, False),
+            "paired on undriven": ({**ran, "red_verdict": "undriven"}, False),
+            "unpaired on a pair": ({**ran, "verdict": "unpaired"}, False),
+            "paired on a failing green": ({**ran, "green_exit_status": 1}, False),
+        }
+        for name, (payload, admitted) in shapes.items():
+            with self.subTest(shape=name):
+                # when the reader and the schema each judge it
+                try:
+                    read_pair_receipt(payload)
+                    reader = True
+                except ValueError:
+                    reader = False
+                schema = jsonschema.Draft202012Validator(_SCHEMA).is_valid(payload)
+                # then both admit it or both refuse it, as the shape requires
+                self.assertEqual((reader, schema), (admitted, admitted))
+
+    def test_the_schema_holds_the_reader_s_point_grammar(self) -> None:
+        # given the grammar the reader holds a point to
+        grammar = f"^{INSPECTION_POINT_PATTERN}$"
+        # when the schema's point pattern is read
+        pattern = _SCHEMA["properties"]["point"]["pattern"]
+        # then they are one grammar
+        self.assertEqual(pattern, grammar)
 
     def test_a_green_receipt_disagreeing_on_its_exit_is_a_contradiction(self) -> None:
         pair = read_pair_receipt(self.written())

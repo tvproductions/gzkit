@@ -18,6 +18,14 @@
         "green_exit_status",
         "verdict"
     ],
+    "allOf": [
+        {
+            "description": "The verdict is derived, never declared: paired exactly when the red run is driven and the green run exited 0 (RP-12 ruling 274).",
+            "if": {"properties": {"red_verdict": {"const": "driven"}, "green_exit_status": {"const": 0}}},
+            "then": {"properties": {"verdict": {"const": "paired"}}},
+            "else": {"properties": {"verdict": {"const": "unpaired"}}}
+        }
+    ],
     "oneOf": [
         {
             "description": "The green run ran: its receipt and its exit status are both recorded (RP-12 ruling 274).",
@@ -49,6 +57,7 @@
         },
         "point": {
             "type": "string",
+            "pattern": "^(?:TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$",
             "description": "The red-witness (I) point the pair is for: <TAG-id>/red or <ORD-id>/red/<kind>:<name>."
         },
         "commit": {
@@ -58,6 +67,7 @@
         },
         "red_receipt": {
             "type": "string",
+            "minLength": 1,
             "description": "The red run's receipt id, a gzkit.arb.red_commit_receipt.v1."
         },
         "red_verdict": {
