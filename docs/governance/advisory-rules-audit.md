@@ -77,7 +77,7 @@ Before GHI #754 the audit asked only whether a rule's *filename stem* appeared a
 | `guardrail-feedback-prose.md` | `0.3.1` |
 | `mx-mode.md` | `1.17.0` |
 | `mode-contract.md` | `0.1.2` |
-| `pythonic.md` | `0.8.3` |
+| `pythonic.md` | `0.8.4` |
 | `tool-skill-runbook-alignment.md` | `0.5.4` |
 | `tests.md` | `0.29.3` |
 | `task-discovery.md` | `0.11.0` |
