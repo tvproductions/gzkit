@@ -110,6 +110,17 @@ class RunPairTests(_ReceiptsCase):
         pair, _ = run_pair(self.root, _POINT, witness, _RED, green=_Green(1))
         self.assertEqual((pair.verdict, pair.green_exit_status), ("unpaired", 1))
 
+    def test_a_red_receipt_id_outside_its_grammar_is_refused_before_any_green_run(self) -> None:
+        # given a driven commit and a red receipt id that is no red run's
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        green = _Green(0)
+        # when the pair is asked to run on it
+        with self.assertRaises(ValueError):
+            run_pair(self.root, _POINT, witness, "../arb-red-commit-x", green=green)
+        # then no green run is made and no receipt is left behind
+        self.assertEqual(green.calls, [])
+        self.assertFalse(self.receipts.exists() and any(self.receipts.iterdir()))
+
     def test_a_commit_touching_no_test_module_runs_no_green(self) -> None:
         witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
         green = _Green(0)
@@ -352,6 +363,36 @@ class ArbPairCommandTests(unittest.TestCase):
             ):
                 self.assertEqual(arb_pair_cmd(commit="HEAD", point=point, quiet=True), 1)
                 run.assert_not_called()
+
+    def test_the_command_pairs_on_the_red_run_it_booked(self) -> None:
+        """The command's own red receipt id reaches the pair, and the pair agrees with it.
+
+        The witness is patched, so no red run of this repository starts from inside one,
+        and the project root is a temporary tree, so its ledger takes the booking.
+        """
+        # given a commit touching no test module, witnessed without a run
+        witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".gzkit").mkdir()
+            receipts = root / "receipts"
+            with (
+                mock.patch.dict(os.environ, {"GZKIT_ARB_RECEIPTS_ROOT": receipts.as_posix()}),
+                mock.patch("gzkit.commands.arb.get_project_root", return_value=root),
+                mock.patch("gzkit.commands.arb.run_commit_witness", return_value=witness),
+            ):
+                # when the pair command runs for the point
+                exit_code = arb_pair_cmd(commit="HEAD", point=_POINT, quiet=True)
+                written = [json.loads(p.read_text("utf-8")) for p in receipts.glob("arb-pair-*")]
+                pair = read_pair_receipt(written[0])
+                found = pair_receipt_contradictions(pair, root)
+                red_written = (receipts / f"{pair.red_receipt}.json").is_file()
+        # then the pair is unpaired, cites the red receipt the command wrote, and agrees
+        # with it, no green having run
+        self.assertEqual(exit_code, 1)
+        self.assertEqual((pair.verdict, pair.green_receipt), ("unpaired", None))
+        self.assertTrue(red_written)
+        self.assertEqual(found, [])
 
     def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
         """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""

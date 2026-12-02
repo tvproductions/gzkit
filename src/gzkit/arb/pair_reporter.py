@@ -22,6 +22,7 @@ a parameter, so the pair is tested without git or a test runner.
 """
 
 import json
+import re
 import subprocess
 import time
 import uuid
@@ -198,7 +199,17 @@ def run_pair(
     Returns:
         The pair receipt and its payload, as written.
 
+    Raises:
+        ValueError: *red_receipt* is not a red commit run's id; refused before the green
+            run, so no green receipt is left without its pair.
+
     """
+    if re.fullmatch(RED_RECEIPT_PATTERN, red_receipt) is None:
+        msg = (
+            f"the red receipt id {red_receipt!r} is not a `gz arb red --commit` run's id "
+            f"({RED_RECEIPT_PATTERN}); pass the id `gz arb red --commit` wrote (RP-12 ruling 274)"
+        )
+        raise ValueError(msg)
     green_receipt: str | None = None
     green_exit: int | None = None
     if witness.test_modules:
