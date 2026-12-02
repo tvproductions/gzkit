@@ -14,6 +14,12 @@
         },
         {
             "type": "exitCodeEquals",
+            "command": "uv run python .gzkit/chores/dependency-currency/check_currency.py --ty-options",
+            "expected": 0,
+            "description": "data/ty_strictness.json classifies every [tool.ty.analysis] option the locked ty ships, and each tracked item's issue is open (GHI #1332)"
+        },
+        {
+            "type": "exitCodeEquals",
             "command": "uv lock --check",
             "expected": 0,
             "description": "uv.lock agrees with pyproject.toml after the upgrade"

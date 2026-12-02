@@ -39,8 +39,18 @@ rulings 2026-11-19, *"we want to move forward with our depencies"*, and
 2026-11-25, *"Only uninstallable (Recommended)"*). That condition is the
 holder's to state in the GHI; this gate checks the marker and that the issue is
 open.
-A hold whose issue has closed is a finding. Both gates read upstream over the
-network (``gh`` and ``uv``); an unreachable upstream exits 2, never 0.
+A hold whose issue has closed is a finding.
+
+``--ty-options`` asks whether ty's strictness inventory, ``data/ty_strictness.json``,
+classifies every ``[tool.ty.analysis]`` option the locked ty ships (GHI #1332;
+operator, 2026-12-02: *"A."*). ty's binary lists its rules but no options, so
+``gz validate --astral-discipline`` judges the rules offline and this gate reads the
+options from the schema ty publishes for the locked version. An option the inventory
+does not classify, a classified option ty no longer ships, and a tracked item whose
+issue has closed are each a finding.
+
+Every gate reads upstream over the network (``gh`` and ``uv``); an unreachable
+upstream exits 2, never 0.
 
 Exit codes: 0 current, 1 config error, 2 upstream or tool unavailable, 3 policy
 breach.
@@ -61,6 +71,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from gzkit.commands.chores_staleness import git_artifact_changed
 from gzkit.commands.common import get_project_root
 from gzkit.executables import resolve_executable
+from gzkit.registries import RegistryError, load_registry
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -68,6 +79,11 @@ if TYPE_CHECKING:
 
 SLUG = "dependency-currency"
 UV_REPOSITORY = "astral-sh/uv"
+TY_REPOSITORY = "astral-sh/ty"
+#: ty's configuration schema lives in the ruff repository, a submodule of ty's.
+TY_SCHEMA_REPOSITORY = "astral-sh/ruff"
+TY_INVENTORY_NAME = "ty_strictness.json"
+TY_INVENTORY = f"data/{TY_INVENTORY_NAME}"
 _HOLD = re.compile(r"\b(?:held|hold)\b[^\n]*?GHI #(\d+)", re.IGNORECASE)
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _UV_TREE_OUTDATED = re.compile(
@@ -553,16 +569,125 @@ def check_currency(
     return 3
 
 
+def locked_version(lock_text: str, name: str) -> str | None:
+    """Return the version ``uv.lock`` resolves for *name*, or None when it holds none."""
+    for package in tomllib.loads(lock_text).get("package", []):
+        if package.get("name") == name:
+            return str(package.get("version"))
+    return None
+
+
+def ty_schema_options(run: Callable[[list[str]], str], version: str) -> set[str]:
+    """Read the ``[tool.ty.analysis]`` options ty *version* publishes in its schema.
+
+    Returns:
+        The option names.
+
+    Raises:
+        UpstreamUnavailableError: the schema could not be fetched or holds no options.
+
+    """
+    ref = f"repos/{TY_REPOSITORY}/contents/ruff?ref={version}"
+    sha = run(["gh", "api", ref, "--jq", ".sha"]).strip()
+    path = f"repos/{TY_SCHEMA_REPOSITORY}/contents/ty.schema.json?ref={sha}"
+    text = run(["gh", "api", path, "-H", "Accept: application/vnd.github.raw"])
+    try:
+        options = json.loads(text)["definitions"]["AnalysisOptions"]["properties"]
+    except (ValueError, KeyError, TypeError) as exc:
+        msg = f"ty {version}'s schema names no analysis options: {exc}"
+        raise UpstreamUnavailableError(msg) from exc
+    return set(options)
+
+
+def ty_option_findings(
+    schema_options: set[str], inventory: dict, issue_open: Callable[[int], bool]
+) -> list[str]:
+    """Judge the inventory against ty's published options and its issues' state.
+
+    Returns:
+        One sentence per finding.
+
+    """
+    options = inventory.get("options", {})
+    classified = set(options) | set(inventory.get("loosening_options", {}))
+    findings = [
+        f"ty ships the analysis option `{name}`, which {TY_INVENTORY} does not classify"
+        for name in sorted(schema_options - classified)
+    ]
+    findings.extend(
+        f"{TY_INVENTORY} classifies `{name}`, which ty no longer ships"
+        for name in sorted(classified - schema_options)
+    )
+    tracked = [(name, issue) for name, issue in inventory.get("rules", {}).items()]
+    tracked.extend(
+        (name, option["issue"]) for name, option in options.items() if option.get("issue")
+    )
+    findings.extend(
+        f"`{name}` is tracked by GHI #{issue}, which is closed"
+        for name, issue in sorted(tracked)
+        if not issue_open(int(issue))
+    )
+    return findings
+
+
+def check_ty_options(root: Path, run: Callable[[list[str]], str] | None = None) -> int:
+    """Gate: the strictness inventory classifies every analysis option ty ships."""
+    runner = run if run is not None else subprocess_runner(root)
+    try:
+        inventory = load_registry(root, TY_INVENTORY_NAME)
+        version = locked_version((root / "uv.lock").read_text(encoding="utf-8"), "ty")
+    except (RegistryError, OSError, ValueError, tomllib.TOMLDecodeError) as exc:
+        _say(f"BLOCKERS:\n- {TY_INVENTORY} or uv.lock cannot be read ({exc}).", err=True)
+        return 1
+    if version is None:
+        _say("BLOCKERS:\n- uv.lock resolves no ty, so its options cannot be read.", err=True)
+        return 1
+    try:
+        cache: dict[int, bool] = {}
+
+        def is_open(number: int) -> bool:
+            if number not in cache:
+                cache[number] = issue_is_open(runner)(number)
+            return cache[number]
+
+        findings = ty_option_findings(ty_schema_options(runner, version), inventory, is_open)
+    except UpstreamUnavailableError as exc:
+        _say(f"BLOCKERS:\n- ty's options cannot be judged: {exc}", err=True)
+        return 2
+    if not findings:
+        _say(f"{TY_INVENTORY} classifies every analysis option ty {version} ships")
+        return 0
+    _say(f"POLICY BREACH: {len(findings)} ty strictness finding(s):", err=True)
+    for finding in findings:
+        _say(f"  {finding}", err=True)
+    _say(
+        '    Why: "when ty introduces new rules and a stricter posture, we go strict" '
+        "(operator, 2026-11-19); every analysis option is classified, and each switched-off "
+        "piece is tracked by an open issue (GHI #1332).\n"
+        f"    Fix: classify each new option in {TY_INVENTORY} (a strictness option with its "
+        "strict value and an issue, or a loosening option with its reason), drop one ty "
+        "retired, re-track an item whose issue closed, then re-run "
+        "`uv run python .gzkit/chores/dependency-currency/check_currency.py --ty-options`.",
+        err=True,
+    )
+    return 3
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the gate named on the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     gate = parser.add_mutually_exclusive_group(required=True)
     gate.add_argument("--scan-record", action="store_true", help="the scan record is fresh")
     gate.add_argument("--currency", action="store_true", help="every pin is current or held")
+    gate.add_argument(
+        "--ty-options", action="store_true", help="every ty analysis option is classified"
+    )
     args = parser.parse_args(argv)
     root = get_project_root()
     if args.scan_record:
         return check_scan_record(root, datetime.now(UTC))
+    if args.ty_options:
+        return check_ty_options(root)
     return check_currency(root)
 
 

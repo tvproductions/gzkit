@@ -5,10 +5,10 @@ description: Use when the operator asks to upgrade deps, Python, uv, pyproject o
 category: code-quality
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 model: haiku
 metadata:
-  skill-version: "1.8.3"
+  skill-version: "1.9.0"
 ---
 
 # gz deps-upgrade
@@ -168,7 +168,10 @@ order, not skipping the floor-bump or the verification step.
     (for ty, `[tool.ty.analysis]` options such as `strict-generic-narrowing`
     and `strict-equality-semantics`), measure each with the option on, and
     turn on each one the tree passes; one with findings is tracked and repaired
-    like a rule (GHI #1332). The same holds for a Pydantic or Ruff change of
+    like a rule (GHI #1332). Record what stays off in `data/ty_strictness.json`:
+    `gz validate --astral-discipline` refuses a rule ty ships off that is neither
+    on nor listed there, and the dependency-currency chore's `--ty-options` gate
+    refuses an analysis option it does not classify. The same holds for a Pydantic or Ruff change of
     behavior: move the code, not the version.
 
 10. **Emit canonical ARB unittest receipt** (per AGENTS.md § Attestation).

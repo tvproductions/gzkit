@@ -548,6 +548,19 @@
       "reviewed_by": "g0"
     },
     {
+      "claim_id": "astral-discipline-ty-strictness",
+      "guard": "gzkit.governance.trust_audits.ty_strictness:audit_ty_strictness",
+      "failing_test": "tests.governance.test_ty_strictness.TyStrictnessTests.test_an_untracked_off_rule_is_refused_with_its_recovery",
+      "mutation": {
+        "find": "    return [*_rule_errors(inventory, on, off), *_option_errors(inventory, analysis)]\n",
+        "replace": "    return [*_option_errors(inventory, analysis)]\n",
+        "label": "no ty rule is ever judged"
+      },
+      "binding_sha256": "9c656bb3d3dbce6fe1f4d389639526247e6d1de963ed681d740d22dfa532be98",
+      "authority": "GHI #1332 (operator, by selection: \"A.\" and \"maxx ty strictness (within reason)\", 2026-12-02)",
+      "proposed_by": "claude-code session 2026-12-02"
+    },
+    {
       "claim_id": "supply-chain-audit",
       "guard": "gzkit.quality:run_supply_chain_audit",
       "failing_test": "tests.test_supply_chain_audit.TestTheAuditJudgesTheLock.test_a_locked_package_with_an_advisory_fails_naming_it",

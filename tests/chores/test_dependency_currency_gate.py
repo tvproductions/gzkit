@@ -590,5 +590,92 @@ class TestTheReReviewsEdgeCases(unittest.TestCase):
         self.assertEqual([f.reason for f in findings], ["pin names no version"])
 
 
+_INVENTORY = {
+    "_doc": "fixture",
+    "rules": {"unsound-return": 1332},
+    "options": {"strict-equality-semantics": {"strict": True, "issue": 1332}},
+    "loosening_options": {"replace-imports-with-any": "loosens"},
+}
+_SCHEMA = json.dumps(
+    {
+        "definitions": {
+            "AnalysisOptions": {
+                "properties": {"strict-equality-semantics": {}, "replace-imports-with-any": {}}
+            }
+        }
+    }
+)
+
+
+def _ty_run(schema: str = _SCHEMA, state: str = "OPEN"):
+    """Return a fake runner answering the ruff submodule, the schema and issue state."""
+
+    def run(argv: list[str]) -> str:
+        joined = " ".join(argv)
+        if "contents/ruff?ref=" in joined:
+            return "abc123\n"
+        if "ty.schema.json" in joined:
+            return schema
+        if argv[:3] == ["gh", "issue", "view"]:
+            return f"{state}\n"
+        msg = f"unexpected argv {argv}"
+        raise AssertionError(msg)
+
+    return run
+
+
+class TestTheTyOptionsGate(unittest.TestCase):
+    """Every analysis option ty ships is classified, and every tracked issue is open (GHI #1332)."""
+
+    def test_a_classified_inventory_with_open_issues_passes(self) -> None:
+        findings = GATE.ty_option_findings(
+            {"strict-equality-semantics", "replace-imports-with-any"}, _INVENTORY, lambda _: True
+        )
+        self.assertEqual(findings, [])
+
+    def test_a_new_option_ty_ships_is_a_finding(self) -> None:
+        options = {"strict-equality-semantics", "replace-imports-with-any", "strict-new"}
+        findings = GATE.ty_option_findings(options, _INVENTORY, lambda _: True)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("`strict-new`", findings[0])
+
+    def test_a_classified_option_ty_retired_is_a_finding(self) -> None:
+        findings = GATE.ty_option_findings(
+            {"strict-equality-semantics"}, _INVENTORY, lambda _: True
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("`replace-imports-with-any`", findings[0])
+
+    def test_a_tracked_item_whose_issue_closed_is_a_finding(self) -> None:
+        options = {"strict-equality-semantics", "replace-imports-with-any"}
+        findings = GATE.ty_option_findings(options, _INVENTORY, lambda _: False)
+        self.assertEqual(len(findings), 2)
+
+    def test_the_locked_ty_version_is_read_from_the_lock(self) -> None:
+        lock = '[[package]]\nname = "ty"\nversion = "1.0.0"\n'
+        self.assertEqual(GATE.locked_version(lock, "ty"), "1.0.0")
+        self.assertIsNone(GATE.locked_version(lock, "ruff"))
+
+    def _gate(self, run) -> int:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            (root / "data" / "ty_strictness.json").write_text(json.dumps(_INVENTORY), "utf-8")
+            (root / "uv.lock").write_text('[[package]]\nname = "ty"\nversion = "1.0.0"\n', "utf-8")
+            with (
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                return GATE.check_ty_options(root, run)
+
+    def test_the_gate_exits_by_its_findings(self) -> None:
+        unclassified = json.dumps(
+            {"definitions": {"AnalysisOptions": {"properties": {"strict-new": {}}}}}
+        )
+        self.assertEqual(self._gate(_ty_run()), 0)
+        self.assertEqual(self._gate(_ty_run(schema=unclassified)), 3)
+        self.assertEqual(self._gate(_ty_run(schema="not json")), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

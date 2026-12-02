@@ -129,7 +129,12 @@ RO-2's `--id-seam`:
   tranche 4, 2026-10-24, the control scorecard row 23b cites); `--frozen` or a bare `uv sync` in automation; `pip`, `uv pip` or a
   `requirements*.txt` in the project; `setup-python`; dev tooling in `optional-dependencies`; a project
   tool run by `uvx` or from `PATH`; a dependency declared and never invoked; a non-Astral tool not in
-  the exception register; and the scaffold's output failing any of these.
+  the exception register; and the scaffold's output failing any of these. Added 2026-12-02 (GHI
+  #1332; operator, by selection: *"A."*, *"maxx ty strictness (within reason)"*): a rule the locked
+  ty ships off that `[tool.ty.rules]` neither turns on nor `data/ty_strictness.json` tracks, a
+  strictness option neither strict nor tracked, a tracked item already on, and an unknown entry. These
+  are read beside the baseline, never held by it, since the inventory is their tracking; ty's options
+  are compared with its published schema by the dependency-currency chore's `--ty-options` gate.
 - **The baseline.** `data/astral_discipline_baseline.json` lists today's violations keyed by rule and
   file, never by line, registered as a `shrink-ratchet` in `data/waiver_ratchet_registry.json`. A
   violation not in the baseline fails; a row whose violation is gone must be removed.

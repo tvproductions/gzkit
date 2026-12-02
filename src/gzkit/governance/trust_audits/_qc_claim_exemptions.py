@@ -111,6 +111,9 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # No waiver admits a disagreeing cell: the page's table and the ledger define it
     # (RP-12 ruling 275).
     "mode-contract-accepted": EXEMPTS_NONE,
+    # The inventory is the tracking, not a waiver: an off item it lists is still
+    # refused once on, and nothing admits an untracked one (GHI #1332).
+    "astral-discipline-ty-strictness": EXEMPTS_NONE,
     # A prose fence: no waiver table, allowlist or marker admits a finding; the roots,
     # the patterns and the dated-record exclusions are fixed code properties that
     # define what a violation is (GHI #1381, GHI #1370).

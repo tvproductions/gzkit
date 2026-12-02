@@ -144,6 +144,12 @@
       "kind": "code",
       "purpose": "Surfaces where a transcribed live count is refused in favour of a Layer-2 read."
     },
+    "ty_strictness.json": {
+      "owner": "gzkit/governance/trust_audits/ty_strictness.py",
+      "kind": "code",
+      "purpose": "ty's switched-off rules and strictness options, each tracked until on, and every analysis option classified.",
+      "derivation": "GHI #1332 (operator rulings 2026-11-19 and 2026-12-02)"
+    },
     "vendor-manifest.json": {
       "owner": "gzkit/governance/trust_audits/vendor_manifest.py",
       "kind": "code",

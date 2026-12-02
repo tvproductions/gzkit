@@ -3137,6 +3137,14 @@ than validated against its copies. The rules:
 | `unused-dependency` | A development dependency nothing invokes |
 | `non-astral-unregistered`, `exception-without-reason`, `exception-stale` | A non-Astral tool missing from the exception register, registered without a reason, or registered after it left |
 | `build-backend-not-uv`, `publish-not-uv` | A build backend other than `uv_build`; publishing through anything but `uv publish` |
+| `ty-rule-off-untracked` | A rule the locked ty ships off (`Default level: ignore` in `ty explain rule`) that `[tool.ty.rules]` neither sets to `warn` or `error` nor `data/ty_strictness.json` tracks (GHI #1332) |
+| `ty-option-off-untracked` | A strictness option the inventory classifies, not at its strict value under `[tool.ty.analysis]` and tracked by no issue |
+| `ty-strictness-adopted-but-tracked`, `ty-strictness-unknown`, `ty-strictness-inventory` | A tracked rule or option already on; an inventory rule ty does not ship off, or an analysis option set but unclassified; gzkit's tree without the inventory, or one that does not parse |
+
+The `ty-*` rules read `data/ty_strictness.json`, which tracks ty's switched-off strictness, and are
+never held by the baseline: the inventory is their tracking. They bind in gzkit's tree and in a project
+that carries the inventory. ty's binary lists no options, so the dependency-currency chore's
+`check_currency.py --ty-options` gate compares the inventory with ty's published schema.
 
 Today's violations are held by `data/astral_discipline_baseline.json`, a shrink-only ratchet in
 `data/waiver_ratchet_registry.json` keyed by rule, file and subject; RO-9 closes when it is empty. In

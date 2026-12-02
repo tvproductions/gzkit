@@ -51,6 +51,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.advisory import emit_advisory
 from gzkit.core.validation_rules import ValidationError
+from gzkit.governance.trust_audits.ty_strictness import audit_ty_strictness
 from gzkit.registries import RegistryError, load_registry
 
 __all__ = [
@@ -661,7 +662,16 @@ def seed_discipline_baseline(root: Path) -> int | None:
 
 
 def audit_astral_discipline(root: Path) -> list[ValidationError]:
-    """Run every rule against the tree, and against the scaffold in gzkit's own tree."""
+    """Run every rule against the tree, and against the scaffold in gzkit's own tree.
+
+    ty's strictness inventory is read beside the baseline, never through it: the
+    inventory is its own tracking (GHI #1332).
+
+    Returns:
+        The strictness findings, then each violation the baseline does not hold.
+
+    """
+    strictness = audit_ty_strictness(root)
     violations = find_violations(root)
     if (root / "src" / "gzkit" / "commands" / "init_cmd.py").is_file():
         violations.extend(scaffold_violations())
@@ -673,13 +683,14 @@ def audit_astral_discipline(root: Path) -> list[ValidationError]:
                 f"astral-discipline [{violation.rule}]: {violation.file}: {violation.subject}. "
                 f"No {BASELINE_RELPATH} yet, so this is announced, not failed ({_SPEC})."
             )
-        return []
+        return strictness
     except (KeyError, TypeError) as exc:
         return [
+            *strictness,
             _err(
                 BASELINE_RELPATH,
                 f"{BASELINE_RELPATH} is malformed ({exc}) ({_SPEC} § The witness). Restore it from "
                 f"git and re-run `{_RECOVER}`.",
-            )
+            ),
         ]
-    return check_discipline_baseline(violations, rows)
+    return [*strictness, *check_discipline_baseline(violations, rows)]

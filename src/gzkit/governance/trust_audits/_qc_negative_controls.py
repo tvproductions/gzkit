@@ -64,6 +64,7 @@ from ._qc_nc_entrypoints import (
     _ep_supply_chain_audit,
     _ep_supply_chain_audit_admits_ignored,
     _ep_tidy_verdict_citations,
+    _ep_ty_strictness,
 )
 
 if TYPE_CHECKING:
@@ -1899,6 +1900,33 @@ def _build_canon_relative_links() -> Path:
     return root
 
 
+def _build_ty_strictness() -> Path:
+    """Plant an untracked off rule and an untracked off option, beside a tracked decoy.
+
+    The tree carries ``src/gzkit/__init__.py``, so the inventory binds, and an inventory
+    that tracks no rule, leaves ``strict-equality-semantics`` off with no issue and
+    tracks ``strict-generic-narrowing`` (the decoy) under GHI #1332.
+
+    Returns:
+        The fixture project root.
+
+    """
+    root = _mkroot("astral-discipline-ty-strictness")
+    _write(root / "src" / "gzkit" / "__init__.py", "")
+    _write(root / "pyproject.toml", '[project]\nname = "probe"\n')
+    inventory = {
+        "_doc": "control fixture",
+        "rules": {},
+        "options": {
+            "strict-equality-semantics": {"strict": True},
+            "strict-generic-narrowing": {"strict": True, "issue": 1332},
+        },
+        "loosening_options": {},
+    }
+    _write(root / "data" / "ty_strictness.json", json.dumps(inventory))
+    return root
+
+
 def _build_mode_contract_accepted() -> Path:
     """Plant three refused rows in a § Mode Contract table, beside two decoys.
 
@@ -3224,6 +3252,12 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_canon_relative_links,
         _ep_canon_relative_links,
         "which does not resolve from the linking file's directory",
+    ),
+    (
+        "astral-discipline-ty-strictness",
+        _build_ty_strictness,
+        _ep_ty_strictness,
+        "ty-rule-off-untracked",
     ),
     (
         "mode-contract-accepted",

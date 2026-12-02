@@ -1,0 +1,30 @@
+{
+  "_doc": "ty's switched-off strictness, each piece tracked until it is on (GHI #1332; operator 2026-11-19, verbatim \"when ty introduces new rules and a stricter posture, we go strict\"; 2026-12-02, \"maxx ty strictness (within reason)\"). rules: each rule the installed ty ships at `Default level: ignore` that [tool.ty.rules] does not set to warn or error, with the issue tracking its repair. options: each [tool.ty.analysis] option that makes ty stricter, with its strict value and, while it is not set, the issue tracking it. loosening_options: each analysis option that only loosens checking, with why, so ty's whole option set is classified. gz validate --astral-discipline refuses an untracked, already-adopted or unknown entry (gzkit.governance.trust_audits.ty_strictness); the dependency-currency chore refuses an analysis option in ty's published schema that this file does not classify (check_currency.py --ty-options). Findings per item are counted on the issue, never here.",
+  "rules": {
+    "missing-type-argument": 1332,
+    "unsound-assignment": 1332,
+    "unsound-return": 1332
+  },
+  "options": {
+    "respect-type-ignore-comments": {
+      "strict": false,
+      "issue": 1332
+    },
+    "return-type-inference": {
+      "strict": "always",
+      "issue": 1332
+    },
+    "strict-equality-semantics": {
+      "strict": true,
+      "issue": 1332
+    },
+    "strict-generic-narrowing": {
+      "strict": true,
+      "issue": 1332
+    }
+  },
+  "loosening_options": {
+    "allowed-unresolved-imports": "Suppresses import-not-found and missing-module-member for matching modules; its strict state is unset, which this project keeps.",
+    "replace-imports-with-any": "Replaces matching imports with typing.Any; its strict state is unset, which this project keeps."
+  }
+}

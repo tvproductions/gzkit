@@ -316,9 +316,11 @@ error-on-warning = true
 
 # ty ships these rules off (`Default level: ignore` in `uv run ty explain rule`).
 # Operator ruling 2026-11-19, verbatim: "when ty introduces new rules and a
-# stricter posture, we go strict." Each rule the tree passes is on at error; the
-# ten that still report findings (2,586 on ty 0.0.107) join this table rule by
-# rule as each is repaired by root cause (gz-deps-upgrade step 9a).
+# stricter posture, we go strict." Each rule the tree passes is on at error; each
+# that still reports findings is tracked in data/ty_strictness.json, beside ty's
+# [tool.ty.analysis] strictness options, and joins this table once repaired by root
+# cause. `gz validate --astral-discipline` refuses an off rule neither on here nor
+# tracked there (GHI #1332).
 [tool.ty.rules]
 blanket-ignore-comment = "error"
 disjoint-cast = "error"

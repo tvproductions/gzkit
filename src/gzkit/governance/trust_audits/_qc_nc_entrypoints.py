@@ -996,6 +996,33 @@ _MODE_CONTRACT_PLANTS = frozenset({"P1", "P2", "P3"})
 _MODE_CONTRACT_DECOYS = frozenset({"D1", "D2"})
 
 
+def _ep_ty_strictness(root: Path) -> list[ValidationError]:
+    """Return the findings only when the planted rule and option fire and the decoy does not.
+
+    The fixture's inventory tracks no rule, so the installed ty's ``unsound-return`` is
+    refused; ``strict-equality-semantics`` is off with no issue; the decoy option
+    ``strict-generic-narrowing`` is off and tracked, and must stay silent (GHI #1332).
+
+    Returns:
+        Every finding when the plants fired and the decoy did not, otherwise nothing.
+
+    """
+    from gzkit.governance.trust_audits.ty_strictness import (  # noqa: PLC0415
+        audit_ty_strictness,
+    )
+
+    errors = audit_ty_strictness(root)
+    messages = [e.message for e in errors]
+    planted = (
+        "ty-rule-off-untracked: ty ships `unsound-return` off",
+        "ty-option-off-untracked: `strict-equality-semantics`",
+    )
+    caught = all(any(plant in m for m in messages) for plant in planted)
+    if not caught or any("strict-generic-narrowing" in m for m in messages):
+        return []
+    return errors
+
+
 def _ep_mode_contract_accepted(root: Path) -> list[ValidationError]:
     """Return the findings only when every planted row fires once and no decoy does.
 

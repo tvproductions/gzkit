@@ -55,6 +55,8 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     "canon-relative-links": POPULATION_NONE,
     # The rows are the page's own table; no other surface declares them (ruling 275).
     "mode-contract-accepted": POPULATION_NONE,
+    # The population is the installed ty's own rule table, read at run time (GHI #1332).
+    "astral-discipline-ty-strictness": POPULATION_NONE,
     # The fence's roots are its own scope, and no other surface declares them; the
     # control writes each literally and passes only when each is caught (GHI #1381).
     "related-skill-citations": POPULATION_NONE,

@@ -3,6 +3,13 @@
 **Lane:** Lite
 **Slug:** `dependency-currency`
 
+> **Version 2.2.0 (2026-12-02, GHI #1332):** a third gate,
+> `check_currency.py --ty-options`, reads the schema ty publishes for the locked
+> version and refuses an analysis option `data/ty_strictness.json` does not
+> classify, a classified option ty retired, and a tracked item whose issue
+> closed; `gz validate --astral-discipline` judges ty's switched-off rules
+> offline. Operator, 2026-12-02: *"A."*, *"maxx ty strictness (within reason)"*.
+>
 > **Version 2.1.3 (2026-11-28, GHI #1370):** the stale-or-abandoned criterion
 > names `gz validate --dependency-currency-citations`, the scope that replaced
 > the unit-test fence, as what refuses a restated grade.
@@ -189,11 +196,17 @@ that it is current (GHI #1369):
    describes. A major-tag pin (`@v6`) compares by major; a commit-SHA pin, or a
    `--freeze` hook rev, compares by the version its trailing comment names. The
    uv binary's hold is written on `pyproject.toml`'s `required-version` line.
-3. The lock agrees with `pyproject.toml`, the Python version is declared once
+3. `check_currency.py --ty-options`: ty's strictness inventory,
+   `data/ty_strictness.json`, classifies every `[tool.ty.analysis]` option in the
+   schema ty publishes for the locked version, names no option ty retired, and
+   tracks each switched-off rule and option under an open issue (GHI #1332). ty's
+   binary lists no options, so this is the gate that sees a new one;
+   `gz validate --astral-discipline` holds the rules offline on every change.
+4. The lock agrees with `pyproject.toml`, the Python version is declared once
    and passes the discipline check, and lint and typecheck hold on the upgraded
    toolchain (the gzkit-wrapped commands honor configured exclusions).
 
-Both gates need the network (`gh`, PyPI through uv); an unreachable upstream
+The three gates need the network (`gh`, PyPI through uv); an unreachable upstream
 exits 2, never passes. They run only inside `gz chores run` and the daily
 `dependency-currency` workflow, never in the per-change gate, so they behave the
 same in operation, the hangar and the drydock.
