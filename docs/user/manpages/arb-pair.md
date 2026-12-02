@@ -100,7 +100,7 @@ PAIR NOT PAIRED: TAG-01-stamp-hook/red on 1f6ca51731ca needs every hunk killed (
 |------|---------|
 | 0 | The pair is paired |
 | 1 | The pair is not paired, the point is no red-witness point, or it is a skill's or rule's (ruling 270) |
-| 2 | A run cannot be made: the commit does not resolve, or a worktree or test run fails to start |
+| 2 | A run cannot be made: the commit does not resolve, or a worktree or test run fails to start. The red half runs and is booked first, so a green run that cannot be made leaves the red receipt and its `red_commit_receipt_emitted` event standing and writes no pair receipt; run the verb again once the cause is cleared |
 
 ---
 
