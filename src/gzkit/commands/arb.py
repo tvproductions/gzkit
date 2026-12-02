@@ -158,8 +158,9 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
     receipts and its verdict, which `gz wp inspect --pair-receipt` takes.
 
     Returns:
-        0 when the pair is paired; 1 when it is not, or the point is no red-witness
-        point; 2 when a run cannot be made.
+        0 when the pair is paired; 1 when it is not, the point is no red-witness point,
+        or it is a skill's or rule's, whose pair is RP-13's self-test receipt; 2 when a
+        run cannot be made.
 
     """
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json, quiet=quiet))
@@ -169,6 +170,15 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
         fmt.emit_error(
             f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
             "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274)."
+        )
+        return 1
+    declared_kind = point.partition(_DECLARED_RED_INFIX)[2].partition(":")[0]
+    if declared_kind in {"skill", "rule"}:
+        fmt.emit_error(
+            f"arb pair: --point {point!r} is a {declared_kind}'s red witness, whose pair is "
+            "its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code "
+            "control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook "
+            "point, e.g. `uv run gz arb pair --commit HEAD --point TAG-01-stamp-hook/red`."
         )
         return 1
     project_root = get_project_root()

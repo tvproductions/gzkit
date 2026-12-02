@@ -34,8 +34,9 @@ path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order
 `check` or `hook` surface and at each control its freeze declares (rulings 266 and 268).
 Every owed point holds the order's readiness (ruling 243). A red-witness point is inspected
 on its control's red-green pair, taken with `--pair-receipt` from [`gz arb pair`](arb-pair.md)
-and quoted in the brief (rulings 267, 270, 272 and 274); a skill's or rule's pair is its
-declared self-test's receipt, which RP-13 builds, so its point waits. The order's final inspection,
+and quoted in the brief (rulings 267, 270, 272 and 274); a skill's or rule's red point is
+refused whatever receipt is passed, its pair being its declared self-test's receipt, which
+RP-13 builds, so its point waits. The order's final inspection,
 `<ORD-id>/final`, is owed once the order was frozen and every other point it owes is
 signed; it is inspected once the order is accepted, reads the order's whole record, and
 gates every Gate 5 decision but a pause (rulings 14, 271 and 273).

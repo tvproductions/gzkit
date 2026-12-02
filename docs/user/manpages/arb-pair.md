@@ -30,7 +30,8 @@ touches no test module runs no green, and its pair is `unpaired`.
 [`gz wp inspect`](wp-inspect.md) takes the pair receipt with `--pair-receipt` for the
 red point and quotes it in the QAI's brief. The verb does not check that the commit
 restores the control the point names; the inspector does (ruling 274). A skill's or
-rule's pair is its declared self-test's receipt, which RP-13 builds (ruling 270).
+rule's red point is refused: its pair is its declared self-test's receipt, which RP-13
+builds (ruling 270).
 
 ---
 
@@ -49,24 +50,32 @@ rule's pair is its declared self-test's receipt, which RP-13 builds (ruling 270)
 
 ## Examples
 
-Observed in this repository on 2026-12-01. A point that is no red witness is refused:
+Observed in this repository on 2026-12-01 and 2026-12-02. A point that is no red witness is refused:
 
 ```console
 $ uv run gz arb pair --commit HEAD --point TAG-01-stamp-hook/hang
 arb pair: --point 'TAG-01-stamp-hook/hang' is no red-witness point; a pair is run for <TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274).
 ```
 
+A skill's or rule's red point is refused before any run: its pair is its declared
+self-test's receipt, which RP-13 builds (ruling 270):
+
+```console
+$ uv run gz arb pair --commit HEAD --point ORD-01-import/red/rule:mx-mode
+arb pair: --point 'ORD-01-import/red/rule:mx-mode' is a rule's red witness, whose pair is its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook point, e.g. `uv run gz arb pair --commit HEAD --point TAG-01-stamp-hook/red`.
+```
+
 A commit that changes no production file has nothing to revert, so its pair is not
 paired:
 
 ```console
-$ uv run gz arb pair --commit 10467e2a5 --point ORD-01-import/red/rule:mx-mode
-arb pair point=ORD-01-import/red/rule:mx-mode commit=10467e2a5f3a
-verdict=unpaired receipt=arb-pair-10467e2a5f3a-b13e13ba0c8f43cb9e4849add75d3ae9
+$ uv run gz arb pair --commit 10467e2a5 --point ORD-01-import/red/validator:catalog
+arb pair point=ORD-01-import/red/validator:catalog commit=10467e2a5f3a
+verdict=unpaired receipt=arb-pair-10467e2a5f3a-a1cf4f5cb699448fa0fc9dec546a7c54
   red   no-production-hunks
-arb-red-commit-10467e2a5f3a-fd1963709fe4421d88b5aafa9524389e
+arb-red-commit-10467e2a5f3a-c375910bea55453c99715660b7439e76
   green skipped      no test module to run
-PAIR NOT PAIRED: ORD-01-import/red/rule:mx-mode on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274).
+PAIR NOT PAIRED: ORD-01-import/red/validator:catalog on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274).
 ```
 
 A commit whose tests pass on its own tree but leave hunks undriven is not paired either:
@@ -89,7 +98,7 @@ PAIR NOT PAIRED: TAG-01-stamp-hook/red on 1f6ca51731ca needs every hunk killed (
 | Code | Meaning |
 |------|---------|
 | 0 | The pair is paired |
-| 1 | The pair is not paired, or the point is no red-witness point |
+| 1 | The pair is not paired, the point is no red-witness point, or it is a skill's or rule's (ruling 270) |
 | 2 | A run cannot be made: the commit does not resolve, or a worktree or test run fails to start |
 
 ---

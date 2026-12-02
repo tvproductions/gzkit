@@ -178,18 +178,20 @@ def _check_pair(point: InspectionPoint, pair: PairReceipt | None) -> None:
     """Refuse a red witness's dispatch without a paired receipt for it (rulings 270, 274).
 
     A skill's or rule's pair is its declared self-test's receipt, which RP-13 builds; no
-    pair receipt is written for one, so its point waits (ruling 270).
+    code pair signs one, whatever receipt is passed, so its point waits (ruling 270).
     """
-    if pair is None:
-        runner = (
-            "a declared self-test's receipt, which RP-13 builds (RP-12 ruling 270)"
-            if point.control is not None and point.control.kind in {"skill", "rule"}
-            else "`uv run gz arb pair --commit <sha> --point "
-            f"{point.point_id}` (RP-12 rulings 272 and 274)"
+    if point.control is not None and point.control.kind in {"skill", "rule"}:
+        _refuse(
+            f"Point {point.point_id} is a {point.control.kind}'s red witness, inspected on its "
+            "declared self-test's receipt, which RP-13 builds; no `gz arb pair` code pair "
+            "signs it, so the point waits (RP-12 ruling 270). Inspect it once RP-13's "
+            "self-test channel lands; the order's final inspection refuses meanwhile."
         )
+    if pair is None:
         _refuse(
             f"Point {point.point_id} is a red witness, inspected on its control's red-green "
-            f"pair; pass its pair receipt with --pair-receipt, written by {runner}."
+            "pair; pass its pair receipt with --pair-receipt, written by `uv run gz arb pair "
+            f"--commit <sha> --point {point.point_id}` (RP-12 rulings 272 and 274)."
         )
     if pair.point != point.point_id:
         _refuse(

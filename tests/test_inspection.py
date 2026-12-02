@@ -554,6 +554,64 @@ class DeclaredControlPointTests(_TagCase):
         self.assertIsNone(owed[0].issue)
         self.assertEqual(owed[0].control, control)
 
+    def test_a_rule_red_point_is_refused_even_on_a_paired_code_receipt(self) -> None:
+        """Ruling 270: a skill's or rule's red point waits on RP-13's self-test receipt."""
+        for kind, name in (("rule", "mx-mode"), ("skill", "gz-wp")):
+            with self.subTest(kind=kind):
+                point = f"{_ORDER}/red/{kind}:{name}"
+                if kind == "rule":
+                    control = DeclaredControl.model_validate(
+                        {"control": f"{kind}:{name}", "kind": kind, "surface_name": name}
+                    )
+                    self.move(
+                        "frozen",
+                        baseline=(BaselinedReq(req="REQ-1", revision=1),),
+                        risk_note="The order restores the rule.",
+                        review_receipt="review-01",
+                        declared_controls=(
+                            control,
+                            DeclaredControl.model_validate(
+                                {"control": "skill:gz-wp", "kind": "skill", "surface_name": "gz-wp"}
+                            ),
+                        ),
+                    )
+                    move = OrderMove(
+                        order=_ORDER,
+                        to_state="commenced",
+                        evidence="no tag",
+                        no_isolation="the order restores two canonical files and isolates none",
+                    )
+                    record_order_transition(self.catalog, self.ledger, move)
+                pair = PairReceipt.model_validate(
+                    {
+                        "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
+                        "point": point,
+                        "commit": "a" * 40,
+                        "red_receipt": "arb-red-commit-r",
+                        "red_verdict": "driven",
+                        "green_receipt": "arb-step-pairgreen-g",
+                        "green_exit_status": 0,
+                        "verdict": "paired",
+                    }
+                )
+                request = InspectRequest(
+                    work_package=_REPAIR,
+                    order=_ORDER,
+                    point=point,
+                    model="opus",
+                    root=Path(self._dir.name).resolve().as_posix(),
+                    pair_receipt=pair,
+                )
+                before = _rows(self.path)
+                raised = _raised(
+                    lambda request=request: record_inspection_dispatch(
+                        self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+                    )
+                )
+                self.assertIsInstance(raised, InspectionError)
+                self.assertIn("RP-13", str(raised))
+                self.assertEqual(_rows(self.path), before)
+
     def test_an_order_frozen_with_no_declaration_owes_no_red_witness(self) -> None:
         self.freeze()
         self.assertEqual(owed_points(self.ledger, _ORDER), [])

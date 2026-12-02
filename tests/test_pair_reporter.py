@@ -114,6 +114,16 @@ class ArbPairCommandTests(unittest.TestCase):
             with self.subTest(point=point):
                 self.assertEqual(arb_pair_cmd(commit="HEAD", point=point, quiet=True), 1)
 
+    def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
+        """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""
+        for point in ("ORD-01-import/red/rule:mx-mode", "ORD-01-import/red/skill:gz-wp"):
+            with (
+                self.subTest(point=point),
+                mock.patch("gzkit.commands.arb.run_commit_witness") as run,
+            ):
+                self.assertEqual(arb_pair_cmd(commit="HEAD", point=point, quiet=True), 1)
+                run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

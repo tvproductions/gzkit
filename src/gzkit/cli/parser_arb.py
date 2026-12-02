@@ -182,7 +182,7 @@ def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser
         epilog=build_epilog(
             [
                 "gz arb pair --commit HEAD --point TAG-01-stamp-hook/red",
-                "gz arb pair --commit 1f6ca5173 --point ORD-01-import/red/rule:mx-mode --json",
+                "gz arb pair --commit 1f6ca5173 --point ORD-01-import/red/validator:catalog --json",
             ]
         ),
     )
