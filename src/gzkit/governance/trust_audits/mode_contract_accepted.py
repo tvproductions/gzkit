@@ -16,6 +16,11 @@ The point sits on the dock-trial order alone, which ``data/dock_trial_order.json
 row naming any point is refused; once it names one, an order the ledger has not opened is
 refused, and so is a row whose point sits on another order.
 
+The table is the section's first line holding an unescaped pipe, its delimiter row and
+every line after it up to a blank line, read as GitHub-flavoured Markdown reads a table, a
+row's outer pipes optional; a table with no row, a header without its delimiter row and a
+table-looking line elsewhere in the section are refused, so no row hides from the read.
+
 An Accepted cell is judged by its first words, ``accepted`` or ``not yet``; the text after
 them is free. The page is gzkit's own, so the scope reads nothing in an adopter project,
 and in gzkit's tree a missing page or section is a finding.
@@ -67,6 +72,11 @@ _POINT_RECOVERY = (
     f"Name `none` in the row's {POINT_COLUMN} column until {DOCK_TRIAL_PATH} names the opened "
     f"dock-trial order, and then a point on that order alone (RP-12 rulings 275 and 276), {_RERUN}."
 )
+_TABLE_RECOVERY = (
+    f"Restore `{SECTION}`'s table on {PAGE}: a header holding `{POINT_COLUMN}` and "
+    f"`{ACCEPTED_COLUMN}`, its delimiter row, then one row per control with the header's cells "
+    f"and no blank line between them (RP-12 ruling 275), {_RERUN}."
+)
 _IDENTITY_RECOVERY = (
     f'Keep {DOCK_TRIAL_PATH} as `{{"_doc": <text>, "order": null}}` until the commit that opens '
     f"the dock-trial order with `uv run gz wp order new`, and write that order's id there in that "
@@ -97,11 +107,26 @@ class ContractRow(BaseModel):
 
 
 def _cells(line: str) -> list[str]:
-    """Split a table line on its unescaped pipes; an escaped pipe is restored as cell text."""
-    parts = _CELL_BOUNDARY.split(line.strip())[1:]
-    if parts and not parts[-1]:
-        parts.pop()
+    """Split a table line on its unescaped pipes, its outer pipes optional.
+
+    An escaped pipe is restored as cell text.
+
+    Returns:
+        The line's cells, stripped.
+
+    """
+    stripped = line.strip()
+    parts = _CELL_BOUNDARY.split(stripped)
+    if stripped.startswith("|"):
+        parts = parts[1:]
+    if stripped.endswith("|") and not stripped.endswith("\\|"):
+        parts = parts[:-1]
     return [part.strip().replace("\\|", "|") for part in parts]
+
+
+def _is_table_line(line: str) -> bool:
+    """Say whether a line holds an unescaped pipe, as every table line does."""
+    return _CELL_BOUNDARY.search(line) is not None
 
 
 def _section(text: str) -> list[tuple[int, str]] | None:
@@ -128,19 +153,33 @@ def contract_rows(text: str) -> tuple[list[ContractRow], list[str]]:
     section = _section(text)
     if section is None:
         return [], [f"has no `{SECTION}` section"]
-    table = [(number, _cells(line)) for number, line in section if line.lstrip().startswith("|")]
-    if not table:
+    start = next((at for at, (_, line) in enumerate(section) if _is_table_line(line)), None)
+    if start is None:
         return [], [f"`{SECTION}` holds no table"]
-    header = table[0][1]
+    end = next(
+        (at for at in range(start, len(section)) if not section[at][1].strip()), len(section)
+    )
+    lines = section[start:end]
+    problems = [
+        f"line {number} reads as a table row outside the table, below a blank line"
+        for number, line in section[end:]
+        if _is_table_line(line)
+    ]
+    header = _cells(lines[0][1])
+    delimiter = _cells(lines[1][1]) if len(lines) > 1 else []
+    if not delimiter or not all(_SEPARATOR_CELL.match(cell) for cell in delimiter):
+        return [], [*problems, f"line {lines[0][0]}'s header has no delimiter row under it"]
     missing = [name for name in (POINT_COLUMN, ACCEPTED_COLUMN) if name not in header]
     if missing:
-        return [], [f"`{SECTION}`'s table has no {' or '.join(repr(m) for m in missing)} column"]
+        absent = " or ".join(repr(m) for m in missing)
+        return [], [*problems, f"`{SECTION}`'s table has no {absent} column"]
     point_at, accepted_at = header.index(POINT_COLUMN), header.index(ACCEPTED_COLUMN)
+    body = lines[2:]
+    if not body:
+        return [], [*problems, f"`{SECTION}`'s table holds no row"]
     rows: list[ContractRow] = []
-    problems: list[str] = []
-    for number, cells in table[1:]:
-        if cells and all(_SEPARATOR_CELL.match(cell) for cell in cells):
-            continue
+    for number, line in body:
+        cells = _cells(line)
         if len(cells) != len(header):
             problems.append(
                 f"line {number} has {len(cells)} cells where the header has {len(header)}"
@@ -269,9 +308,9 @@ def audit_mode_contract_accepted(project_root: Path) -> list[ValidationError]:
         return []
     page = project_root / PAGE
     if not page.is_file():
-        return [_error(f"{PAGE} is absent; the scope reads § Mode Contract there")]
+        return [_error(f"{PAGE} is absent; the scope reads § Mode Contract there", _TABLE_RECOVERY)]
     rows, problems = contract_rows(page.read_text(encoding="utf-8"))
-    errors = [_error(f"{PAGE} {problem}") for problem in problems]
+    errors = [_error(f"{PAGE} {problem}", _TABLE_RECOVERY) for problem in problems]
     ledger = Ledger(project_root / _LEDGER_PATH)
     dock_order, refused = dock_trial_order(project_root, ledger)
     errors.extend(_error(why, _IDENTITY_RECOVERY, DOCK_TRIAL_PATH) for why in refused)

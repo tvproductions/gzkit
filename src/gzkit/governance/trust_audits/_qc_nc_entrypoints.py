@@ -992,7 +992,7 @@ def _ep_canon_relative_links(root: Path) -> list[ValidationError]:
 #: The rows the Mode Contract control plants and the decoys it writes beside them,
 #: spelled here rather than read from the builder, so a scope that let a plant pass or
 #: refused a decoy fails the control (RP-12 ruling 275).
-_MODE_CONTRACT_PLANTS = frozenset({"P1", "P2", "P3", "P4"})
+_MODE_CONTRACT_PLANTS = frozenset({"P1", "P2", "P3", "P4", "P5"})
 _MODE_CONTRACT_DECOYS = frozenset({"D1", "D2"})
 
 
@@ -1027,9 +1027,10 @@ def _ep_mode_contract_accepted(root: Path) -> list[ValidationError]:
     """Return the findings only when every planted row fires once and no decoy does.
 
     The plants are a hand-typed accepted on a row naming no point, an accepted on an
-    unsigned red point, a point outside the red-point grammar and a point on an order
-    that is not the dock-trial order; the decoys read ``not yet`` with no point and with
-    an unsigned one on the dock-trial order (rulings 275 and 276).
+    unsigned red point, a point outside the red-point grammar, a point on an order
+    that is not the dock-trial order and a hand-typed accepted without outer pipes;
+    the decoys read ``not yet`` with no point and with an unsigned one on the
+    dock-trial order (rulings 275 and 276).
 
     Returns:
         Every finding when exactly the planted rows fired, otherwise nothing.

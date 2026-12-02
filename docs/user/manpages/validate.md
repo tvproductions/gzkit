@@ -1621,6 +1621,12 @@ section, table or column, or a missing dock-trial record, is a finding.
   `null`, or that names an order the ledger has not opened.
 - A table without its `Red point` or `Accepted` column, or a row with fewer or
   more cells than its header.
+- A header without its delimiter row, a table holding no row, and a line that
+  reads as a table row below a blank line after the table, so no row hides from
+  the read.
+
+The table is read as GitHub-flavoured Markdown reads one: a row's outer pipes
+are optional, so a row written without a leading pipe is judged like any other.
 
 A point is signed as `gz wp inspect` and its import book it: an
 `acceptance_recorded` review row on the point's order, its check tier

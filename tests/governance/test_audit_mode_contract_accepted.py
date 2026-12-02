@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 from gzkit.commands import validate_cmd
+from gzkit.commands.quality import _STEP_GUARD_META
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.events import OrderTransitionedEvent
 from gzkit.governance.trust_audits import audit_mode_contract_accepted
@@ -91,20 +92,51 @@ def _open(root: Path, order: str) -> None:
     Ledger(root / ".gzkit" / "ledger.jsonl").append(ledger_row(opened))
 
 
-def _sign(root: Path, point: str) -> None:
-    """Book an accepted inspection with no finding on *point*, as a QAI's import books it."""
+def _sign(
+    root: Path,
+    point: str,
+    *,
+    order: str | None = None,
+    findings: tuple[dict[str, str], ...] = (),
+) -> None:
+    """Book an accepted inspection on *point*, as a QAI's import books it.
+
+    The row sits on the point's own order unless *order* names another, and carries
+    *findings*, none by default.
+    """
     (root / ".gzkit").mkdir(exist_ok=True)
     ledger = Ledger(root / ".gzkit" / "ledger.jsonl")
     ledger.append(
         acceptance_recorded_event(
-            point.split("/red/", 1)[0],
+            order or point.split("/red/", 1)[0],
             "review",
-            inspection_receipt(),
+            inspection_receipt(findings=findings),
             check_tier="inspection",
             dispatch_id=f"D-{secrets.token_hex(8)}",
             point=point,
         )
     )
+
+
+def _messages(
+    page: str | None,
+    signed: tuple[str, ...] = (),
+    dock: object = _NULL,
+    opened: tuple[str, ...] = (),
+) -> list[str]:
+    """Run the audit over a fixture tree.
+
+    Returns:
+        Each finding's message.
+
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        root = _tree(Path(tmp), page, dock)
+        for order in opened:
+            _open(root, order)
+        for point in signed:
+            _sign(root, point)
+        return [error.message for error in audit_mode_contract_accepted(root)]
 
 
 class ModeContractAcceptedTests(unittest.TestCase):
@@ -117,13 +149,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
         dock: object = _NULL,
         opened: tuple[str, ...] = (),
     ) -> list[str]:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = _tree(Path(tmp), page, dock)
-            for order in opened:
-                _open(root, order)
-            for point in signed:
-                _sign(root, point)
-            return [error.message for error in audit_mode_contract_accepted(root)]
+        return _messages(page, signed, dock, opened)
 
     def test_a_row_naming_no_point_reads_not_yet(self) -> None:
         # given a row naming no point that reads not yet
@@ -217,22 +243,32 @@ class ModeContractAcceptedTests(unittest.TestCase):
         self.assertEqual(len(malformed), 1)
         self.assertIn(DOCK_TRIAL_PATH, malformed[0])
 
-    def test_a_cell_stating_neither_state_is_refused(self) -> None:
-        # given a row whose Accepted cell starts with neither state
-        page = _page("| C | none | pending |")
-        # when the audit reads the page
-        messages = self._messages(page)
-        # then the row is refused
+    def test_a_review_with_a_finding_signs_nothing(self) -> None:
+        # given an accepted cell whose point carries an accepted review with a finding
+        page = _page(f"| C | `{_POINT}` | accepted |")
+        finding = {"id": "f-1", "kind": "counterexample", "description": "Red run passed."}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _tree(Path(tmp), page, _DOCK)
+            _open(root, _DOCK)
+            _sign(root, _POINT, findings=(finding,))
+            # when the audit reads the page
+            messages = [error.message for error in audit_mode_contract_accepted(root)]
+        # then the cell is refused, the point unsigned
         self.assertEqual(len(messages), 1)
+        self.assertIn("derives `not yet`", messages[0])
 
-    def test_a_table_without_the_red_point_column_is_refused(self) -> None:
-        # given a table with an Accepted column and no Red point column
-        page = _page("| C | not yet |", header="| Control | Accepted |")
-        # when the audit reads the page
-        messages = self._messages(page)
-        # then the table is refused
+    def test_a_signature_on_another_order_signs_nothing(self) -> None:
+        # given an accepted cell whose point is signed by a review booked on another order
+        page = _page(f"| C | `{_POINT}` | accepted |")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _tree(Path(tmp), page, _DOCK)
+            _open(root, _DOCK)
+            _sign(root, _POINT, order="ORD-02-other")
+            # when the audit reads the page
+            messages = [error.message for error in audit_mode_contract_accepted(root)]
+        # then the cell is refused, the point unsigned on its own order
         self.assertEqual(len(messages), 1)
-        self.assertIn("'Red point'", messages[0])
+        self.assertIn("derives `not yet`", messages[0])
 
     def test_a_missing_page_is_a_finding_on_gzkits_tree(self) -> None:
         # given gzkit's tree with no RP-12 page
@@ -252,6 +288,95 @@ class ModeContractAcceptedTests(unittest.TestCase):
             errors = audit_mode_contract_accepted(root)
         # then nothing is read
         self.assertEqual(errors, [])
+
+
+class TableReadingTests(unittest.TestCase):
+    """The table is read as Markdown reads it, and a table it cannot read is refused."""
+
+    def test_a_row_without_its_outer_pipes_is_read(self) -> None:
+        # given hand-typed accepted rows written without a leading pipe, one without either
+        page = _page("C | none | accepted |", "D | none | accepted")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then each row is read and refused
+        self.assertEqual(len(messages), 2)
+        self.assertIn("row 'C' reads `accepted`", messages[0])
+        self.assertIn("row 'D' reads `accepted`", messages[1])
+
+    def test_a_table_without_rows_is_refused(self) -> None:
+        # given a table holding its header and delimiter row alone
+        page = _page()
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the empty table is refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("no row", messages[0])
+
+    def test_a_table_line_below_the_table_is_refused(self) -> None:
+        # given a hand-typed accepted row set below the table after a blank line
+        page = _page("| C | none | not yet |").replace(
+            "\n\n## Rulings", "\n\n| D | none | accepted |\n\n## Rulings"
+        )
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the stray line is refused, so no row hides from the table
+        self.assertEqual(len(messages), 1)
+        self.assertIn("outside the table", messages[0])
+
+    def test_a_header_without_its_delimiter_row_is_refused(self) -> None:
+        # given a header followed directly by a row
+        page = _page("| C | none | accepted |").replace("|---|---|---|\n", "")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is refused rather than its header read as a row
+        self.assertEqual(len(messages), 1)
+        self.assertIn("delimiter row", messages[0])
+
+    def test_a_missing_section_is_refused(self) -> None:
+        # given a page with no § Mode Contract
+        page = "# RP-12\n\n## Rulings\n"
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the absence is refused, its recovery restoring the table
+        self.assertEqual(len(messages), 1)
+        self.assertIn("## Mode Contract", messages[0])
+        self.assertNotIn("Write the cell the ledger derives", messages[0])
+        self.assertIn("uv run gz validate --mode-contract-accepted", messages[0])
+
+    def test_a_table_without_the_accepted_column_is_refused(self) -> None:
+        # given a table with a Red point column and no Accepted column
+        page = _page("| C | none |", header="| Control | Red point |")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("'Accepted'", messages[0])
+
+    def test_a_short_row_is_refused(self) -> None:
+        # given a row with fewer cells than its header
+        page = _page("| C | none |")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the row is refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("2 cells where the header has 3", messages[0])
+
+    def test_a_cell_stating_neither_state_is_refused(self) -> None:
+        # given a row whose Accepted cell starts with neither state
+        page = _page("| C | none | pending |")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the row is refused
+        self.assertEqual(len(messages), 1)
+
+    def test_a_table_without_the_red_point_column_is_refused(self) -> None:
+        # given a table with an Accepted column and no Red point column
+        page = _page("| C | not yet |", header="| Control | Accepted |")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("'Red point'", messages[0])
 
     def test_the_live_page_names_a_red_point_column_on_every_row(self) -> None:
         # given the live RP-12 page
@@ -274,6 +399,15 @@ class DispatchAndControlTests(unittest.TestCase):
         # then it is default-tier and pinned at CRITICAL, on out of service too (ruling 28)
         self.assertEqual(entry.tier, "default")
         self.assertEqual(entry.level, levels.CRITICAL)
+
+    def test_the_gz_check_step_is_pinned_at_critical(self) -> None:
+        # given the levels `gz check` applies at the MX seam
+        meta = _STEP_GUARD_META
+        # when the scope's step is read
+        guard, level = meta["Mode Contract accepted"]
+        # then it is the scope's guard at CRITICAL, so an open hangar never demotes it
+        self.assertEqual(guard, "mode-contract-accepted")
+        self.assertEqual(level, levels.CRITICAL)
 
     def test_the_control_catches_its_fixture(self) -> None:
         # given the production enforcement registry

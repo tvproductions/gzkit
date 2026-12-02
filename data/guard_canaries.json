@@ -812,7 +812,7 @@
         "replace": "    for row in []:\n",
         "label": "no row of the table is ever judged"
       },
-      "binding_sha256": "10d360b6ce7eba8e9fe3aa99aab55e2223da873a7253cd31490c2ae3ca2a7e1e",
+      "binding_sha256": "59df403eddb829b111ec0637ebfd5d8cae6ed0956a34742b4163c9f3b8eecf29",
       "authority": "RP-12 ruling 275 (operator, by selection: \"Point column + check (Rec.)\", 2026-12-01)",
       "proposed_by": "claude-code session 2026-12-02"
     }
