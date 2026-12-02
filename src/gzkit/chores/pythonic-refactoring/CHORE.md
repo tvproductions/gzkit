@@ -3,6 +3,12 @@
 **Lane:** Lite
 **Slug:** `pythonic-refactoring`
 
+> **Version 1.2.0 (2026-12-02):** ty 1.0.0, its first stable release. The ty
+> section names where the rules live instead of a stale count, adds ty's own
+> `--fix` as a repair step, and makes this chore the place GHI #1332's strictness
+> items are adopted, one by one. Operator, 2026-12-02: *"update any chores
+> impacted by this 1.0 ty release. MAXX astral alignment. MAXX."*
+
 ---
 
 ## Overview
@@ -37,12 +43,22 @@ Enforce Pythonic idioms and type safety across the codebase using ruff (idioms/s
 
 ### ty Rules (Type Safety)
 
-All ~120 ty rules at default severity, including:
+`uv run ty explain rule` lists every rule ty ships with its default level; this
+chore does not restate the list. ty runs every rule at its default level, and
+`pyproject.toml` `[tool.ty.rules]` raises each rule ty ships off (`Default level:
+ignore`) that the tree passes to `error`. `[tool.ty.terminal]
+error-on-warning` makes a warning fail the check. Rules this chore leans on:
 
 - `possibly-missing-attribute` — None-safety
-- `invalid-assignment` — Type mismatches
-- `unused-ignore-comment` — Stale `# type: ignore` comments
-- `call-non-callable` — Runtime errors from bad calls
+- `invalid-assignment` — type mismatches
+- `unused-ignore-comment` — a stale `# ty: ignore` or `# type: ignore` comment
+- `not-callable` — a call on a value that cannot be called
+
+**Not yet adopted.** The strictness ty ships off that the tree does not pass yet,
+rules and `[tool.ty.analysis]` options both, is tracked by GHI #1332 with each
+item's findings. ty's versioning policy lets a minor release report new errors,
+so `gz-deps-upgrade` step 9a measures each release's new strictness and adds
+what the tree cannot pass to that issue.
 
 ## Workflow
 
@@ -57,9 +73,10 @@ uv run ty check . > .gzkit/chores/pythonic-refactoring/proofs/ty-baseline.txt
 
 Prioritize fixes by:
 
-1. **Auto-fixable** — `uv run gz lint --fix` applies Ruff's safe fixes; then `uv run gz lint --ratchet` lowers `data/ruff_baseline.json`
+1. **Auto-fixable** — `uv run gz lint --fix` applies Ruff's safe fixes; then `uv run gz lint --ratchet` lowers `data/ruff_baseline.json`. `uv run ty check . --fix` applies ty's own fixes; review its diff like any other repair
 2. **High-value** — `PTH` (pathlib), `RET` (early returns) improve readability
 3. **Type safety** — ty's `possibly-missing-attribute` prevents runtime errors
+4. **Adopt one strictness item** — take one rule or option from GHI #1332, turn it on, repair its findings by root cause, and keep it on once `uv run ty check .` passes; record the item and its count in the run log and on the issue
 
 ### 3. Implement — repair
 
@@ -92,9 +109,12 @@ uv run gz test
 ```bash
 uv run gz lint --fix
 uv run gz lint --ratchet
+uv run ty check . --fix
 ```
 
 > Do NOT use `--unsafe-fixes` — TC003 moves imports into TYPE_CHECKING blocks, breaking Pydantic models.
+>
+> Do NOT have ty write `ty: ignore` comments onto its findings: that is a suppression, not a repair (`.gzkit/rules/chores.md` § Suppression is not a repair). ty's diagnostic baseline (`--update-baseline`) is preview and not adopted here.
 
 ## Acceptance Criteria
 
