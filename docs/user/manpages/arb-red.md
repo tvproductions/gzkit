@@ -171,6 +171,8 @@ and CI runs the full suite), so a RED commit does not belong on `main`. That is
 why the witness is an isolated base-tree run rather than superpowers'
 commit-the-failing-test.
 
+A witness may start inside one other: a test that sweeps its own tree runs inside a red run of its commit. With two witnesses already above it, a witness is refused before it builds a tree, because a test that reaches a witness of its own tree would otherwise recurse without bound, each level reverting and re-running the same tests (GHI #1422). Every witness run marks itself in `GZKIT_WITNESS_TREES` for the test runs it starts; witnesses on sibling threads of one process, as `gz check` runs its steps, do not count.
+
 ---
 
 ## See Also

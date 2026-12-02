@@ -9,6 +9,7 @@ production code is a one-line clamp, so a reverted guard either changes what
 import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,12 @@ from gzkit.commit_witness import (
     statement_mutations,
 )
 from gzkit.ledger import Ledger
+from gzkit.red_witness import (
+    WITNESS_TREES_ENV,
+    NestedWitnessError,
+    base_tree_worktree,
+    refuse_nested_witness,
+)
 from tests.commands.common import _isolated_git_env
 
 _RUNNER = (sys.executable, "-m", "unittest", "-v")
@@ -264,6 +271,109 @@ _CALLER_NEW = (
     'def clamp(x, floor):\n    """Clamp."""\n    if x < floor:\n        return floor\n'
     "    return x\n\n\ndef use(x):\n    return clamp(x, 0)\n"
 )
+
+
+class TestNestedWitnessIsRefused(_CommitRepo):
+    """GHI #1422: a witness may start inside one other witness and is refused inside two."""
+
+    def _marked(self, *paths: Path) -> dict[str, str]:
+        return {WITNESS_TREES_ENV: os.pathsep.join(str(p.resolve()) for p in paths)}
+
+    def _worktrees(self) -> int:
+        return self._git("worktree", "list").count("\n") + 1
+
+    def test_two_witnesses_above_refuse_before_any_tree(self):
+        # given a run two witnesses deep
+        with tempfile.TemporaryDirectory() as other:
+            marker = self._marked(self.root, Path(other))
+            # when a witness tree is asked for
+            # then it is refused, with recovery prose, and no worktree is made
+            with (
+                mock.patch.dict(os.environ, marker),
+                self.assertRaises(NestedWitnessError) as caught,
+                base_tree_worktree(self.root, "HEAD"),
+            ):
+                self.fail("a third-level witness tree was built")
+        self.assertIn("GHI #1422", str(caught.exception))
+        self.assertIn("run_commit_witness", str(caught.exception))
+        self.assertEqual(self._worktrees(), 1)
+
+    def test_one_witness_above_lets_a_witness_run(self):
+        # given a run one witness deep, as a test sweeping its own tree inside a red run
+        with mock.patch.dict(os.environ, self._marked(self.root)):
+            # when a witness tree is asked for, of the same repository
+            refuse_nested_witness(self.root)
+            with base_tree_worktree(self.root, "HEAD") as tree:
+                built = tree.is_dir()
+        # then it is built
+        self.assertTrue(built)
+
+    def test_the_tests_a_witness_runs_inherit_its_marker_and_lose_it_after(self):
+        # given no witness above this run
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            # when a witness tree is open, and after it closes
+            with base_tree_worktree(self.root, "HEAD"):
+                inside = os.environ.get(WITNESS_TREES_ENV, "").split(os.pathsep)
+            after = os.environ.get(WITNESS_TREES_ENV)
+        # then the tree's tests would inherit one witness of this repository, and the
+        # marker is gone once the tree is
+        self.assertEqual(inside, [str(self.root.resolve())])
+        self.assertIsNone(after)
+
+    def test_sibling_witnesses_in_one_process_do_not_count_as_nested(self):
+        # given one witness above this run and two of this process's own open, as gz
+        # check's threads open a canary sweep beside another witness step
+        with (
+            mock.patch.dict(os.environ, self._marked(self.root)),
+            base_tree_worktree(self.root, "HEAD"),
+            base_tree_worktree(self.root, "HEAD"),
+        ):
+            # when a third sibling asks for a tree
+            # then it is not refused: only a marker inherited from an ancestor counts
+            refuse_nested_witness(self.root)
+            with base_tree_worktree(self.root, "HEAD") as sibling:
+                self.assertTrue(sibling.is_dir())
+
+    def test_a_test_reaching_the_witness_on_its_own_tree_is_bounded(self):
+        # given a guard whose test, once the guard is reverted, witnesses its own tree
+        # unpatched, as the 2026-12-02 incident's test did; a fuse inherited by every
+        # nested run stops it two levels down, so this test cannot itself run away when
+        # a red run reverts the refusal, and a log says whether each nested call ran
+        (self.root / "pkg" / "mod.py").write_text(_GUARDED, encoding="utf-8")
+        self._add_test(
+            "\n    def test_negative(self):\n"
+            "        import os, pathlib, sys\n"
+            "        if clamp(-1) != 0:\n"
+            "            fuse = int(os.environ.get('NEST_FUSE', '0'))\n"
+            "            self.assertLess(fuse, 2, 'the nested witness ran away')\n"
+            "            os.environ['NEST_FUSE'] = str(fuse + 1)\n"
+            "            from gzkit.commit_witness import run_commit_witness\n"
+            "            from gzkit.red_witness import NestedWitnessError\n"
+            "            log = pathlib.Path(os.environ['NEST_LOG'])\n"
+            "            runner = (sys.executable, '-m', 'unittest', '-v')\n"
+            "            try:\n"
+            "                run_commit_witness(pathlib.Path.cwd(), 'HEAD', runner=runner)\n"
+            "                log.write_text(log.read_text() + 'ran\\n')\n"
+            "            except NestedWitnessError:\n"
+            "                log.write_text(log.read_text() + 'refused\\n')\n"
+            "        self.assertEqual(clamp(-1), 0)\n"
+        )
+        sha = self._commit("guard + a test that reaches the witness")
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "nested.log"
+            log.write_text("", encoding="utf-8")
+            env = {"NEST_LOG": str(log), "NEST_FUSE": "0"}
+            # when the commit is witnessed
+            with mock.patch.dict(os.environ, env):
+                result = run_commit_witness(self.root, sha, runner=_RUNNER)
+            nested = log.read_text(encoding="utf-8").split()
+        # then the witness one level down ran, the one two levels down was refused, the
+        # mutant is killed, and no worktree is left behind
+        self.assertIn("ran", nested)
+        self.assertIn("refused", nested)
+        self.assertEqual(result.verdict, "driven", result)
+        self.assertEqual(self._worktrees(), 1)
 
 
 class TestBehaveStepsAreTestCode(_CommitRepo):

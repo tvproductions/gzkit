@@ -28,3 +28,20 @@ class NoCoveringTestsError(ValueError):
         """Build the message from ``req_id``."""
         self.req_id = req_id
         super().__init__(f"no covering tests supplied for {req_id}; nothing to witness")
+
+
+class NestedWitnessError(RuntimeError):
+    """A witness was asked for with two witnesses already above this run."""
+
+    def __init__(self, target: str, held: str) -> None:
+        """Build the three-part recovery message for *target*, under the witnesses *held*."""
+        self.target = target
+        self.held = held
+        super().__init__(
+            f"refused to witness {target}: two witnesses are already above this run "
+            f"({held}), and a witness started that deep is the runaway a witness inside its "
+            "own witness becomes, each level reverting and re-running the same tests "
+            "(GHI #1422). A test that reaches run_commit_witness, run_red_witness, run_pair "
+            "or run_canaries must witness a temporary repository of its own, or patch the "
+            "runner it reaches."
+        )

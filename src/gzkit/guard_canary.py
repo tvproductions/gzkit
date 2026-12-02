@@ -45,6 +45,7 @@ from gzkit.core import exceptions as gz_errors
 from gzkit.core.validation_rules import ValidationError
 from gzkit.ledger import Ledger
 from gzkit.ledger_events import guard_canary_reviewed_event
+from gzkit.red_witness import refuse_nested_witness, witnessing
 from gzkit.registries import load_registry, registry_path
 
 _LEDGER = Path(".gzkit") / "ledger.jsonl"
@@ -459,41 +460,59 @@ def run_canaries(project_root: Path, claim_ids: set[str] | None = None) -> list[
     """Apply each canary's mutant to an isolated copy and report whether its test kills it.
 
     One copy serves every canary: the sweep restores the file it mutates after each mutant.
+    With two witnesses already above this run the sweep is refused, and the copy's test
+    runs inherit the marker that bounds theirs (GHI #1422).
 
     Returns:
         One CanaryRun per canary selected (all when *claim_ids* is None), with outcome ``invalid``
         (reason ``guard``) when its guard does not resolve, else the sweep's outcome and reason.
 
     """
+    refuse_nested_witness(project_root)
     runs: list[CanaryRun] = []
     with tempfile.TemporaryDirectory() as tmp:
         copy_root = Path(tmp)
         _copy_tree(project_root, copy_root)
-        for canary in load_canaries(project_root):
-            if claim_ids is not None and canary.claim_id not in claim_ids:
-                continue
-            resolved = resolve_guard(canary.guard)
-            if resolved is None:
-                runs.append(CanaryRun(claim_id=canary.claim_id, outcome="invalid", reason="guard"))
-                continue
-            relative = resolved[1].resolve().relative_to(project_root.resolve())
-            sweep = run_mutation_sweep(
-                copy_root,
-                copy_root / relative,
-                [
-                    Mutation(
-                        find=canary.mutation.find,
-                        replace=canary.mutation.replace,
-                        label=canary.mutation.label,
-                        expected_tests=[canary.failing_test],
-                    )
-                ],
-                [sys.executable, "-c", _BOOTSTRAP, "-v", canary.failing_test],
-            )
-            witness = sweep.witnesses[0]
-            runs.append(
-                CanaryRun(claim_id=canary.claim_id, outcome=witness.outcome, reason=witness.reason)
-            )
+        with witnessing(project_root):
+            runs.extend(_sweep_canaries(project_root, copy_root, claim_ids))
+    return runs
+
+
+def _sweep_canaries(
+    project_root: Path, copy_root: Path, claim_ids: set[str] | None
+) -> list[CanaryRun]:
+    """Run each selected canary's mutant in *copy_root*.
+
+    Returns:
+        One CanaryRun per canary selected.
+
+    """
+    runs: list[CanaryRun] = []
+    for canary in load_canaries(project_root):
+        if claim_ids is not None and canary.claim_id not in claim_ids:
+            continue
+        resolved = resolve_guard(canary.guard)
+        if resolved is None:
+            runs.append(CanaryRun(claim_id=canary.claim_id, outcome="invalid", reason="guard"))
+            continue
+        relative = resolved[1].resolve().relative_to(project_root.resolve())
+        sweep = run_mutation_sweep(
+            copy_root,
+            copy_root / relative,
+            [
+                Mutation(
+                    find=canary.mutation.find,
+                    replace=canary.mutation.replace,
+                    label=canary.mutation.label,
+                    expected_tests=[canary.failing_test],
+                )
+            ],
+            [sys.executable, "-c", _BOOTSTRAP, "-v", canary.failing_test],
+        )
+        witness = sweep.witnesses[0]
+        runs.append(
+            CanaryRun(claim_id=canary.claim_id, outcome=witness.outcome, reason=witness.reason)
+        )
     return runs
 
 

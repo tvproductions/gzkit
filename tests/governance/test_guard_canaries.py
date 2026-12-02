@@ -27,6 +27,7 @@ from gzkit import guard_canary as gc
 from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
 from gzkit.registries import registry_path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -389,6 +390,44 @@ class TestARunThatDoesNotKill(unittest.TestCase):
         with mock.patch.object(gc, "load_canaries", lambda _root: [canary]):
             runs = gc.run_canaries(_ROOT)
         self.assertEqual([r.outcome for r in runs], ["invalid"])
+
+
+class TestACanaryRunIsNeverNested(unittest.TestCase):
+    """GHI #1422: a canary sweep two witnesses deep is refused."""
+
+    def test_a_sweep_two_witnesses_deep_is_refused_before_any_run(self):
+        # given a run two witnesses deep
+        marker = {WITNESS_TREES_ENV: os.pathsep.join([str(_ROOT.resolve())] * 2)}
+        with (
+            mock.patch.dict(os.environ, marker),
+            mock.patch.object(gc, "run_mutation_sweep") as sweep,
+        ):
+            # when the canary sweep is asked to run
+            # then it is refused and no mutant runs
+            with self.assertRaises(NestedWitnessError):
+                gc.run_canaries(_ROOT)
+            sweep.assert_not_called()
+
+    def test_the_designated_tests_inherit_the_marker(self):
+        # given no witness above this run
+        seen: list[str] = []
+
+        def sweep(*_args: object, **_kwargs: object) -> mock.Mock:
+            seen.append(os.environ.get(WITNESS_TREES_ENV, ""))
+            return mock.Mock(witnesses=[mock.Mock(outcome="killed", reason="")])
+
+        with (
+            mock.patch.dict(os.environ, {}),
+            mock.patch.object(gc, "load_canaries", lambda _root: [_canary()]),
+            mock.patch.object(gc, "run_mutation_sweep", sweep),
+        ):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            # when the sweep runs a canary
+            gc.run_canaries(_ROOT)
+            after = os.environ.get(WITNESS_TREES_ENV)
+        # then the canary's test run saw this repository marked, and the mark is gone after
+        self.assertIn(str(_ROOT.resolve()), seen[0].split(os.pathsep))
+        self.assertIsNone(after)
 
 
 class TestRunsCanBeNarrowed(unittest.TestCase):

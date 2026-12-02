@@ -43,10 +43,12 @@ CI runs the full suite), so a RED commit does not belong on ``main``. The witnes
 must be an isolated base-tree run, not a RED commit.
 """
 
+import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -57,6 +59,7 @@ from gzkit.executables import resolve_argv, resolve_executable
 from gzkit.red_witness_errors import (
     BaseCommitUnresolvedError,
     BaseWorktreeError,
+    NestedWitnessError,
     NoCoveringTestsError,
 )
 from gzkit.unit_run_provenance import judge_executed, read_test_observations
@@ -88,6 +91,12 @@ _FAILED_IMPORT_RE = re.compile(r"^ImportError: Failed to import test module: (\w
 _NO_MODULE_RE = re.compile(r"No module named '([\w.]+)'")
 
 _GIT_TIMEOUT_S = 120
+#: The repositories witnesses above a run are witnessing, one entry per witness, joined
+#: by os.pathsep; a witness's test runs inherit it, so a witness may start inside one
+#: other witness and is refused inside two (GHI #1422).
+WITNESS_TREES_ENV = "GZKIT_WITNESS_TREES"
+_ACTIVE: list[str] = []
+_ACTIVE_LOCK = threading.Lock()
 _TEST_TIMEOUT_S = 600
 
 
@@ -306,17 +315,77 @@ def withheld_production_files(
     return sorted(Path(p) for p in paths if p.endswith(".py") and not p.startswith(prefix))
 
 
+def _inherited_witnesses() -> list[str]:
+    """Read the witnessed paths a run inherited from its ancestors, not its own threads'.
+
+    Returns:
+        The marker's paths less one occurrence of each this process published itself.
+
+    """
+    held = [p for p in os.environ.get(WITNESS_TREES_ENV, "").split(os.pathsep) if p]
+    for own in _ACTIVE:
+        if own in held:
+            held.remove(own)
+    return held
+
+
+def refuse_nested_witness(target: Path) -> None:
+    """Refuse a witness of *target* when two witnesses are already above this run.
+
+    A witness may start inside one other: a test that sweeps the canaries of its own
+    tree runs inside a red run of its commit. A third level is the runaway the
+    2026-12-02 incident was, so it is refused whatever its target. Only an ancestor's
+    marker counts: witnesses on sibling threads of one process, as `gz check` runs its
+    steps, are not nested (GHI #1422).
+
+    Raises:
+        NestedWitnessError: two witnesses are already above this run.
+
+    """
+    held = _inherited_witnesses()
+    if len(held) > 1:
+        raise NestedWitnessError(str(target.resolve()), os.pathsep.join(held))
+
+
+@contextmanager
+def witnessing(project_root: Path) -> Generator[None]:
+    """Mark a witness of *project_root* for every process this run starts.
+
+    The marker is published in the environment the witness's test runs inherit, and
+    withdrawn when the witness ends (GHI #1422).
+    """
+    entries = [str(project_root.resolve())]
+    with _ACTIVE_LOCK:
+        inherited = _inherited_witnesses()
+        _ACTIVE.extend(entries)
+        os.environ[WITNESS_TREES_ENV] = os.pathsep.join([*inherited, *_ACTIVE])
+    try:
+        yield
+    finally:
+        with _ACTIVE_LOCK:
+            inherited = _inherited_witnesses()
+            for entry in entries:
+                _ACTIVE.remove(entry)
+            if inherited or _ACTIVE:
+                os.environ[WITNESS_TREES_ENV] = os.pathsep.join([*inherited, *_ACTIVE])
+            else:
+                os.environ.pop(WITNESS_TREES_ENV, None)
+
+
 @contextmanager
 def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
     """Check out ``base_commit`` into a throwaway detached worktree, then remove it.
 
     The worktree is removed with ``--force`` because the test run leaves artifacts
-    (``__pycache__``, receipts) that would otherwise make git refuse.
+    (``__pycache__``, receipts) that would otherwise make git refuse. With two witnesses
+    already above this run it is refused before anything is made, and the tree's test
+    runs inherit the marker that bounds theirs (GHI #1422).
 
     Raises:
         BaseWorktreeError: the base worktree could not be created.
 
     """
+    refuse_nested_witness(project_root)
     tmp = Path(tempfile.mkdtemp(prefix="gzkit-red-"))
     worktree = tmp / "base"
     created = _git(["worktree", "add", "--detach", str(worktree), base_commit], project_root)
@@ -324,7 +393,8 @@ def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
         shutil.rmtree(tmp, ignore_errors=True)
         raise BaseWorktreeError(created.stderr.strip())
     try:
-        yield worktree
+        with witnessing(project_root):
+            yield worktree
     finally:
         _git(["worktree", "remove", "--force", str(worktree)], project_root)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -688,16 +758,20 @@ def resolve_covering_test_names(project_root: Path, req_id: str) -> list[str]:
 
 __all__ = [
     "DEFAULT_TEST_RUNNER",
+    "WITNESS_TREES_ENV",
     "BaseProvenance",
     "FailureClass",
+    "NestedWitnessError",
     "RedWitness",
     "base_tree_worktree",
     "changed_test_files",
     "classify_failure",
+    "refuse_nested_witness",
     "resolve_base_commit",
     "resolve_covering_test_names",
     "resolve_introducing_base",
     "run_red_witness",
     "run_tests_on_tree",
     "withheld_production_files",
+    "witnessing",
 ]
