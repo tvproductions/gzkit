@@ -755,10 +755,6 @@ class PointGrammarTests(unittest.TestCase):
             with self.subTest(point=point):
                 self.assertFalse(is_point_id(point))
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_the_ledger_schemas_point_patterns_are_the_code_grammar(self) -> None:
         """Rulings 245, 268 and 271: the schema's copies of the point grammar cannot drift.
 
@@ -852,3 +848,7 @@ class ReInspectionTests(_RefutedHangCase):
         self.hang()
         brief = self.inspect(_hang_point(self.tag.tag_id)).brief
         self.assertNotIn("buy_back", brief)
+
+
+if __name__ == "__main__":
+    unittest.main()
