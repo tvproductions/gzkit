@@ -1619,9 +1619,10 @@ section, table or column, or a missing dock-trial record, is a finding.
   dock-trial order, or a red point on any other order.
 - A `data/dock_trial_order.json` that is not an `_doc` and an `order` id or
   `null`, or that names an order the ledger has not opened.
-- A table without its `Red point` or `Accepted` column, or a row with fewer or
-  more cells than its header.
-- A header without its delimiter row, a table holding no row, and a line that
+- A table without its `Red point` or `Accepted` column, or naming either twice, or a
+  row with fewer or more cells than its header.
+- A header without its delimiter row or with one of another width, a table
+  holding no row, and a line that
   reads as a table row below a blank line after the table, so no row hides from
   the read.
 
@@ -1643,8 +1644,9 @@ A point is signed as `gz wp inspect` and its import book it: an
 Measured, not transcribed: on the live page every row names `none` and reads
 `not yet`, and the scope exits **0**; the `mode-contract-accepted` negative
 control plants a hand-typed accepted, an accepted on an unsigned point, a
-point outside the grammar and a point on another order than the dock-trial
-order, and the scope refuses each. A hand-typed `accepted`
+point outside the grammar, a point on another order than the dock-trial order,
+a hand-typed accepted without outer pipes and `not yet` on a signed point, and
+the scope refuses each, while `accepted` on a signed point stays silent. A hand-typed `accepted`
 on a live row exits **1** with the hangar open: the scope is not demoted.
 
 #### Examples

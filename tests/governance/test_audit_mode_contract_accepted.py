@@ -194,12 +194,13 @@ class ModeContractAcceptedTests(unittest.TestCase):
         self.assertIn("derives `accepted`", refused[0])
 
     def test_a_point_outside_the_red_point_grammar_is_refused(self) -> None:
-        # given rows naming a tag's point and a final point
+        # given rows naming a tag's point and a final point, the dock-trial order opened
         page = _page("| C | `TAG-01-t/hang` | not yet |", "| D | `ORD-01-dock/final` | not yet |")
         # when the audit reads the page
-        messages = self._messages(page)
-        # then both rows are refused
+        messages = self._messages(page, dock=_DOCK, opened=(_DOCK,))
+        # then both rows are refused by the grammar, not by the dock-trial order
         self.assertEqual(len(messages), 2)
+        self.assertTrue(all("nor a red point" in message for message in messages))
 
     def test_a_point_is_refused_while_no_dock_trial_order_is_named(self) -> None:
         # given a row naming a signed red point, and the dock-trial order still null
@@ -242,6 +243,28 @@ class ModeContractAcceptedTests(unittest.TestCase):
         self.assertEqual(len(absent), 1)
         self.assertEqual(len(malformed), 1)
         self.assertIn(DOCK_TRIAL_PATH, malformed[0])
+
+    def test_each_malformed_dock_trial_record_is_refused_by_its_shape(self) -> None:
+        # given records that are not JSON, not an object, without `_doc`, with an extra
+        # key, and an id outside the order grammar that the ledger has opened
+        bodies = {
+            "not json": ("{", "cannot be read"),
+            "not an object": ("[]", "is not an `_doc`"),
+            "no _doc": ('{"order": null}', "is not an `_doc`"),
+            "extra key": ('{"_doc": "d", "order": null, "x": 1}', "is not an `_doc`"),
+            "bad id": ('{"_doc": "d", "order": "ORD-1-x"}', "is not an `_doc`"),
+        }
+        page = _page("| C | none | not yet |")
+        for name, (body, wording) in bodies.items():
+            with self.subTest(record=name), tempfile.TemporaryDirectory() as tmp:
+                root = _tree(Path(tmp), page)
+                (root / DOCK_TRIAL_PATH).write_text(body, encoding="utf-8")
+                _open(root, "ORD-1-x")
+                # when the audit reads the tree
+                messages = [error.message for error in audit_mode_contract_accepted(root)]
+                # then the record is refused by its shape, never by the ledger
+                self.assertEqual(len(messages), 1)
+                self.assertIn(wording, messages[0])
 
     def test_a_review_with_a_finding_signs_nothing(self) -> None:
         # given an accepted cell whose point carries an accepted review with a finding
@@ -360,6 +383,43 @@ class TableReadingTests(unittest.TestCase):
         # then the row is refused
         self.assertEqual(len(messages), 1)
         self.assertIn("2 cells where the header has 3", messages[0])
+
+    def test_a_delimiter_of_single_hyphens_is_read(self) -> None:
+        # given a table whose delimiter cells hold one hyphen each, as GFM allows
+        page = _page("| C | none | accepted |").replace("|---|---|---|", "|-|:-|-:|")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is read and its hand-typed accepted refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("row 'C' reads `accepted`", messages[0])
+
+    def test_a_delimiter_row_of_another_width_is_refused(self) -> None:
+        # given a delimiter row with fewer cells than its header
+        page = _page("| C | none | not yet |").replace("|---|---|---|", "|---|---|")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is refused
+        self.assertEqual(len(messages), 1)
+        self.assertIn("delimiter row", messages[0])
+
+    def test_a_column_named_twice_is_refused(self) -> None:
+        # given a header naming the Accepted column twice
+        header = "| Control | Red point | Accepted | Accepted |"
+        page = _page("| C | none | not yet | accepted |", header=header)
+        # when the audit reads the page
+        messages = _messages(page)
+        # then the table is refused rather than one column read silently
+        self.assertEqual(len(messages), 1)
+        self.assertIn("'Accepted'", messages[0])
+
+    def test_a_state_is_read_by_its_whole_word(self) -> None:
+        # given cells that start with a state run on into another word
+        page = _page("| C | none | not yet_x |", "| D | none | not yet-ish |")
+        # when the audit reads the page
+        messages = _messages(page)
+        # then each cell states neither and is refused
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(all("starts with neither" in message for message in messages))
 
     def test_a_cell_stating_neither_state_is_refused(self) -> None:
         # given a row whose Accepted cell starts with neither state

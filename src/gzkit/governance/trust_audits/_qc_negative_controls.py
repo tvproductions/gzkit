@@ -29,8 +29,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.enforcement import create_fixture_tempdir, enforces, get_enforcement_registry
 from gzkit.executables import resolve_executable
+from gzkit.ledger import Ledger
+from gzkit.ledger_events import acceptance_recorded_event
 
 from . import _qc_nc_composite as _cx
 from . import _qc_nc_corpus as _cr
@@ -1928,16 +1931,19 @@ def _build_ty_strictness() -> Path:
 
 
 def _build_mode_contract_accepted() -> Path:
-    """Plant five refused rows in a § Mode Contract table, beside two decoys.
+    """Plant six refused rows in a § Mode Contract table, beside three decoys.
 
     The tree carries ``src/gzkit/__init__.py``, because the scope reads only gzkit's own
     tree, ``data/dock_trial_order.json`` naming ``ORD-01-dock`` and a ledger opening it
     and ``ORD-02-other``, signing no point. The plants are a hand-typed accepted on a row
     naming no point (P1), an accepted on an unsigned red point (P2), a point outside the
-    red-point grammar (P3), a point on an order that is not the dock-trial order (P4) and a
-    hand-typed accepted on a row written without its outer pipes (P5);
-    the decoys read ``not yet`` with no point (D1) and with an unsigned red point on the
-    dock-trial order (D2), and must stay silent (RP-12 rulings 275 and 276).
+    red-point grammar (P3), a point on an order that is not the dock-trial order (P4), a
+    hand-typed accepted on a row written without its outer pipes (P5) and ``not yet`` on a
+    signed point (P6); the decoys read ``not yet`` with no point (D1) and with an unsigned
+    red point on the dock-trial order (D2), and ``accepted`` on a signed one (D3), and must
+    stay silent (RP-12 rulings 275 and 276). The two signatures are accepted inspections
+    with no finding, booked as a QAI's import books them, so a scope refusing every
+    ``accepted`` fails the control on D3.
 
     Returns:
         The fixture project root.
@@ -1954,8 +1960,10 @@ def _build_mode_contract_accepted() -> Path:
         "| P3 | t | `TAG-01-t/hang` | not yet |\n"
         "| P4 | t | `ORD-02-other/red/validator:z` | not yet |\n"
         "P5 | t | none | accepted\n"
+        "| P6 | t | `ORD-01-dock/red/check:n` | not yet |\n"
         "| D1 | t | none | not yet: on its pair |\n"
         "| D2 | t | `ORD-01-dock/red/check:y` | not yet |\n"
+        "| D3 | t | `ORD-01-dock/red/check:s` | accepted: on its pair |\n"
         "\n## Rulings\n"
     )
     _write(root / "docs" / "governance" / "harbor-ro12-contractor-kit.md", page)
@@ -1979,7 +1987,46 @@ def _build_mode_contract_accepted() -> Path:
             for order in ("ORD-01-dock", "ORD-02-other")
         ],
     )
+    ledger = Ledger(root / ".gzkit" / "ledger.jsonl")
+    for at, point in enumerate(("ORD-01-dock/red/check:n", "ORD-01-dock/red/check:s")):
+        ledger.append(
+            acceptance_recorded_event(
+                "ORD-01-dock",
+                "review",
+                _inspection_receipt(at),
+                check_tier="inspection",
+                dispatch_id=f"D-{at:016x}",
+                point=point,
+            )
+        )
     return root
+
+
+def _inspection_receipt(at: int) -> dict[str, object]:
+    """Build the ARB step receipt a QAI's accepted inspection with no finding imports.
+
+    Returns:
+        The receipt, its review envelope in its stdout.
+
+    """
+    review = {
+        "schema": REVIEW_SCHEMA,
+        "stage": "inspection",
+        "input_digest": "inspected",
+        "obligation_ids": [],
+        "proof_ids": [],
+        "findings": [],
+        "reviewer_id": "qai-session",
+        "verdict": "accepted",
+    }
+    return {
+        "schema": "gzkit.arb.step_receipt.v1",
+        "exit_status": 0,
+        "run_id": f"arb-step-review-{at:032x}",
+        "step": {"command": ["claude", "-p", "inspect"]},
+        "stdout_tail": "```json\n" + json.dumps(review) + "\n```",
+        "stderr_tail": "",
+    }
 
 
 def _build_size_limit_citations() -> Path:

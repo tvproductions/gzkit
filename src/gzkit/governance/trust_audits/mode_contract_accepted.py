@@ -9,7 +9,7 @@ none before (ruling 275). This scope reads that table. A row naming a point read
 ledger, as `gzkit.mx.inspection_points.signed_points` reads it, and ``not yet``
 otherwise; a row naming none reads ``not yet``. A cell that disagrees is refused, so a
 hand-typed accepted fails from the first row, and so are a point outside the red-point
-grammar and a table without its Red point or Accepted column.
+grammar and a table without its Red point or Accepted column, or naming one twice.
 
 The point sits on the dock-trial order alone, which ``data/dock_trial_order.json`` names,
 ``null`` until the commit that opens it writes its id (ruling 276). While it names none, a
@@ -59,8 +59,8 @@ DOCK_TRIAL_PATH = f"data/{DOCK_TRIAL}"
 
 _RED_POINT = re.compile(rf"^(?P<order>{ORDER_ID_IN_ID_PATTERN})/red/{DECLARED_CONTROL_PATTERN}$")
 _CELL_BOUNDARY = re.compile(r"(?<!\\)\|")
-_SEPARATOR_CELL = re.compile(r"^:?-{3,}:?$")
-_STATE = re.compile(rf"^({ACCEPTED}|{NOT_YET})(?![A-Za-z])")
+_SEPARATOR_CELL = re.compile(r"^:?-+:?$")
+_STATE = re.compile(rf"^({ACCEPTED}|{NOT_YET})(?![\w-])")
 
 _RERUN = f"then re-run `uv run gz validate --{_SCOPE}`"
 _RECOVERY = (
@@ -143,6 +143,31 @@ def _section(text: str) -> list[tuple[int, str]] | None:
     return None
 
 
+def _header_problem(lines: list[tuple[int, str]], header: list[str]) -> str | None:
+    """Judge the table's header and delimiter row.
+
+    Returns:
+        Why the table cannot be read by its header, or None when it can.
+
+    """
+    delimiter = _cells(lines[1][1]) if len(lines) > 1 else []
+    if not delimiter or not all(_SEPARATOR_CELL.match(cell) for cell in delimiter):
+        return f"line {lines[0][0]}'s header has no delimiter row under it"
+    if len(delimiter) != len(header):
+        return (
+            f"line {lines[1][0]}'s delimiter row has {len(delimiter)} cells where the header "
+            f"has {len(header)}"
+        )
+    counts = {name: header.count(name) for name in (POINT_COLUMN, ACCEPTED_COLUMN)}
+    if missing := [name for name, count in counts.items() if count == 0]:
+        absent = " or ".join(repr(m) for m in missing)
+        return f"`{SECTION}`'s table has no {absent} column"
+    if doubled := [name for name, count in counts.items() if count > 1]:
+        twice = " and ".join(repr(d) for d in doubled)
+        return f"`{SECTION}`'s table names its {twice} column more than once"
+    return None
+
+
 def contract_rows(text: str) -> tuple[list[ContractRow], list[str]]:
     """Read § Mode Contract's table from *text*.
 
@@ -166,13 +191,8 @@ def contract_rows(text: str) -> tuple[list[ContractRow], list[str]]:
         if _is_table_line(line)
     ]
     header = _cells(lines[0][1])
-    delimiter = _cells(lines[1][1]) if len(lines) > 1 else []
-    if not delimiter or not all(_SEPARATOR_CELL.match(cell) for cell in delimiter):
-        return [], [*problems, f"line {lines[0][0]}'s header has no delimiter row under it"]
-    missing = [name for name in (POINT_COLUMN, ACCEPTED_COLUMN) if name not in header]
-    if missing:
-        absent = " or ".join(repr(m) for m in missing)
-        return [], [*problems, f"`{SECTION}`'s table has no {absent} column"]
+    if (refused := _header_problem(lines, header)) is not None:
+        return [], [*problems, refused]
     point_at, accepted_at = header.index(POINT_COLUMN), header.index(ACCEPTED_COLUMN)
     body = lines[2:]
     if not body:
