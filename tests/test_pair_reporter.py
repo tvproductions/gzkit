@@ -15,6 +15,8 @@ from tempfile import TemporaryDirectory
 from typing import override
 from unittest import mock
 
+import jsonschema
+
 from gzkit.arb.pair_reporter import (
     PAIR_SCHEMA_ID,
     pair_receipt_contradictions,
@@ -27,6 +29,11 @@ from gzkit.commit_witness import CommitWitness
 
 _COMMIT = "a" * 40
 _POINT = "TAG-01-stamp-hook/red"
+_SCHEMA = json.loads(
+    (
+        Path(__file__).resolve().parents[1] / "data" / "schemas" / "arb_pair_receipt.schema.json"
+    ).read_text(encoding="utf-8")
+)
 
 
 class _Green:
@@ -134,6 +141,32 @@ class PairReceiptTrustTests(_ReceiptsCase):
         payload = {**self.written(), "red_verdict": "killed-mostly", "verdict": "unpaired"}
         with self.assertRaises(ValueError):
             read_pair_receipt(payload)
+
+    def test_a_green_run_half_recorded_is_refused(self) -> None:
+        # given a status with no receipt (verdict still derived) and a receipt with no status
+        no_receipt = {**self.written(), "green_receipt": None}
+        no_status = {**self.written(), "green_exit_status": None, "verdict": "unpaired"}
+        for payload in (no_receipt, no_status):
+            with self.subTest(green_receipt=payload["green_receipt"]):
+                # when the receipt is read, and checked against its schema
+                # then both refuse it: a green run is recorded whole or not at all
+                with self.assertRaises(ValueError):
+                    read_pair_receipt(payload)
+                with self.assertRaises(jsonschema.ValidationError):
+                    jsonschema.validate(payload, _SCHEMA)
+
+    def test_a_green_run_recorded_whole_or_not_at_all_is_admitted(self) -> None:
+        # given a pair whose green ran and one whose commit touched no test module
+        ran = self.written()
+        witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
+        _, skipped = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=_Green(0))
+        for payload in (ran, skipped):
+            with self.subTest(green_receipt=payload["green_receipt"]):
+                # when each is read and checked against its schema
+                pair = read_pair_receipt(payload)
+                jsonschema.validate(payload, _SCHEMA)
+                # then each reads back with its green fields as written
+                self.assertEqual(pair.green_receipt, payload["green_receipt"])
 
     def test_a_pair_whose_receipts_agree_has_no_contradiction(self) -> None:
         pair = read_pair_receipt(self.written())

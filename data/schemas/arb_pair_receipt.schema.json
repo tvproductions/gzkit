@@ -18,6 +18,16 @@
         "green_exit_status",
         "verdict"
     ],
+    "oneOf": [
+        {
+            "description": "The green run ran: its receipt and its exit status are both recorded (RP-12 ruling 274).",
+            "properties": {"green_receipt": {"type": "string"}, "green_exit_status": {"type": "integer"}}
+        },
+        {
+            "description": "The green run did not run: neither its receipt nor its exit status is recorded.",
+            "properties": {"green_receipt": {"type": "null"}, "green_exit_status": {"type": "null"}}
+        }
+    ],
     "properties": {
         "schema": {
             "type": "string",

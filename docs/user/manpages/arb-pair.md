@@ -25,7 +25,9 @@ commit that restores it:
 The pair receipt, `gzkit.arb.pair_receipt.v1` (`data/schemas/arb_pair_receipt.schema.json`),
 names the point, the commit, both receipts and the verdict: `paired` only when the red
 run's verdict is `driven` (every hunk killed) and the green run exited 0. A commit that
-touches no test module runs no green, and its pair is `unpaired`.
+touches no test module runs no green, and its pair is `unpaired`. A green run is recorded
+whole or not at all: its receipt and its exit status together, or neither, and a pair
+receipt carrying one without the other is refused by its reader and its schema.
 
 [`gz wp inspect`](wp-inspect.md) takes the pair receipt with `--pair-receipt` for the
 red point and quotes it in the QAI's brief, believing it only where its stated verdict is

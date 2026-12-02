@@ -68,7 +68,13 @@ class PairReceipt(BaseModel):
 
     @model_validator(mode="after")
     def _verdict_is_derived(self) -> Self:
-        """Refuse a stated verdict the two runs do not derive (ruling 274)."""
+        """Refuse a half-recorded green run, and a verdict the two runs do not derive (274)."""
+        if (self.green_receipt is None) != (self.green_exit_status is None):
+            msg = (
+                "the receipt records the green run by half: a green run that ran has both its "
+                "receipt and its exit status, and one that did not has neither (RP-12 ruling 274)"
+            )
+            raise ValueError(msg)
         derived = pair_verdict(self.red_verdict, self.green_exit_status)
         if self.verdict != derived:
             msg = (
