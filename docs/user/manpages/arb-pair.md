@@ -34,8 +34,10 @@ receipt carrying one without the other is refused by its reader and its schema.
 red point and quotes it in the QAI's brief, believing it only where its stated verdict is
 the one its runs derive and the red and green receipts it names agree with it: the red
 receipt a `gzkit.arb.red_commit_receipt.v1` of the pair's commit and verdict, the green
-receipt a `pairgreen` step receipt that tested the pair's commit and exited as the pair
-says. The verb does not check that the commit
+receipt a `pairgreen` step receipt that tested the pair's commit, ran the red run's test
+modules and exited, as an integer, as the pair says. Each receipt id must have its run id's
+shape, so it names a file under the receipts root, and the receipt's `schema`,
+`timestamp_utc` and `git` keys are held as its JSON schema holds them. The verb does not check that the commit
 restores the control the point names; the inspector does (ruling 274). A skill's or
 rule's red point is refused: its pair is its declared self-test's receipt, which RP-13
 builds (ruling 270).

@@ -62,6 +62,9 @@ if TYPE_CHECKING:
 
 _DIGEST = "digest-of-the-order"
 
+_RED_RECEIPT = "arb-red-commit-" + "a" * 12 + "-" + "0" * 32
+_GREEN_RECEIPT = "arb-step-pairgreen-" + "0" * 32
+
 
 def _hang_point(tag_id: str) -> str:
     return f"{tag_id}/hang"
@@ -466,9 +469,9 @@ class RedWitnessPointTests(_ClearCase):
                 "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
                 "point": point or f"{self.tag.tag_id}/red",
                 "commit": "a" * 40,
-                "red_receipt": "arb-red-commit-r",
+                "red_receipt": _RED_RECEIPT,
                 "red_verdict": "driven" if verdict == "paired" else "undriven",
-                "green_receipt": "arb-step-pairgreen-g",
+                "green_receipt": _GREEN_RECEIPT,
                 "green_exit_status": 0,
                 "verdict": verdict,
             }
@@ -492,7 +495,7 @@ class RedWitnessPointTests(_ClearCase):
         self.assertEqual(minted.point.point_id, f"{self.tag.tag_id}/red")
         events = [line for line in minted.brief.splitlines() if line.startswith("pair receipt:")]
         self.assertEqual(len(events), 1)
-        self.assertIn("arb-red-commit-r", events[0])
+        self.assertIn(_RED_RECEIPT, events[0])
         check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
         self.assertIn(self.tag.surface, check)
 
@@ -591,9 +594,9 @@ class DeclaredControlPointTests(_TagCase):
                         "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
                         "point": point,
                         "commit": "a" * 40,
-                        "red_receipt": "arb-red-commit-r",
+                        "red_receipt": _RED_RECEIPT,
                         "red_verdict": "driven",
-                        "green_receipt": "arb-step-pairgreen-g",
+                        "green_receipt": _GREEN_RECEIPT,
                         "green_exit_status": 0,
                         "verdict": "paired",
                     }
@@ -635,9 +638,9 @@ class DeclaredControlPointTests(_TagCase):
                 "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
                 "point": point,
                 "commit": "a" * 40,
-                "red_receipt": "arb-red-commit-r",
+                "red_receipt": _RED_RECEIPT,
                 "red_verdict": "driven",
-                "green_receipt": "arb-step-pairgreen-g",
+                "green_receipt": _GREEN_RECEIPT,
                 "green_exit_status": 0,
                 "verdict": "paired",
             }
