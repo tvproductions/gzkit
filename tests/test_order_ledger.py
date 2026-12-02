@@ -808,6 +808,27 @@ class FinalInspectionGateTests(_OrderCase):
         self.assertIsNone(self.close_unsigned(**_CLOSE))
         self.assertEqual(order_state(self.ledger, "ORD-01-import"), "closed")
 
+    def test_an_owed_point_unsigned_holds_gate_5_even_with_the_final_signed(self) -> None:
+        """Ruling 18: a restored control without its red witness cannot reach Gate 5.
+
+        A stopped order's final point can be signed while a tag still hangs, and the tag
+        cleared after it owes clearing and red points; Gate 5 reads every owed point, not
+        the final signature alone. A declared control's unsigned red point stands in here.
+        """
+        self.move("opened", **_PAYLOADS["opened"])
+        self.move("frozen", **_FREEZE, declared_controls=(_declared("rule:mx-mode"),))
+        self.move("commenced", **_PAYLOADS["commenced"])
+        self.move("accepted", **_PAYLOADS["accepted"])
+        sign_final(self.ledger, "ORD-01-import")
+        for decision in ({**_CLOSE}, {**_CLOSE, "decision": "terminate", "residual_risk": None}):
+            with self.subTest(decision=decision["decision"]):
+                fields = {k: v for k, v in decision.items() if v is not None}
+                before = _rows(self.path)
+                raised = self.close_unsigned(**fields)
+                self.assertIsInstance(raised, OrderLedgerError)
+                self.assertIn("ORD-01-import/red/rule:mx-mode", str(raised))
+                self.assertEqual(_rows(self.path), before)
+
     def test_a_pause_closes_without_the_final_point(self) -> None:
         self.walk_unsigned_to_accepted()
         pause = {"decision": "pause", "attestor": "g0", "attestation_text": "hold it"}
@@ -1139,9 +1160,14 @@ class CarryTests(_OrderCase):
         self.assertEqual([event.carried for event in closed], [()])
 
     def test_a_carried_tag_cleared_before_gate_5_admits_any_decision(self) -> None:
-        """Ruling 171: the pause binds only while the carried tag is still hung."""
+        """Ruling 171: the pause binds only while the carried tag is still hung.
+
+        The cleared tag owes its clearing point, which Gate 5 waits on (ruling 18), so the
+        fixture signs every owed point as the QAI's inspections would.
+        """
         self.carried_and_accepted()
         seat_clear(self.ledger, 1)
+        sign_points(self.ledger, "ORD-01-import", None)
         closed: list[OrderTransitionedEvent] = []
         self.assertIsNone(
             _raised(lambda: closed.append(self.close("proceed", residual_risk="none")))

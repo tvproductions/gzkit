@@ -540,13 +540,28 @@ def _check_carry_pause(ledger: Ledger, order: Order, move: OrderMove) -> None:
 
 
 def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> None:
-    """Refuse Gate 5 but a pause until the order's final point is signed (rulings 271, 273).
+    """Refuse Gate 5 but a pause until every owed point and the final point are signed.
 
-    An order never frozen owes no final point (ruling 74), and a pause holds the order
-    while a carried tag may still hang (ruling 171).
+    Rulings 18, 271 and 273. An order never frozen owes no final point (ruling 74), and a
+    pause holds the order while a carried tag may still hang (ruling 171). Every owed
+    point is read again here, since a stopped order's final can be signed while a tag
+    still hangs, and the tag cleared after it owes points of its own (ruling 18: a
+    restored control without its red witness cannot reach Gate 5).
     """
     if move.decision == "pause" or order_state(ledger, order.id) == "opened":
         return
+    if unsigned := unsigned_points(ledger, order.id):
+        calls = "; ".join(
+            f"`uv run gz wp inspect {order.work_package} --order {order.id} --point "
+            f"{point.point_id} --model <tier>`"
+            for point in unsigned
+        )
+        _refuse(
+            f"Order {order.id} owes {len(unsigned)} unsigned point(s), "
+            f"{', '.join(point.point_id for point in unsigned)}, and Gate 5 waits on every "
+            "point it owes, the final signature notwithstanding (RP-12 rulings 14, 18 and "
+            f"243). Inspect each: {calls}; a pause alone closes without them."
+        )
     if final_signed(ledger, order.id):
         return
     point = final_point_id(order.id)
