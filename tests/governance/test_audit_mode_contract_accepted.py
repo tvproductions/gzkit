@@ -249,7 +249,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
         # key, and an id outside the order grammar that the ledger has opened
         bodies = {
             "not json": ("{", "cannot be read"),
-            "not an object": ("[]", "is not an `_doc`"),
+            "not an object": ("[]", "is not a JSON object"),
             "no _doc": ('{"order": null}', "is not an `_doc`"),
             "extra key": ('{"_doc": "d", "order": null, "x": 1}', "is not an `_doc`"),
             "bad id": ('{"_doc": "d", "order": "ORD-1-x"}', "is not an `_doc`"),
@@ -410,15 +410,30 @@ class TableReadingTests(unittest.TestCase):
         messages = _messages(page)
         # then the table is refused rather than one column read silently
         self.assertEqual(len(messages), 1)
-        self.assertIn("'Accepted'", messages[0])
+        self.assertIn("'Accepted' column more than once", messages[0])
+
+    def test_a_second_mode_contract_section_is_refused(self) -> None:
+        # given a page whose second § Mode Contract holds a hand-typed accepted
+        first = _page("| C | none | not yet |")
+        second = _page("| D | none | accepted |").replace("# RP-12\n\n", "")
+        # when the audit reads the page
+        messages = _messages(first + "\n" + second)
+        # then the second section is refused, so no row hides in it
+        self.assertEqual(len(messages), 1)
+        self.assertIn("more than one", messages[0])
 
     def test_a_state_is_read_by_its_whole_word(self) -> None:
         # given cells that start with a state run on into another word
-        page = _page("| C | none | not yet_x |", "| D | none | not yet-ish |")
+        page = _page(
+            "| C | none | not yet_x |",
+            "| D | none | not yet-ish |",
+            "| E | none | accepted_x |",
+            "| F | none | accepted-ish |",
+        )
         # when the audit reads the page
         messages = _messages(page)
         # then each cell states neither and is refused
-        self.assertEqual(len(messages), 2)
+        self.assertEqual(len(messages), 4)
         self.assertTrue(all("starts with neither" in message for message in messages))
 
     def test_a_cell_stating_neither_state_is_refused(self) -> None:

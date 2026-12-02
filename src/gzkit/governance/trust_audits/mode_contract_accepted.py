@@ -19,7 +19,8 @@ refused, and so is a row whose point sits on another order.
 The table is the section's first line holding an unescaped pipe, its delimiter row and
 every line after it up to a blank line, read as GitHub-flavoured Markdown reads a table, a
 row's outer pipes optional; a table with no row, a header without its delimiter row and a
-table-looking line elsewhere in the section are refused, so no row hides from the read.
+table-looking line elsewhere in the section are refused, and so is a second § Mode
+Contract, so no row hides from the read.
 
 An Accepted cell is judged by its first words, ``accepted`` or ``not yet``; the text after
 them is free. The page is gzkit's own, so the scope reads nothing in an adopter project,
@@ -175,6 +176,10 @@ def contract_rows(text: str) -> tuple[list[ContractRow], list[str]]:
         The table's rows, and a reason for each thing that kept the table from being read.
 
     """
+    headings = [at for at, line in enumerate(text.splitlines(), 1) if line.strip() == SECTION]
+    if len(headings) > 1:
+        lines = ", ".join(map(str, headings))
+        return [], [f"holds more than one `{SECTION}` section, at lines {lines}"]
     section = _section(text)
     if section is None:
         return [], [f"has no `{SECTION}` section"]
@@ -239,6 +244,8 @@ def dock_trial_order(project_root: Path, ledger: Ledger) -> tuple[str | None, li
         payload = load_registry(project_root, DOCK_TRIAL)
     except (RegistryUnreadableError, RegistryJsonError) as exc:
         return None, [f"{DOCK_TRIAL_PATH} cannot be read ({exc})"]
+    if not isinstance(payload, dict):
+        return None, [f"{DOCK_TRIAL_PATH} is not a JSON object"]
     try:
         identity = DockTrialOrder.model_validate(payload)
     except PydanticValidationError as exc:

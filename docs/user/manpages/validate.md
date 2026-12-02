@@ -1621,6 +1621,7 @@ section, table or column, or a missing dock-trial record, is a finding.
   `null`, or that names an order the ledger has not opened.
 - A table without its `Red point` or `Accepted` column, or naming either twice, or a
   row with fewer or more cells than its header.
+- A page holding a second `## Mode Contract` section.
 - A header without its delimiter row or with one of another width, a table
   holding no row, and a line that
   reads as a table row below a blank line after the table, so no row hides from
