@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-01
+last_reviewed: 2026-12-02
 metadata:
-  skill-version: "0.39.3"
+  skill-version: "0.39.4"
 model: sonnet
 ---
 
@@ -186,10 +186,10 @@ uv run gz wp tag hang <TAG-id> --dispatch D-<id> [--json]
 ```
 
 Each hung tag owes an (I) point at its hanging and clearing, a cleared `validator`, `check` or
-`hook` tag and each declared control a red witness; the runtime alone mints the QAI dispatch,
-whose brief you relay unaltered, the receipt imported with `gz wp acceptance <ORD-id> review
---receipt <path>`, on a frozen order after `init`. An accepted inspection with no finding signs
-the point (rulings 14, 236, 242 to 248, 266, 268):
+`hook` tag and each declared control a red witness, which takes the `--pair-receipt` that
+`gz arb pair --commit <sha> --point <point>` writes; the runtime alone mints the QAI dispatch, whose
+brief you relay unaltered, imported with `gz wp acceptance <ORD-id> review --receipt <path>` on a
+frozen order after `init`. An accepted inspection with no finding signs the point (rulings 14, 236, 242 to 248, 266, 268, 274):
 
 ```bash
 uv run gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-receipt <path>] [--json]
