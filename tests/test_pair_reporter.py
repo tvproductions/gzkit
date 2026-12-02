@@ -110,9 +110,19 @@ class ReadPairReceiptTests(_ReceiptsCase):
 
 class ArbPairCommandTests(unittest.TestCase):
     def test_a_point_that_is_no_red_witness_exits_1(self) -> None:
+        """The refusal comes before any run.
+
+        The runner is patched so a mutant that drops the refusal cannot start a real red
+        run of this repository from inside one: that recursion forked hundreds of test
+        processes when `gz arb pair` swept this module's own commit (2026-12-02).
+        """
         for point in ("TAG-01-stamp-hook/hang", "ORD-01-import/final", "not-a-point"):
-            with self.subTest(point=point):
+            with (
+                self.subTest(point=point),
+                mock.patch("gzkit.commands.arb.run_commit_witness") as run,
+            ):
                 self.assertEqual(arb_pair_cmd(commit="HEAD", point=point, quiet=True), 1)
+                run.assert_not_called()
 
     def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
         """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""
