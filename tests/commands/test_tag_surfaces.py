@@ -303,8 +303,11 @@ class ModelSurfaceTests(_ProjectCase):
         self.assertIsNone(resolved)
 
     def test_a_name_holding_a_backslash_resolves_to_nothing(self) -> None:
-        # given a rule file whose name holds a backslash, a separator on Windows
-        (self.root / ".gzkit" / "rules" / "x\\y.md").write_text("", encoding="utf-8")
+        # given the file a backslash name reaches on this host: `x\y.md` on POSIX, where the
+        # backslash is a character, and `x/y.md` on Windows, where it is a separator
+        reached = self.root / ".gzkit" / "rules" / "x\\y.md"
+        reached.parent.mkdir(parents=True, exist_ok=True)
+        reached.write_text("", encoding="utf-8")
         # when
         resolved = self.surfaces.resolve("rule", "x\\y")
         # then
