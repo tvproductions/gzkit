@@ -26,14 +26,15 @@ import subprocess
 import time
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from gzkit.arb.paths import receipts_root
 from gzkit.arb.red_reporter import DEFAULT_MAX_OUTPUT_CHARS
 from gzkit.arb.ruff_reporter import _git_context
 from gzkit.arb.step_reporter import SCHEMA_ID as STEP_SCHEMA_ID
+from gzkit.commit_witness import CommitVerdict
 from gzkit.events import INSPECTION_POINT_PATTERN
 from gzkit.red_witness import DEFAULT_TEST_RUNNER, base_tree_worktree, run_tests_on_tree
 
@@ -60,10 +61,22 @@ class PairReceipt(BaseModel):
     )
     commit: str = Field(..., pattern="^[0-9a-f]{40}$", description="The commit both runs read")
     red_receipt: str = Field(..., min_length=1, description="The red run's receipt id")
-    red_verdict: str = Field(..., min_length=1, description="The commit witness's verdict")
+    red_verdict: CommitVerdict = Field(..., description="The commit witness's verdict")
     green_receipt: str | None = Field(None, description="The green run's receipt id")
     green_exit_status: int | None = Field(None, description="The green run's exit status")
     verdict: PairVerdict = Field(..., description="paired only on a driven red and a green pass")
+
+    @model_validator(mode="after")
+    def _verdict_is_derived(self) -> Self:
+        """Refuse a stated verdict the two runs do not derive (ruling 274)."""
+        derived = pair_verdict(self.red_verdict, self.green_exit_status)
+        if self.verdict != derived:
+            msg = (
+                f"the receipt states {self.verdict!r}, but red {self.red_verdict!r} and green "
+                f"exit {self.green_exit_status} derive {derived!r} (RP-12 ruling 274)"
+            )
+            raise ValueError(msg)
+        return self
 
 
 class GreenRunner(Protocol):
@@ -199,12 +212,54 @@ def read_pair_receipt(payload: object) -> PairReceipt:
     return PairReceipt.model_validate(fields)
 
 
+def _receipt(project_root: Path, run_id: str) -> dict | None:
+    """Read one receipt from the project's receipts root, or None when it is unreadable."""
+    path = receipts_root(project_root=project_root) / f"{run_id}.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def pair_receipt_contradictions(pair: PairReceipt, project_root: Path) -> list[str]:
+    """Read the pair's two run receipts and say where they disagree with it (ruling 274).
+
+    A pair receipt is a claim about two runs; it is believed only where the receipts those
+    runs wrote say the same (AGENTS.md DO IT RIGHT #12: a file present witnesses nothing).
+
+    Returns:
+        One sentence per disagreement; empty when both receipts agree with the pair.
+
+    """
+    found: list[str] = []
+    red = _receipt(project_root, pair.red_receipt)
+    if red is None:
+        found.append(f"its red receipt {pair.red_receipt} is not under the receipts root")
+    elif (red.get("commit"), red.get("verdict")) != (pair.commit, pair.red_verdict):
+        found.append(
+            f"its red receipt {pair.red_receipt} reads commit {red.get('commit')} verdict "
+            f"{red.get('verdict')}, where the pair names {pair.commit} {pair.red_verdict}"
+        )
+    if pair.green_receipt is not None:
+        green = _receipt(project_root, pair.green_receipt)
+        if green is None:
+            found.append(f"its green receipt {pair.green_receipt} is not under the receipts root")
+        elif green.get("exit_status") != pair.green_exit_status:
+            found.append(
+                f"its green receipt {pair.green_receipt} reads exit {green.get('exit_status')}, "
+                f"where the pair names exit {pair.green_exit_status}"
+            )
+    return found
+
+
 __all__ = [
     "GREEN_STEP_NAME",
     "PAIR_SCHEMA_ID",
     "GreenRunner",
     "PairReceipt",
     "PairVerdict",
+    "pair_receipt_contradictions",
     "pair_verdict",
     "read_pair_receipt",
     "run_green",

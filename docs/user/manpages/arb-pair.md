@@ -28,7 +28,8 @@ run's verdict is `driven` (every hunk killed) and the green run exited 0. A comm
 touches no test module runs no green, and its pair is `unpaired`.
 
 [`gz wp inspect`](wp-inspect.md) takes the pair receipt with `--pair-receipt` for the
-red point and quotes it in the QAI's brief. The verb does not check that the commit
+red point and quotes it in the QAI's brief, believing it only where its stated verdict is
+the one its runs derive and the red and green receipts it names agree with it. The verb does not check that the commit
 restores the control the point names; the inspector does (ruling 274). A skill's or
 rule's red point is refused: its pair is its declared self-test's receipt, which RP-13
 builds (ruling 270).

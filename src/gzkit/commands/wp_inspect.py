@@ -11,7 +11,7 @@ from pathlib import Path
 
 from gzkit.acceptance_execution import input_digest
 from gzkit.acceptance_store import resolve_brief
-from gzkit.arb.pair_reporter import PairReceipt, read_pair_receipt
+from gzkit.arb.pair_reporter import PairReceipt, pair_receipt_contradictions, read_pair_receipt
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
@@ -20,26 +20,35 @@ from gzkit.models.catalog import load_catalog
 from gzkit.mx.inspection import InspectRequest, record_inspection_dispatch
 
 
-def _pair_receipt(path: str | None) -> PairReceipt | None:
-    """Read ``--pair-receipt`` from disk, so the writer reads no file (ruling 274).
+def _pair_receipt(path: str | None, root: Path) -> PairReceipt | None:
+    """Read ``--pair-receipt`` from disk and check it against its runs' receipts (ruling 274).
+
+    The writer reads no file; the pair is believed only where the red and green receipts it
+    names, under *root*'s receipts root, say the same.
 
     Returns:
         The pair receipt, or None when no path was given.
 
     Raises:
-        ValidationError: The path names no readable pair receipt.
+        ValidationError: The path names no readable pair receipt, or its runs' receipts
+            contradict it.
 
     """
     if path is None:
         return None
+    rerun = "`uv run gz arb pair --commit <sha> --point <red point>` (RP-12 ruling 274)"
     try:
-        return read_pair_receipt(json.loads(Path(path).read_text(encoding="utf-8")))
+        pair = read_pair_receipt(json.loads(Path(path).read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
-        msg = (
-            f"--pair-receipt {path} is no readable pair receipt: {exc}. Write one with "
-            "`uv run gz arb pair --commit <sha> --point <red point>` (RP-12 ruling 274)."
-        )
+        msg = f"--pair-receipt {path} is no readable pair receipt: {exc}. Write one with {rerun}."
         raise ValidationError(msg) from exc
+    if contradictions := pair_receipt_contradictions(pair, root):
+        msg = (
+            f"--pair-receipt {path} is contradicted by its runs: {'; '.join(contradictions)}. "
+            f"A pair is believed only where its receipts agree; write it afresh with {rerun}."
+        )
+        raise ValidationError(msg)
+    return pair
 
 
 def wp_inspect_cmd(
@@ -70,7 +79,7 @@ def wp_inspect_cmd(
         msg = f"The intended root {intended.as_posix()} is not an existing directory."
         raise ResourceNotFoundError(msg)
     order = str(fields["order"])
-    pair = _pair_receipt(pair_receipt)
+    pair = _pair_receipt(pair_receipt, root)
     try:
         request = InspectRequest.model_validate(
             {**fields, "root": intended.as_posix(), "pair_receipt": pair}

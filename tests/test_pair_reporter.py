@@ -17,6 +17,7 @@ from unittest import mock
 
 from gzkit.arb.pair_reporter import (
     PAIR_SCHEMA_ID,
+    pair_receipt_contradictions,
     pair_verdict,
     read_pair_receipt,
     run_pair,
@@ -106,6 +107,54 @@ class ReadPairReceiptTests(_ReceiptsCase):
         for payload in ({"schema": "gzkit.arb.step_receipt.v1"}, [], None):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 read_pair_receipt(payload)
+
+
+class PairReceiptTrustTests(_ReceiptsCase):
+    """Ruling 274: a pair receipt is believed only where its runs' receipts agree with it."""
+
+    def written(self, red_verdict: str = "driven", green: int = 0) -> dict[str, object]:
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        red = {
+            "schema": "gzkit.arb.red_commit_receipt.v1",
+            "run_id": "arb-red-commit-r",
+            "commit": _COMMIT,
+            "verdict": red_verdict,
+        }
+        self.receipts.mkdir(parents=True, exist_ok=True)
+        (self.receipts / "arb-red-commit-r.json").write_text(json.dumps(red), "utf-8")
+        _, payload = run_pair(self.root, _POINT, witness, "arb-red-commit-r", green=_Green(green))
+        return payload
+
+    def test_a_stated_verdict_its_runs_do_not_derive_is_refused(self) -> None:
+        payload = {**self.written(), "red_verdict": "undriven"}
+        with self.assertRaises(ValueError):
+            read_pair_receipt(payload)
+
+    def test_a_red_verdict_outside_the_witness_set_is_refused(self) -> None:
+        payload = {**self.written(), "red_verdict": "killed-mostly", "verdict": "unpaired"}
+        with self.assertRaises(ValueError):
+            read_pair_receipt(payload)
+
+    def test_a_pair_whose_receipts_agree_has_no_contradiction(self) -> None:
+        pair = read_pair_receipt(self.written())
+        self.assertEqual(pair_receipt_contradictions(pair, self.root), [])
+
+    def test_a_missing_or_disagreeing_red_receipt_is_a_contradiction(self) -> None:
+        pair = read_pair_receipt(self.written(red_verdict="undriven"))
+        found = pair_receipt_contradictions(pair, self.root)
+        self.assertEqual(len(found), 1)
+        self.assertIn("undriven", found[0])
+        (self.receipts / "arb-red-commit-r.json").unlink()
+        self.assertIn("arb-red-commit-r", pair_receipt_contradictions(pair, self.root)[0])
+
+    def test_a_green_receipt_disagreeing_on_its_exit_is_a_contradiction(self) -> None:
+        pair = read_pair_receipt(self.written())
+        green = self.receipts / f"{pair.green_receipt}.json"
+        payload = json.loads(green.read_text(encoding="utf-8"))
+        green.write_text(json.dumps({**payload, "exit_status": 1}), "utf-8")
+        found = pair_receipt_contradictions(pair, self.root)
+        self.assertEqual(len(found), 1)
+        self.assertIn("exit", found[0])
 
 
 class ArbPairCommandTests(unittest.TestCase):

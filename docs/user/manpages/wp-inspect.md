@@ -17,7 +17,7 @@ gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-re
 | `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
 | `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; `<ORD-id>/red/<kind>:<name>`, a declared control's; or `<ORD-id>/final`, the order's final inspection. Required |
 | `--model` | The model tier the inspector runs on. Required |
-| `--pair-receipt` | A red-witness point's pair receipt, written by [`gz arb pair`](arb-pair.md); required for a red point, refused for any other |
+| `--pair-receipt` | A red-witness point's pair receipt, written by [`gz arb pair`](arb-pair.md); required for a red point, refused for any other, and refused when its stated verdict is not the one its runs derive or the red and green receipts it names disagree with it |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
 | `--json` | Output as JSON: `dispatch_id`, `point`, `order`, `work_package`, `intended_root` and the `brief` |
 | `--quiet`, `-q` | Suppress non-error output |
