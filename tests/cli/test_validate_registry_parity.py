@@ -97,6 +97,9 @@ _POST_SNAPSHOT_DEFAULT_ADDITIONS: tuple[str, ...] = (
     # from a unit test under GHI #1370; DEFAULT tier on the
     # wheel_path_literals reasoning.
     "canon_relative_links",
+    # mode_contract_accepted — RP-12's § Mode Contract Accepted check (ruling
+    # 275); DEFAULT tier and CRITICAL, a kit control on out of service too.
+    "mode_contract_accepted",
     # related_skill_citations — a prompt-audit prose fence (GHI #1381), ported
     # from a unit test under GHI #1370; DEFAULT tier on the
     # wheel_path_literals reasoning.

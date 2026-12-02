@@ -1615,6 +1615,22 @@ def run_canon_relative_links_audit(project_root: Path) -> QualityResult:
     return run_command("uv run gz validate --canon-relative-links", cwd=project_root)
 
 
+def run_mode_contract_accepted_audit(project_root: Path) -> QualityResult:
+    """Run the `--mode-contract-accepted` check of RP-12's § Mode Contract (ruling 275).
+
+    Fails closed on an Accepted cell the row's red point does not derive from the
+    ledger. Recovery: write the derived cell, then `uv run gz validate
+    --mode-contract-accepted`. Wired here explicitly although the scope is default-tier,
+    for the reason `run_wheel_path_literals_audit` records, and pinned at CRITICAL: a
+    kit control is on out of service too (ruling 28).
+
+    Returns:
+        The result of the scoped `gz validate` run.
+
+    """
+    return run_command("uv run gz validate --mode-contract-accepted", cwd=project_root)
+
+
 def run_related_skill_citations_audit(project_root: Path) -> QualityResult:
     """Run the `--related-skill-citations` prose fence (GHI #1381, a scope since GHI #1370).
 

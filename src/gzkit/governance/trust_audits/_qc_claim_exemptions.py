@@ -108,6 +108,9 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # the patterns and the dated-record exclusions are fixed code properties that
     # define what a violation is (GHI #1379, GHI #1370).
     "canon-relative-links": EXEMPTS_NONE,
+    # No waiver admits a disagreeing cell: the page's table and the ledger define it
+    # (RP-12 ruling 275).
+    "mode-contract-accepted": EXEMPTS_NONE,
     # A prose fence: no waiver table, allowlist or marker admits a finding; the roots,
     # the patterns and the dated-record exclusions are fixed code properties that
     # define what a violation is (GHI #1381, GHI #1370).

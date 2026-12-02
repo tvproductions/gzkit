@@ -143,6 +143,9 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Model class only": ("audit", ".gzkit/", "bound", "python_function"),
     "Size limit citations": ("audit", ".gzkit/", "bound", "python_function"),
     "Canon relative links": ("audit", ".gzkit/", "bound", "python_function"),
+    # Subject is RP-12's page, whose § Mode Contract it reads. `bound`: a disagreeing
+    # Accepted cell exits 3 and fails the step (ruling 275).
+    "Mode Contract accepted": ("audit", "docs/governance/", "bound", "python_function"),
     "Related skill citations": ("audit", ".gzkit/", "bound", "python_function"),
     "Harness session single source": ("audit", ".gzkit/", "bound", "python_function"),
     "Campaign credit citations": ("audit", ".gzkit/", "bound", "python_function"),

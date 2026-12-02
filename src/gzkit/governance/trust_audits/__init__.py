@@ -157,6 +157,7 @@ from gzkit.governance.trust_audits.lifecycle_pointers import (
 from gzkit.governance.trust_audits.lock_exchange_coupling import (
     validate_lock_exchange_coupling,
 )
+from gzkit.governance.trust_audits.mode_contract_accepted import audit_mode_contract_accepted
 from gzkit.governance.trust_audits.model_class import audit_model_class_only
 from gzkit.governance.trust_audits.models import audit_pydantic_models
 from gzkit.governance.trust_audits.moved_fact_citations import audit_moved_fact_citations
@@ -295,6 +296,7 @@ __all__ = [
     "audit_lifecycle_pointers",
     "audit_line_endings",
     "audit_manpage_alignment",
+    "audit_mode_contract_accepted",
     "audit_model_class_only",
     "audit_moved_fact_citations",
     "audit_mx_hardening",

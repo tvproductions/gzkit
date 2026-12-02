@@ -347,6 +347,10 @@ uv run gz arb red --req REQ-0.33.0-01-01 --obpi OBPI-0.33.0-01-airlock-data-mode
 # The pair receipt is what `gz wp inspect --pair-receipt` takes for the red point.
 uv run gz arb pair --commit <sha> --point <TAG-id>/red
 
+# RP-12's Mode Contract Accepted cells, each derived from its row's red point on the
+# ledger; runs in every `gz check` (RP-12 ruling 275).
+uv run gz validate --mode-contract-accepted
+
 # Advisory inventory of test-shape debt: tautological content-echo tests, and
 # output/render assertions whose carve-out is undeclared. Never gates (GHI #571).
 uv run gz test-shape

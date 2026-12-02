@@ -989,6 +989,36 @@ def _ep_canon_relative_links(root: Path) -> list[ValidationError]:
     return errors
 
 
+#: The rows the Mode Contract control plants and the decoys it writes beside them,
+#: spelled here rather than read from the builder, so a scope that let a plant pass or
+#: refused a decoy fails the control (RP-12 ruling 275).
+_MODE_CONTRACT_PLANTS = frozenset({"P1", "P2", "P3"})
+_MODE_CONTRACT_DECOYS = frozenset({"D1", "D2"})
+
+
+def _ep_mode_contract_accepted(root: Path) -> list[ValidationError]:
+    """Return the findings only when every planted row fires once and no decoy does.
+
+    The plants are a hand-typed accepted on a row naming no point, an accepted on an
+    unsigned red point and a point outside the red-point grammar; the decoys read
+    ``not yet`` with no point and with an unsigned one (ruling 275).
+
+    Returns:
+        Every finding when exactly the planted rows fired, otherwise nothing.
+
+    """
+    from gzkit.governance.trust_audits.mode_contract_accepted import (  # noqa: PLC0415
+        audit_mode_contract_accepted,
+    )
+
+    errors = audit_mode_contract_accepted(root)
+    names = _MODE_CONTRACT_PLANTS | _MODE_CONTRACT_DECOYS
+    caught = {name for name in names for e in errors if f"row '{name}'" in e.message}
+    if caught != _MODE_CONTRACT_PLANTS or len(errors) != len(_MODE_CONTRACT_PLANTS):
+        return []
+    return errors
+
+
 def _ep_validate_default_scopes(root: Path) -> list[ValidationError]:
     """Run the whole default `gz validate` tier, as the bare invocation does."""
     from gzkit.commands.validate_cmd import _collect_errors  # noqa: PLC0415

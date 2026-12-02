@@ -789,6 +789,19 @@
       "binding_sha256": "2d344808bc13a9e4e303eac0bf790e5580e7ce2550011b5e5f47640ffec433b9",
       "authority": "GHI #1370 (operator ruling 2026-11-28, verbatim: \"A\")",
       "proposed_by": "claude-code session 2026-11-28"
+    },
+    {
+      "claim_id": "mode-contract-accepted",
+      "guard": "gzkit.governance.trust_audits.mode_contract_accepted:audit_mode_contract_accepted",
+      "failing_test": "tests.governance.test_audit_mode_contract_accepted.ModeContractAcceptedTests.test_a_hand_typed_accepted_is_refused",
+      "mutation": {
+        "find": "    for row in rows:\n",
+        "replace": "    for row in []:\n",
+        "label": "no row of the table is ever judged"
+      },
+      "binding_sha256": "de0952c44644463ae96f2c60d4fbfdb520c8b8d551a04e64e9e4214c5adfc267",
+      "authority": "RP-12 ruling 275 (operator, by selection: \"Point column + check (Rec.)\", 2026-12-01)",
+      "proposed_by": "claude-code session 2026-12-02"
     }
   ]
 }

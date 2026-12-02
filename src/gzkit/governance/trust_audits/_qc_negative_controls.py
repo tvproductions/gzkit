@@ -56,6 +56,7 @@ from ._qc_nc_entrypoints import (
     _ep_hexagon_dependencies_admits_baselined,
     _ep_hexagon_tests,
     _ep_hexagon_tests_admits_baselined,
+    _ep_mode_contract_accepted,
     _ep_model_class_only,
     _ep_moved_fact_citations,
     _ep_related_skill_citations,
@@ -1898,6 +1899,36 @@ def _build_canon_relative_links() -> Path:
     return root
 
 
+def _build_mode_contract_accepted() -> Path:
+    """Plant three refused rows in a § Mode Contract table, beside two decoys.
+
+    The tree carries ``src/gzkit/__init__.py``, because the scope reads only gzkit's own
+    tree, and no ledger, so no point is signed. The plants are a hand-typed accepted on
+    a row naming no point (P1), an accepted on an unsigned red point (P2) and a point
+    outside the red-point grammar (P3); the decoys read ``not yet`` with no point (D1)
+    and with an unsigned red point (D2), and must stay silent (RP-12 ruling 275).
+
+    Returns:
+        The fixture project root.
+
+    """
+    root = _mkroot("mode-contract-accepted")
+    _write(root / "src" / "gzkit" / "__init__.py", "")
+    page = (
+        "# RP-12\n\n## Mode Contract\n\n"
+        "| Control | Self-test | Red point | Accepted |\n"
+        "|---|---|---|---|\n"
+        "| P1 | t | none | accepted: typed by hand |\n"
+        "| P2 | t | `ORD-01-dock/red/validator:x` | accepted |\n"
+        "| P3 | t | `TAG-01-t/hang` | not yet |\n"
+        "| D1 | t | none | not yet: on its pair |\n"
+        "| D2 | t | `ORD-01-dock/red/check:y` | not yet |\n"
+        "\n## Rulings\n"
+    )
+    _write(root / "docs" / "governance" / "harbor-ro12-contractor-kit.md", page)
+    return root
+
+
 def _build_size_limit_citations() -> Path:
     """Plant a restated size limit in each root and root file, with decoys that must pass.
 
@@ -3193,6 +3224,12 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_canon_relative_links,
         _ep_canon_relative_links,
         "which does not resolve from the linking file's directory",
+    ),
+    (
+        "mode-contract-accepted",
+        _build_mode_contract_accepted,
+        _ep_mode_contract_accepted,
+        "Write the cell the ledger derives",
     ),
     (
         "size-limit-citations",

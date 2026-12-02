@@ -15,6 +15,7 @@ gz validate [--manifest] [--documents] [--surfaces] [--ledger]
             [--moved-fact-citations] [--agents-md-numbering-citations]
             [--campaign-credit-citations] [--harness-session-single-source]
             [--related-skill-citations] [--canon-relative-links]
+            [--mode-contract-accepted]
             [--hexagon-dependencies] [--hexagon-tests]
             [--changelog]
             [--bullet-retention] [--surface-weight] [--pointer-anchors]
@@ -1583,6 +1584,63 @@ uv run gz validate --canon-relative-links --json
 ```
 
 Rule home: `.gzkit/rules/skill-authoring.md`.
+
+### `--mode-contract-accepted`
+
+Fails closed when an Accepted cell of RP-12's § Mode Contract
+(`docs/governance/harbor-ro12-contractor-kit.md`) is not the one its row's red
+point derives from the ledger (RP-12 ruling 275). Runs in the **default**
+`gz check` scope and as its own step, *Mode Contract accepted*, pinned at
+CRITICAL: a kit control is on out of service too (ruling 28), so an open
+Maintenance Hangar never demotes it.
+
+A control restored under a repair order counts as accepted only through its
+red-witness (I) review (ruling 18). Each row names the red point that accepts
+it, `<ORD-id>/red/<kind>:<name>` on the dock-trial order once that order is
+opened, and `none` before; the Accepted column is then derived, never typed.
+
+**Scope** — gzkit's own tree only: the § Mode Contract table of the RP-12 page,
+read against `.gzkit/ledger.jsonl`. In an adopter project the scope reads
+nothing. In gzkit's tree a missing page, section, table or column is a finding.
+
+#### What fails closed
+
+- A row whose Accepted cell starts `accepted` while its red point is unsigned,
+  or names `none`: a hand-typed accepted.
+- A row whose Accepted cell starts `not yet` while an accepted (I) review with
+  no finding signs its red point.
+- A cell starting with neither `accepted` nor `not yet`.
+- A Red point cell that is neither `none` nor a red point
+  `<ORD-id>/red/<kind>:<name>`.
+- A table without its `Red point` or `Accepted` column, or a row with fewer or
+  more cells than its header.
+
+A point is signed as `gz wp inspect` and its import book it: an
+`acceptance_recorded` review row on the point's order, its check tier
+`inspection`, whose one review is an accepted inspection with no finding.
+
+#### Exit codes
+
+| Code | Meaning | Recovery |
+|------|---------|----------|
+| 0 | Every Accepted cell is the one its red point derives | — |
+| 1 | A cell disagrees, or the table cannot be read | Write the derived cell (`accepted` only once the row's red point is signed, `not yet` otherwise), then re-run `uv run gz validate --mode-contract-accepted` |
+
+Measured, not transcribed: on the live page every row names `none` and reads
+`not yet`, and the scope exits **0**; the `mode-contract-accepted` negative
+control plants a hand-typed accepted, an accepted on an unsigned point and a
+point outside the grammar, and the scope refuses each. A hand-typed `accepted`
+on a live row exits **1** with the hangar open: the scope is not demoted.
+
+#### Examples
+
+```bash
+uv run gz validate --mode-contract-accepted
+uv run gz validate --mode-contract-accepted --json
+```
+
+Rule home: `.gzkit/rules/mode-contract.md`; ruling 275 in
+`docs/governance/harbor-ro12-contractor-kit.md`.
 
 ### `--hexagon-dependencies`
 
@@ -3935,6 +3993,7 @@ part of `gz validate --audits` / `gz check` aggregate passes.
 | `--harness-session-single-source` | yes | gzkit's source reads the harness identity and session variables only in lock_manager (GHI #1360, #1370) |
 | `--related-skill-citations` | yes | Every skill a Related Skills section names is a live skill (GHI #1381, #1370) |
 | `--canon-relative-links` | yes | Every relative link in canonical skills, rules, chores, personas and agents resolves (GHI #1379, #1370) |
+| `--mode-contract-accepted` | yes | Each Accepted cell of RP-12's § Mode Contract is the one its row's red point derives from the ledger; pinned, never demoted (RP-12 ruling 275) |
 | `--hexagon-dependencies` | yes | The package holds to the hexagon's dependency rules read from the package map; today's findings in a shrink-only baseline (RP-15 tranche 6) |
 | `--hexagon-tests` | yes | Every test module covering a hexagon region holds to fakes only, given/when/then labels and `@covers`; today's findings in a shrink-only baseline (RP-7) |
 | `--audits` | opt-in | Run all four trust-doctrine pattern audits in one pass |
