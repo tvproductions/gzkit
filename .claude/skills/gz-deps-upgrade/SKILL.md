@@ -5,10 +5,10 @@ description: Use when the operator asks to upgrade deps, Python, uv, pyproject o
 category: code-quality
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-19
+last_reviewed: 2026-12-01
 model: haiku
 metadata:
-  skill-version: "1.8.2"
+  skill-version: "1.8.3"
 ---
 
 # gz deps-upgrade
@@ -163,7 +163,12 @@ order, not skipping the floor-bump or the verification step.
     `uv run ty explain rule` (`Default level: ignore`) and set each one the
     tree passes to `"error"` under `[tool.ty.rules]` in `pyproject.toml`; a
     rule with findings is repaired by root cause, rule by rule, never
-    suppressed in bulk. The same holds for a Pydantic or Ruff change of
+    suppressed in bulk. A stricter posture also ships as options, not only
+    rules: read the release notes for each strictness option the tool adds
+    (for ty, `[tool.ty.analysis]` options such as `strict-generic-narrowing`
+    and `strict-equality-semantics`), measure each with the option on, and
+    turn on each one the tree passes; one with findings is tracked and repaired
+    like a rule (GHI #1332). The same holds for a Pydantic or Ruff change of
     behavior: move the code, not the version.
 
 10. **Emit canonical ARB unittest receipt** (per AGENTS.md § Attestation).
