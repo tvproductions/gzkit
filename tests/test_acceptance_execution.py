@@ -1,6 +1,7 @@
 """Executable acceptance proof checks use contract literals and real subprocess controls."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ from gzkit.acceptance_execution import (
     prove,
 )
 from gzkit.commands.validate_cmd import dispatch_validator_scope
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
 
 REQ = "REQ-0.1.0-01-01"
 SELECTOR = "tests.test_engine.EngineTests.test_double"
@@ -354,6 +356,50 @@ class ExecutedBehaviorTests(ExecutionFixture):
         self.assertEqual(evidence["sweep"]["witnesses"][0]["outcome"], "killed")
         self.assertNotEqual(evidence["input_before"], evidence["input_after"])
         self.assertFalse(proof.valid)
+
+
+class _SweepStoppedError(Exception):
+    """Raised by a fake sweep once it has recorded what it saw."""
+
+
+class ProofWitnessBoundTests(ExecutionFixture):
+    """GHI #1422: a BEHAVIOR proof mutates and tests its root, so it is a witness of it."""
+
+    def _marker_of(self, root: Path) -> dict[str, str]:
+        with patch.dict(os.environ):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            with witnessing(root):
+                return {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
+
+    def test_a_proof_of_a_tree_witnessed_above_is_refused_before_any_sweep(self):
+        # given a run inside a witness of this proof's root
+        with (
+            patch.dict(os.environ, self._marker_of(self.root)),
+            patch("gzkit.acceptance_execution.run_mutation_sweep") as run,
+        ):
+            # when the proof is asked for
+            # then it is refused and no mutant runs
+            with self.assertRaises(NestedWitnessError):
+                self.run_proof()
+            run.assert_not_called()
+
+    def test_the_sweeps_test_runs_inherit_a_witness_of_the_root(self):
+        # given no witness above this run
+        seen: list[str] = []
+
+        def sweep(**_kwargs: object) -> None:
+            seen.append(os.environ.get(WITNESS_TREES_ENV, "[]"))
+            raise _SweepStoppedError
+
+        with patch.dict(os.environ), patch("gzkit.acceptance_execution.run_mutation_sweep", sweep):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            # when the proof's sweep runs
+            with self.assertRaises(_SweepStoppedError):
+                self.run_proof()
+            after = os.environ.get(WITNESS_TREES_ENV)
+        # then its test runs saw one witness, of this root, and the mark is gone after
+        self.assertEqual(json.loads(seen[0]), [[str(self.root.resolve())]])
+        self.assertIsNone(after)
 
 
 class ExistingProofChannelTests(ExecutionFixture):

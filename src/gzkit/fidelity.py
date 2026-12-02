@@ -341,8 +341,13 @@ def run_fidelity_gate(
         could not be run) and `result` set to "pass" when that equals the expected exit, else
         "fail".
 
+    Raises:
+        NestedWitnessError: a witness above this run already witnesses the repository, or
+            two witnesses are above it; the refusal is not an unavailable worktree (GHI #1422).
+
     """
     from gzkit.red_witness import base_tree_worktree, resolve_base_commit  # noqa: PLC0415
+    from gzkit.red_witness_errors import NestedWitnessError  # noqa: PLC0415
 
     observed: list[int] = []
     try:
@@ -353,6 +358,10 @@ def run_fidelity_gate(
                     observed.append(WORKTREE_UNAVAILABLE)
                     continue
                 observed.append(_run_in(assertion, worktree, project_root))
+    except NestedWitnessError:
+        # A refused witness is not an unavailable worktree: its recovery prose reaches
+        # the caller rather than an assertion recorded as unrunnable (GHI #1422).
+        raise
     except RuntimeError, OSError, subprocess.SubprocessError:
         pass
     observed += [WORKTREE_UNAVAILABLE] * (len(assertions) - len(observed))

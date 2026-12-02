@@ -25,6 +25,7 @@ from gzkit.config import GzkitConfig
 from gzkit.executables import resolve_argv
 from gzkit.frontmatter import read_frontmatter
 from gzkit.governance.req_coverage import discover_covers
+from gzkit.red_witness import refuse_nested_witness, witnessing
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import ScopeDispatcher, resolve_support_proof
 from gzkit.triangle import extract_reqs_from_brief
@@ -524,13 +525,25 @@ def _validate_behavior_inputs(
 def _behavior_evidence(
     root: Path, req_id: str, source: Path | None, mutations: list[Mutation], selectors: list[str]
 ) -> tuple[dict[str, Any], bool]:
-    """Execute validated controls, repeat the restored baseline, and retain observations."""
+    """Execute validated controls, repeat the restored baseline, and retain observations.
+
+    The sweep mutates and tests *root* itself, so it is a witness of *root*: refused when
+    a witness above this run already witnesses that repository or tree, and marked for the
+    test runs it starts (GHI #1422).
+
+    Returns:
+        The evidence payload (command, source, mutations, sweep, restored run) and whether
+        the controls prove the REQ.
+
+    """
     source = _validate_behavior_inputs(root, req_id, source, mutations, selectors)
     command = ["uv", "run", "-m", "unittest", *selectors, "-v"]
-    sweep = run_mutation_sweep(
-        source=source, mutations=mutations, command=command, project_root=root
-    )
-    restored = _restored_run(root, command, selectors)
+    refuse_nested_witness(root)
+    with witnessing(root):
+        sweep = run_mutation_sweep(
+            source=source, mutations=mutations, command=command, project_root=root
+        )
+        restored = _restored_run(root, command, selectors)
     valid = (
         sweep.baseline_green
         and sweep.is_conclusive

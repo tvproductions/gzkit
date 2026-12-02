@@ -43,6 +43,7 @@ CI runs the full suite), so a RED commit does not belong on ``main``. The witnes
 must be an isolated base-tree run, not a RED commit.
 """
 
+import json
 import os
 import re
 import shutil
@@ -56,6 +57,7 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.executables import resolve_argv, resolve_executable
+from gzkit.git_spawn_boundary import isolated_git_env
 from gzkit.red_witness_errors import (
     BaseCommitUnresolvedError,
     BaseWorktreeError,
@@ -91,11 +93,12 @@ _FAILED_IMPORT_RE = re.compile(r"^ImportError: Failed to import test module: (\w
 _NO_MODULE_RE = re.compile(r"No module named '([\w.]+)'")
 
 _GIT_TIMEOUT_S = 120
-#: The repositories witnesses above a run are witnessing, one entry per witness, joined
-#: by os.pathsep; a witness's test runs inherit it, so a witness may start inside one
-#: other witness and is refused inside two (GHI #1422).
+#: What the witnesses above a run are witnessing, a JSON list with one list of paths per
+#: witness (its tree, its repository, the trees its tests run in); a witness's test runs
+#: inherit it, so a witness of anything already witnessed above is refused, and any
+#: witness two deep (GHI #1422).
 WITNESS_TREES_ENV = "GZKIT_WITNESS_TREES"
-_ACTIVE: list[str] = []
+_ACTIVE: list[list[str]] = []
 _ACTIVE_LOCK = threading.Lock()
 _TEST_TIMEOUT_S = 600
 
@@ -315,14 +318,58 @@ def withheld_production_files(
     return sorted(Path(p) for p in paths if p.endswith(".py") and not p.startswith(prefix))
 
 
-def _inherited_witnesses() -> list[str]:
-    """Read the witnessed paths a run inherited from its ancestors, not its own threads'.
+def _identities(root: Path) -> list[str]:
+    """Name what a witness of *root* witnesses: the tree, then its repository if it has one.
+
+    The repository is git's common directory, which a linked worktree shares with the
+    checkout it was added from, so a red tree and the live checkout name one repository.
+    Git runs scrubbed of repo-local variables, so a hook's ``GIT_DIR`` cannot rename it.
 
     Returns:
-        The marker's paths less one occurrence of each this process published itself.
+        The resolved tree, followed by the resolved common directory when *root* is in a
+        git repository.
 
     """
-    held = [p for p in os.environ.get(WITNESS_TREES_ENV, "").split(os.pathsep) if p]
+    tree = root.resolve()
+    found = [str(tree)]
+    common = subprocess.run(  # noqa: S603 — git argv this module builds; executable resolved
+        [resolve_executable("git"), "rev-parse", "--git-common-dir"],
+        cwd=tree,
+        env=isolated_git_env(os.environ),
+        capture_output=True,
+        text=True,
+        check=False,
+        encoding="utf-8",
+        errors="replace",
+        timeout=_GIT_TIMEOUT_S,
+    )
+    if common.returncode == 0 and common.stdout.strip():
+        found.append(str((tree / common.stdout.strip()).resolve()))
+    return found
+
+
+def _inherited_witnesses() -> list[list[str]]:
+    """Read the witnesses a run inherited from its ancestors, not its own threads'.
+
+    A marker that does not parse counts as one witness of nothing nameable, so the
+    depth bound still holds on it.
+
+    Returns:
+        One list of witnessed paths per witness above this run, less one occurrence of
+        each witness this process published itself.
+
+    """
+    raw = os.environ.get(WITNESS_TREES_ENV, "")
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        parsed = None
+    valid = isinstance(parsed, list) and all(
+        isinstance(entry, list) and all(isinstance(path, str) for path in entry) for entry in parsed
+    )
+    held: list[list[str]] = parsed if valid else [[]]
     for own in _ACTIVE:
         if own in held:
             held.remove(own)
@@ -330,44 +377,54 @@ def _inherited_witnesses() -> list[str]:
 
 
 def refuse_nested_witness(target: Path) -> None:
-    """Refuse a witness of *target* when two witnesses are already above this run.
+    """Refuse a witness of a repository or tree a witness above this run already witnesses.
 
-    A witness may start inside one other: a test that sweeps the canaries of its own
-    tree runs inside a red run of its commit. A third level is the runaway the
-    2026-12-02 incident was, so it is refused whatever its target. Only an ancestor's
+    A witness run never starts a nested witness of what it is witnessing: a test that
+    reaches a runner on its own tree, inside a red run of its commit, is the 2026-12-02
+    runaway. A test's own temporary repository is something else, and its witness runs.
+    Two witnesses deep is refused whatever the target, as a backstop. Only an ancestor's
     marker counts: witnesses on sibling threads of one process, as `gz check` runs its
     steps, are not nested (GHI #1422).
 
     Raises:
-        NestedWitnessError: two witnesses are already above this run.
+        NestedWitnessError: *target* is already witnessed above this run, or two witnesses
+            are.
 
     """
     held = _inherited_witnesses()
+    if not held:
+        return
+    shown = "; ".join(entry[0] if entry else "an unreadable marker" for entry in held)
     if len(held) > 1:
-        raise NestedWitnessError(str(target.resolve()), os.pathsep.join(held))
+        raise NestedWitnessError(str(target.resolve()), shown, same=False)
+    mine = _identities(target)
+    tree = Path(mine[0])
+    for path in held[0]:
+        if path in mine or tree.is_relative_to(path):
+            raise NestedWitnessError(mine[0], shown, same=True)
 
 
 @contextmanager
-def witnessing(project_root: Path) -> Generator[None]:
-    """Mark a witness of *project_root* for every process this run starts.
+def witnessing(project_root: Path, *trees: Path) -> Generator[None]:
+    """Mark a witness of *project_root*, run in *trees*, for every process this run starts.
 
-    The marker is published in the environment the witness's test runs inherit, and
-    withdrawn when the witness ends (GHI #1422).
+    The marker names the repository and every tree the witness's tests run in, and is
+    published in the environment those runs inherit; it is withdrawn when the witness
+    ends (GHI #1422).
     """
-    entries = [str(project_root.resolve())]
+    entry = [*_identities(project_root), *(str(tree.resolve()) for tree in trees)]
     with _ACTIVE_LOCK:
         inherited = _inherited_witnesses()
-        _ACTIVE.extend(entries)
-        os.environ[WITNESS_TREES_ENV] = os.pathsep.join([*inherited, *_ACTIVE])
+        _ACTIVE.append(entry)
+        os.environ[WITNESS_TREES_ENV] = json.dumps([*inherited, *_ACTIVE])
     try:
         yield
     finally:
         with _ACTIVE_LOCK:
             inherited = _inherited_witnesses()
-            for entry in entries:
-                _ACTIVE.remove(entry)
+            _ACTIVE.remove(entry)
             if inherited or _ACTIVE:
-                os.environ[WITNESS_TREES_ENV] = os.pathsep.join([*inherited, *_ACTIVE])
+                os.environ[WITNESS_TREES_ENV] = json.dumps([*inherited, *_ACTIVE])
             else:
                 os.environ.pop(WITNESS_TREES_ENV, None)
 
@@ -377,9 +434,9 @@ def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
     """Check out ``base_commit`` into a throwaway detached worktree, then remove it.
 
     The worktree is removed with ``--force`` because the test run leaves artifacts
-    (``__pycache__``, receipts) that would otherwise make git refuse. With two witnesses
-    already above this run it is refused before anything is made, and the tree's test
-    runs inherit the marker that bounds theirs (GHI #1422).
+    (``__pycache__``, receipts) that would otherwise make git refuse. A witness of a
+    repository a witness above this run already witnesses is refused before anything is
+    made, and the tree's test runs inherit the marker that bounds theirs (GHI #1422).
 
     Raises:
         BaseWorktreeError: the base worktree could not be created.
@@ -393,7 +450,7 @@ def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
         shutil.rmtree(tmp, ignore_errors=True)
         raise BaseWorktreeError(created.stderr.strip())
     try:
-        with witnessing(project_root):
+        with witnessing(project_root, worktree):
             yield worktree
     finally:
         _git(["worktree", "remove", "--force", str(worktree)], project_root)

@@ -460,8 +460,8 @@ def run_canaries(project_root: Path, claim_ids: set[str] | None = None) -> list[
     """Apply each canary's mutant to an isolated copy and report whether its test kills it.
 
     One copy serves every canary: the sweep restores the file it mutates after each mutant.
-    With two witnesses already above this run the sweep is refused, and the copy's test
-    runs inherit the marker that bounds theirs (GHI #1422).
+    A sweep of a repository or tree a witness above this run already witnesses is refused,
+    and the copy's test runs inherit the marker that bounds theirs (GHI #1422).
 
     Returns:
         One CanaryRun per canary selected (all when *claim_ids* is None), with outcome ``invalid``
@@ -473,7 +473,7 @@ def run_canaries(project_root: Path, claim_ids: set[str] | None = None) -> list[
     with tempfile.TemporaryDirectory() as tmp:
         copy_root = Path(tmp)
         _copy_tree(project_root, copy_root)
-        with witnessing(project_root):
+        with witnessing(project_root, copy_root):
             runs.extend(_sweep_canaries(project_root, copy_root, claim_ids))
     return runs
 

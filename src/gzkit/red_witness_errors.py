@@ -31,17 +31,25 @@ class NoCoveringTestsError(ValueError):
 
 
 class NestedWitnessError(RuntimeError):
-    """A witness was asked for with two witnesses already above this run."""
+    """A witness was asked for of what a witness above this run witnesses, or two deep."""
 
-    def __init__(self, target: str, held: str) -> None:
-        """Build the three-part recovery message for *target*, under the witnesses *held*."""
+    def __init__(self, target: str, held: str, *, same: bool) -> None:
+        """Build the three-part recovery message for *target*, under the witnesses *held*.
+
+        *same* says the target is itself witnessed above; otherwise two witnesses are.
+        """
         self.target = target
         self.held = held
+        self.same = same
+        above = (
+            f"a witness above this run is already witnessing it ({held})"
+            if same
+            else f"two witnesses are already above this run ({held})"
+        )
         super().__init__(
-            f"refused to witness {target}: two witnesses are already above this run "
-            f"({held}), and a witness started that deep is the runaway a witness inside its "
-            "own witness becomes, each level reverting and re-running the same tests "
-            "(GHI #1422). A test that reaches run_commit_witness, run_red_witness, run_pair "
-            "or run_canaries must witness a temporary repository of its own, or patch the "
-            "runner it reaches."
+            f"refused to witness {target}: {above}, and a witness started there is the "
+            "runaway a witness inside its own witness becomes, each level reverting and "
+            "re-running the same tests (GHI #1422). A test that reaches run_commit_witness, "
+            "run_red_witness, run_pair, run_canaries or an acceptance proof must witness a "
+            "temporary repository or copy of its own, or patch the runner it reaches."
         )

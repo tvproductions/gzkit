@@ -12,6 +12,8 @@ The kill sweep over the whole live registry is the `Guard canary sweep` step of
 unit tier's wall time. What stays here drives the sweep's own verdicts on a planted tree.
 """
 
+import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -27,7 +29,7 @@ from gzkit import guard_canary as gc
 from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
-from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
 from gzkit.registries import registry_path
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +44,49 @@ def _resolved(guard: str) -> tuple[str, Path]:
     if found is None:
         raise AssertionError(f"guard {guard!r} does not resolve")
     return found
+
+
+@functools.cache
+def _live_copy() -> Path:
+    """Return a temporary copy of this tree, made once for the module.
+
+    A sweep never witnesses the tree its own test runs in (GHI #1422): inside a red run of
+    this commit that tree is already being witnessed, and the sweep is refused. The copy
+    is what the sweep copies, so it carries every canary and test of the live tree.
+
+    Returns:
+        The copy's root, removed when the module's tests end.
+
+    """
+    tmp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(tmp.cleanup)
+    copy = Path(tmp.name)
+    gc._copy_tree(_ROOT, copy)
+    return copy
+
+
+_RESOLVE_GUARD = gc.resolve_guard
+
+
+def _resolve_in_copy(guard: str) -> tuple[str, Path] | None:
+    """Resolve *guard* as imported, then name its file in the copy rather than this tree."""
+    found = _RESOLVE_GUARD(guard)
+    if found is None:
+        return None
+    source, path = found
+    return source, _live_copy() / path.resolve().relative_to(_ROOT)
+
+
+@contextlib.contextmanager
+def _sweeping_the_copy():
+    """Point the sweep at the copy: its guard files resolve there, not in this tree.
+
+    Yields:
+        The copy's root, to pass to ``run_canaries``.
+
+    """
+    with mock.patch.object(gc, "resolve_guard", _resolve_in_copy):
+        yield _live_copy()
 
 
 def _registered() -> set[str]:
@@ -188,9 +233,14 @@ class TestTheLiveRegistry(unittest.TestCase):
         self.assertEqual(gc.check_canaries(_ROOT, _registered()), [])
 
     def test_a_canary_run_leaves_the_working_tree_as_it_found_it(self):
-        guard_file = _resolved(gc.load_canaries(_ROOT)[0].guard)[1]
-        before = guard_file.read_bytes()
-        gc.run_canaries(_ROOT, claim_ids={gc.load_canaries(_ROOT)[0].claim_id})
+        with _sweeping_the_copy() as root:
+            canary = gc.load_canaries(root)[0]
+            found = _resolve_in_copy(canary.guard)
+            if found is None:
+                self.fail(f"guard {canary.guard!r} does not resolve")
+            guard_file = found[1]
+            before = guard_file.read_bytes()
+            gc.run_canaries(root, claim_ids={canary.claim_id})
         self.assertEqual(guard_file.read_bytes(), before)
 
 
@@ -381,28 +431,37 @@ class TestTheRosterIsShrinkOnly(unittest.TestCase):
 class TestARunThatDoesNotKill(unittest.TestCase):
     def test_a_mutant_no_test_catches_survives_and_is_not_reported_killed(self):
         # The designated test is unrelated to the guard, so the mutant is never caught.
-        with mock.patch.object(gc, "load_canaries", lambda _root: [_canary()]):
-            runs = gc.run_canaries(_ROOT)
+        with (
+            _sweeping_the_copy() as root,
+            mock.patch.object(gc, "load_canaries", lambda _root: [_canary()]),
+        ):
+            runs = gc.run_canaries(root)
         self.assertEqual([r.outcome for r in runs], ["survived"])
 
     def test_an_unresolvable_guard_is_invalid_not_killed(self):
         canary = _canary(guard="gzkit.guard_canary:no_such_function")
-        with mock.patch.object(gc, "load_canaries", lambda _root: [canary]):
-            runs = gc.run_canaries(_ROOT)
+        with (
+            _sweeping_the_copy() as root,
+            mock.patch.object(gc, "load_canaries", lambda _root: [canary]),
+        ):
+            runs = gc.run_canaries(root)
         self.assertEqual([r.outcome for r in runs], ["invalid"])
 
 
 class TestACanaryRunIsNeverNested(unittest.TestCase):
-    """GHI #1422: a canary sweep two witnesses deep is refused."""
+    """GHI #1422: a canary sweep of a tree a witness above already witnesses is refused."""
 
-    def test_a_sweep_two_witnesses_deep_is_refused_before_any_run(self):
-        # given a run two witnesses deep
-        marker = {WITNESS_TREES_ENV: os.pathsep.join([str(_ROOT.resolve())] * 2)}
+    def test_a_sweep_of_the_tree_witnessed_above_is_refused_before_any_run(self):
+        # given a run inside a witness of this tree, as this test is inside a red run
+        with mock.patch.dict(os.environ):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            with witnessing(_ROOT):
+                marker = {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
         with (
             mock.patch.dict(os.environ, marker),
             mock.patch.object(gc, "run_mutation_sweep") as sweep,
         ):
-            # when the canary sweep is asked to run
+            # when the canary sweep of this tree is asked to run
             # then it is refused and no mutant runs
             with self.assertRaises(NestedWitnessError):
                 gc.run_canaries(_ROOT)
@@ -412,29 +471,35 @@ class TestACanaryRunIsNeverNested(unittest.TestCase):
         # given no witness above this run
         seen: list[str] = []
 
-        def sweep(*_args: object, **_kwargs: object) -> mock.Mock:
-            seen.append(os.environ.get(WITNESS_TREES_ENV, ""))
+        def sweep(copy_root: Path, *_args: object, **_kwargs: object) -> mock.Mock:
+            seen.extend((str(copy_root.resolve()), os.environ.get(WITNESS_TREES_ENV, "[]")))
             return mock.Mock(witnesses=[mock.Mock(outcome="killed", reason="")])
 
         with (
-            mock.patch.dict(os.environ, {}),
+            mock.patch.dict(os.environ),
+            _sweeping_the_copy() as root,
             mock.patch.object(gc, "load_canaries", lambda _root: [_canary()]),
             mock.patch.object(gc, "run_mutation_sweep", sweep),
         ):
             os.environ.pop(WITNESS_TREES_ENV, None)
             # when the sweep runs a canary
-            gc.run_canaries(_ROOT)
+            gc.run_canaries(root)
             after = os.environ.get(WITNESS_TREES_ENV)
-        # then the canary's test run saw this repository marked, and the mark is gone after
-        self.assertIn(str(_ROOT.resolve()), seen[0].split(os.pathsep))
+        # then the canary's test run saw one witness, of the swept tree and the copy its
+        # tests run in, and the mark is gone after
+        copy_root, marker = seen
+        self.assertEqual(json.loads(marker), [[str(root.resolve()), copy_root]])
         self.assertIsNone(after)
 
 
 class TestRunsCanBeNarrowed(unittest.TestCase):
     def test_a_run_limited_to_a_claim_runs_only_that_claim(self):
         canaries = [_canary(), _canary(claim_id="tidy-breach-exits-three")]
-        with mock.patch.object(gc, "load_canaries", lambda _root: canaries):
-            runs = gc.run_canaries(_ROOT, claim_ids={"tidy-breach-exits-three"})
+        with (
+            _sweeping_the_copy() as root,
+            mock.patch.object(gc, "load_canaries", lambda _root: canaries),
+        ):
+            runs = gc.run_canaries(root, claim_ids={"tidy-breach-exits-three"})
         self.assertEqual([r.claim_id for r in runs], ["tidy-breach-exits-three"])
 
 

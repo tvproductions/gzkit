@@ -22,8 +22,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import override
+from unittest import mock
 
 from gzkit.fidelity import WORKTREE_UNAVAILABLE, FidelityAssertion, run_fidelity_gate
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
 from tests.commands.common import _isolated_git_env
 from tests.governance.common import init_committed_repo
 
@@ -229,6 +231,24 @@ class TestAFailedCheckoutFailsClosedEvenWhenCleanWorks(_LiveRootCase):
         )
         self.assertEqual(first.result, "pass", "the first row's lock and edit must have run")
         self.assertEqual(second.observed, WORKTREE_UNAVAILABLE)
+
+
+class TestARefusedWitnessReachesTheCaller(_LiveRootCase):
+    def test_a_run_inside_a_witness_of_its_repository_is_refused_not_unavailable(self) -> None:
+        """GHI #1422: the refusal and its recovery prose reach the caller, nothing runs."""
+        # given a run inside a witness of this repository
+        with mock.patch.dict(os.environ):
+            os.environ.pop(WITNESS_TREES_ENV, None)
+            with witnessing(self.root):
+                marker = {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
+        ran = self.root / "ran"
+        writer = _py(f"open({str(ran)!r}, 'w').write('x')")
+        # when the fidelity gate is run
+        # then it raises the refusal rather than recording an unavailable worktree
+        with mock.patch.dict(os.environ, marker), self.assertRaises(NestedWitnessError) as caught:
+            run_fidelity_gate([_assertion(writer)], adr_id="ADR-test", project_root=self.root)
+        self.assertIn("GHI #1422", str(caught.exception))
+        self.assertFalse(ran.exists(), "an assertion ran despite the refusal")
 
 
 class TestFidelityFailsClosedWithoutWorktree(unittest.TestCase):
