@@ -1598,10 +1598,13 @@ A control restored under a repair order counts as accepted only through its
 red-witness (I) review (ruling 18). Each row names the red point that accepts
 it, `<ORD-id>/red/<kind>:<name>` on the dock-trial order once that order is
 opened, and `none` before; the Accepted column is then derived, never typed.
+`data/dock_trial_order.json` names the dock-trial order, `null` until the commit
+that opens it writes its id (ruling 276).
 
 **Scope** — gzkit's own tree only: the § Mode Contract table of the RP-12 page,
-read against `.gzkit/ledger.jsonl`. In an adopter project the scope reads
-nothing. In gzkit's tree a missing page, section, table or column is a finding.
+read against `.gzkit/ledger.jsonl` and `data/dock_trial_order.json`. In an
+adopter project the scope reads nothing. In gzkit's tree a missing page,
+section, table or column, or a missing dock-trial record, is a finding.
 
 #### What fails closed
 
@@ -1612,6 +1615,10 @@ nothing. In gzkit's tree a missing page, section, table or column is a finding.
 - A cell starting with neither `accepted` nor `not yet`.
 - A Red point cell that is neither `none` nor a red point
   `<ORD-id>/red/<kind>:<name>`.
+- A red point named while `data/dock_trial_order.json` names no opened
+  dock-trial order, or a red point on any other order.
+- A `data/dock_trial_order.json` that is not an `_doc` and an `order` id or
+  `null`, or that names an order the ledger has not opened.
 - A table without its `Red point` or `Accepted` column, or a row with fewer or
   more cells than its header.
 
@@ -1625,11 +1632,13 @@ A point is signed as `gz wp inspect` and its import book it: an
 |------|---------|----------|
 | 0 | Every Accepted cell is the one its red point derives | — |
 | 1 | A cell disagrees, or the table cannot be read | Write the derived cell (`accepted` only once the row's red point is signed, `not yet` otherwise), then re-run `uv run gz validate --mode-contract-accepted` |
+| 1 | A point is off the dock-trial order, or the dock-trial record is refused | Name `none` until `data/dock_trial_order.json` names the opened dock-trial order, written in the commit that opens it, then re-run `uv run gz validate --mode-contract-accepted` |
 
 Measured, not transcribed: on the live page every row names `none` and reads
 `not yet`, and the scope exits **0**; the `mode-contract-accepted` negative
-control plants a hand-typed accepted, an accepted on an unsigned point and a
-point outside the grammar, and the scope refuses each. A hand-typed `accepted`
+control plants a hand-typed accepted, an accepted on an unsigned point, a
+point outside the grammar and a point on another order than the dock-trial
+order, and the scope refuses each. A hand-typed `accepted`
 on a live row exits **1** with the hangar open: the scope is not demoted.
 
 #### Examples

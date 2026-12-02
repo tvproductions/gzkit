@@ -1,0 +1,4 @@
+{
+  "_doc": "The dock-trial order's identity (RP-12 ruling 276, docs/governance/harbor-ro12-contractor-kit.md § Rulings; operator, verbatim \"b\", 2026-12-02). order: the id of the order on which every § Mode Contract row's red point sits (ruling 275), null until the commit that opens that order writes its id here. While it is null, gz validate --mode-contract-accepted refuses a row naming any red point; once set, it refuses an order the ledger has not opened and a point on another order (gzkit.governance.trust_audits.mode_contract_accepted).",
+  "order": null
+}

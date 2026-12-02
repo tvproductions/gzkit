@@ -11,6 +11,11 @@ otherwise; a row naming none reads ``not yet``. A cell that disagrees is refused
 hand-typed accepted fails from the first row, and so are a point outside the red-point
 grammar and a table without its Red point or Accepted column.
 
+The point sits on the dock-trial order alone, which ``data/dock_trial_order.json`` names,
+``null`` until the commit that opens it writes its id (ruling 276). While it names none, a
+row naming any point is refused; once it names one, an order the ledger has not opened is
+refused, and so is a row whose point sits on another order.
+
 An Accepted cell is judged by its first words, ``accepted`` or ``not yet``; the text after
 them is free. The page is gzkit's own, so the scope reads nothing in an adopter project,
 and in gzkit's tree a missing page or section is a finding.
@@ -21,11 +26,15 @@ import textwrap
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.core.validation_rules import ValidationError
 from gzkit.events import DECLARED_CONTROL_PATTERN, ORDER_ID_IN_ID_PATTERN
 from gzkit.ledger import Ledger
+from gzkit.models.catalog import ORDER_ID_PATTERN
 from gzkit.mx.inspection_points import signed_points
+from gzkit.order_ledger import order_state
+from gzkit.registries import RegistryJsonError, RegistryUnreadableError, load_registry
 from gzkit.rules import is_framework_tree
 
 _TYPE = "mode_contract_accepted"
@@ -40,17 +49,40 @@ NO_POINT = "none"
 ACCEPTED = "accepted"
 NOT_YET = "not yet"
 _LEDGER_PATH = Path(".gzkit") / "ledger.jsonl"
+DOCK_TRIAL = "dock_trial_order.json"
+DOCK_TRIAL_PATH = f"data/{DOCK_TRIAL}"
 
 _RED_POINT = re.compile(rf"^(?P<order>{ORDER_ID_IN_ID_PATTERN})/red/{DECLARED_CONTROL_PATTERN}$")
 _CELL_BOUNDARY = re.compile(r"(?<!\\)\|")
 _SEPARATOR_CELL = re.compile(r"^:?-{3,}:?$")
 _STATE = re.compile(rf"^({ACCEPTED}|{NOT_YET})(?![A-Za-z])")
 
+_RERUN = f"then re-run `uv run gz validate --{_SCOPE}`"
 _RECOVERY = (
     "Write the cell the ledger derives: `accepted` only once an accepted (I) review with "
     "no finding signs the row's red point, `not yet` otherwise and for a row naming "
-    "`none` (RP-12 ruling 275), then re-run `uv run gz validate --{scope}`."
+    f"`none` (RP-12 ruling 275), {_RERUN}."
 )
+_POINT_RECOVERY = (
+    f"Name `none` in the row's {POINT_COLUMN} column until {DOCK_TRIAL_PATH} names the opened "
+    f"dock-trial order, and then a point on that order alone (RP-12 rulings 275 and 276), {_RERUN}."
+)
+_IDENTITY_RECOVERY = (
+    f'Keep {DOCK_TRIAL_PATH} as `{{"_doc": <text>, "order": null}}` until the commit that opens '
+    f"the dock-trial order with `uv run gz wp order new`, and write that order's id there in that "
+    f"commit (RP-12 ruling 276), {_RERUN}."
+)
+
+
+class DockTrialOrder(BaseModel):
+    """``data/dock_trial_order.json``: the order every red point sits on (ruling 276)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    doc: str = Field(..., alias="_doc", min_length=1, description="What the file is")
+    order: str | None = Field(
+        ..., pattern=ORDER_ID_PATTERN, description="The dock-trial order's id, or null before"
+    )
 
 
 class ContractRow(BaseModel):
@@ -136,33 +168,92 @@ def _named(control: str) -> str:
     return textwrap.shorten(control, width=60, placeholder="...")
 
 
-def _row_finding(row: ContractRow, signed: dict[str, set[str]], ledger: Ledger) -> str | None:
-    """Judge one row against the ledger.
+def dock_trial_order(project_root: Path, ledger: Ledger) -> tuple[str | None, list[str]]:
+    """Read the dock-trial order from ``data/dock_trial_order.json`` (ruling 276).
 
     Returns:
-        Why the row is refused, or None when its Accepted cell is the derived one.
+        The order's id when the file names one the ledger has opened, otherwise None;
+        and why the file was refused, when it was.
+
+    """
+    try:
+        payload = load_registry(project_root, DOCK_TRIAL)
+    except (RegistryUnreadableError, RegistryJsonError) as exc:
+        return None, [f"{DOCK_TRIAL_PATH} cannot be read ({exc})"]
+    try:
+        identity = DockTrialOrder.model_validate(payload)
+    except PydanticValidationError as exc:
+        fields = ", ".join(".".join(map(str, error["loc"])) for error in exc.errors())
+        return None, [f"{DOCK_TRIAL_PATH} is not an `_doc` and an `order` id or null ({fields})"]
+    if identity.order is None:
+        return None, []
+    if order_state(ledger, identity.order) is None:
+        return None, [
+            f"{DOCK_TRIAL_PATH} names {identity.order!r}, which the ledger has not opened"
+        ]
+    return identity.order, []
+
+
+def _point_finding(row: ContractRow, dock_order: str | None) -> tuple[str, str] | str:
+    """Read a row's red point.
+
+    Returns:
+        The point's order when the row may name it, otherwise why the row is refused
+        and its recovery.
+
+    """
+    match = _RED_POINT.match(row.point)
+    if match is None:
+        return (
+            (
+                f"names {row.point!r} in its {POINT_COLUMN} column, which is neither "
+                f"`{NO_POINT}` nor a red point `<ORD-id>/red/<kind>:<name>`"
+            ),
+            _POINT_RECOVERY,
+        )
+    order = match.group("order")
+    if dock_order is None:
+        return (
+            f"names `{row.point}` while {DOCK_TRIAL_PATH} names no opened dock-trial order",
+            _POINT_RECOVERY,
+        )
+    if order != dock_order:
+        return (
+            f"names `{row.point}`, on {order} and not the dock-trial order {dock_order}",
+            _POINT_RECOVERY,
+        )
+    return order
+
+
+def _row_finding(
+    row: ContractRow, signed: dict[str, set[str]], ledger: Ledger, dock_order: str | None
+) -> tuple[str, str] | None:
+    """Judge one row against the ledger and the dock-trial order.
+
+    Returns:
+        Why the row is refused and its recovery, or None when its Accepted cell is the
+        derived one.
 
     """
     actual = _state(row.accepted)
     if row.point == NO_POINT:
         expected = NOT_YET
     else:
-        match = _RED_POINT.match(row.point)
-        if match is None:
-            return (
-                f"names {row.point!r} in its {POINT_COLUMN} column, which is neither "
-                f"`{NO_POINT}` nor a red point `<ORD-id>/red/<kind>:<name>`"
-            )
-        order = match.group("order")
+        order = _point_finding(row, dock_order)
+        if isinstance(order, tuple):
+            return order
         if order not in signed:
             signed[order] = signed_points(ledger, order)
         expected = ACCEPTED if row.point in signed[order] else NOT_YET
     if actual is None:
         opening = textwrap.shorten(row.accepted, width=40, placeholder="...")
-        return f"reads {opening!r}, which starts with neither `{ACCEPTED}` nor `{NOT_YET}`"
+        return (
+            f"reads {opening!r}, which starts with neither `{ACCEPTED}` nor `{NOT_YET}`",
+            _RECOVERY,
+        )
     if actual != expected:
         derives = "naming no red point" if row.point == NO_POINT else f"naming `{row.point}`"
-        return f"reads `{actual}` where a row {derives} derives `{expected}`"
+        return f"reads `{actual}` where a row {derives} derives `{expected}`", _RECOVERY
     return None
 
 
@@ -182,18 +273,19 @@ def audit_mode_contract_accepted(project_root: Path) -> list[ValidationError]:
     rows, problems = contract_rows(page.read_text(encoding="utf-8"))
     errors = [_error(f"{PAGE} {problem}") for problem in problems]
     ledger = Ledger(project_root / _LEDGER_PATH)
+    dock_order, refused = dock_trial_order(project_root, ledger)
+    errors.extend(_error(why, _IDENTITY_RECOVERY, DOCK_TRIAL_PATH) for why in refused)
     signed: dict[str, set[str]] = {}
     for row in rows:
-        finding = _row_finding(row, signed, ledger)
+        finding = _row_finding(row, signed, ledger, dock_order)
         if finding is not None:
-            errors.append(_error(f"{PAGE}:{row.line} row {_named(row.control)!r} {finding}"))
+            detail, recovery = finding
+            errors.append(
+                _error(f"{PAGE}:{row.line} row {_named(row.control)!r} {detail}", recovery)
+            )
     return errors
 
 
-def _error(detail: str) -> ValidationError:
-    """Build the scope's finding, carrying its recovery."""
-    return ValidationError(
-        type=_TYPE,
-        artifact=PAGE,
-        message=f"{_PREFIX} {detail}. {_RECOVERY.format(scope=_SCOPE)}",
-    )
+def _error(detail: str, recovery: str = _RECOVERY, artifact: str = PAGE) -> ValidationError:
+    """Build the scope's finding, carrying the recovery that answers it."""
+    return ValidationError(type=_TYPE, artifact=artifact, message=f"{_PREFIX} {detail}. {recovery}")

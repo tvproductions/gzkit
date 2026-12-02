@@ -144,6 +144,12 @@
       "kind": "code",
       "purpose": "Surfaces where a transcribed live count is refused in favour of a Layer-2 read."
     },
+    "dock_trial_order.json": {
+      "owner": "gzkit/governance/trust_audits/mode_contract_accepted.py",
+      "kind": "code",
+      "purpose": "The dock-trial order's id, null until it is opened, on which every RP-12 Mode Contract row's red point sits.",
+      "derivation": "RP-12 ruling 276 (operator, verbatim \"b\", 2026-12-02)"
+    },
     "ty_strictness.json": {
       "owner": "gzkit/governance/trust_audits/ty_strictness.py",
       "kind": "code",

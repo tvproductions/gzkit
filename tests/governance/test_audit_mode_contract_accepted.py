@@ -2,10 +2,12 @@
 
 Each row of RP-12's § Mode Contract names the red point that accepts it, and its
 Accepted cell reads ``accepted`` exactly when an accepted (I) review with no finding
-signs that point on the ledger; a row naming none reads ``not yet``. The audit reads
-fixture trees here; the live page is read by the `gz check` step.
+signs that point on the ledger; a row naming none reads ``not yet``. The point sits on
+the dock-trial order ``data/dock_trial_order.json`` names, none before (ruling 276). The
+audit reads fixture trees here; the live page is read by the `gz check` step.
 """
 
+import json
 import secrets
 import tempfile
 import unittest
@@ -13,14 +15,21 @@ from pathlib import Path
 
 from gzkit.commands import validate_cmd
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
+from gzkit.events import OrderTransitionedEvent
 from gzkit.governance.trust_audits import audit_mode_contract_accepted
-from gzkit.governance.trust_audits.mode_contract_accepted import PAGE, contract_rows
-from gzkit.ledger import Ledger
+from gzkit.governance.trust_audits.mode_contract_accepted import (
+    DOCK_TRIAL_PATH,
+    PAGE,
+    contract_rows,
+)
+from gzkit.ledger import Ledger, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.mx import levels
 from tests.mx.inspected import inspection_receipt
 
-_POINT = "ORD-01-dock/red/validator:x"
+_DOCK = "ORD-01-dock"
+_POINT = f"{_DOCK}/red/validator:x"
+_NULL = object()
 
 
 def _page(*rows: str, header: str = "| Control | Red point | Accepted |") -> str:
@@ -42,14 +51,44 @@ def _page(*rows: str, header: str = "| Control | Red point | Accepted |") -> str
     )
 
 
-def _tree(root: Path, page: str | None) -> Path:
-    """Write a tree that reads as gzkit's own, carrying *page* when it is given."""
+def _tree(root: Path, page: str | None, dock: object = _NULL) -> Path:
+    """Write a tree that reads as gzkit's own, carrying *page* when it is given.
+
+    Its ``data/dock_trial_order.json`` names *dock*: null by default, and absent when
+    *dock* is None.
+
+    Returns:
+        The fixture tree's root.
+
+    """
     (root / "src" / "gzkit").mkdir(parents=True)
     (root / "src" / "gzkit" / "__init__.py").write_text("", encoding="utf-8")
     if page is not None:
         (root / PAGE).parent.mkdir(parents=True)
         (root / PAGE).write_text(page, encoding="utf-8")
+    if dock is not None:
+        (root / DOCK_TRIAL_PATH).parent.mkdir(parents=True)
+        order = None if dock is _NULL else dock
+        record = {"_doc": "the dock-trial order", "order": order}
+        (root / DOCK_TRIAL_PATH).write_text(json.dumps(record), encoding="utf-8")
     return root
+
+
+def _open(root: Path, order: str) -> None:
+    """Book *order*'s opening, as `gz wp order new` books it."""
+    (root / ".gzkit").mkdir(exist_ok=True)
+    opened = OrderTransitionedEvent.model_validate(
+        {
+            "event": "order_transitioned",
+            "id": order,
+            "order": order,
+            "work_package": "WP-01-dock-trial",
+            "to_state": "opened",
+            "evidence": "opened",
+            "operator_text": "open it",
+        }
+    )
+    Ledger(root / ".gzkit" / "ledger.jsonl").append(ledger_row(opened))
 
 
 def _sign(root: Path, point: str) -> None:
@@ -71,9 +110,17 @@ def _sign(root: Path, point: str) -> None:
 class ModeContractAcceptedTests(unittest.TestCase):
     """The Accepted cell is the one the row's red point derives (ruling 275)."""
 
-    def _messages(self, page: str | None, signed: tuple[str, ...] = ()) -> list[str]:
+    def _messages(
+        self,
+        page: str | None,
+        signed: tuple[str, ...] = (),
+        dock: object = _NULL,
+        opened: tuple[str, ...] = (),
+    ) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
-            root = _tree(Path(tmp), page)
+            root = _tree(Path(tmp), page, dock)
+            for order in opened:
+                _open(root, order)
             for point in signed:
                 _sign(root, point)
             return [error.message for error in audit_mode_contract_accepted(root)]
@@ -101,8 +148,9 @@ class ModeContractAcceptedTests(unittest.TestCase):
         # given a row naming a red point no review signs
         accepted = _page(f"| C | `{_POINT}` | accepted |")
         not_yet = _page(f"| C | `{_POINT}` | not yet |")
-        # when the audit reads each page
-        refused, admitted = self._messages(accepted), self._messages(not_yet)
+        # when the audit reads each page, the dock-trial order opened
+        refused = self._messages(accepted, dock=_DOCK, opened=(_DOCK,))
+        admitted = self._messages(not_yet, dock=_DOCK, opened=(_DOCK,))
         # then only the accepted cell is refused
         self.assertEqual(len(refused), 1)
         self.assertEqual(admitted, [])
@@ -112,8 +160,8 @@ class ModeContractAcceptedTests(unittest.TestCase):
         accepted = _page(f"| C | `{_POINT}` | accepted: on its pair |")
         not_yet = _page(f"| C | `{_POINT}` | not yet |")
         # when the audit reads each page against the signing ledger
-        admitted = self._messages(accepted, signed=(_POINT,))
-        refused = self._messages(not_yet, signed=(_POINT,))
+        admitted = self._messages(accepted, signed=(_POINT,), dock=_DOCK, opened=(_DOCK,))
+        refused = self._messages(not_yet, signed=(_POINT,), dock=_DOCK, opened=(_DOCK,))
         # then only the not yet cell is refused
         self.assertEqual(admitted, [])
         self.assertEqual(len(refused), 1)
@@ -126,6 +174,48 @@ class ModeContractAcceptedTests(unittest.TestCase):
         messages = self._messages(page)
         # then both rows are refused
         self.assertEqual(len(messages), 2)
+
+    def test_a_point_is_refused_while_no_dock_trial_order_is_named(self) -> None:
+        # given a row naming a signed red point, and the dock-trial order still null
+        page = _page(f"| C | `{_POINT}` | accepted |")
+        # when the audit reads the page
+        messages = self._messages(page, signed=(_POINT,), opened=(_DOCK,))
+        # then the row is refused under ruling 276, its recovery naming `none`
+        self.assertEqual(len(messages), 1)
+        self.assertIn(DOCK_TRIAL_PATH, messages[0])
+        self.assertIn("276", messages[0])
+        self.assertIn("Name `none`", messages[0])
+
+    def test_a_point_on_another_order_is_refused(self) -> None:
+        # given a signed point on one order while the dock-trial order is another
+        page = _page(f"| C | `{_POINT}` | accepted |")
+        # when the audit reads the page
+        messages = self._messages(
+            page, signed=(_POINT,), dock="ORD-02-trial", opened=(_DOCK, "ORD-02-trial")
+        )
+        # then the row is refused, the dock-trial order named
+        self.assertEqual(len(messages), 1)
+        self.assertIn("ORD-02-trial", messages[0])
+
+    def test_a_dock_trial_order_the_ledger_has_not_opened_is_refused(self) -> None:
+        # given the data naming an order never opened, and a row naming a point on it
+        page = _page(f"| C | `{_POINT}` | not yet |")
+        # when the audit reads the page
+        messages = self._messages(page, dock=_DOCK)
+        # then the entry is refused, and the point with it, since no order is opened
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(all(DOCK_TRIAL_PATH in message for message in messages))
+
+    def test_a_missing_or_malformed_dock_trial_record_is_a_finding(self) -> None:
+        # given rows naming no point, with the record absent or holding a bad id
+        page = _page("| C | none | not yet |")
+        # when the audit reads each tree
+        absent = self._messages(page, dock=None)
+        malformed = self._messages(page, dock="O9")
+        # then each record is refused once
+        self.assertEqual(len(absent), 1)
+        self.assertEqual(len(malformed), 1)
+        self.assertIn(DOCK_TRIAL_PATH, malformed[0])
 
     def test_a_cell_stating_neither_state_is_refused(self) -> None:
         # given a row whose Accepted cell starts with neither state

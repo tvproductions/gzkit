@@ -1928,13 +1928,15 @@ def _build_ty_strictness() -> Path:
 
 
 def _build_mode_contract_accepted() -> Path:
-    """Plant three refused rows in a § Mode Contract table, beside two decoys.
+    """Plant four refused rows in a § Mode Contract table, beside two decoys.
 
     The tree carries ``src/gzkit/__init__.py``, because the scope reads only gzkit's own
-    tree, and no ledger, so no point is signed. The plants are a hand-typed accepted on
-    a row naming no point (P1), an accepted on an unsigned red point (P2) and a point
-    outside the red-point grammar (P3); the decoys read ``not yet`` with no point (D1)
-    and with an unsigned red point (D2), and must stay silent (RP-12 ruling 275).
+    tree, ``data/dock_trial_order.json`` naming ``ORD-01-dock`` and a ledger opening it
+    and ``ORD-02-other``, signing no point. The plants are a hand-typed accepted on a row
+    naming no point (P1), an accepted on an unsigned red point (P2), a point outside the
+    red-point grammar (P3) and a point on an order that is not the dock-trial order (P4);
+    the decoys read ``not yet`` with no point (D1) and with an unsigned red point on the
+    dock-trial order (D2), and must stay silent (RP-12 rulings 275 and 276).
 
     Returns:
         The fixture project root.
@@ -1949,11 +1951,32 @@ def _build_mode_contract_accepted() -> Path:
         "| P1 | t | none | accepted: typed by hand |\n"
         "| P2 | t | `ORD-01-dock/red/validator:x` | accepted |\n"
         "| P3 | t | `TAG-01-t/hang` | not yet |\n"
+        "| P4 | t | `ORD-02-other/red/validator:z` | not yet |\n"
         "| D1 | t | none | not yet: on its pair |\n"
         "| D2 | t | `ORD-01-dock/red/check:y` | not yet |\n"
         "\n## Rulings\n"
     )
     _write(root / "docs" / "governance" / "harbor-ro12-contractor-kit.md", page)
+    _write(
+        root / "data" / "dock_trial_order.json",
+        json.dumps({"_doc": "the dock-trial order", "order": "ORD-01-dock"}),
+    )
+    _write_jsonl(
+        root / ".gzkit" / "ledger.jsonl",
+        [
+            {
+                "event": "order_transitioned",
+                "id": order,
+                "ts": "2030-01-01T00:00:00+00:00",
+                "order": order,
+                "work_package": "WP-01-dock-trial",
+                "to_state": "opened",
+                "evidence": "opened",
+                "operator_text": "open it",
+            }
+            for order in ("ORD-01-dock", "ORD-02-other")
+        ],
+    )
     return root
 
 
