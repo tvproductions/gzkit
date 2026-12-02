@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, override
 
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.arb.pair_reporter import PairReceipt
-from gzkit.events import BaselinedReq, DeclaredControl, TagIssuedEvent
+from gzkit.events import INSPECTION_POINT_PATTERN, BaselinedReq, DeclaredControl, TagIssuedEvent
 from gzkit.ledger import ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
@@ -34,6 +34,7 @@ from gzkit.mx.inspection_points import (
     unsigned_points,
 )
 from gzkit.order_ledger import OrderLedgerError, OrderMove, record_order_transition
+from gzkit.schemas import load_schema
 from gzkit.work_package_run import (
     DISPATCH_LINE_PREFIX,
     BlockRequest,
@@ -757,6 +758,23 @@ class PointGrammarTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_ledger_schemas_point_patterns_are_the_code_grammar(self) -> None:
+        """Rulings 245, 268 and 271: the schema's copies of the point grammar cannot drift.
+
+        `acceptance_recorded` and `discrepancy_recorded` each restate the point pattern in
+        `src/gzkit/schemas/ledger.json`; a replay validates rows against them, so a grammar
+        widened in code alone would refuse valid rows.
+        """
+        schema = load_schema("ledger")
+        events = schema["events"]
+        patterns = {
+            name: events[name]["properties"]["point"]["pattern"]
+            for name in ("acceptance_recorded", "discrepancy_recorded")
+        }
+        for name, pattern in patterns.items():
+            with self.subTest(event=name):
+                self.assertEqual(pattern, f"^{INSPECTION_POINT_PATTERN}$")
 
 
 class _RefutedHangCase(_InspectCase):

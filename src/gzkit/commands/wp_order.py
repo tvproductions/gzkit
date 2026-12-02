@@ -24,7 +24,13 @@ from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.tag_surfaces import ProjectSurfaces
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
-from gzkit.events import BaselinedReq, DeclaredControl, DeclaredControlKind, OrderTransitionedEvent
+from gzkit.events import (
+    DECLARED_CONTROL_PATTERN,
+    BaselinedReq,
+    DeclaredControl,
+    DeclaredControlKind,
+    OrderTransitionedEvent,
+)
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, Order, WorkPackage, load_catalog
 from gzkit.mx.record_rows import DiscrepancyError
@@ -273,6 +279,14 @@ def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredContro
             "frozen",
             f"--declare {written!r} is not <kind>:<name>, <kind> one of "
             f"{', '.join(_DECLARED_KINDS)} (RP-12 rulings 268 and 269).",
+        )
+    if re.fullmatch(DECLARED_CONTROL_PATTERN, written) is None:
+        _refuse_move(
+            "frozen",
+            f"--declare {written!r} names a {kind} whose name the point grammar does not "
+            "admit: a name starts with a letter or digit and holds only letters, digits, "
+            "`.`, `_`, `:` and `-`, since it becomes <ORD-id>/red/<kind>:<name> (RP-12 "
+            "ruling 268). Rename the control, or declare one whose name the grammar admits.",
         )
     resolved = surfaces.resolve(kind, name)
     if resolved is None:

@@ -641,6 +641,21 @@ class OrderDeclareTests(_LifecycleCase):
                 self.assertIn("[--declare <kind>:<name>]", refused)
                 self.assertEqual(_ledger_rows(), before)
 
+    def test_a_held_name_outside_the_control_grammar_is_refused_not_raised(self) -> None:
+        """Ruling 268: a declared control's name is `<kind>:<name>` in the point grammar.
+
+        A rule file whose name the grammar does not admit resolves on disk; the freeze
+        refuses it with the governed exit 3, never a validation traceback.
+        """
+        rules = Path(".gzkit") / "rules"
+        rules.mkdir(parents=True, exist_ok=True)
+        (rules / "_private.md").write_text("", encoding="utf-8")
+        before = _ledger_rows()
+        refused = self.freeze("--declare", "rule:_private", code=3)
+        self.assertIn("ruling 268", refused)
+        self.assertIn("rule:_private", refused)
+        self.assertEqual(_ledger_rows(), before)
+
 
 class FootprintDropTests(_OrderCase):
     """A change order's dropped path on a repair package (RP-12 ruling 56)."""

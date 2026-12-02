@@ -174,7 +174,7 @@ class ProjectSurfaces:
             path part or whose file is absent.
 
         """
-        if not name or PurePosixPath(name).name != name or name in {".", ".."}:
+        if not name or "\\" in name or PurePosixPath(name).name != name or name in {".", ".."}:
             return None
         held = PurePosixPath(str(_MODEL_SURFACES[kind]).format(name=name))
         return name if self._root.joinpath(*held.parts).is_file() else None

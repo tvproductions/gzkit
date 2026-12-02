@@ -81,8 +81,10 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   name (`hook:settings:<script>` or `hook:pre-commit:<id>`), `skill:` a canonical
   skill under `.gzkit/skills/`, and `rule:` a canonical rule under `.gzkit/rules/`
   (rulings 112, 123, 268 and 269). Its point is
-  `<ORD-id>/red/<kind>:<name>` (ruling 268). A kind outside the five, a name no
-  registry holds, or a control declared twice is refused.
+  `<ORD-id>/red/<kind>:<name>` (ruling 268). A kind outside the five, a name the
+  point grammar does not admit (it starts with a letter or digit and holds only
+  letters, digits, `.`, `_`, `:` and `-`), a name no registry holds, or a control
+  declared twice is refused.
 - The order's repair package must be initiated and not closed (rulings 2 and 44).
 
 A refusal names what failed, why, and the call to re-run, and writes nothing.
