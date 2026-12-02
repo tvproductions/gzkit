@@ -438,6 +438,9 @@ class RedWitnessPointTests(_ClearCase):
         self.assertEqual(red.point_id, f"{self.tag.tag_id}/red")
         self.assertEqual(red.issue.tag_id if red.issue else None, self.tag.tag_id)
         self.assertIsNone(red.control)
+        # the red witness carries the clearing's events, which its brief quotes
+        self.assertIsNotNone(red.clearance)
+        self.assertIsNotNone(red.clear)
 
     def test_an_uncleared_control_tag_owes_no_red_witness(self) -> None:
         owed = owed_points(self.ledger, _ORDER)
@@ -612,6 +615,51 @@ class DeclaredControlPointTests(_TagCase):
                 self.assertIn("RP-13", str(raised))
                 self.assertEqual(_rows(self.path), before)
 
+    def test_a_declared_red_point_waits_for_commencement(self) -> None:
+        """Ruling 266: a red witness is inspected while its order is commenced."""
+        self.move(
+            "frozen",
+            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            risk_note="The order restores the validator.",
+            review_receipt="review-01",
+            declared_controls=(
+                DeclaredControl.model_validate(
+                    {"control": "validator:catalog", "kind": "validator", "surface_name": "catalog"}
+                ),
+            ),
+        )
+        point = f"{_ORDER}/red/validator:catalog"
+        pair = PairReceipt.model_validate(
+            {
+                "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}",
+                "point": point,
+                "commit": "a" * 40,
+                "red_receipt": "arb-red-commit-r",
+                "red_verdict": "driven",
+                "green_receipt": "arb-step-pairgreen-g",
+                "green_exit_status": 0,
+                "verdict": "paired",
+            }
+        )
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=point,
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+            pair_receipt=pair,
+        )
+        before = _rows(self.path)
+        raised = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
+            )
+        )
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn("is frozen", str(raised))
+        self.assertIn("while its order is commenced", str(raised))
+        self.assertEqual(_rows(self.path), before)
+
     def test_an_order_frozen_with_no_declaration_owes_no_red_witness(self) -> None:
         self.freeze()
         self.assertEqual(owed_points(self.ledger, _ORDER), [])
@@ -641,6 +689,16 @@ class FinalPointTests(_ClearCase):
         self.assertIn(f"{self.tag.tag_id}/red", str(raised))
         self.assertEqual(_rows(self.path), before)
 
+    def test_the_final_refusal_names_only_the_points_still_unsigned(self) -> None:
+        """Ruling 271: the final waits on the unsigned points, and names those alone."""
+        self.clear()
+        sign_points(self.ledger, _ORDER, "hang")
+        sign_points(self.ledger, _ORDER, "clear")
+        raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
+        self.assertIsInstance(raised, InspectionError)
+        self.assertIn(f"unsigned: {self.tag.tag_id}/red", str(raised))
+        self.assertNotIn(f"{self.tag.tag_id}/hang", str(raised))
+
     def test_the_final_point_is_owed_once_every_point_is_signed(self) -> None:
         self.clear()
         sign_points(self.ledger, _ORDER, None)
@@ -655,6 +713,7 @@ class FinalPointTests(_ClearCase):
         self.seat_move("commenced", "accepted", acceptance_ready=True)
         minted = self.mint(f"{_ORDER}/final")
         self.assertIn("the order's final inspection", minted.brief)
+        self.assertIn("None of its own", minted.brief)
         check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
         self.assertIn(f"gz wp order show {_ORDER}", check)
 

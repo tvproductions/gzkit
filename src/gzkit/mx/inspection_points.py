@@ -154,12 +154,10 @@ def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
     """
     hangs, clearances, clears = tag_hangs(ledger), tag_clearances(ledger), tag_clears(ledger)
     points: list[InspectionPoint] = []
-    work_package = None
     for issue in tag_issues(ledger):
         hang = hangs.get(issue.tag_id)
         if issue.order != order or hang is None:
             continue
-        work_package = issue.work_package
         clear = clears.get(issue.tag_id)
         points.extend(
             InspectionPoint(
@@ -176,7 +174,7 @@ def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
         )
     controls = declared_controls(ledger, order)
     if controls:
-        package = work_package or _order_package(ledger, order)
+        package = _order_package(ledger, order)
         points.extend(
             InspectionPoint(
                 point_id=declared_point_id(order, control.control),
