@@ -7,9 +7,9 @@ description: Pythonic standards and idiomatic code contract
 
 # Pythonic Standards (Idiomatic Code Contract)
 
-<!-- rule-version: 0.8.3 -->
+<!-- rule-version: 0.8.4 -->
 
-> **Rule version:** `0.8.3` — the witness of "Cite the table" also reads `README.md`, and judges by proximity (GHI #1367 review); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#pythonicmd).
+> **Rule version:** `0.8.4` — § Type-check suppression syntax cites `missing-attribute`, ty 1.0's name for the code it once called `unresolved-attribute`; prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#pythonicmd).
 
 ## Core Principles
 
@@ -79,7 +79,7 @@ checkers: when another tool reads the line, add ty's code rather than deleting t
 | Form | When |
 |------|------|
 | `# type: ignore` (bare) | Unconditional; precise narrowing unnecessary |
-| `# ty: ignore[<ty-code>]` | Specificity — cite ty's own code (`invalid-assignment`, `unresolved-attribute`, `no-matching-overload`, …) |
+| `# ty: ignore[<ty-code>]` | Specificity — cite ty's own code (`invalid-assignment`, `missing-attribute`, `no-matching-overload`, …) |
 | `# type: ignore[ty:<ty-code>]` | Equivalent; only when a `type:`-shaped comment must be kept for another tool |
 | `# type: ignore[<foreign-code>, ty:<ty-code>]` | Interop — one comment serving ty and another checker |
 

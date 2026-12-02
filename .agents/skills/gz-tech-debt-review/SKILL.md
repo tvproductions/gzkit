@@ -5,9 +5,9 @@ description: Use for a tech-debt review of files, paths, ADRs, OBPIs or the repo
 category: code-quality
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-21
+last_reviewed: 2026-12-02
 metadata:
-  skill-version: "1.4.12"
+  skill-version: "1.4.13"
 model: sonnet
 ---
 
@@ -195,7 +195,7 @@ The recommendation field names the **fix shape**, not the code.
 Diagnose, don't write the patch. Phrase as imperative:
 
 - *"Split `_render_table` (87 LOC) into `_format_rows` and `_emit_table`."*
-- *"Replace `# type: ignore[union-attr]` at status.py:412 with `# ty: ignore[unresolved-attribute]` per `.gzkit/rules/pythonic.md`."*
+- *"Replace `# type: ignore[union-attr]` at status.py:412 with `# ty: ignore[missing-attribute]` per `.gzkit/rules/pythonic.md`."*
 - *"Drop the `Strategy` class in `cli/parser_artifacts.py:64` to a module-level dispatch dict."*
 - *"Doc example at `docs/user/runbook.md:148` shows `gz status` output that drifted from current rendering — paste fresh output."*
 

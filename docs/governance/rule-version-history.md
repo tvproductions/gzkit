@@ -518,6 +518,10 @@ The version banner as it stood, lifted verbatim to keep the per-turn banner to i
 
 `0.5.12` names the ban's witness. Ruff supplies the refusal and gzkit owns only the configuration, which a Python canary cannot mutate, so the guard is a rule of the astral-discipline witness: `deferred-annotations-unbanned` fires when the `requires-python` floor is 3.14 or above and no Ruff config bans `__future__.annotations`. The 3.13 floor `gz init` scaffolds is exempt, since 3.13 has no deferred annotations, so the astral baseline did not grow. `NC:astral-discipline-deferred-annotations` plants the unbanned floor beside the baselined decoy, and its canary was reviewed by the operator.
 
+### Lifted 2026-12-02 at version `0.8.3` (rule now at `0.8.4`)
+
+> **Rule version:** `0.8.3` — the witness of "Cite the table" also reads `README.md`, and judges by proximity (GHI #1367 review); prior banners in [Rule Version History](rule-version-history.md#pythonicmd).
+
 ## `hexagonal-architecture.md`
 
 ### Changed 2026-11-13 at version `0.6.2` (RP-15 tranche 6, independent review)
