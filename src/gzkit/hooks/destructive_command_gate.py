@@ -679,23 +679,27 @@ def _read_git(args: list[str], reading: _Reading) -> str | None:
 def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
     """Follow a ``cd`` or ``pushd``; ``popd`` and anything unfollowable leave it unknown.
 
-    Bash resets ``PWD`` and ``OLDPWD`` on every directory change, so an assigned value of
-    either stops counting here.
+    Bash expands the operand first, with any ``PWD`` the command assigned, and then resets
+    ``PWD`` and ``OLDPWD``, so an assigned value of either stops counting after the move.
+    Dropping them is a change :func:`_state_changes` sees, so a move bash may not carry
+    leaves them unknown rather than back at the directory the reading follows.
     """
+    reading.cwd = _cd_target(head, args, reading)
     reading.env.pop("PWD", None)
     reading.env.pop("OLDPWD", None)
+
+
+def _cd_target(head: str, args: list[str], reading: _Reading) -> Path | None:
+    """Return where a ``cd`` or ``pushd`` lands, or None when the reading cannot know it."""
     operands = [word for word in args if not word.startswith("-") or word == "-"]
     rotates = head == "pushd" and ("-n" in args or not operands or operands[0].startswith("+"))
     if head == "popd" or rotates:
-        reading.cwd = None
-        return
+        return None
     if not operands:
-        reading.cwd = _resolve("~", reading)
-        return
+        return _resolve("~", reading)
     if operands[0] == "-" or _searches_cdpath(operands[0], reading):
-        reading.cwd = None
-        return
-    reading.cwd = _resolve(operands[0], reading)
+        return None
+    return _resolve(operands[0], reading)
 
 
 def _searches_cdpath(operand: str, reading: _Reading) -> bool:
@@ -925,8 +929,12 @@ def _commands(tokens: list[str]) -> list[tuple[list[str], str | None]]:
 
 
 def _state_changes(reading: _Reading, before: _Reading) -> tuple[bool, set[str]]:
-    """Return whether the directory moved, and which variables changed, since *before*."""
-    names = {name for name, value in reading.env.items() if before.env.get(name) != value}
+    """Return whether the directory moved, and which variables changed or went, since *before*."""
+    names = {
+        name
+        for name in reading.env.keys() | before.env.keys()
+        if reading.env.get(name) != before.env.get(name)
+    }
     return reading.cwd != before.cwd, names
 
 

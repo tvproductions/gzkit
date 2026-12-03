@@ -595,6 +595,26 @@ class TestTildeIsAClosedTable(_Fixture):
         self.admitted(f"PWD={_q(self.outside)}; cd {_q(self.inside)} && rm -rf ~+/x")
         self.admitted(f"PWD={_q(self.outside)}; rm -rf build", cwd=self.inside)
 
+    def test_a_cd_reads_its_operand_with_the_pwd_assigned_before_it(self):
+        # Bash expands `cd "$PWD"` and `cd ~+` before the cd resets PWD.
+        for operand in ('"$PWD"', "~+"):
+            with self.subTest(operand=operand):
+                self.refused(
+                    f"PWD={_q(self.outside)}; cd {operand} && rm -rf build", cwd=self.inside
+                )
+
+    def test_a_pwd_reset_bash_may_not_carry_is_unknown(self):
+        # A cd in a child shell, after `||`, or in an `&&` chain a `;` ends may leave the
+        # assigned PWD standing, so `~+` after it is unknown.
+        inside = _q(self.inside)
+        for command in (
+            f"PWD={_q(self.outside)}; (cd {inside}); rm -rf ~+/x",
+            f"PWD={_q(self.outside)}; cd {inside} || true; rm -rf ~+/x",
+            f"PWD={_q(self.outside)}; true && cd {inside}; rm -rf ~+/x",
+        ):
+            with self.subTest(command=command):
+                self.refused(command, cwd=self.inside)
+
     def test_a_reading_the_gate_cannot_finish_is_refused(self):
         target = "gzkit.hooks.destructive_command_gate._read_command"
         with mock.patch(target, side_effect=RuntimeError("unreadable")):
