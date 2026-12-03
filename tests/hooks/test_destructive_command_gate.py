@@ -227,6 +227,36 @@ class TestReviewCounterexamples(_Fixture):
         self.refused(f"cd {_q(self.inside)} && popd && rm -rf proj")
 
 
+class TestReviewRoundTwo(_Fixture):
+    """GHI #1423 review round 2: the child-shell class (B1) beyond its first members."""
+
+    def test_a_background_and_list_runs_wholly_in_a_child(self):
+        inside = _q(self.inside)
+        self.refused(f"cd {inside} && sleep 1 & rm -rf build")
+        self.refused(f'D={inside} && true & rm -rf "$D"/x')
+        self.admitted(f"cd {inside} && rm -rf build &")
+
+    def test_a_dash_c_child_receives_only_exported_variables(self):
+        inside = _q(self.inside)
+        self.refused(f"D={inside}; bash -c 'rm -rf \"$D\"/x'")
+        self.admitted(f"export D={inside}; bash -c 'rm -rf \"$D\"/x'")
+        self.admitted(f"D={inside}; export D; bash -c 'rm -rf \"$D\"/x'")
+        self.admitted(f"D={inside} bash -c 'rm -rf \"$D\"/x'")
+
+    def test_an_unterminated_heredoc_marker_drops_nothing(self):
+        self.refused(f"echo $((1<<n))\nrm -rf {_q(self.outside)}")
+
+    def test_an_unquoted_heredoc_body_runs_its_substitutions(self):
+        self.refused(f"cat <<EOF\n$(rm -rf {_q(self.outside)})\nEOF")
+        self.admitted(f"cat <<'EOF'\n$(rm -rf {_q(self.outside)})\nEOF")
+
+    def test_an_escaped_quote_opens_nothing(self):
+        self.refused(f"echo \\' $(rm -rf {_q(self.outside)})")
+
+    def test_coproc_does_not_hide_its_command(self):
+        self.refused(f"coproc rm -rf {_q(self.outside)}")
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):

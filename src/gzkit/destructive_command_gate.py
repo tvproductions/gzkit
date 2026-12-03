@@ -19,19 +19,23 @@ the root itself is refused.
 
 What the reading follows: statements joined by ``;``, ``&&``, ``||``, ``&``, pipes and
 newlines; reserved words opening a command (``if``, ``then``, ``else``, ``elif``, ``do``,
-``while``, ``until``, ``!``, ``{``); ``cd`` and ``pushd`` (``popd`` leaves the directory
-unknown); child shells, whose ``cd`` and assignments never reach the parent (a subshell
-``( ... )``, a background job, a pipeline stage, a ``bash -c`` string), while ``eval``
-runs in the same shell; ``NAME=value`` assignments, including ``export``;
-``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick substitutions outside single
-quotes, which are read as commands in their own right, and whose value is known only for
-a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``, ``env``,
+``while``, ``until``, ``!``, ``{``, ``coproc``); ``cd`` and ``pushd`` (``popd`` leaves
+the directory unknown); child shells, whose ``cd`` and assignments never reach the
+parent: a subshell ``( ... )``, a pipeline stage, and a whole list ended by ``&``
+(``cd x && y &``); a ``bash -c`` string runs in a new process that receives only
+exported names and its prefix assignments, while ``eval`` runs in the same shell;
+``NAME=value`` assignments and ``export``/``declare -x``; ``$VAR``/``${VAR}`` and ``~``;
+``$(...)`` and backtick substitutions outside single quotes and backslash escapes, which
+are read as commands in their own right, and whose value is known only for a plain
+``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``, ``env``,
 ``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and ``xargs`` (whose
 targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/``dash``/``ksh``
-``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data (a
-here-string ``<<<`` is not one). A target the reading cannot resolve (an unset variable,
-a loop variable, a substitution other than ``mktemp``, a directory it could not follow)
-is refused: an unknown target is not a temp one.
+``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data when their
+terminator line is present, though an unquoted delimiter's body still runs its
+substitutions (a here-string ``<<<`` is not a heredoc, and a marker with no terminator
+removes nothing). A target the reading cannot resolve (an unset variable, a loop
+variable, a substitution other than ``mktemp``, a directory it could not follow) is
+refused: an unknown target is not a temp one.
 
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
@@ -93,10 +97,14 @@ _SHELLS = frozenset({"bash", "sh", "zsh", "dash", "ksh"})
 _DECLARERS = frozenset({"export", "local", "declare", "readonly", "typeset"})
 _PLAIN_WRAPPERS = frozenset({"nohup", "exec", "builtin", "command", "time"})
 #: Reserved words that may open a command position; the command after them is still read.
-_RESERVED_HEADS = frozenset({"if", "then", "else", "elif", "do", "while", "until", "!", "{"})
-#: A command ended by one of these, or following a pipe, runs in a child shell.
-_CHILD_ENDS = frozenset({"&", PIPE, "|&"})
+_RESERVED_HEADS = frozenset(
+    {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "coproc"}
+)
+#: A pipeline stage runs in a child shell; a list ended by ``&`` runs wholly in one.
 _PIPES = frozenset({PIPE, "|&"})
+_BACKGROUND = "&"
+#: The operators that end one list and begin the next (``&&``/``||``/pipes join a list).
+_LIST_ENDS = frozenset({";", "&", ";;", "\n"})
 _DIRECTORY_CHANGERS = frozenset({"cd", "pushd", "popd"})
 #: Wrapper options that consume the next word as their value.
 _VALUED_OPTIONS: dict[str, frozenset[str]] = {
@@ -151,6 +159,9 @@ class _Reading(BaseModel):
 
     cwd: Path | None = Field(..., description="Directory the next command runs in; None if unknown")
     env: dict[str, str] = Field(default_factory=dict, description="Assignments seen so far")
+    exported: set[str] = Field(
+        default_factory=set, description="Names a new process (a shell's -c child) receives"
+    )
     substitutions: dict[str, Path | None] = Field(
         default_factory=dict, description="Placeholder word to its known value, None if unknown"
     )
@@ -161,21 +172,54 @@ class _Reading(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-def _strip_heredocs(command: str) -> str:
-    """Return *command* with every heredoc body removed; the body is data, not commands."""
+def _terminator(lines: list[str], start: int, delimiter: str) -> int | None:
+    """Return the index of the line that ends a heredoc opened before *start*, or None."""
+    return next((i for i in range(start, len(lines)) if lines[i].strip() == delimiter), None)
+
+
+def _strip_heredocs(command: str) -> tuple[str, list[str]]:
+    """Remove each heredoc body whose terminator line is present; a body is data.
+
+    A marker with no terminator (``$((1<<n))``, a quoted ``<<EOF``) removes nothing. An
+    unquoted delimiter's body still runs its ``$(...)`` and backtick substitutions, so
+    those bodies are returned for reading.
+
+    Returns:
+        The command without the removed bodies, and the bodies of unquoted heredocs.
+
+    """
     lines = command.split("\n")
     kept: list[str] = []
-    delimiter: str | None = None
-    for line in lines:
-        if delimiter is not None:
-            if line.strip() == delimiter:
-                delimiter = None
+    bodies: list[str] = []
+    index = 0
+    while index < len(lines):
+        kept.append(lines[index])
+        index += 1
+        match = _HEREDOC.search(kept[-1])
+        end = None if match is None else _terminator(lines, index, match.group(2))
+        if match is None or end is None:
             continue
-        kept.append(line)
-        match = _HEREDOC.search(line)
-        if match is not None:
-            delimiter = match.group(2)
-    return "\n".join(kept)
+        if not match.group(1):
+            bodies.append("\n".join(lines[index:end]))
+        index = end + 1
+    return "\n".join(kept), bodies
+
+
+def _body_substitutions(body: str) -> list[str]:
+    """Return the substitutions an unquoted heredoc body runs (its quotes are literal)."""
+    found: list[str] = []
+    index = 0
+    while index < len(body):
+        if body[index] == "\\":
+            index += 2
+            continue
+        hit = _substitution_at(body, index)
+        if hit is None or hit[1] < 0:
+            index += 1
+            continue
+        found.append(hit[0])
+        index = hit[1]
+    return found
 
 
 def _substitution_end(command: str, start: int) -> int:
@@ -223,7 +267,7 @@ def _next_quote(quote: str | None, char: str) -> str | None:
     return None if char == quote else quote
 
 
-def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
+def _lift_substitutions(command: str, first: int = 0) -> tuple[str, list[str]] | None:
     """Replace each ``$(...)`` and backtick span with a placeholder word.
 
     Returns:
@@ -237,6 +281,10 @@ def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
     index = 0
     while index < len(command):
         char = command[index]
+        if char == "\\" and quote != "'":
+            out.append(command[index : index + 2])
+            index += 2
+            continue
         found = None if quote == "'" else _substitution_at(command, index)
         if found is None:
             quote = _next_quote(quote, char)
@@ -247,7 +295,7 @@ def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
         if end < 0:
             return None
         inner.append(text)
-        out.append(_SUBSTITUTION.format(len(inner) - 1))
+        out.append(_SUBSTITUTION.format(first + len(inner) - 1))
         index = end
     return "".join(out), inner
 
@@ -336,12 +384,21 @@ def _drop_redirections(words: list[str]) -> list[str]:
     return kept
 
 
-def _unwrap(words: list[str]) -> tuple[list[str], bool]:
-    """Strip wrapper programs; return the wrapped command and whether its args come on stdin."""
+def _unwrap(words: list[str]) -> tuple[list[str], bool, list[str]]:
+    """Strip reserved words, prefix assignments and wrapper programs.
+
+    Returns:
+        The wrapped command, whether its arguments arrive on stdin, and the prefix
+        assignments stripped (the environment the command's process receives).
+
+    """
     from_stdin = False
+    assignments: list[str] = []
     while words:
         words = strip_uv_run(words)
         while words and (_ASSIGNMENT.match(words[0]) or words[0] in _RESERVED_HEADS):
+            if _ASSIGNMENT.match(words[0]):
+                assignments.append(words[0])
             words = words[1:]
         head = program_name(words[0]) if words else ""
         if head in _PLAIN_WRAPPERS or head in _VALUED_OPTIONS:
@@ -349,7 +406,7 @@ def _unwrap(words: list[str]) -> tuple[list[str], bool]:
             words = _skip_options(words[1:], _VALUED_OPTIONS.get(head, frozenset()))
             continue
         break
-    return words, from_stdin
+    return words, from_stdin, assignments
 
 
 def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
@@ -490,12 +547,27 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
     reading.cwd = None if operands[0] == "-" else _resolve(operands[0], reading)
 
 
-def _record_assignments(words: list[str], reading: _Reading) -> None:
-    """Record ``NAME=value`` words into the reading's environment."""
+def _record_assignments(words: list[str], reading: _Reading, *, export: bool = False) -> None:
+    """Record ``NAME=value`` words; under *export*, a bare ``NAME`` is exported too."""
     for word in words:
         match = _ASSIGNMENT.match(word)
+        name = match.group(1) if match is not None else word
         if match is not None:
-            reading.env[match.group(1)] = match.group(2)
+            reading.env[name] = match.group(2)
+        if export and (match is not None or word.isidentifier()):
+            reading.exported.add(name)
+
+
+def _child_reading(reading: _Reading, assignments: list[str]) -> _Reading:
+    """Return what a new process (a shell's ``-c`` child) receives: exports and prefixes."""
+    child = _Reading(
+        cwd=reading.cwd,
+        env={name: value for name, value in reading.env.items() if name in reading.exported},
+        exported=set(reading.exported),
+        substitutions=dict(reading.substitutions),
+    )
+    _record_assignments(assignments, child, export=True)
+    return child
 
 
 def _read_simple(words: list[str], reading: _Reading) -> str | None:
@@ -504,18 +576,19 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     if words and all(_ASSIGNMENT.match(word) for word in words):
         _record_assignments(words, reading)
         return None
-    words, from_stdin = _unwrap(words)
+    words, from_stdin, assignments = _unwrap(words)
     if not words:
         return None
     head, args = program_name(words[0]), words[1:]
     if head in _DECLARERS:
-        _record_assignments(args, reading)
+        exports = head == "export" or any("x" in _short_flags(word) for word in args)
+        _record_assignments(args, reading, export=exports)
         return None
     if head in _DIRECTORY_CHANGERS:
         _read_cd(head, args, reading)
         return None
     if head in _SHELLS or head == "eval":
-        return _read_nested(head, args, reading)
+        return _read_nested(head, args, reading, assignments)
     readers = {
         "rm": lambda: _read_rm(args, reading, from_stdin=from_stdin),
         "find": lambda: _read_find(args, reading),
@@ -525,11 +598,14 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     return reader() if reader is not None else None
 
 
-def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
+def _read_nested(
+    head: str, args: list[str], reading: _Reading, assignments: list[str]
+) -> str | None:
     """Read an ``eval`` string or a shell's ``-c`` string as a command of its own.
 
     ``eval`` runs in this shell, so its ``cd`` and assignments persist; a shell's ``-c``
-    string runs in a child, so it is read against a copy.
+    string runs in a new process, which receives only exported names and the command's
+    prefix assignments.
 
     Returns:
         The nested command's refusal reason, or None when it is admitted or absent.
@@ -539,7 +615,7 @@ def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
         return _read_command(" ".join(args), reading)
     for position, word in enumerate(args):
         if "c" in _short_flags(word) and position + 1 < len(args):
-            return _read_command(args[position + 1], reading.model_copy(deep=True))
+            return _read_command(args[position + 1], _child_reading(reading, assignments))
     return None
 
 
@@ -602,12 +678,17 @@ def _commands(tokens: list[str]) -> list[tuple[list[str], str | None]]:
     return commands
 
 
+def _restore(reading: _Reading, snapshot: _Reading) -> None:
+    """Put back the directory and variables a child shell could not change."""
+    reading.cwd, reading.env, reading.exported = snapshot.cwd, snapshot.env, snapshot.exported
+
+
 def _walk(tokens: list[str], reading: _Reading) -> str | None:
     """Read each simple command in order; return the first refusal reason.
 
-    A command that runs in a child shell (a background job, a pipeline stage) is read
-    against a copy, and a subshell's ``cd`` and assignments are undone when it closes:
-    neither reaches the commands after it.
+    What runs in a child shell never reaches the commands after it: a pipeline stage is
+    read against a copy, a list ended by ``&`` (``cd x && y &``) is undone as a whole,
+    and a subshell's ``cd`` and assignments are undone when it closes.
 
     Returns:
         The first refusal reason, or None when every command is admitted.
@@ -615,29 +696,39 @@ def _walk(tokens: list[str], reading: _Reading) -> str | None:
     """
     saved: list[_Reading] = []
     previous: str | None = None
+    list_start = reading.model_copy(deep=True)
     for words, ended_by in _commands(tokens):
-        in_child = ended_by in _CHILD_ENDS or previous in _PIPES
-        target = reading.model_copy(deep=True) if in_child else reading
+        if previous in _LIST_ENDS:
+            list_start = reading.model_copy(deep=True)
+        in_stage = ended_by in _PIPES or previous in _PIPES
+        target = reading.model_copy(deep=True) if in_stage else reading
         reason = _read_simple(words, target) if words else None
         if reason is not None:
             return reason
-        if ended_by == _OPEN:
+        if ended_by == _BACKGROUND:
+            _restore(reading, list_start)
+        elif ended_by == _OPEN:
             saved.append(reading.model_copy(deep=True))
         elif ended_by == _CLOSE and saved:
-            restored = saved.pop()
-            reading.cwd, reading.env = restored.cwd, restored.env
+            _restore(reading, saved.pop())
         previous = ended_by
     return None
 
 
 def _read_command(command: str, reading: _Reading) -> str | None:
     """Return the refusal reason for a whole command string, or None to allow it."""
-    lifted = _lift_substitutions(_strip_heredocs(command))
+    stripped, bodies = _strip_heredocs(command)
+    for inner_command in (found for body in bodies for found in _body_substitutions(body)):
+        reason = _read_command(inner_command, reading.model_copy(deep=True))
+        if reason is not None:
+            return reason
+    first = len(reading.substitutions)
+    lifted = _lift_substitutions(stripped, first)
     if lifted is None:
         return None
     rewritten, inner = lifted
-    for position, inner_command in enumerate(inner):
-        reason = _read_command(inner_command, _Reading(cwd=reading.cwd, env=dict(reading.env)))
+    for position, inner_command in enumerate(inner, start=first):
+        reason = _read_command(inner_command, reading.model_copy(deep=True))
         if reason is not None:
             return reason
         reading.substitutions[_SUBSTITUTION.format(position)] = _mktemp_value(inner_command)
