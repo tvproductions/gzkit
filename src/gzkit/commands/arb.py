@@ -251,7 +251,12 @@ def _pair_recovery(red_verdict: str, green_exit: int | None) -> str:
             "The green run did not run, the commit carrying no test module of its own: "
             "commit the control's test with it."
         )
-    return f"The commit's tests exit {green_exit} on its own tree: make them pass in the commit."
+    # A green run past the test-run bound is booked as exit 1 too; its receipt says which.
+    return (
+        f"The commit's tests exit {green_exit} on its own tree, failing or running past the "
+        "test-run bound, as its green receipt's output says: make them pass in the commit, "
+        "within the bound."
+    )
 
 
 def arb_red_cmd(

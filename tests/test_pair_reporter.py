@@ -445,7 +445,7 @@ class ArbPairCommandTests(unittest.TestCase):
             ("no-production-hunks", None, "changes no production code"),
             ("undriven", 0, "add an assertion that fails without it"),
             ("inconclusive", None, "run it again"),
-            ("driven", 1, "exit 1 on its own tree"),
+            ("driven", 1, "running past the test-run bound"),
             ("driven", None, "The green run did not run"),
         ):
             with self.subTest(red=red):
