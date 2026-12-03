@@ -266,8 +266,8 @@ uv run gz wp unblock <WP-id> --order <ORD-id> --lift --attestor g0 --operator-te
 ```
 
 Acceptance runs on the order, its obligations the order's frozen REQs and its proofs and
-reviews under its id; accept refuses until it reads ready and the package's sealed footprint
-holds, the order and requirement stores aside (ruling 66), and a refusal names every blocker,
+reviews under its id; accept refuses until it reads ready, every owed (I) point is signed
+(243; the final comes after, at Gate 5) and the package's sealed footprint holds, the order and requirement stores aside (ruling 66), and a refusal names every blocker,
 the footprint among them (ruling 88). A stopped order is excused, but whether it read ready
 is booked, the fact its Gate 5 reads (rulings 60, 84); a tag the order hung and nobody
 cleared holds every order, stopped or not (refusal 6, ruling 142). Accept crosses the
@@ -276,7 +276,7 @@ airlock outward:
 ```bash
 uv run gz wp acceptance <ORD-id> init --author <implementing session>
 uv run gz wp acceptance <ORD-id> status
-uv run gz wp order accept <ORD-id> --evidence "<final inspection>"
+uv run gz wp order accept <ORD-id> --evidence "<what justifies it>"
 ```
 
 Gate 5 at the order closes it on the operator's verbatim words, relayed, never authored,

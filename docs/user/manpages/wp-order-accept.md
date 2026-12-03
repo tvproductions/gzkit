@@ -13,7 +13,7 @@ gz wp order accept <ORD-id> --evidence <text> [OPTIONS]
 | Flag | Description |
 |------|-------------|
 | `ORD-id` | The order, `ORD-<NN>-<slug>`. Required |
-| `--evidence` | The final inspection that justifies the move. Required |
+| `--evidence` | What justifies the move. Required. Not the final inspection, `<ORD-id>/final`, which is minted once the order is accepted and gates its Gate 5 (rulings 271 and 273) |
 | `--json` | Output the booked event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -22,7 +22,7 @@ gz wp order accept <ORD-id> --evidence <text> [OPTIONS]
 ## Description
 
 Books the order's `order_transitioned` from `commenced` to `accepted`
-(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 ruling 60), after three
+(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 ruling 60), after four
 gates. Each is read on every order, and a refusal names every blocker it found,
 a file outside the footprint and a hung tag beside the others (ruling 88):
 
@@ -53,6 +53,12 @@ a file outside the footprint and a hung tag beside the others (ruling 88):
    through its `Restoration` dispatch (ruling 187), and the line is cleared only
    by that tag's clear (ruling 185, [`gz wp discrepancy
    clear`](wp-discrepancy-clear.md)). The rule holds whatever the order's stop.
+4. Every (I) point the order owes carries an accepted inspection with no finding
+   (rulings 14, 15 and 243): each tag's hanging and clearing, a cleared control
+   tag's red witness and each control its freeze declared. Each unsigned point is
+   a blocker naming the [`gz wp inspect`](wp-inspect.md) call that mints its QAI
+   dispatch. The final inspection is not among them: it is minted once the order
+   is accepted, and it gates the order's Gate 5 (rulings 271 and 273).
 
 A move that passes crosses the airlock outward on the repair package's slice: it
 books one `airlock_out` and prints the verdict, as [`gz wp accept`](wp-accept.md)
@@ -78,9 +84,6 @@ An accepted order holds the production-write fence until it closes (ruling 58),
 and keeps its frozen REQs from every other order's freeze until its Gate 5
 (ruling 82).
 Its close is Gate 5 at the order, [`gz wp order close`](wp-order-close.md).
-
-The inspection points of rulings 14 and 15 are not read by the runtime yet, so an
-order reads ready without them until a later order adds them.
 
 A refusal names what failed, why, and the call to re-run, and books nothing.
 
