@@ -76,7 +76,7 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
-from tests.mx.inspected import sign_points
+from tests.mx.inspected import sign_final, sign_points
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1073,8 +1073,42 @@ class PausedCarryTests(_ClearanceCase):
         )
         self.assertEqual(minted.event.subject, point)
         sign_points(self.ledger, _ORDER, None)
+        # Ruling 267 (O6's inspection, finding 2): the package returns to service on its
+        # orders' final inspections, and the paused order's is minted on it.
+        final = f"{_ORDER}/final"
+        refused = _raised(lambda: record_work_package_transition(self.catalog, self.ledger, close))
+        self.assertIn(final, str(refused))
+        request = request.model_copy(update={"point": final})
+        minted = record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: "d"
+        )
+        self.assertEqual(minted.event.subject, final)
+        sign_final(self.ledger, _ORDER)
         closed = record_work_package_transition(self.catalog, self.ledger, close)
         self.assertEqual(closed.to_state, "closed")
+
+    def test_a_paused_orders_final_waits_for_its_carried_tags(self) -> None:
+        """Rulings 267 and 281: a final minted while a carried tag hangs would judge nothing."""
+        # given the order paused with its carried tag still hung
+        self.pause()
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=f"{_ORDER}/final",
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        before = _rows(self.path)
+        # when its final is minted
+        refused = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: "d"
+            )
+        )
+        # then it is refused until the carried tag clears, and nothing is booked
+        self.assertIsInstance(refused, Exception)
+        self.assertIn(f"carried tag {self.tag.tag_id} still hangs", str(refused))
+        self.assertEqual(_rows(self.path), before)
 
     def test_the_paused_orders_carried_control_tag_is_red_witnessed_there(self) -> None:
         """Rulings 249 and 266: a carried control tag's red witness is inspected on its pause.

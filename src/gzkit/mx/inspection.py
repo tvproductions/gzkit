@@ -35,7 +35,13 @@ from gzkit.mx.inspection_points import (
 )
 from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.reinspection import ReinspectionTerms, reinspection_terms
-from gzkit.order_ledger import order_state, order_took_stopping_exit, paused_carried_tags
+from gzkit.order_ledger import (
+    carried_tags_hung,
+    order_paused,
+    order_state,
+    order_took_stopping_exit,
+    paused_carried_tags,
+)
 from gzkit.work_package_ledger import hold_refusal, work_package_state
 from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
 
@@ -47,8 +53,9 @@ if TYPE_CHECKING:
 
 #: The order state each kind of (I) point is inspected in: a hanging before commencement,
 #: a clearing while the order is commenced (rulings 14, 131, 132 and 243), a carried tag's
-#: clearing and red witness also on the order Gate 5 paused for it, and a stopped order's
-#: every point in any state (rulings 249, 250 and 266, read in `_owed_point`).
+#: clearing and red witness also on the order Gate 5 paused for it, a paused order's final
+#: once no carried tag hangs, and a stopped order's every point in any state (rulings 249,
+#: 250, 266 and 267, read in `_owed_point`).
 _INSPECTABLE: dict[str, str] = {
     "hang": "frozen",
     "clear": "commenced",
@@ -205,6 +212,48 @@ def _check_pair(point: InspectionPoint, pair: PairReceipt | None) -> None:
         )
 
 
+def _check_inspectable_state(ledger: Ledger, order: str, point: InspectionPoint) -> None:
+    """Refuse a point its order's state does not admit (rulings 14, 243, 249, 250, 267 and 271).
+
+    A point is inspected in the state `_INSPECTABLE` names; a carried tag's clearing and red
+    witness also on its paused order, a paused order's final once no carried tag hangs, and a
+    stopped order's every point in any state.
+    """
+    wanted, state = _INSPECTABLE[point.kind], order_state(ledger, order)
+    # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there,
+    # its clearing and the red witness that clearing owes on a control surface (ruling 266).
+    carried = (
+        point.kind in {"clear", "red"}
+        and point.issue is not None
+        and point.issue.tag_id in paused_carried_tags(ledger, order)
+    )
+    # Ruling 267: a paused order closed without its final, which its package's return to
+    # service reads, so its final is minted on the pause once no carried tag still hangs.
+    paused_final = point.kind == "final" and order_paused(ledger, order)
+    if paused_final and (hung := carried_tags_hung(ledger, order)):
+        still = ", ".join(f"carried tag {carry.tag_id} still hangs" for carry in hung)
+        _refuse(
+            f"Order {order} is paused and its final inspection waits on its carried "
+            f"tags: {still}, and a final minted now would judge a record its clear changes "
+            "(RP-12 rulings 187, 267 and 281). Clear each on the paused order through its "
+            "Restoration dispatch (ruling 187), then mint the final."
+        )
+    # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
+    if (
+        state != wanted
+        and not carried
+        and not paused_final
+        and not order_took_stopping_exit(ledger, order)
+    ):
+        _refuse(
+            f"Order {order} is {state or 'not opened'}; {_KIND_NAMES[point.kind]} is "
+            f"inspected while its order is {wanted}: a hanging before commencement, a clearing "
+            "and a red witness while it is commenced, or either paused with the tag "
+            "carried, the final inspection once it is accepted or paused, and any point of a "
+            "stopped order (RP-12 rulings 14, 243, 249, 250, 266, 267 and 271)."
+        )
+
+
 def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     """Read the point the request names, refusing one not owed, signed or held (ruling 245).
 
@@ -244,23 +293,7 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             f"Point {point.point_id} is {_KIND_NAMES[point.kind]}, not a red witness, so it "
             "takes no pair receipt (RP-12 ruling 274)."
         )
-    wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
-    # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there,
-    # its clearing and the red witness that clearing owes on a control surface (ruling 266).
-    carried = (
-        point.kind in {"clear", "red"}
-        and point.issue is not None
-        and point.issue.tag_id in paused_carried_tags(ledger, request.order)
-    )
-    # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
-    if state != wanted and not carried and not order_took_stopping_exit(ledger, request.order):
-        _refuse(
-            f"Order {request.order} is {state or 'not opened'}; {_KIND_NAMES[point.kind]} is "
-            f"inspected while its order is {wanted}: a hanging before commencement, a clearing "
-            "and a red witness while it is commenced, or either paused with the tag "
-            "carried, the final inspection once it is accepted, and any point of a stopped "
-            "order (RP-12 rulings 14, 243, 249, 250, 266 and 271)."
-        )
+    _check_inspectable_state(ledger, request.order, point)
     if point.point_id in signed_points(ledger, request.order):
         _refuse(
             f"Point {point.point_id} is signed already, by an accepted inspection with no "

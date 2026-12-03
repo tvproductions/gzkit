@@ -39,7 +39,10 @@ refused whatever receipt is passed, its pair being its declared self-test's rece
 RP-13 builds, so its point waits. The order's final inspection,
 `<ORD-id>/final`, is owed once the order was frozen and every other point it owes is
 signed; it is inspected once the order is accepted, reads the order's whole record, and
-gates every Gate 5 decision but a pause (rulings 14, 271 and 273).
+gates every Gate 5 decision but a pause (rulings 14, 271 and 273). A paused order's final
+is inspected on the pause once no tag its acceptance carried still hangs, and its repair
+package's close waits on it (ruling 267). A final counts only once it follows the order's
+last tag hung or cleared; a tag-out row after it makes a new final owed (ruling 281).
 
 The verb books one `work_package_dispatched` event, role `QAI`, its subject the point
 (ruling 245). It refuses, booking nothing, with exit 3:
@@ -55,7 +58,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 - a red-witness point without its pair receipt, with one for another point, or with one not
   paired, and a pair receipt on a point that is no red witness (ruling 274);
 - the final point, before the order was frozen or while another point it owes is unsigned,
-  or on an order not accepted (rulings 271 and 273);
+  on an order neither accepted nor paused, or on a paused order while a carried tag still
+  hangs (rulings 187, 267, 271 and 273);
 - a point an accepted inspection with no finding already signs;
 - a point holding a QAI dispatch that is live and bound to no review. A voided or ended
   dispatch, or one spent on a refuted inspection, leaves the point open to a new one

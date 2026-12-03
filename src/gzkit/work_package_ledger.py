@@ -47,7 +47,7 @@ from gzkit.events import (
     unblock_clears,
 )
 from gzkit.models.catalog import CatalogReq, RepairReq
-from gzkit.mx.inspection_points import unsigned_points
+from gzkit.mx.inspection_points import final_point_id, final_signed, owes_final, unsigned_points
 from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
@@ -905,7 +905,8 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
 
     Rulings 76 and 79 hold the close on its orders; ruling 30 and refusal 6 hold it on
     every tag its orders hung and nobody cleared, read through the leaf `order_tags`
-    (ruling 141); ruling 249 on every (I) point they owe and no inspection signs.
+    (ruling 141); ruling 249 on every (I) point they owe and no inspection signs; ruling 267
+    on each frozen order's final inspection, signed after its last tag-out row (ruling 281).
     """
     if move.decision is not None:
         _refuse(
@@ -949,6 +950,16 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             "unsigned (RP-12 rulings 14 and 249). Mint each point's QAI dispatch with `uv run "
             f"gz wp inspect {package.id} --order <ORD-id> --point <point> --model <tier>`, "
             "relay its brief, and import the review with `uv run gz wp acceptance <ORD-id> "
+            "review --receipt <path>`."
+        )
+    if unfinal := [o for o in moves if owes_final(ledger, o) and not final_signed(ledger, o)]:
+        _refuse(
+            f"Repair package {package.id} returns to service on a read of its orders' final "
+            f"inspections, and {', '.join(final_point_id(o) for o in unfinal)} carries no "
+            "accepted inspection with no finding after its order's last tag hung or cleared "
+            "(RP-12 rulings 14, 267 and 281). A paused order's final is minted on the pause: "
+            f"`uv run gz wp inspect {package.id} --order <ORD-id> --point <ORD-id>/final "
+            "--model <tier>`, then import the review with `uv run gz wp acceptance <ORD-id> "
             "review --receipt <path>`."
         )
 

@@ -490,10 +490,20 @@ def paused_carried_tags(ledger: Ledger, order_id: str) -> frozenset[str]:
         The carried tags when the order's Gate 5 closed it as a pause, else none.
 
     """
-    closes = [m for m in _moves(ledger, order_id) if m.get("to_state") == "closed"]
-    if not closes or closes[-1].get("decision") != "pause":
+    if not order_paused(ledger, order_id):
         return frozenset()
     return frozenset(carry.tag_id for carry in carried_tags(ledger, order_id))
+
+
+def order_paused(ledger: Ledger, order_id: str) -> bool:
+    """Say whether Gate 5 closed the order as a pause, its last close (ruling 30).
+
+    Returns:
+        True when the order's last close booked the decision ``pause``.
+
+    """
+    closes = [m for m in _moves(ledger, order_id) if m.get("to_state") == "closed"]
+    return bool(closes) and closes[-1].get("decision") == "pause"
 
 
 def carried_tags_hung(ledger: Ledger, order_id: str) -> tuple[CarriedTag, ...]:

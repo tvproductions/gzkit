@@ -49,7 +49,7 @@ from gzkit.work_package_ledger import (
     work_package_lane,
     work_package_state,
 )
-from tests.mx.inspected import sign_points
+from tests.mx.inspected import sign_final, sign_points
 from tests.test_order_ledger import _raised
 from tests.test_tag_rows import seat_clear, seat_hang, seat_issue
 
@@ -534,6 +534,9 @@ class RepairLifecycleTests(_LedgerCase):
         self.book_order("ORD-04-w", "opened", package="WP-01-resume", operator_text="open it")
         self.book_order("ORD-04-w", "frozen", package="WP-01-resume", **elsewhere)
         self.book_order("ORD-04-w", "closed", package="WP-01-resume", **proceed)
+        # a proceed closed each frozen order on its final inspection (rulings 267 and 273)
+        for order in ("ORD-01-x", "ORD-03-z"):
+            sign_final(self.ledger, order)
         self.assertEqual(self.close().held_reqs, ("REQ-3@2",))
 
 

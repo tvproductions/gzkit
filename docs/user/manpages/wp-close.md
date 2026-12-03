@@ -35,7 +35,7 @@ package's close is refused until at least one order is closed and while any is
 not (ruling 79), and while a tag any of its orders hung is not cleared (refusal
 6, rulings 30, 142 and 171): a closed order holds one when its acceptance carried
 the tag on an open due-by line and its Gate 5 paused it, or when it was accepted
-before the hung-tag refusal landed, and its clear is the recovery. It is refused too while any (I) point an order owes, each tag's hanging and clearing, carries no accepted inspection with no finding; a carried tag's clearing is inspected on its paused order with [`gz wp inspect`](wp-inspect.md) (rulings 14 and 249). The close carries no `--decision`
+before the hung-tag refusal landed, and its clear is the recovery. It is refused too while any (I) point an order owes carries no accepted inspection with no finding: each tag's hanging and clearing, a cleared control tag's red witness and each control its freeze declared; a carried tag's clearing and red witness are inspected on its paused order with [`gz wp inspect`](wp-inspect.md) (rulings 14, 249, 266 and 268). The package returns to service on a read of its orders' final inspections, so the close is refused too while any order that was frozen has no final, `<ORD-id>/final`, signed after its last tag hung or cleared; a paused order's final is inspected on the pause once its carried tags clear (rulings 14, 267 and 281). The close carries no `--decision`
 of its own, and records each order's decision as the ledger holds it in
 `order_decisions` (ruling 76) and each repair REQ a `proceed` holds in `held_reqs`
 (ruling 78), both printed after the move; it keeps the attestor, the residual risk, the
