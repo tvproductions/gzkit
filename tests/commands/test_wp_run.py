@@ -415,6 +415,16 @@ class PackageRunOutputContract(_PackageCase):
         (row,) = _blocked_rows()
         self.assertIn(f"  stop booked at: {row['ts']}", blocked.splitlines())
 
+    def test_a_package_blocks_json_prints_the_ts_the_ledger_holds(self) -> None:
+        # GHI #1420: the booking a change order's --stop names is the printed ts.
+        # given the fixture's delivery package
+        # when
+        stop = ("--trigger", "operator-decision", "--reason", "r", "--next-action", "rule on it")
+        printed = self._json_of(self._wp("block", _DELIVERY, *stop, "--json"))
+        # then
+        (row,) = _blocked_rows()
+        self.assertEqual(printed["ts"], row["ts"])
+
     def test_a_package_unblock_names_the_package_and_its_exit(self) -> None:
         # output-contract: docs/user/manpages/wp-unblock.md's example is the verb's output.
         # given

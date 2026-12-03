@@ -34,7 +34,6 @@ from gzkit.events import (
     EntryBookedEvent,
     OrderTransitionedEvent,
 )
-from gzkit.ledger import ledger_row
 from gzkit.mx.record_rows import discrepancy_list, malformed_row_message, open_inspector_lines
 from gzkit.mx.series import next_series_id
 from gzkit.order_ledger import order_state
@@ -494,5 +493,4 @@ def record_entry_book(
             "discrepancies": cited,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

@@ -14,7 +14,7 @@ from unittest.mock import patch
 from rich import box
 from rich.table import Table
 
-from gzkit.ledger import Ledger
+from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.quality import QualityResult
 from gzkit.traceability import covers
 
@@ -35,11 +35,12 @@ class _FakeLedger(Ledger):
     def __init__(self) -> None:
         # An absent file, so no TASK is ever in scope.
         super().__init__(Path("nonexistent-ledger.jsonl"))
-        self.events: list[object] = []
+        self.events: list[LedgerEvent] = []
 
     @override
-    def append(self, event: object) -> None:
+    def append(self, event: LedgerEvent) -> LedgerEvent:
         self.events.append(event)
+        return event
 
 
 def _result(success: bool, returncode: int = 0) -> QualityResult:

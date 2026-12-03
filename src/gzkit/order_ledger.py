@@ -42,7 +42,6 @@ from gzkit.events import (
     OrderTransitionedEvent,
     WorkPackageDecision,
 )
-from gzkit.ledger import ledger_row
 from gzkit.models.catalog import RepairReq
 from gzkit.mx.inspection_points import final_point_id, final_signed, unsigned_points
 from gzkit.mx.record_rows import DUE_BY, malformed_row_message, open_discrepancies
@@ -897,5 +896,4 @@ def record_order_transition(
             "attestor": move.attestor.strip() if move.attestor not in {None, ""} else None,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

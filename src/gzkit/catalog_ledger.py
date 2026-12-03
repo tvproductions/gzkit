@@ -17,7 +17,7 @@ Both writers take the parsed catalog and the ledger as parameters, so the
 caller decides which project they act on.
 """
 
-from typing import get_args
+from typing import TYPE_CHECKING, get_args
 
 from gzkit.events import (
     LifecycleState,
@@ -27,8 +27,10 @@ from gzkit.events import (
     ReqVerdict,
     SideState,
 )
-from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import Catalog, CatalogReq
+
+if TYPE_CHECKING:
+    from gzkit.ledger import Ledger
 
 LIFECYCLE: tuple[str, ...] = get_args(LifecycleState)
 SIDE_STATES: tuple[str, ...] = get_args(SideState)
@@ -110,8 +112,7 @@ def record_outcome_transition(
             "attestor": attestor.strip() if attestor not in {None, ""} else None,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def record_req_proof(
@@ -166,5 +167,4 @@ def record_req_proof(
             "target": target,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

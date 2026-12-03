@@ -41,7 +41,7 @@ class _LedgerSink(Protocol):
     ``gzkit.ledger.Ledger`` satisfies this Protocol structurally.
     """
 
-    def append(self, event: LedgerEvent) -> None: ...
+    def append(self, event: LedgerEvent) -> object: ...  # the reaper reads no result
 
 
 def read_claim_time(claimed_at: str) -> datetime:

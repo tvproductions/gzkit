@@ -869,7 +869,7 @@ def wp_block_cmd(
     held = f"order {order} of {work_package}" if order not in {None, ""} else work_package
     fmt.emit(f"Blocked {held} on the {event.resolver}: {event.next_operator_action}")
     fmt.emit(f"  trigger: {event.trigger}, holding the {event.reach}")
-    # The ledger's own stamp is the booking (RP-12 ruling 235), never the event's in-memory ts.
+    # The ledger's own stamp is the booking (RP-12 ruling 235); the event carries it (GHI #1420).
     hold = standing_stop(ledger, work_package, order)
     if hold is not None:
         fmt.emit(f"  stop booked at: {hold.booked_at}")

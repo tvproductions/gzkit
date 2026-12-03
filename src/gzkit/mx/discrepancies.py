@@ -34,7 +34,6 @@ from gzkit.events import (
     DiscrepancySource,
 )
 from gzkit.insights.recurrence import check_recurrence
-from gzkit.ledger import ledger_row
 from gzkit.mx.entries import maintenance_record
 from gzkit.mx.record_rows import DUE_BY, INSPECTOR_REJECTION, DiscrepancyError, discrepancy_list
 from gzkit.mx.series import next_series_id, next_series_ids
@@ -378,8 +377,7 @@ def record_discrepancy(
             "mx_session_id": mx_session_id,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _finding_slug(finding_id: str) -> str:
@@ -761,5 +759,4 @@ def _book_clear(
             "operator_text": words.operator_text if words is not None else None,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

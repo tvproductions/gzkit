@@ -34,6 +34,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
+from gzkit.events import ProjectInitEvent
 from gzkit.ledger import BoundaryRepair, Ledger, LedgerEvent, read_corrected_rows
 from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.commands.common import _isolated_git_env
@@ -749,6 +750,8 @@ class TestAppendManyIsOneTransaction(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ledger.jsonl"
             built_first = LedgerEvent(event="adr_created", id="BUILT-FIRST")
+            # Read before the write: the write stamps the committed ts back (ruling 278).
+            built_first_at = built_first.ts
             time.sleep(0.002)
             built_second = LedgerEvent(event="adr_created", id="BUILT-SECOND")
             stated = _event("STATED", "2026-01-02T03:04:05+00:00")
@@ -761,7 +764,7 @@ class TestAppendManyIsOneTransaction(unittest.TestCase):
             stamps, sorted(stamps), "the row written second must not precede the first"
         )
         self.assertLess(
-            datetime.fromisoformat(built_first.ts),
+            datetime.fromisoformat(built_first_at),
             stamps[0],
             "an unstated ts is fixed at the write, not at construction",
         )
@@ -771,6 +774,96 @@ class TestAppendManyIsOneTransaction(unittest.TestCase):
             path = Path(tmp) / "ledger" / "ledger.jsonl"
             Ledger(path).append_many([])
             self.assertFalse(path.parent.exists())
+
+
+def _built_then_later(event_id: str) -> tuple[LedgerEvent, str]:
+    """Build an unstated event and let the clock move, so its build ts cannot be the write's."""
+    event = LedgerEvent(event="adr_created", id=event_id)
+    built = event.ts
+    time.sleep(0.002)
+    return event, built
+
+
+class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
+    """What a producer holds after booking is the row the ledger committed (GHI #1420).
+
+    ``append`` fixes an unstated ``ts`` under its lock (GHI #1074) and returned
+    nothing, so a producer that printed, returned or keyed on its event reported a
+    construction-time ``ts`` no row carries. RP-12 ruling 278: the writer returns
+    its rows as committed and writes each stamp back onto the caller's event, and
+    a frozen typed event is booked through ``Ledger.book``.
+    """
+
+    def test_append_returns_the_committed_row(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            event, _ = _built_then_later("RETURNED")
+            row = Ledger(path).append(event)
+            (stored,) = [r for r in _appended_rows(path) if r["id"] == "RETURNED"]
+        self.assertEqual(row.ts, stored["ts"])
+
+    def test_append_writes_the_committed_ts_back_onto_the_callers_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            event, built = _built_then_later("HELD")
+            Ledger(path).append(event)
+            (stored,) = [r for r in _appended_rows(path) if r["id"] == "HELD"]
+        self.assertNotEqual(built, stored["ts"], "precondition: the write re-stamped the row")
+        self.assertEqual(event.ts, stored["ts"])
+
+    def test_append_many_returns_every_row_as_committed_in_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            first, _ = _built_then_later("FIRST")
+            stated = _event("STATED", "2026-01-02T03:04:05+00:00")
+            second, _ = _built_then_later("SECOND")
+            rows = Ledger(path).append_many([first, stated, second])
+            stored = _appended_rows(path)
+        self.assertEqual([(r.id, r.ts) for r in rows], [(s["id"], s["ts"]) for s in stored])
+        self.assertEqual([first.ts, second.ts], [stored[0]["ts"], stored[2]["ts"]])
+
+    def test_a_stated_ts_is_returned_and_kept_as_given(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            stated = "2026-01-02T03:04:05+00:00"
+            event = _event("STATED", stated)
+            row = Ledger(path).append(event)
+        self.assertEqual((row.ts, event.ts), (stated, stated))
+
+    def test_a_failed_write_leaves_the_callers_event_unstamped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            event, built = _built_then_later("FAILED")
+            with (
+                mock.patch("gzkit.ledger.os.fsync", side_effect=OSError(28, "disk full")),
+                self.assertRaises(OSError),
+            ):
+                Ledger(path).append(event)
+        self.assertEqual(event.ts, built)
+        self.assertNotIn("ts", event.model_fields_set, "a retry is stamped at its own write")
+
+    def test_book_returns_the_typed_event_carrying_the_committed_ts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            typed = ProjectInitEvent(event="project_init", id="TYPED", mode="lite")
+            built = typed.ts
+            time.sleep(0.002)
+            booked = Ledger(path).book(typed)
+            (stored,) = [r for r in _appended_rows(path) if r["id"] == "TYPED"]
+        self.assertNotEqual(built, stored["ts"], "precondition: the write re-stamped the row")
+        self.assertIsInstance(booked, ProjectInitEvent)
+        self.assertEqual(booked.ts, stored["ts"])
+        self.assertEqual(booked.model_dump() | {"ts": built}, typed.model_dump())
+
+    def test_book_keeps_a_typed_events_stated_ts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            stated = "2026-01-02T03:04:05+00:00"
+            typed = ProjectInitEvent(event="project_init", id="TYPED", mode="lite", ts=stated)
+            booked = Ledger(path).book(typed)
+            (stored,) = [r for r in _appended_rows(path) if r["id"] == "TYPED"]
+        self.assertEqual((booked.ts, stored["ts"]), (stated, stated))
 
 
 if __name__ == "__main__":  # pragma: no cover - unittest entry point

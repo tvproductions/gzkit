@@ -81,7 +81,8 @@ clears nothing and admits that remedy's acts alone, then `rework-done` or
 `tag-corrected` on the evidence booked since lifts the stop (rulings 215 and 218).
 Every refusal a held act reads names the stop's resolver and its next answer. The text
 output prints the stop's booking, the `--stop` a change order or a departure names to
-answer this stop alone (RP-12 rulings 232 and 235).
+answer this stop alone (RP-12 rulings 232 and 235), and `--json`'s `ts` is the same
+booking, the row the ledger committed (GHI #1420, ruling 278).
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
 it from the ledger: each subject's fix cycles, the bound, the subjects newly at the

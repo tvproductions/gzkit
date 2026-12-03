@@ -46,7 +46,6 @@ from gzkit.events import (
     stop_trigger,
     unblock_clears,
 )
-from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import CatalogReq, RepairReq
 from gzkit.mx.inspection_points import unsigned_points
 from gzkit.mx.tag_rows import order_tags, tag_issues
@@ -55,7 +54,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from gzkit.events import TagIssuedEvent
-    from gzkit.ledger import LedgerEvent
+    from gzkit.ledger import Ledger, LedgerEvent
     from gzkit.models.catalog import Catalog, WorkPackage
 
 _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
@@ -1056,8 +1055,7 @@ def record_work_package_transition(
             ),
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def block_refusal(ledger: Ledger, work_package: str) -> str | None:
@@ -1253,8 +1251,7 @@ def record_work_package_change(
             "stop": stop,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 #: The rungs whose change answers a stop, naming it by its booking (RP-12 ruling 232).
@@ -1352,5 +1349,4 @@ def record_work_package_issue_closed(
             "reviewer": closure.reviewer.strip(),
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

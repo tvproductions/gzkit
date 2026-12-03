@@ -24,7 +24,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.arb.pair_reporter import PairReceipt
 from gzkit.events import WorkPackageDispatchedEvent
-from gzkit.ledger import ledger_row
 from gzkit.mx.inspection_points import (
     InspectionPoint,
     final_point,
@@ -546,5 +545,4 @@ def record_inspection_dispatch(
         terms=reinspection_terms(ledger, request.order, point.point_id, lines),
         pair=request.pair_receipt,
     )
-    ledger.append(ledger_row(event))
-    return Inspection(event=event, point=point, brief=brief)
+    return Inspection(event=ledger.book(event), point=point, brief=brief)

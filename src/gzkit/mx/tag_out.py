@@ -39,7 +39,6 @@ from gzkit.events import (
     TagSurfaceKind,
     WorkPackageBlockedEvent,
 )
-from gzkit.ledger import ledger_row
 from gzkit.mx.series import next_series_id
 from gzkit.mx.tag_rows import (
     TagOutError,
@@ -369,8 +368,7 @@ def record_tag_issue(
             "mx_session_id": mx_session_id,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _refuse_unstamped_hang(tag_id: str, dispatch_id: str, stamped_id: str | None) -> None:
@@ -498,8 +496,7 @@ def record_tag_hang(
             "mx_session_id": mx_session_id,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearance") -> None:
@@ -605,8 +602,7 @@ def record_tag_clearance(
             "mx_session_id": mx_session_id,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _cleared_tag(
@@ -840,5 +836,4 @@ def record_tag_clear(
             "mx_session_id": mx_session_id,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)

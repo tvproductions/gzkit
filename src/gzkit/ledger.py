@@ -194,7 +194,8 @@ class LedgerEvent(BaseModel):
     The ``ts`` default is a fallback for an event that is never appended. For one
     that is, :meth:`Ledger.append` fixes ``ts`` under the write lock, because a
     stamp taken at construction ordered rows by when a caller BUILT them rather
-    than by when they were committed (GHI #1074). Pass ``ts`` explicitly only to
+    than by when they were committed (GHI #1074), and writes the committed stamp
+    back onto the event once the write is durable (GHI #1420). Pass ``ts`` explicitly only to
     state an instant that means something — a re-parsed row, a fixture — since
     doing so tells the writer to leave it alone.
 
@@ -556,16 +557,38 @@ class Ledger:
             handle.flush()
             return BoundaryRepair("discarded", size - boundary)
 
-    def append(self, event: LedgerEvent) -> None:
+    def append(self, event: LedgerEvent) -> LedgerEvent:
         """Append an event to the ledger, a one-row :meth:`append_many`.
 
         Args:
             event: The event to append.
 
-        """
-        self.append_many((event,))
+        Returns:
+            The row as committed: ``event`` itself, carrying the ``ts`` the ledger holds.
 
-    def append_many(self, events: Sequence[LedgerEvent]) -> None:
+        """
+        (row,) = self.append_many((event,))
+        return row
+
+    def book[E: BaseModel](self, event: E) -> E:
+        """Append a typed event and return it carrying the ``ts`` the ledger committed.
+
+        A typed event is frozen, so the stamp :meth:`append_many` writes back onto a
+        ``LedgerEvent`` cannot reach it; a producer that returned its own instance
+        reported a construction-time ``ts`` no row carries (GHI #1420, RP-12 ruling
+        278). A ``ts`` the caller stated is kept, as :func:`ledger_row` keeps it.
+
+        Args:
+            event: The typed event to book.
+
+        Returns:
+            A copy of ``event`` whose ``ts`` is the committed row's.
+
+        """
+        row = self.append(ledger_row(event))
+        return event.model_copy(update={"ts": row.ts})
+
+    def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         """Append the events of one act as ONE write: one lock, one fsync, one rollback.
 
         An act that books several rows — an inspection import's review, lines and
@@ -594,12 +617,21 @@ class Ledger:
         implementations of an OS lock drift apart, and the drift only shows
         under concurrency.
 
+        Once the write is durable, each stamped ``ts`` is written back onto the
+        caller's own event, so a producer that prints, returns or keys on the event it
+        built reports the row the ledger holds, not its construction-time default
+        (GHI #1420, RP-12 ruling 278). A failed write writes nothing back, leaving each
+        unstated ``ts`` to be fixed at a retry's own write.
+
         Args:
             events: The act's events, written in this order.
 
+        Returns:
+            The events as committed, in order: the caller's own objects, stamped.
+
         """
         if not events:
-            return
+            return []
         # The lock's sidecar is opened BESIDE the ledger, so the directory has
         # to exist before the lock can be taken. Only the directory: the ledger
         # file itself is created under the lock, with its entry, by
@@ -699,6 +731,11 @@ class Ledger:
                     raise
 
         self._invalidate_cache()
+        # Only after the write is durable: the committed stamp is now the record.
+        for event, payload, stamp in zip(events, payloads, stamp_under_lock, strict=True):
+            if stamp:
+                event.ts = payload["ts"]
+        return list(events)
 
     def has_adr_created(self, adr_id: str) -> bool:
         """Return True if an ``adr_created`` event resolves to ``adr_id``.

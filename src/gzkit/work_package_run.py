@@ -767,8 +767,7 @@ def record_work_package_dispatch(
             "order": request.order,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def dispatch_line(dispatch_id: str) -> str:
@@ -847,8 +846,7 @@ def record_dispatch_claim(
             "source": source,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def claiming_agents(ledger: Ledger, dispatch_id: str) -> set[str]:
@@ -899,8 +897,7 @@ def record_dispatch_end(
     event = DispatchEndedEvent.model_validate(
         {"event": _ENDED, "id": dispatch_id, "dispatch_id": dispatch_id, "agent_id": agent_id}
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def dispatch_over(ledger: Ledger, dispatch_id: str) -> DispatchOver | None:
@@ -985,8 +982,7 @@ def record_dispatch_void(
             "reason": reason,
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _settled(unblocks: list[LedgerEvent]) -> tuple[set[str], set[str]]:
@@ -1159,8 +1155,7 @@ def record_work_package_block(
         paused_find=paused_find,
         finder=stamped_id or None,
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def inspector_stop_event(
@@ -2148,8 +2143,7 @@ def _record_lift(
             "covered": (),
         }
     )
-    ledger.append(ledger_row(event))
-    return event
+    return ledger.book(event)
 
 
 def _open_stop(ledger: Ledger, package: WorkPackage, order: str | None) -> Hold:
@@ -2209,8 +2203,9 @@ def record_work_package_unblock(
         else []
     )
     # One write: an unblock without its clears would end the stop and strand the lines.
-    ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
-    return event
+    rows = ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
+    # The event is frozen; the copy carries the ts its row committed (GHI #1420).
+    return event.model_copy(update={"ts": rows[0].ts})
 
 
 class _UnblockCall(NamedTuple):

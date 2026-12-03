@@ -267,8 +267,8 @@ class PipelineLedger(Protocol):
         """Return the rows the ledger currently asserts, oldest first."""
         ...
 
-    def append(self, event: LedgerEvent) -> None:
-        """Append one row durably."""
+    def append(self, event: LedgerEvent) -> object:
+        """Append one row durably; what it returns is not read here."""
         ...
 
 
