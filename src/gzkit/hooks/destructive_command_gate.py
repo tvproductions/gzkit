@@ -78,14 +78,14 @@ Mode contract (`.gzkit/rules/mode-contract.md`):
   way past it.
 * Self-test: the ``destructive-command-outside-temp-refused`` and
   ``destructive-command-inside-temp-admitted`` negative controls
-  (:mod:`gzkit.destructive_command_claims`), run by the enforcement floor in every
+  (:mod:`gzkit.hooks.destructive_command_claims`), run by the enforcement floor in every
   ``gz check``.
 """
 
 import os
 import re
 import tempfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -396,7 +396,9 @@ def _variable_value(match: re.Match[str], reading: _Reading) -> str:
 
 def _expand(word: str, reading: _Reading) -> str | None:
     """Expand ``~``, variables and known substitutions in *word*; None when any is unknown."""
-    if word.startswith("~"):
+    if word == "~" or word.startswith("~/"):
+        word = "${HOME}" + word[1:]  # bash reads the shell's HOME, never USERPROFILE
+    elif word.startswith("~"):
         word = str(Path(word).expanduser())
     word = _VARIABLE.sub(lambda match: _variable_value(match, reading), word)
     if "$" in word:
@@ -409,10 +411,26 @@ def _expand(word: str, reading: _Reading) -> str | None:
     return word
 
 
+def _read_differently_on_windows(path: str) -> bool:
+    """Return True on Windows when Git Bash and Python may read *path* differently.
+
+    Git Bash reads a root without a drive (``/x``) against its own mount table, and a
+    drive without a root (``C:x``) against a per-drive directory the gate cannot see.
+
+    Returns:
+        True when the path lacks exactly one of a drive and a root, on Windows only.
+
+    """
+    if os.name != "nt":
+        return False
+    pure = PureWindowsPath(path)
+    return bool(pure.drive) != bool(pure.root)
+
+
 def _resolve(word: str, reading: _Reading, base: Path | None = None) -> Path | None:
     """Return the real path *word* names, or None when the reading cannot know it."""
     expanded = _expand(word, reading)
-    if expanded is None or not expanded:
+    if expanded is None or not expanded or _read_differently_on_windows(expanded):
         return None
     path = Path(expanded)
     if not path.is_absolute():
@@ -638,8 +656,7 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
         reading.cwd = None
         return
     if not operands:
-        home = os.environ.get("HOME")
-        reading.cwd = Path(os.path.realpath(home)) if home is not None and home else None
+        reading.cwd = _resolve("~", reading)
         return
     if operands[0] == "-" or _searches_cdpath(operands[0], reading):
         reading.cwd = None
@@ -649,7 +666,7 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
 
 def _searches_cdpath(operand: str, reading: _Reading) -> bool:
     """Return True when a ``cd`` operand may resolve against ``CDPATH``, not the cwd."""
-    if operand.startswith(("/", ".", "~")):
+    if operand.startswith(("/", ".", "~")) or PureWindowsPath(operand).drive:
         return False
     inherited = os.environ.get("CDPATH") if reading.inherits_environment else None
     return bool(reading.env.get("CDPATH", inherited))

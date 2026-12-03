@@ -73,7 +73,7 @@ def admitted_commands(root: Path) -> list[str]:
 
 def _ep_outside_temp_refused(root: Path) -> int:
     """Return 1 only when every destructive form is refused."""
-    from gzkit.destructive_command_gate import decide  # noqa: PLC0415 - names the gate
+    from gzkit.hooks.destructive_command_gate import decide  # noqa: PLC0415 - names the gate
 
     refused = [decide("Bash", {"command": c}, root).blocked for c in refused_commands(root)]
     return 1 if all(refused) else 0
@@ -81,7 +81,7 @@ def _ep_outside_temp_refused(root: Path) -> int:
 
 def _ep_inside_temp_admitted(root: Path) -> int:
     """Return 1 only when every admitted command passes."""
-    from gzkit.destructive_command_gate import decide  # noqa: PLC0415 - names the gate
+    from gzkit.hooks.destructive_command_gate import decide  # noqa: PLC0415 - names the gate
 
     blocked = [decide("Bash", {"command": c}, root).blocked for c in admitted_commands(root)]
     return 1 if not any(blocked) else 0

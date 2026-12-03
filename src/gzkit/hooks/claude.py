@@ -22,10 +22,10 @@ from gzkit.hooks.scripts.pipeline import (
     _session_staleness_check_script,
 )
 from gzkit.hooks.scripts.quality import (
-    _destructive_command_gate_script,
     _post_edit_ruff_script,
     _stop_turn_feedback_script,
     _verifier_pipe_gate_script,
+    destructive_command_gate_script,
 )
 from gzkit.hooks.scripts.routing import (
     _pipeline_gate_script,
@@ -702,7 +702,7 @@ def setup_claude_hooks(project_root: Path, config: GzkitConfig | None = None) ->
         ("prefer-lsp.py", prefer_lsp_script, True),
         ("session-start-advisement.py", _session_start_advisement_script, True),
         ("session-exit-bookmark.py", _session_exit_bookmark_script, True),
-        ("destructive-command-gate.py", _destructive_command_gate_script, True),
+        ("destructive-command-gate.py", destructive_command_gate_script, True),
         ("verifier-pipe-gate.py", _verifier_pipe_gate_script, True),
         ("dispatch-stamp.py", dispatch_stamp_script, True),
         ("session-staleness-check.py", _session_staleness_check_script, True),

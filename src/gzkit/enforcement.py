@@ -792,9 +792,6 @@ def _ensure_production_claims_registered() -> None:
     from gzkit.commands.validate_json_exit_claims import (  # noqa: PLC0415
         ensure_json_exit_claims_registered,
     )
-    from gzkit.destructive_command_claims import (  # noqa: PLC0415
-        ensure_destructive_command_claims_registered,
-    )
     from gzkit.governance.trust_audits import qc_binding  # noqa: PLC0415
     from gzkit.governance.trust_audits.gate_population_claims import (  # noqa: PLC0415
         ensure_gate_population_claims_registered,
@@ -806,6 +803,9 @@ def _ensure_production_claims_registered() -> None:
         ensure_waiver_identity_claims_registered,
     )
     from gzkit.handoff_resume_gate import _ensure_resume_gate_claims_registered  # noqa: PLC0415
+    from gzkit.hooks.destructive_command_claims import (  # noqa: PLC0415
+        ensure_destructive_command_claims_registered,
+    )
     from gzkit.mx.invariants import _ensure_gate5_claims_registered  # noqa: PLC0415
     from gzkit.mx.proxy_reality import _ensure_grader_gaming_registered  # noqa: PLC0415
     from gzkit.req_kind_support_claims import (  # noqa: PLC0415

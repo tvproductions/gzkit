@@ -818,7 +818,7 @@
     },
     {
       "claim_id": "destructive-command-outside-temp-refused",
-      "guard": "gzkit.destructive_command_gate:_inside_temp",
+      "guard": "gzkit.hooks.destructive_command_gate:_inside_temp",
       "failing_test": "tests.hooks.test_destructive_command_gate.TestDestructiveCommandClaims.test_both_claims_name_the_gate_and_pass",
       "mutation": {
         "find": "    return any(root != target and root in target.parents for root in temp_roots())\n",
@@ -831,7 +831,7 @@
     },
     {
       "claim_id": "destructive-command-inside-temp-admitted",
-      "guard": "gzkit.destructive_command_gate:_inside_temp",
+      "guard": "gzkit.hooks.destructive_command_gate:_inside_temp",
       "failing_test": "tests.hooks.test_destructive_command_gate.TestDestructiveCommandClaims.test_both_claims_name_the_gate_and_pass",
       "mutation": {
         "find": "    return any(root != target and root in target.parents for root in temp_roots())\n",

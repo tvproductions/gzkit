@@ -16,17 +16,17 @@ from pathlib import Path
 from typing import override
 from unittest import mock
 
-from gzkit.destructive_command_claims import (
+from gzkit.enforcement import production_enforcement_registry, run_meta_validator
+from gzkit.hooks.codex import hook_output
+from gzkit.hooks.destructive_command_claims import (
     ADMIT_CLAIM_ID,
     REFUSE_CLAIM_ID,
     admitted_commands,
     refused_commands,
 )
-from gzkit.destructive_command_gate import decide, destructive_reason, temp_roots
-from gzkit.enforcement import production_enforcement_registry, run_meta_validator
-from gzkit.hooks.codex import hook_output
+from gzkit.hooks.destructive_command_gate import decide, destructive_reason, temp_roots
 
-_GATE = "gzkit.destructive_command_gate:decide"
+_GATE = "gzkit.hooks.destructive_command_gate:decide"
 
 
 def _q(path: Path | str) -> str:
@@ -530,6 +530,45 @@ class TestFinalWitnessSurvivors(_Fixture):
         self.assertIn("hookSpecificOutput", output, "the piped verifier was not denied")
         self.assertEqual(output["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertNotIn("GHI #1423", json.dumps(output))
+
+
+class TestHomeIsTheShellsHome(_Fixture):
+    """GHI #1423 reopened: `~` and a bare `cd` read the shell's `HOME`, as bash does.
+
+    Python's `expanduser` reads `USERPROFILE` on Windows and never sees a `HOME` the
+    command itself assigns, so either way the gate could read a different home than bash.
+    """
+
+    def test_a_tilde_follows_a_home_the_command_assigns(self):
+        with mock.patch.dict(os.environ, {"HOME": self.inside.as_posix()}):
+            self.refused(f"HOME={_q(self.outside)}; rm -rf ~/x")
+
+    def test_a_bare_cd_follows_a_home_the_command_assigns(self):
+        with mock.patch.dict(os.environ, {"HOME": self.outside.as_posix()}):
+            self.admitted(f"HOME={_q(self.inside)}; cd && rm -rf build")
+
+
+@unittest.skipUnless(os.name == "nt", "drive letters are Windows' own path shape")
+class TestWindowsPathsBashReadsDifferently(_Fixture):
+    """GHI #1423 reopened: Git Bash and Python disagree on paths that lack a drive or a root.
+
+    Git Bash reads `/x` against its own mount table (`/` is the Git install directory),
+    while Python reads it on the current drive; `C:x` is relative to a per-drive cwd the
+    gate cannot see. Under the gate's over-approximation each is unknowable.
+    """
+
+    def test_a_rooted_path_without_a_drive_is_unknowable(self):
+        driveless = self.inside.as_posix()[len(self.inside.drive) :]
+        self.refused(f"rm -rf {shlex.quote(driveless + '/x')}")
+        self.refused(f"cd {shlex.quote(driveless)} && rm -rf build")
+        self.admitted(f"rm -rf {_q(self.inside / 'x')}")
+
+    def test_a_drive_without_a_root_is_unknowable(self):
+        self.refused(f"rm -rf {self.inside.drive}x", cwd=self.inside)
+
+    def test_a_drive_qualified_cd_is_absolute(self):
+        with mock.patch.dict(os.environ, {"CDPATH": self.outside.as_posix()}):
+            self.admitted(f"cd {_q(self.inside)} && rm -rf build")
 
 
 class TestGitClean(_Fixture):

@@ -9,7 +9,7 @@ remote history.
 On at every safe-mode level: irreversible damage stays an alarm
 (docs/governance/safe-mode-doctrine.md, The instruments, item 5).
 
-Thin adapter only: the decision is `gzkit.destructive_command_gate.decide`.
+Thin adapter only: the decision is `gzkit.hooks.destructive_command_gate.decide`.
 
 Exit codes:
   0 - Allow operation
@@ -27,7 +27,7 @@ def main() -> None:
         sys.exit(0)
 
     try:
-        from gzkit.destructive_command_gate import decide  # noqa: PLC0415 - optional: fail-open
+        from gzkit.hooks.destructive_command_gate import decide  # noqa: PLC0415 - optional: fail-open
     except ImportError:
         # Fail-open: gzkit unavailable is a plumbing failure, not a
         # governance signal.

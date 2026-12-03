@@ -150,7 +150,7 @@ def hook_output(payload: dict[str, Any]) -> dict[str, Any]:
     """Adapt native events to shared decisions without authorizing any work."""
     event = payload.get("hook_event_name")
     if event == "PreToolUse":
-        from gzkit.destructive_command_gate import decide as decide_destructive  # noqa: PLC0415
+        from gzkit.hooks.destructive_command_gate import decide as decide_destructive  # noqa: PLC0415
         from gzkit.verifier_pipe_gate import decide  # noqa: PLC0415
 
         tool_name = payload.get("tool_name")

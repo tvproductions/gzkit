@@ -33,6 +33,8 @@ ENV_VAR_ALLOWLIST: frozenset[str] = frozenset(
         "EDITOR",  # Operator editor invocation (gz content edit, OBPI-0.0.34-04)
         "VISUAL",  # Operator editor invocation (gz content edit, OBPI-0.0.34-04)
         "PATH",  # Executables resolved off absolute entries only (gzkit.executables, RO-9)
+        "HOME",  # Bash's `~` and bare `cd`, as the destructive-command gate reads them (GHI #1423)
+        "CDPATH",  # Bash's `cd` search path, so the gate can tell a cd it cannot follow (GHI #1423)
         "PRE_COMMIT_FROM_REF",  # Pushed range from pre-commit (closing_keywords, GHI #1327)
         "PRE_COMMIT_TO_REF",  # Pushed range from pre-commit (closing_keywords, GHI #1327)
     }
@@ -191,13 +193,13 @@ class TestEnvVarUsage(unittest.TestCase):
 
     def test_unapproved_environ_subscript_is_detected(self) -> None:
         """Scanner must flag os.environ[...] with a non-allowlisted var."""
-        source = 'import os\nvalue = os.environ["HOME"]\n'
+        source = 'import os\nvalue = os.environ["USERPROFILE"]\n'
         tree = ast.parse(source, filename="<synthetic>")
         violations = _collect_env_violations(tree)
         self.assertEqual(len(violations), 1)
         _lineno, form, var_name = violations[0]
         self.assertEqual(form, "os.environ[...]")
-        self.assertEqual(var_name, "HOME")
+        self.assertEqual(var_name, "USERPROFILE")
 
 
 class TestPolicyTestIsolation(unittest.TestCase):
