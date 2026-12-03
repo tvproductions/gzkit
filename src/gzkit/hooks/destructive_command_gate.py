@@ -21,7 +21,8 @@ What the reading follows: statements joined by ``;``, ``&&``, ``||``, ``&``, pip
 newlines; reserved words opening a command (``if``, ``then``, ``else``, ``elif``, ``do``,
 ``while``, ``until``, ``!``, ``{``, ``coproc``); ``cd`` and ``pushd`` (``popd`` leaves
 the directory unknown); ``NAME=value`` assignments, ``export`` and ``declare``;
-``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick substitutions outside single quotes
+``$VAR``/``${VAR}``, and ``~`` and ``~+`` (from ``HOME`` and ``PWD``, also at the head of
+an assigned value); ``$(...)`` and backtick substitutions outside single quotes
 and backslash escapes, which are read as commands in their own right, and whose value is
 known only for a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``,
 ``doas``, ``env``, ``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and
@@ -45,9 +46,14 @@ shell, a group, a branch, a pipeline, a background job), a change after ``||``, 
 environment fallback included; only a builtin can change the shell's own state. A wrapper
 that moves its command (``env -C``/``--chdir``, ``sudo -D``/``-R``) leaves that command's
 directory unknown. ``PWD`` and ``OLDPWD`` never fall back to the hook's environment, and a
-relative ``cd`` under ``CDPATH`` lands somewhere unknown. A target the reading cannot
-resolve is refused: an unknown target is not a temp one. The price is a refused in-temp
-relative delete written in compound form, such as ``(cd <tmp> && rm -rf build)``; an
+relative ``cd`` under ``CDPATH`` lands somewhere unknown. Any other tilde prefix (``~-``,
+``~N``, ``~user``) and a ``:~`` inside an assigned value are unknown; on Windows so is a
+path with a root but no drive (``/x``, read by Git Bash against its mount table) or a
+drive but no root (``C:x``). A target the reading cannot resolve is refused: an unknown
+target is not a temp one, and a command the reading cannot finish is refused too. The
+prices are a refused in-temp relative delete written in compound form, such as
+``(cd <tmp> && rm -rf build)``, a refused delete under a named user's home, and, on
+Windows, a refused delete written in Git Bash's own form (``/c/...``, ``/tmp/...``); an
 absolute path is admitted.
 
 How it finds the command, by the same over-approximation: the known wrappers' options
@@ -394,13 +400,33 @@ def _variable_value(match: re.Match[str], reading: _Reading) -> str:
     return os.environ.get(name, match.group(0)) if reading.inherits_environment else _UNKNOWN
 
 
+def _expand_tilde(word: str, reading: _Reading) -> str | None:
+    """Replace *word*'s leading tilde prefix as bash would; None when the reading cannot know it.
+
+    Bash reads ``~`` from the shell's ``HOME`` (never ``USERPROFILE``) and ``~+`` from
+    ``PWD``. ``~-`` (``OLDPWD``), ``~N`` (the directory stack) and ``~user`` (the password
+    database) are not followed, so they are unknown.
+
+    Returns:
+        *word* with its tilde prefix replaced, *word* itself when it has none, or None.
+
+    """
+    if not word.startswith("~"):
+        return word
+    prefix, slash, rest = word[1:].partition("/")
+    name = {"": "HOME", "+": "PWD"}.get(prefix)
+    if name is None:
+        return None
+    value = _VARIABLE.sub(lambda match: _variable_value(match, reading), "${" + name + "}")
+    return None if "$" in value else value + slash + rest
+
+
 def _expand(word: str, reading: _Reading) -> str | None:
     """Expand ``~``, variables and known substitutions in *word*; None when any is unknown."""
-    if word == "~" or word.startswith("~/"):
-        word = "${HOME}" + word[1:]  # bash reads the shell's HOME, never USERPROFILE
-    elif word.startswith("~"):
-        word = str(Path(word).expanduser())
-    word = _VARIABLE.sub(lambda match: _variable_value(match, reading), word)
+    tilde = _expand_tilde(word, reading)
+    if tilde is None:
+        return None
+    word = _VARIABLE.sub(lambda match: _variable_value(match, reading), tilde)
     if "$" in word:
         return None
     for match in _SUBSTITUTION_PATTERN.finditer(word):
@@ -666,7 +692,7 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
 
 def _searches_cdpath(operand: str, reading: _Reading) -> bool:
     """Return True when a ``cd`` operand may resolve against ``CDPATH``, not the cwd."""
-    if operand.startswith(("/", ".", "~")) or PureWindowsPath(operand).drive:
+    if operand.startswith(("/", ".", "~")) or (os.name == "nt" and PureWindowsPath(operand).drive):
         return False
     inherited = os.environ.get("CDPATH") if reading.inherits_environment else None
     return bool(reading.env.get("CDPATH", inherited))
@@ -677,7 +703,20 @@ def _record_assignments(words: list[str], reading: _Reading) -> None:
     for word in words:
         match = _ASSIGNMENT.match(word)
         if match is not None:
-            reading.env[match.group(1)] = match.group(2)
+            reading.env[match.group(1)] = _assigned_value(match.group(2), reading)
+
+
+def _assigned_value(value: str, reading: _Reading) -> str:
+    """Return *value* as bash assigns it: a leading tilde expands now, at assignment.
+
+    Returns:
+        The value, or a ``$``-bearing word when a tilde in it cannot be known.
+
+    """
+    if ":~" in value:
+        return _UNKNOWN
+    expanded = _expand_tilde(value, reading)
+    return _UNKNOWN if expanded is None else expanded
 
 
 def _child_reading(reading: _Reading) -> _Reading:
@@ -997,7 +1036,10 @@ def decide(
     if tool_name != "Bash":
         return Verdict(blocked=False)
     command = str((tool_input or {}).get("command", ""))
-    what = destructive_reason(command, cwd)
+    try:
+        what = destructive_reason(command, cwd)
+    except Exception:  # noqa: BLE001 - a reading the gate cannot finish is unknown, so refused
+        what = "a command the gate could not finish reading"
     if what is None:
         return Verdict(blocked=False)
     return Verdict(blocked=True, reason=_block_prose(what))

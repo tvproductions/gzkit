@@ -548,6 +548,48 @@ class TestHomeIsTheShellsHome(_Fixture):
             self.admitted(f"HOME={_q(self.inside)}; cd && rm -rf build")
 
 
+class TestTildeIsAClosedTable(_Fixture):
+    """GHI #1423 second reopening: the reading knows `~`, `~/` and `~+`, and nothing else.
+
+    `~-` is OLDPWD and `~N` the directory stack, which the gate does not follow, and
+    `expanduser` raised on them, so the hook crashed with exit 1, which the harness admits.
+    """
+
+    def test_oldpwd_and_the_directory_stack_are_unknowable(self):
+        for command in (
+            f"cd {_q(self.inside)} && rm -rf ~-",
+            f"cd {_q(self.inside)} && cd ~- && rm -rf build",
+            f"cd {_q(self.inside)} && rm -rf ~1/x",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_a_named_users_home_is_unknowable(self):
+        self.refused("rm -rf ~gz-no-such-user-1423/x", cwd=self.inside)
+
+    def test_tilde_plus_is_the_working_directory(self):
+        self.admitted(f"cd {_q(self.inside)} && rm -rf ~+/x")
+
+    def test_a_tilde_in_an_assignment_expands_when_assigned(self):
+        with mock.patch.dict(os.environ, {"HOME": self.outside.as_posix()}):
+            self.refused('D=~/proj; rm -rf "$D"', cwd=self.inside)
+            self.refused('export D=~/proj; rm -rf "$D"', cwd=self.inside)
+            self.refused('D=x:~/proj; rm -rf "$D"', cwd=self.inside)
+        with mock.patch.dict(os.environ, {"HOME": self.inside.as_posix()}):
+            self.admitted(f'D=~/x; HOME={_q(self.outside)}; rm -rf "$D"')
+
+    def test_a_colon_name_is_searched_on_cdpath_off_windows_too(self):
+        with mock.patch.dict(os.environ, {"CDPATH": self.outside.as_posix()}):
+            self.refused("cd a:b && rm -rf build", cwd=self.inside)
+
+    def test_a_reading_the_gate_cannot_finish_is_refused(self):
+        target = "gzkit.hooks.destructive_command_gate._read_command"
+        with mock.patch(target, side_effect=RuntimeError("unreadable")):
+            verdict = decide("Bash", {"command": "ls"}, self.inside)
+        self.assertTrue(verdict.blocked)
+        self.assertIn("Next:", verdict.reason)
+
+
 @unittest.skipUnless(os.name == "nt", "drive letters are Windows' own path shape")
 class TestWindowsPathsBashReadsDifferently(_Fixture):
     """GHI #1423 reopened: Git Bash and Python disagree on paths that lack a drive or a root.
