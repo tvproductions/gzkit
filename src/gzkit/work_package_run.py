@@ -1830,6 +1830,13 @@ def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedRe
             f"Review {review.review_id} is refuted; a buy-back is the accepted re-inspection "
             "of the point the refuted review left unsigned (RP-12 ruling 254)."
         )
+    if review.judgment.findings:
+        _refuse(
+            f"Review {review.review_id} is accepted with findings, so it signs no point; "
+            "signing the point and buying back are one act (RP-12 ruling 254). Mint a new "
+            "re-inspection with `uv run gz wp inspect` and import its review, accepted with "
+            "no finding."
+        )
     return review
 
 

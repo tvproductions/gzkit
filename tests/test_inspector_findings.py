@@ -343,6 +343,21 @@ class TheInspectorsStopOnAReview(_FindingsCase):
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), buy_back=buy_back)
         self.refusal(lambda: self.import_review(receipt), "a buy-back is an accepted inspection")
 
+    def test_an_accepted_inspection_carrying_findings_is_refused(self) -> None:
+        """Rulings 247, 251 and 254: an inspection's findings are a refutation's, each a line.
+
+        An accepted inspection with findings signed nothing and booked no line, yet its
+        buy-back cleared the lines (O6's inspection, finding 17).
+        """
+        # given a QAI dispatch on the point
+        self.seat_dispatch("QAI", self._QAI_ID)
+        # when its review returns accepted with a finding
+        receipt = self.receipt(self._QAI_ID, "accepted", (_FINDING,))
+        before = self.ledger_rows("acceptance_recorded")
+        # then the import refuses it and books nothing
+        self.refusal(lambda: self.import_review(receipt), "an accepted inspection carries no")
+        self.assertEqual(self.ledger_rows("acceptance_recorded"), before)
+
     def test_an_inspectors_line_without_its_provenance_or_blocking_grade_is_refused(self) -> None:
         """Rulings 251 and 256: the event carries the provenance and the blocking grade."""
         line = {
@@ -736,6 +751,26 @@ class TheBuyBack(_FindingsCase):
         self.assertEqual([(c["discrepancy_id"], c["review_id"]) for c in cleared], [(line, review)])
         self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
         self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
+
+    def test_a_booked_accepted_review_with_findings_buys_nothing_back(self) -> None:
+        """Ruling 254: a review that signs no point buys nothing back (O6 finding 17).
+
+        The import refuses such a review now; a row booked before it is still refused here.
+        """
+        # given the deficiency's line, its entry and an accepted review with a finding, booked
+        line, entry = self.ready()
+        self.seat_dispatch("QAI", self._REINSPECT)
+        receipt = self.receipt(
+            self._REINSPECT, "accepted", (_FINDING,), buy_back=[_bought(line, entry)]
+        )
+        self.ledger.append(
+            acceptance_recorded_event(
+                _ORDER, "review", receipt, check_tier="inspection",
+                dispatch_id=self._REINSPECT, point=self._POINT,
+            )
+        )  # fmt: skip
+        # when it is named on the buy-back, then the unblock is refused and books nothing
+        self.refusal(lambda: self.buy_back(review_id(receipt)), "accepted with findings")
 
     def test_each_clear_carries_its_items_root_cause_and_corrective_action(self) -> None:
         """Rulings 181 and 262: each line's clear books the inspector's judgment, unedited."""

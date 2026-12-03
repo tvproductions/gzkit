@@ -375,6 +375,12 @@ def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
         errors.append(
             prefix + "an inspection closes no finding; it buys back in `buy_back` (ruling 255)"
         )
+    if review.verdict == "accepted" and review.findings:
+        errors.append(
+            prefix + "an accepted inspection carries no finding: it signs its point, and a "
+            "finding is a refuted inspection's, each booked as a line (RP-12 rulings 247, 251 "
+            "and 254); return the review refuted with its findings, or accepted with none"
+        )
     if review.buy_back and review.verdict != "accepted":
         errors.append(prefix + "a buy-back is an accepted inspection (RP-12 rulings 16 and 254)")
     bought = [item.discrepancy_id for item in review.buy_back]
