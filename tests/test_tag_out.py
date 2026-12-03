@@ -26,6 +26,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, override
 
+from gzkit.arb.pair_reporter import PairReceipt
 from gzkit.events import (
     BaselinedReq,
     OrderTransitionedEvent,
@@ -1074,6 +1075,46 @@ class PausedCarryTests(_ClearanceCase):
         sign_points(self.ledger, _ORDER, None)
         closed = record_work_package_transition(self.catalog, self.ledger, close)
         self.assertEqual(closed.to_state, "closed")
+
+    def test_the_paused_orders_carried_control_tag_is_red_witnessed_there(self) -> None:
+        """Rulings 249 and 266: a carried control tag's red witness is inspected on its pause.
+
+        The paused order clears the carried tag (ruling 187), which owes its clearing and,
+        on a control surface, its red witness; both are inspected there, or the package
+        whose close waits on them never closes (O6 inspection, finding 1).
+        """
+        # given the carried control tag cleared on its paused order
+        self.pause()
+        self.authorized()
+        restorer = self.book("Restoration")
+        record_tag_clear(
+            self.catalog, self.ledger, self.tag.tag_id, restorer, "off",
+            stamped_id=restorer, mx_session_id=_SESSION, read_refutations=_Refutations(),
+        )  # fmt: skip
+        red = f"{self.tag.tag_id}/red"
+        pair = PairReceipt.model_validate(
+            {"run_id": f"arb-pair-{'a' * 12}-{'b' * 32}", "point": red, "commit": "a" * 40,
+             "red_receipt": "arb-red-commit-" + "a" * 12 + "-" + "0" * 32,
+             "red_verdict": "driven", "green_receipt": "arb-step-pairgreen-" + "0" * 32,
+             "green_exit_status": 0, "verdict": "paired"}
+        )  # fmt: skip
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=red,
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+            pair_receipt=pair,
+        )
+        # when the red witness is minted on the paused order
+        minted = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: "d"
+            )
+        )
+        # then it is admitted there, as the carried clearing is
+        self.assertNotIsInstance(minted, Exception, msg=str(minted))
+        self.assertEqual(_rows(self.path)[-1].get("subject"), red)
 
     def test_a_paused_order_whose_acceptance_carried_nothing_clears_nothing(self) -> None:
         """Ruling 187 admits the tags the acceptance carried, not every tag of a paused order."""

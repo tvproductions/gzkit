@@ -45,10 +45,11 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 (ruling 245). It refuses, booking nothing, with exit 3:
 
 - a package that is not a repair package, or an order not one of its orders;
-- a package not initiated, a hanging point on an order not frozen, or a clearing point
-  on an order not commenced, a carried tag's clearing admitted on the order Gate 5 paused
-  for it, and every point of an order a stopping exit stopped admitted in any state until
-  its package closes (rulings 14, 187, 243, 249 and 250);
+- a package not initiated, a hanging point on an order not frozen, or a clearing or
+  red-witness point on an order not commenced, a carried tag's clearing and red witness
+  admitted on the order Gate 5 paused for it, and every point of an order a stopping exit
+  stopped admitted in any state until its package closes (rulings 14, 187, 243, 249, 250
+  and 266);
 - an order held by a stop (rulings 13 and 59);
 - a point the order does not owe, or an id in none of the point forms;
 - a red-witness point without its pair receipt, with one for another point, or with one not

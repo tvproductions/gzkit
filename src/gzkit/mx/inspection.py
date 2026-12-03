@@ -47,8 +47,8 @@ if TYPE_CHECKING:
 
 #: The order state each kind of (I) point is inspected in: a hanging before commencement,
 #: a clearing while the order is commenced (rulings 14, 131, 132 and 243), a carried tag's
-#: clearing also on the order Gate 5 paused for it, and a stopped order's every point in
-#: any state (rulings 249 and 250, read in `_owed_point`).
+#: clearing and red witness also on the order Gate 5 paused for it, and a stopped order's
+#: every point in any state (rulings 249, 250 and 266, read in `_owed_point`).
 _INSPECTABLE: dict[str, str] = {
     "hang": "frozen",
     "clear": "commenced",
@@ -245,9 +245,10 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             "takes no pair receipt (RP-12 ruling 274)."
         )
     wanted, state = _INSPECTABLE[point.kind], order_state(ledger, request.order)
-    # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there.
+    # Ruling 249: a carried tag clears on its paused order (ruling 187) and is inspected there,
+    # its clearing and the red witness that clearing owes on a control surface (ruling 266).
     carried = (
-        point.kind == "clear"
+        point.kind in {"clear", "red"}
         and point.issue is not None
         and point.issue.tag_id in paused_carried_tags(ledger, request.order)
     )
@@ -256,7 +257,7 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
         _refuse(
             f"Order {request.order} is {state or 'not opened'}; {_KIND_NAMES[point.kind]} is "
             f"inspected while its order is {wanted}: a hanging before commencement, a clearing "
-            "and a red witness while it is commenced, or a clearing paused with the tag "
+            "and a red witness while it is commenced, or either paused with the tag "
             "carried, the final inspection once it is accepted, and any point of a stopped "
             "order (RP-12 rulings 14, 243, 249, 250, 266 and 271)."
         )
