@@ -36,6 +36,7 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
+from gzkit.mx.record_rows import malformed_row_message
 from gzkit.mx.tag_rows import tag_clearances, tag_clears, tag_hangs, tag_issues
 
 if TYPE_CHECKING:
@@ -125,20 +126,36 @@ def _tag_kinds(issue: TagIssuedEvent, *, cleared: bool) -> tuple[InspectionPoint
     )
 
 
+class InspectionPointError(ValueError):
+    """An order's (I) points cannot be read from a row its shape does not admit."""
+
+
 def declared_controls(ledger: Ledger, order: str) -> tuple[DeclaredControl, ...]:
     """Read the controls the order's last freeze declared (rulings 266 and 268).
 
     Returns:
         The declared controls, in the freeze's order; none before a freeze.
 
+    Raises:
+        InspectionPointError: The freeze's row books a declared control its model does
+            not admit, named with the void that recovers it (ruling 212's pattern).
+
     """
     frozen = [
-        row.extra
+        row
         for row in ledger.query(event_type="order_transitioned")
         if row.extra.get("order") == order and row.extra.get("to_state") == "frozen"
     ]
-    held: Any = frozen[-1].get("declared_controls") if frozen else None
-    return tuple(DeclaredControl.model_validate(entry) for entry in held or ())
+    if not frozen:
+        return ()
+    held: Any = frozen[-1].extra.get("declared_controls")
+    try:
+        return tuple(DeclaredControl.model_validate(entry) for entry in held or ())
+    except ValidationError as exc:
+        reading = f"{order}'s declared controls cannot be read"
+        raise InspectionPointError(
+            malformed_row_message(frozen[-1], exc, reading, ruling=268)
+        ) from exc
 
 
 def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:

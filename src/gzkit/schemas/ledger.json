@@ -2885,7 +2885,34 @@
           "type": "array"
         },
         "declared_controls": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "control",
+              "kind",
+              "surface_name"
+            ],
+            "properties": {
+              "control": {
+                "type": "string",
+                "pattern": "^(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              "kind": {
+                "enum": [
+                  "validator",
+                  "check",
+                  "hook",
+                  "skill",
+                  "rule"
+                ]
+              },
+              "surface_name": {
+                "type": "string",
+                "min_length": 1
+              }
+            }
+          }
         },
         "decision": {
           "type": [

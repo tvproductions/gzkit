@@ -80,6 +80,40 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
                 self.assertTrue(any(field in m and decision in m for m in found), found)
                 self.assertEqual(self.messages(**gate_5, **{field: "named"}), [])
 
+    def frozen_messages(self, *controls: object) -> list[str]:
+        """Validate a frozen row whose declared controls are written as given."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            event = OrderTransitionedEvent.model_validate(
+                {**_BASE, "from_state": "opened", "to_state": "frozen", "risk_note": "r",
+                 "review_receipt": "v", "baseline": [{"req": "REQ-1", "revision": 1}]}
+            )  # fmt: skip
+            row = ledger_row(event)
+            row.extra["declared_controls"] = list(controls)
+            Ledger(path).append(row)
+            return [error.message for error in validate_ledger(path)]
+
+    def test_a_declared_control_the_freeze_admits_passes(self) -> None:
+        good = {"control": "rule:mx-mode", "kind": "rule", "surface_name": "mx-mode"}
+        self.assertEqual(self.frozen_messages(good), [])
+
+    def test_a_malformed_declared_control_fails(self) -> None:
+        """Rulings 268 and 269: the schema holds a declared control to its model's shape.
+
+        A row the schema admitted but the model refused raised in every owed-point read,
+        commencement, readiness, Gate 5 and the package's close (O6's inspection, finding 18).
+        """
+        good = {"control": "rule:mx-mode", "kind": "rule", "surface_name": "mx-mode"}
+        for broken in (
+            {**good, "kind": "lint"},
+            {**good, "control": "mx-mode"},
+            {**good, "surface_name": ""},
+            {"control": "rule:mx-mode", "kind": "rule"},
+            "rule:mx-mode",
+        ):
+            with self.subTest(broken=broken):
+                self.assertNotEqual(self.frozen_messages(broken), [])
+
     def test_an_accepted_row_booking_null_readiness_fails(self) -> None:
         """Ruling 86: readiness is booked as true or false, never left null."""
         with tempfile.TemporaryDirectory() as tmp:

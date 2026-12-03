@@ -15,7 +15,13 @@ from typing import TYPE_CHECKING, override
 
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.arb.pair_reporter import PairReceipt
-from gzkit.events import INSPECTION_POINT_PATTERN, BaselinedReq, DeclaredControl, TagIssuedEvent
+from gzkit.events import (
+    INSPECTION_POINT_PATTERN,
+    BaselinedReq,
+    DeclaredControl,
+    OrderTransitionedEvent,
+    TagIssuedEvent,
+)
 from gzkit.ledger import ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
@@ -26,6 +32,7 @@ from gzkit.mx.inspection import (
     record_inspection_dispatch,
 )
 from gzkit.mx.inspection_points import (
+    InspectionPointError,
     final_point,
     final_signed,
     is_point_id,
@@ -542,6 +549,24 @@ class PathTagRedWitnessTests(_ClearCase):
 
 class DeclaredControlPointTests(_TagCase):
     """Rulings 266 and 268: each control a freeze declares owes a red witness, tagless."""
+
+    def test_a_malformed_declared_control_names_the_void_that_recovers_it(self) -> None:
+        """Ruling 212's pattern: an unreadable row names its repair (O6 finding 18)."""
+        # given a frozen row whose declared control its model does not admit
+        frozen = OrderTransitionedEvent.model_validate(
+            {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
+             "work_package": _REPAIR, "from_state": "opened", "to_state": "frozen",
+             "evidence": "seated", "risk_note": "r", "review_receipt": "v",
+             "baseline": [{"req": "REQ-1", "revision": 1}]}
+        )  # fmt: skip
+        row = ledger_row(frozen)
+        row.extra["declared_controls"] = [{"control": "rule:mx-mode", "kind": "lint"}]
+        self.ledger.append(row)
+        # when the owed points are read
+        raised = _raised(lambda: owed_points(self.ledger, _ORDER))
+        # then the read refuses with the void that recovers the row, not a bare parse error
+        self.assertIsInstance(raised, InspectionPointError)
+        self.assertIn("uv run gz ledger correct --subject-event order_transitioned", str(raised))
 
     def test_each_declared_control_owes_a_red_witness_and_no_tag(self) -> None:
         control = DeclaredControl.model_validate(
