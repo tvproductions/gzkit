@@ -26,6 +26,7 @@ from typing import Any, override
 
 from gzkit.content.rendition_store import save_rendition
 from gzkit.governance.trust_audits.invariant_coherence import validate_invariant_coherence
+from gzkit.schemas import load_schema
 from gzkit.traceability import covers
 
 # ---------------------------------------------------------------------------
@@ -280,10 +281,7 @@ class TestSchemaRegistered(unittest.TestCase):
 
     @covers("REQ-0.0.37-03-04")
     def test_composition_drift_detected_event_defined_in_schema(self) -> None:
-        schema_path = (
-            Path(__file__).parent.parent.parent / "src" / "gzkit" / "schemas" / "ledger.json"
-        )
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        schema = load_schema("ledger")
         events = schema.get("events", {})
         self.assertIn(
             "composition_drift_detected",
@@ -293,10 +291,7 @@ class TestSchemaRegistered(unittest.TestCase):
 
     @covers("REQ-0.0.37-03-04")
     def test_composition_rendered_required_fields_present(self) -> None:
-        schema_path = (
-            Path(__file__).parent.parent.parent / "src" / "gzkit" / "schemas" / "ledger.json"
-        )
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        schema = load_schema("ledger")
         event_def = schema["events"]["composition_rendered"]
         required = event_def.get("required", [])
         for field in ("invariant_count", "target", "byte_count", "render_ts"):
@@ -308,10 +303,7 @@ class TestSchemaRegistered(unittest.TestCase):
 
     @covers("REQ-0.0.37-03-04")
     def test_composition_drift_required_fields_present(self) -> None:
-        schema_path = (
-            Path(__file__).parent.parent.parent / "src" / "gzkit" / "schemas" / "ledger.json"
-        )
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        schema = load_schema("ledger")
         event_def = schema["events"]["composition_drift_detected"]
         required = event_def.get("required", [])
         for field in ("target", "diff_first_50_lines", "render_ts"):

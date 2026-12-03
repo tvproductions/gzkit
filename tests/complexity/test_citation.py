@@ -7,7 +7,6 @@ per the brief's TDD-hygiene REQ; no live filesystem mutation under
 ``.gzkit/`` or ``docs/`` is performed by the test surface.
 """
 
-import json
 import unittest
 from pathlib import Path
 from typing import override
@@ -15,6 +14,7 @@ from typing import override
 from pydantic import ValidationError
 
 from gzkit.complexity.citation import Citation, is_portable, parse_citation
+from gzkit.schemas import load_schema
 from gzkit.traceability import covers
 from gzkit.validators.rule_version_markers import (
     audit_rule_version_markers,
@@ -144,11 +144,8 @@ class TestSchemaShape(unittest.TestCase):
 
     @covers("REQ-0.0.27-05-05")
     def test_schema_file_present_and_constrains_three_fields(self) -> None:
-        schema_path = (
-            Path(__file__).resolve().parents[2] / "src/gzkit/schemas/complexity_citation.json"
-        )
-        self.assertTrue(schema_path.exists(), f"missing: {schema_path.as_posix()}")
-        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        """The schema the package ships, read through its loader, closes the record's fields."""
+        schema = load_schema("complexity_citation")
         self.assertEqual(schema.get("additionalProperties"), False)
         required = set(schema.get("required", []))
         self.assertEqual(
