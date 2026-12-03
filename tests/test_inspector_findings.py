@@ -807,7 +807,9 @@ class TheBuyBack(_FindingsCase):
             )
         )  # fmt: skip
         # when it is named on the buy-back, then the unblock is refused and books nothing
-        self.refusal(lambda: self.buy_back(review_id(receipt)), "accepted with findings")
+        refusal = self.refusal(lambda: self.buy_back(review_id(receipt)), "accepted with findings")
+        # output-contract: the recovery is the runnable re-inspection of that point
+        self.assertIn(f"gz wp inspect {_PACKAGE} --order {_ORDER} --point {self._POINT}", refusal)
 
     def test_each_clear_carries_its_items_root_cause_and_corrective_action(self) -> None:
         """Rulings 181 and 262: each line's clear books the inspector's judgment, unedited."""

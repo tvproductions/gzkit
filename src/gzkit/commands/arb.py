@@ -246,6 +246,11 @@ def _pair_recovery(red_verdict: str, green_exit: int | None) -> str:
         )
     if red_verdict == "inconclusive":
         return "The red run could not grade a hunk, a claim about the run: run it again."
+    if green_exit is None:
+        return (
+            "The green run did not run, the commit carrying no test module of its own: "
+            "commit the control's test with it."
+        )
     return f"The commit's tests exit {green_exit} on its own tree: make them pass in the commit."
 
 

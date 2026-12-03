@@ -446,6 +446,7 @@ class ArbPairCommandTests(unittest.TestCase):
             ("undriven", 0, "add an assertion that fails without it"),
             ("inconclusive", None, "run it again"),
             ("driven", 1, "exit 1 on its own tree"),
+            ("driven", None, "The green run did not run"),
         ):
             with self.subTest(red=red):
                 self.assertIn(names, _pair_recovery(red, green))
