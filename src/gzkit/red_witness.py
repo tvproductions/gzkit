@@ -375,8 +375,8 @@ def refuse_nested_witness(target: Path) -> None:
     reaches a runner on its own tree, inside a red run of its commit, is the 2026-12-02
     runaway. A test's own temporary repository is something else, and its witness runs.
     Two witnesses deep is refused whatever the target, as a backstop. A witness this
-    process opened counts like an ancestor's, so witnesses open at once in one process
-    refuse each other rather than nest (GHI #1422).
+    process opened counts like an ancestor's: a second witness of the same repository or
+    tree is refused, and one of another repository runs one deep under it (GHI #1422).
 
     Raises:
         NestedWitnessError: *target* is already witnessed above this run, or two witnesses
@@ -405,6 +405,12 @@ def witnessing(project_root: Path, *trees: Path) -> Generator[None]:
     processes this run starts inherit, and is restored exactly as it was when the
     witness ends (GHI #1422). A refusal is ``NestedWitnessError``, raised before the
     marker changes.
+
+    Within one process, witnesses open and close one inside another, as nested ``with``
+    blocks do: each restores the marker it found, so a witness that closed while a later
+    one on another thread stayed open would leave that one unmarked. Opening witnesses
+    concurrently on threads of one process is unsupported; ``gz check`` runs its canary
+    sweep as a subprocess, and nothing in gzkit opens witnesses on concurrent threads.
     """
     refuse_nested_witness(project_root)
     before = os.environ.get(WITNESS_TREES_ENV)
@@ -425,8 +431,9 @@ def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
 
     The worktree is removed with ``--force`` because the test run leaves artifacts
     (``__pycache__``, receipts) that would otherwise make git refuse. A witness of a
-    repository a witness above this run already witnesses is refused before anything is
-    made, and the tree's test runs inherit the marker that bounds theirs (GHI #1422).
+    repository a witness above this run already witnesses is refused before the worktree
+    is added, its empty temporary directory removed, and the tree's test runs inherit the
+    marker that bounds theirs (GHI #1422).
 
     Raises:
         BaseWorktreeError: the base worktree could not be created.
