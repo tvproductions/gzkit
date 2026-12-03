@@ -39,9 +39,16 @@ change makes the directory or variable unknown: anything in a compound command (
 shell, a group, a branch, a pipeline, a background job), a change after ``||``, and a
 ``cd`` once its ``&&`` chain ends, since a ``cd`` that failed leaves the commands after
 ``;`` running where they were. A ``-c`` child trusts no variable, since ``sudo`` and
-``env -i`` reset them. A target the reading cannot resolve is refused: an unknown target
-is not a temp one. The price is a refused in-temp relative delete written in compound
-form, such as ``(cd <tmp> && rm -rf build)``; an absolute path is admitted.
+``env -i`` reset them. A builtin that can assign or move unmodelled (``unset``, ``read``,
+``source``/``.``, ``mapfile``/``readarray``, ``let``, ``getopts``, ``printf -v``,
+``declare -n``, ``wait -p``) makes every directory and variable unknown, the hook's own
+environment fallback included; only a builtin can change the shell's own state. A wrapper
+that moves its command (``env -C``/``--chdir``, ``sudo -D``/``-R``) leaves that command's
+directory unknown. ``PWD`` and ``OLDPWD`` never fall back to the hook's environment, and a
+relative ``cd`` under ``CDPATH`` lands somewhere unknown. A target the reading cannot
+resolve is refused: an unknown target is not a temp one. The price is a refused in-temp
+relative delete written in compound form, such as ``(cd <tmp> && rm -rf build)``; an
+absolute path is admitted.
 
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
@@ -119,12 +126,24 @@ _UNKNOWN = "$?"
 _DIRECTORY_CHANGERS = frozenset({"cd", "pushd", "popd"})
 #: Wrapper options that consume the next word as their value.
 _VALUED_OPTIONS: dict[str, frozenset[str]] = {
-    "sudo": frozenset({"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"}),
+    "sudo": frozenset({"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "-R"})
+    | {"--user", "--group", "--close-from", "--chdir", "--host", "--prompt", "--role"}
+    | {"--type", "--other-user", "--chroot", "--command-timeout"},
     "doas": frozenset({"-u", "-C"}),
-    "env": frozenset({"-u", "-C", "-S", "--unset", "--chdir"}),
+    "env": frozenset({"-u", "-C", "-S", "--unset", "--chdir", "--split-string"}),
     "nice": frozenset({"-n", "--adjustment"}),
-    "xargs": frozenset({"-I", "-n", "-P", "-L", "-s", "-d", "-E", "-a", "-J", "-R", "-S"}),
+    "xargs": frozenset({"-I", "-n", "-P", "-L", "-s", "-d", "-E", "-a", "-J", "-R", "-S"})
+    | {"--arg-file", "--delimiter", "--max-args", "--max-procs", "--max-lines", "--max-chars"}
+    | {"--eof", "--process-slot-var"},
 }
+#: Wrapper options that run the wrapped command in another directory (or root).
+_CHDIR_OPTIONS = frozenset({"-C", "--chdir", "-D", "-R", "--chroot"})
+#: Builtins that can assign a variable or move the directory in ways the reading does not
+#: model; after one, every directory and variable is unknown. Only a builtin can change the
+#: shell's own state: an external program cannot.
+_STATE_BUILTINS = frozenset(
+    {"unset", "read", "source", ".", "mapfile", "readarray", "let", "getopts"}
+)
 _GIT_VALUED_GLOBALS = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"}
 )
@@ -340,20 +359,30 @@ def _mktemp_value(inner: str) -> Path | None:
 # ---------------------------------------------------------------------------
 
 
+def _variable_value(match: re.Match[str], reading: _Reading) -> str:
+    """Return a variable's value, or a ``$``-bearing word when the reading cannot know it.
+
+    ``PWD`` and ``OLDPWD`` are the shell's own and never fall back to the hook's
+    environment; any other unrecorded name falls back to it only while the reading still
+    inherits it.
+
+    Returns:
+        The value, or a word still holding ``$`` when the value cannot be known.
+
+    """
+    name = match.group(1) or match.group(2)
+    if name in {"PWD", "OLDPWD"}:
+        return str(reading.cwd) if name == "PWD" and reading.cwd is not None else _UNKNOWN
+    if name in reading.env:
+        return reading.env[name]
+    return os.environ.get(name, match.group(0)) if reading.inherits_environment else _UNKNOWN
+
+
 def _expand(word: str, reading: _Reading) -> str | None:
     """Expand ``~``, variables and known substitutions in *word*; None when any is unknown."""
     if word.startswith("~"):
         word = str(Path(word).expanduser())
-
-    def variable(match: re.Match[str]) -> str:
-        name = match.group(1) or match.group(2)
-        if name == "PWD" and reading.cwd is not None:
-            return str(reading.cwd)
-        if name in reading.env:
-            return reading.env[name]
-        return os.environ.get(name, match.group(0)) if reading.inherits_environment else _UNKNOWN
-
-    word = _VARIABLE.sub(variable, word)
+    word = _VARIABLE.sub(lambda match: _variable_value(match, reading), word)
     if "$" in word:
         return None
     for match in _SUBSTITUTION_PATTERN.finditer(word):
@@ -409,14 +438,16 @@ def _drop_redirections(words: list[str]) -> list[str]:
     return kept
 
 
-def _unwrap(words: list[str]) -> tuple[list[str], bool]:
+def _unwrap(words: list[str]) -> tuple[list[str], bool, bool]:
     """Strip reserved words, prefix assignments and wrapper programs.
 
     Returns:
-        The wrapped command, and whether its arguments arrive on stdin.
+        The wrapped command, whether its arguments arrive on stdin, and whether a wrapper
+        runs it in another directory (``env -C``, ``sudo -D``).
 
     """
     from_stdin = False
+    moves = False
     while words:
         words = strip_uv_run(words)
         while words and (_ASSIGNMENT.match(words[0]) or words[0] in _RESERVED_HEADS):
@@ -424,10 +455,17 @@ def _unwrap(words: list[str]) -> tuple[list[str], bool]:
         head = program_name(words[0]) if words else ""
         if head in _PLAIN_WRAPPERS or head in _VALUED_OPTIONS:
             from_stdin = from_stdin or head == "xargs"
-            words = _skip_options(words[1:], _VALUED_OPTIONS.get(head, frozenset()))
+            rest = _skip_options(words[1:], _VALUED_OPTIONS.get(head, frozenset()))
+            moves = moves or _moves_directory(words[1 : len(words) - len(rest)])
+            words = rest
             continue
         break
-    return words, from_stdin
+    return words, from_stdin, moves
+
+
+def _moves_directory(options: list[str]) -> bool:
+    """Return True when a wrapper's options run the wrapped command elsewhere."""
+    return any(word in _CHDIR_OPTIONS or word.startswith("--chdir=") for word in options)
 
 
 def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
@@ -565,7 +603,18 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
         home = os.environ.get("HOME")
         reading.cwd = Path(os.path.realpath(home)) if home is not None and home else None
         return
-    reading.cwd = None if operands[0] == "-" else _resolve(operands[0], reading)
+    if operands[0] == "-" or _searches_cdpath(operands[0], reading):
+        reading.cwd = None
+        return
+    reading.cwd = _resolve(operands[0], reading)
+
+
+def _searches_cdpath(operand: str, reading: _Reading) -> bool:
+    """Return True when a ``cd`` operand may resolve against ``CDPATH``, not the cwd."""
+    if operand.startswith(("/", ".", "~")):
+        return False
+    inherited = os.environ.get("CDPATH") if reading.inherits_environment else None
+    return bool(reading.env.get("CDPATH", inherited))
 
 
 def _record_assignments(words: list[str], reading: _Reading) -> None:
@@ -599,18 +648,37 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     if words and all(_ASSIGNMENT.match(word) for word in words):
         _record_assignments(words, reading)
         return None
-    words, from_stdin = _unwrap(words)
+    words, from_stdin, moves = _unwrap(words)
     if not words:
         return None
     head, args = program_name(words[0]), words[1:]
-    if head in _DECLARERS:
-        _record_assignments(args, reading)
-        return None
-    if head in _DIRECTORY_CHANGERS:
-        _read_cd(head, args, reading)
+    if _changes_state(head, args) or head in _DECLARERS | _DIRECTORY_CHANGERS:
+        _apply_state(head, args, reading)
         return None
     if head in _SHELLS or head == "eval":
         return _read_nested(head, args, reading)
+    return _read_target(head, args, _moved(reading) if moves else reading, from_stdin=from_stdin)
+
+
+def _apply_state(head: str, args: list[str], reading: _Reading) -> None:
+    """Record what a state-changing command does: lose all state, assign, or move."""
+    if _changes_state(head, args):
+        _lose_state(reading)
+    elif head in _DECLARERS:
+        _record_assignments(args, reading)
+    else:
+        _read_cd(head, args, reading)
+
+
+def _moved(reading: _Reading) -> _Reading:
+    """Return a copy of *reading* for a command a wrapper runs in another directory."""
+    moved = reading.model_copy(deep=True)
+    moved.cwd = None
+    return moved
+
+
+def _read_target(head: str, args: list[str], reading: _Reading, *, from_stdin: bool) -> str | None:
+    """Return a refusal reason for a command the gate reads targets of; None for others."""
     readers = {
         "rm": lambda: _read_rm(args, reading, from_stdin=from_stdin),
         "find": lambda: _read_find(args, reading),
@@ -618,6 +686,24 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     }
     reader = readers.get(head)
     return reader() if reader is not None else None
+
+
+def _changes_state(head: str, args: list[str]) -> bool:
+    """Return True for a builtin that can change variables or the directory unmodelled."""
+    letters = {letter for word in args for letter in _short_flags(word)}
+    return (
+        head in _STATE_BUILTINS
+        or (head == "printf" and "v" in letters)
+        or (head in {"declare", "typeset", "local"} and "n" in letters)
+        or (head == "wait" and "p" in letters)
+    )
+
+
+def _lose_state(reading: _Reading) -> None:
+    """Make every directory and variable unknown, the environment fallback included."""
+    reading.cwd = None
+    reading.env = dict.fromkeys(reading.env, _UNKNOWN)
+    reading.inherits_environment = False
 
 
 def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:

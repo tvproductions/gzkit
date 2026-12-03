@@ -306,6 +306,59 @@ class TestReviewRoundThree(_Fixture):
         self.refused(f'echo "<<EOF"\nrm -rf {_q(self.outside)}\nEOF')
 
 
+class TestReviewRoundFour(_Fixture):
+    """GHI #1423 review round 4: no command the reading does not model keeps a stale value."""
+
+    def test_a_wrapper_that_changes_directory_leaves_the_target_unknown(self):
+        inside = _q(self.inside)
+        for wrapper in (
+            "env -C ~/proj",
+            "env --chdir=~/proj",
+            "env --chdir ~/proj",
+            "sudo -D ~/proj",
+        ):
+            with self.subTest(wrapper=wrapper):
+                self.refused(f"cd {inside} && {wrapper} rm -rf build")
+        self.admitted(f"env -C ~/proj rm -rf {_q(self.inside / 'build')}")
+
+    def test_a_builtin_that_can_change_state_makes_all_state_unknown(self):
+        inside = _q(self.inside)
+        for builtin in (
+            "unset D",
+            "read D < /dev/null",
+            "source ./env.sh",
+            ". ./env.sh",
+            "printf -v D %s x",
+            "mapfile D < /dev/null",
+            "readarray D < /dev/null",
+            "let D=1",
+            "getopts ab D",
+            "declare -n D=OTHER",
+        ):
+            with self.subTest(builtin=builtin):
+                self.refused(f'D={inside}; {builtin}; rm -rf "$D"/x')
+        self.refused(f"cd {inside} && source ./env.sh && rm -rf build")
+        self.admitted(f'D={inside}; printf "%s" x; rm -rf "$D"/x')
+
+    def test_an_environment_fallback_is_not_trusted_after_state_is_lost(self):
+        with mock.patch.dict(os.environ, {"GZ_TEST_TARGET": self.inside.as_posix()}):
+            self.refused('unset GZ_TEST_TARGET; rm -rf "$GZ_TEST_TARGET"/x')
+
+    def test_pwd_and_oldpwd_never_fall_back_to_the_hooks_own_environment(self):
+        inside = _q(self.inside)
+        with mock.patch.dict(
+            os.environ, {"PWD": self.inside.as_posix(), "OLDPWD": self.inside.as_posix()}
+        ):
+            self.refused(f'cd {inside}; rm -rf "$PWD"/x')
+            self.refused('rm -rf "$OLDPWD"/x')
+        self.admitted(f'cd {inside} && rm -rf "$PWD"/x')
+
+    def test_cdpath_makes_a_relative_cd_unknown(self):
+        with mock.patch.dict(os.environ, {"CDPATH": self.outside.as_posix()}):
+            self.refused("cd build && rm -rf x", cwd=self.inside)
+        self.refused(f"CDPATH={_q(self.outside)}; cd build && rm -rf x", cwd=self.inside)
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):
