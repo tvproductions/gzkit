@@ -856,6 +856,24 @@ class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
         self.assertEqual(booked.ts, stored["ts"])
         self.assertEqual(booked.model_dump() | {"ts": built}, typed.model_dump())
 
+    def test_a_written_back_stamp_is_not_a_stated_ts(self) -> None:
+        # Ruling 278 keeps a CALLER-stated ts; the writer's stamp is not one, so a second
+        # append of the same object is stamped at its own write (GHI #1074 ordering).
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(Path(tmp) / "ledger.jsonl")
+            event, _ = _built_then_later("AGAIN")
+            first = ledger.append(event).ts
+            time.sleep(0.002)
+            second = ledger.append(event).ts
+            typed = ProjectInitEvent(event="project_init", id="TYPED", mode="lite")
+            booked = ledger.book(typed)
+            time.sleep(0.002)
+            rebooked = ledger.book(booked)
+            stored = [r["ts"] for r in _appended_rows(Path(tmp) / "ledger.jsonl")]
+        self.assertLess(datetime.fromisoformat(first), datetime.fromisoformat(second))
+        self.assertLess(datetime.fromisoformat(booked.ts), datetime.fromisoformat(rebooked.ts))
+        self.assertEqual(stored, [first, second, booked.ts, rebooked.ts])
+
     def test_book_keeps_a_typed_events_stated_ts(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ledger.jsonl"

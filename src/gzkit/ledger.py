@@ -576,7 +576,8 @@ class Ledger:
         A typed event is frozen, so the stamp :meth:`append_many` writes back onto a
         ``LedgerEvent`` cannot reach it; a producer that returned its own instance
         reported a construction-time ``ts`` no row carries (GHI #1420, RP-12 ruling
-        278). A ``ts`` the caller stated is kept, as :func:`ledger_row` keeps it.
+        278). A ``ts`` the caller stated is kept, as :func:`ledger_row` keeps it; the
+        writer's stamp is not a statement, so the copy booked again is stamped afresh.
 
         Args:
             event: The typed event to book.
@@ -586,7 +587,10 @@ class Ledger:
 
         """
         row = self.append(ledger_row(event))
-        return event.model_copy(update={"ts": row.ts})
+        booked = event.model_copy(update={"ts": row.ts})
+        if "ts" not in event.model_fields_set:
+            booked.model_fields_set.discard("ts")
+        return booked
 
     def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         """Append the events of one act as ONE write: one lock, one fsync, one rollback.
@@ -731,10 +735,13 @@ class Ledger:
                     raise
 
         self._invalidate_cache()
-        # Only after the write is durable: the committed stamp is now the record.
+        # Only after the write is durable: the committed stamp is now the record. It is
+        # the writer's, not the caller's, so it stays unstated and a second append of the
+        # same object is stamped at its own write (GHI #1074, ruling 278).
         for event, payload, stamp in zip(events, payloads, stamp_under_lock, strict=True):
             if stamp:
                 event.ts = payload["ts"]
+                event.model_fields_set.discard("ts")
         return list(events)
 
     def has_adr_created(self, adr_id: str) -> bool:
