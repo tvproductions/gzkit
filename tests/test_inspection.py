@@ -761,6 +761,19 @@ class FinalPointTests(_ClearCase):
         sign_final(self.ledger, _ORDER)
         self.assertTrue(final_signed(self.ledger, _ORDER))
 
+    def test_a_final_a_later_tag_out_unsigned_is_minted_again(self) -> None:
+        """Ruling 281: the new final a later clear makes owed can be inspected (spec A)."""
+        # given a final signed before the tag cleared, then the cleared tag's points signed
+        sign_points(self.ledger, _ORDER, "hang")
+        sign_final(self.ledger, _ORDER)
+        self.clear()
+        sign_points(self.ledger, _ORDER, None)
+        self.seat_move("commenced", "accepted", acceptance_ready=True)
+        # when the order's final is minted again
+        minted = self.mint(f"{_ORDER}/final")
+        # then it is admitted, the stale signature notwithstanding
+        self.assertEqual(minted.event.subject, f"{_ORDER}/final")
+
     def test_the_final_inspection_waits_for_acceptance(self) -> None:
         self.clear()
         sign_points(self.ledger, _ORDER, None)

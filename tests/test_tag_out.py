@@ -1087,6 +1087,28 @@ class PausedCarryTests(_ClearanceCase):
         closed = record_work_package_transition(self.catalog, self.ledger, close)
         self.assertEqual(closed.to_state, "closed")
 
+    def test_an_accepted_orders_final_waits_for_its_carried_tags(self) -> None:
+        """Ruling 273: the final checks every tag cleared, so a carry still hung holds it."""
+        # given the order accepted with its carried tag still hung, not yet paused
+        request = InspectRequest(
+            work_package=_REPAIR,
+            order=_ORDER,
+            point=f"{_ORDER}/final",
+            model="opus",
+            root=Path(self._dir.name).resolve().as_posix(),
+        )
+        before = _rows(self.path)
+        # when its final is minted
+        refused = _raised(
+            lambda: record_inspection_dispatch(
+                self.catalog, self.ledger, request, input_digest=lambda: "d"
+            )
+        )
+        # then it is refused until the carried tag clears (spec review finding B)
+        self.assertIsInstance(refused, Exception)
+        self.assertIn(f"carried tag {self.tag.tag_id} still hangs", str(refused))
+        self.assertEqual(_rows(self.path), before)
+
     def test_a_paused_orders_final_waits_for_its_carried_tags(self) -> None:
         """Rulings 267 and 281: a final minted while a carried tag hangs would judge nothing."""
         # given the order paused with its carried tag still hung

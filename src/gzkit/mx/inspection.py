@@ -28,6 +28,7 @@ from gzkit.mx.inspection_points import (
     InspectionPoint,
     final_point,
     final_point_id,
+    final_signed,
     is_point_id,
     owed_points,
     signed_points,
@@ -227,17 +228,19 @@ def _check_inspectable_state(ledger: Ledger, order: str, point: InspectionPoint)
         and point.issue is not None
         and point.issue.tag_id in paused_carried_tags(ledger, order)
     )
-    # Ruling 267: a paused order closed without its final, which its package's return to
-    # service reads, so its final is minted on the pause once no carried tag still hangs.
-    paused_final = point.kind == "final" and order_paused(ledger, order)
-    if paused_final and (hung := carried_tags_hung(ledger, order)):
+    # Ruling 273: the final checks every tag cleared, so a tag its acceptance carried, still
+    # hung, holds it on the accepted order and on the pause alike (rulings 171 and 187).
+    if point.kind == "final" and (hung := carried_tags_hung(ledger, order)):
         still = ", ".join(f"carried tag {carry.tag_id} still hangs" for carry in hung)
         _refuse(
-            f"Order {order} is paused and its final inspection waits on its carried "
-            f"tags: {still}, and a final minted now would judge a record its clear changes "
-            "(RP-12 rulings 187, 267 and 281). Clear each on the paused order through its "
-            "Restoration dispatch (ruling 187), then mint the final."
+            f"Order {order}'s final inspection waits on its carried tags: {still}, and a "
+            "final minted now would judge a record its clear changes (RP-12 rulings 187, "
+            "267, 273 and 281). Close the order's Gate 5 as a pause, clear each tag on the "
+            "paused order through its Restoration dispatch (ruling 187), then mint the final."
         )
+    # Ruling 267: a paused order closed without its final, which its package's return to
+    # service reads, so its final is minted on the pause.
+    paused_final = point.kind == "final" and order_paused(ledger, order)
     # Ruling 250: a stopped order's points stay inspectable in any state until its package closes.
     if (
         state != wanted
@@ -294,7 +297,13 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
             "takes no pair receipt (RP-12 ruling 274)."
         )
     _check_inspectable_state(ledger, request.order, point)
-    if point.point_id in signed_points(ledger, request.order):
+    # Ruling 281: a final counts only after the order's last tag-out row, so a stale one
+    # leaves the new final owed and open to its own QAI dispatch.
+    if (
+        final_signed(ledger, request.order)
+        if point.kind == "final"
+        else point.point_id in signed_points(ledger, request.order)
+    ):
         _refuse(
             f"Point {point.point_id} is signed already, by an accepted inspection with no "
             "finding; it takes no second QAI dispatch (RP-12 rulings 241 and 245)."

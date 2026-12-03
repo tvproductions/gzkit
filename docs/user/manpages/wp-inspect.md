@@ -58,9 +58,11 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 - a red-witness point without its pair receipt, with one for another point, or with one not
   paired, and a pair receipt on a point that is no red witness (ruling 274);
 - the final point, before the order was frozen or while another point it owes is unsigned,
-  on an order neither accepted nor paused, or on a paused order while a carried tag still
-  hangs (rulings 187, 267, 271 and 273);
-- a point an accepted inspection with no finding already signs;
+  on an order neither accepted nor paused, or while a tag its acceptance carried still hangs
+  (rulings 187, 267, 271 and 273);
+- a point an accepted inspection with no finding already signs; a final counts as signed
+  only after the order's last tag hung or cleared, so a later one leaves it open to a new
+  QAI dispatch (ruling 281);
 - a point holding a QAI dispatch that is live and bound to no review. A voided or ended
   dispatch, or one spent on a refuted inspection, leaves the point open to a new one
   (ruling 241).
