@@ -40,12 +40,15 @@ from gzkit.work_package_run import (
     find_dispatch,
     open_unclaimed_dispatches,
     read_dispatch_id,
+    record_dispatch_claim,
+    record_dispatch_end,
     record_dispatch_void,
     record_work_package_block,
     record_work_package_dispatch,
     record_work_package_unblock,
     run_position,
 )
+from tests.booked_ts import assert_returns_the_committed_ts
 from tests.test_order_ledger import _raised
 
 _NAMES = {"I": "Implementer", "S": "SpecReviewer", "Q": "QualityReviewer", "D": "SingleDriver"}
@@ -863,6 +866,7 @@ class LiftAtTheBound(_Run):
         )
         # then: no exit is booked and nothing is covered
         self.assertEqual((lifted.exit_taken, lifted.req, lifted.covered), (None, None, ()))
+        assert_returns_the_committed_ts(self, self.ledger, lifted)
         self.assertFalse(is_held(self.ledger, _FIRST))
         # and the fix-cycle bound still refuses the subject's next cycle
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
@@ -914,6 +918,19 @@ class DispatchRecord(_Run):
         self.assertEqual(first["intended_root"], self.root.as_posix())
         self.assertEqual((first["role"], first["subject"]), ("Implementer", "REQ-1@2"))
 
+    def test_a_claim_and_an_end_return_the_rows_the_ledger_committed(self) -> None:
+        """GHI #1420, RP-12 ruling 278: the hooks' writers return the row, its ts included."""
+        # given a dispatch booked on the run
+        dispatch_id = self._dispatch("Implementer").dispatch_id
+        assert dispatch_id is not None
+        # when its subagent claims it and stops
+        claimed = record_dispatch_claim(self.ledger, dispatch_id, "a-implementer", "stamp")
+        ended = record_dispatch_end(self.ledger, dispatch_id, "a-implementer")
+        # then each carries the ts its row committed
+        for booked in (claimed, ended):
+            assert booked is not None
+            assert_returns_the_committed_ts(self, self.ledger, booked)
+
     def _request(self, root: str) -> DispatchRequest:
         return DispatchRequest(
             work_package=_FIRST, role="SpecReviewer", model="m", req="REQ-1", root=root
@@ -954,6 +971,7 @@ class DispatchRecord(_Run):
     def test_a_dispatch_is_found_by_its_id_and_an_unknown_id_finds_none(self) -> None:
         event = self._dispatch("Implementer")
         assert event.dispatch_id is not None
+        assert_returns_the_committed_ts(self, self.ledger, event)
         found = find_dispatch(self.ledger, event.dispatch_id)
         assert found is not None
         self.assertEqual(found.intended_root, self.root.as_posix())
@@ -1012,6 +1030,7 @@ class DispatchVoid(_Run):
         self.assertEqual(held, [[dispatch_id]])
         event = record_dispatch_void(self.ledger, _FIRST, dispatch_id, "never spawned")
         self.assertEqual((event.dispatch_id, event.reason), (dispatch_id, "never spawned"))
+        assert_returns_the_committed_ts(self, self.ledger, event)
         self.assertIsNone(find_dispatch(self.ledger, dispatch_id))
         self.assertEqual(open_unclaimed_dispatches(self.ledger, self.root.as_posix()), [])
 

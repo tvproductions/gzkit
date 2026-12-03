@@ -572,10 +572,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         except ValueError as exc:  # ruling 156: output that is not the event fails by assertion
             self.fail(f"--json printed more than the booked event: {exc}")
         booked = self.rows("order_transitioned")[-1]
-        self.assertEqual(
-            {k: v for k, v in event.items() if k != "ts"},
-            {k: v for k, v in booked.items() if k != "ts"},
-        )
+        self.assertEqual(event, booked)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(event["carried"], [{"tag_id": tag, "discrepancy_id": line}])
 
     def test_a_terminated_order_with_a_hung_tag_is_refused(self) -> None:

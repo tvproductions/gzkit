@@ -88,10 +88,7 @@ class RecordWiringTests(_DiscrepancyCase):
         # then the event booked, never the human line
         self.assertEqual(code, 0, output)
         printed, (booked,) = json.loads(output), _rows("discrepancy_recorded")
-        self.assertEqual(
-            {k: v for k, v in printed.items() if k != "ts"},
-            {k: v for k, v in booked.items() if k != "ts"},
-        )
+        self.assertEqual(printed, booked)  # the row, its committed ts included (GHI #1420)
 
     def test_a_performers_stamped_call_records_a_find_on_its_own_order(self) -> None:
         # given the call stamped with the Restoration dispatch it names
@@ -179,10 +176,7 @@ class ClearWiringTests(_DiscrepancyCase):
         # then the event booked, never the human line, under the open MX session (ruling 9)
         self.assertEqual(code, 0, output)
         printed, (booked,) = json.loads(output), _rows("discrepancy_cleared")
-        self.assertEqual(
-            {k: v for k, v in printed.items() if k != "ts"},
-            {k: v for k, v in booked.items() if k != "ts"},
-        )
+        self.assertEqual(printed, booked)  # the row, its committed ts included (GHI #1420)
         recorded = _rows("discrepancy_recorded")[0]["mx_session_id"]
         self.assertEqual(booked["mx_session_id"], recorded)
 

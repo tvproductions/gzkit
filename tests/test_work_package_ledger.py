@@ -138,17 +138,6 @@ def _catalog() -> Catalog:
     )
 
 
-def _unstamped(event: object) -> dict[str, object]:
-    """Drop `ts`, which the ledger stamps under its write lock.
-
-    Returns:
-        The event's other fields.
-
-    """
-    dumped = event.model_dump()  # ty: ignore[missing-attribute]
-    return {key: value for key, value in dumped.items() if key != "ts"}
-
-
 def _rows(ledger_path: Path) -> list[dict[str, object]]:
     if not ledger_path.is_file():
         return []
@@ -250,7 +239,7 @@ class TransitionTests(_LedgerCase):
         (row,) = _rows(self.path)
         persisted = parse_typed_event(row)
         self.assertIsInstance(persisted, WorkPackageTransitionedEvent)
-        self.assertEqual(_unstamped(persisted), _unstamped(event))
+        self.assertEqual(persisted, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(
             (event.id, event.from_state, event.to_state), ("WP-01-resume", None, "initiated")
         )
@@ -651,7 +640,7 @@ class ChangeTests(_LedgerCase):
         (_, row) = _rows(self.path)
         persisted = parse_typed_event(row)
         self.assertIsInstance(persisted, WorkPackageChangedEvent)
-        self.assertEqual(_unstamped(persisted), _unstamped(event))
+        self.assertEqual(persisted, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual((event.rung, event.approver), ("pen_and_ink", "coordinator"))
         self.assertEqual(event.superseded, "Cards two, one.")
         self.assert_refused(self.change, rung="pen_and_ink")
@@ -848,7 +837,7 @@ class IssueClosedTests(_LedgerCase):
         (_, row) = _rows(self.path)
         persisted = parse_typed_event(row)
         self.assertIsInstance(persisted, WorkPackageIssueClosedEvent)
-        self.assertEqual(_unstamped(persisted), _unstamped(event))
+        self.assertEqual(persisted, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(
             (event.issue, event.commit, event.reviewer), (1183, "abc1234", "spec-reviewer")
         )

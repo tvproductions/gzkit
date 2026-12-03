@@ -91,6 +91,7 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
+from tests.booked_ts import assert_returns_the_committed_ts
 from tests.commands.common import _isolated_git_env
 from tests.test_stop_hold import _IMPORT, _PATH, _SESSION, _SIBLING, _STAMP, _HoldCase
 from tests.test_stop_record import (
@@ -337,6 +338,7 @@ class TheResolverMarksIt(_ResolveCase):
         self.stop("rework", order=_ORDER)
         event = self.answer("remedy-authorized")
         self.assertEqual((event.mx_session_id, event.ruling, event.operator), (SESSION, None, None))
+        assert_returns_the_committed_ts(self, self.ledger, event)
 
     def test_an_operators_answer_without_the_operators_words_is_refused(self) -> None:
         self.stop("destructive", order=_ORDER)

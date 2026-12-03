@@ -185,10 +185,7 @@ class EntryBookWiringTests(_EntryCase):
         self.assertEqual(code, 0, output)
         self.assertTrue(output.startswith("{"), output)
         printed, (booked,) = json.loads(output), _entry_rows()
-        self.assertEqual(
-            {k: v for k, v in printed.items() if k != "ts"},
-            {k: v for k, v in booked.items() if k != "ts"},
-        )
+        self.assertEqual(printed, booked)  # the row, its committed ts included (GHI #1420)
 
     def test_an_unstamped_call_is_refused_and_books_nothing(self) -> None:
         # output-contract: the refusal names its cause (guardrail-feedback-prose)

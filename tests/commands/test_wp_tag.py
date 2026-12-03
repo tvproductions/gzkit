@@ -114,11 +114,8 @@ class TagIssueWiringTests(_TagCase):
         self.assertEqual(code, 0, output)
         self.assertTrue(output.startswith("{"), output)  # JSON, never the human line
         printed, booked = json.loads(output), _tag_rows()[0]
-        # the line item is the booked one; the stamp time is the ledger row's own
-        self.assertEqual(
-            {k: v for k, v in printed.items() if k != "ts"},
-            {k: v for k, v in booked.items() if k != "ts"},
-        )
+        # the line item is the booked one, its stamp time included
+        self.assertEqual(printed, booked)  # the row, its committed ts included (GHI #1420)
 
     def test_a_stamped_call_is_refused_and_books_nothing(self) -> None:
         # given an open MX session and a call stamped as a subagent's

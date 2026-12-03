@@ -49,6 +49,7 @@ from gzkit.work_package_run import (
     record_work_package_block,
     record_work_package_dispatch,
 )
+from tests.booked_ts import assert_returns_the_committed_ts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -391,6 +392,7 @@ class RecordTests(_DiscrepancyCase):
         line = self.recorded()
         rows = _rows(self.path)
         self.assertEqual(len(rows), before + 1)
+        assert_returns_the_committed_ts(self, self.ledger, line)
         self.assertEqual(rows[-1]["event"], "discrepancy_recorded")
         self.assertEqual(line.discrepancy_id, "DSC-01-hook-left-off")
         self.assertEqual(line.id, line.discrepancy_id)
@@ -688,6 +690,7 @@ class ClearTests(_DiscrepancyCase):
         self.assertEqual(
             (clear.entry_id, clear.order, clear.mx_session_id), ("ENT-01-fixed", _ORDER, _SESSION)
         )
+        assert_returns_the_committed_ts(self, self.ledger, clear)
         self.assertEqual(open_discrepancies(self.ledger), [])
         (listed,) = discrepancy_list(self.ledger)
         self.assertFalse(listed.is_open)

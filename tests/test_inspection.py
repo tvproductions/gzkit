@@ -52,6 +52,7 @@ from gzkit.work_package_run import (
     record_work_package_block,
     record_work_package_unblock,
 )
+from tests.booked_ts import assert_returns_the_committed_ts
 from tests.mx.inspected import inspection_receipt, sign_final, sign_points
 from tests.test_tag_out import (
     _ORDER,
@@ -160,6 +161,7 @@ class ClearingPointTests(_ClearCase):
         minted = record_inspection_dispatch(
             self.catalog, self.ledger, request, input_digest=lambda: _DIGEST
         )
+        assert_returns_the_committed_ts(self, self.ledger, minted.event)
         events = [line.split(":", 1)[0] for line in minted.brief.splitlines() if line[:4] == "tag_"]
         self.assertEqual(
             events, ["tag_issued", "tag_hung", "tag_clearance_authorized", "tag_cleared"]

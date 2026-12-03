@@ -49,6 +49,7 @@ from gzkit.work_package_run import (
     record_work_package_dispatch,
     record_work_package_unblock,
 )
+from tests.booked_ts import assert_returns_the_committed_ts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -279,6 +280,7 @@ class EntryTests(_EntryCase):
         )
         self.assertEqual(rows[-1]["event"], "entry_booked")
         self.assertEqual(rows[-1]["id"], "ENT-01-stamp-import")
+        assert_returns_the_committed_ts(self, self.ledger, returned)
 
     def test_entries_number_in_one_series_past_every_entry(self) -> None:
         """Ruling 169: the next id is the highest number the ledger names plus one."""

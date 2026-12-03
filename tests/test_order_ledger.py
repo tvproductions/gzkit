@@ -237,11 +237,7 @@ class LifecycleTests(_OrderCase):
         self.assertEqual(event.operator_text, "open the import order")
         persisted = parse_typed_event(_rows(self.path)[-1])
         self.assertIsInstance(persisted, OrderTransitionedEvent)
-        unstamped = [
-            {key: value for key, value in held.model_dump().items() if key != "ts"}
-            for held in (persisted, event)
-        ]
-        self.assertEqual(unstamped[0], unstamped[1])
+        self.assertEqual(persisted, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(order_state(self.ledger, "ORD-01-import"), "opened")
 
     def test_opening_without_the_operators_words_is_refused(self) -> None:

@@ -288,10 +288,10 @@ class IssueTests(_TagCase):
         returned = self.issue()
         rows = _rows(self.path)
         event = parse_typed_event(rows[-1])
-        # The ledger row is the record; the writer's return names the same tag.
+        # The ledger row is the record; the writer's return is that row (GHI #1420).
         self.assertIsInstance(event, TagIssuedEvent)
         assert isinstance(event, TagIssuedEvent)
-        self.assertEqual(returned.tag_id, event.tag_id)
+        self.assertEqual(returned, event)
         self.assertEqual(
             (event.id, event.tag_id, event.order, event.work_package),
             ("TAG-01-stamp-hook", "TAG-01-stamp-hook", _ORDER, _REPAIR),
@@ -602,11 +602,8 @@ class HangTests(_HangCase):
         event = parse_typed_event(_rows(self.path)[-1])
         self.assertIsInstance(event, TagHungEvent)
         assert isinstance(event, TagHungEvent)
-        # The ledger stamps the row's time; every other field is the writer's return.
-        written, read = returned.model_dump(), event.model_dump()
-        written.pop("ts")
-        read.pop("ts")
-        self.assertEqual(written, read)
+        # The writer's return is the row, the ts the ledger committed included (GHI #1420).
+        self.assertEqual(returned, event)
         self.assertEqual(
             (event.id, event.tag_id, event.dispatch_id),
             (self.tag.tag_id, self.tag.tag_id, self.dispatch),
@@ -878,10 +875,7 @@ class ClearanceTests(_ClearanceCase):
         event = parse_typed_event(_rows(self.path)[-1])
         self.assertIsInstance(event, TagClearanceAuthorizedEvent)
         assert isinstance(event, TagClearanceAuthorizedEvent)
-        written, read = returned.model_dump(), event.model_dump()
-        written.pop("ts")
-        read.pop("ts")
-        self.assertEqual(written, read)
+        self.assertEqual(returned, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(
             (event.tag_id, event.order, event.work_package, event.hanging_dispatch_id),
             (self.tag.tag_id, _ORDER, _REPAIR, self.dispatch),
@@ -897,10 +891,7 @@ class ClearanceTests(_ClearanceCase):
         (tag,) = tag_log(self.ledger)
         self.assertTrue(tag.is_open)
         assert tag.clearance is not None
-        read, written = tag.clearance.model_dump(), cleared.model_dump()
-        read.pop("ts")
-        written.pop("ts")
-        self.assertEqual(read, written)
+        self.assertEqual(tag.clearance, cleared)  # the row, its committed ts included (GHI #1420)
 
 
 class _UnendedCase(_HangCase):
@@ -1403,10 +1394,7 @@ class ClearTests(_ClearCase):
         event = parse_typed_event(_rows(self.path)[-1])
         self.assertIsInstance(event, TagClearedEvent)
         assert isinstance(event, TagClearedEvent)
-        written, read = returned.model_dump(), event.model_dump()
-        written.pop("ts")
-        read.pop("ts")
-        self.assertEqual(written, read)
+        self.assertEqual(returned, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(
             (event.tag_id, event.order, event.work_package, event.dispatch_id),
             (self.tag.tag_id, _ORDER, _REPAIR, self.restorer),

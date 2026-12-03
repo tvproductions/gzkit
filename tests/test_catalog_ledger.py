@@ -22,6 +22,7 @@ from gzkit.events import OutcomeTransitionedEvent, ReqProofRecordedEvent, parse_
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, RepairReq
 from gzkit.ontology.corpus import project_corpus
+from tests.booked_ts import assert_returns_the_committed_ts
 
 _LIFECYCLE = (
     "queued",
@@ -119,6 +120,7 @@ class OutcomeTransitionTests(_LedgerCase):
         )
         self.assertEqual(persisted.evidence, "evt-1")
         self.assertEqual(event.to_state, "designing")
+        self.assertEqual(event, persisted)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(outcome_state(self.ledger, "H1"), ("designing", None))
 
     def test_the_whole_main_chain_walks_one_step_at_a_time(self) -> None:
@@ -235,6 +237,7 @@ class RepairReqProofTests(_LedgerCase):
             evidence="e",
         )
         self.assertEqual((event.req, event.revision, event.verdict), ("REQ-2", 1, "SATISFIED"))
+        assert_returns_the_committed_ts(self, self.ledger, event)
 
     def test_a_repair_req_has_no_target_to_prove_against(self) -> None:
         with self.assertRaises(CatalogLedgerError):
