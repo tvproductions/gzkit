@@ -93,7 +93,10 @@ measurement contradicts one:
   `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (Claude Code ≥ 2.1.217).
 - **A stated progress cadence.** Opus 5.5 writes short progress updates
   between tool calls on its own; say once what cadence is wanted, one line
-  before the first tool call and the outcome first when done.
+  before the first tool call and the outcome first when done. gzkit's shape
+  is `CLAUDE.md` § Model tuning's Opus clause, which adds one line as each
+  stage of a long run or wait begins (operator ruling 2026-12-03, by
+  selection: "Opus clause, doc's words (Recommended)").
 
 What the Opus 5.5 evidence adds:
 
