@@ -169,7 +169,9 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
     ):
         fmt.emit_error(
             f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
-            "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274)."
+            "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it "
+            "for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> "
+            "--point TAG-01-stamp-hook/red`."
         )
         return 1
     declared_kind = point.partition(_DECLARED_RED_INFIX)[2].partition(":")[0]
@@ -208,14 +210,43 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
         )
     )
     if pair.verdict != "paired":
+        recovery = _pair_recovery(pair.red_verdict, pair.green_exit_status)
         fmt.emit_error(
             f"PAIR NOT PAIRED: {pair.point} on {pair.commit[:12]} needs every hunk killed "
             f"(red: {pair.red_verdict}) and the commit's tests passing on its own tree "
             f"(green: {pair.green_exit_status}), so no red-witness inspection can sign it "
-            "(RP-12 rulings 267 and 274)."
+            f"(RP-12 rulings 267 and 274). {recovery}"
+            f" Then re-run `uv run gz arb pair --commit <sha> --point {pair.point}`."
         )
         return 1
     return 0
+
+
+def _pair_recovery(red_verdict: str, green_exit: int | None) -> str:
+    """Name what makes an unpaired commit pair, by its first failing half (rulings 267, 274).
+
+    Returns:
+        The recovery for the red run's verdict, else for the green run.
+
+    """
+    if red_verdict == "no-tests":
+        return (
+            "The commit touches no test module, so nothing can fail when its guard is "
+            "removed: commit the control's test with the guard."
+        )
+    if red_verdict == "undriven":
+        return (
+            "A hunk is reverted with every test still passing: add an assertion that fails "
+            "without it, in the commit's own tests."
+        )
+    if red_verdict == "no-production-hunks":
+        return (
+            "The commit changes no production code, so it restores no control: pair the "
+            "commit that restores it."
+        )
+    if red_verdict == "inconclusive":
+        return "The red run could not grade a hunk, a claim about the run: run it again."
+    return f"The commit's tests exit {green_exit} on its own tree: make them pass in the commit."
 
 
 def arb_red_cmd(

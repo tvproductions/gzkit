@@ -7,8 +7,10 @@ its own receipt, and the pair receipt names the point, the commit, both receipts
 verdict. The red run is handed in; the green run is a fake here.
 """
 
+import io
 import json
 import os
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,7 +29,7 @@ from gzkit.arb.pair_reporter import (
     read_pair_receipt,
     run_pair,
 )
-from gzkit.commands.arb import arb_pair_cmd
+from gzkit.commands.arb import _pair_recovery, arb_pair_cmd
 from gzkit.commit_witness import CommitWitness
 from gzkit.events import INSPECTION_POINT_PATTERN
 
@@ -51,6 +53,13 @@ class _Green:
     def __call__(self, project_root: Path, commit: str, modules: list[str]) -> tuple[int, str]:
         self.calls.append((commit, modules))
         return self.exit_status, "Ran 2 tests\n\nOK\n"
+
+
+class _TimedOutGreen:
+    """A fake green run that passes the test-run bound."""
+
+    def __call__(self, project_root: Path, commit: str, modules: list[str]) -> tuple[int, str]:
+        raise subprocess.TimeoutExpired(cmd="unittest", timeout=1)
 
 
 class PairVerdictTests(unittest.TestCase):
@@ -120,6 +129,16 @@ class RunPairTests(_ReceiptsCase):
         # then no green run is made and no receipt is left behind
         self.assertEqual(green.calls, [])
         self.assertFalse(self.receipts.exists() and any(self.receipts.iterdir()))
+
+    def test_a_green_run_past_the_bound_leaves_the_pair_unpaired(self) -> None:
+        """The row The red-green pair: both runs under one test-run bound (O6 finding 10)."""
+        # given a driven commit whose green run passes the bound
+        witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
+        # when the pair runs
+        pair, _ = run_pair(self.root, _POINT, witness, _RED, green=_TimedOutGreen())
+        # then the green run reads failed, its receipt written, and the pair is unpaired
+        self.assertEqual((pair.verdict, pair.green_exit_status), ("unpaired", 1))
+        self.assertEqual(self.receipt(str(pair.green_receipt))["exit_status"], 1)
 
     def test_a_commit_touching_no_test_module_runs_no_green(self) -> None:
         witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
@@ -393,6 +412,43 @@ class ArbPairCommandTests(unittest.TestCase):
         self.assertEqual((pair.verdict, pair.green_receipt), ("unpaired", None))
         self.assertTrue(red_written)
         self.assertEqual(found, [])
+
+    def test_each_refusal_names_a_runnable_recovery(self) -> None:
+        """The guardrail-feedback rule: what failed, why, and the call that recovers (finding 9)."""
+        # output-contract: each refusal's recovery names the runnable call
+        # given a point that is no red witness, and an unpaired commit touching no test module
+        witness = CommitWitness(commit=_COMMIT, verdict="no-tests")
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".gzkit").mkdir()
+            with (
+                mock.patch.dict(os.environ, {"GZKIT_ARB_RECEIPTS_ROOT": (root / "r").as_posix()}),
+                mock.patch("gzkit.commands.arb.get_project_root", return_value=root),
+                mock.patch("gzkit.commands.arb.run_commit_witness", return_value=witness),
+                mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            ):
+                # when each runs
+                arb_pair_cmd(commit="HEAD", point="TAG-01-stamp-hook/hang", quiet=True)
+                arb_pair_cmd(commit="HEAD", point=_POINT, quiet=True)
+        # then each refusal ends on the call to re-run
+        refusals = [line for line in stderr.getvalue().splitlines() if line.strip()]
+        self.assertEqual(len(refusals), 2)
+        for refusal in refusals:
+            with self.subTest(refusal=refusal[:40]):
+                self.assertIn("uv run gz arb pair --commit", refusal)
+        self.assertIn("touches no test module", refusals[1])
+
+    def test_each_red_verdict_and_a_failing_green_name_their_own_recovery(self) -> None:
+        """Finding 9: an unpaired pair's recovery is its first failing half's, never another's."""
+        for red, green, names in (
+            ("no-tests", None, "touches no test module"),
+            ("no-production-hunks", None, "changes no production code"),
+            ("undriven", 0, "add an assertion that fails without it"),
+            ("inconclusive", None, "run it again"),
+            ("driven", 1, "exit 1 on its own tree"),
+        ):
+            with self.subTest(red=red):
+                self.assertIn(names, _pair_recovery(red, green))
 
     def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
         """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""

@@ -59,11 +59,11 @@ builds (ruling 270).
 
 ## Examples
 
-Observed in this repository on 2026-12-01 and 2026-12-02. A point that is no red witness is refused:
+Observed in this repository on 2026-12-01 and 2026-12-02; the first refusal re-run and each unpaired refusal's recovery sentence added on 2026-12-03 (O6's inspection, finding 9), the runs' outcomes unchanged. A point that is no red witness is refused:
 
 ```console
 $ uv run gz arb pair --commit HEAD --point TAG-01-stamp-hook/hang
-arb pair: --point 'TAG-01-stamp-hook/hang' is no red-witness point; a pair is run for <TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274).
+arb pair: --point 'TAG-01-stamp-hook/hang' is no red-witness point; a pair is run for <TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> --point TAG-01-stamp-hook/red`.
 ```
 
 A skill's or rule's red point is refused before any run: its pair is its declared
@@ -84,7 +84,7 @@ verdict=unpaired receipt=arb-pair-10467e2a5f3a-a1cf4f5cb699448fa0fc9dec546a7c54
   red   no-production-hunks
 arb-red-commit-10467e2a5f3a-c375910bea55453c99715660b7439e76
   green skipped      no test module to run
-PAIR NOT PAIRED: ORD-01-import/red/validator:catalog on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274).
+PAIR NOT PAIRED: ORD-01-import/red/validator:catalog on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274). The commit changes no production code, so it restores no control: pair the commit that restores it. Then re-run `uv run gz arb pair --commit <sha> --point ORD-01-import/red/validator:catalog`.
 ```
 
 A commit whose tests pass on its own tree but leave hunks undriven is not paired either:
@@ -97,7 +97,7 @@ receipt=arb-pair-1f6ca51731ca-7c609e8e10b8425192e988d63ddc6fa5
   red   undriven
 arb-red-commit-1f6ca51731ca-beb720b062754bbdb49422aa2b61f399
   green exit 0       arb-step-pairgreen-7981e0371d734c0ba7dc5a8c6fb1a86c
-PAIR NOT PAIRED: TAG-01-stamp-hook/red on 1f6ca51731ca needs every hunk killed (red: undriven) and the commit's tests passing on its own tree (green: 0), so no red-witness inspection can sign it (RP-12 rulings 267 and 274).
+PAIR NOT PAIRED: TAG-01-stamp-hook/red on 1f6ca51731ca needs every hunk killed (red: undriven) and the commit's tests passing on its own tree (green: 0), so no red-witness inspection can sign it (RP-12 rulings 267 and 274). A hunk is reverted with every test still passing: add an assertion that fails without it, in the commit's own tests. Then re-run `uv run gz arb pair --commit <sha> --point TAG-01-stamp-hook/red`.
 ```
 
 ---
