@@ -403,6 +403,84 @@ class TestReviewRoundFive(_Fixture):
         self.refused(f"cd {inside} && pushd +1 && rm -rf build")
 
 
+class TestReviewRoundSix(_Fixture):
+    """GHI #1423 review round 6: a misread wrapper value cannot take the command's place."""
+
+    def test_a_bundled_valued_option_consumes_its_value(self):
+        target = _q(self.outside)
+        for command in (
+            f"sudo -Hu git rm -rf {target}",
+            f"sudo -uroot rm -rf {target}",
+            f"env -iC ~/find rm -rf {target}",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_behind_an_unknown_wrapper_every_candidate_is_read(self):
+        target = _q(self.outside)
+        for command in (
+            f"flock /var/lock/git rm -rf {target}",
+            f"runuser -u git -- rm -rf {target}",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_git_rm_is_git_and_the_price_behind_an_unknown_wrapper(self):
+        self.admitted("git rm -r --cached build")
+        self.admitted("sudo git rm -r --cached build")
+        # The price: behind a wrapper the gate does not know, `rm` is read too.
+        self.refused("timeout 30 git rm -r --cached build")
+
+
+class TestEveryGuardIsDriven(_Fixture):
+    """GHI #1423 falsifiability: each guard below has a case only it decides.
+
+    `gz arb red` reverted each guard of the first fix and these behaviours still passed,
+    so nothing could fail on them. Each case here holds the cwd or environment that makes
+    the guard the only thing between the command and the wrong verdict.
+    """
+
+    @unittest.skipIf(os.name == "nt", "the shared POSIX temp root exists off Windows only")
+    def test_slash_tmp_is_a_temp_root_where_the_scratchpad_lives(self):
+        self.admitted("rm -rf /tmp/gz-destructive-test-scratch/x")
+        self.refused("rm -rf /tmp")
+
+    def test_a_tilde_expands_to_the_home_it_names(self):
+        with mock.patch.dict(os.environ, {"HOME": self.inside.as_posix()}):
+            self.admitted("rm -rf ~/x")
+
+    def test_an_unresolved_variable_is_refused_even_from_inside_temp(self):
+        self.refused('rm -rf "$GZ_SURELY_UNSET_VARIABLE_1423"/x', cwd=self.inside)
+
+    def test_an_unknown_substitution_is_refused_even_from_inside_temp(self):
+        self.refused("rm -rf $(pwd)/x", cwd=self.inside)
+
+    def test_an_unclosed_substitution_is_left_to_the_shell(self):
+        self.admitted(f"rm -rf {_q(self.outside)} $(echo")
+
+    def test_find_leading_options_are_not_start_paths(self):
+        self.admitted(f"find -L {_q(self.inside / 'x')} -delete")
+
+    def test_find_keeps_its_own_parens(self):
+        self.refused(f"find {_q(self.outside)} \\( -name a -o -name b \\) -delete")
+        self.admitted(f"find {_q(self.inside)} \\( -name a \\) -delete")
+
+    def test_a_git_clean_that_is_not_forced_deletes_nothing(self):
+        self.admitted("git clean -d")
+        self.admitted("git clean -x")
+
+    def test_git_clean_in_an_unknown_directory_is_refused(self):
+        self.refused('git -C "$GZ_SURELY_UNSET_VARIABLE_1423" clean -fd', cwd=self.inside)
+
+    def test_git_with_no_subcommand_is_admitted(self):
+        self.admitted(f"git -C {_q(self.outside)}")
+        self.admitted("git")
+
+    def test_a_bare_cd_goes_home(self):
+        with mock.patch.dict(os.environ, {"HOME": self.inside.as_posix()}):
+            self.admitted("cd && rm -rf x")
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):

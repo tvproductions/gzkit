@@ -50,12 +50,15 @@ resolve is refused: an unknown target is not a temp one. The price is a refused 
 relative delete written in compound form, such as ``(cd <tmp> && rm -rf build)``; an
 absolute path is admitted.
 
-How it finds the command, by the same over-approximation: after the wrappers it knows,
-the command is the first word naming ``rm``, ``find`` or ``git``, wherever it stands, so
-neither an unknown wrapper (``timeout 30``) nor a misparsed option bundle
-(``sudo -nu root``) hides it. Every word before it is taken as a wrapper that may run it
-elsewhere and may supply its targets. The price is that a bare mention reads as the
-command (``echo rm -rf build`` is refused); a quoted string is one word and is not.
+How it finds the command, by the same over-approximation: the known wrappers' options
+are read as getopt reads them (in ``sudo -Hu git``, ``-u`` takes ``git``); after them the
+command is normally the first word. When a word naming ``rm``, ``find``, ``git``, a
+shell or ``eval`` stands later instead, a wrapper the gate does not know is in front
+(``timeout 30``, ``flock /var/lock/git``), and every such word is read as a possible
+command, the first refusal winning. Every word before a candidate is taken as a wrapper
+that may run it elsewhere and may supply its targets. The price: a bare mention reads
+as the command (``echo rm -rf build`` is refused), and behind an unknown wrapper so does
+a ``git rm`` subcommand (``timeout 30 git rm -r dir``); a quoted string is one word.
 
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
@@ -491,7 +494,7 @@ def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
     index = 0
     while index < len(words):
         word = words[index]
-        if word in valued:
+        if word in valued or _bundle_takes_next(word, valued):
             index += 2
             continue
         if word.startswith("-") or _ASSIGNMENT.match(word):
@@ -499,6 +502,24 @@ def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
             continue
         break
     return words[index:]
+
+
+def _bundle_takes_next(word: str, valued: frozenset[str]) -> bool:
+    """Return True when a short-option bundle ends in an option whose value is the next word.
+
+    As getopt reads ``-Hu git``: ``-H`` is a flag and ``-u`` takes a value; nothing
+    follows it in the bundle, so the value is the next word. In ``-uroot`` the value is
+    attached, and the next word is the program.
+
+    Returns:
+        True when the bundle's first value-taking option is its last letter.
+
+    """
+    letters = _short_flags(word)
+    for position, letter in enumerate(letters):
+        if f"-{letter}" in valued:
+            return position == len(letters) - 1
+    return False
 
 
 def _short_flags(word: str) -> str:
@@ -678,28 +699,42 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
 def _read_first_target(
     words: list[str], reading: _Reading, *, moves: bool, from_stdin: bool
 ) -> str | None:
-    """Read the first word naming a program the gate reads, wherever it stands.
+    """Read the word naming a program the gate reads, wherever it stands.
 
-    A wrapper the gate does not know (``timeout 30``) or whose options it misparses
-    (``sudo -nu root``) cannot hide the command: every word before it is taken as such a
-    wrapper, which may run it elsewhere and may supply its targets.
+    After the wrappers the gate knows, the command is normally the first word. When it
+    is not, a wrapper the gate does not know (``timeout 30``, ``flock /var/lock/git``)
+    stands in front, and any later word naming a program may be the command: every one
+    is read, and the first refusal wins. Every word before a candidate is taken as a
+    wrapper that may run it elsewhere and may supply its targets.
 
     Returns:
-        The refusal reason for that command, or None when no word names one.
+        The first refusal reason among the candidates, or None when none refuses.
 
     """
-    for position, word in enumerate(words):
-        head = program_name(word)
-        if head not in _FOUND_PROGRAMS:
-            continue
-        rest = words[position + 1 :]
-        wrapped = position > 0
-        target_reading = _moved(reading) if moves or wrapped else reading
-        if head in _SHELLS or head == "eval":
-            return _read_nested(head, rest, target_reading)
-        bare = all(item.startswith("-") for item in rest)
-        return _read_target(head, rest, target_reading, from_stdin=from_stdin or (wrapped and bare))
+    found = [i for i, word in enumerate(words) if program_name(word) in _FOUND_PROGRAMS]
+    for position in found[:1] if found[:1] == [0] else found:
+        reason = _read_candidate(words, position, reading, moves=moves, from_stdin=from_stdin)
+        if reason is not None:
+            return reason
     return None
+
+
+def _read_candidate(
+    words: list[str], position: int, reading: _Reading, *, moves: bool, from_stdin: bool
+) -> str | None:
+    """Read ``words[position]`` as the command, the words before it as wrappers.
+
+    Returns:
+        The candidate's refusal reason, or None when it is admitted.
+
+    """
+    head, rest = program_name(words[position]), words[position + 1 :]
+    wrapped = position > 0
+    target_reading = _moved(reading) if moves or wrapped else reading
+    if head in _SHELLS or head == "eval":
+        return _read_nested(head, rest, target_reading)
+    bare = all(item.startswith("-") for item in rest)
+    return _read_target(head, rest, target_reading, from_stdin=from_stdin or (wrapped and bare))
 
 
 def _apply_state(head: str, args: list[str], reading: _Reading) -> None:
