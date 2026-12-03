@@ -18,6 +18,7 @@ from typing import Any, override
 
 from gzkit.events import (
     BaselinedReq,
+    DiscrepancyRecordedEvent,
     OrderTransitionedEvent,
     WorkPackageChangedEvent,
     WorkPackageIssueClosedEvent,
@@ -339,26 +340,13 @@ class FreezeTests(_LedgerCase):
         self.assertEqual(event.review_receipt, "review-01")
 
 
-class RepairLifecycleTests(_LedgerCase):
-    """RP-12 ruling 44: a repair package moves only initiated -> closed; ruling 62 its close."""
+class _RepairCase(_LedgerCase):
+    """An initiated repair package, its orders booked on this test's own ledger."""
 
     @override
     def setUp(self) -> None:
         super().setUp()
         self.move("initiated", work_package="WP-02-astral", operator_text="start the repair")
-
-    def test_the_run_states_are_refused_and_name_the_orders_verb(self) -> None:
-        for to_state, verb, payload in (
-            ("frozen", "freeze", {**_FREEZE, "baseline": ()}),
-            ("commenced", "commence", {}),
-            ("accepted", "accept", {}),
-        ):
-            with self.subTest(to_state=to_state):
-                before = _rows(self.path)
-                with self.assertRaisesRegex(WorkPackageLedgerError, f"gz wp order {verb}"):
-                    self.move(to_state, work_package="WP-02-astral", **payload)
-                self.assertEqual(_rows(self.path), before)
-        self.assertEqual(work_package_state(self.ledger, "WP-02-astral"), "initiated")
 
     def book_order(self, order: str, to_state: str, **fields: object) -> None:
         """Book one order move on this test's own ledger, as the order writer would."""
@@ -377,6 +365,23 @@ class RepairLifecycleTests(_LedgerCase):
         self.book_order(order, "closed", decision="terminate", attestor="g0",
                         attestation_text="withdraw it")  # fmt: skip
 
+
+class RepairLifecycleTests(_RepairCase):
+    """RP-12 ruling 44: a repair package moves only initiated -> closed; ruling 62 its close."""
+
+    def test_the_run_states_are_refused_and_name_the_orders_verb(self) -> None:
+        for to_state, verb, payload in (
+            ("frozen", "freeze", {**_FREEZE, "baseline": ()}),
+            ("commenced", "commence", {}),
+            ("accepted", "accept", {}),
+        ):
+            with self.subTest(to_state=to_state):
+                before = _rows(self.path)
+                with self.assertRaisesRegex(WorkPackageLedgerError, f"gz wp order {verb}"):
+                    self.move(to_state, work_package="WP-02-astral", **payload)
+                self.assertEqual(_rows(self.path), before)
+        self.assertEqual(work_package_state(self.ledger, "WP-02-astral"), "initiated")
+
     def test_a_hung_tag_on_any_order_holds_the_close_and_is_named(self) -> None:
         """Refusal 6 and ruling 30: the package does not close over a tag still hung."""
         self.withdraw_an_order()
@@ -392,6 +397,28 @@ class RepairLifecycleTests(_LedgerCase):
         # output-contract: the refusal names the hung tag and its order, not the cleared one
         self.assertIn(f"{hung} (ORD-02-y)", str(raised))
         self.assertNotIn(cleared, str(raised))
+        self.assertEqual(_rows(self.path), before)
+
+    def test_an_open_inspectors_line_on_any_order_holds_the_close_and_is_named(self) -> None:
+        """Rulings 263 and 282: an inspector's line holds the package's close (O6 finding 3)."""
+        # given every order closed and an inspector's line left open on one of them
+        self.withdraw_an_order()
+        line = DiscrepancyRecordedEvent.model_validate(
+            {"event": "discrepancy_recorded", "id": "DSC-01-hook", "discrepancy_id": "DSC-01-hook",
+             "order": "ORD-01-x", "work_package": "WP-02-astral",
+             "grade": "blocks-return-to-service", "source": "inspector-rejection",
+             "description": "The hook still fires.", "mx_session_id": _SESSION,
+             "dispatch_id": "D-00000000000000a1", "point": "TAG-01-hook/clear",
+             "review_id": "a" * 64, "finding_id": "F-1"}
+        )  # fmt: skip
+        self.ledger.append(ledger_row(line))
+        before = _rows(self.path)
+        # when the package is closed
+        raised = _raised(self.close)
+        # then the close is refused, names the line and its clear, and books nothing
+        self.assertIsInstance(raised, WorkPackageLedgerError)
+        self.assertIn("DSC-01-hook (ORD-01-x)", str(raised))
+        self.assertIn("gz wp discrepancy clear", str(raised))
         self.assertEqual(_rows(self.path), before)
 
     def test_the_hung_tag_refusal_names_the_clear_as_its_recovery(self) -> None:

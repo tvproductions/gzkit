@@ -48,6 +48,7 @@ from gzkit.events import (
 )
 from gzkit.models.catalog import CatalogReq, RepairReq
 from gzkit.mx.inspection_points import final_point_id, final_signed, owes_final, unsigned_points
+from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.tag_rows import order_tags, tag_issues
 
 if TYPE_CHECKING:
@@ -906,7 +907,8 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
     Rulings 76 and 79 hold the close on its orders; ruling 30 and refusal 6 hold it on
     every tag its orders hung and nobody cleared, read through the leaf `order_tags`
     (ruling 141); ruling 249 on every (I) point they owe and no inspection signs; ruling 267
-    on each frozen order's final inspection, signed after its last tag-out row (ruling 281).
+    on each frozen order's final inspection, signed after its last tag-out row (ruling 281);
+    rulings 263 and 282 on every inspector's line its orders booked and nobody cleared.
     """
     if move.decision is not None:
         _refuse(
@@ -951,6 +953,20 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             f"gz wp inspect {package.id} --order <ORD-id> --point <point> --model <tier>`, "
             "relay its brief, and import the review with `uv run gz wp acceptance <ORD-id> "
             "review --receipt <path>`."
+        )
+    if lines := [
+        f"{open_line.line.discrepancy_id} ({order})"
+        for order in moves
+        for open_line in open_inspector_lines(ledger, order)
+    ]:
+        _refuse(
+            f"Repair package {package.id} closes only once every inspector's line its orders "
+            f"booked is cleared; {', '.join(lines)} still stands open (RP-12 rulings 263 and "
+            "282). While an order's deficiency stands its buy-back clears them (`uv run gz wp "
+            "unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`); otherwise the "
+            "operator clears each on their words with `uv run gz wp discrepancy clear "
+            "<DSC-id> --attestor <id> --operator-text <words> --root-cause <cause> "
+            "--corrective-action <action>`."
         )
     if unfinal := [o for o in moves if owes_final(ledger, o) and not final_signed(ledger, o)]:
         _refuse(
