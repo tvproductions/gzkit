@@ -329,14 +329,29 @@ def final_point(ledger: Ledger, order: str) -> InspectionPoint | None:
     )
 
 
+#: The rows that change what an order's final inspection judges: a tag hung or cleared on it.
+_TAG_OUT_ROWS = frozenset({"tag_hung", "tag_cleared"})
+
+
 def final_signed(ledger: Ledger, order: str) -> bool:
     """Say whether an accepted (I) review with no finding signs the order's final point.
 
+    The final judges the record as it then stands, every tag the order hung cleared and its
+    surfaces restored, so it counts only once it follows the order's last hang or clear: a
+    tag-out row after it makes a new final owed (RP-12 ruling 281).
+
     Returns:
-        True once ``<ORD-id>/final`` is signed (ruling 271).
+        True once ``<ORD-id>/final`` is signed after the order's last tag-out row (rulings
+        271 and 281).
 
     """
-    return final_point_id(order) in signed_points(ledger, order)
+    final, signed = final_point_id(order), False
+    for row in ledger.read_all():
+        if row.event in _TAG_OUT_ROWS and row.extra.get("order") == order:
+            signed = False
+        elif row.event == "acceptance_recorded" and row.id == order and _signs(row) == final:
+            signed = True
+    return signed
 
 
 def unsigned_points(

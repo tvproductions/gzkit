@@ -27,6 +27,7 @@ from gzkit.mx.inspection import (
 )
 from gzkit.mx.inspection_points import (
     final_point,
+    final_signed,
     is_point_id,
     owed_points,
     review_id,
@@ -44,7 +45,7 @@ from gzkit.work_package_run import (
     record_work_package_block,
     record_work_package_unblock,
 )
-from tests.mx.inspected import inspection_receipt, sign_points
+from tests.mx.inspected import inspection_receipt, sign_final, sign_points
 from tests.test_tag_out import (
     _ORDER,
     _REPAIR,
@@ -720,6 +721,20 @@ class FinalPointTests(_ClearCase):
         self.assertIn("None of its own", minted.brief)
         check = next(line for line in minted.brief.splitlines() if line.startswith("The check"))
         self.assertIn(f"gz wp order show {_ORDER}", check)
+
+    def test_a_final_before_the_orders_last_tag_out_row_counts_for_nothing(self) -> None:
+        """Ruling 281: a final judges the record as it stands, so a later clear unsigns it."""
+        # given a final signed while the tag still hangs, as a stopped order's may be (250)
+        sign_points(self.ledger, _ORDER, "hang")
+        sign_final(self.ledger, _ORDER)
+        self.assertTrue(final_signed(self.ledger, _ORDER), "precondition: the final is signed")
+        # when the tag is cleared after it
+        self.clear()
+        # then that final no longer counts, and a new one is owed once the new points sign
+        self.assertFalse(final_signed(self.ledger, _ORDER))
+        sign_points(self.ledger, _ORDER, None)
+        sign_final(self.ledger, _ORDER)
+        self.assertTrue(final_signed(self.ledger, _ORDER))
 
     def test_the_final_inspection_waits_for_acceptance(self) -> None:
         self.clear()

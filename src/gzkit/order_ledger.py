@@ -566,7 +566,8 @@ def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> No
     point = final_point_id(order.id)
     _refuse(
         f"Order {order.id} closes on its final inspection, and {point} carries no accepted "
-        "inspection with no finding (RP-12 rulings 14, 271 and 273). Once every other point "
+        "inspection with no finding after the order's last tag hung or cleared (RP-12 rulings "
+        "14, 271, 273 and 281). Once every other point "
         f"the order owes is signed, mint its QAI dispatch with `uv run gz wp inspect "
         f"{order.work_package} --order {order.id} --point {point} --model <tier>`, relay its "
         f"brief, and import the review with `uv run gz wp acceptance {order.id} review "
