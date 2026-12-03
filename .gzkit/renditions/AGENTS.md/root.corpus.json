@@ -1,10 +1,10 @@
 {
   "algorithm": "sha256",
-  "corpus_fingerprint": "b7e921de6762f45a8a9c51970c2c38979e8f4426ca281da4077d52e02770e095",
-  "corpus_entry_count": 538,
-  "rendition_fingerprint": "be1ff4dc81fe729a008bdc705d3ec0705610f04f587ed816f0d24fb13e50e22c",
-  "committed_ts": "2026-11-27T11:43:25.839429+00:00",
+  "corpus_fingerprint": "012777f56ec900a8778866ff29abf63850c2f975c38a3264f12bdd78c82703af",
+  "corpus_entry_count": 540,
+  "rendition_fingerprint": "e1b49d38b8d9f16b64f7360ee159ba6943e51e5a088a8b186c5203b46d64cb89",
+  "committed_ts": "2026-12-03T06:10:39.823107+00:00",
   "attestor": "g0",
-  "attestation_text": "this change is approved — corpus delta: retired corpus-gate-covenant-2026-09-24T10:04:49.965096+00:00, re-captured with the foundation closure binding every project, adopters included (GHI #1402); C3, C9, C11 dropped (gzkit-only scope and 'adopters scaffold open', revoked by the operator's 2026-11-27 ruling), C1, C2, C4-C8, C10, C12 kept; conditions extracted by a spec-reviewer subagent",
-  "landing_id": "landing-20261127T114325Z-0d86ff67"
+  "attestation_text": "document the ruleset step beside the PII recovery rule",
+  "landing_id": "landing-20261203T061039Z-64bf323a"
 }

@@ -195,14 +195,14 @@
     "entry_ids": [
       "corpus-execution-rules-2026-09-17T11:39:35.497185+00:00",
       "corpus-execution-rules-2026-09-17T11:39:35.670048+00:00",
-      "corpus-execution-rules-2026-09-17T11:39:35.836579+00:00",
       "corpus-execution-rules-2026-10-05T21:33:07.026263+00:00",
       "corpus-execution-rules-2026-10-05T21:33:07.346566+00:00",
-      "corpus-execution-rules-2026-10-11T11:16:46.636331+00:00"
+      "corpus-execution-rules-2026-10-11T11:16:46.636331+00:00",
+      "corpus-execution-rules-2026-12-03T06:08:51.306191+00:00"
     ],
     "byte_span": [
       13331,
-      15067
+      15168
     ]
   },
   "attestation": {
@@ -213,8 +213,8 @@
       "corpus-attestation-2026-10-05T21:33:07.666420+00:00"
     ],
     "byte_span": [
-      15067,
-      16074
+      15168,
+      16175
     ]
   },
   "defect-fix-routing": {
@@ -226,8 +226,8 @@
       "corpus-defect-fix-routing-2026-10-28T06:00:57.728064+00:00"
     ],
     "byte_span": [
-      16074,
-      17083
+      16175,
+      17184
     ]
   },
   "control-surfaces": {
@@ -236,16 +236,16 @@
       "corpus-control-surfaces-2026-09-17T11:39:37.113322+00:00"
     ],
     "byte_span": [
-      17083,
-      17349
+      17184,
+      17450
     ]
   },
   "local-agent-rules": {
     "owned": false,
     "entry_ids": [],
     "byte_span": [
-      17349,
-      17369
+      17450,
+      17470
     ]
   },
   "operator-doctrine-verbatim-canon": {
@@ -260,8 +260,8 @@
       "corpus-operator-doctrine-verbatim-canon-2026-09-27T20:35:02.678914+00:00"
     ],
     "byte_span": [
-      17369,
-      20043
+      17470,
+      20144
     ]
   },
   "governance-doctrine-surfaces": {
@@ -286,8 +286,8 @@
       "corpus-governance-doctrine-surfaces-2026-10-18T07:45:29.432603+00:00"
     ],
     "byte_span": [
-      20043,
-      24030
+      20144,
+      24131
     ]
   },
   "architectural-boundaries": {
@@ -299,8 +299,8 @@
       "corpus-architectural-boundaries-2026-10-10T13:36:48.462663+00:00"
     ],
     "byte_span": [
-      24030,
-      24914
+      24131,
+      25015
     ]
   }
 }
