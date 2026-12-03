@@ -88,6 +88,7 @@ from gzkit.req_kind_support import resolve_support_proof
 from gzkit.work_package_ledger import (
     WorkPackageLedgerError,
     package_rows,
+    standing_stop,
 )
 from gzkit.work_package_run import (
     QAI,
@@ -805,6 +806,23 @@ def record_review(
         + [ledger_row(event) for event in booked]
     )
     return review
+
+
+def inspector_stop_booking(root: Path, obpi_id: str) -> str | None:
+    """Read the booking of the inspector's deficiency standing on a repair order (ruling 235).
+
+    A stop's booking is printed wherever the stop is read, the `--stop` a change order or a
+    departure names (ruling 232); a refuted inspection's import books one or joins it.
+
+    Returns:
+        The standing `inspector-deficiency` stop's booked ts, or None when none stands.
+
+    """
+    package = _repair_order_package(root, obpi_id)
+    if package is None:
+        return None
+    hold = standing_stop(acceptance_ledger(root), package, obpi_id)
+    return hold.booked_at if hold is not None and hold.trigger == "inspector-deficiency" else None
 
 
 def _inspector_rows(

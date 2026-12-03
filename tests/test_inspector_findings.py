@@ -23,7 +23,9 @@ from unittest import mock
 from gzkit import work_package_run
 from gzkit.acceptance import BuyBack
 from gzkit.acceptance_store import record_review
+from gzkit.arb.paths import receipts_root
 from gzkit.commands.wp_discrepancy import _cleared_line
+from gzkit.config import GzkitConfig
 from gzkit.events import (
     DiscrepancyRecordedEvent,
     OrderTransitionedEvent,
@@ -307,6 +309,27 @@ class TheRefutedImportBooksItsFindings(_FindingsCase):
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,))
         pins = f"Order {_ORDER} is already blocked on the coordinator: one stop stands"
         self.refusal(lambda: self.import_review(receipt), pins, WorkPackageLedgerError)
+
+    def test_the_review_verb_prints_the_booking_of_the_stop_it_leaves(self) -> None:
+        """Ruling 235: a stop's booking is printed wherever the stop is read (O6 finding 5)."""
+        # given a refuted inspection's receipt captured under the receipts root
+        self.seat_dispatch("QAI", self._QAI_ID)
+        receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,))
+        config = GzkitConfig.load(self.root / ".gzkit.json")
+        receipts = receipts_root(config=config, project_root=self.root)
+        captured = receipts / f"{receipt['run_id']}.json"
+        captured.write_text(json.dumps(receipt), encoding="utf-8")
+        # when the verb imports it, the open MX session read as the marker would
+        session = mock.patch(
+            "gzkit.commands.obpi_acceptance.open_session_id", return_value=_SESSION
+        )
+        with session:
+            printed = self.json_of(
+                self.wp("acceptance", _ORDER, "review", "--receipt", str(receipt["run_id"]))
+            )
+        # then it prints the deficiency stop's booking, the `--stop` a change order names
+        (stop,) = self.rows("work_package_blocked")
+        self.assertEqual(printed["stop_booked_at"], stop["ts"])
 
     def test_a_second_refutation_joins_the_standing_deficiency(self) -> None:
         self.refute()

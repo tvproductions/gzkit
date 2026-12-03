@@ -14,6 +14,7 @@ from gzkit.acceptance_store import (
     acceptance_ledger,
     acceptance_verb,
     initialize,
+    inspector_stop_booking,
     load_history,
     record_human_review,
     record_proof,
@@ -291,7 +292,12 @@ def _execute_review(
     )
     if review.stage == "adversarial":
         _record_review_round(root, launch_id)
-    return review.model_dump(mode="json"), True
+    payload = review.model_dump(mode="json")
+    # Ruling 235: the deficiency stop a refuted inspection leaves standing prints its booking.
+    booked = inspector_stop_booking(root, obpi_id) if review.stage == "inspection" else None
+    if booked is not None:
+        payload["stop_booked_at"] = booked
+    return payload, True
 
 
 def _execute_human_review(
