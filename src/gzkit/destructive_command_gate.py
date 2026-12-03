@@ -50,6 +50,13 @@ resolve is refused: an unknown target is not a temp one. The price is a refused 
 relative delete written in compound form, such as ``(cd <tmp> && rm -rf build)``; an
 absolute path is admitted.
 
+How it finds the command, by the same over-approximation: after the wrappers it knows,
+the command is the first word naming ``rm``, ``find`` or ``git``, wherever it stands, so
+neither an unknown wrapper (``timeout 30``) nor a misparsed option bundle
+(``sudo -nu root``) hides it. Every word before it is taken as a wrapper that may run it
+elsewhere and may supply its targets. The price is that a bare mention reads as the
+command (``echo rm -rf build`` is refused); a quoted string is one word and is not.
+
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
 ``Remove-Item``; and a command it cannot tokenize (unbalanced quotes), which the shell
@@ -138,6 +145,12 @@ _VALUED_OPTIONS: dict[str, frozenset[str]] = {
 }
 #: Wrapper options that run the wrapped command in another directory (or root).
 _CHDIR_OPTIONS = frozenset({"-C", "--chdir", "-D", "-R", "--chroot"})
+#: The same flags as letters, so a bundle (``env -iC dir``) is read as moving too.
+_CHDIR_LETTERS = frozenset("CDR")
+#: The programs whose targets the gate reads, and those it finds wherever they stand: a
+#: nested shell or ``eval`` behind a wrapper the gate misreads still has its string read.
+_TARGET_PROGRAMS = frozenset({"rm", "find", "git"})
+_FOUND_PROGRAMS = _TARGET_PROGRAMS | _SHELLS | {"eval"}
 #: Builtins that can assign a variable or move the directory in ways the reading does not
 #: model; after one, every directory and variable is unknown. Only a builtin can change the
 #: shell's own state: an external program cannot.
@@ -465,7 +478,12 @@ def _unwrap(words: list[str]) -> tuple[list[str], bool, bool]:
 
 def _moves_directory(options: list[str]) -> bool:
     """Return True when a wrapper's options run the wrapped command elsewhere."""
-    return any(word in _CHDIR_OPTIONS or word.startswith("--chdir=") for word in options)
+    return any(
+        word in _CHDIR_OPTIONS
+        or word.startswith("--chdir=")
+        or bool(set(_short_flags(word)) & _CHDIR_LETTERS)
+        for word in options
+    )
 
 
 def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
@@ -473,8 +491,6 @@ def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
     index = 0
     while index < len(words):
         word = words[index]
-        if word == "--":
-            return words[index + 1 :]
         if word in valued:
             index += 2
             continue
@@ -596,7 +612,8 @@ def _read_git(args: list[str], reading: _Reading) -> str | None:
 def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
     """Follow a ``cd`` or ``pushd``; ``popd`` and anything unfollowable leave it unknown."""
     operands = [word for word in args if not word.startswith("-") or word == "-"]
-    if head == "popd" or (head == "pushd" and not operands):
+    rotates = head == "pushd" and ("-n" in args or not operands or operands[0].startswith("+"))
+    if head == "popd" or rotates:
         reading.cwd = None
         return
     if not operands:
@@ -655,9 +672,34 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     if _changes_state(head, args) or head in _DECLARERS | _DIRECTORY_CHANGERS:
         _apply_state(head, args, reading)
         return None
-    if head in _SHELLS or head == "eval":
-        return _read_nested(head, args, reading)
-    return _read_target(head, args, _moved(reading) if moves else reading, from_stdin=from_stdin)
+    return _read_first_target(words, reading, moves=moves, from_stdin=from_stdin)
+
+
+def _read_first_target(
+    words: list[str], reading: _Reading, *, moves: bool, from_stdin: bool
+) -> str | None:
+    """Read the first word naming a program the gate reads, wherever it stands.
+
+    A wrapper the gate does not know (``timeout 30``) or whose options it misparses
+    (``sudo -nu root``) cannot hide the command: every word before it is taken as such a
+    wrapper, which may run it elsewhere and may supply its targets.
+
+    Returns:
+        The refusal reason for that command, or None when no word names one.
+
+    """
+    for position, word in enumerate(words):
+        head = program_name(word)
+        if head not in _FOUND_PROGRAMS:
+            continue
+        rest = words[position + 1 :]
+        wrapped = position > 0
+        target_reading = _moved(reading) if moves or wrapped else reading
+        if head in _SHELLS or head == "eval":
+            return _read_nested(head, rest, target_reading)
+        bare = all(item.startswith("-") for item in rest)
+        return _read_target(head, rest, target_reading, from_stdin=from_stdin or (wrapped and bare))
+    return None
 
 
 def _apply_state(head: str, args: list[str], reading: _Reading) -> None:

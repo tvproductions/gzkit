@@ -359,6 +359,50 @@ class TestReviewRoundFour(_Fixture):
         self.refused(f"CDPATH={_q(self.outside)}; cd build && rm -rf x", cwd=self.inside)
 
 
+class TestReviewRoundFive(_Fixture):
+    """GHI #1423 review round 5: no wrapper parse, known or not, hides the command."""
+
+    def test_a_bundled_valued_option_does_not_hide_the_command(self):
+        target = _q(self.outside)
+        for command in (
+            f"sudo -nu root rm -rf {target}",
+            f"env -iC {_q(self.inside)} rm -rf {target}",
+            "echo x | xargs -0n 1 rm -rf",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_a_misparsed_wrapper_does_not_hide_a_nested_shell(self):
+        target = _q(self.outside)
+        self.refused(f"sudo -nu root bash -c 'rm -rf {target}'")
+        self.refused(f"timeout 30 sh -c 'rm -rf {target}'")
+        self.refused(f"timeout 30 eval rm -rf {target}")
+
+    def test_a_bundled_directory_flag_moves_the_command(self):
+        self.refused(f"cd {_q(self.inside)} && env -iC ~/proj rm -rf build")
+
+    def test_an_unknown_wrapper_does_not_hide_the_command(self):
+        target = _q(self.outside)
+        for wrapper in ("timeout 30", "setsid", "ionice -c3", "stdbuf -oL", "flock /tmp/l"):
+            with self.subTest(wrapper=wrapper):
+                self.refused(f"{wrapper} rm -rf {target}")
+        self.admitted(f"timeout 30 rm -rf {_q(self.inside / 'x')}")
+
+    def test_a_mention_as_an_argument_is_read_as_the_command(self):
+        """The price of finding the command anywhere: a bare mention reads as one.
+
+        A quoted string is one word, so a commit message or a grep pattern is unaffected.
+        """
+        self.refused("echo rm -rf build")
+        self.admitted(f"git commit -m {shlex.quote('rm -rf build')}")
+        self.admitted("grep -rn 'rm -rf' .")
+
+    def test_pushd_that_does_not_simply_change_directory_leaves_it_unknown(self):
+        inside = _q(self.inside)
+        self.refused(f"pushd -n {inside} && rm -rf build")
+        self.refused(f"cd {inside} && pushd +1 && rm -rf build")
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):
