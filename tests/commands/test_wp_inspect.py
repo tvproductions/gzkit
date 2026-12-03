@@ -64,6 +64,35 @@ class InspectCli(_FrozenHungCase):
                 "--model", "m", code=3)  # fmt: skip
         self.assertEqual(len(self.rows("work_package_dispatched")), before)
 
+    def test_an_unreadable_pair_receipt_exits_1_and_books_nothing(self) -> None:
+        """Ruling 274: the command reads the pair from disk before the writer (O6 finding 19)."""
+        # given a --pair-receipt naming no file
+        before = len(self.rows("work_package_dispatched"))
+        # when the verb is run with it
+        output = self.inspect("--pair-receipt", "no-such-pair.json", code=1)
+        # then it is refused as no readable pair receipt, and nothing is booked
+        self.assertIn("is no readable pair receipt", " ".join(output.split()))
+        self.assertEqual(len(self.rows("work_package_dispatched")), before)
+
+    def test_a_pair_receipt_its_runs_contradict_exits_1_and_books_nothing(self) -> None:
+        """Ruling 274: a pair is believed only where its runs' receipts agree (finding 19)."""
+        # given a well-formed pair receipt whose red and green receipts were never written
+        pair = {
+            "schema": "gzkit.arb.pair_receipt.v1", "timestamp_utc": "2026-12-03T00:00:00Z",
+            "git": {"commit": "a" * 40, "branch": None, "dirty": False},
+            "run_id": f"arb-pair-{'a' * 12}-{'b' * 32}", "point": f"{_TAG}/red",
+            "commit": "a" * 40, "red_receipt": f"arb-red-commit-{'a' * 12}-{'0' * 32}",
+            "red_verdict": "driven", "green_receipt": f"arb-step-pairgreen-{'0' * 32}",
+            "green_exit_status": 0, "verdict": "paired",
+        }  # fmt: skip
+        Path("pair.json").write_text(json.dumps(pair), encoding="utf-8")
+        before = len(self.rows("work_package_dispatched"))
+        # when the verb is run with it
+        output = self.inspect("--pair-receipt", "pair.json", code=1)
+        # then it is refused as contradicted by its runs, and nothing is booked
+        self.assertIn("is contradicted by its runs", " ".join(output.split()))
+        self.assertEqual(len(self.rows("work_package_dispatched")), before)
+
     def test_the_point_and_model_are_required(self) -> None:
         self.wp("inspect", _PACKAGE, "--order", _ORDER, "--model", "m", code=2)
 

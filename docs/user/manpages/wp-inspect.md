@@ -98,9 +98,9 @@ unsigned, and readiness, so `gz wp order accept`, while any owed point is (rulin
 | Code | Meaning |
 |------|---------|
 | 0 | The QAI dispatch is booked and its brief printed |
-| 1 | User or configuration error: `--root` empty, or not an existing directory |
+| 1 | User or configuration error: `--root` empty, or not an existing directory; a `--pair-receipt` that cannot be read as a pair receipt, or that the red and green receipts it names contradict, refused before anything is booked (ruling 274) |
 | 2 | Usage error: a required flag is missing |
-| 3 | Policy breach: the inspection is refused and nothing is booked |
+| 3 | Policy breach: the inspection is refused and nothing is booked, a readable pair receipt for another point or not paired among its refusals |
 
 ## Examples
 
