@@ -317,6 +317,11 @@ class TestGenerateClaudeSettings(unittest.TestCase):
                             # from the whole surface: off Bash 2026-08-14, off
                             # Write|Edit|NotebookEdit 2026-08-15 when the hook was
                             # retired outright. Nothing registers it anywhere.
+                            # The destructive-command gate is first (GHI #1423).
+                            "type": "command",
+                            "command": _expected_hook_command("destructive-command-gate.py"),
+                        },
+                        {
                             "type": "command",
                             "command": _expected_hook_command("verifier-pipe-gate.py"),
                         },
@@ -422,7 +427,7 @@ class TestGenerateClaudeSettings(unittest.TestCase):
         # (RP-12 rulings 34, 35), 14 with its PowerShell entry (ruling 39), 15
         # with its claim on the Agent tool's return (ruling 40), 16 with its end
         # on SubagentStop (ruling 115).
-        self.assertEqual(len(commands), 16, commands)
+        self.assertEqual(len(commands), 17, commands)
         for command in commands:
             self.assertIn('"$CLAUDE_PROJECT_DIR/', command, command)
             self.assertNotIn("python .claude/hooks/", command, command)
@@ -660,6 +665,7 @@ class TestSetupClaudeHooks(unittest.TestCase):
             obpi_completion_validator = hooks_dir / "obpi-completion-validator.py"
             ledger_writer = hooks_dir / "ledger-writer.py"
             verifier_pipe_gate = hooks_dir / "verifier-pipe-gate.py"
+            destructive_command_gate = hooks_dir / "destructive-command-gate.py"
             readme = hooks_dir / "README.md"
             settings_path = project_root / ".claude" / "settings.json"
 
@@ -673,6 +679,7 @@ class TestSetupClaudeHooks(unittest.TestCase):
                 obpi_completion_validator,
                 ledger_writer,
                 verifier_pipe_gate,
+                destructive_command_gate,
                 readme,
                 settings_path,
             ):
@@ -688,6 +695,7 @@ class TestSetupClaudeHooks(unittest.TestCase):
             self.assertIn(".claude/hooks/obpi-completion-validator.py", created)
             self.assertIn(".claude/hooks/ledger-writer.py", created)
             self.assertIn(".claude/hooks/verifier-pipe-gate.py", created)
+            self.assertIn(".claude/hooks/destructive-command-gate.py", created)
             # `control-surface-sync.py` is NOT written: unregistered 2026-05-31 and
             # retired from the generator by GHI #1278.
             self.assertNotIn(".claude/hooks/control-surface-sync.py", created)
@@ -735,7 +743,12 @@ class TestSetupClaudeHooks(unittest.TestCase):
                         "matcher": "Bash",
                         "hooks": [
                             # `handoff-resume-gate.py` was first here until the
-                            # 2026-08-14 narrowing removed the Bash arm.
+                            # 2026-08-14 narrowing removed the Bash arm. The
+                            # destructive-command gate is first (GHI #1423).
+                            {
+                                "type": "command",
+                                "command": _expected_hook_command("destructive-command-gate.py"),
+                            },
                             {
                                 "type": "command",
                                 "command": _expected_hook_command("verifier-pipe-gate.py"),

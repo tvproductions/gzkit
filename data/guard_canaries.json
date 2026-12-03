@@ -815,6 +815,32 @@
       "binding_sha256": "59df403eddb829b111ec0637ebfd5d8cae6ed0956a34742b4163c9f3b8eecf29",
       "authority": "RP-12 ruling 275 (operator, by selection: \"Point column + check (Rec.)\", 2026-12-01)",
       "proposed_by": "claude-code session 2026-12-02"
+    },
+    {
+      "claim_id": "destructive-command-outside-temp-refused",
+      "guard": "gzkit.destructive_command_gate:decide",
+      "failing_test": "tests.hooks.test_destructive_command_gate.TestDestructiveCommandClaims.test_both_claims_name_the_gate_and_pass",
+      "mutation": {
+        "find": "    if what is None:\n        return Verdict(blocked=False)\n",
+        "replace": "    if True:\n        return Verdict(blocked=False)\n",
+        "label": "no command is ever refused"
+      },
+      "binding_sha256": "9116a8f96174610439023331c97861d81473fc6cf0a0244f8a388e966b606c65",
+      "authority": "GHI #1423 (operator ruling 2026-12-02, verbatim: \"C\")",
+      "proposed_by": "claude-code session 2026-12-02"
+    },
+    {
+      "claim_id": "destructive-command-inside-temp-admitted",
+      "guard": "gzkit.destructive_command_gate:_inside_temp",
+      "failing_test": "tests.hooks.test_destructive_command_gate.TestDestructiveCommandClaims.test_both_claims_name_the_gate_and_pass",
+      "mutation": {
+        "find": "    return any(root != target and root in target.parents for root in temp_roots())\n",
+        "replace": "    return False\n",
+        "label": "nothing is ever inside a temp root"
+      },
+      "binding_sha256": "a01b5094bfb161e547c7898d0a59ce204c9eeb4dfdf3880ade9a298bb5a3bb81",
+      "authority": "GHI #1423 (operator ruling 2026-12-02, verbatim: \"C\")",
+      "proposed_by": "claude-code session 2026-12-02"
     }
   ]
 }

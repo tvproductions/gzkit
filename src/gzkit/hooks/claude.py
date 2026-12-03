@@ -22,6 +22,7 @@ from gzkit.hooks.scripts.pipeline import (
     _session_staleness_check_script,
 )
 from gzkit.hooks.scripts.quality import (
+    _destructive_command_gate_script,
     _post_edit_ruff_script,
     _stop_turn_feedback_script,
     _verifier_pipe_gate_script,
@@ -56,6 +57,11 @@ def _claude_hooks_readme() -> str:
             "",
             "Current hook surface in gzkit:",
             "",
+            "- `destructive-command-gate.py`",
+            "  PreToolUse (`Bash`) hook that refuses a command destroying what",
+            "  git cannot restore: a recursive `rm`, a deleting `find` or a forced",
+            "  `git clean` outside a temp root, or a `git push` that rewrites or",
+            "  deletes remote history. On at every safe-mode level (GHI #1423).",
             "- `verifier-pipe-gate.py`",
             "  PreToolUse (`Bash`) hook that refuses a command piping a verifier",
             "  (`unittest`, `behave`, `mkdocs --strict`, `gz check`, any",
@@ -147,7 +153,8 @@ def _claude_hooks_readme() -> str:
             "- `PostToolUse` `ExitPlanMode`: `pipeline-router.py`",
             "- `PreToolUse` `Write|Edit|NotebookEdit`: `session-staleness-check.py`,",
             "  then `pipeline-gate.py`, then `obpi-completion-validator.py`",
-            "- `PreToolUse` `Bash`: `verifier-pipe-gate.py`,",
+            "- `PreToolUse` `Bash`: `destructive-command-gate.py`,",
+            "  then `verifier-pipe-gate.py`,",
             "  then `pipeline-completion-reminder.py`,",
             "  then `ghi-triage-chat-silence.py`, then `dispatch-stamp.py`",
             "- `PreToolUse` `PowerShell`: `dispatch-stamp.py`",
@@ -292,6 +299,12 @@ def generate_claude_settings(
                         # Write|Edit|NotebookEdit 2026-08-15, when the hook itself
                         # was retired (operator ruling: a handoff is an advisor, not
                         # a gate-keeping nanny). Nothing registers it anywhere now.
+                        # The destructive-command gate is first: it refuses before any
+                        # other hook acts on a command it would not let run (GHI #1423).
+                        {
+                            "type": "command",
+                            "command": _hook_command(hooks_dir, "destructive-command-gate.py"),
+                        },
                         {
                             "type": "command",
                             "command": _hook_command(hooks_dir, "verifier-pipe-gate.py"),
@@ -689,6 +702,7 @@ def setup_claude_hooks(project_root: Path, config: GzkitConfig | None = None) ->
         ("prefer-lsp.py", prefer_lsp_script, True),
         ("session-start-advisement.py", _session_start_advisement_script, True),
         ("session-exit-bookmark.py", _session_exit_bookmark_script, True),
+        ("destructive-command-gate.py", _destructive_command_gate_script, True),
         ("verifier-pipe-gate.py", _verifier_pipe_gate_script, True),
         ("dispatch-stamp.py", dispatch_stamp_script, True),
         ("session-staleness-check.py", _session_staleness_check_script, True),

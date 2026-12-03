@@ -81,6 +81,76 @@ def _verifier_pipe_gate_script() -> str:
     )
 
 
+def _destructive_command_gate_script() -> str:
+    """Return the PreToolUse destructive-command hook script (GHI #1423).
+
+    Refuses a Bash command that would destroy what git cannot restore: a recursive
+    deletion or forced ``git clean`` outside a temp root, or a history-rewriting push.
+    Thin adapter: the DECISION is :func:`gzkit.destructive_command_gate.decide`.
+
+    Deliberately NOT routed through ``gzkit.mx.alarms``: irreversible damage stays an
+    alarm at every level (``docs/governance/safe-mode-doctrine.md`` § The instruments
+    item 5). Fail-OPEN only on missing plumbing (unreadable stdin, gzkit not importable),
+    like its siblings.
+
+    Returns:
+        The hook script source, dedented.
+
+    """
+    return dedent(
+        """\
+            #!/usr/bin/env python3
+            \"\"\"Destructive-Command Hook (GHI #1423).
+
+            PreToolUse hook on Bash. Refuses a command that would destroy what git
+            cannot restore: a recursive `rm`, a deleting `find` or a forced
+            `git clean` outside a temp root, or a `git push` that rewrites or deletes
+            remote history.
+
+            On at every safe-mode level: irreversible damage stays an alarm
+            (docs/governance/safe-mode-doctrine.md, The instruments, item 5).
+
+            Thin adapter only: the decision is `gzkit.destructive_command_gate.decide`.
+
+            Exit codes:
+              0 - Allow operation
+              2 - Block operation (the command would destroy unrecoverable state)
+            \"\"\"
+
+            import json
+            import sys
+
+
+            def main() -> None:
+                try:
+                    payload = json.load(sys.stdin)
+                except (json.JSONDecodeError, OSError):
+                    sys.exit(0)
+
+                try:
+                    from gzkit.destructive_command_gate import decide  # noqa: PLC0415 - optional: fail-open
+                except ImportError:
+                    # Fail-open: gzkit unavailable is a plumbing failure, not a
+                    # governance signal.
+                    sys.exit(0)
+
+                verdict = decide(
+                    str(payload.get("tool_name") or ""),
+                    payload.get("tool_input") or {},
+                    payload.get("cwd") or None,
+                )
+                if verdict.blocked:
+                    sys.stderr.write(verdict.reason + "\\n")
+                    sys.exit(2)
+                sys.exit(0)
+
+
+            if __name__ == "__main__":
+                main()
+        """
+    )
+
+
 def _post_edit_ruff_script() -> str:
     """Return the non-blocking post-edit ruff hook script."""
     return dedent(

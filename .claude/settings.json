@@ -88,6 +88,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "uv run python \"$CLAUDE_PROJECT_DIR/.claude/hooks/destructive-command-gate.py\""
+          },
+          {
+            "type": "command",
             "command": "uv run python \"$CLAUDE_PROJECT_DIR/.claude/hooks/verifier-pipe-gate.py\""
           },
           {

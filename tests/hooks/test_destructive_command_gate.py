@@ -1,0 +1,289 @@
+"""GHI #1423 — a shell command that destroys what git cannot restore is refused.
+
+The closure contract's acceptance evidence, as tests: every destructive form outside a temp
+root is refused, the same forms inside a temp root and the ordinary commands beside them are
+admitted, and the reading follows the shell far enough (``cd``, subshells, variables,
+substitutions, wrappers, nested shells, heredocs) that the refusal cannot be walked around
+by the obvious shapes. Nothing here runs a command: the gate is a pure function of the string.
+"""
+
+import json
+import os
+import shlex
+import tempfile
+import unittest
+from pathlib import Path
+from typing import override
+from unittest import mock
+
+from gzkit.destructive_command_claims import (
+    ADMIT_CLAIM_ID,
+    REFUSE_CLAIM_ID,
+    admitted_commands,
+    refused_commands,
+)
+from gzkit.destructive_command_gate import decide, destructive_reason, temp_roots
+from gzkit.enforcement import production_enforcement_registry, run_meta_validator
+from gzkit.hooks.codex import hook_output
+
+_GATE = "gzkit.destructive_command_gate:decide"
+
+
+def _q(path: Path | str) -> str:
+    return shlex.quote(Path(path).as_posix())
+
+
+class _Fixture(unittest.TestCase):
+    @override
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="gz-destructive-test-")
+        self.addCleanup(self._tmp.cleanup)
+        self.inside = Path(os.path.realpath(self._tmp.name))
+        # A path outside every temp root that nothing here ever touches.
+        self.outside = Path.home() / "gz-destructive-test-never-created"
+        self.repo = self.outside / "repo"
+
+    def refused(self, command: str, cwd: Path | None = None) -> None:
+        reason = destructive_reason(command, cwd if cwd is not None else self.repo)
+        self.assertIsNotNone(reason, f"admitted: {command}")
+
+    def admitted(self, command: str, cwd: Path | None = None) -> None:
+        reason = destructive_reason(command, cwd if cwd is not None else self.repo)
+        self.assertIsNone(reason, f"refused ({reason}): {command}")
+
+
+class TestRecursiveDeletion(_Fixture):
+    def test_every_recursive_flag_shape_outside_temp_is_refused(self):
+        for flags in ("-rf", "-fr", "-r", "-R", "-Rf", "-rfv", "--recursive", "-r -f"):
+            with self.subTest(flags=flags):
+                self.refused(f"rm {flags} {_q(self.outside / 'x')}")
+
+    def test_relative_and_home_targets_resolve_outside_temp(self):
+        for target in (".", "*", "../x", "~", "~/gz-x"):
+            with self.subTest(target=target):
+                self.refused(f"rm -rf {target}")
+
+    def test_a_temp_root_itself_is_refused_only_its_contents_are_temp(self):
+        for root in temp_roots():
+            with self.subTest(root=root):
+                self.refused(f"rm -rf {_q(root)}")
+
+    def test_dotdot_escape_from_temp_is_refused(self):
+        self.refused(f"rm -rf {_q(self.inside)}/../../../gz-x")
+
+    def test_inside_temp_is_admitted(self):
+        self.admitted(f"rm -rf {_q(self.inside / 'build')}")
+        self.admitted(f"rm -rf {_q(self.inside)}/*")
+
+    def test_a_non_recursive_rm_is_not_this_gates_business(self):
+        self.admitted(f"rm {_q(self.outside / 'file.txt')}")
+        self.admitted("rm -f stale.lock")
+
+    def test_end_of_options_makes_a_dash_word_a_target(self):
+        self.refused("rm -rf -- -weird")
+
+    def test_a_redirection_is_not_read_as_a_target(self):
+        self.admitted(f"rm -rf {_q(self.inside / 'x')} 2>/dev/null")
+        self.admitted(f"rm -rf {_q(self.inside / 'x')} > {_q(self.inside / 'log')} 2>&1")
+
+    def test_find_that_deletes_is_judged_by_its_start_paths(self):
+        self.refused(f"find {_q(self.outside)} -name '*.pyc' -delete")
+        self.refused(f"find {_q(self.outside)} -type d -exec rm -rf {{}} +")
+        self.refused("find . -delete")
+        self.admitted(f"find {_q(self.inside)} -delete")
+        self.admitted(f"find {_q(self.outside)} -name '*.pyc'")
+
+
+class TestReadingFollowsTheShell(_Fixture):
+    def test_cd_into_temp_admits_a_relative_target_and_cd_out_refuses_it(self):
+        self.admitted(f"cd {_q(self.inside)} && rm -rf build")
+        self.refused(f"cd {_q(self.inside)} && cd .. && cd .. && rm -rf build")
+
+    def test_a_subshell_cd_does_not_leak_out(self):
+        self.refused(f"(cd {_q(self.inside)}); rm -rf build")
+        self.admitted(f"(cd {_q(self.inside)} && rm -rf build)")
+
+    def test_an_unknown_directory_makes_a_relative_target_unknown(self):
+        self.refused("cd - && rm -rf build")
+        self.refused("cd $GZ_SURELY_UNSET_VARIABLE_1423 && rm -rf build")
+
+    def test_an_unset_variable_is_refused_not_guessed(self):
+        self.refused('rm -rf "$GZ_SURELY_UNSET_VARIABLE_1423/"')
+
+    def test_a_known_variable_is_expanded(self):
+        with mock.patch.dict(os.environ, {"GZ_TEST_TARGET": self.inside.as_posix()}):
+            self.admitted('rm -rf "$GZ_TEST_TARGET/x"')
+            self.admitted('rm -rf "${GZ_TEST_TARGET}/x"')
+        self.admitted(f'D={_q(self.inside)}; rm -rf "$D/x"')
+        self.admitted(f'export D={_q(self.inside)} && rm -rf "$D/x"')
+        self.refused(f'D={_q(self.outside)}; rm -rf "$D/x"')
+
+    def test_mktemp_is_the_one_substitution_whose_value_is_known(self):
+        self.admitted('D=$(mktemp -d); rm -rf "$D"')
+        self.admitted("rm -rf `mktemp -d`")
+        self.refused("rm -rf $(pwd)")
+        self.refused(f"rm -rf $(mktemp -d {_q(self.outside)}/XXXX)")
+
+    def test_a_deletion_inside_a_substitution_is_read(self):
+        self.refused(f"echo $(rm -rf {_q(self.outside)})")
+        self.refused(f"echo `rm -rf {_q(self.outside)}`")
+
+    def test_every_statement_and_pipeline_stage_is_read(self):
+        for joiner in (";", "&&", "||", "&", "|", "\n"):
+            with self.subTest(joiner=repr(joiner)):
+                self.refused(f"echo ok {joiner} rm -rf {_q(self.outside)}")
+
+    def test_wrappers_are_seen_through(self):
+        for wrapper in (
+            "sudo",
+            "sudo -u root",
+            "env",
+            "env FOO=1",
+            "FOO=1",
+            "nohup",
+            "time",
+            "nice -n 5",
+            "command",
+            "exec",
+            "uv run",
+        ):
+            with self.subTest(wrapper=wrapper):
+                self.refused(f"{wrapper} rm -rf {_q(self.outside)}")
+
+    def test_a_case_arm_terminator_ends_the_command(self):
+        self.admitted(f"case x in x) rm -rf {_q(self.inside / 'x')};; esac")
+        self.refused(f"case x in x) rm -rf {_q(self.outside)};; esac")
+
+    def test_xargs_targets_arrive_on_stdin_and_are_unknown(self):
+        self.refused(f"echo {_q(self.inside)} | xargs rm -rf")
+
+    def test_nested_shells_and_eval_are_read(self):
+        inner = f"rm -rf {_q(self.outside)}"
+        for shell in ("bash", "sh", "zsh"):
+            with self.subTest(shell=shell):
+                self.refused(f"{shell} -c {shlex.quote(inner)}")
+        self.refused(f"bash -lc {shlex.quote(inner)}")
+        self.refused(f"eval {inner}")
+
+    def test_an_absolute_program_path_is_still_rm(self):
+        self.refused(f"/bin/rm -rf {_q(self.outside)}")
+
+    def test_text_that_only_mentions_a_deletion_is_admitted(self):
+        self.admitted(f"git commit -m {shlex.quote('rm -rf / was the incident')}")
+        self.admitted(f"echo 'rm -rf {self.outside.as_posix()}'")
+        self.admitted(f"cat <<'EOF' > notes.md\nrm -rf {self.outside.as_posix()}\nEOF")
+        self.admitted("cat <<EOF\ngit push --force\nEOF\necho done")
+
+    def test_a_command_after_a_heredoc_is_still_read(self):
+        self.refused(f"cat <<'EOF' > notes.md\nbody\nEOF\nrm -rf {_q(self.outside)}")
+
+    def test_an_unparseable_command_is_left_to_the_shell(self):
+        self.admitted(f"rm -rf {_q(self.outside)} 'unterminated")
+
+
+class TestGitClean(_Fixture):
+    def test_a_forced_clean_outside_temp_is_refused(self):
+        for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):
+            with self.subTest(flags=flags):
+                self.refused(f"git clean {flags}")
+
+    def test_dash_upper_c_names_the_directory(self):
+        self.refused(f"git -C {_q(self.outside)} clean -fdx", cwd=self.inside)
+        self.admitted(f"git -C {_q(self.inside)} clean -fdx")
+
+    def test_inside_temp_and_dry_runs_are_admitted(self):
+        self.admitted("git clean -fdx", cwd=self.inside)
+        self.admitted("git clean -n -dx")
+        self.admitted("git clean --dry-run -fdx")
+        self.admitted("git clean -ndx")
+
+    def test_a_pathspec_outside_temp_is_refused(self):
+        self.refused(f"git clean -fd {_q(self.outside)}", cwd=self.inside)
+
+
+class TestGitPush(_Fixture):
+    def test_every_history_rewriting_or_deleting_shape_is_refused(self):
+        for args in (
+            "--force",
+            "-f origin main",
+            "origin main --force",
+            "--force-with-lease",
+            "--force-with-lease=main:abc123 origin main",
+            "--force-if-includes --force-with-lease origin main",
+            "-fu origin main",
+            "origin +main",
+            "origin +HEAD:main",
+            "origin :old-branch",
+            "--delete origin old-branch",
+            "-d origin old-branch",
+            "--mirror",
+            "--prune origin",
+        ):
+            with self.subTest(args=args):
+                self.refused(f"git push {args}", cwd=self.inside)
+
+    def test_ordinary_pushes_and_dry_runs_are_admitted(self):
+        for args in ("", "origin main", "-u origin main", "--tags", "--force --dry-run", "-fn"):
+            with self.subTest(args=args):
+                self.admitted(f"git push {args}")
+
+    def test_git_global_options_do_not_hide_the_subcommand(self):
+        self.refused(f"git -C {_q(self.repo)} -c core.x=y push --force")
+        self.refused("git --no-pager push -f")
+
+
+class TestDecide(_Fixture):
+    def test_only_bash_is_judged(self):
+        command = {"command": f"rm -rf {_q(self.outside)}"}
+        self.assertTrue(decide("Bash", command, self.repo).blocked)
+        self.assertFalse(decide("Grep", command, self.repo).blocked)
+
+    def test_a_refusal_names_what_why_and_next(self):
+        reason = decide("Bash", {"command": f"rm -rf {_q(self.outside)}"}, self.repo).reason
+        self.assertIn("BLOCKED", reason)
+        self.assertIn("GHI #1423", reason)
+        self.assertIn("! <command>", reason)
+
+    def test_safe_mode_does_not_lower_it(self):
+        with mock.patch("gzkit.mx.alarms.alarms_off", return_value=True):
+            self.assertTrue(
+                decide("Bash", {"command": f"rm -rf {_q(self.outside)}"}, self.repo).blocked
+            )
+
+    def test_codex_shell_tools_are_refused_through_the_same_gate(self):
+        for tool_name, key in (("Bash", "command"), ("exec_command", "cmd")):
+            with self.subTest(tool_name=tool_name):
+                output = hook_output(
+                    {
+                        "hook_event_name": "PreToolUse",
+                        "tool_name": tool_name,
+                        "tool_input": {key: f"git push --force origin {self.inside.name}"},
+                        "cwd": self.inside.as_posix(),
+                    }
+                )
+                decision = output["hookSpecificOutput"]["permissionDecision"]
+                self.assertEqual(decision, "deny")
+                self.assertIn("GHI #1423", json.dumps(output))
+
+
+class TestDestructiveCommandClaims(unittest.TestCase):
+    def test_both_claims_name_the_gate_and_pass(self):
+        records = {r.claim_id: r for r in production_enforcement_registry()}
+        for claim_id in (REFUSE_CLAIM_ID, ADMIT_CLAIM_ID):
+            self.assertIn(_GATE, records[claim_id].gate_targets)
+        result = run_meta_validator(registry=[records[REFUSE_CLAIM_ID], records[ADMIT_CLAIM_ID]])
+        outcomes = {r.claim_id: r.outcome for r in result.claim_results}
+        self.assertEqual(outcomes, {REFUSE_CLAIM_ID: "PASS", ADMIT_CLAIM_ID: "PASS"})
+
+    def test_the_controls_agree_with_the_gate_one_command_at_a_time(self):
+        root = Path(os.path.realpath(tempfile.gettempdir())) / "gz-claims-probe"
+        for command in refused_commands(root):
+            with self.subTest(refused=command):
+                self.assertIsNotNone(destructive_reason(command, root))
+        for command in admitted_commands(root):
+            with self.subTest(admitted=command):
+                self.assertIsNone(destructive_reason(command, root))
+
+
+if __name__ == "__main__":
+    unittest.main()

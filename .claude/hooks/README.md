@@ -2,6 +2,11 @@
 
 Current hook surface in gzkit:
 
+- `destructive-command-gate.py`
+  PreToolUse (`Bash`) hook that refuses a command destroying what
+  git cannot restore: a recursive `rm`, a deleting `find` or a forced
+  `git clean` outside a temp root, or a `git push` that rewrites or
+  deletes remote history. On at every safe-mode level (GHI #1423).
 - `verifier-pipe-gate.py`
   PreToolUse (`Bash`) hook that refuses a command piping a verifier
   (`unittest`, `behave`, `mkdocs --strict`, `gz check`, any
@@ -93,7 +98,8 @@ Current hook surface in gzkit:
 - `PostToolUse` `ExitPlanMode`: `pipeline-router.py`
 - `PreToolUse` `Write|Edit|NotebookEdit`: `session-staleness-check.py`,
   then `pipeline-gate.py`, then `obpi-completion-validator.py`
-- `PreToolUse` `Bash`: `verifier-pipe-gate.py`,
+- `PreToolUse` `Bash`: `destructive-command-gate.py`,
+  then `verifier-pipe-gate.py`,
   then `pipeline-completion-reminder.py`,
   then `ghi-triage-chat-silence.py`, then `dispatch-stamp.py`
 - `PreToolUse` `PowerShell`: `dispatch-stamp.py`

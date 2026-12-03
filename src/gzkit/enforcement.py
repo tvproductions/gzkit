@@ -730,6 +730,9 @@ def _ensure_production_claims_registered() -> None:
         claim because the clause declares one rule; its NC asserts the
         differential (refuse piped, permit redirected) so an always-block
         implementation cannot discharge it (GHI #589).
+      * ``destructive_command_claims`` — ``destructive-command-outside-temp-refused`` and its
+        admit control, the witnesses for the PreToolUse refusal of a shell command that
+        destroys what git cannot restore outside a temp root (GHI #1423).
       * ``cli.helpers.exit_code_claims`` — ``cli-usage-error-exit-two``, the witness
         for `.gzkit/rules/cli.md` § Exit Codes code 2: a parse error exits 2 and the
         help epilog labels 2 Usage or System/IO (GHI #1001).
@@ -789,6 +792,9 @@ def _ensure_production_claims_registered() -> None:
     from gzkit.commands.validate_json_exit_claims import (  # noqa: PLC0415
         ensure_json_exit_claims_registered,
     )
+    from gzkit.destructive_command_claims import (  # noqa: PLC0415
+        ensure_destructive_command_claims_registered,
+    )
     from gzkit.governance.trust_audits import qc_binding  # noqa: PLC0415
     from gzkit.governance.trust_audits.gate_population_claims import (  # noqa: PLC0415
         ensure_gate_population_claims_registered,
@@ -815,6 +821,7 @@ def _ensure_production_claims_registered() -> None:
     _ensure_airlock_claims_registered()
     _ensure_resume_gate_claims_registered()
     _ensure_verifier_pipe_claims_registered()
+    ensure_destructive_command_claims_registered()
     ensure_cli_exit_code_claims_registered()
     ensure_cli_log_level_claims_registered()
     ensure_acceptance_gate_claims_registered()

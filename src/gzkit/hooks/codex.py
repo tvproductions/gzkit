@@ -150,6 +150,7 @@ def hook_output(payload: dict[str, Any]) -> dict[str, Any]:
     """Adapt native events to shared decisions without authorizing any work."""
     event = payload.get("hook_event_name")
     if event == "PreToolUse":
+        from gzkit.destructive_command_gate import decide as decide_destructive  # noqa: PLC0415
         from gzkit.verifier_pipe_gate import decide  # noqa: PLC0415
 
         tool_name = payload.get("tool_name")
@@ -160,7 +161,10 @@ def hook_output(payload: dict[str, Any]) -> dict[str, Any]:
             return {}
         if "command" not in tool_input and tool_name in {"exec_command", "shell_command"}:
             tool_input = {**tool_input, "command": tool_input.get("cmd", "")}
-        verdict = decide("Bash", tool_input)
+        # The destructive-command gate first, and never behind safe mode (GHI #1423).
+        verdict = decide_destructive("Bash", tool_input, payload.get("cwd") or None)
+        if not verdict.blocked:
+            verdict = decide("Bash", tool_input)
         if verdict.blocked:
             return {
                 "hookSpecificOutput": {

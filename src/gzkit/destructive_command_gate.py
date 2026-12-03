@@ -1,0 +1,657 @@
+r"""Destructive-command gate: refuse a shell command that destroys what git cannot restore.
+
+GHI #1423. The 2026-08-29 incident behind GHI #920 deleted a working repository, and
+every gitignored file in it was lost for good. #920 closed the in-process cut (the NC
+runner's ``rmtree``). This is the shell cut: an agent's own command. The verdict refuses,
+before the harness runs it, a command that would
+
+* delete recursively outside a temp root (``rm -r``/``-R``/``--recursive`` in any
+  flag bundle; ``find`` with ``-delete`` or ``-exec rm``);
+* delete untracked or ignored files outside a temp root (``git clean`` with
+  ``-f``/``--force`` and without ``-n``/``--dry-run``);
+* rewrite or delete remote history (``git push`` with ``--force``, ``-f``,
+  ``--force-with-lease``, ``--force-if-includes``, ``--mirror``, ``--delete``/``-d``,
+  ``--prune``, or a ``+refspec``/``:refspec``), unless it is a dry run.
+
+A temp root is :func:`tempfile.gettempdir` and, off Windows, ``/tmp``; the session
+scratchpad lives under one of them. A target must lie strictly INSIDE a root: deleting
+the root itself is refused.
+
+What the reading follows: statements joined by ``;``, ``&&``, ``||``, ``&``, pipes and
+newlines; ``cd`` (a subshell's ``cd`` is undone when it closes); ``NAME=value``
+assignments, including ``export``; ``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick
+substitutions, which are read as commands in their own right, and whose value is known
+only for a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``,
+``env``, ``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and ``xargs``
+(whose targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/``dash``/
+``ksh`` ``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data.
+A target the reading cannot resolve (an unset variable, a substitution other than
+``mktemp``, a ``cd`` it could not follow) is refused: an unknown target is not a temp one.
+
+What it cannot see, by design: a deletion inside another interpreter (``python -c``
+calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
+``Remove-Item``; and a command it cannot tokenize (unbalanced quotes), which the shell
+rejects anyway.
+
+NOT a safe-mode alarm. ``docs/governance/safe-mode-doctrine.md`` § The instruments item 5:
+"damage that cannot be undone and the rules that define gzkit stay alarms". The hook
+adapters therefore never consult :func:`gzkit.mx.alarms.alarms_off`.
+
+Mode contract (`.gzkit/rules/mode-contract.md`):
+
+* Behavior: ON at the operational condition, the hangar level and the drydock level.
+* MEL: no level lowers it, so it carries no (M) bypass procedure. (O) limitation: the forms
+  named above as out of its sight. Placard: the refusal prose. Restore: not applicable,
+  never off. The operator's own ``! <command>`` is outside the hook and is the sanctioned
+  way past it.
+* Self-test: the ``destructive-command-outside-temp-refused`` and
+  ``destructive-command-inside-temp-admitted`` negative controls
+  (:mod:`gzkit.destructive_command_claims`), run by the enforcement floor in every
+  ``gz check``.
+"""
+
+import os
+import re
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from gzkit.shell_reading import (
+    PIPE,
+    STATEMENT_SEPARATORS,
+    normalize_statement_newlines,
+    program_name,
+    strip_uv_run,
+    tokenize_shell,
+)
+
+__all__ = ["Verdict", "decide", "destructive_reason", "temp_roots"]
+
+#: Every token that ends one simple command and begins another.
+_COMMAND_SEPARATORS: frozenset[str] = STATEMENT_SEPARATORS | {PIPE, "|&", ";;"}
+
+_OPEN = "("
+_CLOSE = ")"
+_SUBSTITUTION = "__gz_substitution_{}__"
+_SUBSTITUTION_PATTERN = re.compile(r"__gz_substitution_(\d+)__")
+_VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+_ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
+_REDIRECTION_CHARS = frozenset("<>&|")
+_CONTROL_CHARS = frozenset("();&|")
+#: Longest first, so a run is split into the operators the shell would read.
+_CONTROL_OPERATORS = ("&&", "||", "|&", ";;", "(", ")", ";", "&", "|")
+
+_SHELLS = frozenset({"bash", "sh", "zsh", "dash", "ksh"})
+_DECLARERS = frozenset({"export", "local", "declare", "readonly", "typeset"})
+_PLAIN_WRAPPERS = frozenset({"nohup", "exec", "builtin", "command", "time"})
+#: Wrapper options that consume the next word as their value.
+_VALUED_OPTIONS: dict[str, frozenset[str]] = {
+    "sudo": frozenset({"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"}),
+    "doas": frozenset({"-u", "-C"}),
+    "env": frozenset({"-u", "-C", "-S", "--unset", "--chdir"}),
+    "nice": frozenset({"-n", "--adjustment"}),
+    "xargs": frozenset({"-I", "-n", "-P", "-L", "-s", "-d", "-E", "-a", "-J", "-R", "-S"}),
+}
+_GIT_VALUED_GLOBALS = frozenset(
+    {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"}
+)
+_PUSH_DESTRUCTIVE_LONG = frozenset(
+    {"--force", "--force-if-includes", "--mirror", "--delete", "--prune"}
+)
+_PUSH_DESTRUCTIVE_SHORT = frozenset("fd")
+_MKTEMP_SAFE_OPTIONS = frozenset({"-d", "-q", "-u", "--directory", "--quiet", "--dry-run"})
+_FIND_EXEC = frozenset({"-exec", "-execdir", "-ok", "-okdir"})
+
+
+class Verdict(BaseModel):
+    """Gate decision for one tool call. ``blocked`` is the whole contract."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    blocked: bool = Field(..., description="True when the tool call must be refused")
+    reason: str = Field(default="", description="Three-part guardrail prose; empty when allowed")
+
+
+def temp_roots() -> tuple[Path, ...]:
+    """Return the resolved temp roots a destructive target may lie inside.
+
+    Returns:
+        The real path of :func:`tempfile.gettempdir` and, off Windows, of ``/tmp``.
+
+    """
+    roots = {Path(os.path.realpath(tempfile.gettempdir()))}
+    if os.name != "nt":
+        roots.add(Path(os.path.realpath("/tmp")))  # noqa: S108 - a root to admit, not to write
+    return tuple(sorted(roots))
+
+
+def _inside_temp(target: Path) -> bool:
+    """Return True when *target* lies strictly inside a temp root (never the root itself)."""
+    return any(root != target and root in target.parents for root in temp_roots())
+
+
+class _Reading(BaseModel):
+    """What the reading knows while it walks one command string (mutable as it walks)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cwd: Path | None = Field(..., description="Directory the next command runs in; None if unknown")
+    env: dict[str, str] = Field(default_factory=dict, description="Assignments seen so far")
+    substitutions: dict[str, Path | None] = Field(
+        default_factory=dict, description="Placeholder word to its known value, None if unknown"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Pre-tokenizing passes: heredoc bodies are data; substitutions are commands.
+# ---------------------------------------------------------------------------
+
+
+def _strip_heredocs(command: str) -> str:
+    """Return *command* with every heredoc body removed; the body is data, not commands."""
+    lines = command.split("\n")
+    kept: list[str] = []
+    delimiter: str | None = None
+    for line in lines:
+        if delimiter is not None:
+            if line.strip() == delimiter:
+                delimiter = None
+            continue
+        kept.append(line)
+        match = _HEREDOC.search(line)
+        if match is not None:
+            delimiter = match.group(2)
+    return "\n".join(kept)
+
+
+def _substitution_end(command: str, start: int) -> int:
+    """Return the index just past the ``)`` closing the ``$(`` opened at *start*, or -1."""
+    depth = 0
+    quote: str | None = None
+    index = start
+    while index < len(command):
+        char = command[index]
+        if quote is not None:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        index += 1
+    return -1
+
+
+def _substitution_at(command: str, index: int) -> tuple[str, int] | None:
+    """Return (inner command, end index) for a substitution opening at *index*.
+
+    Returns:
+        None when no substitution opens at *index*; an end of -1 when one opens and never
+        closes.
+
+    """
+    if command.startswith("$(", index):
+        end = _substitution_end(command, index + 1)
+        return (command[index + 2 : end - 1], end) if end >= 0 else ("", -1)
+    if command[index] == "`":
+        end = command.find("`", index + 1)
+        return (command[index + 1 : end], end + 1) if end >= 0 else ("", -1)
+    return None
+
+
+def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
+    """Replace each ``$(...)`` and backtick span with a placeholder word.
+
+    Returns:
+        The rewritten command and the inner commands in placeholder order; None when a
+        substitution never closes (the shell would reject the command).
+
+    """
+    out: list[str] = []
+    inner: list[str] = []
+    in_single = False
+    index = 0
+    while index < len(command):
+        char = command[index]
+        found = None if in_single else _substitution_at(command, index)
+        if found is None:
+            in_single = in_single != (char == "'")
+            out.append(char)
+            index += 1
+            continue
+        text, end = found
+        if end < 0:
+            return None
+        inner.append(text)
+        out.append(_SUBSTITUTION.format(len(inner) - 1))
+        index = end
+    return "".join(out), inner
+
+
+def _mktemp_value(inner: str) -> Path | None:
+    """Return a temp path when *inner* is a plain ``mktemp``; otherwise None (unknown)."""
+    tokens = tokenize_shell(inner.strip())
+    if tokens is None or not tokens or program_name(tokens[0]) != "mktemp":
+        return None
+    for word in tokens[1:]:
+        unsafe_option = word.startswith("-") and word not in _MKTEMP_SAFE_OPTIONS | {"-t"}
+        if "/" in word or unsafe_option:
+            return None
+    return Path(os.path.realpath(tempfile.gettempdir())) / "mktemp"
+
+
+# ---------------------------------------------------------------------------
+# Resolution of one word to a filesystem path.
+# ---------------------------------------------------------------------------
+
+
+def _expand(word: str, reading: _Reading) -> str | None:
+    """Expand ``~``, variables and known substitutions in *word*; None when any is unknown."""
+    if word.startswith("~"):
+        word = str(Path(word).expanduser())
+
+    def variable(match: re.Match[str]) -> str:
+        name = match.group(1) or match.group(2)
+        if name == "PWD" and reading.cwd is not None:
+            return str(reading.cwd)
+        return reading.env.get(name, os.environ.get(name, match.group(0)))
+
+    word = _VARIABLE.sub(variable, word)
+    if "$" in word:
+        return None
+    for match in _SUBSTITUTION_PATTERN.finditer(word):
+        value = reading.substitutions.get(match.group(0))
+        if value is None:
+            return None
+        word = word.replace(match.group(0), str(value))
+    return word
+
+
+def _resolve(word: str, reading: _Reading, base: Path | None = None) -> Path | None:
+    """Return the real path *word* names, or None when the reading cannot know it."""
+    expanded = _expand(word, reading)
+    if expanded is None or not expanded:
+        return None
+    path = Path(expanded)
+    if not path.is_absolute():
+        anchor = base if base is not None else reading.cwd
+        if anchor is None:
+            return None
+        path = anchor / path
+    return Path(os.path.realpath(path))
+
+
+def _first_outside(words: list[str], reading: _Reading, base: Path | None = None) -> str | None:
+    """Return the first word that does not resolve strictly inside a temp root."""
+    for word in words:
+        target = _resolve(word, reading, base)
+        if target is None or not _inside_temp(target):
+            return word
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Simple-command readers.
+# ---------------------------------------------------------------------------
+
+
+def _drop_redirections(words: list[str]) -> list[str]:
+    """Remove redirection operators, their operands and a leading fd number."""
+    kept: list[str] = []
+    skip = False
+    for word in words:
+        if skip:
+            skip = False
+            continue
+        if word and set(word) <= _REDIRECTION_CHARS:
+            if kept and kept[-1].isdigit():
+                kept.pop()
+            skip = True
+            continue
+        kept.append(word)
+    return kept
+
+
+def _unwrap(words: list[str]) -> tuple[list[str], bool]:
+    """Strip wrapper programs; return the wrapped command and whether its args come on stdin."""
+    from_stdin = False
+    while words:
+        words = strip_uv_run(words)
+        while words and _ASSIGNMENT.match(words[0]):
+            words = words[1:]
+        head = program_name(words[0]) if words else ""
+        if head in _PLAIN_WRAPPERS or head in _VALUED_OPTIONS:
+            from_stdin = from_stdin or head == "xargs"
+            words = _skip_options(words[1:], _VALUED_OPTIONS.get(head, frozenset()))
+            continue
+        break
+    return words, from_stdin
+
+
+def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
+    """Drop leading options (and a valued option's value) and ``NAME=value`` words."""
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if word == "--":
+            return words[index + 1 :]
+        if word in valued:
+            index += 2
+            continue
+        if word.startswith("-") or _ASSIGNMENT.match(word):
+            index += 1
+            continue
+        break
+    return words[index:]
+
+
+def _short_flags(word: str) -> str:
+    """Return the letters of a single-dash flag bundle, or '' for anything else."""
+    return word[1:] if word.startswith("-") and not word.startswith("--") else ""
+
+
+def _read_rm(args: list[str], reading: _Reading, *, from_stdin: bool) -> str | None:
+    """Return a refusal reason for a recursive ``rm`` outside a temp root."""
+    recursive = False
+    targets: list[str] = []
+    options_done = False
+    for word in args:
+        if not options_done and word == "--":
+            options_done = True
+        elif not options_done and word == "--recursive":
+            recursive = True
+        elif not options_done and word.startswith("-") and word != "-":
+            recursive = recursive or bool(set(_short_flags(word)) & {"r", "R"})
+        else:
+            targets.append(word)
+    if not recursive:
+        return None
+    if from_stdin:
+        return "a recursive `rm` whose targets arrive on stdin, which the gate cannot read"
+    outside = _first_outside(targets, reading)
+    return None if outside is None else f"a recursive `rm` of `{outside}`, outside a temp root"
+
+
+def _read_find(args: list[str], reading: _Reading) -> str | None:
+    """Return a refusal reason for a deleting ``find`` rooted outside a temp root."""
+    index = 0
+    while index < len(args) and args[index] in {"-H", "-L", "-P"}:
+        index += 1
+    paths: list[str] = []
+    while index < len(args) and not args[index].startswith(("-", "(", "!")):
+        paths.append(args[index])
+        index += 1
+    expression = args[index:]
+    deletes = "-delete" in expression or any(
+        word in _FIND_EXEC
+        and position + 1 < len(expression)
+        and program_name(expression[position + 1]) == "rm"
+        for position, word in enumerate(expression)
+    )
+    if not deletes:
+        return None
+    outside = _first_outside(paths or ["."], reading)
+    return None if outside is None else f"a deleting `find` over `{outside}`, outside a temp root"
+
+
+def _git_subcommand(args: list[str], reading: _Reading) -> tuple[str, list[str], Path | None]:
+    """Skip git's global options; return (subcommand, its args, the directory it runs in)."""
+    directory = reading.cwd
+    index = 0
+    while index < len(args) and args[index].startswith("-"):
+        word = args[index]
+        if word in _GIT_VALUED_GLOBALS and index + 1 < len(args):
+            if word == "-C":
+                directory = _resolve(args[index + 1], reading, directory)
+            index += 2
+            continue
+        index += 1
+    if index >= len(args):
+        return "", [], directory
+    return args[index], args[index + 1 :], directory
+
+
+def _read_git_push(args: list[str]) -> str | None:
+    """Return a refusal reason for a history-rewriting or deleting ``git push``."""
+    if "--dry-run" in args or any("n" in _short_flags(word) for word in args):
+        return None
+    for word in args:
+        long_form = word.split("=", 1)[0]
+        if long_form in _PUSH_DESTRUCTIVE_LONG or long_form == "--force-with-lease":
+            return f"a `git push {word}`, which rewrites or deletes remote history"
+        if set(_short_flags(word)) & _PUSH_DESTRUCTIVE_SHORT:
+            return f"a `git push {word}`, which rewrites or deletes remote history"
+        if not word.startswith("-") and word.startswith(("+", ":")) and len(word) > 1:
+            return f"a `git push` of refspec `{word}`, which rewrites or deletes remote history"
+    return None
+
+
+def _read_git_clean(args: list[str], reading: _Reading, directory: Path | None) -> str | None:
+    """Return a refusal reason for a deleting ``git clean`` outside a temp root."""
+    flags = {word for word in args if word.startswith("--")}
+    letters = {letter for word in args for letter in _short_flags(word)}
+    if "--dry-run" in flags or "n" in letters:
+        return None
+    if "--force" not in flags and "f" not in letters:
+        return None
+    pathspecs = [word for word in args if not word.startswith("-")]
+    if directory is None:
+        return "a `git clean` in a directory the gate could not follow"
+    outside = _first_outside(pathspecs or ["."], reading, directory)
+    if outside is None:
+        return None
+    return f"a `git clean` of `{outside}`, deleting untracked files git cannot restore"
+
+
+def _read_git(args: list[str], reading: _Reading) -> str | None:
+    """Return a refusal reason for a destructive ``git`` subcommand."""
+    subcommand, rest, directory = _git_subcommand(args, reading)
+    if subcommand == "push":
+        return _read_git_push(rest)
+    if subcommand == "clean":
+        return _read_git_clean(rest, reading, directory)
+    return None
+
+
+def _read_cd(args: list[str], reading: _Reading) -> None:
+    """Follow a ``cd``; an unfollowable one leaves the directory unknown."""
+    operands = [word for word in args if not word.startswith("-") or word == "-"]
+    if not operands:
+        home = os.environ.get("HOME")
+        reading.cwd = Path(os.path.realpath(home)) if home is not None and home else None
+        return
+    reading.cwd = None if operands[0] == "-" else _resolve(operands[0], reading)
+
+
+def _record_assignments(words: list[str], reading: _Reading) -> None:
+    """Record ``NAME=value`` words into the reading's environment."""
+    for word in words:
+        match = _ASSIGNMENT.match(word)
+        if match is not None:
+            reading.env[match.group(1)] = match.group(2)
+
+
+def _read_simple(words: list[str], reading: _Reading) -> str | None:
+    """Return a refusal reason for one simple command, updating the reading as it goes."""
+    words = _drop_redirections(words)
+    if words and all(_ASSIGNMENT.match(word) for word in words):
+        _record_assignments(words, reading)
+        return None
+    words, from_stdin = _unwrap(words)
+    if not words:
+        return None
+    head, args = program_name(words[0]), words[1:]
+    if head in _DECLARERS:
+        _record_assignments(args, reading)
+        return None
+    if head in _SHELLS or head == "eval":
+        return _read_nested(head, args, reading)
+    readers = {
+        "rm": lambda: _read_rm(args, reading, from_stdin=from_stdin),
+        "find": lambda: _read_find(args, reading),
+        "git": lambda: _read_git(args, reading),
+    }
+    if head == "cd":
+        _read_cd(args, reading)
+        return None
+    reader = readers.get(head)
+    return reader() if reader is not None else None
+
+
+def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
+    """Read an ``eval`` string or a shell's ``-c`` string as a command of its own."""
+    if head == "eval":
+        return _read_command(" ".join(args), reading)
+    for position, word in enumerate(args):
+        if "c" in _short_flags(word) and position + 1 < len(args):
+            return _read_command(args[position + 1], reading)
+    return None
+
+
+# ---------------------------------------------------------------------------
+# The walk over one command string.
+# ---------------------------------------------------------------------------
+
+
+def _explode(tokens: list[str]) -> list[str]:
+    """Split control-operator runs ``shlex`` glued together (``);``, ``)&&``) into operators."""
+    out: list[str] = []
+    for word in tokens:
+        if not word or not set(word) <= _CONTROL_CHARS or word in _COMMAND_SEPARATORS:
+            out.append(word)
+            continue
+        index = 0
+        while index < len(word):
+            operator = next(op for op in _CONTROL_OPERATORS if word.startswith(op, index))
+            out.append(operator)
+            index += len(operator)
+    return out
+
+
+def _is_find(words: list[str]) -> bool:
+    """Return True when the command being gathered is a ``find`` (its parens are its own)."""
+    stripped = strip_uv_run(words)
+    return bool(stripped) and program_name(stripped[0]) == "find"
+
+
+def _belongs_to_find(word: str, words: list[str], depth: int) -> bool:
+    """Return True when a paren is ``find``'s own grouping, not the shell's subshell."""
+    if not _is_find(words):
+        return False
+    return word == _OPEN or (word == _CLOSE and depth > 0)
+
+
+def _commands(tokens: list[str]) -> list[tuple[list[str], str | None]]:
+    """Group the tokens into simple commands, each with the operator that ended it.
+
+    Returns:
+        ``(words, ended_by)`` pairs in order; ``ended_by`` is a separator, a paren, or None
+        for the last command.
+
+    """
+    commands: list[tuple[list[str], str | None]] = []
+    words: list[str] = []
+    find_depth = 0
+    for word in tokens:
+        if _belongs_to_find(word, words, find_depth):
+            find_depth += 1 if word == _OPEN else -1
+            words.append(word)
+        elif word == _OPEN and words:
+            words.append(word)
+        elif word in _COMMAND_SEPARATORS or word in {_OPEN, _CLOSE}:
+            commands.append((words, word))
+            words, find_depth = [], 0
+        else:
+            words.append(word)
+    commands.append((words, None))
+    return commands
+
+
+def _walk(tokens: list[str], reading: _Reading) -> str | None:
+    """Read each simple command in order; return the first refusal reason.
+
+    A subshell's ``cd`` is undone when it closes.
+
+    Returns:
+        The first refusal reason, or None when every command is admitted.
+
+    """
+    saved: list[Path | None] = []
+    for words, ended_by in _commands(tokens):
+        reason = _read_simple(words, reading) if words else None
+        if reason is not None:
+            return reason
+        if ended_by == _OPEN:
+            saved.append(reading.cwd)
+        elif ended_by == _CLOSE and saved:
+            reading.cwd = saved.pop()
+    return None
+
+
+def _read_command(command: str, reading: _Reading) -> str | None:
+    """Return the refusal reason for a whole command string, or None to allow it."""
+    lifted = _lift_substitutions(_strip_heredocs(command))
+    if lifted is None:
+        return None
+    rewritten, inner = lifted
+    for position, inner_command in enumerate(inner):
+        reason = _read_command(inner_command, _Reading(cwd=reading.cwd, env=dict(reading.env)))
+        if reason is not None:
+            return reason
+        reading.substitutions[_SUBSTITUTION.format(position)] = _mktemp_value(inner_command)
+    tokens = tokenize_shell(normalize_statement_newlines(rewritten))
+    if tokens is None:
+        return None
+    return _walk(_explode(tokens), reading)
+
+
+def destructive_reason(command: str, cwd: Path | str | None = None) -> str | None:
+    """Return why *command* would destroy what git cannot restore, or None when it would not.
+
+    Args:
+        command: The shell command string the harness is about to run.
+        cwd: The directory it runs in; the process's own when omitted.
+
+    Returns:
+        A short description of the first destructive act found, or None.
+
+    """
+    start = Path(os.path.realpath(cwd if cwd is not None else Path.cwd()))
+    return _read_command(command, _Reading(cwd=start))
+
+
+def _block_prose(what: str) -> str:
+    """Return the three-part guardrail prose for a refusal."""
+    return (
+        f"BLOCKED: this command contains {what}.\n"
+        "Why: it destroys state git cannot restore (untracked or ignored files, or remote "
+        "history); the 2026-08-29 loss of a whole repository is the precedent "
+        "(GHI #920, GHI #1423).\n"
+        "Next: delete only inside the session scratchpad or the system temp root, or stop "
+        "and ask the operator, who can run it themselves with `! <command>`."
+    )
+
+
+def decide(
+    tool_name: str, tool_input: dict[str, Any] | None = None, cwd: Path | str | None = None
+) -> Verdict:
+    """Decide whether a Bash tool call would destroy what git cannot restore.
+
+    Returns:
+        A blocking Verdict with guardrail prose when the command is destructive outside a temp
+        root; otherwise a non-blocking Verdict.
+
+    """
+    if tool_name != "Bash":
+        return Verdict(blocked=False)
+    command = str((tool_input or {}).get("command", ""))
+    what = destructive_reason(command, cwd)
+    if what is None:
+        return Verdict(blocked=False)
+    return Verdict(blocked=True, reason=_block_prose(what))
