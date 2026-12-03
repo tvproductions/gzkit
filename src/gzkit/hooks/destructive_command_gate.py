@@ -139,6 +139,9 @@ _AND_THEN = "&&"
 _OR_ELSE = "||"
 #: The value of a variable the reading cannot be sure of; it never expands to a path.
 _UNKNOWN = "$?"
+#: The value of a readonly ``PWD`` or ``OLDPWD``: unknown, and no later ``cd`` resets it.
+_PINNED = "$!"
+_SHELL_DIRECTORIES = frozenset({"PWD", "OLDPWD"})
 _DIRECTORY_CHANGERS = frozenset({"cd", "pushd", "popd"})
 #: Wrapper options that consume the next word as their value.
 _VALUED_OPTIONS: dict[str, frozenset[str]] = {
@@ -685,8 +688,9 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
     leaves them unknown rather than back at the directory the reading follows.
     """
     reading.cwd = _cd_target(head, args, reading)
-    reading.env.pop("PWD", None)
-    reading.env.pop("OLDPWD", None)
+    for name in _SHELL_DIRECTORIES:
+        if reading.env.get(name) != _PINNED:
+            reading.env.pop(name, None)
 
 
 def _cd_target(head: str, args: list[str], reading: _Reading) -> Path | None:
@@ -811,8 +815,26 @@ def _apply_state(head: str, args: list[str], reading: _Reading) -> None:
         _lose_state(reading)
     elif head in _DECLARERS:
         _record_assignments(args, reading)
+        _pin_readonly(head, args, reading)
     else:
         _read_cd(head, args, reading)
+
+
+def _pin_readonly(head: str, args: list[str], reading: _Reading) -> None:
+    """Pin a ``PWD`` or ``OLDPWD`` a declaration makes readonly.
+
+    Checked in bash: with ``PWD`` readonly, ``cd`` still moves and exits 0, but ``PWD``
+    keeps its value, so ``~+`` and ``$PWD`` stop following the directory. A pin survives
+    being forgotten or lost with all state; the price is that a pin made in a child shell
+    is still refused after it.
+    """
+    readonly = head == "readonly" or any(word.startswith("-") and "r" in word[1:] for word in args)
+    if not readonly:
+        return
+    for word in args:
+        name = word.partition("=")[0]
+        if name in _SHELL_DIRECTORIES:
+            reading.env[name] = _PINNED
 
 
 def _moved(reading: _Reading) -> _Reading:
@@ -847,8 +869,13 @@ def _changes_state(head: str, args: list[str]) -> bool:
 def _lose_state(reading: _Reading) -> None:
     """Make every directory and variable unknown, the environment fallback included."""
     reading.cwd = None
-    reading.env = dict.fromkeys(reading.env, _UNKNOWN)
+    reading.env = {name: _still_unknown(value) for name, value in reading.env.items()}
     reading.inherits_environment = False
+
+
+def _still_unknown(value: str) -> str:
+    """Return the unknown a value becomes: a pinned one stays pinned."""
+    return _PINNED if value == _PINNED else _UNKNOWN
 
 
 def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
@@ -944,7 +971,7 @@ def _forget(reading: _Reading, changes: tuple[bool, set[str]]) -> None:
     if cwd_changed:
         reading.cwd = None
     for name in names:
-        reading.env[name] = _UNKNOWN
+        reading.env[name] = _still_unknown(reading.env.get(name, _UNKNOWN))
 
 
 def _cannot_fail(words: list[str]) -> bool:

@@ -603,6 +603,23 @@ class TestTildeIsAClosedTable(_Fixture):
                     f"PWD={_q(self.outside)}; cd {operand} && rm -rf build", cwd=self.inside
                 )
 
+    def test_a_readonly_pwd_outlives_every_cd(self):
+        # Checked in bash: with PWD readonly, `cd` still moves and exits 0, but PWD keeps
+        # its value, so `~+` and `$PWD` after it name the old directory.
+        inside = _q(self.inside)
+        for command in (
+            f"readonly PWD; cd {inside} && rm -rf ~+/x",
+            f'readonly PWD={_q(self.outside)}; cd {inside} && rm -rf "$PWD"/x',
+            f"declare -r PWD; cd {inside} && rm -rf ~+/x",
+            f"typeset -rx PWD; cd {inside} && rm -rf ~+/x",
+            # A pin the reading forgets or loses with all state stays a pin.
+            f"true && readonly PWD; cd {inside} && rm -rf ~+/x",
+            f"readonly PWD; unset X; cd {inside} && rm -rf ~+/x",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+        self.admitted(f"readonly D=1; cd {inside} && rm -rf ~+/x")
+
     def test_a_pwd_reset_bash_may_not_carry_is_unknown(self):
         # A cd in a child shell, after `||`, or in an `&&` chain a `;` ends may leave the
         # assigned PWD standing, so `~+` after it is unknown.
