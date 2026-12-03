@@ -45,7 +45,7 @@ from gzkit.core import exceptions as gz_errors
 from gzkit.core.validation_rules import ValidationError
 from gzkit.ledger import Ledger
 from gzkit.ledger_events import guard_canary_reviewed_event
-from gzkit.red_witness import refuse_nested_witness, witnessing
+from gzkit.red_witness import witnessing
 from gzkit.registries import load_registry, registry_path
 
 _LEDGER = Path(".gzkit") / "ledger.jsonl"
@@ -468,12 +468,11 @@ def run_canaries(project_root: Path, claim_ids: set[str] | None = None) -> list[
         (reason ``guard``) when its guard does not resolve, else the sweep's outcome and reason.
 
     """
-    refuse_nested_witness(project_root)
     runs: list[CanaryRun] = []
     with tempfile.TemporaryDirectory() as tmp:
         copy_root = Path(tmp)
-        _copy_tree(project_root, copy_root)
         with witnessing(project_root, copy_root):
+            _copy_tree(project_root, copy_root)
             runs.extend(_sweep_canaries(project_root, copy_root, claim_ids))
     return runs
 

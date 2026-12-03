@@ -29,8 +29,9 @@ from gzkit import guard_canary as gc
 from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
-from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
 from gzkit.registries import registry_path
+from tests.witness_marker import marker_above
 
 _ROOT = Path(__file__).resolve().parents[2]
 _GUARD = "gzkit.guard_canary:binding_hash"
@@ -59,6 +60,9 @@ def _live_copy() -> Path:
 
     """
     tmp = tempfile.TemporaryDirectory()
+    # LIFO: the cache is cleared after the copy is removed, so a later suite of this
+    # module builds a fresh copy rather than reading a removed one.
+    unittest.addModuleCleanup(_live_copy.cache_clear)
     unittest.addModuleCleanup(tmp.cleanup)
     copy = Path(tmp.name)
     gc._copy_tree(_ROOT, copy)
@@ -453,10 +457,7 @@ class TestACanaryRunIsNeverNested(unittest.TestCase):
 
     def test_a_sweep_of_the_tree_witnessed_above_is_refused_before_any_run(self):
         # given a run inside a witness of this tree, as this test is inside a red run
-        with mock.patch.dict(os.environ):
-            os.environ.pop(WITNESS_TREES_ENV, None)
-            with witnessing(_ROOT):
-                marker = {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
+        marker = marker_above((_ROOT,))
         with (
             mock.patch.dict(os.environ, marker),
             mock.patch.object(gc, "run_mutation_sweep") as sweep,

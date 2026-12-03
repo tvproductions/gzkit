@@ -17,7 +17,8 @@ from gzkit.acceptance_execution import (
     prove,
 )
 from gzkit.commands.validate_cmd import dispatch_validator_scope
-from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
+from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
+from tests.witness_marker import marker_above
 
 REQ = "REQ-0.1.0-01-01"
 SELECTOR = "tests.test_engine.EngineTests.test_double"
@@ -365,16 +366,10 @@ class _SweepStoppedError(Exception):
 class ProofWitnessBoundTests(ExecutionFixture):
     """GHI #1422: a BEHAVIOR proof mutates and tests its root, so it is a witness of it."""
 
-    def _marker_of(self, root: Path) -> dict[str, str]:
-        with patch.dict(os.environ):
-            os.environ.pop(WITNESS_TREES_ENV, None)
-            with witnessing(root):
-                return {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
-
     def test_a_proof_of_a_tree_witnessed_above_is_refused_before_any_sweep(self):
         # given a run inside a witness of this proof's root
         with (
-            patch.dict(os.environ, self._marker_of(self.root)),
+            patch.dict(os.environ, marker_above((self.root,))),
             patch("gzkit.acceptance_execution.run_mutation_sweep") as run,
         ):
             # when the proof is asked for

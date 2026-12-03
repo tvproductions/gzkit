@@ -25,7 +25,7 @@ from gzkit.config import GzkitConfig
 from gzkit.executables import resolve_argv
 from gzkit.frontmatter import read_frontmatter
 from gzkit.governance.req_coverage import discover_covers
-from gzkit.red_witness import refuse_nested_witness, witnessing
+from gzkit.red_witness import witnessing
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import ScopeDispatcher, resolve_support_proof
 from gzkit.triangle import extract_reqs_from_brief
@@ -538,7 +538,6 @@ def _behavior_evidence(
     """
     source = _validate_behavior_inputs(root, req_id, source, mutations, selectors)
     command = ["uv", "run", "-m", "unittest", *selectors, "-v"]
-    refuse_nested_witness(root)
     with witnessing(root):
         sweep = run_mutation_sweep(
             source=source, mutations=mutations, command=command, project_root=root

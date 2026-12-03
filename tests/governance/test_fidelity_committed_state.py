@@ -25,9 +25,10 @@ from typing import override
 from unittest import mock
 
 from gzkit.fidelity import WORKTREE_UNAVAILABLE, FidelityAssertion, run_fidelity_gate
-from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError, witnessing
+from gzkit.red_witness import NestedWitnessError
 from tests.commands.common import _isolated_git_env
 from tests.governance.common import init_committed_repo
+from tests.witness_marker import marker_above
 
 
 def _py(code: str) -> str:
@@ -237,10 +238,7 @@ class TestARefusedWitnessReachesTheCaller(_LiveRootCase):
     def test_a_run_inside_a_witness_of_its_repository_is_refused_not_unavailable(self) -> None:
         """GHI #1422: the refusal and its recovery prose reach the caller, nothing runs."""
         # given a run inside a witness of this repository
-        with mock.patch.dict(os.environ):
-            os.environ.pop(WITNESS_TREES_ENV, None)
-            with witnessing(self.root):
-                marker = {WITNESS_TREES_ENV: os.environ[WITNESS_TREES_ENV]}
+        marker = marker_above((self.root,))
         ran = self.root / "ran"
         writer = _py(f"open({str(ran)!r}, 'w').write('x')")
         # when the fidelity gate is run

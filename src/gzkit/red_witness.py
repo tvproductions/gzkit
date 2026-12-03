@@ -49,7 +49,6 @@ import re
 import shutil
 import subprocess
 import tempfile
-import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -98,8 +97,6 @@ _GIT_TIMEOUT_S = 120
 #: inherit it, so a witness of anything already witnessed above is refused, and any
 #: witness two deep (GHI #1422).
 WITNESS_TREES_ENV = "GZKIT_WITNESS_TREES"
-_ACTIVE: list[list[str]] = []
-_ACTIVE_LOCK = threading.Lock()
 _TEST_TIMEOUT_S = 600
 
 
@@ -349,14 +346,13 @@ def _identities(root: Path) -> list[str]:
 
 
 def _inherited_witnesses() -> list[list[str]]:
-    """Read the witnesses a run inherited from its ancestors, not its own threads'.
+    """Read the witnesses above this run from the marker it inherited or opened.
 
     A marker that does not parse counts as one witness of nothing nameable, so the
     depth bound still holds on it.
 
     Returns:
-        One list of witnessed paths per witness above this run, less one occurrence of
-        each witness this process published itself.
+        One list of witnessed paths per witness above this run.
 
     """
     raw = os.environ.get(WITNESS_TREES_ENV, "")
@@ -369,11 +365,7 @@ def _inherited_witnesses() -> list[list[str]]:
     valid = isinstance(parsed, list) and all(
         isinstance(entry, list) and all(isinstance(path, str) for path in entry) for entry in parsed
     )
-    held: list[list[str]] = parsed if valid else [[]]
-    for own in _ACTIVE:
-        if own in held:
-            held.remove(own)
-    return held
+    return parsed if valid else [[]]
 
 
 def refuse_nested_witness(target: Path) -> None:
@@ -382,9 +374,9 @@ def refuse_nested_witness(target: Path) -> None:
     A witness run never starts a nested witness of what it is witnessing: a test that
     reaches a runner on its own tree, inside a red run of its commit, is the 2026-12-02
     runaway. A test's own temporary repository is something else, and its witness runs.
-    Two witnesses deep is refused whatever the target, as a backstop. Only an ancestor's
-    marker counts: witnesses on sibling threads of one process, as `gz check` runs its
-    steps, are not nested (GHI #1422).
+    Two witnesses deep is refused whatever the target, as a backstop. A witness this
+    process opened counts like an ancestor's, so witnesses open at once in one process
+    refuse each other rather than nest (GHI #1422).
 
     Raises:
         NestedWitnessError: *target* is already witnessed above this run, or two witnesses
@@ -397,36 +389,34 @@ def refuse_nested_witness(target: Path) -> None:
     shown = "; ".join(entry[0] if entry else "an unreadable marker" for entry in held)
     if len(held) > 1:
         raise NestedWitnessError(str(target.resolve()), shown, same=False)
-    mine = _identities(target)
-    tree = Path(mine[0])
-    for path in held[0]:
-        if path in mine or tree.is_relative_to(path):
-            raise NestedWitnessError(mine[0], shown, same=True)
+    mine = [Path(path) for path in _identities(target)]
+    for path in map(Path, held[0]):
+        if path in mine or mine[0].is_relative_to(path):
+            raise NestedWitnessError(str(mine[0]), shown, same=True)
 
 
 @contextmanager
 def witnessing(project_root: Path, *trees: Path) -> Generator[None]:
-    """Mark a witness of *project_root*, run in *trees*, for every process this run starts.
+    """Witness *project_root*, its tests run in *trees*: refused, or marked while it runs.
 
-    The marker names the repository and every tree the witness's tests run in, and is
-    published in the environment those runs inherit; it is withdrawn when the witness
-    ends (GHI #1422).
+    The refusal is :func:`refuse_nested_witness`'s, made before anything is marked, so
+    no runner marks a witness it did not first check. The marker names the repository
+    and every tree the witness's tests run in, is published in the environment the
+    processes this run starts inherit, and is restored exactly as it was when the
+    witness ends (GHI #1422). A refusal is ``NestedWitnessError``, raised before the
+    marker changes.
     """
+    refuse_nested_witness(project_root)
+    before = os.environ.get(WITNESS_TREES_ENV)
     entry = [*_identities(project_root), *(str(tree.resolve()) for tree in trees)]
-    with _ACTIVE_LOCK:
-        inherited = _inherited_witnesses()
-        _ACTIVE.append(entry)
-        os.environ[WITNESS_TREES_ENV] = json.dumps([*inherited, *_ACTIVE])
+    os.environ[WITNESS_TREES_ENV] = json.dumps([*_inherited_witnesses(), entry])
     try:
         yield
     finally:
-        with _ACTIVE_LOCK:
-            inherited = _inherited_witnesses()
-            _ACTIVE.remove(entry)
-            if inherited or _ACTIVE:
-                os.environ[WITNESS_TREES_ENV] = json.dumps([*inherited, *_ACTIVE])
-            else:
-                os.environ.pop(WITNESS_TREES_ENV, None)
+        if before is None:
+            os.environ.pop(WITNESS_TREES_ENV, None)
+        else:
+            os.environ[WITNESS_TREES_ENV] = before
 
 
 @contextmanager
@@ -442,18 +432,20 @@ def base_tree_worktree(project_root: Path, base_commit: str) -> Generator[Path]:
         BaseWorktreeError: the base worktree could not be created.
 
     """
-    refuse_nested_witness(project_root)
     tmp = Path(tempfile.mkdtemp(prefix="gzkit-red-"))
     worktree = tmp / "base"
-    created = _git(["worktree", "add", "--detach", str(worktree), base_commit], project_root)
-    if created.returncode != 0:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise BaseWorktreeError(created.stderr.strip())
     try:
         with witnessing(project_root, worktree):
-            yield worktree
+            created = _git(
+                ["worktree", "add", "--detach", str(worktree), base_commit], project_root
+            )
+            if created.returncode != 0:
+                raise BaseWorktreeError(created.stderr.strip())
+            try:
+                yield worktree
+            finally:
+                _git(["worktree", "remove", "--force", str(worktree)], project_root)
     finally:
-        _git(["worktree", "remove", "--force", str(worktree)], project_root)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -750,9 +742,8 @@ def run_red_witness(
     hung = f"exceeded the {_TEST_TIMEOUT_S}s hang bound and was stopped, so the experiment is void"
     # The current-tree run is a witness of the live tree as much as the base-tree run
     # is: refused under a witness of it, and marked for the tests it runs. The two runs
-    # are marked one after the other, never nested, so the base tree's tests inherit
+    # are witnessed one after the other, never nested, so the base tree's tests inherit
     # one witness (GHI #1422).
-    refuse_nested_witness(project_root)
     try:
         with witnessing(project_root):
             baseline_exit, baseline_output = _run_tests(runner, test_names, project_root)

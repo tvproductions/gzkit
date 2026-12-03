@@ -28,6 +28,7 @@ from gzkit.red_witness import (
 )
 from tests.commands.common import _isolated_git_env
 from tests.commit_repo_fixtures import GUARDED, RUNNER, CommitRepoCase
+from tests.witness_marker import marker_above
 
 
 class TestNestedWitnessIsRefused(CommitRepoCase):
@@ -47,19 +48,6 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         self.addCleanup(patcher.stop)
         os.environ.pop(WITNESS_TREES_ENV, None)
 
-    def _above(self, *witnessed: tuple[Path, ...]) -> dict[str, str]:
-        """Return the marker inherited under witnesses of each (root, *trees), outermost first."""
-        value = ""
-        for root, *trees in witnessed:
-            with mock.patch.dict(os.environ):
-                if value:
-                    os.environ[WITNESS_TREES_ENV] = value
-                else:
-                    os.environ.pop(WITNESS_TREES_ENV, None)
-                with witnessing(root, *trees):
-                    value = os.environ[WITNESS_TREES_ENV]
-        return {WITNESS_TREES_ENV: value}
-
     def _worktrees(self) -> int:
         return self._git("worktree", "list").count("\n") + 1
 
@@ -75,7 +63,7 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         # when a witness tree of the same repository is asked for
         # then it is refused, with recovery prose, and no worktree is made
         with (
-            mock.patch.dict(os.environ, self._above((self.root,))),
+            mock.patch.dict(os.environ, marker_above((self.root,))),
             self.assertRaises(NestedWitnessError) as caught,
             base_tree_worktree(self.root, "HEAD"),
         ):
@@ -94,7 +82,24 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         # when a witness of the linked worktree is asked for
         # then it is refused as the same repository
         with (
-            mock.patch.dict(os.environ, self._above((self.root,))),
+            mock.patch.dict(os.environ, marker_above((self.root,))),
+            self.assertRaises(NestedWitnessError) as caught,
+        ):
+            refuse_nested_witness(linked)
+        self.assertTrue(caught.exception.same)
+
+    def test_a_repository_named_in_another_spelling_is_still_refused(self):
+        # given a marker from an ancestor elsewhere that names this repository's common
+        # directory with a trailing separator, as a marker crossing a process boundary may
+        elsewhere = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        common = (self.root / ".git").resolve()
+        marker = {WITNESS_TREES_ENV: json.dumps([[str(elsewhere), f"{common}{os.sep}"]])}
+        linked = Path(self.enterContext(tempfile.TemporaryDirectory())) / "linked"
+        self._git("worktree", "add", "-q", "--detach", str(linked), "HEAD")
+        # when a witness of a linked worktree of this repository is asked for
+        # then it is refused: identities compare as paths, not as strings
+        with (
+            mock.patch.dict(os.environ, marker),
             self.assertRaises(NestedWitnessError) as caught,
         ):
             refuse_nested_witness(linked)
@@ -108,7 +113,7 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         # when a witness of a path inside that copy is asked for
         # then it is refused
         with (
-            mock.patch.dict(os.environ, self._above((self.root, copy))),
+            mock.patch.dict(os.environ, marker_above((self.root, copy))),
             self.assertRaises(NestedWitnessError),
         ):
             refuse_nested_witness(copy / "src")
@@ -117,7 +122,7 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         # given a run inside a witness of another repository
         # when a witness tree of this test's own repository is asked for
         with (
-            mock.patch.dict(os.environ, self._above((self._other_repo(),))),
+            mock.patch.dict(os.environ, marker_above((self._other_repo(),))),
             base_tree_worktree(self.root, "HEAD") as tree,
         ):
             built = tree.is_dir()
@@ -126,7 +131,7 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
 
     def test_two_witnesses_above_refuse_whatever_the_target(self):
         # given a run two witnesses deep, neither of this repository
-        marker = self._above((self._other_repo(),), (self._other_repo(),))
+        marker = marker_above((self._other_repo(),), (self._other_repo(),))
         # when a witness of this repository is asked for
         # then it is refused by depth
         with mock.patch.dict(os.environ, marker), self.assertRaises(NestedWitnessError) as caught:
@@ -179,24 +184,32 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         self.assertEqual(child.stdout.split(), ["refused", "refused"], child.stderr)
         self.assertIsNone(after)
 
-    def test_sibling_witnesses_in_one_process_do_not_count_as_nested(self):
-        # given one witness of another repository above this run and two of this
-        # process's own open, as gz check's threads open a canary sweep beside another
-        # witness step
+    def test_a_witness_nested_in_the_same_process_is_refused(self):
+        # given a witness tree of this repository open in this process
+        # when a second witness of the same repository is asked for in-process
+        # then it is refused like an ancestor's, rather than nested
         with (
-            mock.patch.dict(os.environ, self._above((self._other_repo(),))),
             base_tree_worktree(self.root, "HEAD"),
-            base_tree_worktree(self.root, "HEAD"),
+            self.assertRaises(NestedWitnessError) as caught,
         ):
-            # when a third sibling asks for a tree of the same repository
-            # then it is not refused: only a marker inherited from an ancestor counts
             refuse_nested_witness(self.root)
-            with base_tree_worktree(self.root, "HEAD") as sibling:
-                self.assertTrue(sibling.is_dir())
+        self.assertTrue(caught.exception.same)
+
+    def test_a_witness_restores_the_marker_exactly_as_it_found_it(self):
+        # given a marker this run inherited, even one that does not parse
+        for inherited in ("not a marker", marker_above((self._other_repo(),))[WITNESS_TREES_ENV]):
+            with self.subTest(inherited=inherited), mock.patch.dict(os.environ):
+                os.environ[WITNESS_TREES_ENV] = inherited
+                # when a witness of this repository opens and closes
+                with witnessing(self.root):
+                    inside = os.environ[WITNESS_TREES_ENV]
+                # then it marked itself while open and restored the marker byte for byte
+                self.assertNotEqual(inside, inherited)
+                self.assertEqual(os.environ[WITNESS_TREES_ENV], inherited)
 
     def test_the_fidelity_run_environment_keeps_the_marker(self):
         # given a run inside a witness
-        marker = self._above((self._other_repo(),))
+        marker = marker_above((self._other_repo(),))
         with mock.patch.dict(os.environ, marker):
             # when the fidelity run builds the environment its commands inherit
             env = demo_env(self.root, self.root)
@@ -262,7 +275,7 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         )
         self._commit("a covering test that leaves a mark")
         ran = Path(self.enterContext(tempfile.TemporaryDirectory())) / "ran"
-        marker = {**self._above((self.root,)), "RAN_MARK": str(ran)}
+        marker = {**marker_above((self.root,)), "RAN_MARK": str(ran)}
         # when a REQ red run of it is asked for
         # then it is refused before the current-tree run as well as the base-tree run
         with (
