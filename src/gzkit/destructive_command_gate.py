@@ -20,22 +20,28 @@ the root itself is refused.
 What the reading follows: statements joined by ``;``, ``&&``, ``||``, ``&``, pipes and
 newlines; reserved words opening a command (``if``, ``then``, ``else``, ``elif``, ``do``,
 ``while``, ``until``, ``!``, ``{``, ``coproc``); ``cd`` and ``pushd`` (``popd`` leaves
-the directory unknown); child shells, whose ``cd`` and assignments never reach the
-parent: a subshell ``( ... )``, a pipeline stage, and a whole list ended by ``&``
-(``cd x && y &``); a ``bash -c`` string runs in a new process that receives only
-exported names and its prefix assignments, while ``eval`` runs in the same shell;
-``NAME=value`` assignments and ``export``/``declare -x``; ``$VAR``/``${VAR}`` and ``~``;
-``$(...)`` and backtick substitutions outside single quotes and backslash escapes, which
-are read as commands in their own right, and whose value is known only for a plain
-``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``, ``env``,
-``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and ``xargs`` (whose
-targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/``dash``/``ksh``
-``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data when their
-terminator line is present, though an unquoted delimiter's body still runs its
-substitutions (a here-string ``<<<`` is not a heredoc, and a marker with no terminator
-removes nothing). A target the reading cannot resolve (an unset variable, a loop
-variable, a substitution other than ``mktemp``, a directory it could not follow) is
-refused: an unknown target is not a temp one.
+the directory unknown); ``NAME=value`` assignments, ``export`` and ``declare``;
+``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick substitutions outside single quotes
+and backslash escapes, which are read as commands in their own right, and whose value is
+known only for a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``,
+``doas``, ``env``, ``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and
+``xargs`` (whose targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/
+``dash``/``ksh`` ``-c`` strings and ``eval``, read recursively; heredoc bodies, which are
+data when their marker is outside quotes and their terminator line is present, though an
+unquoted delimiter's body still runs its substitutions (a here-string ``<<<`` is not a
+heredoc).
+
+How it treats state, by over-approximation rather than simulation (GHI #1423, after three
+reviews found the simulation leaking): a ``cd`` or assignment counts for a later command
+only when bash certainly carries it there. That is an unconditional assignment, or a
+change earlier in an ``&&`` chain the later command needs to have succeeded. Every other
+change makes the directory or variable unknown: anything in a compound command (a child
+shell, a group, a branch, a pipeline, a background job), a change after ``||``, and a
+``cd`` once its ``&&`` chain ends, since a ``cd`` that failed leaves the commands after
+``;`` running where they were. A ``-c`` child trusts no variable, since ``sudo`` and
+``env -i`` reset them. A target the reading cannot resolve is refused: an unknown target
+is not a temp one. The price is a refused in-temp relative delete written in compound
+form, such as ``(cd <tmp> && rm -rf build)``; an absolute path is admitted.
 
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
@@ -100,11 +106,16 @@ _PLAIN_WRAPPERS = frozenset({"nohup", "exec", "builtin", "command", "time"})
 _RESERVED_HEADS = frozenset(
     {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "coproc"}
 )
-#: A pipeline stage runs in a child shell; a list ended by ``&`` runs wholly in one.
-_PIPES = frozenset({PIPE, "|&"})
-_BACKGROUND = "&"
-#: The operators that end one list and begin the next (``&&``/``||``/pipes join a list).
-_LIST_ENDS = frozenset({";", "&", ";;", "\n"})
+#: A command holding any of these is compound: a child shell, a group or a branch may run
+#: or not, so no ``cd`` or assignment in it is trusted by the commands after it.
+_COMPOUND_WORDS = frozenset(
+    {"&", PIPE, "|&", "(", ")", "{", "}", "!", "if", "then", "else", "elif", "fi", "for"}
+    | {"while", "until", "do", "done", "case", "esac", "select", "coproc", "function"}
+)
+_AND_THEN = "&&"
+_OR_ELSE = "||"
+#: The value of a variable the reading cannot be sure of; it never expands to a path.
+_UNKNOWN = "$?"
 _DIRECTORY_CHANGERS = frozenset({"cd", "pushd", "popd"})
 #: Wrapper options that consume the next word as their value.
 _VALUED_OPTIONS: dict[str, frozenset[str]] = {
@@ -159,8 +170,9 @@ class _Reading(BaseModel):
 
     cwd: Path | None = Field(..., description="Directory the next command runs in; None if unknown")
     env: dict[str, str] = Field(default_factory=dict, description="Assignments seen so far")
-    exported: set[str] = Field(
-        default_factory=set, description="Names a new process (a shell's -c child) receives"
+    inherits_environment: bool = Field(
+        default=True,
+        description="False in a shell's -c child, where sudo or env -i may reset every variable",
     )
     substitutions: dict[str, Path | None] = Field(
         default_factory=dict, description="Placeholder word to its known value, None if unknown"
@@ -175,6 +187,17 @@ class _Reading(BaseModel):
 def _terminator(lines: list[str], start: int, delimiter: str) -> int | None:
     """Return the index of the line that ends a heredoc opened before *start*, or None."""
     return next((i for i in range(start, len(lines)) if lines[i].strip() == delimiter), None)
+
+
+def _heredoc_marker(line: str) -> re.Match[str] | None:
+    """Return the first heredoc marker on *line* that is outside quotes, or None."""
+    for match in _HEREDOC.finditer(line):
+        quote: str | None = None
+        for char in line[: match.start()]:
+            quote = _next_quote(quote, char)
+        if quote is None:
+            return match
+    return None
 
 
 def _strip_heredocs(command: str) -> tuple[str, list[str]]:
@@ -195,7 +218,7 @@ def _strip_heredocs(command: str) -> tuple[str, list[str]]:
     while index < len(lines):
         kept.append(lines[index])
         index += 1
-        match = _HEREDOC.search(kept[-1])
+        match = _heredoc_marker(kept[-1])
         end = None if match is None else _terminator(lines, index, match.group(2))
         if match is None or end is None:
             continue
@@ -326,7 +349,9 @@ def _expand(word: str, reading: _Reading) -> str | None:
         name = match.group(1) or match.group(2)
         if name == "PWD" and reading.cwd is not None:
             return str(reading.cwd)
-        return reading.env.get(name, os.environ.get(name, match.group(0)))
+        if name in reading.env:
+            return reading.env[name]
+        return os.environ.get(name, match.group(0)) if reading.inherits_environment else _UNKNOWN
 
     word = _VARIABLE.sub(variable, word)
     if "$" in word:
@@ -384,21 +409,17 @@ def _drop_redirections(words: list[str]) -> list[str]:
     return kept
 
 
-def _unwrap(words: list[str]) -> tuple[list[str], bool, list[str]]:
+def _unwrap(words: list[str]) -> tuple[list[str], bool]:
     """Strip reserved words, prefix assignments and wrapper programs.
 
     Returns:
-        The wrapped command, whether its arguments arrive on stdin, and the prefix
-        assignments stripped (the environment the command's process receives).
+        The wrapped command, and whether its arguments arrive on stdin.
 
     """
     from_stdin = False
-    assignments: list[str] = []
     while words:
         words = strip_uv_run(words)
         while words and (_ASSIGNMENT.match(words[0]) or words[0] in _RESERVED_HEADS):
-            if _ASSIGNMENT.match(words[0]):
-                assignments.append(words[0])
             words = words[1:]
         head = program_name(words[0]) if words else ""
         if head in _PLAIN_WRAPPERS or head in _VALUED_OPTIONS:
@@ -406,7 +427,7 @@ def _unwrap(words: list[str]) -> tuple[list[str], bool, list[str]]:
             words = _skip_options(words[1:], _VALUED_OPTIONS.get(head, frozenset()))
             continue
         break
-    return words, from_stdin, assignments
+    return words, from_stdin
 
 
 def _skip_options(words: list[str], valued: frozenset[str]) -> list[str]:
@@ -547,27 +568,29 @@ def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
     reading.cwd = None if operands[0] == "-" else _resolve(operands[0], reading)
 
 
-def _record_assignments(words: list[str], reading: _Reading, *, export: bool = False) -> None:
-    """Record ``NAME=value`` words; under *export*, a bare ``NAME`` is exported too."""
+def _record_assignments(words: list[str], reading: _Reading) -> None:
+    """Record ``NAME=value`` words into the reading's variables."""
     for word in words:
         match = _ASSIGNMENT.match(word)
-        name = match.group(1) if match is not None else word
         if match is not None:
-            reading.env[name] = match.group(2)
-        if export and (match is not None or word.isidentifier()):
-            reading.exported.add(name)
+            reading.env[match.group(1)] = match.group(2)
 
 
-def _child_reading(reading: _Reading, assignments: list[str]) -> _Reading:
-    """Return what a new process (a shell's ``-c`` child) receives: exports and prefixes."""
-    child = _Reading(
+def _child_reading(reading: _Reading) -> _Reading:
+    """Return what the reading may assume in a shell's ``-c`` child: its directory only.
+
+    A new process receives exported names, but ``sudo`` resets them and ``env -i`` clears
+    them, and the wrappers are not modelled that finely: no variable is trusted there.
+
+    Returns:
+        A reading with the parent's directory and substitutions and no variables.
+
+    """
+    return _Reading(
         cwd=reading.cwd,
-        env={name: value for name, value in reading.env.items() if name in reading.exported},
-        exported=set(reading.exported),
         substitutions=dict(reading.substitutions),
+        inherits_environment=False,
     )
-    _record_assignments(assignments, child, export=True)
-    return child
 
 
 def _read_simple(words: list[str], reading: _Reading) -> str | None:
@@ -576,19 +599,18 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     if words and all(_ASSIGNMENT.match(word) for word in words):
         _record_assignments(words, reading)
         return None
-    words, from_stdin, assignments = _unwrap(words)
+    words, from_stdin = _unwrap(words)
     if not words:
         return None
     head, args = program_name(words[0]), words[1:]
     if head in _DECLARERS:
-        exports = head == "export" or any("x" in _short_flags(word) for word in args)
-        _record_assignments(args, reading, export=exports)
+        _record_assignments(args, reading)
         return None
     if head in _DIRECTORY_CHANGERS:
         _read_cd(head, args, reading)
         return None
     if head in _SHELLS or head == "eval":
-        return _read_nested(head, args, reading, assignments)
+        return _read_nested(head, args, reading)
     readers = {
         "rm": lambda: _read_rm(args, reading, from_stdin=from_stdin),
         "find": lambda: _read_find(args, reading),
@@ -598,14 +620,11 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     return reader() if reader is not None else None
 
 
-def _read_nested(
-    head: str, args: list[str], reading: _Reading, assignments: list[str]
-) -> str | None:
+def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
     """Read an ``eval`` string or a shell's ``-c`` string as a command of its own.
 
     ``eval`` runs in this shell, so its ``cd`` and assignments persist; a shell's ``-c``
-    string runs in a new process, which receives only exported names and the command's
-    prefix assignments.
+    string runs in a new process, read against :func:`_child_reading`.
 
     Returns:
         The nested command's refusal reason, or None when it is admitted or absent.
@@ -615,7 +634,7 @@ def _read_nested(
         return _read_command(" ".join(args), reading)
     for position, word in enumerate(args):
         if "c" in _short_flags(word) and position + 1 < len(args):
-            return _read_command(args[position + 1], _child_reading(reading, assignments))
+            return _read_command(args[position + 1], _child_reading(reading))
     return None
 
 
@@ -678,39 +697,59 @@ def _commands(tokens: list[str]) -> list[tuple[list[str], str | None]]:
     return commands
 
 
-def _restore(reading: _Reading, snapshot: _Reading) -> None:
-    """Put back the directory and variables a child shell could not change."""
-    reading.cwd, reading.env, reading.exported = snapshot.cwd, snapshot.env, snapshot.exported
+def _state_changes(reading: _Reading, before: _Reading) -> tuple[bool, set[str]]:
+    """Return whether the directory moved, and which variables changed, since *before*."""
+    names = {name for name, value in reading.env.items() if before.env.get(name) != value}
+    return reading.cwd != before.cwd, names
+
+
+def _forget(reading: _Reading, changes: tuple[bool, set[str]]) -> None:
+    """Make a directory or variable the reading cannot be sure of unknown."""
+    cwd_changed, names = changes
+    if cwd_changed:
+        reading.cwd = None
+    for name in names:
+        reading.env[name] = _UNKNOWN
+
+
+def _cannot_fail(words: list[str]) -> bool:
+    """Return True for an assignment, the one state change that always takes effect."""
+    words = _drop_redirections(words)
+    if words and all(_ASSIGNMENT.match(word) for word in words):
+        return True
+    return bool(words) and program_name(words[0]) in _DECLARERS
 
 
 def _walk(tokens: list[str], reading: _Reading) -> str | None:
     """Read each simple command in order; return the first refusal reason.
 
-    What runs in a child shell never reaches the commands after it: a pipeline stage is
-    read against a copy, a list ended by ``&`` (``cd x && y &``) is undone as a whole,
-    and a subshell's ``cd`` and assignments are undone when it closes.
+    A ``cd`` or assignment is trusted by a later command only when bash certainly carries
+    it there; otherwise it becomes unknown, and an unknown target is refused. Certain:
+    an unconditional assignment, and a change made earlier in an ``&&`` chain that the
+    later command needs to have succeeded. Not certain: anything in a compound command
+    (a child shell, a group, a branch: :data:`_COMPOUND_WORDS`), a change after ``||``,
+    and a ``cd`` or conditional assignment once its ``&&`` chain ends, since a failed
+    ``cd`` leaves the commands after ``;`` running where they were.
 
     Returns:
         The first refusal reason, or None when every command is admitted.
 
     """
-    saved: list[_Reading] = []
+    compound = any(word in _COMPOUND_WORDS for word in tokens)
+    pending: tuple[bool, set[str]] = (False, set())
     previous: str | None = None
-    list_start = reading.model_copy(deep=True)
     for words, ended_by in _commands(tokens):
-        if previous in _LIST_ENDS:
-            list_start = reading.model_copy(deep=True)
-        in_stage = ended_by in _PIPES or previous in _PIPES
-        target = reading.model_copy(deep=True) if in_stage else reading
-        reason = _read_simple(words, target) if words else None
+        before = reading.model_copy(deep=True)
+        reason = _read_simple(words, reading) if words else None
         if reason is not None:
             return reason
-        if ended_by == _BACKGROUND:
-            _restore(reading, list_start)
-        elif ended_by == _OPEN:
-            saved.append(reading.model_copy(deep=True))
-        elif ended_by == _CLOSE and saved:
-            _restore(reading, saved.pop())
+        cwd_changed, names = _state_changes(reading, before)
+        conditional = previous in {_AND_THEN, _OR_ELSE}
+        if compound or conditional or not _cannot_fail(words):
+            pending = (pending[0] or cwd_changed, pending[1] | names)
+        if compound or ended_by != _AND_THEN or previous == _OR_ELSE:
+            _forget(reading, pending)
+            pending = (False, set())
         previous = ended_by
     return None
 

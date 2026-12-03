@@ -101,7 +101,10 @@ class TestReadingFollowsTheShell(_Fixture):
 
     def test_a_subshell_cd_does_not_leak_out(self):
         self.refused(f"(cd {_q(self.inside)}); rm -rf build")
-        self.admitted(f"(cd {_q(self.inside)} && rm -rf build)")
+        # A compound command carries no state (round 3): even an in-temp relative delete
+        # inside a subshell is refused; an absolute path is admitted.
+        self.refused(f"(cd {_q(self.inside)} && rm -rf build)")
+        self.admitted(f"(cd {_q(self.inside)} && rm -rf {_q(self.inside / 'build')})")
 
     def test_an_unknown_directory_makes_a_relative_target_unknown(self):
         self.refused("cd - && rm -rf build")
@@ -234,14 +237,17 @@ class TestReviewRoundTwo(_Fixture):
         inside = _q(self.inside)
         self.refused(f"cd {inside} && sleep 1 & rm -rf build")
         self.refused(f'D={inside} && true & rm -rf "$D"/x')
-        self.admitted(f"cd {inside} && rm -rf build &")
+        self.refused(f"cd {inside} && rm -rf build &")
+        self.admitted(f"rm -rf {_q(self.inside / 'build')} &")
 
     def test_a_dash_c_child_receives_only_exported_variables(self):
         inside = _q(self.inside)
+        # A -c child knows no variable (round 3): sudo and env -i reset the environment,
+        # so neither an unexported, an exported nor a prefix variable is trusted there.
         self.refused(f"D={inside}; bash -c 'rm -rf \"$D\"/x'")
-        self.admitted(f"export D={inside}; bash -c 'rm -rf \"$D\"/x'")
-        self.admitted(f"D={inside}; export D; bash -c 'rm -rf \"$D\"/x'")
-        self.admitted(f"D={inside} bash -c 'rm -rf \"$D\"/x'")
+        self.refused(f"export D={inside}; bash -c 'rm -rf \"$D\"/x'")
+        self.refused(f"D={inside} bash -c 'rm -rf \"$D\"/x'")
+        self.admitted(f"bash -c 'rm -rf {_q(self.inside / 'x')}'")
 
     def test_an_unterminated_heredoc_marker_drops_nothing(self):
         self.refused(f"echo $((1<<n))\nrm -rf {_q(self.outside)}")
@@ -255,6 +261,49 @@ class TestReviewRoundTwo(_Fixture):
 
     def test_coproc_does_not_hide_its_command(self):
         self.refused(f"coproc rm -rf {_q(self.outside)}")
+
+
+class TestReviewRoundThree(_Fixture):
+    """GHI #1423 review round 3: state is trusted only where bash certainly carries it."""
+
+    def test_a_group_in_the_background_or_a_pipeline_moves_nothing(self):
+        inside = _q(self.inside)
+        for command in (
+            f"{{ cd {inside}; }} & rm -rf build",
+            f"{{ cd {inside}; }} | cat; rm -rf build",
+            f'{{ D={inside}; }} & rm -rf "$D"/x',
+            f"if true; then cd {inside}; fi; rm -rf build",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_sudo_and_env_reset_reach_no_variable_into_a_child(self):
+        inside = _q(self.inside)
+        self.refused(f"export D={inside}; sudo bash -c 'rm -rf \"$D\"/x'")
+        self.refused(f"export D={inside}; env -i bash -c 'rm -rf \"$D\"/x'")
+
+    def test_a_cd_that_may_have_failed_is_not_trusted(self):
+        inside = _q(self.inside)
+        for command in (
+            f"cd {inside}; rm -rf build",
+            f"cd {inside} || true; rm -rf build",
+            f"true || cd {inside} && rm -rf build",
+            f"false && cd {inside}; rm -rf build",
+            f"cd {inside} && true; rm -rf build",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+        self.admitted(f"cd {inside} && rm -rf build")
+        self.admitted(f"cd {inside} && true && rm -rf build")
+
+    def test_a_conditional_assignment_is_not_trusted(self):
+        inside = _q(self.inside)
+        self.refused(f'false && D={inside}; rm -rf "$D"/x')
+        self.admitted(f'D={inside}; rm -rf "$D"/x')
+        self.admitted(f'true && D={inside} && rm -rf "$D"/x')
+
+    def test_a_heredoc_marker_inside_quotes_strips_nothing(self):
+        self.refused(f'echo "<<EOF"\nrm -rf {_q(self.outside)}\nEOF')
 
 
 class TestGitClean(_Fixture):
