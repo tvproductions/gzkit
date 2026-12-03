@@ -89,6 +89,10 @@ A refusal names what failed, why, and the call to re-run, and books nothing.
 
 ## Examples
 
+These runs predate rulings 271 and 273, so their `--evidence final-inspection` is a
+recorded argument, not a model: acceptance's evidence is what justifies the move, and the
+order's final inspection comes after it, at Gate 5.
+
 Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-01-stamp`
 initiated. `ORD-01-import` is commenced with no acceptance; `ORD-02-matcher` was
 stopped by a `terminate` exit:
