@@ -181,6 +181,52 @@ class TestReadingFollowsTheShell(_Fixture):
         self.admitted(f"rm -rf {_q(self.outside)} 'unterminated")
 
 
+class TestReviewCounterexamples(_Fixture):
+    """The forms GHI #1423's independent review found admitted, each a false admit."""
+
+    def test_a_child_shells_state_does_not_reach_the_parent(self):
+        """GHI #1423 review B1: a nested shell, a background job, a pipeline stage and a
+        subshell each run in a child; its cd or assignment never moves the parent."""
+        inside = _q(self.inside)
+        for command in (
+            f"bash -c 'cd {inside}' && rm -rf build",
+            f"cd {inside} & rm -rf build",
+            f"cd {inside} | true; rm -rf build",
+            f"true | cd {inside}; rm -rf build",
+            f"sh -c 'D={inside}'; rm -rf \"$D\"/x",
+            f'(D={inside}); rm -rf "$D"/x',
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+
+    def test_a_reserved_word_does_not_hide_the_command_after_it(self):
+        """GHI #1423 review B2: if/then/else/do/while/until, a brace group and `!`."""
+        target = _q(self.outside)
+        for command in (
+            f"if [ -d x ]; then rm -rf {target}; fi",
+            f"if false; then :; else rm -rf {target}; fi",
+            f"for d in a b; do rm -rf {target}; done",
+            f"while rm -rf {target}; do :; done",
+            f"until false; do rm -rf {target}; done",
+            f"{{ rm -rf {target}; }}",
+            f"! rm -rf {target}",
+        ):
+            with self.subTest(command=command):
+                self.refused(command)
+        self.admitted(f"if true; then rm -rf {_q(self.inside / 'x')}; fi")
+
+    def test_a_here_string_is_not_a_heredoc(self):
+        self.refused(f"cat <<< hello\nrm -rf {_q(self.outside)}")
+
+    def test_a_single_quote_inside_double_quotes_does_not_hide_a_substitution(self):
+        self.refused(f'echo "it\'s $(rm -rf {_q(self.outside)})"')
+
+    def test_pushd_and_popd_move_the_directory(self):
+        self.refused(f"cd {_q(self.inside)} && pushd ~ && rm -rf proj")
+        self.admitted(f"pushd {_q(self.inside)} && rm -rf proj")
+        self.refused(f"cd {_q(self.inside)} && popd && rm -rf proj")
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):

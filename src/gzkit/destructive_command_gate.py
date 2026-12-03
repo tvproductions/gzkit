@@ -18,15 +18,20 @@ scratchpad lives under one of them. A target must lie strictly INSIDE a root: de
 the root itself is refused.
 
 What the reading follows: statements joined by ``;``, ``&&``, ``||``, ``&``, pipes and
-newlines; ``cd`` (a subshell's ``cd`` is undone when it closes); ``NAME=value``
-assignments, including ``export``; ``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick
-substitutions, which are read as commands in their own right, and whose value is known
-only for a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``,
-``env``, ``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and ``xargs``
-(whose targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/``dash``/
-``ksh`` ``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data.
-A target the reading cannot resolve (an unset variable, a substitution other than
-``mktemp``, a ``cd`` it could not follow) is refused: an unknown target is not a temp one.
+newlines; reserved words opening a command (``if``, ``then``, ``else``, ``elif``, ``do``,
+``while``, ``until``, ``!``, ``{``); ``cd`` and ``pushd`` (``popd`` leaves the directory
+unknown); child shells, whose ``cd`` and assignments never reach the parent (a subshell
+``( ... )``, a background job, a pipeline stage, a ``bash -c`` string), while ``eval``
+runs in the same shell; ``NAME=value`` assignments, including ``export``;
+``$VAR``/``${VAR}`` and ``~``; ``$(...)`` and backtick substitutions outside single
+quotes, which are read as commands in their own right, and whose value is known only for
+a plain ``mktemp`` (a temp path); the wrappers ``uv run``, ``sudo``, ``doas``, ``env``,
+``nohup``, ``time``, ``nice``, ``command``, ``exec``, ``builtin`` and ``xargs`` (whose
+targets arrive on stdin, so they are unknown); ``bash``/``sh``/``zsh``/``dash``/``ksh``
+``-c`` strings and ``eval``, read recursively; heredoc bodies, which are data (a
+here-string ``<<<`` is not one). A target the reading cannot resolve (an unset variable,
+a loop variable, a substitution other than ``mktemp``, a directory it could not follow)
+is refused: an unknown target is not a temp one.
 
 What it cannot see, by design: a deletion inside another interpreter (``python -c``
 calling ``shutil.rmtree``, a script file), which stays #920's cut; PowerShell's
@@ -78,7 +83,7 @@ _SUBSTITUTION = "__gz_substitution_{}__"
 _SUBSTITUTION_PATTERN = re.compile(r"__gz_substitution_(\d+)__")
 _VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
 _ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<-?(?!<)\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
 _REDIRECTION_CHARS = frozenset("<>&|")
 _CONTROL_CHARS = frozenset("();&|")
 #: Longest first, so a run is split into the operators the shell would read.
@@ -87,6 +92,12 @@ _CONTROL_OPERATORS = ("&&", "||", "|&", ";;", "(", ")", ";", "&", "|")
 _SHELLS = frozenset({"bash", "sh", "zsh", "dash", "ksh"})
 _DECLARERS = frozenset({"export", "local", "declare", "readonly", "typeset"})
 _PLAIN_WRAPPERS = frozenset({"nohup", "exec", "builtin", "command", "time"})
+#: Reserved words that may open a command position; the command after them is still read.
+_RESERVED_HEADS = frozenset({"if", "then", "else", "elif", "do", "while", "until", "!", "{"})
+#: A command ended by one of these, or following a pipe, runs in a child shell.
+_CHILD_ENDS = frozenset({"&", PIPE, "|&"})
+_PIPES = frozenset({PIPE, "|&"})
+_DIRECTORY_CHANGERS = frozenset({"cd", "pushd", "popd"})
 #: Wrapper options that consume the next word as their value.
 _VALUED_OPTIONS: dict[str, frozenset[str]] = {
     "sudo": frozenset({"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U"}),
@@ -205,6 +216,13 @@ def _substitution_at(command: str, index: int) -> tuple[str, int] | None:
     return None
 
 
+def _next_quote(quote: str | None, char: str) -> str | None:
+    """Return the quote state after *char*: a quote opens only outside quotes, closes itself."""
+    if quote is None:
+        return char if char in "'\"" else None
+    return None if char == quote else quote
+
+
 def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
     """Replace each ``$(...)`` and backtick span with a placeholder word.
 
@@ -215,13 +233,13 @@ def _lift_substitutions(command: str) -> tuple[str, list[str]] | None:
     """
     out: list[str] = []
     inner: list[str] = []
-    in_single = False
+    quote: str | None = None
     index = 0
     while index < len(command):
         char = command[index]
-        found = None if in_single else _substitution_at(command, index)
+        found = None if quote == "'" else _substitution_at(command, index)
         if found is None:
-            in_single = in_single != (char == "'")
+            quote = _next_quote(quote, char)
             out.append(char)
             index += 1
             continue
@@ -323,7 +341,7 @@ def _unwrap(words: list[str]) -> tuple[list[str], bool]:
     from_stdin = False
     while words:
         words = strip_uv_run(words)
-        while words and _ASSIGNMENT.match(words[0]):
+        while words and (_ASSIGNMENT.match(words[0]) or words[0] in _RESERVED_HEADS):
             words = words[1:]
         head = program_name(words[0]) if words else ""
         if head in _PLAIN_WRAPPERS or head in _VALUED_OPTIONS:
@@ -459,9 +477,12 @@ def _read_git(args: list[str], reading: _Reading) -> str | None:
     return None
 
 
-def _read_cd(args: list[str], reading: _Reading) -> None:
-    """Follow a ``cd``; an unfollowable one leaves the directory unknown."""
+def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
+    """Follow a ``cd`` or ``pushd``; ``popd`` and anything unfollowable leave it unknown."""
     operands = [word for word in args if not word.startswith("-") or word == "-"]
+    if head == "popd" or (head == "pushd" and not operands):
+        reading.cwd = None
+        return
     if not operands:
         home = os.environ.get("HOME")
         reading.cwd = Path(os.path.realpath(home)) if home is not None and home else None
@@ -490,6 +511,9 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
     if head in _DECLARERS:
         _record_assignments(args, reading)
         return None
+    if head in _DIRECTORY_CHANGERS:
+        _read_cd(head, args, reading)
+        return None
     if head in _SHELLS or head == "eval":
         return _read_nested(head, args, reading)
     readers = {
@@ -497,20 +521,25 @@ def _read_simple(words: list[str], reading: _Reading) -> str | None:
         "find": lambda: _read_find(args, reading),
         "git": lambda: _read_git(args, reading),
     }
-    if head == "cd":
-        _read_cd(args, reading)
-        return None
     reader = readers.get(head)
     return reader() if reader is not None else None
 
 
 def _read_nested(head: str, args: list[str], reading: _Reading) -> str | None:
-    """Read an ``eval`` string or a shell's ``-c`` string as a command of its own."""
+    """Read an ``eval`` string or a shell's ``-c`` string as a command of its own.
+
+    ``eval`` runs in this shell, so its ``cd`` and assignments persist; a shell's ``-c``
+    string runs in a child, so it is read against a copy.
+
+    Returns:
+        The nested command's refusal reason, or None when it is admitted or absent.
+
+    """
     if head == "eval":
         return _read_command(" ".join(args), reading)
     for position, word in enumerate(args):
         if "c" in _short_flags(word) and position + 1 < len(args):
-            return _read_command(args[position + 1], reading)
+            return _read_command(args[position + 1], reading.model_copy(deep=True))
     return None
 
 
@@ -576,21 +605,28 @@ def _commands(tokens: list[str]) -> list[tuple[list[str], str | None]]:
 def _walk(tokens: list[str], reading: _Reading) -> str | None:
     """Read each simple command in order; return the first refusal reason.
 
-    A subshell's ``cd`` is undone when it closes.
+    A command that runs in a child shell (a background job, a pipeline stage) is read
+    against a copy, and a subshell's ``cd`` and assignments are undone when it closes:
+    neither reaches the commands after it.
 
     Returns:
         The first refusal reason, or None when every command is admitted.
 
     """
-    saved: list[Path | None] = []
+    saved: list[_Reading] = []
+    previous: str | None = None
     for words, ended_by in _commands(tokens):
-        reason = _read_simple(words, reading) if words else None
+        in_child = ended_by in _CHILD_ENDS or previous in _PIPES
+        target = reading.model_copy(deep=True) if in_child else reading
+        reason = _read_simple(words, target) if words else None
         if reason is not None:
             return reason
         if ended_by == _OPEN:
-            saved.append(reading.cwd)
+            saved.append(reading.model_copy(deep=True))
         elif ended_by == _CLOSE and saved:
-            reading.cwd = saved.pop()
+            restored = saved.pop()
+            reading.cwd, reading.env = restored.cwd, restored.env
+        previous = ended_by
     return None
 
 
