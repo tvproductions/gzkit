@@ -384,19 +384,21 @@ def _mktemp_value(inner: str) -> Path | None:
 def _variable_value(match: re.Match[str], reading: _Reading) -> str:
     """Return a variable's value, or a ``$``-bearing word when the reading cannot know it.
 
-    ``PWD`` and ``OLDPWD`` are the shell's own and never fall back to the hook's
-    environment; any other unrecorded name falls back to it only while the reading still
-    inherits it.
+    A value the command assigned comes first: bash expands ``$PWD`` and ``~+`` from the
+    ``PWD`` variable, which an assignment changes and ``cd`` resets. Unassigned, ``PWD``
+    is the directory the reading follows and ``OLDPWD`` is unknown; neither falls back to
+    the hook's environment. Any other unrecorded name falls back to it only while the
+    reading still inherits it.
 
     Returns:
         The value, or a word still holding ``$`` when the value cannot be known.
 
     """
     name = match.group(1) or match.group(2)
-    if name in {"PWD", "OLDPWD"}:
-        return str(reading.cwd) if name == "PWD" and reading.cwd is not None else _UNKNOWN
     if name in reading.env:
         return reading.env[name]
+    if name in {"PWD", "OLDPWD"}:
+        return str(reading.cwd) if name == "PWD" and reading.cwd is not None else _UNKNOWN
     return os.environ.get(name, match.group(0)) if reading.inherits_environment else _UNKNOWN
 
 
@@ -675,7 +677,13 @@ def _read_git(args: list[str], reading: _Reading) -> str | None:
 
 
 def _read_cd(head: str, args: list[str], reading: _Reading) -> None:
-    """Follow a ``cd`` or ``pushd``; ``popd`` and anything unfollowable leave it unknown."""
+    """Follow a ``cd`` or ``pushd``; ``popd`` and anything unfollowable leave it unknown.
+
+    Bash resets ``PWD`` and ``OLDPWD`` on every directory change, so an assigned value of
+    either stops counting here.
+    """
+    reading.env.pop("PWD", None)
+    reading.env.pop("OLDPWD", None)
     operands = [word for word in args if not word.startswith("-") or word == "-"]
     rotates = head == "pushd" and ("-n" in args or not operands or operands[0].startswith("+"))
     if head == "popd" or rotates:
@@ -1023,6 +1031,18 @@ def _block_prose(what: str) -> str:
     )
 
 
+def _unread_prose(error: Exception) -> str:
+    """Return the three-part guardrail prose for a command the reading could not finish."""
+    return (
+        f"BLOCKED: the destructive-command gate could not finish reading this command "
+        f"({type(error).__name__}: {error}).\n"
+        "Why: an unread command may destroy state git cannot restore, so the gate refuses "
+        "what it cannot read rather than admit it (GHI #1423).\n"
+        "Next: run it in a simpler form the gate can read, or stop and ask the operator, "
+        "who can run it themselves with `! <command>`."
+    )
+
+
 def decide(
     tool_name: str, tool_input: dict[str, Any] | None = None, cwd: Path | str | None = None
 ) -> Verdict:
@@ -1038,8 +1058,8 @@ def decide(
     command = str((tool_input or {}).get("command", ""))
     try:
         what = destructive_reason(command, cwd)
-    except Exception:  # noqa: BLE001 - a reading the gate cannot finish is unknown, so refused
-        what = "a command the gate could not finish reading"
+    except Exception as error:  # noqa: BLE001 - a reading the gate cannot finish is refused
+        return Verdict(blocked=True, reason=_unread_prose(error))
     if what is None:
         return Verdict(blocked=False)
     return Verdict(blocked=True, reason=_block_prose(what))

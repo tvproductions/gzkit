@@ -582,11 +582,28 @@ class TestTildeIsAClosedTable(_Fixture):
         with mock.patch.dict(os.environ, {"CDPATH": self.outside.as_posix()}):
             self.refused("cd a:b && rm -rf build", cwd=self.inside)
 
+    def test_an_assigned_pwd_is_what_tilde_plus_and_dollar_pwd_read(self):
+        # Bash expands `~+` and `$PWD` from the PWD variable, which an assignment changes
+        # and the next `cd` resets; the directory relative paths resolve in does not move.
+        for command in (
+            f"PWD={_q(self.outside)}; rm -rf ~+",
+            f'PWD={_q(self.outside)}; rm -rf "$PWD"',
+            f"export PWD={_q(self.outside)}; rm -rf ~+/x",
+        ):
+            with self.subTest(command=command):
+                self.refused(command, cwd=self.inside)
+        self.admitted(f"PWD={_q(self.outside)}; cd {_q(self.inside)} && rm -rf ~+/x")
+        self.admitted(f"PWD={_q(self.outside)}; rm -rf build", cwd=self.inside)
+
     def test_a_reading_the_gate_cannot_finish_is_refused(self):
         target = "gzkit.hooks.destructive_command_gate._read_command"
         with mock.patch(target, side_effect=RuntimeError("unreadable")):
             verdict = decide("Bash", {"command": "ls"}, self.inside)
         self.assertTrue(verdict.blocked)
+        # output-contract: guardrail prose for an unread command names what failed and why
+        # without claiming the command destroys anything (guardrail-feedback-prose.md).
+        self.assertIn("RuntimeError", verdict.reason)
+        self.assertNotIn("it destroys state", verdict.reason)
         self.assertIn("Next:", verdict.reason)
 
 
