@@ -803,6 +803,16 @@ def find_dispatch(ledger: Ledger, dispatch_id: str) -> DispatchRecord | None:
     """
     if dispatch_id in _voided(ledger):
         return None
+    return _booked_dispatch(ledger, dispatch_id)
+
+
+def _booked_dispatch(ledger: Ledger, dispatch_id: str) -> DispatchRecord | None:
+    """Read the dispatch one row booked, voided or not: what it was, not what it may still do.
+
+    Returns:
+        The dispatch's record, or None when no row carries that id or rows carrying it disagree.
+
+    """
     found = {
         DispatchRecord(
             dispatch_id=dispatch_id,
@@ -1841,8 +1851,12 @@ def _buy_back_review(ledger: Ledger, hold: Hold, wanted: str | None) -> BookedRe
 
 
 def _check_buy_back_dispatch(ledger: Ledger, review: BookedReview, order: str) -> None:
-    """Refuse a buy-back's review bound to anything but a QAI dispatch on its order (253)."""
-    dispatch = find_dispatch(ledger, review.dispatch_id or "")
+    """Refuse a buy-back's review bound to anything but a QAI dispatch on its order (253).
+
+    The binding is the one the import booked, so a later void of the spent dispatch leaves
+    the review standing (ruling 240): the dispatch is read voided or not.
+    """
+    dispatch = _booked_dispatch(ledger, review.dispatch_id or "")
     if dispatch is not None and dispatch.role == QAI and dispatch.order == order:
         return
     bound = (

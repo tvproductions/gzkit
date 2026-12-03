@@ -51,7 +51,11 @@ from gzkit.mx.reinspection import (
 )
 from gzkit.work_package_fence import fenced_packages
 from gzkit.work_package_ledger import WorkPackageLedgerError, holds, standing_stop
-from gzkit.work_package_run import UnblockRequest, record_work_package_unblock
+from gzkit.work_package_run import (
+    UnblockRequest,
+    record_dispatch_void,
+    record_work_package_unblock,
+)
 from tests import test_inspection, test_tag_out
 from tests.commands.test_wp_acceptance import _rewritten
 from tests.commands.test_wp_order_acceptance import _ReviewTierCase, _under
@@ -751,6 +755,16 @@ class TheBuyBack(_FindingsCase):
         self.assertEqual([(c["discrepancy_id"], c["review_id"]) for c in cleared], [(line, review)])
         self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
         self.assertIn(self._POINT, signed_points(self.ledger, _ORDER))
+
+    def test_a_void_after_the_import_leaves_the_buy_back_standing(self) -> None:
+        """Rulings 240 and 253: the mark is the binding the import booked (O6 finding 11)."""
+        # given the accepted re-inspection booked, then its spent QAI dispatch voided
+        line, entry = self.ready()
+        review = self.reinspect(buy_back=[_bought(line, entry)])
+        record_dispatch_void(self.ledger, _PACKAGE, self.last_qai, "spent")
+        # when it is named on the buy-back, then the lines clear and the stop resolves
+        self.assertIsNone(self.buy_back(review))
+        self.assertIsNone(standing_stop(self.ledger, _PACKAGE, _ORDER))
 
     def test_a_booked_accepted_review_with_findings_buys_nothing_back(self) -> None:
         """Ruling 254: a review that signs no point buys nothing back (O6 finding 17).
