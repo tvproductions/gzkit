@@ -481,6 +481,57 @@ class TestEveryGuardIsDriven(_Fixture):
             self.admitted("cd && rm -rf x")
 
 
+class TestFinalWitnessSurvivors(_Fixture):
+    """GHI #1423: guards the falsifiability run over the whole fix showed no test drove.
+
+    Receipt arb-red-commit-24a115f0279a-12a68c1ea37546f0a7d13e25cbb75d57. Each case below
+    is decided by exactly one of those guards; the run's equivalent survivors (a trailing
+    `return None` and the like) are disclosed on the issue, not tested.
+    """
+
+    def test_an_escaped_substitution_in_a_heredoc_body_is_literal(self):
+        self.admitted(f"cat <<EOF\n\\$(rm -rf {_q(self.outside)})\nEOF")
+
+    def test_a_substitution_inside_single_quotes_is_literal(self):
+        self.admitted(f"echo 'see $(rm -rf {_q(self.outside)})'")
+
+    def test_an_escaped_substitution_inside_double_quotes_is_literal(self):
+        self.admitted(f'echo "\\$(rm -rf {_q(self.outside)})"')
+
+    def test_a_loop_head_does_not_hide_the_read_that_changes_state(self):
+        # A compound command already forgets its own assignments; what the loop head would
+        # hide is the read overwriting a variable the reading inherits from the environment.
+        with mock.patch.dict(os.environ, {"GZ_TEST_TARGET": self.inside.as_posix()}):
+            self.refused('while read GZ_TEST_TARGET; do rm -rf "$GZ_TEST_TARGET"/x; done')
+
+    def test_nested_wrappers_do_not_hide_a_state_builtin(self):
+        self.refused(f'D={_q(self.inside)}; command builtin unset D; rm -rf "$D"/x')
+
+    def test_a_known_wrappers_options_do_not_count_as_an_unknown_wrapper(self):
+        self.admitted("nice -n 5 rm -rf build", cwd=self.inside)
+        self.admitted("env -i rm -rf build", cwd=self.inside)
+
+    def test_an_absolute_cd_is_not_searched_on_cdpath(self):
+        with mock.patch.dict(os.environ, {"CDPATH": self.outside.as_posix()}):
+            self.admitted(f"cd {_q(self.inside)} && rm -rf build")
+
+    def test_an_export_cannot_fail_so_its_value_survives_a_semicolon(self):
+        self.admitted(f'export D={_q(self.inside)}; rm -rf "$D"/x')
+
+    def test_the_codex_adapter_still_runs_the_verifier_pipe_gate(self):
+        output = hook_output(
+            {
+                "hook_event_name": "PreToolUse",
+                "tool_name": "Bash",
+                "tool_input": {"command": "uv run -m unittest -q | tail -5"},
+                "cwd": self.inside.as_posix(),
+            }
+        )
+        self.assertIn("hookSpecificOutput", output, "the piped verifier was not denied")
+        self.assertEqual(output["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertNotIn("GHI #1423", json.dumps(output))
+
+
 class TestGitClean(_Fixture):
     def test_a_forced_clean_outside_temp_is_refused(self):
         for flags in ("-fdx", "-fd", "-f", "--force -x", "-xdf", "-ffdx"):
