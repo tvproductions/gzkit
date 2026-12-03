@@ -702,6 +702,9 @@ def run_red_witness(
             no covering test is a coverage defect, not a falsifiability one, and the
             ``@covers`` parity gate is what must report it.
 
+    A witness above this run of the same repository, or two witnesses above it, refuses
+    the run with ``NestedWitnessError`` before either test run (GHI #1422).
+
     """
     if not test_names:
         raise NoCoveringTestsError(req_id)
@@ -745,8 +748,14 @@ def run_red_witness(
         )
 
     hung = f"exceeded the {_TEST_TIMEOUT_S}s hang bound and was stopped, so the experiment is void"
+    # The current-tree run is a witness of the live tree as much as the base-tree run
+    # is: refused under a witness of it, and marked for the tests it runs. The two runs
+    # are marked one after the other, never nested, so the base tree's tests inherit
+    # one witness (GHI #1422).
+    refuse_nested_witness(project_root)
     try:
-        baseline_exit, baseline_output = _run_tests(runner, test_names, project_root)
+        with witnessing(project_root):
+            baseline_exit, baseline_output = _run_tests(runner, test_names, project_root)
     except subprocess.TimeoutExpired:
         return void(0, f"the covering tests' run on the current tree {hung}", "")
     baseline_reason = _baseline_void(baseline_exit, baseline_output)

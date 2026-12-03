@@ -23,6 +23,7 @@ from gzkit.red_witness import (
     NestedWitnessError,
     base_tree_worktree,
     refuse_nested_witness,
+    run_red_witness,
     witnessing,
 )
 from tests.commands.common import _isolated_git_env
@@ -249,4 +250,78 @@ class TestNestedWitnessIsRefused(CommitRepoCase):
         # is killed, and no worktree is left behind
         self.assertEqual(set(nested), {"refused"})
         self.assertEqual(result.verdict, "driven", result)
+        self.assertEqual(self._worktrees(), 1)
+
+    def test_a_req_red_run_under_a_witness_of_its_repository_is_refused_before_either_run(self):
+        # given a run inside a witness of this repository, and a covering test that
+        # leaves a mark when it runs
+        self._add_test(
+            "\n    def test_marks(self):\n"
+            "        import os, pathlib\n"
+            "        pathlib.Path(os.environ['RAN_MARK']).write_text('ran')\n"
+        )
+        self._commit("a covering test that leaves a mark")
+        ran = Path(self.enterContext(tempfile.TemporaryDirectory())) / "ran"
+        marker = {**self._above((self.root,)), "RAN_MARK": str(ran)}
+        # when a REQ red run of it is asked for
+        # then it is refused before the current-tree run as well as the base-tree run
+        with (
+            mock.patch.dict(os.environ, marker),
+            self.assertRaises(NestedWitnessError) as caught,
+        ):
+            run_red_witness(
+                project_root=self.root,
+                req_id="REQ-0.1.0-01-01",
+                test_names=["tests.test_mod.T.test_marks"],
+                base_commit="HEAD",
+                test_runner=list(RUNNER),
+            )
+        self.assertTrue(caught.exception.same)
+        self.assertFalse(ran.exists(), "the covering tests ran on the witnessed tree")
+        self.assertEqual(self._worktrees(), 1)
+
+    def test_a_covering_test_reaching_the_req_witness_on_its_own_tree_is_bounded(self):
+        # given a guard whose covering test witnesses its own tree unpatched on every
+        # run, the current-tree run included; the inherited fuse stops it two levels down
+        # so this test cannot run away when a red run reverts the refusal
+        (self.root / "pkg" / "mod.py").write_text(GUARDED, encoding="utf-8")
+        self._add_test(
+            "\n    def test_negative(self):\n"
+            "        import os, pathlib, sys\n"
+            "        fuse = int(os.environ.get('NEST_FUSE', '0'))\n"
+            "        self.assertLess(fuse, 2, 'the nested witness ran away')\n"
+            "        os.environ['NEST_FUSE'] = str(fuse + 1)\n"
+            "        from gzkit.red_witness import NestedWitnessError, run_red_witness\n"
+            "        log = pathlib.Path(os.environ['NEST_LOG'])\n"
+            "        try:\n"
+            "            run_red_witness(\n"
+            "                project_root=pathlib.Path.cwd(), req_id='REQ-0.1.0-01-01',\n"
+            "                test_names=['tests.test_mod.T.test_negative'], base_commit='HEAD',\n"
+            "                test_runner=[sys.executable, '-m', 'unittest'],\n"
+            "            )\n"
+            "            log.write_text(log.read_text() + 'ran\\n')\n"
+            "        except NestedWitnessError:\n"
+            "            log.write_text(log.read_text() + 'refused\\n')\n"
+            "        self.assertEqual(clamp(-1), 0)\n"
+        )
+        self._commit("guard + a covering test that reaches the REQ witness")
+        base = self._git("rev-parse", "HEAD~1")
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "nested.log"
+            log.write_text("", encoding="utf-8")
+            env = {"NEST_LOG": str(log), "NEST_FUSE": "0"}
+            # when the REQ is witnessed against the tree before the guard
+            with mock.patch.dict(os.environ, env):
+                witness = run_red_witness(
+                    project_root=self.root,
+                    req_id="REQ-0.1.0-01-01",
+                    test_names=["tests.test_mod.T.test_negative"],
+                    base_commit=base,
+                    test_runner=list(RUNNER),
+                )
+            nested = log.read_text(encoding="utf-8").split()
+        # then both runs' nested witnesses were refused and none ran, the baseline stayed
+        # green, the base run failed on the assertion, and no worktree is left behind
+        self.assertEqual(nested, ["refused", "refused"])
+        self.assertEqual(witness.failure_class, "assertion", witness.output_tail)
         self.assertEqual(self._worktrees(), 1)
