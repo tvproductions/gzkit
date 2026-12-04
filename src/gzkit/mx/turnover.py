@@ -116,7 +116,7 @@ def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
     _refuse(
         f"The ledger's {row.event} row {row.id!r} carries a ts that does not parse "
         f"({row.ts!r}), so it cannot be placed before or after {instant.isoformat()} and the "
-        f"ledger cannot be read as it stood then (RP-12 ruling 285). Void the row with "
+        f"ledger cannot be read as it stood then (RP-12 rulings 285 and 286). Void the row with "
         f"`{command}`; a void the view reads at the instant drops it, and the read goes on."
     )
 

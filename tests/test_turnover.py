@@ -542,9 +542,11 @@ class TheLedgerAtAnInstant(_TurnoverCase):
         with self.ledger.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(bad) + "\n")
         # when the ledger is read at minute 2
-        rows = ledger_at(self.ledger, _at(2)).query(event_type="order_transitioned")
-        # then the correction voids nothing and the view reads on, since none can void it
+        view = ledger_at(self.ledger, _at(2))
+        rows = view.query(event_type="order_transitioned")
+        # then the correction voids nothing, the view reads on, and its history leaves it out
         self.assertEqual([row.extra["to_state"] for row in rows], ["opened"])
+        self.assertEqual(view.query(event_type=CORRECTION_EVENT, stream="history"), [])
 
     def test_a_void_of_the_unplaced_row_lets_the_read_go_on(self) -> None:
         # given that row, then its void booked at minute 1, as the refusal names it
