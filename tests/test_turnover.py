@@ -30,7 +30,13 @@ from gzkit.events import (
 )
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
-from gzkit.mx.turnover import TurnoverError, ledger_at, read_turnover
+from gzkit.mx.turnover import (
+    TurnoverError,
+    ledger_at,
+    parse_turnover,
+    read_turnover,
+    render_turnover,
+)
 
 _START = datetime(2026, 1, 1, tzinfo=UTC)
 _PACKAGE = "WP-01-stamp"
@@ -557,6 +563,67 @@ class TheLedgerAtAnInstant(_TurnoverCase):
         rows = ledger_at(self.ledger, _at(2)).read_all()
         # then the void drops the row and the read goes on
         self.assertEqual(rows, [])
+
+
+class TheSectionAsWritten(_TurnoverCase):
+    """Ruling 19: the section is written from the views and read back by entry id."""
+
+    def seat_everything(self) -> None:
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.inspector_line(3, "DSC-01-found", "F-1")
+        self.commence(4, _ORDER)
+        self.block(7, _ORDER)
+
+    def test_every_entry_is_written_and_read_back_by_its_id(self) -> None:
+        # given a hung tag, an open inspector's line and a stopped commenced order
+        self.seat_everything()
+        turnover = read_turnover(self.ledger, _at(10))
+        # when the section is written and read back
+        handed = parse_turnover(render_turnover(turnover))
+        # then each view's ids come back, each in its own view
+        self.assertEqual(handed.tags, (_tag_id(1),))
+        self.assertEqual(handed.findings, ("DSC-01-found",))
+        self.assertEqual(handed.orders, (_ORDER,))
+
+    def test_an_empty_view_is_written_as_none_and_reads_back_empty(self) -> None:
+        # given an empty ledger
+        turnover = read_turnover(self.ledger, _at(1))
+        # when the section is written and read back
+        body = render_turnover(turnover)
+        handed = parse_turnover(body)
+        # then each view says none and reads back empty
+        self.assertEqual(body.count("- none"), 3)
+        self.assertEqual((handed.tags, handed.findings, handed.orders), ((), (), ()))
+
+    def test_a_note_is_written_after_the_entries_and_read_as_no_entry(self) -> None:
+        # given a hung tag, and a note that itself names a tag in backticks
+        self.issue(1, 1)
+        self.hang(2, 1)
+        turnover = read_turnover(self.ledger, _at(3))
+        note = f"`{_tag_id(9)}` was discussed and never issued."
+        # when the section is written with the note and read back
+        body = render_turnover(turnover, notes=[note])
+        handed = parse_turnover(body)
+        # then the note is in the section, after the entries, and adds no entry
+        self.assertIn(note, body)
+        self.assertGreater(body.index(note), body.index(_tag_id(1)))
+        self.assertEqual(handed.tags, (_tag_id(1),))
+
+    def test_the_section_names_the_instant_it_was_read_as_of(self) -> None:
+        # given an empty ledger read at minute 5
+        turnover = read_turnover(self.ledger, _at(5))
+        # when the section is written
+        body = render_turnover(turnover)
+        # then it names the instant, so a reader knows what it was composed from
+        self.assertIn(_ts(5), body)
+
+    def test_a_section_with_no_view_heading_reads_as_nothing_handed_over(self) -> None:
+        # given text that is not a composed turnover
+        # when it is read
+        handed = parse_turnover("- `TAG-01-stamp` hangs.")
+        # then no entry is read outside a view's heading
+        self.assertEqual((handed.tags, handed.findings, handed.orders), ((), (), ()))
 
 
 if __name__ == "__main__":

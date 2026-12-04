@@ -11,6 +11,7 @@ to that instant, netted only by the corrections booked by then (ruling 285). A v
 cannot be read refuses; it never reads as empty.
 """
 
+import re
 import shlex
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, NoReturn, override
@@ -330,4 +331,100 @@ def read_turnover(ledger: Ledger, instant: datetime) -> Turnover:
         tags=_tags(view),
         findings=_findings(view),
         orders=_orders(view),
+    )
+
+
+#: The section's three view headings, each followed by its entries (ruling 19).
+TAGS_HEADING = "Tags hung and not cleared"
+FINDINGS_HEADING = "Findings awaiting buy-back"
+ORDERS_HEADING = "Orders from commencement to close"
+NOTES_HEADING = "Notes"
+_VIEW_HEADINGS = (TAGS_HEADING, FINDINGS_HEADING, ORDERS_HEADING)
+#: An entry is a bullet whose first token is the entry's id in backticks.
+_ENTRY_RE = re.compile(r"^- `([^`]+)`")
+
+
+class HandedOver(BaseModel):
+    """The entry ids a written § Shift turnover names, each view apart (ruling 19)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    tags: tuple[str, ...] = Field(..., description="The tag ids under the tags heading")
+    findings: tuple[str, ...] = Field(..., description="The line ids under the findings heading")
+    orders: tuple[str, ...] = Field(..., description="The order ids under the orders heading")
+
+
+def _tag_line(tag: TurnoverTag) -> str:
+    return (
+        f"- `{tag.tag_id}` on `{tag.order}` ({tag.work_package}): `{tag.surface}` in "
+        f"{tag.position}, held by `{tag.holder}`"
+    )
+
+
+def _finding_line(finding: TurnoverFinding) -> str:
+    point = f" at `{finding.point}`" if finding.point is not None else ""
+    named = f", finding `{finding.finding_id}`" if finding.finding_id is not None else ""
+    return f"- `{finding.discrepancy_id}` on `{finding.order}`{point}{named}: {finding.description}"
+
+
+def _order_line(order: TurnoverOrder) -> str:
+    stops = "; ".join(
+        f"{stop.trigger} stop on {stop.order or stop.work_package}, for the {stop.resolver}"
+        for stop in order.stops
+    )
+    held = f", held by: {stops}" if stops else ""
+    return f"- `{order.order}` ({order.work_package}) {order.state}{held}"
+
+
+def render_turnover(turnover: Turnover, notes: Sequence[str] = ()) -> str:
+    """Write § Shift turnover's body from the three views, the author's notes after (19).
+
+    Each entry is a bullet led by its id in backticks, under its view's heading, and an
+    empty view reads ``- none``; the notes follow under their own heading, so a note
+    adds no entry and removes none.
+
+    Returns:
+        The section body, without its heading.
+
+    """
+    views = (
+        (TAGS_HEADING, [_tag_line(tag) for tag in turnover.tags]),
+        (FINDINGS_HEADING, [_finding_line(finding) for finding in turnover.findings]),
+        (ORDERS_HEADING, [_order_line(order) for order in turnover.orders]),
+    )
+    lines = [
+        (
+            f"Composed from the ledger as it stood at {turnover.instant.isoformat()} "
+            "(RP-12 rulings 19 and 285); an entry is never removed by hand."
+        ),
+    ]
+    for heading, entries in views:
+        lines.extend(["", f"{heading}:", *(entries or ["- none"])])
+    if notes:
+        lines.extend(["", f"{NOTES_HEADING}:", *(f"- {note}" for note in notes)])
+    return "\n".join(lines)
+
+
+def parse_turnover(body: str) -> HandedOver:
+    """Read the entry ids a written § Shift turnover names, under each view's heading.
+
+    A bullet outside a view's heading, a note included, names no entry.
+
+    Returns:
+        Each view's ids in the order written.
+
+    """
+    found: dict[str, list[str]] = {heading: [] for heading in _VIEW_HEADINGS}
+    current: str | None = None
+    for raw in body.splitlines():
+        line = raw.strip()
+        if line.endswith(":") and line[:-1] in {*_VIEW_HEADINGS, NOTES_HEADING}:
+            current = line[:-1] if line[:-1] in found else None
+            continue
+        if current is not None and (match := _ENTRY_RE.match(line)):
+            found[current].append(match.group(1))
+    return HandedOver(
+        tags=tuple(found[TAGS_HEADING]),
+        findings=tuple(found[FINDINGS_HEADING]),
+        orders=tuple(found[ORDERS_HEADING]),
     )
