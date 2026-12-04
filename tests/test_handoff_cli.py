@@ -1018,15 +1018,30 @@ class TurnoverReviewRendering(unittest.TestCase):
         )
         self.assertIn("    findings: none", lines)
 
-    # output-contract: a refusal is printed in place of the views, never as empty views.
-    def test_an_unreadable_view_prints_its_refusal_and_no_view(self) -> None:
-        review = TurnoverReview(handed_over=False, refusal="The tags view cannot be read.")
+    # output-contract: a handoff that carried no turnover says so above the views.
+    def test_no_turnover_carried_is_said_and_every_entry_is_new(self) -> None:
+        review = TurnoverReview(
+            handed_over=False,
+            instant=datetime(2026, 1, 1, tzinfo=UTC),
+            tags=(ReviewEntry(id="TAG-01-a", status="new"),),
+        )
         lines = turnover_review_lines(review)
         self.assertIn(
             "    the resumed handoff carries no Shift Turnover; every entry read now is new", lines
         )
+
+    # output-contract: a refusal is printed in place of the views, never as empty views.
+    def test_an_unreadable_view_prints_its_refusal_and_no_view(self) -> None:
+        review = TurnoverReview(handed_over=False, refusal="The tags view cannot be read.")
+        lines = turnover_review_lines(review)
         self.assertTrue(any("The tags view cannot be read." in line for line in lines))
         self.assertFalse(any(line.strip().startswith("tags:") for line in lines))
+
+    # output-contract: a refusal with nothing read never also claims no turnover was carried.
+    def test_a_refusal_does_not_say_no_turnover_was_carried(self) -> None:
+        review = TurnoverReview(handed_over=False, refusal="more than one Shift Turnover heading")
+        lines = turnover_review_lines(review)
+        self.assertFalse(any("carries no Shift Turnover" in line for line in lines))
 
     # output-contract: on a refusal what was handed over is still printed, uncompared.
     def test_a_refusal_still_prints_what_was_handed_over(self) -> None:

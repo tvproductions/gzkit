@@ -128,10 +128,14 @@ and the orders from commencement to close with the stops holding each. Each entr
 led by its id in backticks; an empty view reads `- none`. Outside the hangar the
 section is not written.
 
-The turnover is never authored: a supplied `Shift Turnover` body is refused, so no
-entry can be removed by hand. The author's notes ride after the entries through
-`--turnover-note`. A view the ledger cannot supply refuses the write, naming the view;
-nothing is written.
+The turnover is never authored: a supplied `Shift Turnover` body is refused, and so is
+a `Shift Turnover` heading written inside any other section, in any spelling a reader
+could take for it (any level or case, any whitespace, closing hashes). Both are refused
+outside the hangar too, so no handoff can carry a second turnover a reader would take
+for the one handed over, and no entry can be removed by hand. The author's notes ride
+after the entries through `--turnover-note`, each written on one line, as is every
+entry, so free text cannot write a heading or an entry. A ledger the views cannot read
+refuses the write, naming the view; nothing is written.
 
 Rendered from this repository's ledger on 2026-12-04, with one note:
 

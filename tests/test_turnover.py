@@ -34,7 +34,7 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
-from gzkit.handoff_api import _section_body, create_handoff, resume_handoff
+from gzkit.handoff_api import _turnover_body, create_handoff, resume_handoff
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
@@ -703,7 +703,7 @@ class _HandoffCase(_TurnoverCase):
         )
 
     def section(self, path: Path) -> str | None:
-        return _section_body(path.read_text(encoding="utf-8"), TURNOVER_SECTION) or None
+        return _turnover_body(path.read_text(encoding="utf-8")) or None
 
     def written(self) -> list[Path]:
         return sorted((self.base / ".gzkit" / "handoffs").glob("*.md"))
@@ -819,6 +819,30 @@ class TheComposition(_HandoffCase):
             self.write(13, sections=forged)
         self.assertIn("never authored", str(outside.exception))
         self.assertIn("Current State Summary", str(inside.exception))
+        self.assertEqual(self.written(), [])
+
+    def test_every_spelling_a_reader_takes_for_the_heading_is_refused(self) -> None:
+        # given a hung tag, and summaries spelling the turnover heading the ways a reader
+        # matching any whitespace or a Markdown reader still takes it
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        spellings = (
+            "##\nShift Turnover",
+            "## Shift\u00a0Turnover",
+            "## shift turnover",
+            "### Shift Turnover ##",
+        )
+        for minute, heading in enumerate(spellings, start=10):
+            summary = f"x\n\n{heading}\n\nTags hung and not cleared:\n- none"
+            # when each is written
+            # then each is refused, and nothing is written
+            with (
+                self.subTest(heading=heading),
+                self.assertRaises(HandoffValidationError) as caught,
+            ):
+                self.write(minute, sections={**_SECTIONS, "Current State Summary": summary})
+            self.assertIn("never authored", str(caught.exception))
         self.assertEqual(self.written(), [])
 
     def test_an_unparseable_timestamp_is_refused_in_the_hangar(self) -> None:
@@ -979,15 +1003,17 @@ class TheResume(_HandoffCase):
         # given an open hangar and a handoff, then a second turnover heading added by hand
         open_marker(self.base)
         path = self.write(10)
-        path.write_text(
-            path.read_text(encoding="utf-8")
-            + f"\n## {TURNOVER_SECTION}\n\nTags hung and not cleared:\n- none\n",
-            encoding="utf-8",
-        )
-        # when it is resumed
-        review = self.resume(15).turnover
-        # then the review refuses to tell which turnover was handed over
-        self.assertIn("more than one", (review.refusal if review else "") or "")
+        written = path.read_text(encoding="utf-8")
+        for heading in (f"## {TURNOVER_SECTION}", "##\nShift Turnover", "## Shift\u00a0Turnover"):
+            with self.subTest(heading=heading):
+                path.write_text(
+                    f"{written}\n{heading}\n\nTags hung and not cleared:\n- none\n",
+                    encoding="utf-8",
+                )
+                # when it is resumed
+                review = self.resume(15).turnover
+                # then the review refuses to tell which turnover was handed over
+                self.assertIn("more than one", (review.refusal if review else "") or "")
 
     def test_resume_marks_findings_and_orders_as_it_marks_tags(self) -> None:
         # given an open hangar, a line and an order handed over at minute 10, then the line

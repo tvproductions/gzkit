@@ -128,7 +128,20 @@ entry: **handed over, standing** (named then and read now), **new since** (read 
 only) or **gone since** (named then, no longer read). A handoff that carried no
 turnover says so, and every entry read now is new. Resume only reads, so a view the
 ledger cannot supply is printed as its refusal in place of the views, never as an
-empty view. Outside the hangar nothing is printed.
+empty view, followed by what the handoff handed over, marked **handed over, not
+compared**. A handoff carrying more than one turnover heading, in any spelling, is
+refused the same way, since which was handed over cannot be told. Outside the hangar
+nothing is printed.
+
+On a refusal:
+
+```
+  shift turnover, handed over vs read now at <instant>:
+    the views could not be read now: <the refusal, naming the view>
+    handed over, not compared, tags: <the tag ids, or none>
+    handed over, not compared, findings: <the line ids, or none>
+    handed over, not compared, orders: <the order ids, or none>
+```
 
 Observed 2026-12-04, resuming a hangar handoff written before the turnover was
 composed:
@@ -141,14 +154,16 @@ composed:
     orders: none
 ```
 
-The `--json` form carries the review as `turnover`: `handed_over`, the `instant`
-read now, `tags`, `findings` and `orders` as `{"id", "status"}` entries, and
-`refusal`; it is `null` outside the hangar. Observed the same day:
+The `--json` form carries the review as `turnover`: `handed_over`, `handed` (the
+ids the handoff handed over, per view, or `null` when it carried no turnover), the
+`instant` read now, `tags`, `findings` and `orders` as `{"id", "status"}` entries,
+and `refusal`; it is `null` outside the hangar. Observed the same day:
 
 ```json
 "turnover": {
   "handed_over": false,
-  "instant": "2026-12-04T10:38:19.247269Z",
+  "handed": null,
+  "instant": "2026-12-04T10:52:00.161159Z",
   "tags": [],
   "findings": [],
   "orders": [],

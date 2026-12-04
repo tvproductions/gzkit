@@ -220,7 +220,7 @@ def turnover_review_lines(review: TurnoverReview) -> list[str]:
     """
     read_now = f" at {review.instant.isoformat()}" if review.instant is not None else ""
     lines = [f"  shift turnover, handed over vs read now{read_now}:"]
-    if not review.handed_over:
+    if not review.handed_over and review.refusal is None:
         lines.append(
             "    the resumed handoff carries no Shift Turnover; every entry read now is new"
         )

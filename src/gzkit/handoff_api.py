@@ -1211,10 +1211,30 @@ def create_handoff(
     return path
 
 
-#: A ``## Shift Turnover`` heading line, wherever it is written (O7 task 2's reviews).
+#: A turnover heading in any spelling a Markdown reader, or a reader matching ``\\s``,
+#: could take for it: any level, any case, any whitespace (a newline or a non-breaking
+#: space included), closing hashes. One pattern serves the write guard, the resume
+#: count and the turnover's reader, so no spelling passes the guard and is read at
+#: resume (O7 task 2's reviews and re-reviews).
 _TURNOVER_HEADING_RE = re.compile(
-    rf"^[ \t]*##[ \t]+{re.escape(TURNOVER_SECTION)}[ \t]*$", re.MULTILINE
+    r"^\s*#{1,6}\s+" + r"\s+".join(map(re.escape, TURNOVER_SECTION.split())) + r"\s*#*\s*$",
+    re.MULTILINE | re.IGNORECASE,
 )
+
+
+def _turnover_body(content: str) -> str:
+    """Return the body of the document's turnover, read with the guard's own pattern.
+
+    Returns:
+        The text from the turnover heading to the next ``##`` heading; empty without one.
+
+    """
+    match = _TURNOVER_HEADING_RE.search(content)
+    if match is None:
+        return ""
+    rest = content[match.end() :]
+    nxt = re.search(r"^##\s+", rest, re.MULTILINE)
+    return rest[: nxt.start()] if nxt else rest
 
 
 def _authored_turnover(sections: dict[str, str]) -> NoReturn:
@@ -1567,7 +1587,7 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
             "views by hand."
         )
         return TurnoverReview(handed_over=False, refusal=refusal)
-    body = _section_body(content, TURNOVER_SECTION)
+    body = _turnover_body(content)
     handed = parse_turnover(body) if body.strip() else None
     # `now` has already been parsed by the staleness classification, which refuses a
     # value that does not parse, so it is read here the same way.
