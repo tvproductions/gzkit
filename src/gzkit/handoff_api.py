@@ -18,7 +18,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, NoReturn, Protocol, runtime_checkable
 
 import yaml
 from pydantic import BaseModel, ConfigDict, computed_field
@@ -1211,42 +1211,71 @@ def create_handoff(
     return path
 
 
+#: A ``## Shift Turnover`` heading line, wherever it is written (O7 task 2's reviews).
+_TURNOVER_HEADING_RE = re.compile(
+    rf"^[ \t]*##[ \t]+{re.escape(TURNOVER_SECTION)}[ \t]*$", re.MULTILINE
+)
+
+
+def _authored_turnover(sections: dict[str, str]) -> NoReturn:
+    msg = (
+        f"Refusing to write the handoff: {TURNOVER_SECTION} is composed from the ledger's "
+        "views while the hangar is open, never authored, so no entry can be removed by hand "
+        "and no second turnover written beside it (RP-12 ruling 19). Remove the authored "
+        f"{TURNOVER_SECTION} body or heading from "
+        f"{', '.join(sorted(sections)) or 'the sections'}; the author's notes ride after the "
+        "composed entries as turnover notes (--turnover-note on gz handoff create)."
+    )
+    raise HandoffValidationError(msg)
+
+
 def _compose_turnover(
     sections: dict[str, str], base_path: Path, ts: str, notes: Sequence[str]
 ) -> dict[str, str]:
     """Compose ``Shift Turnover`` from the three views while the hangar is open (19, 287).
 
+    An authored turnover, as its own section or as a heading written inside another
+    section, is refused in or outside the hangar: the reader would take it for the one
+    handed over.
+
     Returns:
         *sections*, with the composed turnover while the hangar is open; unchanged outside.
 
     Raises:
-        HandoffValidationError: A note outside the hangar, an authored turnover body, an
-            unparseable timestamp, or a view the ledger cannot supply.
+        HandoffValidationError: An authored turnover, a note outside the hangar, an
+            unparseable timestamp, or a ledger the views cannot read.
 
     """
+    forged = {
+        name
+        for name, body in sections.items()
+        if name == TURNOVER_SECTION or _TURNOVER_HEADING_RE.search(body)
+    }
+    if forged:
+        _authored_turnover({name: sections[name] for name in forged})
     if not condition(base_path).on:
         if notes:
             msg = (
                 "Refusing to write the handoff: a turnover note was given outside the hangar, "
-                "where no Shift Turnover is composed (RP-12 ruling 19). Drop --turnover-note, "
-                "or write the note in another section."
+                "where no Shift Turnover is composed (RP-12 ruling 19). Drop the note "
+                "(--turnover-note, or turnover_notes), or open the hangar first through the "
+                "gz-mx skill."
             )
             raise HandoffValidationError(msg)
         return sections
-    if TURNOVER_SECTION in sections:
-        msg = (
-            f"Refusing to write the handoff: {TURNOVER_SECTION} is composed from the ledger's "
-            "views, never authored, so no entry can be removed by hand (RP-12 ruling 19). "
-            "Drop the section and pass the author's notes with --turnover-note."
-        )
-        raise HandoffValidationError(msg)
     instant = parse_ledger_ts(ts)
     if instant is None:
-        msg = f"Refusing to write the handoff: its timestamp {ts!r} does not parse."
+        msg = (
+            f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and the "
+            "Shift Turnover a hangar handoff carries reads the ledger as it stood at that "
+            "instant (RP-12 ruling 285). Pass an ISO-8601 timestamp, or omit it for now."
+        )
         raise HandoffValidationError(msg)
     try:
         turnover = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
-    except TurnoverError as exc:
+    except (TurnoverError, ValueError, OSError) as exc:
+        # A view's refusal, or a ledger that cannot be read at all: either way the turnover
+        # cannot be composed, and ruling 19 refuses the write rather than read it as empty.
         msg = f"Refusing to write the handoff: {exc}"
         raise HandoffValidationError(msg) from exc
     return {**sections, TURNOVER_SECTION: render_turnover(turnover, notes)}
@@ -1521,7 +1550,8 @@ def resume_handoff(
 def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview | None:
     """Review the resumed handoff's turnover against the views read now (ruling 288).
 
-    Resume only reads, so a view the ledger cannot supply is reported on the review, never
+    Resume only reads, so a view the ledger cannot supply, or a handoff carrying more than
+    one turnover heading, is reported on the review with what was handed over, never
     raised; ruling 19's refusal governs the write.
 
     Returns:
@@ -1530,6 +1560,13 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
     """
     if not condition(base_path).on:
         return None
+    if len(_TURNOVER_HEADING_RE.findall(content)) > 1:
+        refusal = (
+            f"The resumed handoff carries more than one {TURNOVER_SECTION} heading, so which "
+            "was handed over cannot be told (RP-12 ruling 19); read the document and the "
+            "views by hand."
+        )
+        return TurnoverReview(handed_over=False, refusal=refusal)
     body = _section_body(content, TURNOVER_SECTION)
     handed = parse_turnover(body) if body.strip() else None
     # `now` has already been parsed by the staleness classification, which refuses a
@@ -1537,6 +1574,8 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
     instant = _parse_iso(now)
     try:
         current = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
-    except TurnoverError as exc:
-        return TurnoverReview(handed_over=handed is not None, instant=instant, refusal=str(exc))
+    except (TurnoverError, ValueError, OSError) as exc:
+        return TurnoverReview(
+            handed_over=handed is not None, handed=handed, instant=instant, refusal=str(exc)
+        )
     return review_turnover(handed, current)

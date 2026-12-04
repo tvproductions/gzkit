@@ -354,6 +354,19 @@ class HandedOver(BaseModel):
     orders: tuple[str, ...] = Field(..., description="The order ids under the orders heading")
 
 
+def _one_line(text: str) -> str:
+    """Collapse every run of whitespace to one space, so free text cannot start a line.
+
+    A description or a note carrying a newline could otherwise write a view heading or
+    an entry bullet the reader takes as structure (O7 task 2's reviews).
+
+    Returns:
+        *text* on one line.
+
+    """
+    return " ".join(text.split())
+
+
 def _tag_line(tag: TurnoverTag) -> str:
     return (
         f"- `{tag.tag_id}` on `{tag.order}` ({tag.work_package}): `{tag.surface}` in "
@@ -381,16 +394,17 @@ def render_turnover(turnover: Turnover, notes: Sequence[str] = ()) -> str:
 
     Each entry is a bullet led by its id in backticks, under its view's heading, and an
     empty view reads ``- none``; the notes follow under their own heading, so a note
-    adds no entry and removes none.
+    adds no entry and removes none. Every entry and note is written on one line, so
+    free text cannot write a heading or a bullet the reader takes as structure.
 
     Returns:
         The section body, without its heading.
 
     """
     views = (
-        (TAGS_HEADING, [_tag_line(tag) for tag in turnover.tags]),
-        (FINDINGS_HEADING, [_finding_line(finding) for finding in turnover.findings]),
-        (ORDERS_HEADING, [_order_line(order) for order in turnover.orders]),
+        (TAGS_HEADING, [_one_line(_tag_line(tag)) for tag in turnover.tags]),
+        (FINDINGS_HEADING, [_one_line(_finding_line(f)) for f in turnover.findings]),
+        (ORDERS_HEADING, [_one_line(_order_line(order)) for order in turnover.orders]),
     )
     lines = [
         (
@@ -401,28 +415,33 @@ def render_turnover(turnover: Turnover, notes: Sequence[str] = ()) -> str:
     for heading, entries in views:
         lines.extend(["", f"{heading}:", *(entries or ["- none"])])
     if notes:
-        lines.extend(["", f"{NOTES_HEADING}:", *(f"- {note}" for note in notes)])
+        lines.extend(["", f"{NOTES_HEADING}:", *(f"- {_one_line(note)}" for note in notes)])
     return "\n".join(lines)
 
 
-def parse_turnover(body: str) -> HandedOver:
+def parse_turnover(body: str) -> HandedOver | None:
     """Read the entry ids a written § Shift turnover names, under each view's heading.
 
     A bullet outside a view's heading, a note included, names no entry.
 
     Returns:
-        Each view's ids in the order written.
+        Each view's ids in the order written; None when no view heading is found, so a
+        section that is not a composed turnover never reads as one handing over nothing.
 
     """
     found: dict[str, list[str]] = {heading: [] for heading in _VIEW_HEADINGS}
     current: str | None = None
+    headed = False
     for raw in body.splitlines():
         line = raw.strip()
         if line.endswith(":") and line[:-1] in {*_VIEW_HEADINGS, NOTES_HEADING}:
             current = line[:-1] if line[:-1] in found else None
+            headed = headed or current is not None
             continue
         if current is not None and (match := _ENTRY_RE.match(line)):
             found[current].append(match.group(1))
+    if not headed:
+        return None
     return HandedOver(
         tags=tuple(found[TAGS_HEADING]),
         findings=tuple(found[FINDINGS_HEADING]),
@@ -451,6 +470,9 @@ class TurnoverReview(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     handed_over: bool = Field(..., description="Whether the resumed handoff carried a turnover")
+    handed: HandedOver | None = Field(
+        None, description="What the resumed handoff handed over, kept when the views refuse"
+    )
     instant: datetime | None = Field(None, description="The instant the views were read now")
     tags: tuple[ReviewEntry, ...] = Field((), description="The tags view, reviewed")
     findings: tuple[ReviewEntry, ...] = Field((), description="The findings view, reviewed")
@@ -480,6 +502,7 @@ def review_turnover(handed: HandedOver | None, now: Turnover) -> TurnoverReview:
     given = handed if handed is not None else HandedOver(tags=(), findings=(), orders=())
     return TurnoverReview(
         handed_over=handed is not None,
+        handed=handed,
         instant=now.instant,
         tags=_reviewed(given.tags, tuple(tag.tag_id for tag in now.tags)),
         findings=_reviewed(given.findings, tuple(f.discrepancy_id for f in now.findings)),

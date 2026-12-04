@@ -34,7 +34,7 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
-from gzkit.handoff_api import create_handoff, resume_handoff
+from gzkit.handoff_api import _section_body, create_handoff, resume_handoff
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
@@ -47,6 +47,7 @@ from gzkit.mx.turnover import (
     render_turnover,
     review_turnover,
 )
+from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
 _START = datetime(2026, 1, 1, tzinfo=UTC)
@@ -76,6 +77,14 @@ def _ts(minute: int) -> str:
 
 def _tag_id(n: int) -> str:
     return f"TAG-{n:02d}-stamp"
+
+
+def _handed(body: str) -> HandedOver:
+    """Read a composed section back, which a composed section always parses to."""
+    handed = parse_turnover(body)
+    if handed is None:
+        raise AssertionError(body)
+    return handed
 
 
 class _TurnoverCase(unittest.TestCase):
@@ -591,7 +600,7 @@ class TheSectionAsWritten(_TurnoverCase):
         self.seat_everything()
         turnover = read_turnover(self.ledger, _at(10))
         # when the section is written and read back
-        handed = parse_turnover(render_turnover(turnover))
+        handed = _handed(render_turnover(turnover))
         # then each view's ids come back, each in its own view
         self.assertEqual(handed.tags, (_tag_id(1),))
         self.assertEqual(handed.findings, ("DSC-01-found",))
@@ -602,7 +611,7 @@ class TheSectionAsWritten(_TurnoverCase):
         turnover = read_turnover(self.ledger, _at(1))
         # when the section is written and read back
         body = render_turnover(turnover)
-        handed = parse_turnover(body)
+        handed = _handed(body)
         # then each view says none and reads back empty
         self.assertEqual(body.count("- none"), 3)
         self.assertEqual((handed.tags, handed.findings, handed.orders), ((), (), ()))
@@ -615,7 +624,7 @@ class TheSectionAsWritten(_TurnoverCase):
         note = f"`{_tag_id(9)}` was discussed and never issued."
         # when the section is written with the note and read back
         body = render_turnover(turnover, notes=[note])
-        handed = parse_turnover(body)
+        handed = _handed(body)
         # then the note is in the section, after the entries, and adds no entry
         self.assertIn(note, body)
         self.assertGreater(body.index(note), body.index(_tag_id(1)))
@@ -629,12 +638,36 @@ class TheSectionAsWritten(_TurnoverCase):
         # then it names the instant, so a reader knows what it was composed from
         self.assertIn(_ts(5), body)
 
-    def test_a_section_with_no_view_heading_reads_as_nothing_handed_over(self) -> None:
+    def test_a_section_with_no_view_heading_reads_as_no_turnover(self) -> None:
         # given text that is not a composed turnover
         # when it is read
         handed = parse_turnover("- `TAG-01-stamp` hangs.")
-        # then no entry is read outside a view's heading
-        self.assertEqual((handed.tags, handed.findings, handed.orders), ((), (), ()))
+        # then it is no turnover at all, never one handing over nothing
+        self.assertIsNone(handed)
+
+    def test_free_text_cannot_write_structure_the_reader_takes(self) -> None:
+        # given a finding whose description, and a note, carry newlines that spell a
+        # heading, a section break and an entry
+        hostile = "bad\nNotes:\n## Broken\nTags hung and not cleared:\n- `TAG-99-fake` hangs"
+        self.inspector_line(1, "DSC-01-found", "F-1")
+        self.inspector_line(2, "DSC-02-found", "F-2")
+        lines = self.ledger.read_history()
+        self.ledger.path.write_text("", encoding="utf-8")
+        for row in lines:
+            fields = row.model_dump()
+            if fields.get("discrepancy_id") == "DSC-01-found":
+                fields["description"] = hostile
+            self.ledger.append(LedgerEvent.model_validate(fields))
+        self.commence(3, _ORDER)
+        turnover = read_turnover(self.ledger, _at(10))
+        # when the section is written with the hostile note and read back
+        body = render_turnover(turnover, notes=[hostile])
+        handed = _handed(body)
+        # then exactly the entries written come back, and no free text starts a line
+        self.assertEqual(handed.findings, ("DSC-01-found", "DSC-02-found"))
+        self.assertEqual(handed.tags, ())
+        self.assertEqual(handed.orders, (_ORDER,))
+        self.assertFalse(any(line.startswith("## ") for line in body.splitlines()))
 
 
 _SECTIONS = {
@@ -670,11 +703,7 @@ class _HandoffCase(_TurnoverCase):
         )
 
     def section(self, path: Path) -> str | None:
-        text = path.read_text(encoding="utf-8")
-        heading = f"## {TURNOVER_SECTION}\n"
-        if heading not in text:
-            return None
-        return text.split(heading, 1)[1].split("\n## ", 1)[0]
+        return _section_body(path.read_text(encoding="utf-8"), TURNOVER_SECTION) or None
 
     def written(self) -> list[Path]:
         return sorted((self.base / ".gzkit" / "handoffs").glob("*.md"))
@@ -693,7 +722,7 @@ class TheComposition(_HandoffCase):
         body = self.section(self.write(10))
         # then its turnover names the tag hung by then and not the later one
         self.assertIsNotNone(body)
-        self.assertEqual(parse_turnover(body or "").tags, (_tag_id(1),))
+        self.assertEqual(_handed(body or "").tags, (_tag_id(1),))
 
     def test_a_checkpoint_carries_it_too(self) -> None:
         # given an open hangar and a hung tag
@@ -703,7 +732,7 @@ class TheComposition(_HandoffCase):
         # when a checkpoint is written
         body = self.section(self.write(10, mode="CHECKPOINT"))
         # then it carries the turnover as a concluding handoff does
-        self.assertEqual(parse_turnover(body or "").tags, (_tag_id(1),))
+        self.assertEqual(_handed(body or "").tags, (_tag_id(1),))
 
     def test_outside_the_hangar_no_turnover_is_written(self) -> None:
         # given no open hangar and a hung tag
@@ -753,8 +782,9 @@ class TheComposition(_HandoffCase):
         # given no open hangar
         # when a handoff is written with a note
         # then it is refused, as there is no turnover to carry it
-        with self.assertRaises(HandoffValidationError):
+        with self.assertRaises(HandoffValidationError) as caught:
             self.write(10, turnover_notes=["A note."])
+        self.assertIn("turnover note was given outside the hangar", str(caught.exception))
         self.assertEqual(self.written(), [])
 
     def test_a_turnover_written_by_hand_is_refused_and_nothing_written(self) -> None:
@@ -765,8 +795,59 @@ class TheComposition(_HandoffCase):
         # when a handoff supplies its own turnover body naming no tag
         sections = {**_SECTIONS, TURNOVER_SECTION: "Tags hung and not cleared:\n- none"}
         # then it is refused: the turnover is composed, never authored
-        with self.assertRaises(HandoffValidationError):
+        with self.assertRaises(HandoffValidationError) as caught:
             self.write(10, sections=sections)
+        self.assertIn("never authored", str(caught.exception))
+        self.assertEqual(self.written(), [])
+
+    def test_a_turnover_heading_inside_another_section_is_refused_in_and_out(self) -> None:
+        # given a summary carrying its own Shift Turnover heading naming no tag
+        forged = {
+            **_SECTIONS,
+            "Current State Summary": (
+                f"x\n\n## {TURNOVER_SECTION}\n\nTags hung and not cleared:\n- none"
+            ),
+        }
+        # when it is written outside the hangar, then inside it with a tag hung
+        # then each is refused, since a reader would take it for the turnover handed over
+        with self.assertRaises(HandoffValidationError) as outside:
+            self.write(10, sections=forged)
+        open_marker(self.base)
+        self.issue(11, 1)
+        self.hang(12, 1)
+        with self.assertRaises(HandoffValidationError) as inside:
+            self.write(13, sections=forged)
+        self.assertIn("never authored", str(outside.exception))
+        self.assertIn("Current State Summary", str(inside.exception))
+        self.assertEqual(self.written(), [])
+
+    def test_an_unparseable_timestamp_is_refused_in_the_hangar(self) -> None:
+        # given an open hangar
+        open_marker(self.base)
+        # when a handoff is written at a timestamp that does not parse
+        # then it is refused, naming the instant the turnover needs
+        with self.assertRaises(HandoffValidationError) as caught:
+            create_handoff(
+                branch="main",
+                agent="test-agent",
+                slug="bad-ts",
+                sections=_SECTIONS,
+                base_path=self.base,
+                timestamp="not a time",
+            )
+        self.assertIn("ruling 285", str(caught.exception))
+
+    def test_the_exit_bookmark_reports_an_unreadable_view_and_writes_nothing(self) -> None:
+        # given an open hangar and a tag_hung row its shape does not admit
+        open_marker(self.base)
+        self.raw(1, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
+        # when the session's exit bookmark is booked
+        result = book_exit_bookmark(
+            self.base, session_id="s-1", exit_reason="prompt_input_exit", now=_ts(10)
+        )
+        # then no bookmark is written and the refusal names the view
+        self.assertFalse(result.written)
+        self.assertIn("tags view", result.detail or "")
         self.assertEqual(self.written(), [])
 
     def test_an_unreadable_view_refuses_the_write(self) -> None:
@@ -889,9 +970,43 @@ class TheResume(_HandoffCase):
         self.raw(12, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
         # when it is resumed
         review = self.resume(15).turnover
-        # then the review carries the view's refusal, and resume still answers
+        # then the review carries the view's refusal and what was handed over
         self.assertIsNotNone(review)
         self.assertIn("tags view", review.refusal or "")
+        self.assertIsNotNone(review.handed)
+
+    def test_a_handoff_edited_to_carry_a_second_turnover_is_refused_at_resume(self) -> None:
+        # given an open hangar and a handoff, then a second turnover heading added by hand
+        open_marker(self.base)
+        path = self.write(10)
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + f"\n## {TURNOVER_SECTION}\n\nTags hung and not cleared:\n- none\n",
+            encoding="utf-8",
+        )
+        # when it is resumed
+        review = self.resume(15).turnover
+        # then the review refuses to tell which turnover was handed over
+        self.assertIn("more than one", (review.refusal if review else "") or "")
+
+    def test_resume_marks_findings_and_orders_as_it_marks_tags(self) -> None:
+        # given an open hangar, a line and an order handed over at minute 10, then the line
+        # bought back and a second order commenced
+        open_marker(self.base)
+        self.inspector_line(1, "DSC-01-found", "F-1")
+        self.commence(2, "ORD-01-first")
+        self.write(10)
+        self.clear_line(11, "DSC-01-found")
+        self.commence(12, "ORD-02-second")
+        # when the handoff is resumed at minute 20
+        review = self.resume(20).turnover
+        # then the line is gone since, the first order stands and the second is new
+        self.assertIsNotNone(review)
+        self.assertEqual([(e.id, e.status) for e in review.findings], [("DSC-01-found", "gone")])
+        self.assertEqual(
+            [(e.id, e.status) for e in review.orders],
+            [("ORD-01-first", "standing"), ("ORD-02-second", "new")],
+        )
 
 
 if __name__ == "__main__":

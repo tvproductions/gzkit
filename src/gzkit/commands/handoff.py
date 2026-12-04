@@ -226,6 +226,13 @@ def turnover_review_lines(review: TurnoverReview) -> list[str]:
         )
     if review.refusal is not None:
         lines.append(f"    the views could not be read now: {review.refusal}")
+        if review.handed is not None:
+            for label, ids in (
+                ("tags", review.handed.tags),
+                ("findings", review.handed.findings),
+                ("orders", review.handed.orders),
+            ):
+                lines.append(f"    handed over, not compared, {label}: {', '.join(ids) or 'none'}")
         return lines
     for label, entries in (
         ("tags", review.tags),

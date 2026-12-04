@@ -39,7 +39,7 @@ from gzkit.handoff_api import (
 )
 from gzkit.handoff_rulings import read_rulings
 from gzkit.handoff_validation import REQUIRED_SECTIONS, parse_frontmatter
-from gzkit.mx.turnover import ReviewEntry, TurnoverReview
+from gzkit.mx.turnover import HandedOver, ReviewEntry, TurnoverReview
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase, gh_stand_in
 
@@ -1027,6 +1027,17 @@ class TurnoverReviewRendering(unittest.TestCase):
         )
         self.assertTrue(any("The tags view cannot be read." in line for line in lines))
         self.assertFalse(any(line.strip().startswith("tags:") for line in lines))
+
+    # output-contract: on a refusal what was handed over is still printed, uncompared.
+    def test_a_refusal_still_prints_what_was_handed_over(self) -> None:
+        review = TurnoverReview(
+            handed_over=True,
+            handed=HandedOver(tags=("TAG-01-a",), findings=(), orders=()),
+            refusal="The tags view cannot be read.",
+        )
+        lines = turnover_review_lines(review)
+        self.assertIn("    handed over, not compared, tags: TAG-01-a", lines)
+        self.assertIn("    handed over, not compared, findings: none", lines)
 
 
 if __name__ == "__main__":
