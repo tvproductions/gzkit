@@ -1532,10 +1532,9 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
         return None
     body = _section_body(content, TURNOVER_SECTION)
     handed = parse_turnover(body) if body.strip() else None
-    instant = parse_ledger_ts(now)
-    if instant is None:
-        refusal = f"The resume's instant {now!r} does not parse, so no view was read."
-        return TurnoverReview(handed_over=handed is not None, refusal=refusal)
+    # `now` has already been parsed by the staleness classification, which refuses a
+    # value that does not parse, so it is read here the same way.
+    instant = _parse_iso(now)
     try:
         current = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
     except TurnoverError as exc:

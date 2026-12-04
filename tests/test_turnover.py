@@ -21,8 +21,11 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, override
+from unittest.mock import patch
 
-from gzkit.commands.handoff import handoff_resume_cmd
+from rich.console import Console
+
+from gzkit.commands.handoff import handoff_create_cmd, handoff_resume_cmd
 from gzkit.events import (
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
@@ -722,6 +725,30 @@ class TheComposition(_HandoffCase):
         self.assertIn("Clear it before the exit.", body)
         self.assertGreater(body.index("Clear it before the exit."), body.index(_tag_id(1)))
 
+    def test_the_verbs_notes_reach_the_composed_turnover(self) -> None:
+        # given an open hangar
+        open_marker(self.base)
+        # when gz handoff create is run with a note
+        with patch("gzkit.commands.handoff.console", Console(file=io.StringIO())):
+            handoff_create_cmd(
+                slug="verb",
+                agent="test-agent",
+                branch="main",
+                mode="CHECKPOINT",
+                turnover_notes=["Clear the tag first."],
+                base_path=self.base,
+                summary=_SECTIONS["Current State Summary"],
+                context=_SECTIONS["Important Context"],
+                decisions=_SECTIONS["Decisions Made"],
+                next_steps=_SECTIONS["Immediate Next Steps"],
+                pending=_SECTIONS["Pending Work / Open Loops"],
+                verification=_SECTIONS["Verification Checklist"],
+                evidence=_SECTIONS["Evidence / Artifacts"],
+            )
+        # then the written turnover carries the note
+        (path,) = self.written()
+        self.assertIn("Clear the tag first.", self.section(path) or "")
+
     def test_a_note_outside_the_hangar_is_refused_and_nothing_written(self) -> None:
         # given no open hangar
         # when a handoff is written with a note
@@ -822,6 +849,31 @@ class TheResume(_HandoffCase):
         turnover = json.loads(out.getvalue())["turnover"]
         self.assertEqual(turnover["tags"], [{"id": _tag_id(1), "status": "standing"}])
         self.assertEqual(datetime.fromisoformat(turnover["instant"]), _at(15))
+
+    def human_resume(self, minute: int) -> str:
+        out = io.StringIO()
+        with patch("gzkit.commands.handoff.console", Console(file=out, width=200)):
+            handoff_resume_cmd(now=_ts(minute), base_path=self.base)
+        return out.getvalue()
+
+    def test_human_resume_prints_the_review_in_the_hangar(self) -> None:
+        # given an open hangar and a handoff carrying a hung tag
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.write(10)
+        # when the handoff is resumed for a human
+        out = self.human_resume(15)
+        # then the review is printed with the tag standing
+        self.assertIn(f"tags: {_tag_id(1)} handed over, standing", out)
+
+    def test_human_resume_prints_no_review_outside_the_hangar(self) -> None:
+        # given no open hangar and a handoff
+        self.write(10)
+        # when the handoff is resumed for a human
+        out = self.human_resume(15)
+        # then no review is printed
+        self.assertNotIn("shift turnover", out)
 
     def test_outside_the_hangar_resume_carries_no_review(self) -> None:
         # given no open hangar and a handoff

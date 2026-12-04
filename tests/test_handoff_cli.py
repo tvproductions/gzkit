@@ -1022,6 +1022,9 @@ class TurnoverReviewRendering(unittest.TestCase):
     def test_an_unreadable_view_prints_its_refusal_and_no_view(self) -> None:
         review = TurnoverReview(handed_over=False, refusal="The tags view cannot be read.")
         lines = turnover_review_lines(review)
+        self.assertIn(
+            "    the resumed handoff carries no Shift Turnover; every entry read now is new", lines
+        )
         self.assertTrue(any("The tags view cannot be read." in line for line in lines))
         self.assertFalse(any(line.strip().startswith("tags:") for line in lines))
 
