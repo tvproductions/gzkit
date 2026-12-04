@@ -8,24 +8,53 @@ inspector's lines alone (ruling 284), and the orders from commencement to close 
 the stops holding each (ruling 283). An instant reads the ledger as it stood then: its
 rows to that instant, netted only by the corrections booked by then (ruling 285). A
 view that cannot be read refuses; it never reads as empty.
+
+Every row is booked at a stated ``ts`` on a fixed timeline, so an instant falls before,
+on or after a row by construction, never by the wall clock.
 """
 
 import json
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import override
+from typing import Any, override
 
-from gzkit.events import DiscrepancyClearedEvent, DiscrepancyRecordedEvent, OrderTransitionedEvent
+from gzkit.events import (
+    DiscrepancyClearedEvent,
+    DiscrepancyRecordedEvent,
+    OrderTransitionedEvent,
+    TagClearedEvent,
+    TagHungEvent,
+    TagIssuedEvent,
+)
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
 from gzkit.mx.turnover import TurnoverError, ledger_at, read_turnover
-from tests.test_tag_rows import seat_clear, seat_hang, seat_issue
 
+_START = datetime(2026, 1, 1, tzinfo=UTC)
 _PACKAGE = "WP-01-stamp"
 _ORDER = "ORD-01-import"
 _REVIEW = "a" * 64
+_HANGER = "D-00000000000000aa"
+_ITEM = {
+    "work_package": _PACKAGE,
+    "tag_class": "Danger",
+    "surface_kind": "path",
+    "position": "off",
+    "hazard": "The stamp generator is rewritten.",
+    "removal_procedure": "Re-register the hook.",
+    "source": "order-work",
+    "check_level": "C",
+}
+
+
+def _at(minute: int) -> datetime:
+    return _START + timedelta(minutes=minute)
+
+
+def _ts(minute: int) -> str:
+    return _at(minute).isoformat()
 
 
 def _tag_id(n: int) -> str:
@@ -39,11 +68,70 @@ class _TurnoverCase(unittest.TestCase):
         self.addCleanup(self._dir.cleanup)
         self.ledger = Ledger(Path(self._dir.name) / "ledger.jsonl")
 
-    def now(self) -> datetime:
-        return datetime.now(UTC)
+    def book(self, minute: int, model: Any, fields: dict[str, object]) -> LedgerEvent:
+        return self.ledger.append(ledger_row(model.model_validate({**fields, "ts": _ts(minute)})))
 
-    def move(self, order: str, to_state: str) -> None:
-        event = OrderTransitionedEvent.model_validate(
+    def raw(self, minute: int, fields: dict[str, object]) -> LedgerEvent:
+        return self.ledger.append(LedgerEvent.model_validate({**fields, "ts": _ts(minute)}))
+
+    def issue(self, minute: int, n: int) -> None:
+        surface = f"src/stamp{n}.py"
+        self.book(
+            minute,
+            TagIssuedEvent,
+            {
+                **_ITEM,
+                "event": "tag_issued",
+                "id": _tag_id(n),
+                "tag_id": _tag_id(n),
+                "order": _ORDER,
+                "surface": f"path:{surface}",
+                "surface_name": surface,
+                "mx_session_id": "mx-1",
+            },
+        )
+
+    def hang(self, minute: int, n: int) -> LedgerEvent:
+        surface = f"src/stamp{n}.py"
+        return self.book(
+            minute,
+            TagHungEvent,
+            {
+                **_ITEM,
+                "event": "tag_hung",
+                "id": _tag_id(n),
+                "tag_id": _tag_id(n),
+                "order": _ORDER,
+                "surface": f"path:{surface}",
+                "surface_name": surface,
+                "dispatch_id": _HANGER,
+                "issued_by_session": "mx-1",
+                "mx_session_id": "mx-1",
+            },
+        )
+
+    def clear(self, minute: int, n: int) -> None:
+        self.book(
+            minute,
+            TagClearedEvent,
+            {
+                "event": "tag_cleared",
+                "id": _tag_id(n),
+                "tag_id": _tag_id(n),
+                "order": _ORDER,
+                "work_package": _PACKAGE,
+                "dispatch_id": "D-00000000000000bb",
+                "hanging_dispatch_id": _HANGER,
+                "position_found": "off",
+                "authorized_by_session": "mx-1",
+                "mx_session_id": "mx-1",
+            },
+        )
+
+    def move(self, minute: int, order: str, to_state: str) -> LedgerEvent:
+        return self.book(
+            minute,
+            OrderTransitionedEvent,
             {
                 "event": "order_transitioned",
                 "id": order,
@@ -51,12 +139,17 @@ class _TurnoverCase(unittest.TestCase):
                 "work_package": _PACKAGE,
                 "to_state": to_state,
                 "evidence": "evt",
-            }
+            },
         )
-        self.ledger.append(ledger_row(event))
 
-    def line(self, discrepancy_id: str, source: str, **fields: object) -> None:
-        event = DiscrepancyRecordedEvent.model_validate(
+    def commence(self, minute: int, order: str) -> None:
+        for offset, state in enumerate(("opened", "frozen", "commenced")):
+            self.move(minute + offset, order, state)
+
+    def line(self, minute: int, discrepancy_id: str, source: str, **fields: object) -> None:
+        self.book(
+            minute,
+            DiscrepancyRecordedEvent,
             {
                 "event": "discrepancy_recorded",
                 "id": discrepancy_id,
@@ -68,12 +161,24 @@ class _TurnoverCase(unittest.TestCase):
                 "description": "What is wrong.",
                 "mx_session_id": "mx-1",
                 **fields,
-            }
+            },
         )
-        self.ledger.append(ledger_row(event))
 
-    def clear_line(self, discrepancy_id: str) -> None:
-        event = DiscrepancyClearedEvent.model_validate(
+    def inspector_line(self, minute: int, discrepancy_id: str, finding: str) -> None:
+        self.line(
+            minute,
+            discrepancy_id,
+            "inspector-rejection",
+            point=f"{_ORDER}/final",
+            review_id=_REVIEW,
+            finding_id=finding,
+            dispatch_id=_HANGER,
+        )
+
+    def clear_line(self, minute: int, discrepancy_id: str) -> None:
+        self.book(
+            minute,
+            DiscrepancyClearedEvent,
             {
                 "event": "discrepancy_cleared",
                 "id": discrepancy_id,
@@ -82,155 +187,172 @@ class _TurnoverCase(unittest.TestCase):
                 "work_package": _PACKAGE,
                 "entry_id": "ENT-01-rework",
                 "mx_session_id": "mx-1",
-            }
+            },
         )
-        self.ledger.append(ledger_row(event))
 
-    def block(self, order: str) -> None:
+    def block(self, minute: int, order: str) -> None:
         # A block before ruling 206 reads as the operator's decision owed, held on its order.
-        row = {
-            "event": "work_package_blocked",
-            "id": order,
-            "work_package": _PACKAGE,
-            "order": order,
-            "reason": "r",
-            "next_operator_action": "n",
-            "fix_cycles": {},
-            "refutations": {},
-            "bound": 2,
-            "at_bound": [],
-            "held": [],
-            "exits_used": [],
-            "reopened": [],
-        }
-        self.ledger.append(LedgerEvent.model_validate(row))
-
-    def void(self, row: LedgerEvent) -> None:
-        self.ledger.append(
-            LedgerEvent.model_validate(
-                {
-                    "event": CORRECTION_EVENT,
-                    "id": row.id,
-                    "subject_event": row.event,
-                    "subject_id": row.id,
-                    "subject_ts": row.ts,
-                    "disposition": "void",
-                    "cause": "agent-error",
-                    "attestor": "g0",
-                    "reason": "booked in error",
-                }
-            )
+        self.raw(
+            minute,
+            {
+                "event": "work_package_blocked",
+                "id": order,
+                "work_package": _PACKAGE,
+                "order": order,
+                "reason": "r",
+                "next_operator_action": "n",
+                "fix_cycles": {},
+                "refutations": {},
+                "bound": 2,
+                "at_bound": [],
+                "held": [],
+                "exits_used": [],
+                "reopened": [],
+            },
         )
+
+    def void(self, minute: int, subject: dict[str, Any]) -> None:
+        self.raw(
+            minute,
+            {
+                "event": CORRECTION_EVENT,
+                "id": subject["id"],
+                "subject_event": subject["event"],
+                "subject_id": subject["id"],
+                "subject_ts": subject["ts"],
+                "disposition": "void",
+                "cause": "agent-error",
+                "attestor": "g0",
+                "reason": "booked in error",
+            },
+        )
+
+
+class TheEmptyLedger(_TurnoverCase):
+    """Ruling 19: an empty ledger is a readable ledger, turning over nothing."""
+
+    def test_an_empty_ledger_turns_over_nothing(self) -> None:
+        # given a ledger with no row
+        # when the turnover is read
+        turnover = read_turnover(self.ledger, _at(10))
+        # then every view is empty
+        self.assertEqual((turnover.tags, turnover.findings, turnover.orders), ((), (), ()))
 
 
 class TheTagsView(_TurnoverCase):
     """Ruling 4: the tags hung and not cleared, each with its holder, the MX session."""
 
-    def test_an_empty_ledger_turns_over_nothing(self) -> None:
-        # given a ledger with no row
-        # when the turnover is read now
-        turnover = read_turnover(self.ledger, self.now())
-        # then every view is empty
-        self.assertEqual((turnover.tags, turnover.findings, turnover.orders), ((), (), ()))
-
     def test_only_a_hung_tag_not_cleared_is_turned_over_with_its_holder(self) -> None:
         # given one tag issued only, one hung, and one hung and cleared
         for n in (1, 2, 3):
-            seat_issue(self.ledger, n)
-        seat_hang(self.ledger, 2)
-        seat_hang(self.ledger, 3)
-        seat_clear(self.ledger, 3)
-        # when the turnover is read now
-        tags = read_turnover(self.ledger, self.now()).tags
+            self.issue(n, n)
+        self.hang(4, 2)
+        self.hang(5, 3)
+        self.clear(6, 3)
+        # when the turnover is read after them
+        tags = read_turnover(self.ledger, _at(10)).tags
         # then the hung tag alone is turned over, held by the MX session that hung it
         self.assertEqual([tag.tag_id for tag in tags], [_tag_id(2)])
         self.assertEqual((tags[0].order, tags[0].holder), (_ORDER, "mx-1"))
 
     def test_a_tag_cleared_after_the_instant_still_hangs_at_it(self) -> None:
-        # given a tag hung, an instant, then its clear
-        seat_issue(self.ledger, 1)
-        seat_hang(self.ledger, 1)
-        instant = self.now()
-        seat_clear(self.ledger, 1)
-        # when the turnover is read at the instant and now
-        at_instant = read_turnover(self.ledger, instant).tags
-        now = read_turnover(self.ledger, self.now()).tags
-        # then the tag hangs at the instant and not now
-        self.assertEqual([tag.tag_id for tag in at_instant], [_tag_id(1)])
-        self.assertEqual(now, ())
+        # given a tag hung at minute 2 and cleared at minute 4
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.clear(4, 1)
+        # when the turnover is read at minute 3 and at minute 5
+        at_three = read_turnover(self.ledger, _at(3)).tags
+        at_five = read_turnover(self.ledger, _at(5)).tags
+        # then the tag hangs at minute 3 and not at minute 5
+        self.assertEqual([tag.tag_id for tag in at_three], [_tag_id(1)])
+        self.assertEqual(at_five, ())
 
     def test_a_tag_hung_after_the_instant_is_not_turned_over_at_it(self) -> None:
-        # given a tag issued, an instant, then its hang
-        seat_issue(self.ledger, 1)
-        instant = self.now()
-        seat_hang(self.ledger, 1)
-        # when the turnover is read at the instant
-        tags = read_turnover(self.ledger, instant).tags
+        # given a tag issued at minute 1 and hung at minute 3
+        self.issue(1, 1)
+        self.hang(3, 1)
+        # when the turnover is read at minute 2
+        tags = read_turnover(self.ledger, _at(2)).tags
         # then nothing hung yet
         self.assertEqual(tags, ())
+
+    def test_a_row_booked_at_the_instant_itself_stands_at_it(self) -> None:
+        # given a tag hung at minute 2
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when the turnover is read at exactly minute 2
+        tags = read_turnover(self.ledger, _at(2)).tags
+        # then the ledger at an instant holds the rows to it inclusive
+        self.assertEqual([tag.tag_id for tag in tags], [_tag_id(1)])
 
 
 class TheCorrectionsAsTheyStood(_TurnoverCase):
     """Ruling 285: the ledger as it stood at the instant, corrected only by then."""
 
     def test_a_void_booked_after_the_instant_does_not_reach_back(self) -> None:
-        # given a tag hung, an instant, then its hang voided
-        seat_issue(self.ledger, 1)
-        seat_hang(self.ledger, 1)
-        instant = self.now()
-        (hang,) = self.ledger.query(event_type="tag_hung")
-        self.void(hang)
-        # when the turnover is read at the instant and now
-        at_instant = read_turnover(self.ledger, instant).tags
-        now = read_turnover(self.ledger, self.now()).tags
-        # then the hang stood at the instant, and the void removes it only from then on
-        self.assertEqual([tag.tag_id for tag in at_instant], [_tag_id(1)])
-        self.assertEqual(now, ())
+        # given a tag hung at minute 2 whose hang is voided at minute 4
+        self.issue(1, 1)
+        hang = self.hang(2, 1)
+        self.void(4, hang.model_dump())
+        # when the turnover is read at minute 3 and at minute 5
+        at_three = read_turnover(self.ledger, _at(3)).tags
+        at_five = read_turnover(self.ledger, _at(5)).tags
+        # then the hang stood at minute 3, and the void removes it only from minute 4
+        self.assertEqual([tag.tag_id for tag in at_three], [_tag_id(1)])
+        self.assertEqual(at_five, ())
 
     def test_a_void_booked_before_the_instant_applies_at_it(self) -> None:
-        # given a tag hung and its hang voided, then an instant
-        seat_issue(self.ledger, 1)
-        seat_hang(self.ledger, 1)
-        (hang,) = self.ledger.query(event_type="tag_hung")
-        self.void(hang)
-        instant = self.now()
-        # when the turnover is read at the instant
-        tags = read_turnover(self.ledger, instant).tags
+        # given a tag hung at minute 2 whose hang is voided at minute 3
+        self.issue(1, 1)
+        hang = self.hang(2, 1)
+        self.void(3, hang.model_dump())
+        # when the turnover is read at minute 4
+        tags = read_turnover(self.ledger, _at(4)).tags
         # then the voided hang never stood
         self.assertEqual(tags, ())
+
+    def test_a_void_of_an_orders_commencement_after_the_instant_does_not_reach_back(
+        self,
+    ) -> None:
+        # given an order commenced at minute 3 whose commencement is voided at minute 5
+        self.move(1, _ORDER, "opened")
+        self.move(2, _ORDER, "frozen")
+        commenced = self.move(3, _ORDER, "commenced")
+        self.void(5, commenced.model_dump())
+        # when the turnover is read at minute 4 and at minute 6
+        at_four = read_turnover(self.ledger, _at(4)).orders
+        at_six = read_turnover(self.ledger, _at(6)).orders
+        # then the order was commenced at minute 4, and frozen again from the void on
+        self.assertEqual([(o.order, o.state) for o in at_four], [(_ORDER, "commenced")])
+        self.assertEqual(at_six, ())
 
 
 class TheFindingsView(_TurnoverCase):
     """Ruling 284: the findings awaiting buy-back are the open inspector's lines alone."""
 
     def test_an_open_inspectors_line_is_turned_over_and_no_other(self) -> None:
-        # given an open inspector's line, a cleared one, and an open line from the work
-        self.line(
-            "DSC-01-found",
-            "inspector-rejection",
-            point=f"{_ORDER}/final",
-            review_id=_REVIEW,
-            finding_id="F-1",
-            dispatch_id="D-00000000000000aa",
-        )
-        self.line(
-            "DSC-02-bought",
-            "inspector-rejection",
-            point=f"{_ORDER}/final",
-            review_id=_REVIEW,
-            finding_id="F-2",
-            dispatch_id="D-00000000000000aa",
-        )
-        self.clear_line("DSC-02-bought")
-        self.line("DSC-03-work", "found-in-work", dispatch_id="D-00000000000000bb")
-        # when the turnover is read now
-        findings = read_turnover(self.ledger, self.now()).findings
+        # given an open inspector's line, a bought-back one, and an open line from the work
+        self.inspector_line(1, "DSC-01-found", "F-1")
+        self.inspector_line(2, "DSC-02-bought", "F-2")
+        self.clear_line(3, "DSC-02-bought")
+        self.line(4, "DSC-03-work", "found-in-work", dispatch_id="D-00000000000000bb")
+        # when the turnover is read after them
+        findings = read_turnover(self.ledger, _at(10)).findings
         # then the open inspector's line alone, with its order, point and finding
         self.assertEqual([f.discrepancy_id for f in findings], ["DSC-01-found"])
         self.assertEqual(
             (findings[0].order, findings[0].point, findings[0].finding_id),
             (_ORDER, f"{_ORDER}/final", "F-1"),
         )
+
+    def test_a_line_bought_back_after_the_instant_still_awaits_buy_back_at_it(self) -> None:
+        # given an inspector's line recorded at minute 1 and cleared at minute 3
+        self.inspector_line(1, "DSC-01-found", "F-1")
+        self.clear_line(3, "DSC-01-found")
+        # when the turnover is read at minute 2
+        findings = read_turnover(self.ledger, _at(2)).findings
+        # then the line still awaits its buy-back
+        self.assertEqual([f.discrepancy_id for f in findings], ["DSC-01-found"])
 
 
 class TheOrdersView(_TurnoverCase):
@@ -245,11 +367,13 @@ class TheOrdersView(_TurnoverCase):
             "ORD-04-done": ["opened", "frozen", "commenced", "accepted"],
             "ORD-05-closed": ["opened", "frozen", "commenced", "accepted", "closed"],
         }
+        minute = 0
         for order, moves in states.items():
             for state in moves:
-                self.move(order, state)
-        # when the turnover is read now
-        orders = read_turnover(self.ledger, self.now()).orders
+                minute += 1
+                self.move(minute, order, state)
+        # when the turnover is read after them
+        orders = read_turnover(self.ledger, _at(minute + 1)).orders
         # then the commenced and the accepted orders, each with its state
         self.assertEqual(
             [(o.order, o.state) for o in orders],
@@ -258,12 +382,11 @@ class TheOrdersView(_TurnoverCase):
 
     def test_a_stopped_order_carries_the_stop_holding_it(self) -> None:
         # given a commenced order its stop holds, and one no stop holds
-        for order in ("ORD-01-held", "ORD-02-free"):
-            for state in ("opened", "frozen", "commenced"):
-                self.move(order, state)
-        self.block("ORD-01-held")
-        # when the turnover is read now
-        orders = {o.order: o for o in read_turnover(self.ledger, self.now()).orders}
+        self.commence(1, "ORD-01-held")
+        self.commence(4, "ORD-02-free")
+        self.block(7, "ORD-01-held")
+        # when the turnover is read after them
+        orders = {o.order: o for o in read_turnover(self.ledger, _at(10)).orders}
         # then the held order names its stop and the other names none
         self.assertEqual(
             [(stop.order, stop.resolver) for stop in orders["ORD-01-held"].stops],
@@ -271,79 +394,144 @@ class TheOrdersView(_TurnoverCase):
         )
         self.assertEqual(orders["ORD-02-free"].stops, ())
 
+    def test_a_stop_booked_after_the_instant_does_not_hold_the_order_at_it(self) -> None:
+        # given an order commenced by minute 3 and blocked at minute 5
+        self.commence(1, _ORDER)
+        self.block(5, _ORDER)
+        # when the turnover is read at minute 4
+        (order,) = read_turnover(self.ledger, _at(4)).orders
+        # then no stop held it yet
+        self.assertEqual(order.stops, ())
+
     def test_an_order_commenced_after_the_instant_reads_in_its_earlier_state(self) -> None:
-        # given an order frozen, an instant, then commenced
-        for state in ("opened", "frozen"):
-            self.move(_ORDER, state)
-        instant = self.now()
-        self.move(_ORDER, "commenced")
-        # when the turnover is read at the instant
-        orders = read_turnover(self.ledger, instant).orders
+        # given an order frozen at minute 2 and commenced at minute 4
+        self.move(1, _ORDER, "opened")
+        self.move(2, _ORDER, "frozen")
+        self.move(4, _ORDER, "commenced")
+        # when the turnover is read at minute 3
+        orders = read_turnover(self.ledger, _at(3)).orders
         # then the order was not yet commenced
         self.assertEqual(orders, ())
 
 
 class AViewThatCannotBeRead(_TurnoverCase):
-    """Ruling 19: an unreadable view refuses; it never reads as empty."""
+    """Ruling 19: an unreadable view refuses, naming itself; it never reads as empty."""
 
     def test_a_malformed_hang_refuses_the_tags_view(self) -> None:
         # given a tag_hung row its event's shape does not admit
-        self.ledger.append(
-            LedgerEvent.model_validate({"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
-        )
-        # when the turnover is read now
+        self.raw(1, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
+        # when the turnover is read
         with self.assertRaises(TurnoverError) as caught:
-            read_turnover(self.ledger, self.now())
+            read_turnover(self.ledger, _at(2))
         # then the refusal names the view and the void that recovers the row
-        self.assertIn("tags", str(caught.exception))
+        self.assertIn("tags view", str(caught.exception))
         self.assertIn("gz ledger correct", str(caught.exception))
+
+    def test_a_malformed_line_refuses_the_findings_view(self) -> None:
+        # given a discrepancy_recorded row its event's shape does not admit
+        self.raw(1, {"event": "discrepancy_recorded", "id": "DSC-01-bad", "order": _ORDER})
+        # when the turnover is read
+        with self.assertRaises(TurnoverError) as caught:
+            read_turnover(self.ledger, _at(2))
+        # then the refusal names the findings view
+        self.assertIn("findings view", str(caught.exception))
 
     def test_a_malformed_order_move_refuses_the_orders_view(self) -> None:
         # given an order_transitioned row its event's shape does not admit
-        self.ledger.append(
-            LedgerEvent.model_validate(
-                {"event": "order_transitioned", "id": _ORDER, "order": _ORDER}
-            )
-        )
-        # when the turnover is read now
+        self.raw(1, {"event": "order_transitioned", "id": _ORDER, "order": _ORDER})
+        # when the turnover is read
         with self.assertRaises(TurnoverError) as caught:
-            read_turnover(self.ledger, self.now())
+            read_turnover(self.ledger, _at(2))
         # then the refusal names the orders view
-        self.assertIn("orders", str(caught.exception))
+        self.assertIn("orders view", str(caught.exception))
+
+    def test_a_malformed_stop_row_refuses_the_orders_view(self) -> None:
+        # given a commenced order and a block row with no package
+        self.commence(1, _ORDER)
+        self.raw(5, {"event": "work_package_blocked", "id": _ORDER, "order": _ORDER})
+        # when the turnover is read
+        with self.assertRaises(TurnoverError) as caught:
+            read_turnover(self.ledger, _at(6))
+        # then the refusal names the orders view and the order whose stops it could not read
+        self.assertIn("orders view", str(caught.exception))
+        self.assertIn(_ORDER, str(caught.exception))
 
 
 class TheLedgerAtAnInstant(_TurnoverCase):
     """Ruling 285: a read-only view of the ledger as it stood at an instant."""
 
     def test_the_view_holds_the_rows_to_the_instant_alone(self) -> None:
-        # given one order move, an instant, then a second
-        self.move(_ORDER, "opened")
-        instant = self.now()
-        self.move(_ORDER, "frozen")
-        # when the ledger is read at the instant
-        rows = ledger_at(self.ledger, instant).query(event_type="order_transitioned")
+        # given one order move at minute 1 and a second at minute 3
+        self.move(1, _ORDER, "opened")
+        self.move(3, _ORDER, "frozen")
+        # when the ledger is read at minute 2
+        rows = ledger_at(self.ledger, _at(2)).query(event_type="order_transitioned")
         # then the first move alone
         self.assertEqual([row.extra["to_state"] for row in rows], ["opened"])
 
-    def test_the_view_refuses_a_write(self) -> None:
-        # given the ledger read at an instant
-        view = ledger_at(self.ledger, self.now())
-        # when a row is appended through the view
-        # then it is refused, and the ledger is unchanged
-        with self.assertRaises(TurnoverError):
-            view.append(LedgerEvent.model_validate({"event": "probe", "id": "x"}))
-        self.assertEqual(self.ledger.read_history(), [])
+    def test_a_naive_instant_is_read_as_utc(self) -> None:
+        # given one order move at minute 1 and a second at minute 3, UTC
+        self.move(1, _ORDER, "opened")
+        self.move(3, _ORDER, "frozen")
+        # when the ledger is read at minute 2 given without a timezone
+        naive = _at(2).replace(tzinfo=None)
+        rows = ledger_at(self.ledger, naive).query(event_type="order_transitioned")
+        # then it is read as UTC, as the ledger reads a naive ts
+        self.assertEqual([row.extra["to_state"] for row in rows], ["opened"])
+        self.assertEqual(read_turnover(self.ledger, naive).instant, _at(2))
+
+    def test_every_write_through_the_view_is_refused_and_the_file_is_unchanged(self) -> None:
+        # given a ledger ending in an unterminated fragment the boundary repair would cut
+        self.move(1, _ORDER, "opened")
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write('{"broken')
+        before = self.ledger.path.read_bytes()
+        view = ledger_at(self.ledger, _at(2))
+        row = LedgerEvent.model_validate({"event": "probe", "id": "x"})
+        typed = OrderTransitionedEvent.model_validate(
+            {
+                "event": "order_transitioned",
+                "id": _ORDER,
+                "order": _ORDER,
+                "work_package": _PACKAGE,
+                "to_state": "frozen",
+                "evidence": "e",
+            }
+        )
+        writes = {
+            "append": lambda: view.append(row),
+            "append_many": lambda: view.append_many([row]),
+            "book": lambda: view.book(typed),
+            "create": view.create,
+            "restore_record_boundary": view.restore_record_boundary,
+        }
+        for name, write in writes.items():
+            # when the view is written through
+            # then the write is refused
+            with self.subTest(write=name), self.assertRaises(TurnoverError):
+                write()
+        # and the ledger's bytes are untouched
+        self.assertEqual(self.ledger.path.read_bytes(), before)
 
     def test_a_row_whose_ts_does_not_parse_refuses_the_view(self) -> None:
         # given a stored row whose ts cannot be placed before or after any instant
-        row = {"schema": "gzkit.ledger.v1", "event": "probe", "id": "x", "ts": "not-a-time"}
+        row = {"schema": "gzkit.ledger.v1", "event": "probe", "id": "x", "ts": "not a time"}
         self.ledger.path.write_text(json.dumps(row) + "\n", encoding="utf-8")
         # when the ledger is read at an instant
-        # then the view refuses, naming the row and the void that recovers it
+        # then the view refuses, naming the row and the quoted void that recovers it
         with self.assertRaises(TurnoverError) as caught:
-            ledger_at(self.ledger, self.now()).read_all()
-        self.assertIn("not-a-time", str(caught.exception))
-        self.assertIn("gz ledger correct", str(caught.exception))
+            ledger_at(self.ledger, _at(1)).read_all()
+        self.assertIn("--subject-ts 'not a time'", str(caught.exception))
+
+    def test_a_void_of_the_unplaced_row_lets_the_read_go_on(self) -> None:
+        # given that row, then its void booked at minute 1, as the refusal names it
+        row = {"schema": "gzkit.ledger.v1", "event": "probe", "id": "x", "ts": "not a time"}
+        self.ledger.path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        self.void(1, row)
+        # when the ledger is read at minute 2
+        rows = ledger_at(self.ledger, _at(2)).read_all()
+        # then the void drops the row and the read goes on
+        self.assertEqual(rows, [])
 
 
 if __name__ == "__main__":

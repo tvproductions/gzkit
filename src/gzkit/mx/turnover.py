@@ -11,14 +11,22 @@ to that instant, netted only by the corrections booked by then (ruling 285). A v
 cannot be read refuses; it never reads as empty.
 """
 
-from datetime import datetime
+import shlex
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal, NoReturn, override
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gzkit.events import OrderTransitionedEvent
-from gzkit.ledger import Ledger, LedgerEvent
-from gzkit.ledger_corrections import parse_ledger_ts
+from gzkit.ledger import BoundaryRepair, Ledger, LedgerEvent
+from gzkit.ledger_corrections import (
+    CORRECTION_EVENT,
+    VOID,
+    SubjectKey,
+    correction_state,
+    parse_ledger_ts,
+    subject_key,
+)
 from gzkit.mx.record_rows import (
     INSPECTOR_REJECTION,
     DiscrepancyError,
@@ -26,7 +34,7 @@ from gzkit.mx.record_rows import (
     malformed_row_message,
 )
 from gzkit.mx.tag_rows import TagOutError, tag_clears, tag_hangs
-from gzkit.work_package_ledger import Hold, holds
+from gzkit.work_package_ledger import Hold, WorkPackageLedgerError, holds
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -44,36 +52,101 @@ def _refuse(message: str) -> NoReturn:
     raise TurnoverError(message)
 
 
+_READ_ONLY = (
+    "The ledger read as it stood at an instant is a read-only view (RP-12 ruling 285); "
+    "nothing was written. Write through the ledger itself."
+)
+
+
+def _aware(instant: datetime) -> datetime:
+    """Read a naive instant as UTC, the rule the ledger's own timestamps follow.
+
+    Returns:
+        *instant*, made aware when it was naive.
+
+    """
+    return instant.replace(tzinfo=UTC) if instant.tzinfo is None else instant
+
+
+def _voided_by(
+    rows: list[tuple[LedgerEvent, datetime | None]], instant: datetime
+) -> set[SubjectKey]:
+    """Read the rows a correction booked by *instant* voids.
+
+    ``correction_state`` applies a correction only to a subject it has already seen in
+    the sequence, so it is handed every row in append order, the corrections booked
+    after *instant* alone left out.
+
+    Returns:
+        The subject key of each row whose standing disposition at *instant* is void.
+
+    """
+    in_force = [
+        row
+        for row, stamped in rows
+        if row.event != CORRECTION_EVENT or (stamped is not None and stamped <= instant)
+    ]
+    return {key for key, disposition in correction_state(in_force).items() if disposition == VOID}
+
+
+def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
+    command = shlex.join(
+        [
+            "uv",
+            "run",
+            "gz",
+            "ledger",
+            "correct",
+            "--subject-event",
+            row.event,
+            "--subject-id",
+            row.id,
+            "--subject-ts",
+            row.ts,
+            "--disposition",
+            "void",
+            "--cause",
+            "agent-error",
+            "--reason",
+            "<why>",
+            "--attestor",
+            "g0",
+        ]
+    )
+    _refuse(
+        f"The ledger's {row.event} row {row.id!r} carries a ts that does not parse "
+        f"({row.ts!r}), so it cannot be placed before or after {instant.isoformat()} and the "
+        f"ledger cannot be read as it stood then (RP-12 ruling 285). Void the row with "
+        f"`{command}`; a void the view reads at the instant drops it, and the read goes on."
+    )
+
+
 class _LedgerAt(Ledger):
     """A read-only view of a ledger as it stood at an instant (ruling 285).
 
     Its history is the source's rows whose ``ts`` is at or before the instant, so every
     reader built on the ledger (the live stream, the evidence stream, ``query``) nets
     only the corrections booked by then. A row whose ``ts`` cannot be read cannot be
-    placed before or after the instant, so the view refuses rather than guess.
+    placed before or after the instant, so the view refuses rather than guess, unless a
+    correction booked by then voids it, which the netting then drops. Every write path
+    the ledger exposes is refused.
     """
 
     def __init__(self, source: Ledger, instant: datetime) -> None:
         super().__init__(source.path)
         self._source = source
-        self._instant = instant
+        self._instant = _aware(instant)
 
     @override
     def read_history(self) -> list[LedgerEvent]:
         if self._cached_events is None:
+            placed = [(row, parse_ledger_ts(row.ts)) for row in self._source.read_history()]
+            voided = _voided_by(placed, self._instant)
             rows: list[LedgerEvent] = []
-            for row in self._source.read_history():
-                stamped = parse_ledger_ts(row.ts)
-                if stamped is None:
-                    _refuse(
-                        f"The ledger's {row.event} row {row.id!r} carries a ts that does not "
-                        f"parse ({row.ts!r}), so the ledger cannot be read as it stood at "
-                        f"{self._instant.isoformat()} (RP-12 ruling 285). Void the row with "
-                        f"`uv run gz ledger correct --subject-event {row.event} --subject-id "
-                        f"{row.id} --subject-ts {row.ts} --disposition void --cause agent-error "
-                        '--reason "<why>" --attestor g0`, then read it again.'
-                    )
-                if stamped <= self._instant:
+            for row, stamped in placed:
+                if stamped is None and subject_key(row) not in voided:
+                    _unplaced(row, self._instant)
+                if stamped is None or stamped <= self._instant:
                     rows.append(row)
             self._cached_events = rows
         return self._cached_events
@@ -81,24 +154,24 @@ class _LedgerAt(Ledger):
     @override
     def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         del events  # nothing is written through the view
-        _refuse(
-            "The ledger read as it stood at an instant is a read-only view (RP-12 ruling 285); "
-            "nothing was written. Append through the ledger itself."
-        )
+        _refuse(_READ_ONLY)
 
     @override
     def create(self) -> None:
-        _refuse(
-            "The ledger read as it stood at an instant is a read-only view (RP-12 ruling 285); "
-            "it creates no ledger."
-        )
+        _refuse(_READ_ONLY)
+
+    @override
+    def restore_record_boundary(self) -> BoundaryRepair:
+        _refuse(_READ_ONLY)
 
 
 def ledger_at(ledger: Ledger, instant: datetime) -> Ledger:
     """Read *ledger* as it stood at *instant*: its rows to then, corrected only by then.
 
+    A naive *instant* is read as UTC, as the ledger reads a naive ``ts``.
+
     Returns:
-        A read-only ledger view; any write through it is refused.
+        A read-only ledger view; every write through it is refused.
 
     """
     return _LedgerAt(ledger, instant)
@@ -204,6 +277,19 @@ def _last_moves(ledger: Ledger) -> dict[str, OrderTransitionedEvent]:
     return last
 
 
+def _stops(ledger: Ledger, work_package: str, order: str) -> tuple[Hold, ...]:
+    # `holds` reads the stop rows and the tag issues; a row neither's shape admits is
+    # refused there, by type or by a field the row lacks, and named here for the view.
+    try:
+        return holds(ledger, work_package, order)
+    except (WorkPackageLedgerError, TagOutError, ValidationError, KeyError) as exc:
+        _refuse(
+            f"The turnover's orders view cannot read the stops holding {order} "
+            f"(RP-12 ruling 283): {exc!r}. A malformed stop row is recovered by voiding it with "
+            "`uv run gz ledger correct`, never by editing the ledger."
+        )
+
+
 def _orders(ledger: Ledger) -> tuple[TurnoverOrder, ...]:
     turned_over: list[TurnoverOrder] = []
     for order, move in _last_moves(ledger).items():
@@ -215,7 +301,7 @@ def _orders(ledger: Ledger) -> tuple[TurnoverOrder, ...]:
                 order=order,
                 work_package=move.work_package,
                 state=state,
-                stops=holds(ledger, move.work_package, order),
+                stops=_stops(ledger, move.work_package, order),
             )
         )
     return tuple(turned_over)
@@ -225,16 +311,17 @@ def read_turnover(ledger: Ledger, instant: datetime) -> Turnover:
     """Read the shift turnover's three views as the ledger stood at *instant* (ruling 19).
 
     A view the ledger cannot supply refuses with :class:`TurnoverError`; nothing reads as
-    empty in its place.
+    empty in its place. A naive *instant* is read as UTC.
 
     Returns:
-        The tags hung and not cleared, the open inspector's lines and the orders from
-        commencement to close, each in ledger order.
+        The tags hung and not cleared in the order they were hung, the open inspector's
+        lines in the order they were recorded, and the orders from commencement to close
+        in the order they were opened.
 
     """
     view = ledger_at(ledger, instant)
     return Turnover(
-        instant=instant,
+        instant=_aware(instant),
         tags=_tags(view),
         findings=_findings(view),
         orders=_orders(view),
