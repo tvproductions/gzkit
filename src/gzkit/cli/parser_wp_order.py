@@ -205,10 +205,16 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "the order ready and every changed file lies in its package's sealed\n"
             "footprint; an order stopped by an exit is excused (RP-12 ruling 60)."
         ),
-        epilog=build_epilog(["gz wp order accept ORD-01-import --evidence final-inspection"]),
+        epilog=build_epilog(
+            ['gz wp order accept ORD-01-import --evidence "acceptance status reads ready"']
+        ),
     )
     p_order_accept.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
-    p_order_accept.add_argument("--evidence", required=True, help="The final inspection")
+    p_order_accept.add_argument(
+        "--evidence",
+        required=True,
+        help="What justifies the move; not the final inspection (rulings 271, 273)",
+    )
     add_json_flag(p_order_accept)
     p_order_accept.set_defaults(
         func=lambda a: _lazy("wp_order_accept_cmd")(
