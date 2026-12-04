@@ -16,6 +16,7 @@ import jsonschema
 from pydantic import ValidationError
 
 from gzkit.governance.invariants import ConstitutionalInvariant, load_invariants
+from gzkit.schemas import load_schema
 from gzkit.traceability import covers
 
 
@@ -71,27 +72,29 @@ class TestConstitutionalInvariantModel(unittest.TestCase):
 class TestConstitutionalInvariantSchema(unittest.TestCase):
     """REQ-0.0.37-01-02: JSON Schema mirror correctness."""
 
-    SCHEMA_PATH = Path("src/gzkit/schemas/constitutional_invariant.json")
+    SCHEMA_NAME = "constitutional_invariant"
 
     @covers("REQ-0.0.37-01-02")
     def test_schema_file_exists(self) -> None:
-        self.assertTrue(self.SCHEMA_PATH.exists(), "constitutional_invariant.json must exist")
+        """The package ships the schema through its loader, as an object schema."""
+        schema = load_schema(self.SCHEMA_NAME)
+        self.assertEqual(schema.get("type"), "object")
 
     @covers("REQ-0.0.37-01-02")
     def test_schema_additional_properties_false(self) -> None:
-        schema = json.loads(self.SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = load_schema(self.SCHEMA_NAME)
         self.assertIs(schema.get("additionalProperties"), False)
 
     @covers("REQ-0.0.37-01-02")
     def test_schema_structural_witness_min_items_one(self) -> None:
-        schema = json.loads(self.SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = load_schema(self.SCHEMA_NAME)
         sw = schema["properties"]["structural_witness"]
         self.assertEqual(sw.get("minItems"), 1)
         self.assertEqual(sw.get("type"), "array")
 
     @covers("REQ-0.0.37-01-02")
     def test_schema_required_keys_present(self) -> None:
-        schema = json.loads(self.SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = load_schema(self.SCHEMA_NAME)
         required = set(schema.get("required", []))
         self.assertLessEqual({"id", "claim", "structural_witness", "composition_targets"}, required)
 
@@ -99,7 +102,7 @@ class TestConstitutionalInvariantSchema(unittest.TestCase):
     def test_schema_validates_known_good_invariant(self) -> None:
         import jsonschema
 
-        schema = json.loads(self.SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = load_schema(self.SCHEMA_NAME)
         good = {
             "id": "CIC-1",
             "claim": "A claim.",
@@ -112,7 +115,7 @@ class TestConstitutionalInvariantSchema(unittest.TestCase):
     def test_schema_rejects_missing_id(self) -> None:
         import jsonschema
 
-        schema = json.loads(self.SCHEMA_PATH.read_text(encoding="utf-8"))
+        schema = load_schema(self.SCHEMA_NAME)
         bad = {
             "claim": "Missing id.",
             "structural_witness": ["gz validate --test"],

@@ -512,34 +512,6 @@
       "assertion_kind": "assertTrue"
     },
     {
-      "file_path": "tests/governance/test_invariants.py",
-      "line_number": 78,
-      "operation_kind": "exists",
-      "function_name": "test_schema_file_exists",
-      "assertion_kind": "assertTrue"
-    },
-    {
-      "file_path": "tests/governance/test_invariants.py",
-      "line_number": 82,
-      "operation_kind": "read_text",
-      "function_name": "test_schema_additional_properties_false",
-      "assertion_kind": "assertIs"
-    },
-    {
-      "file_path": "tests/governance/test_invariants.py",
-      "line_number": 87,
-      "operation_kind": "read_text",
-      "function_name": "test_schema_structural_witness_min_items_one",
-      "assertion_kind": "assertEqual"
-    },
-    {
-      "file_path": "tests/governance/test_invariants.py",
-      "line_number": 94,
-      "operation_kind": "read_text",
-      "function_name": "test_schema_required_keys_present",
-      "assertion_kind": "assertLessEqual"
-    },
-    {
       "file_path": "tests/governance/test_kind_invariance_docs.py",
       "line_number": 134,
       "operation_kind": "read_text",
@@ -1052,14 +1024,14 @@
     },
     {
       "file_path": "tests/test_hooks.py",
-      "line_number": 585,
+      "line_number": 590,
       "operation_kind": "read_text",
       "function_name": "test_all_hook_commands_anchor_to_project_dir",
       "assertion_kind": "assertTrue"
     },
     {
       "file_path": "tests/test_hooks.py",
-      "line_number": 620,
+      "line_number": 625,
       "operation_kind": "read_text",
       "function_name": "test_all_hook_commands_anchor_to_git_toplevel",
       "assertion_kind": "assertTrue"
@@ -1303,5 +1275,5 @@
       "assertion_kind": "assertTrue"
     }
   ],
-  "generated_at": "2026-12-03T04:32:49.841755+00:00"
+  "generated_at": "2026-12-04T08:34:34.871426+00:00"
 }
