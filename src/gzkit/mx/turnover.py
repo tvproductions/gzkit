@@ -128,7 +128,8 @@ class _LedgerAt(Ledger):
     reader built on the ledger (the live stream, the evidence stream, ``query``) nets
     only the corrections booked by then. A row whose ``ts`` cannot be read cannot be
     placed before or after the instant, so the view refuses rather than guess, unless a
-    correction booked by then voids it, which the netting then drops. Every write path
+    correction booked by then voids it, which the netting then drops; a correction whose
+    own ``ts`` does not parse is inert in the netting and is left out. Every write path
     the ledger exposes is refused.
     """
 
@@ -144,6 +145,10 @@ class _LedgerAt(Ledger):
             voided = _voided_by(placed, self._instant)
             rows: list[LedgerEvent] = []
             for row, stamped in placed:
+                if stamped is None and row.event == CORRECTION_EVENT:
+                    # Inert at every instant: `is_well_formed` refuses a correction whose
+                    # own ts does not parse, and no correction may void a correction.
+                    continue
                 if stamped is None and subject_key(row) not in voided:
                     _unplaced(row, self._instant)
                 if stamped is None or stamped <= self._instant:

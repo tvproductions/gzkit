@@ -523,6 +523,29 @@ class TheLedgerAtAnInstant(_TurnoverCase):
             ledger_at(self.ledger, _at(1)).read_all()
         self.assertIn("--subject-ts 'not a time'", str(caught.exception))
 
+    def test_an_unplaced_correction_is_inert_and_left_out(self) -> None:
+        # given an order move, then a correction voiding it whose own ts does not parse
+        opened = self.move(1, _ORDER, "opened")
+        bad = {
+            "schema": "gzkit.ledger.v1",
+            "event": CORRECTION_EVENT,
+            "id": _ORDER,
+            "ts": "not a time",
+            "subject_event": "order_transitioned",
+            "subject_id": _ORDER,
+            "subject_ts": opened.ts,
+            "disposition": "void",
+            "cause": "agent-error",
+            "attestor": "g0",
+            "reason": "r",
+        }
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(bad) + "\n")
+        # when the ledger is read at minute 2
+        rows = ledger_at(self.ledger, _at(2)).query(event_type="order_transitioned")
+        # then the correction voids nothing and the view reads on, since none can void it
+        self.assertEqual([row.extra["to_state"] for row in rows], ["opened"])
+
     def test_a_void_of_the_unplaced_row_lets_the_read_go_on(self) -> None:
         # given that row, then its void booked at minute 1, as the refusal names it
         row = {"schema": "gzkit.ledger.v1", "event": "probe", "id": "x", "ts": "not a time"}
