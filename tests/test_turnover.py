@@ -1015,6 +1015,18 @@ class TheResume(_HandoffCase):
                 # then the review refuses to tell which turnover was handed over
                 self.assertIn("more than one", (review.refusal if review else "") or "")
 
+    def test_a_second_heading_right_under_the_first_is_counted_apart(self) -> None:
+        # given a handoff whose turnover heading is followed at once by a second, split
+        open_marker(self.base)
+        path = self.write(10)
+        text = path.read_text(encoding="utf-8")
+        heading = f"## {TURNOVER_SECTION}\n"
+        path.write_text(text.replace(heading, f"{heading}##\nShift Turnover\n", 1), "utf-8")
+        # when it is resumed
+        review = self.resume(15).turnover
+        # then the two headings are counted apart and the review refuses
+        self.assertIn("more than one", (review.refusal if review else "") or "")
+
     def test_resume_marks_findings_and_orders_as_it_marks_tags(self) -> None:
         # given an open hangar, a line and an order handed over at minute 10, then the line
         # bought back and a second order commenced

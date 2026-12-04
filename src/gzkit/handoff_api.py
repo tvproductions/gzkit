@@ -1213,11 +1213,13 @@ def create_handoff(
 
 #: A turnover heading in any spelling a Markdown reader, or a reader matching ``\\s``,
 #: could take for it: any level, any case, any whitespace (a newline or a non-breaking
-#: space included), closing hashes. One pattern serves the write guard, the resume
-#: count and the turnover's reader, so no spelling passes the guard and is read at
-#: resume (O7 task 2's reviews and re-reviews).
+#: space included), closing hashes, ending at its own line's end. One pattern serves
+#: the write guard, the resume count and the turnover's reader, so no spelling passes
+#: the guard and is read at resume (O7 task 2's reviews and re-reviews).
 _TURNOVER_HEADING_RE = re.compile(
-    r"^\s*#{1,6}\s+" + r"\s+".join(map(re.escape, TURNOVER_SECTION.split())) + r"\s*#*\s*$",
+    r"^\s*#{1,6}\s+"
+    + r"\s+".join(map(re.escape, TURNOVER_SECTION.split()))
+    + r"[^\S\n]*#*[^\S\n]*$",
     re.MULTILINE | re.IGNORECASE,
 )
 

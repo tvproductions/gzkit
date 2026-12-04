@@ -130,8 +130,8 @@ turnover says so, and every entry read now is new. Resume only reads, so a view 
 ledger cannot supply is printed as its refusal in place of the views, never as an
 empty view, followed by what the handoff handed over, marked **handed over, not
 compared**. A handoff carrying more than one turnover heading, in any spelling, is
-refused the same way, since which was handed over cannot be told. Outside the hangar
-nothing is printed.
+refused with that refusal alone, since which turnover was handed over cannot be told.
+Outside the hangar nothing is printed.
 
 On a refusal:
 
