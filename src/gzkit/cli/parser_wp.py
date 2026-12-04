@@ -675,9 +675,10 @@ def _register_wp_lifecycle(
 
     p_accept = wp_commands.add_parser(
         "accept",
-        help="Record final inspection of a commenced package",
+        help="Record a delivery package's own final inspection (C10)",
         description=(
-            "Record final inspection of a commenced delivery package.\n"
+            "Record a commenced delivery package's own final inspection (C10): the\n"
+            "accept itself, not a repair order's QAI point <ORD-id>/final.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
             "state (RP-12 ruling 44)."
         ),

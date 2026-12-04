@@ -1,6 +1,6 @@
 # gz wp accept
 
-Record final inspection of a commenced work package.
+Record a commenced delivery package's own final inspection (C10), not a repair order's QAI point.
 
 ## Usage
 
@@ -23,6 +23,9 @@ gz wp accept <WP-id> --evidence <text> [OPTIONS]
 
 Moves a commenced delivery package to `accepted` (C10 of the contractor-kit
 record: final inspection with no tag still hung). RO-12's refusals read this state.
+This final inspection is the delivery package's own: the accept itself, by C10. It is
+not a repair order's final inspection, the QAI's (I) point `<ORD-id>/final`, which is
+minted only after the order's acceptance and gates its Gate 5 (RP-12 rulings 271 and 273).
 A repair package moves only `initiated` to `closed`; its acceptance is refused with
 exit 3 and names [`gz wp order accept`](wp-order-accept.md), which holds the
 package's changes to its footprint and crosses the airlock outward (RP-12 rulings

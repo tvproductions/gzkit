@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-03
 metadata:
-  skill-version: "0.39.4"
+  skill-version: "0.39.5"
 model: sonnet
 ---
 
@@ -68,8 +68,8 @@ refuse and name the order's verb (RP-12 ruling 44).
 4. **Prove and review.** `uv run gz wp acceptance <WP-id> init --author <session>`, then
    `prove --spec <file>` and `review --receipt <run-id>` on the frozen REQs; spec, quality
    and adversarial reviews approve each proof, its round limit in the `wp-acceptance` manpage.
-5. **Accept** at final inspection with no tag still hung, once
-   `uv run gz wp acceptance <WP-id> status` reads ready:
+5. **Accept** at the package's own final inspection (C10, never a QAI `<ORD-id>/final`), no tag
+   still hung, once `uv run gz wp acceptance <WP-id> status` reads ready:
    `uv run gz wp accept <WP-id> --evidence <inspection>`. This crosses the airlock
    outward. A package stopped by an exit is excused, and unless its acceptance
    reads ready it closes as `redirect`, `pause` or `terminate`.
