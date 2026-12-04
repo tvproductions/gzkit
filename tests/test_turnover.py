@@ -13,13 +13,16 @@ Every row is booked at a stated ``ts`` on a fixed timeline, so an instant falls 
 on or after a row by construction, never by the wall clock.
 """
 
+import io
 import json
 import unittest
+from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, override
 
+from gzkit.commands.handoff import handoff_resume_cmd
 from gzkit.events import (
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
@@ -28,16 +31,18 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
-from gzkit.handoff_api import create_handoff
+from gzkit.handoff_api import create_handoff, resume_handoff
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
 from gzkit.mx.turnover import (
+    HandedOver,
     TurnoverError,
     ledger_at,
     parse_turnover,
     read_turnover,
     render_turnover,
+    review_turnover,
 )
 from tests.mx.held import open_marker
 
@@ -640,8 +645,8 @@ _SECTIONS = {
 }
 
 
-class TheComposition(_TurnoverCase):
-    """Rulings 19 and 287: while the hangar is open every handoff carries the turnover."""
+class _HandoffCase(_TurnoverCase):
+    """A project whose ledger the views read, and the handoffs written in it."""
 
     @override
     def setUp(self) -> None:
@@ -670,6 +675,10 @@ class TheComposition(_TurnoverCase):
 
     def written(self) -> list[Path]:
         return sorted((self.base / ".gzkit" / "handoffs").glob("*.md"))
+
+
+class TheComposition(_HandoffCase):
+    """Rulings 19 and 287: while the hangar is open every handoff carries the turnover."""
 
     def test_a_hangar_handoff_carries_the_turnover_at_its_timestamp(self) -> None:
         # given an open hangar, a tag hung at minute 2 and another hung at minute 12
@@ -743,6 +752,94 @@ class TheComposition(_TurnoverCase):
             self.write(10)
         self.assertIn("tags view", str(caught.exception))
         self.assertEqual(self.written(), [])
+
+
+class TheReview(_TurnoverCase):
+    """Ruling 288: the turnover handed over beside the views read now, marking what moved."""
+
+    def test_each_entry_is_standing_new_or_gone(self) -> None:
+        # given tags 1 and 2 handed over, and tags 2 and 3 hung now
+        handed = HandedOver(tags=(_tag_id(1), _tag_id(2)), findings=(), orders=())
+        for n in (2, 3):
+            self.issue(n, n)
+            self.hang(n + 3, n)
+        now = read_turnover(self.ledger, _at(10))
+        # when the two are reviewed
+        review = review_turnover(handed, now)
+        # then tag 2 stands, tag 3 is new since, and tag 1 is gone since
+        self.assertEqual(
+            [(entry.id, entry.status) for entry in review.tags],
+            [(_tag_id(2), "standing"), (_tag_id(3), "new"), (_tag_id(1), "gone")],
+        )
+        self.assertTrue(review.handed_over)
+
+    def test_with_nothing_handed_over_every_entry_now_is_new(self) -> None:
+        # given a handoff that carried no turnover, and a tag hung now
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when it is reviewed
+        review = review_turnover(None, read_turnover(self.ledger, _at(3)))
+        # then the review says nothing was handed over and the tag is new
+        self.assertFalse(review.handed_over)
+        self.assertEqual([(e.id, e.status) for e in review.tags], [(_tag_id(1), "new")])
+
+
+class TheResume(_HandoffCase):
+    """Ruling 288: resume, while the hangar is open, carries the review of the turnover."""
+
+    def resume(self, minute: int) -> Any:
+        return resume_handoff(base_path=self.base, now=_ts(minute))
+
+    def test_resume_marks_a_tag_cleared_since_and_one_hung_since(self) -> None:
+        # given an open hangar, tag 1 hung by a handoff at minute 10, then tag 1 cleared and
+        # tag 2 hung
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.write(10)
+        self.issue(11, 2)
+        self.hang(12, 2)
+        self.clear(13, 1)
+        # when the handoff is resumed at minute 15
+        review = self.resume(15).turnover
+        # then tag 1 is gone since and tag 2 is new since
+        self.assertIsNotNone(review)
+        self.assertEqual(
+            [(e.id, e.status) for e in review.tags], [(_tag_id(2), "new"), (_tag_id(1), "gone")]
+        )
+
+    def test_resume_json_carries_the_review_as_json(self) -> None:
+        # given an open hangar and a handoff carrying a hung tag
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.write(10)
+        # when the handoff is resumed with --json
+        out = io.StringIO()
+        with redirect_stdout(out):
+            handoff_resume_cmd(as_json=True, now=_ts(15), base_path=self.base)
+        # then the payload parses and carries the review, its instant as text
+        turnover = json.loads(out.getvalue())["turnover"]
+        self.assertEqual(turnover["tags"], [{"id": _tag_id(1), "status": "standing"}])
+        self.assertEqual(datetime.fromisoformat(turnover["instant"]), _at(15))
+
+    def test_outside_the_hangar_resume_carries_no_review(self) -> None:
+        # given no open hangar and a handoff
+        self.write(10)
+        # when it is resumed
+        # then no review is carried
+        self.assertIsNone(self.resume(15).turnover)
+
+    def test_a_view_unreadable_at_resume_is_reported_not_raised(self) -> None:
+        # given an open hangar, a handoff, then a tag_hung row its shape does not admit
+        open_marker(self.base)
+        self.write(10)
+        self.raw(12, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
+        # when it is resumed
+        review = self.resume(15).turnover
+        # then the review carries the view's refusal, and resume still answers
+        self.assertIsNotNone(review)
+        self.assertIn("tags view", review.refusal or "")
 
 
 if __name__ == "__main__":

@@ -48,7 +48,14 @@ from gzkit.handoff_validation import (
 from gzkit.ledger import Ledger
 from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.mx.marker import condition
-from gzkit.mx.turnover import TurnoverError, read_turnover, render_turnover
+from gzkit.mx.turnover import (
+    TurnoverError,
+    TurnoverReview,
+    parse_turnover,
+    read_turnover,
+    render_turnover,
+    review_turnover,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -298,6 +305,9 @@ class ResumeResult(BaseModel):
     # The author's three levels of picture, in reading order; empty for a handoff
     # written before the picture existed (SPEC-session-handoff-picture § 3).
     picture: dict[str, str] = {}
+    # The turnover handed over beside the views read now, while the hangar is open
+    # (RP-12 ruling 288); None outside it.
+    turnover: TurnoverReview | None = None
 
     @computed_field
     @property
@@ -1504,4 +1514,30 @@ def resume_handoff(
         settled=dedup_rulings([*read_rulings(base_path), *settled_rulings(content)]),
         timestamp=newest.timestamp,
         picture=parse_picture(content),
+        turnover=_review_on_resume(content, base_path, now),
     )
+
+
+def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview | None:
+    """Review the resumed handoff's turnover against the views read now (ruling 288).
+
+    Resume only reads, so a view the ledger cannot supply is reported on the review, never
+    raised; ruling 19's refusal governs the write.
+
+    Returns:
+        The review while the hangar is open, None outside it.
+
+    """
+    if not condition(base_path).on:
+        return None
+    body = _section_body(content, TURNOVER_SECTION)
+    handed = parse_turnover(body) if body.strip() else None
+    instant = parse_ledger_ts(now)
+    if instant is None:
+        refusal = f"The resume's instant {now!r} does not parse, so no view was read."
+        return TurnoverReview(handed_over=handed is not None, refusal=refusal)
+    try:
+        current = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
+    except TurnoverError as exc:
+        return TurnoverReview(handed_over=handed is not None, instant=instant, refusal=str(exc))
+    return review_turnover(handed, current)

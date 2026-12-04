@@ -17,7 +17,7 @@ the structural exemplar.
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from rich.markup import escape
 
@@ -49,6 +49,9 @@ from gzkit.remote_divergence import (
     probe_remote_divergence,
 )
 from gzkit.utils import git_cmd
+
+if TYPE_CHECKING:
+    from gzkit.mx.turnover import TurnoverReview
 
 # Required section -> the handoff_create_cmd parameter that fills it. Every
 # REQUIRED_SECTIONS entry MUST appear here: a section with no parameter cannot be
@@ -174,6 +177,7 @@ def _render_resume(
         console.print(f"  {behind_origin_caveat(divergence.behind)}")
     console.print(f"  staleness: {result.staleness.value}")
     console.print(f"  requires human verification: {result.requires_human_verification}")
+    _render_turnover(result.turnover)
     # No early return on an empty step list: decisions and settled rulings are
     # independent channels, and skipping them because no step parsed is how a
     # carried operator ruling would go unseen (GHI #696 defects 3 and 4).
@@ -194,6 +198,43 @@ def _render_resume(
     _render_chain(result)
     _render_decisions(result)
     _render_settled(result)
+
+
+def _render_turnover(review: TurnoverReview | None) -> None:
+    """Print the turnover review resume carries while the hangar is open (ruling 288)."""
+    if review is None:
+        return
+    for line in turnover_review_lines(review):
+        console.print(escape(line))
+
+
+_REVIEW_MARKS = {"standing": "handed over, standing", "new": "new since", "gone": "gone since"}
+
+
+def turnover_review_lines(review: TurnoverReview) -> list[str]:
+    """Render the turnover handed over beside the views read now (RP-12 ruling 288).
+
+    Returns:
+        The lines resume prints, each view with every entry marked standing, new or gone.
+
+    """
+    read_now = f" at {review.instant.isoformat()}" if review.instant is not None else ""
+    lines = [f"  shift turnover, handed over vs read now{read_now}:"]
+    if not review.handed_over:
+        lines.append(
+            "    the resumed handoff carries no Shift Turnover; every entry read now is new"
+        )
+    if review.refusal is not None:
+        lines.append(f"    the views could not be read now: {review.refusal}")
+        return lines
+    for label, entries in (
+        ("tags", review.tags),
+        ("findings", review.findings),
+        ("orders", review.orders),
+    ):
+        marked = "; ".join(f"{entry.id} {_REVIEW_MARKS[entry.status]}" for entry in entries)
+        lines.append(f"    {label}: {marked or 'none'}")
+    return lines
 
 
 def _render_chain(result: ResumeResult) -> None:
@@ -366,7 +407,8 @@ def handoff_resume_cmd(
         # divergence is a property of the TREE rather than of the resumed
         # document. Widening the model to carry it would put a probe result
         # inside an artifact projection. Machine consumers read the tree.
-        print(json.dumps(result.model_dump(), indent=2))  # noqa: T201
+        # JSON mode: the turnover review carries an instant (RP-12 ruling 288).
+        print(json.dumps(result.model_dump(mode="json"), indent=2))  # noqa: T201
         return
     _render_resume(result, probe_remote_divergence(root), _position(root, result))
 

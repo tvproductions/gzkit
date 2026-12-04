@@ -16,6 +16,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, override
 from unittest import mock
@@ -28,6 +29,7 @@ from gzkit.commands.handoff import (
     handoff_create_cmd,
     handoff_list_cmd,
     handoff_resume_cmd,
+    turnover_review_lines,
 )
 from gzkit.config import GzkitConfig
 from gzkit.handoff_api import (
@@ -37,6 +39,7 @@ from gzkit.handoff_api import (
 )
 from gzkit.handoff_rulings import read_rulings
 from gzkit.handoff_validation import REQUIRED_SECTIONS, parse_frontmatter
+from gzkit.mx.turnover import ReviewEntry, TurnoverReview
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase, gh_stand_in
 
@@ -992,6 +995,35 @@ class TestHandoffCreateWarnsOnSilentChainRoot(_HandoffCliCase):
         self.assertNotIn(
             "--continues-from", emitted, f"First handoff must be quiet; got {emitted!r}"
         )
+
+
+class TurnoverReviewRendering(unittest.TestCase):
+    """RP-12 ruling 288: resume marks each turnover entry standing, new since or gone since."""
+
+    # output-contract: the review's lines are the relief's reading surface (ruling 288).
+    def test_each_entry_is_marked_by_how_it_stands(self) -> None:
+        review = TurnoverReview(
+            handed_over=True,
+            instant=datetime(2026, 1, 1, tzinfo=UTC),
+            tags=(
+                ReviewEntry(id="TAG-02-b", status="standing"),
+                ReviewEntry(id="TAG-03-c", status="new"),
+                ReviewEntry(id="TAG-01-a", status="gone"),
+            ),
+        )
+        lines = turnover_review_lines(review)
+        self.assertIn(
+            "    tags: TAG-02-b handed over, standing; TAG-03-c new since; TAG-01-a gone since",
+            lines,
+        )
+        self.assertIn("    findings: none", lines)
+
+    # output-contract: a refusal is printed in place of the views, never as empty views.
+    def test_an_unreadable_view_prints_its_refusal_and_no_view(self) -> None:
+        review = TurnoverReview(handed_over=False, refusal="The tags view cannot be read.")
+        lines = turnover_review_lines(review)
+        self.assertTrue(any("The tags view cannot be read." in line for line in lines))
+        self.assertFalse(any(line.strip().startswith("tags:") for line in lines))
 
 
 if __name__ == "__main__":

@@ -120,6 +120,42 @@ The `--json` form carries the picture as `picture` and the handoff's `timestamp`
 the computed position is a property of the tree, not of the document, so it is in
 the human report only.
 
+## Shift turnover review (RP-12 ruling 288)
+
+While the hangar is open, resume sets the resumed handoff's `Shift Turnover` (see
+`gz handoff create` § Shift Turnover) beside the three views read now, and marks each
+entry: **handed over, standing** (named then and read now), **new since** (read now
+only) or **gone since** (named then, no longer read). A handoff that carried no
+turnover says so, and every entry read now is new. Resume only reads, so a view the
+ledger cannot supply is printed as its refusal in place of the views, never as an
+empty view. Outside the hangar nothing is printed.
+
+Observed 2026-12-04, resuming a hangar handoff written before the turnover was
+composed:
+
+```
+  shift turnover, handed over vs read now at 2026-12-04T10:37:42.619303+00:00:
+    the resumed handoff carries no Shift Turnover; every entry read now is new
+    tags: none
+    findings: none
+    orders: none
+```
+
+The `--json` form carries the review as `turnover`: `handed_over`, the `instant`
+read now, `tags`, `findings` and `orders` as `{"id", "status"}` entries, and
+`refusal`; it is `null` outside the hangar. Observed the same day:
+
+```json
+"turnover": {
+  "handed_over": false,
+  "instant": "2026-12-04T10:38:19.247269Z",
+  "tags": [],
+  "findings": [],
+  "orders": [],
+  "refusal": null
+}
+```
+
 ---
 
 ## Example

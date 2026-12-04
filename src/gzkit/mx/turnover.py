@@ -428,3 +428,60 @@ def parse_turnover(body: str) -> HandedOver:
         findings=tuple(found[FINDINGS_HEADING]),
         orders=tuple(found[ORDERS_HEADING]),
     )
+
+
+#: How an entry stands at resume against the turnover handed over (ruling 288).
+ReviewStatus = Literal["standing", "new", "gone"]
+
+
+class ReviewEntry(BaseModel):
+    """One entry of a view, read now or handed over, and how it stands (ruling 288)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(..., description="The entry's id: a tag, a discrepancy line or an order")
+    status: ReviewStatus = Field(
+        ..., description="standing: handed over and read now; new: read now only; gone: since"
+    )
+
+
+class TurnoverReview(BaseModel):
+    """The turnover handed over beside the views read now, for the relief's review (288)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    handed_over: bool = Field(..., description="Whether the resumed handoff carried a turnover")
+    instant: datetime | None = Field(None, description="The instant the views were read now")
+    tags: tuple[ReviewEntry, ...] = Field((), description="The tags view, reviewed")
+    findings: tuple[ReviewEntry, ...] = Field((), description="The findings view, reviewed")
+    orders: tuple[ReviewEntry, ...] = Field((), description="The orders view, reviewed")
+    refusal: str | None = Field(None, description="Why the views could not be read now")
+
+
+def _reviewed(handed: tuple[str, ...], now: tuple[str, ...]) -> tuple[ReviewEntry, ...]:
+    current = [
+        ReviewEntry(id=entry, status="standing" if entry in handed else "new") for entry in now
+    ]
+    gone = [ReviewEntry(id=entry, status="gone") for entry in handed if entry not in now]
+    return (*current, *gone)
+
+
+def review_turnover(handed: HandedOver | None, now: Turnover) -> TurnoverReview:
+    """Set the turnover handed over beside the views read now (ruling 288).
+
+    *handed* is None when the resumed handoff carried no turnover; every entry read now
+    is then new.
+
+    Returns:
+        Each view's entries read now, standing or new, in the views' order, then those
+        handed over and gone since, in the order written.
+
+    """
+    given = handed if handed is not None else HandedOver(tags=(), findings=(), orders=())
+    return TurnoverReview(
+        handed_over=handed is not None,
+        instant=now.instant,
+        tags=_reviewed(given.tags, tuple(tag.tag_id for tag in now.tags)),
+        findings=_reviewed(given.findings, tuple(f.discrepancy_id for f in now.findings)),
+        orders=_reviewed(given.orders, tuple(order.order for order in now.orders)),
+    )
