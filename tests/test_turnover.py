@@ -10,6 +10,7 @@ rows to that instant, netted only by the corrections booked by then (ruling 285)
 view that cannot be read refuses; it never reads as empty.
 """
 
+import json
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
@@ -332,6 +333,17 @@ class TheLedgerAtAnInstant(_TurnoverCase):
         with self.assertRaises(TurnoverError):
             view.append(LedgerEvent.model_validate({"event": "probe", "id": "x"}))
         self.assertEqual(self.ledger.read_history(), [])
+
+    def test_a_row_whose_ts_does_not_parse_refuses_the_view(self) -> None:
+        # given a stored row whose ts cannot be placed before or after any instant
+        row = {"schema": "gzkit.ledger.v1", "event": "probe", "id": "x", "ts": "not-a-time"}
+        self.ledger.path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        # when the ledger is read at an instant
+        # then the view refuses, naming the row and the void that recovers it
+        with self.assertRaises(TurnoverError) as caught:
+            ledger_at(self.ledger, self.now()).read_all()
+        self.assertIn("not-a-time", str(caught.exception))
+        self.assertIn("gz ledger correct", str(caught.exception))
 
 
 if __name__ == "__main__":
