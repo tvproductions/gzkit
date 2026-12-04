@@ -426,6 +426,7 @@ def handoff_create_cmd(
     continues_from: str | list[str] | None = None,
     session_id: str | None = None,
     settled: list[str] | None = None,
+    turnover_notes: list[str] | None = None,
     mode: str = "CREATE",
     tactical: str | None = None,
     operational: str | None = None,
@@ -459,6 +460,10 @@ def handoff_create_cmd(
     the operator rules on a GHI once the session's handoff is already committed, so
     the next handoff is the only seat available. It is normally unnecessary: the
     section self-populates from the predecessor's ``[operator-ruled]`` decisions.
+
+    ``turnover_notes`` are written after the entries of the ``Shift Turnover`` that
+    :func:`create_handoff` composes while the hangar is open (RP-12 ruling 19); outside
+    the hangar a note is refused, as there is no turnover to carry it.
     """
     supplied = {
         "summary": summary,
@@ -497,6 +502,7 @@ def handoff_create_cmd(
             base_path=base_path,
             mode=mode,
             reference_checker=live_reference_checker(base_path),
+            turnover_notes=turnover_notes or (),
         )
     except HandoffValidationError as exc:
         console.print(f"[red]Refusing to write handoff:[/red] {escape(str(exc))}", style="red")

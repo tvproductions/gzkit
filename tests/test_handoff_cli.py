@@ -916,6 +916,14 @@ class TestHandoffCreateRepeatedSectionFlags(unittest.TestCase):
         self.assertEqual(kwargs["decisions"], "only one")
         self.assertIsNone(kwargs["summary"])
 
+    def test_each_turnover_note_reaches_the_handler_in_order(self) -> None:
+        """RP-12 ruling 19: the author's notes ride the composed turnover, none dropped."""
+        kwargs = self._handler_kwargs(
+            ["handoff", "create", "--slug", "s", "--agent", "g0", "--decisions", "d",
+             "--turnover-note", "first", "--turnover-note", "second"]
+        )  # fmt: skip
+        self.assertEqual(kwargs["turnover_notes"], ["first", "second"])
+
 
 class TestHandoffCreateWarnsOnSilentChainRoot(_HandoffCliCase):
     """An ADR-less create must not drop the settled-ruling chain in silence (GHI #717).

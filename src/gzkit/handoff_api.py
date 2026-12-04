@@ -38,15 +38,20 @@ from gzkit.handoff_validation import (
     PROSPECTIVE_SECTIONS,
     REQUIRED_SECTIONS,
     SETTLED_SECTION,
+    TURNOVER_SECTION,
     HandoffValidationError,
     continues_from_refs,
     parse_frontmatter,
     parse_picture,
     validate_handoff_document,
 )
+from gzkit.ledger import Ledger
+from gzkit.ledger_corrections import parse_ledger_ts
+from gzkit.mx.marker import condition
+from gzkit.mx.turnover import TurnoverError, read_turnover, render_turnover
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
 __all__ = [
     "Decision",
@@ -370,8 +375,9 @@ def _render_document(frontmatter: dict[str, object], sections: dict[str, str]) -
     r"""Render frontmatter + the seven required sections into a Markdown doc.
 
     Missing sections render as an empty heading. The optional ``The Picture``
-    section leads the document and ``Settled Rulings`` closes it; each is emitted
-    only when it carries text, so a handoff without one gains no hollow heading.
+    section leads the document, ``Shift Turnover`` follows the required sections and
+    ``Settled Rulings`` closes it; each is emitted only when it carries text, so a
+    handoff without one gains no hollow heading.
     Written with explicit ``\n`` newlines so the committed artifact is LF on every
     platform.
 
@@ -381,9 +387,9 @@ def _render_document(frontmatter: dict[str, object], sections: dict[str, str]) -
     """
     parts = ["---\n", yaml.safe_dump(frontmatter, sort_keys=False), "---\n\n"]
     # The picture leads: it is the part written to the operator (SPEC § 3).
-    for section in (PICTURE_SECTION, *REQUIRED_SECTIONS, SETTLED_SECTION):
+    for section in (PICTURE_SECTION, *REQUIRED_SECTIONS, TURNOVER_SECTION, SETTLED_SECTION):
         content = sections.get(section, "").strip()
-        if section in {PICTURE_SECTION, SETTLED_SECTION} and not content:
+        if section in {PICTURE_SECTION, TURNOVER_SECTION, SETTLED_SECTION} and not content:
             continue
         parts.append(f"## {section}\n\n")
         if content:
@@ -1095,6 +1101,7 @@ def create_handoff(
     timestamp: str | None = None,
     mode: str = "CREATE",
     reference_checker: ReferenceChecker | None = None,
+    turnover_notes: Sequence[str] = (),
 ) -> Path:
     """Write a handoff document, routing it through the validation gate.
 
@@ -1114,11 +1121,22 @@ def create_handoff(
     settled, annotated in place, so a handoff cannot be WRITTEN naming a closed
     issue as open work. Omitted, nothing is annotated and the write is unchanged.
 
+    ``Shift Turnover`` is composed by construction while the hangar is open (RP-12
+    rulings 19 and 287): the three views read as the ledger stood at the handoff's
+    timestamp, every mode included, ``turnover_notes`` written after the entries. An
+    authored turnover body, a note outside the hangar, and a view the ledger cannot
+    supply each refuse the write.
+
     Returns:
         Path of the written handoff document.
 
+    Raises:
+        HandoffValidationError: The document fails the gate, or its turnover cannot be
+            composed; nothing is written.
+
     """
     ts = timestamp or _now_iso()
+    sections = _compose_turnover(sections, base_path, ts, turnover_notes)
     filename = f"{_filesystem_safe_timestamp(ts)}-{slug}.md"
     link = continues_from if continues_from is not None else _newest_predecessor(adr_id, base_path)
     composed_settled = _compose_settled(sections.get(SETTLED_SECTION, ""), link, base_path)
@@ -1181,6 +1199,47 @@ def create_handoff(
     path = handoff_dir / filename
     path.write_text(document, encoding="utf-8", newline="\n")
     return path
+
+
+def _compose_turnover(
+    sections: dict[str, str], base_path: Path, ts: str, notes: Sequence[str]
+) -> dict[str, str]:
+    """Compose ``Shift Turnover`` from the three views while the hangar is open (19, 287).
+
+    Returns:
+        *sections*, with the composed turnover while the hangar is open; unchanged outside.
+
+    Raises:
+        HandoffValidationError: A note outside the hangar, an authored turnover body, an
+            unparseable timestamp, or a view the ledger cannot supply.
+
+    """
+    if not condition(base_path).on:
+        if notes:
+            msg = (
+                "Refusing to write the handoff: a turnover note was given outside the hangar, "
+                "where no Shift Turnover is composed (RP-12 ruling 19). Drop --turnover-note, "
+                "or write the note in another section."
+            )
+            raise HandoffValidationError(msg)
+        return sections
+    if TURNOVER_SECTION in sections:
+        msg = (
+            f"Refusing to write the handoff: {TURNOVER_SECTION} is composed from the ledger's "
+            "views, never authored, so no entry can be removed by hand (RP-12 ruling 19). "
+            "Drop the section and pass the author's notes with --turnover-note."
+        )
+        raise HandoffValidationError(msg)
+    instant = parse_ledger_ts(ts)
+    if instant is None:
+        msg = f"Refusing to write the handoff: its timestamp {ts!r} does not parse."
+        raise HandoffValidationError(msg)
+    try:
+        turnover = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
+    except TurnoverError as exc:
+        msg = f"Refusing to write the handoff: {exc}"
+        raise HandoffValidationError(msg) from exc
+    return {**sections, TURNOVER_SECTION: render_turnover(turnover, notes)}
 
 
 def _render_scope(adr_id: str | None, obpi_id: str | None) -> str:

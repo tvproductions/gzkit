@@ -35,6 +35,7 @@ gz handoff create --slug SLUG --agent AGENT --decisions TEXT [--adr ADR]
                   [--tactical TEXT] [--operational TEXT] [--strategic TEXT]
                   [--branch BRANCH] [--obpi OBPI]
                   [--continues-from REF] ... [--session-id ID]
+                  [--settled RULING] ... [--turnover-note NOTE] ...
                   [--mode {CREATE,RESUME,CHECKPOINT}] [--json]
 ```
 
@@ -59,6 +60,8 @@ gz handoff create --slug SLUG --agent AGENT --decisions TEXT [--adr ADR]
 | `--obpi OBPI` | OBPI id this handoff scopes to. |
 | `--continues-from REF` | Prior handoff reference (chain link). **Repeatable** — repeat it to collapse a forked chain, and the successor inherits the settled rulings of *every* named ancestor, deduplicated (GHI #790). A single ref is written to frontmatter as a scalar, so existing documents keep their shape; the list form appears only on a genuine merge. Omitting it in a directory that already holds handoffs makes this handoff a chain root inheriting **zero** settled rulings — the command warns and names the newest candidate (GHI #717). |
 | `--session-id ID` | Session id. |
+| `--settled RULING` | Seat a late settled ruling (repeatable); unions with the carried entries. See § `--settled`. |
+| `--turnover-note NOTE` | A note written after the entries of the composed `Shift Turnover` (repeatable). Refused outside the hangar, where no turnover is composed. See § Shift Turnover. |
 | `--mode {CREATE,RESUME,CHECKPOINT}` | Register-entry class (default `CREATE`). `CHECKPOINT` is a **mid-flight bookmark** — see § Checkpoint mode. |
 | `--json` | Emit `{"path": "..."}` instead of the human path line. |
 
@@ -113,6 +116,42 @@ uv run gz handoff create --mode CHECKPOINT --slug midflight-bookmark --agent g0 
 ```
 
 ---
+
+## Shift Turnover (RP-12 rulings 19 and 287)
+
+While the hangar is open (`.gzkit/mx.json` present, parsed, bound to an open
+`mx_session_opened` and not exiting), every handoff this verb writes, `CHECKPOINT`
+included, carries a `Shift Turnover` section **composed by construction** from three
+views of the ledger as it stood at the handoff's timestamp: the tags hung and not
+cleared with their holder, the findings awaiting buy-back (the open inspector's lines),
+and the orders from commencement to close with the stops holding each. Each entry is
+led by its id in backticks; an empty view reads `- none`. Outside the hangar the
+section is not written.
+
+The turnover is never authored: a supplied `Shift Turnover` body is refused, so no
+entry can be removed by hand. The author's notes ride after the entries through
+`--turnover-note`. A view the ledger cannot supply refuses the write, naming the view;
+nothing is written.
+
+Rendered from this repository's ledger on 2026-12-04, with one note:
+
+```markdown
+## Shift Turnover
+
+Composed from the ledger as it stood at 2026-12-04T10:34:47+00:00 (RP-12 rulings 19 and 285); an entry is never removed by hand.
+
+Tags hung and not cleared:
+- none
+
+Findings awaiting buy-back:
+- none
+
+Orders from commencement to close:
+- none
+
+Notes:
+- Open O7 task 3 next.
+```
 
 ## Settled-citation annotation
 

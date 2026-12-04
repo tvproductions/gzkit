@@ -273,6 +273,14 @@ def register_handoff_parsers(commands: argparse._SubParsersAction[StableArgument
         metavar="RULING",
         help="Seat a late settled ruling (repeatable); unions with carried entries",
     )
+    p_create.add_argument(
+        "--turnover-note",
+        dest="turnover_notes",
+        action="append",
+        default=None,
+        metavar="NOTE",
+        help="A note after the composed Shift Turnover, in the hangar (repeatable)",
+    )
     for level, question in (
         ("tactical", "what are we doing now, and what is next"),
         ("operational", "how is the work sequenced, and what is in the way"),
@@ -298,6 +306,7 @@ def register_handoff_parsers(commands: argparse._SubParsersAction[StableArgument
             agent=a.agent,
             decisions=_joined(a.decisions),
             settled=a.settled,
+            turnover_notes=a.turnover_notes,
             branch=a.branch,
             summary=_joined(a.summary),
             context=_joined(a.context),

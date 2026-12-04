@@ -53,6 +53,7 @@ __all__ = [
     "PROSPECTIVE_SECTIONS",
     "REQUIRED_SECTIONS",
     "SETTLED_SECTION",
+    "TURNOVER_SECTION",
     "HandoffFrontmatter",
     "HandoffValidationError",
     "build_tracked_path_index",
@@ -107,6 +108,12 @@ PICTURE_SECTION = "The Picture"
 #: The picture's levels in the order the operator reads them (operator,
 #: 2026-11-28, verbatim: "left to right: tactical | operational | strategic").
 PICTURE_LEVELS = ("Tactical", "Operational", "Strategic")
+
+#: The shift turnover a hangar handoff carries (RP-12 rulings 19 and 287): composed by
+#: `create_handoff` from the three views while the hangar is open, never authored.
+#: Not in ``REQUIRED_SECTIONS``, for ``SETTLED_SECTION``'s reason, and a handoff
+#: written outside the hangar carries none.
+TURNOVER_SECTION = "Shift Turnover"
 
 #: The sections whose citations assert LIVE work, and the only ones an authoring
 #: liveness check may annotate. Sections are typed by tense: these two are

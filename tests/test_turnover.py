@@ -28,6 +28,8 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
+from gzkit.handoff_api import create_handoff
+from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
 from gzkit.mx.turnover import (
@@ -37,6 +39,7 @@ from gzkit.mx.turnover import (
     read_turnover,
     render_turnover,
 )
+from tests.mx.held import open_marker
 
 _START = datetime(2026, 1, 1, tzinfo=UTC)
 _PACKAGE = "WP-01-stamp"
@@ -624,6 +627,122 @@ class TheSectionAsWritten(_TurnoverCase):
         handed = parse_turnover("- `TAG-01-stamp` hangs.")
         # then no entry is read outside a view's heading
         self.assertEqual((handed.tags, handed.findings, handed.orders), ((), (), ()))
+
+
+_SECTIONS = {
+    "Current State Summary": "Task 2 is building the composition.",
+    "Important Context": "The hangar is open.",
+    "Decisions Made": "- [agent-chose] Composed from the views.",
+    "Immediate Next Steps": "1. Review the composition.",
+    "Pending Work / Open Loops": "The replay gate is task 3.",
+    "Verification Checklist": "- [ ] Tests pass.",
+    "Evidence / Artifacts": "The ledger rows the views read.",
+}
+
+
+class TheComposition(_TurnoverCase):
+    """Rulings 19 and 287: while the hangar is open every handoff carries the turnover."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.base = Path(self._dir.name) / "project"
+        self.ledger = Ledger(self.base / ".gzkit" / "ledger.jsonl")
+        self.ledger.path.parent.mkdir(parents=True)
+
+    def write(self, minute: int, **kwargs: Any) -> Path:
+        return create_handoff(
+            branch="main",
+            agent="test-agent",
+            slug=f"turnover-{minute}",
+            sections=kwargs.pop("sections", _SECTIONS),
+            base_path=self.base,
+            timestamp=_ts(minute),
+            **kwargs,
+        )
+
+    def section(self, path: Path) -> str | None:
+        text = path.read_text(encoding="utf-8")
+        heading = f"## {TURNOVER_SECTION}\n"
+        if heading not in text:
+            return None
+        return text.split(heading, 1)[1].split("\n## ", 1)[0]
+
+    def written(self) -> list[Path]:
+        return sorted((self.base / ".gzkit" / "handoffs").glob("*.md"))
+
+    def test_a_hangar_handoff_carries_the_turnover_at_its_timestamp(self) -> None:
+        # given an open hangar, a tag hung at minute 2 and another hung at minute 12
+        open_marker(self.base)
+        for n, minute in ((1, 2), (2, 12)):
+            self.issue(minute - 1, n)
+            self.hang(minute, n)
+        # when a handoff is written at minute 10
+        body = self.section(self.write(10))
+        # then its turnover names the tag hung by then and not the later one
+        self.assertIsNotNone(body)
+        self.assertEqual(parse_turnover(body or "").tags, (_tag_id(1),))
+
+    def test_a_checkpoint_carries_it_too(self) -> None:
+        # given an open hangar and a hung tag
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when a checkpoint is written
+        body = self.section(self.write(10, mode="CHECKPOINT"))
+        # then it carries the turnover as a concluding handoff does
+        self.assertEqual(parse_turnover(body or "").tags, (_tag_id(1),))
+
+    def test_outside_the_hangar_no_turnover_is_written(self) -> None:
+        # given no open hangar and a hung tag
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when a handoff is written
+        path = self.write(10)
+        # then it carries no turnover
+        self.assertIsNone(self.section(path))
+
+    def test_the_authors_notes_follow_the_entries(self) -> None:
+        # given an open hangar and a hung tag
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when a handoff is written with a note
+        body = self.section(self.write(10, turnover_notes=["Clear it before the exit."])) or ""
+        # then the note follows the entry it cannot remove
+        self.assertIn("Clear it before the exit.", body)
+        self.assertGreater(body.index("Clear it before the exit."), body.index(_tag_id(1)))
+
+    def test_a_note_outside_the_hangar_is_refused_and_nothing_written(self) -> None:
+        # given no open hangar
+        # when a handoff is written with a note
+        # then it is refused, as there is no turnover to carry it
+        with self.assertRaises(HandoffValidationError):
+            self.write(10, turnover_notes=["A note."])
+        self.assertEqual(self.written(), [])
+
+    def test_a_turnover_written_by_hand_is_refused_and_nothing_written(self) -> None:
+        # given an open hangar and a hung tag
+        open_marker(self.base)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when a handoff supplies its own turnover body naming no tag
+        sections = {**_SECTIONS, TURNOVER_SECTION: "Tags hung and not cleared:\n- none"}
+        # then it is refused: the turnover is composed, never authored
+        with self.assertRaises(HandoffValidationError):
+            self.write(10, sections=sections)
+        self.assertEqual(self.written(), [])
+
+    def test_an_unreadable_view_refuses_the_write(self) -> None:
+        # given an open hangar and a tag_hung row its shape does not admit
+        open_marker(self.base)
+        self.raw(1, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
+        # when a handoff is written
+        # then the write is refused naming the view, and nothing is written
+        with self.assertRaises(HandoffValidationError) as caught:
+            self.write(10)
+        self.assertIn("tags view", str(caught.exception))
+        self.assertEqual(self.written(), [])
 
 
 if __name__ == "__main__":
