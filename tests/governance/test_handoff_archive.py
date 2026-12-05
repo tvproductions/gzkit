@@ -11,13 +11,12 @@ Reference: ADR-0.0.65-handoff-system-consolidation, OBPI-0.0.65-05.
 
 import json
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from gzkit.cli.main import _build_parser
 from gzkit.commands.handoff_archive import handoff_archive_cmd
 from gzkit.core.exceptions import PolicyBreachError
 from gzkit.handoff_api import resolve_continues_from
@@ -595,19 +594,6 @@ class ArchiveOneHandoffTests(unittest.TestCase):
                 )
             self.assertEqual(json.loads(out.getvalue())["would_move"], [".gzkit/handoffs/named.md"])
             self.assertTrue(named.exists())
-
-    def test_the_parser_refuses_neither_or_both_with_a_usage_error(self) -> None:
-        for argv in (
-            ["handoff", "archive"],
-            ["handoff", "archive", "--older-than", "30d", "--handoff", "x.md"],
-        ):
-            with (
-                self.subTest(argv=argv),
-                redirect_stderr(StringIO()),
-                self.assertRaises(SystemExit) as caught,
-            ):
-                _build_parser().parse_args(argv)
-            self.assertEqual(caught.exception.code, 2)
 
     def test_a_path_that_is_no_live_handoff_is_refused(self) -> None:
         with TemporaryDirectory() as tmp:

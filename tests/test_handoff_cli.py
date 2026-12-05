@@ -15,7 +15,7 @@ import io
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, override
@@ -1071,6 +1071,34 @@ class TurnoverReviewRendering(unittest.TestCase):
         # then
         self.assertIn("    handed over, not compared, tags: TAG-01-a", lines)
         self.assertIn("    handed over, not compared, findings: none", lines)
+
+
+class TestHandoffArchiveParser(unittest.TestCase):
+    """``gz handoff archive`` takes exactly one of ``--older-than`` and ``--handoff``.
+
+    It sits in this module, which the hexagon test rules already hold through its
+    ``gzkit.cli.main`` import, so the archive tests stay outside those rules
+    (``.gzkit/rules/tests.md`` § Hexagon tests; precedent ``bfd436284``).
+    """
+
+    def test_the_parser_refuses_neither_or_both_with_a_usage_error(self) -> None:
+        # docs/user/manpages/handoff-archive.md: usage
+        # `gz handoff archive (--older-than DURATION | --handoff PATH)`; exit 2 for
+        # neither or both (RP-12 ruling 291).
+        # given the archive verb with neither flag, then with both
+        for argv in (
+            ["handoff", "archive"],
+            ["handoff", "archive", "--older-than", "30d", "--handoff", "x.md"],
+        ):
+            with (
+                self.subTest(argv=argv),
+                redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit) as caught,
+            ):
+                # when the parser reads it
+                _build_parser().parse_args(argv)
+            # then it refuses with argparse's usage error
+            self.assertEqual(caught.exception.code, 2)
 
 
 if __name__ == "__main__":
