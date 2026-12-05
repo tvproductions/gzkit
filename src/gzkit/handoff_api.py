@@ -1244,6 +1244,29 @@ def _authored_turnover(sections: dict[str, str]) -> NoReturn:
     raise HandoffValidationError(msg)
 
 
+def _note_outside_hangar(ts: str, *, marker_on: bool) -> str:
+    """Name why a turnover note is refused: no MX session open at the handoff's timestamp.
+
+    Returns:
+        The refusal; with the marker on, it names the ledger's reading at the timestamp
+        rather than sending the operator to open a hangar that is already open.
+
+    """
+    if marker_on:
+        return (
+            "Refusing to write the handoff: a turnover note was given, but the ledger shows "
+            f"no MX session open at the handoff's timestamp {ts}, so no Shift Turnover is "
+            "composed (RP-12 rulings 19 and 298). Drop the note, or write the handoff at a "
+            "timestamp the open session covers (omit --timestamp for now)."
+        )
+    return (
+        "Refusing to write the handoff: a turnover note was given outside the hangar, "
+        "where no Shift Turnover is composed (RP-12 ruling 19). Drop the note "
+        "(--turnover-note, or turnover_notes), or open the hangar first through the "
+        "gz-mx skill."
+    )
+
+
 def _compose_turnover(
     sections: dict[str, str], base_path: Path, ts: str, notes: Sequence[str]
 ) -> dict[str, str]:
@@ -1269,34 +1292,31 @@ def _compose_turnover(
     if forged:
         _authored_turnover({name: sections[name] for name in forged})
     instant = parse_ledger_ts(ts)
-    marker_on = condition(base_path).on
-    if instant is None and marker_on:
+    if instant is None:
         msg = (
-            f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and the "
-            "Shift Turnover a hangar handoff carries reads the ledger as it stood at that "
-            "instant (RP-12 ruling 285). Pass an ISO-8601 timestamp, or omit it for now."
+            f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and whether "
+            "it carries a Shift Turnover is read from the ledger as it stood at that instant "
+            "(RP-12 ruling 285; ruling 298). Pass an ISO-8601 timestamp, or omit it for now."
         )
         raise HandoffValidationError(msg)
     ledger = Ledger(base_path / ".gzkit" / "ledger.jsonl")
     try:
-        # The replay's predicate, never the marker's: a handoff gz writes passes its own
-        # replay (ruling 298). A ledger that cannot say refuses inside the hangar, as an
-        # unreadable view does, and outside it the write goes on without a turnover.
-        in_hangar = instant is not None and hangar_open_at(ledger, instant)
+        # The replay's predicate, never the marker's, so a handoff gz writes passes its own
+        # replay (ruling 298); a ledger that cannot say refuses the write whatever the
+        # marker says, as an unreadable view does (ruling 19).
+        in_hangar = hangar_open_at(ledger, instant)
     except (TurnoverError, ValueError, OSError) as exc:
-        if marker_on:
-            msg = f"Refusing to write the handoff: {exc}"
-            raise HandoffValidationError(msg) from exc
-        in_hangar = False
-    if not in_hangar or instant is None:
+        msg = (
+            "Refusing to write the handoff: the ledger cannot say whether an MX session was "
+            "open at its timestamp, which decides whether it carries a Shift Turnover (RP-12 "
+            f"rulings 289 and 298): {exc}"
+        )
+        raise HandoffValidationError(msg) from exc
+    if not in_hangar:
         if notes:
-            msg = (
-                "Refusing to write the handoff: a turnover note was given outside the hangar, "
-                "where no Shift Turnover is composed (RP-12 ruling 19). Drop the note "
-                "(--turnover-note, or turnover_notes), or open the hangar first through the "
-                "gz-mx skill."
+            raise HandoffValidationError(
+                _note_outside_hangar(ts, marker_on=condition(base_path).on)
             )
-            raise HandoffValidationError(msg)
         return sections
     try:
         turnover = read_turnover(ledger, instant)

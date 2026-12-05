@@ -760,6 +760,61 @@ class TheComposition(_HandoffCase):
         self.assertEqual(_handed(self.section(path) or "").tags, (_tag_id(1),))
         self.assertTrue(run_handoff_turnover_replay(self.base).success)
 
+    def _plant_unplaceable(self, event: str) -> None:
+        row = {"schema": "gzkit.ledger.v1", "event": event, "id": "x-1", "ts": "not a time"}
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
+
+    def test_a_ledger_the_write_cannot_read_refuses_it_whatever_the_marker_says(self) -> None:
+        # given a hung tag, then a session row whose ts no instant places, and no marker
+        self.raw(0, {"event": "mx_session_opened", "id": "s-dangling", "session_id": "s-dangling"})
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self._plant_unplaceable("mx_session_closed")
+        # when a handoff is written
+        # then the write is refused, since it cannot tell whether it owes a turnover (298)
+        with self.assertRaises(HandoffValidationError):
+            self.write(10)
+        self.assertEqual(self.written(), [])
+
+    def test_a_row_only_the_views_read_refuses_the_write_it_never_writes_without_one(
+        self,
+    ) -> None:
+        # given an open session with no marker, a hung tag, and an unplaceable row of an
+        # event the replay never reads but the turnover's other views do
+        self.raw(0, {"event": "mx_session_opened", "id": "s-dangling", "session_id": "s-dangling"})
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self._plant_unplaceable("obpi_lock_claimed")
+        # when a handoff is written
+        # then the hangar is read from the replay's rows, so the turnover is owed, and the
+        # views refuse the write (ruling 19): no handoff its replay would fail is written
+        with self.assertRaises(HandoffValidationError) as caught:
+            self.write(10)
+        self.assertEqual(self.written(), [])
+        self.assertNotIn("cannot say whether an MX session was open", str(caught.exception))
+
+    def test_a_marker_on_with_no_session_at_the_instant_writes_no_turnover(self) -> None:
+        # given a marker on, its session opened at minute 20, and a tag hung at minute 2
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.open_session(20)
+        # when a handoff is written for minute 10, before the session opened
+        path = self.write(10)
+        # then the ledger decides: no turnover, and the replay owes it none (ruling 298)
+        self.assertIsNone(self.section(path))
+        self.assertTrue(run_handoff_turnover_replay(self.base).success)
+
+    def test_a_note_with_no_session_at_the_instant_names_the_ledger_not_the_marker(self) -> None:
+        # given a marker on whose session opened at minute 20
+        self.open_session(20)
+        # when a handoff for minute 10 is written with a turnover note
+        with self.assertRaises(HandoffValidationError) as caught:
+            self.write(10, turnover_notes=["note"])
+        # then the refusal says the ledger shows no session at that timestamp
+        self.assertIn("no MX session open at the handoff's timestamp", str(caught.exception))
+        self.assertNotIn("open the hangar first", str(caught.exception))
+
     def test_outside_the_hangar_no_turnover_is_written(self) -> None:
         # given no open hangar and a hung tag
         self.issue(1, 1)

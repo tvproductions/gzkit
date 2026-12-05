@@ -580,14 +580,17 @@ def hangar_open_at(ledger: Ledger, instant: datetime) -> bool:
 
     The one predicate for a hangar handoff: the replay judges a handoff by it, and
     ``gz handoff create`` composes § Shift Turnover by it, so a handoff gz writes always
-    passes its replay, whatever the marker says (ruling 298). A ledger that holds, as it
-    stood then, a row the view cannot place refuses as the view does, with TurnoverError.
+    passes its replay, whatever the marker says (ruling 298). It reads the replay's rows
+    alone, the tag, session and correction events, so a row of any other event never
+    decides it. A ledger that holds, as it stood then, one of those rows the view cannot
+    place refuses as the view does, with TurnoverError.
 
     Returns:
         True when a session opened by then is not closed by then.
 
     """
-    return _hangar_open(ledger_at(ledger, instant))
+    rows = [row for row in ledger.read_history() if row.event in _REPLAY_EVENTS]
+    return _hangar_open(ledger_at(_Rows(ledger.path, rows), instant))
 
 
 #: A handoff's file name leads with the instant `gz handoff create` wrote it (ruling 290).
