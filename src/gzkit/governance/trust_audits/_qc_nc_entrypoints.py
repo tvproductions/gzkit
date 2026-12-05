@@ -1693,15 +1693,20 @@ def _ep_handoff_documents(root: Path) -> int:
     return 1 if not run_handoff_document_audit(root).success else 0
 
 
-def _ep_handoff_turnover_replay(root: Path) -> list[str]:
-    """Return the replay's omissions only when the plant alone is named (RP-12 ruling 295).
+#: The slug of the replay control's planted handoff, which its builder writes and this
+#: entrypoint alone accepts as named.
+_REPLAY_PLANT_SLUG = "replay-plant"
 
-    The plant is the hangar handoff at minute 10, whose turnover omits the hung tag; the
-    decoys at minutes 1, 3 and 11 (before the hangar, before the tag hung, naming the
-    tag) must stay silent.
+
+def _ep_handoff_turnover_replay(root: Path) -> list[str]:
+    """Return the replay's omission only when the plant alone is named, once (ruling 295).
+
+    The plant is the hangar handoff slugged ``_REPLAY_PLANT_SLUG``, whose turnover omits
+    the hung tag; the decoys before the hangar, before the tag hung and naming the tag must
+    stay silent, and the plant is reported exactly once.
 
     Returns:
-        The failing replay's omission lines when exactly the plant is named, otherwise
+        The failing replay's one omission line when exactly the plant is named, otherwise
         nothing.
 
     """
@@ -1709,8 +1714,8 @@ def _ep_handoff_turnover_replay(root: Path) -> list[str]:
 
     result = run_handoff_turnover_replay(root)
     lines = [line for line in result.stdout.splitlines() if line.startswith(".gzkit/")]
-    named = {line.split(":", 1)[0].rsplit("/", 1)[-1][:16] for line in lines}
-    if result.success or named != {"20300101T001000Z"}:
+    plant = f"-{_REPLAY_PLANT_SLUG}.md: "
+    if result.success or len(lines) != 1 or plant not in lines[0]:
         return []
     return lines
 

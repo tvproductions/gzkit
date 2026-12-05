@@ -851,7 +851,7 @@
         "replace": "    failure = _replay_failure([], ledger_refusal)\n",
         "label": "no omission the replay finds is ever reported"
       },
-      "binding_sha256": "cd6c0a6b567d34215c093a529114e820ca0d35dda099d00fd5dcbe3b3d3bb399",
+      "binding_sha256": "61479d7b77972b91cf7522ad7b8e6b7179d87ab1a645f2d9c45698820ab1ca05",
       "authority": "RP-12 ruling 295 (operator, by selection: \"A: Pin it, fatal in hangar (Rec.)\", 2026-12-05)",
       "proposed_by": "claude-code session 2026-12-05"
     }

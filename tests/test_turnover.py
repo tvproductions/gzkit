@@ -1060,7 +1060,7 @@ class _ReplayCase(_HandoffCase):
         self.raw(minute, {"event": "mx_session_opened", "id": session, "session_id": session})
         open_marker(self.base)
 
-    def audit(self) -> Any:
+    def replay(self) -> Any:
         return run_handoff_turnover_replay(self.base)
 
     def documents(self) -> Any:
@@ -1082,8 +1082,8 @@ class TheReplay(_ReplayCase):
         self.issue(1, 1)
         self.hang(2, 1)
         self.write(10)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then it passes
         self.assertTrue(result.success, result.stdout)
 
@@ -1094,8 +1094,8 @@ class TheReplay(_ReplayCase):
         self.hang(2, 1)
         path = self.write(10)
         self.drop_tag_line(path, 1)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then it fails, naming the handoff and the tag it omits
         self.assertFalse(result.success)
         self.assertIn(path.name, result.stdout)
@@ -1112,8 +1112,8 @@ class TheReplay(_ReplayCase):
         stripped = text.replace(f"## {TURNOVER_SECTION}" + body, "")
         self.assertNotIn(TURNOVER_SECTION, stripped)
         path.write_text(stripped, encoding="utf-8")
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the missing turnover names no tag and fails
         self.assertFalse(result.success)
         self.assertIn(_tag_id(1), result.stdout)
@@ -1124,8 +1124,8 @@ class TheReplay(_ReplayCase):
         self.write(10)
         self.issue(11, 1)
         self.hang(12, 1)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the handoff owed nothing at its timestamp
         self.assertTrue(result.success, result.stdout)
 
@@ -1137,8 +1137,8 @@ class TheReplay(_ReplayCase):
         self.issue(2, 1)
         self.hang(3, 1)
         path = self.write(10)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the handoff is not a hangar handoff and owes no turnover
         self.assertIsNone(self.section(path))
         self.assertTrue(result.success, result.stdout)
@@ -1154,15 +1154,15 @@ class TheReplay(_ReplayCase):
             + f"\n## {TURNOVER_SECTION}\n\nTags hung and not cleared:\n- `{_tag_id(1)}`\n",
             encoding="utf-8",
         )
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then it fails: which turnover was handed over cannot be told
         self.assertFalse(result.success)
         self.assertIn("more than one", result.stdout)
 
 
 class TheReplayPlacedAndReported(_ReplayCase):
-    """Rulings 290 to 293: where each handoff is placed, and what the gate reports."""
+    """Rulings 290 to 293: where each handoff is placed, and what the replay reports."""
 
     def test_a_ledger_the_replay_cannot_read_is_refused_once(self) -> None:
         # given two hangar handoffs, then a tag_hung row its shape does not admit
@@ -1170,8 +1170,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.write(10)
         self.write(11)
         self.raw(5, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then it fails once, naming the ledger, never once per handoff
         self.assertFalse(result.success)
         self.assertEqual(result.stdout.count("cannot read the ledger"), 1)
@@ -1184,8 +1184,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.hang(2, 1)
         path = self.write(10)
         self.drop_tag_line(path, 1)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then no hangar was open as the ledger stood, and nothing is owed
         self.assertTrue(result.success, result.stdout)
 
@@ -1203,8 +1203,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         path = self.write(10)
         self.drop_tag_line(path, 1)
         self.edit_timestamp(path, "not a time")
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the file name still places it, and the omission fails
         self.assertFalse(result.success)
         self.assertIn(f"tag {_tag_id(1)} hung at", result.stdout)
@@ -1219,8 +1219,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.drop_tag_line(path, 1)
         self.edit_timestamp(path, _at(10).strftime("%Y-%m-%dT%H:%M:%SZ"))
         path.rename(path.with_name("handwritten.md"))
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the date places it and the omission fails, never as an unplaceable handoff
         self.assertFalse(result.success)
         self.assertIn(f"handwritten.md: tag {_tag_id(1)} hung at", result.stdout)
@@ -1234,8 +1234,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         path = self.write(10)
         self.drop_tag_line(path, 1)
         self.edit_timestamp(path, "'2025-12-31T00:00:00+00:00'")
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the file name's instant, inside the hangar, still judges it
         self.assertFalse(result.success)
         self.assertIn(_tag_id(1), result.stdout)
@@ -1250,8 +1250,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
             encoding="utf-8",
         )
         (handoffs / "AGENTS.md").write_text("# Not a handoff\n", encoding="utf-8")
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the handoff document is refused, and the stray non-handoff file is not
         self.assertFalse(result.success)
         self.assertIn("loose-notes.md: neither its frontmatter timestamp", result.stdout)
@@ -1265,8 +1265,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.void(3, hang.model_dump())
         path = self.write(10)
         self.drop_tag_line(path, 1)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the void reaches the replay, and no tag was owed
         self.assertTrue(result.success, result.stdout)
 
@@ -1283,7 +1283,7 @@ class TheReplayPlacedAndReported(_ReplayCase):
         text = hollow.read_text(encoding="utf-8")
         hollow.write_text(text.replace(_SECTIONS["Important Context"], ""), encoding="utf-8")
         # when the replay and the documents gate each run over the corpus
-        replay = self.audit()
+        replay = self.replay()
         documents = self.documents()
         # then each fails on its own finding alone, with its own recovery (ruling 295)
         self.assertFalse(replay.success)
@@ -1304,8 +1304,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         with self.ledger.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(bad) + "\n")
         self.void(20, bad)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the row stood at no instant, the void reaches minute 10, and nothing fails
         self.assertTrue(result.success, result.stdout)
 
@@ -1317,8 +1317,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         with self.ledger.path.open("a", encoding="utf-8") as handle:
             handle.write("{not json\n")
             handle.write(json.dumps({"schema": "gzkit.ledger.v1", "event": "x", "id": "y"}) + "\n")
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the ledger is refused once
         self.assertFalse(result.success)
         self.assertEqual(result.stdout.count("cannot read the ledger"), 1)
@@ -1344,8 +1344,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.issue(1, 1)
         self.hang(2, 1)
         self.drop_tag_line(self.write(10), 1)
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the replay runs over the corpus
+        result = self.replay()
         # then the refusal cites the ruling, the restore and the single-handoff archive
         self.assertIn("ruling 19", result.stderr)
         self.assertIn("git log --follow", result.stderr)
@@ -1360,11 +1360,11 @@ class TheReplayPinnedInItsOwnStep(_ReplayCase):
 
     def test_the_replay_has_its_own_step_in_gz_check(self) -> None:
         # given the canonical `gz check` steps
-        steps = [name for name, _ in _build_check_steps()]
+        steps = dict(_build_check_steps())
         # when the replay's step and the documents step are looked up
-        # then both run, as two steps
-        self.assertIn(self._STEP, steps)
-        self.assertIn("Handoff documents", steps)
+        # then each runs its own function, as two steps
+        self.assertIs(steps[self._STEP], run_handoff_turnover_replay)
+        self.assertIs(steps["Handoff documents"], run_handoff_document_audit)
 
     def test_the_documents_step_no_longer_replays(self) -> None:
         # given a turnover edited to drop a hung tag, its document otherwise valid
@@ -1397,8 +1397,9 @@ class TheReplayPinnedInItsOwnStep(_ReplayCase):
         breach = run_handoff_document_audit(self.base).model_copy(
             update={"success": False, "returncode": 3}
         )
-        # when the replay's failure, and a documents breach beside it, pass the MX seam
-        seamed = _apply_mx_seam(self.audit(), guard, level, self.base)
+        # when the step's own runner fails, and a documents breach beside it, pass the seam
+        runner = dict(_build_check_steps())[self._STEP]
+        seamed = _apply_mx_seam(runner(self.base), guard, level, self.base)
         demoted = _apply_mx_seam(breach, documents_guard, documents_level, self.base)
         # then the replay still fails while the hangar demotes the documents breach
         self.assertFalse(seamed.success)
@@ -1410,15 +1411,31 @@ class TheReplayPinnedInItsOwnStep(_ReplayCase):
     def test_the_pass_line_counts_the_hangar_handoffs_replayed(self) -> None:
         # given one handoff written outside the hangar, then two inside it
         self.write(0)
+        none = self.replay()
         self.open_session(1)
         self.write(10)
-        first = self.audit()
+        first = self.replay()
         self.write(11)
-        # when the replay runs over one hangar handoff, then over two
-        second = self.audit()
-        # then each PASS line counts the hangar handoffs alone
-        self.assertIn("1 hangar handoff replayed", first.stdout)
-        self.assertIn("2 hangar handoffs replayed", second.stdout)
+        # when the replay runs over no hangar handoff, then one, then two
+        second = self.replay()
+        # then each PASS line counts the hangar handoffs alone, and claims nothing of none
+        self.assertEqual(none.stdout, "No hangar handoff to replay.")
+        self.assertTrue(first.stdout.startswith("1 hangar handoff replayed"), first.stdout)
+        self.assertTrue(second.stdout.startswith("2 hangar handoffs replayed"), second.stdout)
+
+    def test_a_ledger_the_replay_cannot_read_stays_fatal_inside_the_open_hangar(self) -> None:
+        # given an open hangar, no hangar handoff, and a ledger line that is not JSON
+        self.open_session(0)
+        self.write(0)
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write("{not json\n")
+        guard, level = _STEP_GUARD_META[self._STEP]
+        # when the step's refusal passes the MX seam
+        runner = dict(_build_check_steps())[self._STEP]
+        seamed = _apply_mx_seam(runner(self.base), guard, level, self.base)
+        # then the pin holds for the ledger refusal too: the step still fails
+        self.assertFalse(seamed.success)
+        self.assertEqual(seamed.returncode, 3)
 
     def test_the_control_catches_its_fixture(self) -> None:
         # given the production enforcement registry

@@ -2500,7 +2500,9 @@ def run_handoff_turnover_replay(project_root: Path) -> QualityResult:
     A handoff written while the hangar is open must turn over every tag hung and not
     cleared at its instants. The replay is a step of its own, pinned at CRITICAL by
     ``gz check``'s MX seam (ruling 295), so the hangar, the only time such a handoff is
-    written, never demotes an omission to advisory; the document checks stay in
+    written, never demotes any of its refusals to advisory: an omission, a handoff
+    neither instant places, and a ledger the replay cannot read, which fails the step
+    whether or not any hangar handoff exists. The document checks stay in
     ``run_handoff_document_audit`` and keep their demotion.
 
     Mode contract (``.gzkit/rules/mode-contract.md``): on at the operational condition and
@@ -2516,12 +2518,15 @@ def run_handoff_turnover_replay(project_root: Path) -> QualityResult:
     if failure is not None:
         return failure
     plural = "handoff" if judged == 1 else "handoffs"
+    stdout = (
+        f"{judged} hangar {plural} replayed against the ledger, every hung tag turned over."
+        if judged
+        else "No hangar handoff to replay."
+    )
     return QualityResult(
         success=True,
         command="handoff turnover replay",
-        stdout=(
-            f"{judged} hangar {plural} replayed against the ledger, every hung tag turned over."
-        ),
+        stdout=stdout,
         stderr="",
         returncode=0,
     )

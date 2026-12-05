@@ -47,6 +47,7 @@ from ._qc_claim_delegations import QC_CLAIM_DELEGATIONS
 from ._qc_claim_exemptions import QC_CLAIM_EXEMPTS
 from ._qc_claim_populations import QC_CLAIM_POPULATIONS
 from ._qc_nc_entrypoints import (
+    _REPLAY_PLANT_SLUG,
     _ep_agents_md_numbering_citations,
     _ep_astral_discipline_deferred_annotations,
     _ep_campaign_credit_citations,
@@ -3056,12 +3057,13 @@ def _build_handoff_documents() -> Path:
     return root
 
 
-#: The replay control's tag, the hangar's session and each handoff's minute past 2030.
+#: The replay control's tag and the hangar's session; the plant's slug comes from the
+#: entrypoint, so the builder and the entrypoint cannot drift apart.
 _REPLAY_TAG = "TAG-01-nc"
 _REPLAY_SESSION = "mx-nc"
 
 
-def _replay_handoff(root: Path, minute: int, turnover: str | None) -> None:
+def _replay_handoff(root: Path, minute: int, turnover: str | None, slug: str = "") -> None:
     """Write a valid hangar handoff at *minute*, its § Shift Turnover naming *turnover*."""
     stamp = f"20300101T00{minute:02d}00Z"
     body = "".join(
@@ -3082,7 +3084,7 @@ def _replay_handoff(root: Path, minute: int, turnover: str | None) -> None:
             f"Tags hung and not cleared:\n{turnover}\n"
         )
     _write(
-        root / ".gzkit" / "handoffs" / f"{stamp}-replay-{minute}.md",
+        root / ".gzkit" / "handoffs" / f"{stamp}-{slug or f'replay-{minute}'}.md",
         "---\nmode: CREATE\nadr_id: null\nbranch: main\n"
         f"timestamp: '2030-01-01T00:{minute:02d}:00Z'\nagent: agent:test\n---\n\n{body}",
     )
@@ -3139,7 +3141,7 @@ def _build_handoff_turnover_replay() -> Path:
     )
     _replay_handoff(root, 1, None)
     _replay_handoff(root, 3, None)
-    _replay_handoff(root, 10, "- none")
+    _replay_handoff(root, 10, "- none", _REPLAY_PLANT_SLUG)
     _replay_handoff(root, 11, f"- `{_REPLAY_TAG}` hung on src/nc.py")
     return root
 

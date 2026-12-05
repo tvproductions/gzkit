@@ -2,13 +2,13 @@
 
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: while the hangar is open a
 session relief is a shift turnover (C11), and ruling 19 has `gz handoff create` compose
-its § Shift turnover from three views and the `handoff-documents` gate replay the ledger
-to each handoff's timestamp. Both read the views here: the tags hung and not cleared,
-each with its holder (ruling 4); the findings awaiting buy-back, the open inspector's
-lines alone (rulings 16 and 284); and the orders from commencement to close, each with
-the stops holding it (ruling 283). An instant reads the ledger as it stood then: its rows
-to that instant, netted only by the corrections booked by then (ruling 285). A view that
-cannot be read refuses; it never reads as empty.
+its § Shift turnover from three views and `gz check`'s own `Handoff turnover replay` step
+replay the ledger to each handoff's timestamp (ruling 295). Both read the views here: the
+tags hung and not cleared, each with its holder (ruling 4); the findings awaiting buy-back,
+the open inspector's lines alone (rulings 16 and 284); and the orders from commencement to
+close, each with the stops holding it (ruling 283). An instant reads the ledger as it stood
+then: its rows to that instant, netted only by the corrections booked by then (ruling 285).
+A view that cannot be read refuses; it never reads as empty.
 """
 
 import re
