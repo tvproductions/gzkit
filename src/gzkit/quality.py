@@ -2368,7 +2368,20 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
     try:
         return list(replay.omissions(content, instants))
     except TurnoverError as exc:
-        return [f"the replay cannot read the ledger: {exc}"]
+        # The replay read the whole ledger at the far end of time, every correction netted,
+        # before judging any handoff, so a refusal at this handoff's instant is a row a
+        # correction booked since has already answered, and that correction does not reach
+        # back to the instant (ruling 285). Booking another void cannot lift it.
+        return [
+            (
+                f"the ledger as it stood at its instant holds a row the views cannot read, "
+                f"and the correction booked since does not reach back to that instant (RP-12 "
+                f"ruling 285), so its Shift Turnover cannot be judged there and no further "
+                f"void lifts it: move it aside with `uv run gz handoff archive --handoff "
+                f"<path>` and record it on the contract's list of discrepancies. The view's "
+                f"refusal, already answered by that correction: {exc}"
+            )
+        ]
 
 
 def _replay_corpus(project_root: Path) -> tuple[list[str], str | None, int]:

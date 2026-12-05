@@ -1323,6 +1323,23 @@ class TheReplayPlacedAndReported(_ReplayCase):
         # then the row stood at no instant, the void reaches minute 10, and nothing fails
         self.assertTrue(result.success, result.stdout)
 
+    def test_a_late_void_of_a_refused_row_says_it_cannot_reach_back(self) -> None:
+        # given a hangar handoff written at minute 10, then a tag_hung row stamped minute 2
+        # whose ts parses but whose fields its model refuses, and a void of it at minute 20
+        self.open_session(0)
+        self.write(10)
+        bad = {"schema": "gzkit.ledger.v1", "event": "tag_hung", "id": _tag_id(1), "ts": _ts(2)}
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(bad) + "\n")
+        self.void(20, bad)
+        # when the replay runs over the corpus
+        result = self.replay()
+        # then the handoff stays refused at its instant (ruling 285), and the reason says the
+        # later void does not reach back and names the archive, never a void to book
+        self.assertFalse(result.success)
+        self.assertIn("does not reach back", result.stdout)
+        self.assertIn("gz handoff archive --handoff", result.stdout)
+
     def test_a_ledger_line_that_does_not_parse_is_refused_once(self) -> None:
         # given two hangar handoffs, then a ledger line that is not JSON
         self.open_session(0)
