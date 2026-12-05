@@ -150,9 +150,11 @@ When drift exists, `gz check` appends an advisory section after the blocking che
 
 ## Demoted Steps
 
-While a Maintenance Hangar is open (`.gzkit/mx.json`), a step outside `gate5_invariants` that
-reports a policy breach (exit 3) is demoted to advisory: the gate passes, and the step is not
-waived. Demotion is announced, never silent (GHI #843): after the blocking results, `gz check`
+While a Maintenance Hangar is open (`.gzkit/mx.json`), a step that reports a policy breach
+(exit 3) is demoted to advisory: the gate passes, and the step is not waived. A step whose guard
+is in `gate5_invariants`, or which `gz check` pins at `CRITICAL` (the level table in
+`src/gzkit/commands/quality.py`, the `Handoff turnover replay` step among them, RP-12 ruling
+295), is never demoted. Demotion is announced, never silent (GHI #843): after the blocking results, `gz check`
 prints each demoted step with the `[MX advisory]` notice and every line the step reported.
 Observed 2026-10-22 on a planted seam bypass:
 

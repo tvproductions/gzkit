@@ -137,6 +137,11 @@ after the entries through `--turnover-note`, each written on one line, as is eve
 entry, so free text cannot write a heading or an entry. A ledger the views cannot read
 refuses the write, naming the view; nothing is written.
 
+A hangar handoff whose turnover omits a tag hung when it was written, edited by hand or
+never composed, fails `gz check`'s `Handoff turnover replay` step, which the open hangar
+never demotes. Restore the composed turnover from the commit that wrote it, or move the
+handoff aside with `gz handoff archive --handoff` (RP-12 rulings 19, 291 and 295).
+
 Rendered from this repository's ledger on 2026-12-04, with one note:
 
 ```markdown
