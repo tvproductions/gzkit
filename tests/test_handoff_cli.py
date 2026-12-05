@@ -921,10 +921,13 @@ class TestHandoffCreateRepeatedSectionFlags(unittest.TestCase):
 
     def test_each_turnover_note_reaches_the_handler_in_order(self) -> None:
         """RP-12 ruling 19: the author's notes ride the composed turnover, none dropped."""
+        # given two --turnover-note flags
+        # when the create verb is parsed and dispatched
         kwargs = self._handler_kwargs(
             ["handoff", "create", "--slug", "s", "--agent", "g0", "--decisions", "d",
              "--turnover-note", "first", "--turnover-note", "second"]
         )  # fmt: skip
+        # then both reach the handler, in order
         self.assertEqual(kwargs["turnover_notes"], ["first", "second"])
 
 
@@ -1002,6 +1005,7 @@ class TurnoverReviewRendering(unittest.TestCase):
 
     # output-contract: the review's lines are the relief's reading surface (ruling 288).
     def test_each_entry_is_marked_by_how_it_stands(self) -> None:
+        # given a review
         review = TurnoverReview(
             handed_over=True,
             instant=datetime(2026, 1, 1, tzinfo=UTC),
@@ -1011,7 +1015,9 @@ class TurnoverReviewRendering(unittest.TestCase):
                 ReviewEntry(id="TAG-01-a", status="gone"),
             ),
         )
+        # when it is rendered
         lines = turnover_review_lines(review)
+        # then
         self.assertIn(
             "    tags: TAG-02-b handed over, standing; TAG-03-c new since; TAG-01-a gone since",
             lines,
@@ -1020,37 +1026,49 @@ class TurnoverReviewRendering(unittest.TestCase):
 
     # output-contract: a handoff that carried no turnover says so above the views.
     def test_no_turnover_carried_is_said_and_every_entry_is_new(self) -> None:
+        # given a review
         review = TurnoverReview(
             handed_over=False,
             instant=datetime(2026, 1, 1, tzinfo=UTC),
             tags=(ReviewEntry(id="TAG-01-a", status="new"),),
         )
+        # when it is rendered
         lines = turnover_review_lines(review)
+        # then
         self.assertIn(
             "    the resumed handoff carries no Shift Turnover; every entry read now is new", lines
         )
 
     # output-contract: a refusal is printed in place of the views, never as empty views.
     def test_an_unreadable_view_prints_its_refusal_and_no_view(self) -> None:
+        # given a review
         review = TurnoverReview(handed_over=False, refusal="The tags view cannot be read.")
+        # when it is rendered
         lines = turnover_review_lines(review)
+        # then
         self.assertTrue(any("The tags view cannot be read." in line for line in lines))
         self.assertFalse(any(line.strip().startswith("tags:") for line in lines))
 
     # output-contract: a refusal with nothing read never also claims no turnover was carried.
     def test_a_refusal_does_not_say_no_turnover_was_carried(self) -> None:
+        # given a review
         review = TurnoverReview(handed_over=False, refusal="more than one Shift Turnover heading")
+        # when it is rendered
         lines = turnover_review_lines(review)
+        # then
         self.assertFalse(any("carries no Shift Turnover" in line for line in lines))
 
     # output-contract: on a refusal what was handed over is still printed, uncompared.
     def test_a_refusal_still_prints_what_was_handed_over(self) -> None:
+        # given a review
         review = TurnoverReview(
             handed_over=True,
             handed=HandedOver(tags=("TAG-01-a",), findings=(), orders=()),
             refusal="The tags view cannot be read.",
         )
+        # when it is rendered
         lines = turnover_review_lines(review)
+        # then
         self.assertIn("    handed over, not compared, tags: TAG-01-a", lines)
         self.assertIn("    handed over, not compared, findings: none", lines)
 
