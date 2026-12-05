@@ -1442,6 +1442,7 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.assertFalse(result.success)
         self.assertIn("does not reach back", result.stdout)
         self.assertIn("gz handoff archive --handoff", result.stdout)
+        self.assertNotIn("gz ledger correct", result.stdout)
 
     def test_a_ledger_line_that_does_not_parse_is_refused_once(self) -> None:
         # given two hangar handoffs, then a ledger line that is not JSON

@@ -2371,7 +2371,9 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
         # The replay read the whole ledger at the far end of time, every correction netted,
         # before judging any handoff, so a refusal at this handoff's instant is a row a
         # correction booked since has already answered, and that correction does not reach
-        # back to the instant (ruling 285). Booking another void cannot lift it.
+        # back to the instant (ruling 285). Booking another void cannot lift it, so the
+        # view's own "void it" recovery is cut from the refusal it quotes.
+        refused = str(exc).split(" Have the operator void it", 1)[0]
         return [
             (
                 f"the ledger as it stood at its instant holds a row the views cannot read, "
@@ -2379,7 +2381,7 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
                 f"ruling 285), so its Shift Turnover cannot be judged there and no further "
                 f"void lifts it: move it aside with `uv run gz handoff archive --handoff "
                 f"<path>` and record it on the contract's list of discrepancies. The view's "
-                f"refusal, already answered by that correction: {exc}"
+                f"refusal, already answered by that correction: {refused}"
             )
         ]
 
