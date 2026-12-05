@@ -41,6 +41,7 @@ from gzkit.ledger_corrections import CORRECTION_EVENT
 from gzkit.mx.turnover import (
     HandedOver,
     TurnoverError,
+    TurnoverReplay,
     ledger_at,
     parse_turnover,
     read_turnover,
@@ -48,7 +49,7 @@ from gzkit.mx.turnover import (
     review_turnover,
     turnover_body,
 )
-from gzkit.quality import run_handoff_document_audit
+from gzkit.quality import _replay_omissions, run_handoff_document_audit
 from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
@@ -1149,6 +1150,42 @@ class TheReplay(_HandoffCase):
         # then it fails: which turnover was handed over cannot be told
         self.assertFalse(result.success)
         self.assertIn("more than one", result.stdout)
+
+    def test_a_ledger_the_replay_cannot_read_fails_naming_the_handoff(self) -> None:
+        # given a hangar handoff, then a tag_hung row its shape does not admit
+        self.open_session(0)
+        path = self.write(10)
+        self.raw(5, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the handoff fails, its replay unable to read the ledger
+        self.assertFalse(result.success)
+        self.assertIn(f"{path.name}: the replay cannot read the ledger", result.stdout)
+
+    def test_an_open_row_naming_no_session_opens_no_hangar(self) -> None:
+        # given a session-open row with no session id, then a hung tag, then a handoff
+        self.raw(0, {"event": "mx_session_opened", "id": "s-none"})
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then no hangar was open as the ledger stood, and nothing is owed
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_handoff_the_replay_cannot_place_is_left_to_the_frontmatter_check(self) -> None:
+        # given a replay over a hung tag, and documents with no frontmatter or a bad timestamp
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        replay = TurnoverReplay(self.ledger)
+        no_frontmatter = "## Current State Summary\n\nx\n"
+        bad_timestamp = "---\nmode: CREATE\ntimestamp: not a time\n---\n\n## Summary\n"
+        # when each is replayed
+        # then neither is placed, so neither is named; the frontmatter check refuses them
+        self.assertEqual(_replay_omissions(replay, no_frontmatter), [])
+        self.assertEqual(_replay_omissions(replay, bad_timestamp), [])
 
     def test_the_refusal_says_why_and_how_to_recover(self) -> None:
         # given a turnover edited to drop a hung tag
