@@ -558,6 +558,34 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(caught.exception.exit_code, 3)
             self.assertTrue(locked.exists())
 
+    # output-contract: the refusal names the recovery that can lift its guard (ruling 299).
+    def test_a_kept_lock_coupled_handoff_names_no_lock_release(self) -> None:
+        """A booked release cites the handoff, so nothing lifts the lock guard (ruling 299)."""
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "locked.md", timestamp=_OLD_TS)
+            _record_lock_release(base, ".gzkit/handoffs/locked.md")
+            with redirect_stdout(StringIO()), self.assertRaises(PolicyBreachError) as caught:
+                handoff_archive_cmd(handoff=".gzkit/handoffs/locked.md", base_path=base)
+            message = str(caught.exception)
+            self.assertNotIn("Release the lock", message)
+            self.assertIn("nothing lifts", message)
+            self.assertNotIn("same-name file", message)
+
+    # output-contract: the refusal names the recovery that can lift its guard (ruling 299).
+    def test_a_kept_handoff_with_an_occupied_destination_names_the_clearing(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "taken.md", timestamp=_OLD_TS)
+            archive = base / ".gzkit" / "handoffs" / "archive"
+            archive.mkdir(parents=True)
+            (archive / "taken.md").write_text("already here", encoding="utf-8")
+            with redirect_stdout(StringIO()), self.assertRaises(PolicyBreachError) as caught:
+                handoff_archive_cmd(handoff=".gzkit/handoffs/taken.md", base_path=base)
+            message = str(caught.exception)
+            self.assertIn("same-name file", message)
+            self.assertNotIn("lock", message)
+
     def test_a_kept_handoff_under_json_leaves_stdout_parseable(self) -> None:
         """--json is machine-readable on stdout; the refusal travels as the typed error."""
         with TemporaryDirectory() as tmp:

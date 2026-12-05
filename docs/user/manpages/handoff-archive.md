@@ -136,4 +136,4 @@ is nothing to move aside. Name it as gz handoff list shows it, for example
 | 0 | Plan computed (dry-run) or eligible handoffs moved. |
 | 1 | Invalid `--older-than` value, or `--handoff` names no handoff in `.gzkit/handoffs/`. |
 | 2 | Neither or both of `--older-than` and `--handoff` given (a usage error). |
-| 3 | The handoff `--handoff` names was not moved: a guard keeps it (lock-coupled, or its archive destination occupied). |
+| 3 | The handoff `--handoff` names was not moved: a guard keeps it. A lock-coupled handoff is cited by a booked lock release and nothing lifts that guard; an occupied destination clears when the archive's same-name file is moved or removed (RP-12 ruling 299). |

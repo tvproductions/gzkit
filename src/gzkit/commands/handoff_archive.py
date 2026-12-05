@@ -63,6 +63,28 @@ def _payload(plan: ArchivePlan, result: ArchiveResult | None, *, dry_run: bool) 
     return payload
 
 
+def _kept_message(handoff: str, *, locked: bool) -> str:
+    """Name why a guard kept the named handoff, and the recovery that can lift it (299).
+
+    Returns:
+        The refusal: a lock-coupled handoff is cited by a booked release on the append-only
+        ledger, so nothing lifts its guard; an occupied destination clears when the
+        archive's same-name file is moved.
+
+    """
+    if locked:
+        return (
+            f"{handoff} was not moved: it is lock-coupled, cited by a booked "
+            "obpi_lock_released row, and nothing lifts that guard, since the ledger is "
+            "append-only (RP-12 rulings 291 and 299). It stays in .gzkit/handoffs/."
+        )
+    return (
+        f"{handoff} was not moved: its archive destination is occupied by a same-name file, "
+        "as the plan's skipped_conflict list names. Move or remove the archive's same-name "
+        "file, then re-run."
+    )
+
+
 def _render(payload: dict[str, Any], *, dry_run: bool) -> None:
     key, verb = ("would_move", "would move") if dry_run else ("moved", "moved")
     entries = payload[key]
@@ -123,9 +145,4 @@ def handoff_archive_cmd(
     if handoff is not None and not moved:
         # The one act the operator named was not done (RP-12 ruling 292): a policy refusal,
         # reported on stderr by the CLI's boundary, so --json's stdout stays one payload.
-        msg = (
-            f"{handoff} was not moved: a guard keeps it (lock-coupled, or its archive "
-            "destination occupied), as the plan's skipped list names. Release the lock or "
-            "clear the archive's same-name file, then re-run."
-        )
-        raise PolicyBreachError(msg)
+        raise PolicyBreachError(_kept_message(handoff, locked=bool(payload["skipped_locked"])))
