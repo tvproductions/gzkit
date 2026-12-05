@@ -37,6 +37,7 @@ from gzkit.events import (
     TagIssuedEvent,
 )
 from gzkit.handoff_api import create_handoff, resume_handoff
+from gzkit.handoff_archive import execute_archive, plan_archive_one
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
@@ -1131,6 +1132,37 @@ class TheReplay(_ReplayCase):
         # then the missing turnover names no tag and fails
         self.assertFalse(result.success)
         self.assertIn(_tag_id(1), result.stdout)
+
+    def test_archiving_a_never_composed_handoff_lifts_its_refusal(self) -> None:
+        # given a hung tag, and a hangar handoff whose turnover was stripped, never composed
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(f"## {TURNOVER_SECTION}" + turnover_body(text), ""), "utf-8")
+        refused = self.replay()
+        # when it is moved aside alone, as the refusal names (ruling 291)
+        rel = path.relative_to(self.base).as_posix()
+        execute_archive(plan_archive_one(base_path=self.base, handoff=rel), base_path=self.base)
+        # then the refusal is lifted
+        self.assertFalse(refused.success)
+        self.assertTrue(self.replay().success)
+
+    def test_restoring_the_composed_turnover_lifts_its_refusal(self) -> None:
+        # given a composed handoff, its hung tag's line then removed by hand
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        composed = path.read_text(encoding="utf-8")
+        self.drop_tag_line(path, 1)
+        refused = self.replay()
+        # when the composed text is restored, as from the commit that wrote it (ruling 291)
+        path.write_text(composed, encoding="utf-8")
+        # then the refusal is lifted
+        self.assertFalse(refused.success)
+        self.assertTrue(self.replay().success)
 
     def test_a_tag_hung_after_the_handoff_is_not_owed_by_it(self) -> None:
         # given a handoff written at minute 10, then a tag hung at minute 12
