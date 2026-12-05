@@ -525,6 +525,19 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(resolved, base / ".gzkit" / "handoffs" / "archive" / "parent.md")
             self.assertTrue(resolved.is_file())
 
+    def test_a_rooted_link_resolves_into_the_archive_too(self) -> None:
+        """Ruling 292: a link rooted at .gzkit/handoffs follows its target into archive/."""
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "parent.md", timestamp=_OLD_TS)
+            child = _write_handoff(
+                base, "child.md", timestamp=_OLD_TS, continues_from=".gzkit/handoffs/parent.md"
+            )
+            plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/parent.md")
+            execute_archive(plan, base_path=base)
+            resolved = resolve_continues_from(".gzkit/handoffs/parent.md", child, base)
+            self.assertEqual(resolved, base / ".gzkit" / "handoffs" / "archive" / "parent.md")
+
     def test_an_occupied_destination_keeps_the_named_handoff(self) -> None:
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
