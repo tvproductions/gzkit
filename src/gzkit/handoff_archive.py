@@ -6,11 +6,12 @@ audit trail is preserved by relocation, never removal:
 
 * **lock-coupling** — never archive a handoff whose project-relative path is any
   recorded ``obpi_lock_released`` ``handoff_path`` (ADR-0.0.41 / token-block).
-* **chain-integrity** — never archive a handoff involved in any ``continues_from:``
-  chain, in EITHER direction (a referrer that points, or a target that is pointed
-  at). Keeping the whole chain canonical means the production resolver
-  (:func:`gzkit.handoff_api.load_handoff_chain`) keeps resolving unchanged — this
-  module never edits that resolver (OBPI-03's surface), it stays conservative.
+* **chain-integrity** — the age-based plan (``--older-than``) never archives a
+  handoff involved in any ``continues_from:`` chain, in EITHER direction (a referrer
+  that points, or a target that is pointed at). The single-handoff plan
+  (``--handoff``, :func:`plan_archive_one`) may move a chained handoff, since a chain
+  link resolves last into ``archive/`` (RP-12 rulings 291 and 292,
+  :func:`gzkit.handoff_api.resolve_continues_from`), so the chain still resolves.
 * **move-not-delete** — relocation is an ATOMIC no-clobber (``os.link`` + unlink):
   a same-name file already in ``archive/`` is NEVER overwritten, so the migration
   floor (canonical + archive) is preserved by construction, even under a race.
