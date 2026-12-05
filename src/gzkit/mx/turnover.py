@@ -575,6 +575,21 @@ def _hangar_open(view: Ledger) -> bool:
     return bool(opened)
 
 
+def hangar_open_at(ledger: Ledger, instant: datetime) -> bool:
+    """Say whether an MX session was open in *ledger* as it stood at *instant* (289, 298).
+
+    The one predicate for a hangar handoff: the replay judges a handoff by it, and
+    ``gz handoff create`` composes § Shift Turnover by it, so a handoff gz writes always
+    passes its replay, whatever the marker says (ruling 298). A ledger that holds, as it
+    stood then, a row the view cannot place refuses as the view does, with TurnoverError.
+
+    Returns:
+        True when a session opened by then is not closed by then.
+
+    """
+    return _hangar_open(ledger_at(ledger, instant))
+
+
 #: A handoff's file name leads with the instant `gz handoff create` wrote it (ruling 290).
 _FILE_INSTANT_RE = re.compile(r"^(\d{8}T\d{6}Z)-")
 
@@ -661,9 +676,9 @@ class TurnoverReplay:
         reasons: list[str] = []
         hangar = False
         for instant in instants:
-            view = ledger_at(self._ledger, instant)
-            if not _hangar_open(view):
+            if not hangar_open_at(self._ledger, instant):
                 continue
+            view = ledger_at(self._ledger, instant)
             if not hangar:
                 hangar = True
                 self.judged += 1

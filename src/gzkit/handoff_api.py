@@ -52,6 +52,7 @@ from gzkit.mx.turnover import (
     TURNOVER_HEADING_RE,
     TurnoverError,
     TurnoverReview,
+    hangar_open_at,
     parse_turnover,
     read_turnover,
     render_turnover,
@@ -1263,7 +1264,27 @@ def _compose_turnover(
     }
     if forged:
         _authored_turnover({name: sections[name] for name in forged})
-    if not condition(base_path).on:
+    instant = parse_ledger_ts(ts)
+    marker_on = condition(base_path).on
+    if instant is None and marker_on:
+        msg = (
+            f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and the "
+            "Shift Turnover a hangar handoff carries reads the ledger as it stood at that "
+            "instant (RP-12 ruling 285). Pass an ISO-8601 timestamp, or omit it for now."
+        )
+        raise HandoffValidationError(msg)
+    ledger = Ledger(base_path / ".gzkit" / "ledger.jsonl")
+    try:
+        # The replay's predicate, never the marker's: a handoff gz writes passes its own
+        # replay (ruling 298). A ledger that cannot say refuses inside the hangar, as an
+        # unreadable view does, and outside it the write goes on without a turnover.
+        in_hangar = instant is not None and hangar_open_at(ledger, instant)
+    except (TurnoverError, ValueError, OSError) as exc:
+        if marker_on:
+            msg = f"Refusing to write the handoff: {exc}"
+            raise HandoffValidationError(msg) from exc
+        in_hangar = False
+    if not in_hangar or instant is None:
         if notes:
             msg = (
                 "Refusing to write the handoff: a turnover note was given outside the hangar, "
@@ -1273,16 +1294,8 @@ def _compose_turnover(
             )
             raise HandoffValidationError(msg)
         return sections
-    instant = parse_ledger_ts(ts)
-    if instant is None:
-        msg = (
-            f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and the "
-            "Shift Turnover a hangar handoff carries reads the ledger as it stood at that "
-            "instant (RP-12 ruling 285). Pass an ISO-8601 timestamp, or omit it for now."
-        )
-        raise HandoffValidationError(msg)
     try:
-        turnover = read_turnover(Ledger(base_path / ".gzkit" / "ledger.jsonl"), instant)
+        turnover = read_turnover(ledger, instant)
     except (TurnoverError, ValueError, OSError) as exc:
         # A view's refusal, or a ledger that cannot be read at all: either way the turnover
         # cannot be composed, and ruling 19 refuses the write rather than read it as empty.

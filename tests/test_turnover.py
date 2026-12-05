@@ -707,6 +707,12 @@ class _HandoffCase(_TurnoverCase):
             **kwargs,
         )
 
+    def open_session(self, minute: int, session: str = "s-replay") -> None:
+        # The hangar, as the ledger stood: a session opened on the fixed timeline, with its
+        # marker, since the write and the replay read the ledger's session (ruling 298).
+        self.raw(minute, {"event": "mx_session_opened", "id": session, "session_id": session})
+        open_marker(self.base)
+
     def section(self, path: Path) -> str | None:
         return turnover_body(path.read_text(encoding="utf-8")) or None
 
@@ -719,7 +725,7 @@ class TheComposition(_HandoffCase):
 
     def test_a_hangar_handoff_carries_the_turnover_at_its_timestamp(self) -> None:
         # given an open hangar, a tag hung at minute 2 and another hung at minute 12
-        open_marker(self.base)
+        self.open_session(0)
         for n, minute in ((1, 2), (2, 12)):
             self.issue(minute - 1, n)
             self.hang(minute, n)
@@ -731,13 +737,26 @@ class TheComposition(_HandoffCase):
 
     def test_a_checkpoint_carries_it_too(self) -> None:
         # given an open hangar and a hung tag
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         # when a checkpoint is written
         body = self.section(self.write(10, mode="CHECKPOINT"))
         # then it carries the turnover as a concluding handoff does
         self.assertEqual(_handed(body or "").tags, (_tag_id(1),))
+
+    def test_a_handoff_written_with_the_ledger_session_open_and_no_marker_passes_its_replay(
+        self,
+    ) -> None:
+        # given an MX session open in the ledger, its marker gone, and a hung tag
+        self.raw(0, {"event": "mx_session_opened", "id": "s-dangling", "session_id": "s-dangling"})
+        self.issue(1, 1)
+        self.hang(2, 1)
+        # when a handoff is written
+        path = self.write(10)
+        # then it carries the turnover the replay judges it by, and passes it (ruling 298)
+        self.assertEqual(_handed(self.section(path) or "").tags, (_tag_id(1),))
+        self.assertTrue(run_handoff_turnover_replay(self.base).success)
 
     def test_outside_the_hangar_no_turnover_is_written(self) -> None:
         # given no open hangar and a hung tag
@@ -750,7 +769,7 @@ class TheComposition(_HandoffCase):
 
     def test_the_authors_notes_follow_the_entries(self) -> None:
         # given an open hangar and a hung tag
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         # when a handoff is written with a note
@@ -761,7 +780,7 @@ class TheComposition(_HandoffCase):
 
     def test_the_verbs_notes_reach_the_composed_turnover(self) -> None:
         # given an open hangar
-        open_marker(self.base)
+        self.open_session(0)
         # when gz handoff create is run with a note
         with patch("gzkit.commands.handoff.console", Console(file=io.StringIO())):
             handoff_create_cmd(
@@ -794,7 +813,7 @@ class TheComposition(_HandoffCase):
 
     def test_a_turnover_written_by_hand_is_refused_and_nothing_written(self) -> None:
         # given an open hangar and a hung tag
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         # when a handoff supplies its own turnover body naming no tag
@@ -817,7 +836,7 @@ class TheComposition(_HandoffCase):
         # then each is refused, since a reader would take it for the turnover handed over
         with self.assertRaises(HandoffValidationError) as outside:
             self.write(10, sections=forged)
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(11, 1)
         self.hang(12, 1)
         with self.assertRaises(HandoffValidationError) as inside:
@@ -829,7 +848,7 @@ class TheComposition(_HandoffCase):
     def test_every_spelling_a_reader_takes_for_the_heading_is_refused(self) -> None:
         # given a hung tag, and summaries spelling the turnover heading the ways a reader
         # matching any whitespace or a Markdown reader still takes it
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         spellings = (
@@ -852,7 +871,7 @@ class TheComposition(_HandoffCase):
 
     def test_an_unparseable_timestamp_is_refused_in_the_hangar(self) -> None:
         # given an open hangar
-        open_marker(self.base)
+        self.open_session(0)
         # when a handoff is written at a timestamp that does not parse
         # then it is refused, naming the instant the turnover needs
         with self.assertRaises(HandoffValidationError) as caught:
@@ -868,7 +887,7 @@ class TheComposition(_HandoffCase):
 
     def test_the_exit_bookmark_reports_an_unreadable_view_and_writes_nothing(self) -> None:
         # given an open hangar and a tag_hung row its shape does not admit
-        open_marker(self.base)
+        self.open_session(0)
         self.raw(1, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
         # when the session's exit bookmark is booked
         result = book_exit_bookmark(
@@ -881,7 +900,7 @@ class TheComposition(_HandoffCase):
 
     def test_an_unreadable_view_refuses_the_write(self) -> None:
         # given an open hangar and a tag_hung row its shape does not admit
-        open_marker(self.base)
+        self.open_session(0)
         self.raw(1, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
         # when a handoff is written
         # then the write is refused naming the view, and nothing is written
@@ -930,7 +949,7 @@ class TheResume(_HandoffCase):
     def test_resume_marks_a_tag_cleared_since_and_one_hung_since(self) -> None:
         # given an open hangar, tag 1 hung by a handoff at minute 10, then tag 1 cleared and
         # tag 2 hung
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         self.write(10)
@@ -947,7 +966,7 @@ class TheResume(_HandoffCase):
 
     def test_resume_json_carries_the_review_as_json(self) -> None:
         # given an open hangar and a handoff carrying a hung tag
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         self.write(10)
@@ -968,7 +987,7 @@ class TheResume(_HandoffCase):
 
     def test_human_resume_prints_the_review_in_the_hangar(self) -> None:
         # given an open hangar and a handoff carrying a hung tag
-        open_marker(self.base)
+        self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
         self.write(10)
@@ -994,7 +1013,7 @@ class TheResume(_HandoffCase):
 
     def test_a_view_unreadable_at_resume_is_reported_not_raised(self) -> None:
         # given an open hangar, a handoff, then a tag_hung row its shape does not admit
-        open_marker(self.base)
+        self.open_session(0)
         self.write(10)
         self.raw(12, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
         # when it is resumed
@@ -1006,7 +1025,7 @@ class TheResume(_HandoffCase):
 
     def test_a_handoff_edited_to_carry_a_second_turnover_is_refused_at_resume(self) -> None:
         # given an open hangar and a handoff, then a second turnover heading added by hand
-        open_marker(self.base)
+        self.open_session(0)
         path = self.write(10)
         written = path.read_text(encoding="utf-8")
         for heading in (f"## {TURNOVER_SECTION}", "##\nShift Turnover", "## Shift\u00a0Turnover"):
@@ -1022,7 +1041,7 @@ class TheResume(_HandoffCase):
 
     def test_a_second_heading_right_under_the_first_is_counted_apart(self) -> None:
         # given a handoff whose turnover heading is followed at once by a second, split
-        open_marker(self.base)
+        self.open_session(0)
         path = self.write(10)
         text = path.read_text(encoding="utf-8")
         heading = f"## {TURNOVER_SECTION}\n"
@@ -1035,7 +1054,7 @@ class TheResume(_HandoffCase):
     def test_resume_marks_findings_and_orders_as_it_marks_tags(self) -> None:
         # given an open hangar, a line and an order handed over at minute 10, then the line
         # bought back and a second order commenced
-        open_marker(self.base)
+        self.open_session(0)
         self.inspector_line(1, "DSC-01-found", "F-1")
         self.commence(2, "ORD-01-first")
         self.write(10)
@@ -1054,11 +1073,6 @@ class TheResume(_HandoffCase):
 
 class _ReplayCase(_HandoffCase):
     """A hangar session on the fixed timeline, and the replay run over the project."""
-
-    def open_session(self, minute: int, session: str = "s-replay") -> None:
-        # The hangar, as the ledger stood: a session opened on the fixed timeline.
-        self.raw(minute, {"event": "mx_session_opened", "id": session, "session_id": session})
-        open_marker(self.base)
 
     def replay(self) -> Any:
         return run_handoff_turnover_replay(self.base)
