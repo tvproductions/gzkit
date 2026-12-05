@@ -821,12 +821,14 @@ uv run gz handoff resume --adr ADR-<X.Y.Z>     # computed position, picture, sta
 uv run gz handoff create --adr ADR-<X.Y.Z> --slug <slug> --agent <id> --decisions "<text>" \
   --summary "<text>" --context "<text>" --next-steps "<text>" --pending "<text>" \
   --verification "<text>" --evidence "<text>" \
-  --tactical "<text>" --operational "<text>" --strategic "<text>"  # CREATE needs all seven sections and the picture
+  --tactical "<text>" --operational "<text>" --strategic "<text>" \
+  [--turnover-note "<text>"]  # CREATE needs all seven sections and the picture; in the hangar the Shift Turnover is composed
 uv run gz handoff rulings [--limit N] [--search TEXT]  # the append-only settled-ruling corpus (GHI #838)
 uv run gz handoff decide --handoff <path> --session-id <id> --decision proceed --operator-text "<verbatim>"
 uv run gz handoff authorize --handoff <path> --session-id <id> --operator-text "<verbatim>"  # deprecated alias for `decide`
 uv run gz handoff archive --older-than 30d --dry-run  # preview move-not-delete retention
 uv run gz handoff archive --older-than 30d            # move eligible handoffs into archive/
+uv run gz handoff archive --handoff <path>            # move one named handoff aside (RP-12 rulings 291, 292)
 ```
 
 When a control-plane cut is classified by cause (drydock RO-1 and RO-7), a
