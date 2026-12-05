@@ -117,11 +117,12 @@ uv run gz handoff create --mode CHECKPOINT --slug midflight-bookmark --agent g0 
 
 ---
 
-## Shift Turnover (RP-12 rulings 19 and 287)
+## Shift Turnover (RP-12 rulings 19, 287 and 298)
 
-While the hangar is open (`.gzkit/mx.json` present, parsed, bound to an open
-`mx_session_opened` and not exiting), every handoff this verb writes, `CHECKPOINT`
-included, carries a `Shift Turnover` section **composed by construction** from three
+While the hangar is open, read from the ledger as it stood at the handoff's timestamp
+(an `mx_session_opened` row not yet closed by an `mx_session_closed` row, whatever the
+`.gzkit/mx.json` marker says, the same predicate the replay judges by), every handoff
+this verb writes, `CHECKPOINT` included, carries a `Shift Turnover` section **composed by construction** from three
 views of the ledger as it stood at the handoff's timestamp: the tags hung and not
 cleared with their holder, the findings awaiting buy-back (the open inspector's lines),
 and the orders from commencement to close with the stops holding each. Each entry is
