@@ -155,7 +155,12 @@ leaving is the marker. The handoff is briefed as a transfer of position responsi
 four parts: preview from the status displays, verbal briefing, assumption, review (JO
 7110.65BB Appendix A; JO 7210.3EE 2-2-4 for the checklist's content). The briefing gates
 nothing; the relieving session owns the completeness of its own briefing as much as the one
-leaving. *(Line 3; policy 14; ruling of 2026-08-17.)*
+leaving. *(Line 3; policy 14; ruling of 2026-08-17.)* The record is validated; the briefing
+gates no work: a handoff is a record, and a defective one is refused as the seven-section
+validator refuses an empty section, while reading a handoff and acting on it gates nothing. A
+handoff written while the hangar is open whose Shift Turnover omits a tag hung at its instants
+fails `gz check` (RP-12 rulings 19 and 290). *(W49, ruled 2026-11-24, "A: Different acts";
+landed under RP-12 ruling 294.)*
 
 **The republish tier** (ruled 2026-10-07: 'Two slower tiers, signal-triggered'). A new
 edition of the campaign plan folds its amendments into the body and the rulings register.

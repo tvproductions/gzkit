@@ -1158,6 +1158,8 @@ put after it.
     handoff while the hangar is open.
 
   Operator: *"A: Different acts"*. The constitution's clause is owed on T10's route. T27 is ruled.
+  The clause landed 2026-12-05 in `command-doctrine.md`'s briefing passage, under RP-12 ruling
+  294, once O7 task 3 made ruling 19's refusal live.
 - **W50 (2026-11-24, T28, the passage log).** The contract's ruling of 2026-10-28 makes the
   maintenance record *"absorbing the passage log's per-act role"*, and W37 gives it one `ENT-`
   entry per task. The contract still requires *"§ Passage log is appended per act"* (§ Records)
