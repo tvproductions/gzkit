@@ -14,8 +14,15 @@ from pathlib import Path
 from typing import Any
 
 from gzkit.cli.helpers.durations import parse_older_than_days
-from gzkit.commands.common import console, get_project_root
-from gzkit.handoff_archive import ArchivePlan, ArchiveResult, execute_archive, plan_archive
+from gzkit.commands.common import GzCliError, console, get_project_root
+from gzkit.handoff_archive import (
+    ArchivePlan,
+    ArchiveResult,
+    HandoffArchiveError,
+    execute_archive,
+    plan_archive,
+    plan_archive_one,
+)
 
 _SKIP_LABELS: tuple[str, ...] = (
     "skipped_locked",
@@ -71,22 +78,38 @@ def _render(payload: dict[str, Any], *, dry_run: bool) -> None:
 
 def handoff_archive_cmd(
     *,
-    older_than: str,
+    older_than: str | None = None,
+    handoff: str | None = None,
     dry_run: bool = False,
     as_json: bool = False,
     base_path: Path = Path(),
     now: datetime | None = None,
 ) -> None:
-    """Archive handoffs older than ``--older-than`` (move-not-delete, REQ-01..05).
+    """Archive handoffs older than ``--older-than``, or one ``--handoff`` (move-not-delete).
 
-    ``--dry-run`` reports the would-move set and mutates nothing. ``now`` is
-    injectable so age classification can be asserted deterministically; the CLI
-    path leaves it ``None`` and uses the wall clock.
+    ``--handoff`` moves one named handoff aside under the same guards (RP-12 ruling 291);
+    ``--older-than`` moves every handoff past the age threshold (REQ-01..05). ``--dry-run``
+    reports the would-move set and mutates nothing. ``now`` is injectable so age
+    classification can be asserted deterministically; the CLI path leaves it ``None``.
+
+    Raises:
+        GzCliError: *handoff* names no handoff in the canonical store, or neither or both
+            of *older_than* and *handoff* is given.
+
     """
     root = get_project_root() if base_path == Path() else base_path
-    days = _parse_older_than(older_than)
-    resolved_now = now if now is not None else datetime.now(UTC)
-    plan = plan_archive(base_path=root, older_than_days=days, now=resolved_now)
+    if (older_than is None) == (handoff is None):
+        msg = "Name exactly one of --older-than or --handoff."
+        raise GzCliError(msg)
+    if handoff is not None:
+        try:
+            plan = plan_archive_one(base_path=root, handoff=handoff)
+        except HandoffArchiveError as exc:
+            raise GzCliError(str(exc)) from exc
+    else:
+        days = _parse_older_than(older_than or "")
+        resolved_now = now if now is not None else datetime.now(UTC)
+        plan = plan_archive(base_path=root, older_than_days=days, now=resolved_now)
     result = None if dry_run else execute_archive(plan, base_path=root)
     payload = _payload(plan, result, dry_run=dry_run)
     if as_json:

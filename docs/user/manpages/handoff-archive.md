@@ -39,14 +39,15 @@ both `--dry-run` and the real run — never overwritten).
 ## Usage
 
 ```
-gz handoff archive --older-than DURATION [--dry-run] [--json]
+gz handoff archive (--older-than DURATION | --handoff PATH) [--dry-run] [--json]
 ```
 
 ### Options
 
 | Option | Description |
 |--------|-------------|
-| `--older-than DURATION` | Age threshold, e.g. `30d`. Handoffs older than this are eligible. Required. |
+| `--older-than DURATION` | Age threshold, e.g. `30d`. Handoffs older than this are eligible. One of this or `--handoff` is required. |
+| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked; the lock-coupling, chain-integrity and migration-floor guards still apply. This is the recovery for a hangar handoff the `handoff-documents` replay refuses that never carried a composed Shift Turnover (RP-12 ruling 291). |
 | `--dry-run` | Report the would-move set and skipped groups without moving anything. |
 | `--json` | Emit the machine-readable plan/result payload. |
 
@@ -104,9 +105,32 @@ relocated into `archive/`.
 
 ---
 
+### One named handoff
+
+Observed 2026-12-05: a handoff in a `continues_from` chain stays canonical, as the
+chain-integrity guard keeps it.
+
+```bash
+uv run gz handoff archive --handoff .gzkit/handoffs/20261205T044354Z-rp12-o7-tasks1-2-closed-task3-ruled-build-next.md --dry-run
+```
+
+```
+would move: 0
+SKIPPED (chained): 1
+  .gzkit/handoffs/20261205T044354Z-rp12-o7-tasks1-2-closed-task3-ruled-build-next.md
+```
+
+A path that is no handoff in the canonical store exits 1:
+
+```
+'README.md' is not a handoff in .gzkit/handoffs/ (archive/ excluded), so there
+is nothing to move aside. Name it as gz handoff list shows it, for example
+--handoff .gzkit/handoffs/<timestamp>-<slug>.md.
+```
+
 ## Exit codes
 
 | Code | Meaning |
 |------|---------|
 | 0 | Plan computed (dry-run) or eligible handoffs moved. |
-| 1 | Invalid `--older-than` value. |
+| 1 | Invalid `--older-than` value; `--handoff` names no handoff in `.gzkit/handoffs/`; or neither or both of `--older-than` and `--handoff` given. |

@@ -41,7 +41,6 @@ from gzkit.ledger_corrections import CORRECTION_EVENT
 from gzkit.mx.turnover import (
     HandedOver,
     TurnoverError,
-    TurnoverReplay,
     ledger_at,
     parse_turnover,
     read_turnover,
@@ -49,7 +48,7 @@ from gzkit.mx.turnover import (
     review_turnover,
     turnover_body,
 )
-from gzkit.quality import _replay_omissions, run_handoff_document_audit
+from gzkit.quality import run_handoff_document_audit
 from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
@@ -1151,16 +1150,18 @@ class TheReplay(_HandoffCase):
         self.assertFalse(result.success)
         self.assertIn("more than one", result.stdout)
 
-    def test_a_ledger_the_replay_cannot_read_fails_naming_the_handoff(self) -> None:
-        # given a hangar handoff, then a tag_hung row its shape does not admit
+    def test_a_ledger_the_replay_cannot_read_is_refused_once(self) -> None:
+        # given two hangar handoffs, then a tag_hung row its shape does not admit
         self.open_session(0)
-        path = self.write(10)
+        self.write(10)
+        self.write(11)
         self.raw(5, {"event": "tag_hung", "id": _tag_id(1), "order": _ORDER})
         # when the gate replays the corpus
         result = self.audit()
-        # then the handoff fails, its replay unable to read the ledger
+        # then it fails once, naming the ledger, never once per handoff
         self.assertFalse(result.success)
-        self.assertIn(f"{path.name}: the replay cannot read the ledger", result.stdout)
+        self.assertEqual(result.stdout.count("cannot read the ledger"), 1)
+        self.assertIn("gz ledger correct", result.stderr)
 
     def test_an_open_row_naming_no_session_opens_no_hangar(self) -> None:
         # given a session-open row with no session id, then a hung tag, then a handoff
@@ -1174,19 +1175,107 @@ class TheReplay(_HandoffCase):
         # then no hangar was open as the ledger stood, and nothing is owed
         self.assertTrue(result.success, result.stdout)
 
-    def test_a_handoff_the_replay_cannot_place_is_left_to_the_frontmatter_check(self) -> None:
-        # given a replay over a hung tag, and documents with no frontmatter or a bad timestamp
+    def edit_timestamp(self, path: Path, value: str) -> None:
+        text = path.read_text(encoding="utf-8")
+        start = text.index("timestamp:")
+        end = text.index("\n", start)
+        path.write_text(text[:start] + f"timestamp: {value}" + text[end:], encoding="utf-8")
+
+    def test_a_timestamp_that_does_not_parse_is_placed_by_the_file_name(self) -> None:
+        # given a composed hangar handoff, its tag line dropped and its timestamp garbled
         self.open_session(0)
         self.issue(1, 1)
         self.hang(2, 1)
-        replay = TurnoverReplay(self.ledger)
-        no_frontmatter = "## Current State Summary\n\nx\n"
-        bad_timestamp = "---\nmode: CREATE\ntimestamp: not a time\n---\n\n## Summary\n"
-        # when each is replayed
-        # then neither is placed, so neither is named; the frontmatter check refuses them
-        self.assertEqual(_replay_omissions(replay, no_frontmatter), [])
-        self.assertEqual(_replay_omissions(replay, bad_timestamp), [])
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        self.edit_timestamp(path, "not a time")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the file name still places it, and the omission fails
+        self.assertFalse(result.success)
+        self.assertIn(f"tag {_tag_id(1)} hung at", result.stdout)
 
+    def test_an_unquoted_timestamp_is_read_as_the_date_it_is(self) -> None:
+        # given a composed hangar handoff, its tag line dropped, its timestamp unquoted, and
+        # renamed so that its file name places nothing: only YAML's date can place it
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        self.edit_timestamp(path, _at(10).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        path.rename(path.with_name("handwritten.md"))
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the date places it and the omission fails, never as an unplaceable handoff
+        self.assertFalse(result.success)
+        self.assertIn(f"handwritten.md: tag {_tag_id(1)} hung at", result.stdout)
+
+    def test_a_timestamp_moved_out_of_the_hangar_is_judged_by_the_file_name(self) -> None:
+        # given a hangar session opened at minute 0, and a composed handoff at minute 10
+        # whose tag line is dropped and whose timestamp is moved before the session
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        self.edit_timestamp(path, "'2025-12-31T00:00:00+00:00'")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the file name's instant, inside the hangar, still judges it
+        self.assertFalse(result.success)
+        self.assertIn(_tag_id(1), result.stdout)
+
+    def test_a_handoff_neither_instant_places_is_refused(self) -> None:
+        # given a hangar, and a handoff document whose name and timestamp place nothing
+        self.open_session(0)
+        handoffs = self.base / ".gzkit" / "handoffs"
+        handoffs.mkdir(parents=True, exist_ok=True)
+        (handoffs / "loose-notes.md").write_text(
+            "---\nmode: CREATE\ntimestamp: not a time\n---\n\n## Current State Summary\n\nx\n",
+            encoding="utf-8",
+        )
+        (handoffs / "AGENTS.md").write_text("# Not a handoff\n", encoding="utf-8")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the handoff document is refused, and the stray non-handoff file is not
+        self.assertFalse(result.success)
+        self.assertIn("loose-notes.md: neither its frontmatter timestamp", result.stdout)
+        self.assertNotIn("AGENTS.md: neither", result.stdout)
+
+    def test_a_correction_before_the_instant_is_kept_in_the_replay(self) -> None:
+        # given a tag hung, its hang voided, then a hangar handoff naming no tag
+        self.open_session(0)
+        self.issue(1, 1)
+        hang = self.hang(2, 1)
+        self.void(3, hang.model_dump())
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the void reaches the replay, and no tag was owed
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_replay_omission_and_a_document_violation_are_reported_apart(self) -> None:
+        # given a turnover edited to drop a hung tag, and a second handoff, written after the
+        # documents gate's enforcement cutover, whose required section was emptied by hand
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.drop_tag_line(self.write(10), 1)
+        hollow = self.write(300_000)
+        text = hollow.read_text(encoding="utf-8")
+        hollow.write_text(text.replace(_SECTIONS["Important Context"], ""), encoding="utf-8")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then each is reported under its own heading, with its own recovery
+        self.assertFalse(result.success)
+        self.assertIn("failed validate_handoff_document", result.stdout)
+        self.assertIn("replayed to their instants", result.stdout)
+        self.assertIn("token-block invariant", result.stderr)
+        self.assertIn("ruling 291", result.stderr)
+
+    # output-contract: the refusal names the rule and the governed recoveries (ruling 291).
     def test_the_refusal_says_why_and_how_to_recover(self) -> None:
         # given a turnover edited to drop a hung tag
         self.open_session(0)
@@ -1195,9 +1284,10 @@ class TheReplay(_HandoffCase):
         self.drop_tag_line(self.write(10), 1)
         # when the gate replays the corpus
         result = self.audit()
-        # then the refusal cites the ruling and the governed way to write a turnover
+        # then the refusal cites the ruling, the restore and the single-handoff archive
         self.assertIn("ruling 19", result.stderr)
-        self.assertIn("gz handoff create", result.stderr)
+        self.assertIn("git log --follow", result.stderr)
+        self.assertIn("gz handoff archive --handoff", result.stderr)
 
 
 if __name__ == "__main__":

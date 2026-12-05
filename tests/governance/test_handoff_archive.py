@@ -19,7 +19,12 @@ from tempfile import TemporaryDirectory
 
 from gzkit.commands.handoff_archive import handoff_archive_cmd
 from gzkit.handoff_api import resolve_continues_from
-from gzkit.handoff_archive import execute_archive, plan_archive
+from gzkit.handoff_archive import (
+    HandoffArchiveError,
+    execute_archive,
+    plan_archive,
+    plan_archive_one,
+)
 from gzkit.traceability import covers
 
 _NOW = datetime(2026, 7, 15, tzinfo=UTC)
@@ -479,6 +484,59 @@ class ArchiveGuardUsesTheProductionResolverTests(unittest.TestCase):
 
     def test_project_relative_pointer_protects_target(self) -> None:
         self._assert_target_protected(".gzkit/handoffs/target.md")
+
+
+class ArchiveOneHandoffTests(unittest.TestCase):
+    """RP-12 ruling 291: one named handoff is moved aside alone, under the same guards."""
+
+    def test_the_named_handoff_moves_alone(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            named = _write_handoff(base, "named.md", timestamp=_RECENT_TS)
+            older = _write_handoff(base, "older.md", timestamp=_OLD_TS)
+            plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/named.md")
+            result = execute_archive(plan, base_path=base)
+            self.assertEqual(result.moved, [".gzkit/handoffs/named.md"])
+            self.assertFalse(named.exists())
+            self.assertTrue(older.exists(), "an older handoff is not swept with it")
+
+    def test_a_lock_coupled_handoff_is_not_moved(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            locked = _write_handoff(base, "locked.md", timestamp=_OLD_TS)
+            _record_lock_release(base, ".gzkit/handoffs/locked.md")
+            plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/locked.md")
+            self.assertEqual(plan.skipped_locked, [".gzkit/handoffs/locked.md"])
+            self.assertEqual(plan.eligible, [])
+            self.assertTrue(locked.exists())
+
+    def test_a_chained_handoff_is_not_moved(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "parent.md", timestamp=_OLD_TS)
+            _write_handoff(base, "child.md", timestamp=_OLD_TS, continues_from="parent.md")
+            plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/parent.md")
+            self.assertEqual(plan.skipped_chained, [".gzkit/handoffs/parent.md"])
+
+    def test_a_path_that_is_no_live_handoff_is_refused(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "real.md", timestamp=_OLD_TS)
+            for path in (".gzkit/handoffs/missing.md", "README.md", ".gzkit/handoffs/archive/x.md"):
+                with self.subTest(path=path), self.assertRaises(HandoffArchiveError):
+                    plan_archive_one(base_path=base, handoff=path)
+
+    def test_the_verb_moves_the_named_handoff(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            named = _write_handoff(base, "named.md", timestamp=_RECENT_TS)
+            out = StringIO()
+            with redirect_stdout(out):
+                handoff_archive_cmd(
+                    handoff=".gzkit/handoffs/named.md", as_json=True, base_path=base
+                )
+            self.assertEqual(json.loads(out.getvalue())["moved"], [".gzkit/handoffs/named.md"])
+            self.assertFalse(named.exists())
 
 
 if __name__ == "__main__":

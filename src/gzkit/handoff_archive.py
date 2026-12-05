@@ -310,6 +310,49 @@ def plan_archive(
     return ArchivePlan(**buckets)
 
 
+class HandoffArchiveError(ValueError):
+    """A named handoff the archive cannot move: none such in the canonical store."""
+
+
+def plan_archive_one(*, base_path: Path, handoff: str) -> ArchivePlan:
+    """Plan moving one named handoff aside, under the same guards (RP-12 ruling 291).
+
+    A hangar handoff the replay refuses that never carried a composed turnover has no
+    good version to restore; it is moved aside alone. No age is asked: the operator
+    named it. It is still refused when lock-coupled, part of a ``continues_from`` chain
+    or its archive destination is occupied, as the age-based plan refuses.
+
+    Returns:
+        An ArchivePlan holding the named handoff as eligible, or in the bucket that keeps it.
+
+    Raises:
+        HandoffArchiveError: *handoff* names no handoff in the canonical store.
+
+    """
+    canonical = {_rel(base_path, path): path for path in _canonical_handoffs(base_path)}
+    rel = Path(handoff).as_posix()
+    path = canonical.get(rel)
+    if path is None:
+        msg = (
+            f"{handoff!r} is not a handoff in .gzkit/handoffs/ (archive/ excluded), so there "
+            "is nothing to move aside. Name it as gz handoff list shows it, for example "
+            "--handoff .gzkit/handoffs/<timestamp>-<slug>.md."
+        )
+        raise HandoffArchiveError(msg)
+    handoffs = list(canonical.values())
+    target_keys = _chain_target_keys(handoffs + _archived_handoffs(base_path), base_path)
+    buckets: dict[str, list[str]] = {"eligible": []}
+    if rel in _locked_paths(base_path):
+        buckets["skipped_locked"] = [rel]
+    elif _has_pointer(path) or _key(path) in target_keys:
+        buckets["skipped_chained"] = [rel]
+    elif _dest_occupied(_canonical_dir(base_path) / _ARCHIVE_NAME / path.name):
+        buckets["skipped_conflict"] = [rel]
+    else:
+        buckets["eligible"] = [rel]
+    return ArchivePlan(**buckets)
+
+
 def execute_archive(plan: ArchivePlan, *, base_path: Path) -> ArchiveResult:
     """Relocate each eligible handoff into ``archive/`` atomically (move-not-delete).
 

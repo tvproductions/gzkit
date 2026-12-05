@@ -371,27 +371,40 @@ def register_handoff_parsers(commands: argparse._SubParsersAction[StableArgument
         )
     )
 
+    _register_handoff_archive(handoff_sub)
+
+
+def _register_handoff_archive(
+    handoff_sub: argparse._SubParsersAction[StableArgumentParser],
+) -> None:
+    """Register ``gz handoff archive``: by age, or one named handoff (RP-12 ruling 291)."""
     p_archive = handoff_sub.add_parser(
         "archive",
-        help="Move handoffs older than a threshold into .gzkit/handoffs/archive/",
+        help="Move old handoffs, or one named handoff, into .gzkit/handoffs/archive/",
         description=(
-            "Relocate (move-not-delete) handoffs older than --older-than into "
-            ".gzkit/handoffs/archive/, honoring the lock-coupling, chain-integrity, "
-            "and migration-floor guards. --dry-run reports the would-move set and "
-            "mutates nothing."
+            "Relocate (move-not-delete) handoffs older than --older-than, or the one "
+            "handoff --handoff names, into .gzkit/handoffs/archive/, honoring the "
+            "lock-coupling, chain-integrity, and migration-floor guards. --dry-run "
+            "reports the would-move set and mutates nothing."
         ),
         epilog=build_epilog(
             [
                 "gz handoff archive --older-than 30d --dry-run",
                 "gz handoff archive --older-than 30d",
+                "gz handoff archive --handoff .gzkit/handoffs/<timestamp>-<slug>.md",
             ]
         ),
     )
-    p_archive.add_argument(
+    which = p_archive.add_mutually_exclusive_group(required=True)
+    which.add_argument(
         "--older-than",
         dest="older_than",
-        required=True,
         help="Age threshold, e.g. 30d — handoffs older than this are eligible",
+    )
+    which.add_argument(
+        "--handoff",
+        dest="handoff",
+        help="One handoff to move aside alone, e.g. .gzkit/handoffs/<file>.md",
     )
     p_archive.add_argument(
         "--dry-run",
@@ -403,6 +416,7 @@ def register_handoff_parsers(commands: argparse._SubParsersAction[StableArgument
     p_archive.set_defaults(
         func=lambda a: _lazy("handoff_archive_cmd")(
             older_than=a.older_than,
+            handoff=a.handoff,
             dry_run=a.dry_run,
             as_json=a.as_json,
         )

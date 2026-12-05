@@ -7163,11 +7163,6 @@
     },
     {
       "file": "src/gzkit/handoff_archive.py",
-      "rule": "TC003",
-      "count": 1
-    },
-    {
-      "file": "src/gzkit/handoff_archive.py",
       "rule": "TRY300",
       "count": 1
     },

@@ -124,7 +124,24 @@ def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
     )
 
 
-class _LedgerAt(Ledger):
+class _ReadOnlyLedger(Ledger):
+    """A ledger no write reaches: every write path the ledger exposes is refused here once."""
+
+    @override
+    def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
+        del events  # nothing is written through a read-only ledger
+        _refuse(_READ_ONLY)
+
+    @override
+    def create(self) -> None:
+        _refuse(_READ_ONLY)
+
+    @override
+    def restore_record_boundary(self) -> BoundaryRepair:
+        _refuse(_READ_ONLY)
+
+
+class _LedgerAt(_ReadOnlyLedger):
     """A read-only view of a ledger as it stood at an instant (ruling 285).
 
     Its history is the source's rows whose ``ts`` is at or before the instant, so every
@@ -158,19 +175,6 @@ class _LedgerAt(Ledger):
                     rows.append(row)
             self._cached_events = rows
         return self._cached_events
-
-    @override
-    def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
-        del events  # nothing is written through the view
-        _refuse(_READ_ONLY)
-
-    @override
-    def create(self) -> None:
-        _refuse(_READ_ONLY)
-
-    @override
-    def restore_record_boundary(self) -> BoundaryRepair:
-        _refuse(_READ_ONLY)
 
 
 def ledger_at(ledger: Ledger, instant: datetime) -> Ledger:
@@ -547,30 +551,17 @@ _REPLAY_EVENTS = frozenset(
 )
 
 
-class _Rows(Ledger):
+class _Rows(_ReadOnlyLedger):
     """A read-only ledger over a fixed list of rows, the replay's narrow source."""
 
     def __init__(self, path: Path, rows: list[LedgerEvent]) -> None:
         """Hold *rows* as the ledger at *path*, never read from or written to disk."""
         super().__init__(path)
-        self._rows = rows
+        self._rows = tuple(rows)
 
     @override
     def read_history(self) -> list[LedgerEvent]:
-        return self._rows
-
-    @override
-    def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
-        del events  # nothing is written through the view
-        _refuse(_READ_ONLY)
-
-    @override
-    def create(self) -> None:
-        _refuse(_READ_ONLY)
-
-    @override
-    def restore_record_boundary(self) -> BoundaryRepair:
-        _refuse(_READ_ONLY)
+        return list(self._rows)
 
 
 def _hangar_open(view: Ledger) -> bool:
@@ -586,42 +577,104 @@ def _hangar_open(view: Ledger) -> bool:
     return bool(opened)
 
 
+#: A handoff's file name leads with the instant `gz handoff create` wrote it (ruling 290).
+_FILE_INSTANT_RE = re.compile(r"^(\d{8}T\d{6}Z)-")
+
+
+def file_instant(name: str) -> datetime | None:
+    """Read the instant a handoff's file name carries, to the second (ruling 290).
+
+    Returns:
+        The aware instant, or None when the name carries none.
+
+    """
+    match = _FILE_INSTANT_RE.match(name)
+    if match is None:
+        return None
+    return datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
+
+
+def frontmatter_instant(raw: object) -> datetime | None:
+    """Read a frontmatter timestamp, a string or the date YAML makes of an unquoted one.
+
+    Returns:
+        The aware instant, a naive one read as UTC; None when it cannot be read.
+
+    """
+    if isinstance(raw, datetime):
+        return _aware(raw)
+    return parse_ledger_ts(raw)
+
+
+def handoff_instants(stated: datetime | None, named: datetime | None) -> tuple[datetime, ...]:
+    """Return the instants a handoff is judged at: its frontmatter's and its file name's.
+
+    The file name carries the instant to the second, so a frontmatter instant inside the
+    same second is one placement, judged once at the frontmatter's own instant.
+
+    Returns:
+        Each distinct placement, the frontmatter's first; empty when neither places it.
+
+    """
+    if stated is None:
+        return () if named is None else (named,)
+    if named is None or stated.replace(microsecond=0) == named:
+        return (stated,)
+    return (stated, named)
+
+
 class TurnoverReplay:
-    """Replay the ledger to each hangar handoff's timestamp (ruling 19, refusal 7).
+    """Replay the ledger to each hangar handoff's instants (rulings 19, 289 and 290).
 
     Built once over the ledger's tag, session and correction rows, then asked of each
-    handoff in turn, so a corpus of handoffs is replayed without re-reading the ledger.
+    handoff in turn, so a corpus is replayed without re-reading the ledger. A ledger the
+    replay cannot read is refused once, as :attr:`refusal`, never once per handoff.
     """
 
     def __init__(self, ledger: Ledger) -> None:
         """Read *ledger*'s tag, session and correction rows once, for every replay."""
         rows = [row for row in ledger.read_history() if row.event in _REPLAY_EVENTS]
         self._ledger = _Rows(ledger.path, rows)
+        self.judged = 0
+        self.refusal: str | None = None
+        try:
+            # Every row the replay reads, read once at the far end of time: a row the
+            # views refuse is refused here, once, rather than at every handoff after it.
+            _tags(ledger_at(self._ledger, datetime.max.replace(tzinfo=UTC)))
+        except TurnoverError as exc:
+            self.refusal = str(exc)
 
-    def omissions(self, content: str, instant: datetime) -> tuple[str, ...]:
-        """Name what a handoff written at *instant* fails to turn over.
+    def omissions(self, content: str, instants: tuple[datetime, ...]) -> tuple[str, ...]:
+        """Name what a handoff placed at *instants* fails to turn over.
 
-        Only a hangar handoff, one written while an MX session was open as the ledger
-        stood at *instant*, is judged, every one by the same rule (ruling 289): each tag
-        hung and not cleared then must be named under its turnover's tags heading, a
-        missing turnover naming none. A handoff carrying more than one turnover heading
-        cannot say which it handed over, and is named for that.
+        A hangar handoff, one written while an MX session was open as the ledger stood
+        at any of its instants, is judged at each such instant by the same rule (rulings
+        289 and 290): every tag hung and not cleared then must be named under its
+        turnover's tags heading, a missing turnover naming none. A handoff carrying more
+        than one turnover heading cannot say which it handed over, and is named for that.
 
         Returns:
-            One reason per omission; empty when the handoff turns over every hung tag or
-            was not written in the hangar.
+            One reason per omission; empty when the handoff turns over every hung tag at
+            every instant, or was written outside the hangar.
 
         """
-        view = ledger_at(self._ledger, instant)
-        if not _hangar_open(view):
-            return ()
-        if len(TURNOVER_HEADING_RE.findall(content)) > 1:
-            return (f"it carries more than one {TURNOVER_SECTION} heading",)
         handed = parse_turnover(turnover_body(content))
         named = set(handed.tags) if handed is not None else set()
-        return tuple(
-            f"tag {tag.tag_id} hung at {_aware(instant).isoformat()} is not in its "
-            f"{TURNOVER_SECTION}"
-            for tag in _tags(view)
-            if tag.tag_id not in named
-        )
+        reasons: list[str] = []
+        hangar = False
+        for instant in instants:
+            view = ledger_at(self._ledger, instant)
+            if not _hangar_open(view):
+                continue
+            if not hangar:
+                hangar = True
+                self.judged += 1
+            if len(TURNOVER_HEADING_RE.findall(content)) > 1:
+                return (f"it carries more than one {TURNOVER_SECTION} heading",)
+            reasons.extend(
+                f"tag {tag.tag_id} hung at {_aware(instant).isoformat()} is not in its "
+                f"{TURNOVER_SECTION}"
+                for tag in _tags(view)
+                if tag.tag_id not in named
+            )
+        return tuple(dict.fromkeys(reasons))

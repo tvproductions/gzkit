@@ -36,8 +36,13 @@ from gzkit.handoff_validation import (
     validate_handoff_document,
 )
 from gzkit.ledger import Ledger
-from gzkit.ledger_corrections import parse_ledger_ts
-from gzkit.mx.turnover import TurnoverError, TurnoverReplay
+from gzkit.mx.turnover import (
+    TurnoverError,
+    TurnoverReplay,
+    file_instant,
+    frontmatter_instant,
+    handoff_instants,
+)
 from gzkit.quality_errors import (
     MkdocsConfigNotMappingError,
     MkdocsConfigYamlError,
@@ -2333,62 +2338,91 @@ def _handoff_predates_cutover(content: str, cutover: datetime) -> bool:
     return parsed < cutover
 
 
-def _replay_omissions(replay: TurnoverReplay, content: str) -> list[str]:
-    """Replay the ledger to a handoff's timestamp and name what its turnover omits (19).
+#: A file name shaped like a handoff's, whether or not its instant reads (ruling 290).
+_HANDOFF_NAME_RE = re.compile(r"^\d{8}T\d{6}")
 
-    An undatable handoff cannot be placed and is left to the frontmatter check, which
-    refuses a timestamp that does not parse.
+
+def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[str]:
+    """Replay the ledger to a handoff's instants and name what its turnover omits (290).
+
+    A handoff is placed at its frontmatter timestamp, a string or the date YAML makes of
+    an unquoted one, and at its file name's instant. One named like a handoff, or carrying
+    a handoff's frontmatter, that neither places is refused; a document that is neither,
+    such as a stray AGENTS.md, is no handoff and is not replayed.
 
     Returns:
-        Each omission, or the ledger's refusal when the replay cannot read it.
+        Each omission, or the refusal of a handoff the replay cannot place.
 
     """
     try:
-        raw = parse_frontmatter(content).get("timestamp")
+        frontmatter: dict[str, object] | None = parse_frontmatter(content)
     except HandoffValidationError:
-        return []
-    instant = parse_ledger_ts(raw)
-    if instant is None:
-        return []
+        frontmatter = None
+    stated = frontmatter_instant(frontmatter.get("timestamp")) if frontmatter is not None else None
+    instants = handoff_instants(stated, file_instant(name))
+    if not instants:
+        if frontmatter is None and _HANDOFF_NAME_RE.match(name) is None:
+            return []
+        return [
+            (
+                "neither its frontmatter timestamp nor its file name places it in time, so "
+                "the replay cannot judge its Shift Turnover (RP-12 ruling 290)"
+            )
+        ]
     try:
-        return list(replay.omissions(content, instant))
-    except (TurnoverError, ValueError, OSError) as exc:
+        return list(replay.omissions(content, instants))
+    except TurnoverError as exc:
         return [f"the replay cannot read the ledger: {exc}"]
 
 
-def _replay_corpus(project_root: Path) -> list[str]:
-    """Replay the ledger to each session handoff's timestamp (RP-12 ruling 19, refusal 7).
+def _replay_corpus(project_root: Path) -> tuple[list[str], str | None, int]:
+    """Replay the ledger to each session handoff (RP-12 rulings 19, 289 and 290).
 
     Session handoffs alone: an exchange record is not a session relief. The ledger's
-    tag, session and correction rows are read once for the whole corpus.
+    tag, session and correction rows are read once for the whole corpus; a ledger the
+    replay cannot read is refused once, never once per handoff.
 
     Returns:
-        ``<path>: <reason>`` for each omission, in path order.
+        ``<path>: <reason>`` for each omission in path order, the ledger's refusal when
+        the replay cannot read it, and the count of hangar handoffs replayed.
 
     """
     handoffs = project_root / ".gzkit" / "handoffs"
     if not handoffs.is_dir():
-        return []
-    replay = TurnoverReplay(Ledger(project_root / ".gzkit" / "ledger.jsonl"))
+        return [], None, 0
+    try:
+        replay = TurnoverReplay(Ledger(project_root / ".gzkit" / "ledger.jsonl"))
+    except (OSError, ValueError) as exc:
+        return [], f"the ledger cannot be read: {exc}", 0
+    if replay.refusal is not None:
+        return [], replay.refusal, 0
     found: list[str] = []
     for path in sorted(handoffs.glob("*.md")):
         try:
             content = path.read_text(encoding="utf-8")
-        except OSError:
+        except OSError as exc:
+            found.append(f"{path.relative_to(project_root).as_posix()}: unreadable: {exc}")
             continue
         rel = path.relative_to(project_root).as_posix()
-        found.extend(f"{rel}: {reason}" for reason in _replay_omissions(replay, content))
-    return found
+        found.extend(f"{rel}: {why}" for why in _replay_omissions(replay, path.name, content))
+    return found, None, replay.judged
 
 
-def _handoff_audit_summary(grandfathered: int, hollow: int) -> str:
+def _handoff_audit_summary(grandfathered: int, hollow: int, replayed: int = 0) -> str:
     """State the audit's PASS line, naming every entry it did not hold to the full check.
 
     Returns:
-        The summary, with the grandfathered and hollow counts when there are any.
+        The summary, with the hangar handoffs replayed and the grandfathered and hollow
+        counts when there are any.
 
     """
     summary = "All post-cutover handoff register entries valid."
+    if replayed:
+        plural = "handoff" if replayed == 1 else "handoffs"
+        summary += (
+            f" ({replayed} hangar {plural} replayed against the ledger, every hung tag "
+            "turned over.)"
+        )
     if grandfathered:
         plural = "entry" if grandfathered == 1 else "entries"
         summary += f" ({grandfathered} pre-cutover legacy {plural} grandfathered.)"
@@ -2401,6 +2435,61 @@ def _handoff_audit_summary(grandfathered: int, hollow: int) -> str:
             " — sections empty, context NOT preserved; shrink-only.)"
         )
     return summary
+
+
+def _handoff_audit_failure(
+    blocking: list[str], replayed: list[str], ledger_refusal: str | None
+) -> QualityResult | None:
+    """Report each kind of failure under its own heading, with its own recovery.
+
+    Returns:
+        The failing result, or None when nothing failed.
+
+    """
+    out: list[str] = []
+    err: list[str] = []
+    if blocking:
+        out.append(
+            "Handoff register entries authored on/after the enforcement cutover "
+            f"({_HANDOFF_ENFORCEMENT_CUTOVER}) failed validate_handoff_document:\n"
+            + "\n".join(blocking)
+        )
+        err.append(
+            "A register entry is fail-closed on the token-block invariant "
+            "(.gzkit/rules/token-block-discipline.md): its frontmatter must satisfy "
+            "HandoffFrontmatter and it must carry the seven required sections. Fix the "
+            "offending frontmatter/sections."
+        )
+    if replayed:
+        out.append(
+            "Hangar handoffs whose Shift Turnover, replayed to their instants, omits what the "
+            "ledger held then:\n" + "\n".join(replayed)
+        )
+        err.append(
+            "A handoff written while the hangar is open turns over every tag hung and not "
+            "cleared at its instants (RP-12 ruling 19, refusal 7; rulings 289 and 290). The "
+            "turnover is composed, never written by hand: restore it from the commit that "
+            "composed it (git log --follow -- <path>), or, for a handoff that never carried a "
+            "composed turnover, move it aside alone with uv run gz handoff archive --handoff "
+            "<path> and record the omission on the contract's list of discrepancies "
+            "(ruling 291)."
+        )
+    if ledger_refusal is not None:
+        out.append(f"The replay of hangar handoffs cannot read the ledger: {ledger_refusal}")
+        err.append(
+            "The replay reads the ledger's tag, session and correction rows (RP-12 ruling "
+            "19). A row they cannot read is recovered by voiding it with uv run gz ledger "
+            "correct, never by editing the ledger, as the refusal names."
+        )
+    if not out:
+        return None
+    return QualityResult(
+        success=False,
+        command="handoff-document audit",
+        stdout="\n\n".join(out),
+        stderr=" ".join([*err, "Then re-run uv run gz check."]),
+        returncode=3,
+    )
 
 
 def run_handoff_document_audit(project_root: Path) -> QualityResult:
@@ -2473,47 +2562,15 @@ def run_handoff_document_audit(project_root: Path) -> QualityResult:
             continue
         blocking.extend(f"{rel}: {violation}" for violation in violations)
 
-    replayed = _replay_corpus(project_root)
-    if replayed:
-        return QualityResult(
-            success=False,
-            command="handoff-document audit",
-            stdout=(
-                "Hangar handoffs whose Shift Turnover, replayed to their timestamp, omits "
-                "what the ledger held then:\n" + "\n".join([*replayed, *blocking])
-            ),
-            stderr=(
-                "A handoff written while the hangar is open turns over every tag hung and "
-                "not cleared at its timestamp (RP-12 ruling 19, refusal 7; ruling 289). The "
-                "turnover is composed, never written by hand: restore the handoff from git, "
-                "or write its successor through uv run gz handoff create, then re-run "
-                "uv run gz check."
-            ),
-            returncode=3,
-        )
-    if blocking:
-        return QualityResult(
-            success=False,
-            command="handoff-document audit",
-            stdout=(
-                "Handoff register entries authored on/after the enforcement cutover "
-                f"({_HANDOFF_ENFORCEMENT_CUTOVER}) failed validate_handoff_document:\n"
-                + "\n".join(blocking)
-            ),
-            stderr=(
-                "A register entry is fail-closed on the token-block invariant "
-                "(.gzkit/rules/token-block-discipline.md): its frontmatter must "
-                "satisfy HandoffFrontmatter and it must carry the seven required "
-                "sections. Fix the offending frontmatter/sections and re-run "
-                "uv run gz check."
-            ),
-            returncode=3,
-        )
+    replay = _replay_corpus(project_root)
+    failure = _handoff_audit_failure(blocking, replay[0], replay[1])
+    if failure is not None:
+        return failure
 
     return QualityResult(
         success=True,
         command="handoff-document audit",
-        stdout=_handoff_audit_summary(grandfathered, hollow),
+        stdout=_handoff_audit_summary(grandfathered, hollow, replay[2]),
         stderr="",
         returncode=0,
     )
