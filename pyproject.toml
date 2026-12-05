@@ -51,7 +51,7 @@ dependencies = [
     # gz-mutation-witness is gzkit's former gzkit.mutation_witness; gz-mindload
     # is its former gzkit.complexity.cognitive. Both are stdlib plus Pydantic.
     "gz-mindload>=0.1.0",
-    "gz-mutation-witness>=0.3.1",
+    "gz-mutation-witness>=0.5.0",
 ]
 
 [project.scripts]
@@ -63,7 +63,7 @@ Documentation = "https://gzkit.org"
 Repository = "https://github.com/tvproductions/gzkit"
 
 [build-system]
-requires = ["uv_build>=0.13.12,<0.14"]
+requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
@@ -402,7 +402,7 @@ dev = [
     # up, do not avoid hard work by clinging to older version of Ty." The 88
     # diagnostics 0.0.69 surfaced were latent defects the older release could not
     # see, so the checker moving is the signal to fix the code (GHI #789).
-    "ty>=1.0.0",
+    "ty>=1.2.0",
     # Pinned here rather than fetched via `uv run --with` (operator ruling
     # 2026-08-27, GHI #856). It backs the canonical "Tests pass" attestation
     # (`CANONICAL_STEP_COMMANDS["unittest"]`), and an ARB receipt is durable
