@@ -353,14 +353,18 @@ def _now_iso() -> str:
 def _filesystem_safe_timestamp(iso_ts: str) -> str:
     """Render an ISO timestamp into a filesystem-safe filename token.
 
-    Local reimplementation of the module-private pattern in
-    ``handoff_validation`` (that helper is not exported).
+    A timestamp that reads as an instant is named in UTC, so a handoff's file name and
+    its frontmatter place it at the same instant whatever offset it was written with
+    (RP-12 ruling 290); one that does not read keeps the text form.
 
     Returns:
-        The first 15 characters of the timestamp with ``:``, ``-`` and ``.`` removed, suffixed with
-        ``Z``.
+        ``YYYYMMDDTHHMMSSZ`` at the instant in UTC, or, for a timestamp that does not
+        parse, its first 15 characters with ``:``, ``-`` and ``.`` removed, suffixed ``Z``.
 
     """
+    instant = parse_ledger_ts(iso_ts)
+    if instant is not None:
+        return instant.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
     return iso_ts.replace(":", "").replace("-", "").replace(".", "")[:15] + "Z"
 
 

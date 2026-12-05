@@ -45,6 +45,7 @@ from gzkit.mx import levels
 from gzkit.mx.turnover import (
     HandedOver,
     TurnoverError,
+    file_instant,
     ledger_at,
     parse_turnover,
     read_turnover,
@@ -1354,6 +1355,21 @@ class TheReplayPlacedAndReported(_ReplayCase):
         result = self.replay()
         # then the row stood at no instant, the void reaches minute 10, and nothing fails
         self.assertTrue(result.success, result.stdout)
+
+    def test_a_timestamp_with_an_offset_names_its_file_at_the_same_instant(self) -> None:
+        # given a handoff whose timestamp carries a +05:00 offset, minute 10 in UTC
+        stamp = (_at(10) + timedelta(hours=5)).replace(tzinfo=None).isoformat() + "+05:00"
+        # when it is written
+        path = create_handoff(
+            branch="main",
+            agent="test-agent",
+            slug="offset",
+            sections=_SECTIONS,
+            base_path=self.base,
+            timestamp=stamp,
+        )
+        # then its file name places it at the instant its frontmatter states (ruling 290)
+        self.assertEqual(file_instant(path.name), _at(10))
 
     def test_a_late_void_of_a_refused_row_says_it_cannot_reach_back(self) -> None:
         # given a hangar handoff written at minute 10, then a tag_hung row stamped minute 2
