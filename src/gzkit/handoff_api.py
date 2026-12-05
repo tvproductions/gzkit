@@ -49,12 +49,14 @@ from gzkit.ledger import Ledger
 from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.mx.marker import condition
 from gzkit.mx.turnover import (
+    TURNOVER_HEADING_RE,
     TurnoverError,
     TurnoverReview,
     parse_turnover,
     read_turnover,
     render_turnover,
     review_turnover,
+    turnover_body,
 )
 
 if TYPE_CHECKING:
@@ -1211,34 +1213,6 @@ def create_handoff(
     return path
 
 
-#: A turnover heading in any spelling a Markdown reader, or a reader matching ``\\s``,
-#: could take for it: any level, any case, any whitespace (a newline or a non-breaking
-#: space included), closing hashes, ending at its own line's end. One pattern serves
-#: the write guard, the resume count and the turnover's reader, so no spelling passes
-#: the guard and is read at resume (O7 task 2's reviews and re-reviews).
-_TURNOVER_HEADING_RE = re.compile(
-    r"^\s*#{1,6}\s+"
-    + r"\s+".join(map(re.escape, TURNOVER_SECTION.split()))
-    + r"[^\S\n]*#*[^\S\n]*$",
-    re.MULTILINE | re.IGNORECASE,
-)
-
-
-def _turnover_body(content: str) -> str:
-    """Return the body of the document's turnover, read with the guard's own pattern.
-
-    Returns:
-        The text from the turnover heading to the next ``##`` heading; empty without one.
-
-    """
-    match = _TURNOVER_HEADING_RE.search(content)
-    if match is None:
-        return ""
-    rest = content[match.end() :]
-    nxt = re.search(r"^##\s+", rest, re.MULTILINE)
-    return rest[: nxt.start()] if nxt else rest
-
-
 def _authored_turnover(sections: dict[str, str]) -> NoReturn:
     msg = (
         f"Refusing to write the handoff: {TURNOVER_SECTION} is composed from the ledger's "
@@ -1271,7 +1245,7 @@ def _compose_turnover(
     forged = {
         name
         for name, body in sections.items()
-        if name == TURNOVER_SECTION or _TURNOVER_HEADING_RE.search(body)
+        if name == TURNOVER_SECTION or TURNOVER_HEADING_RE.search(body)
     }
     if forged:
         _authored_turnover({name: sections[name] for name in forged})
@@ -1582,14 +1556,14 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
     """
     if not condition(base_path).on:
         return None
-    if len(_TURNOVER_HEADING_RE.findall(content)) > 1:
+    if len(TURNOVER_HEADING_RE.findall(content)) > 1:
         refusal = (
             f"The resumed handoff carries more than one {TURNOVER_SECTION} heading, so which "
             "was handed over cannot be told (RP-12 ruling 19); read the document and the "
             "views by hand."
         )
         return TurnoverReview(handed_over=False, refusal=refusal)
-    body = _turnover_body(content)
+    body = turnover_body(content)
     handed = parse_turnover(body) if body.strip() else None
     # `now` has already been parsed by the staleness classification, which refuses a
     # value that does not parse, so it is read here the same way.

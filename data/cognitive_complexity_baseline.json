@@ -1072,11 +1072,6 @@
       "score": 19
     },
     {
-      "file": "src/gzkit/quality.py",
-      "function": "run_handoff_document_audit",
-      "score": 20
-    },
-    {
       "file": "src/gzkit/reports.py",
       "function": "publish_report",
       "score": 17

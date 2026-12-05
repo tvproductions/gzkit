@@ -34,7 +34,7 @@ from gzkit.events import (
     TagHungEvent,
     TagIssuedEvent,
 )
-from gzkit.handoff_api import _turnover_body, create_handoff, resume_handoff
+from gzkit.handoff_api import create_handoff, resume_handoff
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
@@ -46,7 +46,9 @@ from gzkit.mx.turnover import (
     read_turnover,
     render_turnover,
     review_turnover,
+    turnover_body,
 )
+from gzkit.quality import run_handoff_document_audit
 from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
@@ -703,7 +705,7 @@ class _HandoffCase(_TurnoverCase):
         )
 
     def section(self, path: Path) -> str | None:
-        return _turnover_body(path.read_text(encoding="utf-8")) or None
+        return turnover_body(path.read_text(encoding="utf-8")) or None
 
     def written(self) -> list[Path]:
         return sorted((self.base / ".gzkit" / "handoffs").glob("*.md"))
@@ -1045,6 +1047,120 @@ class TheResume(_HandoffCase):
             [(e.id, e.status) for e in review.orders],
             [("ORD-01-first", "standing"), ("ORD-02-second", "new")],
         )
+
+
+class TheReplay(_HandoffCase):
+    """Ruling 19, refusal 7: the handoff-documents gate replays the ledger to each hangar
+    handoff's timestamp, and one whose turnover lacks a tag hung then fails (ruling 289)."""
+
+    def open_session(self, minute: int, session: str = "s-replay") -> None:
+        # The hangar, as the ledger stood: a session opened on the fixed timeline.
+        self.raw(minute, {"event": "mx_session_opened", "id": session, "session_id": session})
+        open_marker(self.base)
+
+    def audit(self) -> Any:
+        return run_handoff_document_audit(self.base)
+
+    def drop_tag_line(self, path: Path, n: int) -> None:
+        text = path.read_text(encoding="utf-8")
+        kept = [line for line in text.splitlines() if f"`{_tag_id(n)}`" not in line]
+        path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+    def test_a_turnover_naming_every_hung_tag_passes(self) -> None:
+        # given an open hangar and a handoff composed while a tag hangs
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.write(10)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then it passes
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_turnover_edited_to_drop_a_hung_tag_fails_naming_both(self) -> None:
+        # given a composed handoff, its hung tag's line then removed by hand
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        self.drop_tag_line(path, 1)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then it fails, naming the handoff and the tag it omits
+        self.assertFalse(result.success)
+        self.assertIn(path.name, result.stdout)
+        self.assertIn(_tag_id(1), result.stdout)
+
+    def test_a_hangar_handoff_with_no_turnover_fails_while_a_tag_hangs(self) -> None:
+        # given a hung tag, and a hangar handoff written outside the hangar's composition
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        text = path.read_text(encoding="utf-8")
+        body = turnover_body(text)
+        stripped = text.replace(f"## {TURNOVER_SECTION}" + body, "")
+        self.assertNotIn(TURNOVER_SECTION, stripped)
+        path.write_text(stripped, encoding="utf-8")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the missing turnover names no tag and fails
+        self.assertFalse(result.success)
+        self.assertIn(_tag_id(1), result.stdout)
+
+    def test_a_tag_hung_after_the_handoff_is_not_owed_by_it(self) -> None:
+        # given a handoff written at minute 10, then a tag hung at minute 12
+        self.open_session(0)
+        self.write(10)
+        self.issue(11, 1)
+        self.hang(12, 1)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the handoff owed nothing at its timestamp
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_handoff_written_outside_the_hangar_is_not_judged(self) -> None:
+        # given a session opened and closed, then a tag hung, then a handoff written
+        # with no session open in the ledger at its timestamp
+        self.raw(0, {"event": "mx_session_opened", "id": "s-1", "session_id": "s-1"})
+        self.raw(1, {"event": "mx_session_closed", "id": "s-1", "session_id": "s-1"})
+        self.issue(2, 1)
+        self.hang(3, 1)
+        path = self.write(10)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the handoff is not a hangar handoff and owes no turnover
+        self.assertIsNone(self.section(path))
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_handoff_edited_to_carry_a_second_turnover_fails(self) -> None:
+        # given a composed handoff, a second turnover naming the same tag added by hand
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        path = self.write(10)
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + f"\n## {TURNOVER_SECTION}\n\nTags hung and not cleared:\n- `{_tag_id(1)}`\n",
+            encoding="utf-8",
+        )
+        # when the gate replays the corpus
+        result = self.audit()
+        # then it fails: which turnover was handed over cannot be told
+        self.assertFalse(result.success)
+        self.assertIn("more than one", result.stdout)
+
+    def test_the_refusal_says_why_and_how_to_recover(self) -> None:
+        # given a turnover edited to drop a hung tag
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.drop_tag_line(self.write(10), 1)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the refusal cites the ruling and the governed way to write a turnover
+        self.assertIn("ruling 19", result.stderr)
+        self.assertIn("gz handoff create", result.stderr)
 
 
 if __name__ == "__main__":

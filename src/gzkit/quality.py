@@ -35,6 +35,9 @@ from gzkit.handoff_validation import (
     parse_frontmatter,
     validate_handoff_document,
 )
+from gzkit.ledger import Ledger
+from gzkit.ledger_corrections import parse_ledger_ts
+from gzkit.mx.turnover import TurnoverError, TurnoverReplay
 from gzkit.quality_errors import (
     MkdocsConfigNotMappingError,
     MkdocsConfigYamlError,
@@ -2330,6 +2333,76 @@ def _handoff_predates_cutover(content: str, cutover: datetime) -> bool:
     return parsed < cutover
 
 
+def _replay_omissions(replay: TurnoverReplay, content: str) -> list[str]:
+    """Replay the ledger to a handoff's timestamp and name what its turnover omits (19).
+
+    An undatable handoff cannot be placed and is left to the frontmatter check, which
+    refuses a timestamp that does not parse.
+
+    Returns:
+        Each omission, or the ledger's refusal when the replay cannot read it.
+
+    """
+    try:
+        raw = parse_frontmatter(content).get("timestamp")
+    except HandoffValidationError:
+        return []
+    instant = parse_ledger_ts(raw)
+    if instant is None:
+        return []
+    try:
+        return list(replay.omissions(content, instant))
+    except (TurnoverError, ValueError, OSError) as exc:
+        return [f"the replay cannot read the ledger: {exc}"]
+
+
+def _replay_corpus(project_root: Path) -> list[str]:
+    """Replay the ledger to each session handoff's timestamp (RP-12 ruling 19, refusal 7).
+
+    Session handoffs alone: an exchange record is not a session relief. The ledger's
+    tag, session and correction rows are read once for the whole corpus.
+
+    Returns:
+        ``<path>: <reason>`` for each omission, in path order.
+
+    """
+    handoffs = project_root / ".gzkit" / "handoffs"
+    if not handoffs.is_dir():
+        return []
+    replay = TurnoverReplay(Ledger(project_root / ".gzkit" / "ledger.jsonl"))
+    found: list[str] = []
+    for path in sorted(handoffs.glob("*.md")):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        rel = path.relative_to(project_root).as_posix()
+        found.extend(f"{rel}: {reason}" for reason in _replay_omissions(replay, content))
+    return found
+
+
+def _handoff_audit_summary(grandfathered: int, hollow: int) -> str:
+    """State the audit's PASS line, naming every entry it did not hold to the full check.
+
+    Returns:
+        The summary, with the grandfathered and hollow counts when there are any.
+
+    """
+    summary = "All post-cutover handoff register entries valid."
+    if grandfathered:
+        plural = "entry" if grandfathered == 1 else "entries"
+        summary += f" ({grandfathered} pre-cutover legacy {plural} grandfathered.)"
+    if hollow:
+        # State the waived set in the PASS line, not only in the manifest. A green
+        # that hides what it did not check is the GHI #692 facade one level up.
+        plural = "entry" if hollow == 1 else "entries"
+        summary += (
+            f" ({hollow} hollow {plural} tolerated per {_HANDOFF_SECTION_GRANDFATHER_REL}"
+            " — sections empty, context NOT preserved; shrink-only.)"
+        )
+    return summary
+
+
 def run_handoff_document_audit(project_root: Path) -> QualityResult:
     """Gate-wire validate_handoff_document over both register-entry stores (OBPI-0.0.72-02).
 
@@ -2400,6 +2473,24 @@ def run_handoff_document_audit(project_root: Path) -> QualityResult:
             continue
         blocking.extend(f"{rel}: {violation}" for violation in violations)
 
+    replayed = _replay_corpus(project_root)
+    if replayed:
+        return QualityResult(
+            success=False,
+            command="handoff-document audit",
+            stdout=(
+                "Hangar handoffs whose Shift Turnover, replayed to their timestamp, omits "
+                "what the ledger held then:\n" + "\n".join([*replayed, *blocking])
+            ),
+            stderr=(
+                "A handoff written while the hangar is open turns over every tag hung and "
+                "not cleared at its timestamp (RP-12 ruling 19, refusal 7; ruling 289). The "
+                "turnover is composed, never written by hand: restore the handoff from git, "
+                "or write its successor through uv run gz handoff create, then re-run "
+                "uv run gz check."
+            ),
+            returncode=3,
+        )
     if blocking:
         return QualityResult(
             success=False,
@@ -2419,22 +2510,10 @@ def run_handoff_document_audit(project_root: Path) -> QualityResult:
             returncode=3,
         )
 
-    summary = "All post-cutover handoff register entries valid."
-    if grandfathered:
-        plural = "entry" if grandfathered == 1 else "entries"
-        summary += f" ({grandfathered} pre-cutover legacy {plural} grandfathered.)"
-    if hollow:
-        # State the waived set in the PASS line, not only in the manifest. A green
-        # that hides what it did not check is the GHI #692 facade one level up.
-        plural = "entry" if hollow == 1 else "entries"
-        summary += (
-            f" ({hollow} hollow {plural} tolerated per {_HANDOFF_SECTION_GRANDFATHER_REL}"
-            " — sections empty, context NOT preserved; shrink-only.)"
-        )
     return QualityResult(
         success=True,
         command="handoff-document audit",
-        stdout=summary,
+        stdout=_handoff_audit_summary(grandfathered, hollow),
         stderr="",
         returncode=0,
     )

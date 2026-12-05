@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, NoReturn, override
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gzkit.events import OrderTransitionedEvent
+from gzkit.handoff_validation import TURNOVER_SECTION
 from gzkit.ledger import BoundaryRepair, Ledger, LedgerEvent
 from gzkit.ledger_corrections import (
     CORRECTION_EVENT,
@@ -39,6 +40,7 @@ from gzkit.work_package_ledger import Hold, WorkPackageLedgerError, holds
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
 #: The order states ruling 283 turns over: from commencement to close.
 TurnoverState = Literal["commenced", "accepted"]
@@ -449,6 +451,34 @@ def parse_turnover(body: str) -> HandedOver | None:
     )
 
 
+#: A turnover heading in any spelling a Markdown reader, or a reader matching ``\\s``,
+#: could take for it: any level, any case, any whitespace (a newline or a non-breaking
+#: space included), closing hashes, ending at its own line's end. One pattern serves
+#: the write guard, the resume count and the turnover's reader, so no spelling passes
+#: the guard and is read at resume (O7 task 2's reviews and re-reviews).
+TURNOVER_HEADING_RE = re.compile(
+    r"^\s*#{1,6}\s+"
+    + r"\s+".join(map(re.escape, TURNOVER_SECTION.split()))
+    + r"[^\S\n]*#*[^\S\n]*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
+def turnover_body(content: str) -> str:
+    """Return the body of the document's turnover, read with the guard's own pattern.
+
+    Returns:
+        The text from the turnover heading to the next ``##`` heading; empty without one.
+
+    """
+    match = TURNOVER_HEADING_RE.search(content)
+    if match is None:
+        return ""
+    rest = content[match.end() :]
+    nxt = re.search(r"^##\s+", rest, re.MULTILINE)
+    return rest[: nxt.start()] if nxt else rest
+
+
 #: How an entry stands at resume against the turnover handed over (ruling 288).
 ReviewStatus = Literal["standing", "new", "gone"]
 
@@ -508,3 +538,90 @@ def review_turnover(handed: HandedOver | None, now: Turnover) -> TurnoverReview:
         findings=_reviewed(given.findings, tuple(f.discrepancy_id for f in now.findings)),
         orders=_reviewed(given.orders, tuple(order.order for order in now.orders)),
     )
+
+
+#: The rows the replay reads: the tags' hangs and clears, the MX sessions' opens and
+#: closes, and the corrections that may void any of them (ruling 19, refusal 7).
+_REPLAY_EVENTS = frozenset(
+    {"tag_hung", "tag_cleared", "mx_session_opened", "mx_session_closed", CORRECTION_EVENT}
+)
+
+
+class _Rows(Ledger):
+    """A read-only ledger over a fixed list of rows, the replay's narrow source."""
+
+    def __init__(self, path: Path, rows: list[LedgerEvent]) -> None:
+        """Hold *rows* as the ledger at *path*, never read from or written to disk."""
+        super().__init__(path)
+        self._rows = rows
+
+    @override
+    def read_history(self) -> list[LedgerEvent]:
+        return self._rows
+
+    @override
+    def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
+        del events  # nothing is written through the view
+        _refuse(_READ_ONLY)
+
+    @override
+    def create(self) -> None:
+        _refuse(_READ_ONLY)
+
+    @override
+    def restore_record_boundary(self) -> BoundaryRepair:
+        _refuse(_READ_ONLY)
+
+
+def _hangar_open(view: Ledger) -> bool:
+    opened: set[str] = set()
+    for row in view.query():
+        session = row.extra.get("session_id")
+        if not isinstance(session, str):
+            continue
+        if row.event == "mx_session_opened":
+            opened.add(session)
+        elif row.event == "mx_session_closed":
+            opened.discard(session)
+    return bool(opened)
+
+
+class TurnoverReplay:
+    """Replay the ledger to each hangar handoff's timestamp (ruling 19, refusal 7).
+
+    Built once over the ledger's tag, session and correction rows, then asked of each
+    handoff in turn, so a corpus of handoffs is replayed without re-reading the ledger.
+    """
+
+    def __init__(self, ledger: Ledger) -> None:
+        """Read *ledger*'s tag, session and correction rows once, for every replay."""
+        rows = [row for row in ledger.read_history() if row.event in _REPLAY_EVENTS]
+        self._ledger = _Rows(ledger.path, rows)
+
+    def omissions(self, content: str, instant: datetime) -> tuple[str, ...]:
+        """Name what a handoff written at *instant* fails to turn over.
+
+        Only a hangar handoff, one written while an MX session was open as the ledger
+        stood at *instant*, is judged, every one by the same rule (ruling 289): each tag
+        hung and not cleared then must be named under its turnover's tags heading, a
+        missing turnover naming none. A handoff carrying more than one turnover heading
+        cannot say which it handed over, and is named for that.
+
+        Returns:
+            One reason per omission; empty when the handoff turns over every hung tag or
+            was not written in the hangar.
+
+        """
+        view = ledger_at(self._ledger, instant)
+        if not _hangar_open(view):
+            return ()
+        if len(TURNOVER_HEADING_RE.findall(content)) > 1:
+            return (f"it carries more than one {TURNOVER_SECTION} heading",)
+        handed = parse_turnover(turnover_body(content))
+        named = set(handed.tags) if handed is not None else set()
+        return tuple(
+            f"tag {tag.tag_id} hung at {_aware(instant).isoformat()} is not in its "
+            f"{TURNOVER_SECTION}"
+            for tag in _tags(view)
+            if tag.tag_id not in named
+        )
