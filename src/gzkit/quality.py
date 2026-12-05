@@ -15,7 +15,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from functools import cache
 from itertools import starmap
 from pathlib import Path
@@ -2326,15 +2326,11 @@ def _handoff_predates_cutover(content: str, cutover: datetime) -> bool:
         frontmatter = parse_frontmatter(content)
     except HandoffValidationError:
         return True
-    raw = frontmatter.get("timestamp")
-    if not isinstance(raw, str):
+    # A string or the date YAML makes of an unquoted one (RP-12 ruling 290): an unquoted
+    # timestamp is datable, never grandfathered as legacy for being unquoted.
+    parsed = frontmatter_instant(frontmatter.get("timestamp"))
+    if parsed is None:
         return True
-    try:
-        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        return True
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
     return parsed < cutover
 
 

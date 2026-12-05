@@ -47,7 +47,7 @@ gz handoff archive (--older-than DURATION | --handoff PATH) [--dry-run] [--json]
 | Option | Description |
 |--------|-------------|
 | `--older-than DURATION` | Age threshold, e.g. `30d`. Handoffs older than this are eligible. One of this or `--handoff` is required. |
-| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked; the lock-coupling, chain-integrity and migration-floor guards still apply. This is the recovery for a hangar handoff the `handoff-documents` replay refuses that never carried a composed Shift Turnover (RP-12 ruling 291). |
+| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked, and a chained handoff may move, since a `continues_from` link resolves into `archive/` (RP-12 ruling 292); the lock-coupling and migration-floor guards still apply. A named handoff a guard keeps exits 3. This is the recovery for a hangar handoff the `handoff-documents` replay refuses that never carried a composed Shift Turnover (RP-12 ruling 291). |
 | `--dry-run` | Report the would-move set and skipped groups without moving anything. |
 | `--json` | Emit the machine-readable plan/result payload. |
 
@@ -107,16 +107,17 @@ relocated into `archive/`.
 
 ### One named handoff
 
-Observed 2026-12-05: a handoff in a `continues_from` chain stays canonical, as the
-chain-integrity guard keeps it.
+A chained handoff may move by name: a `continues_from` link resolves as a sibling, then a
+project-rooted path, then the same name in `archive/`, so the chain still resolves after
+the move (RP-12 ruling 292). The age-based `--older-than` keeps its chain guard. Observed
+2026-12-05, a chained handoff named in a dry run:
 
 ```bash
 uv run gz handoff archive --handoff .gzkit/handoffs/20261205T044354Z-rp12-o7-tasks1-2-closed-task3-ruled-build-next.md --dry-run
 ```
 
 ```
-would move: 0
-SKIPPED (chained): 1
+would move: 1
   .gzkit/handoffs/20261205T044354Z-rp12-o7-tasks1-2-closed-task3-ruled-build-next.md
 ```
 
@@ -133,4 +134,6 @@ is nothing to move aside. Name it as gz handoff list shows it, for example
 | Code | Meaning |
 |------|---------|
 | 0 | Plan computed (dry-run) or eligible handoffs moved. |
-| 1 | Invalid `--older-than` value; `--handoff` names no handoff in `.gzkit/handoffs/`; or neither or both of `--older-than` and `--handoff` given. |
+| 1 | Invalid `--older-than` value, or `--handoff` names no handoff in `.gzkit/handoffs/`. |
+| 2 | Neither or both of `--older-than` and `--handoff` given (a usage error). |
+| 3 | The handoff `--handoff` names was not moved: a guard keeps it (lock-coupled, or its archive destination occupied). |

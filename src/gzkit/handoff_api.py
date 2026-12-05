@@ -1064,8 +1064,10 @@ def _classify_staleness(now: str, timestamp: str) -> StalenessLevel:
 def resolve_continues_from(ref: str, current: Path, base_path: Path) -> Path:
     """Resolve a ``continues_from`` pointer to the handoff it names.
 
-    Sibling-then-rooted: an absolute pointer is taken as-is; otherwise a sibling
-    of the referrer wins if it exists, then a project-rooted path, else the
+    Sibling-then-rooted-then-archived: an absolute pointer is taken as-is; otherwise a
+    sibling of the referrer wins if it exists, then a project-rooted path, then the
+    same name in ``.gzkit/handoffs/archive/`` (RP-12 ruling 292: an archived link still
+    resolves, so ``gz handoff archive --handoff`` may move a chained handoff), else the
     sibling candidate is returned unresolved (a dangling pointer yields a stable
     path rather than raising, so a broken chain link cannot abort a scan).
 
@@ -1078,8 +1080,8 @@ def resolve_continues_from(ref: str, current: Path, base_path: Path) -> Path:
     would have silently let a live chain link be archived (GHI #689).
 
     Returns:
-        The absolute pointer, the existing sibling, the existing project-rooted path, or else the
-        unresolved sibling candidate.
+        The absolute pointer, the existing sibling, the existing project-rooted path, the
+        existing archived handoff of that name, or else the unresolved sibling candidate.
 
     """
     candidate = Path(ref)
@@ -1091,6 +1093,9 @@ def resolve_continues_from(ref: str, current: Path, base_path: Path) -> Path:
     rooted = base_path / ref
     if rooted.exists():
         return rooted
+    archived = _handoffs_dir(base_path) / "archive" / candidate.name
+    if archived.exists():
+        return archived
     return sibling
 
 

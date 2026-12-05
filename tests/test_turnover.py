@@ -1049,9 +1049,8 @@ class TheResume(_HandoffCase):
         )
 
 
-class TheReplay(_HandoffCase):
-    """Ruling 19, refusal 7: the handoff-documents gate replays the ledger to each hangar
-    handoff's timestamp, and one whose turnover lacks a tag hung then fails (ruling 289)."""
+class _ReplayCase(_HandoffCase):
+    """A hangar session on the fixed timeline, and the gate run over the project."""
 
     def open_session(self, minute: int, session: str = "s-replay") -> None:
         # The hangar, as the ledger stood: a session opened on the fixed timeline.
@@ -1065,6 +1064,11 @@ class TheReplay(_HandoffCase):
         text = path.read_text(encoding="utf-8")
         kept = [line for line in text.splitlines() if f"`{_tag_id(n)}`" not in line]
         path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+
+
+class TheReplay(_ReplayCase):
+    """Ruling 19, refusal 7: the handoff-documents gate replays the ledger to each hangar
+    handoff's instants, and one whose turnover lacks a tag hung then fails (ruling 289)."""
 
     def test_a_turnover_naming_every_hung_tag_passes(self) -> None:
         # given an open hangar and a handoff composed while a tag hangs
@@ -1149,6 +1153,10 @@ class TheReplay(_HandoffCase):
         # then it fails: which turnover was handed over cannot be told
         self.assertFalse(result.success)
         self.assertIn("more than one", result.stdout)
+
+
+class TheReplayPlacedAndReported(_ReplayCase):
+    """Rulings 290 to 293: where each handoff is placed, and what the gate reports."""
 
     def test_a_ledger_the_replay_cannot_read_is_refused_once(self) -> None:
         # given two hangar handoffs, then a tag_hung row its shape does not admit
@@ -1274,6 +1282,48 @@ class TheReplay(_HandoffCase):
         self.assertIn("replayed to their instants", result.stdout)
         self.assertIn("token-block invariant", result.stderr)
         self.assertIn("ruling 291", result.stderr)
+
+    def test_a_late_void_of_an_unplaceable_row_reaches_every_earlier_handoff(self) -> None:
+        # given a hangar handoff at minute 10, a tag_hung row whose ts does not parse, and a
+        # void of that row booked at minute 20
+        self.open_session(0)
+        self.write(10)
+        bad = {"schema": "gzkit.ledger.v1", "event": "tag_hung", "id": _tag_id(1), "ts": "nope"}
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(bad) + "\n")
+        self.void(20, bad)
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the row stood at no instant, the void reaches minute 10, and nothing fails
+        self.assertTrue(result.success, result.stdout)
+
+    def test_a_ledger_line_that_does_not_parse_is_refused_once(self) -> None:
+        # given two hangar handoffs, then a ledger line that is not JSON
+        self.open_session(0)
+        self.write(10)
+        self.write(11)
+        with self.ledger.path.open("a", encoding="utf-8") as handle:
+            handle.write("{not json\n")
+            handle.write(json.dumps({"schema": "gzkit.ledger.v1", "event": "x", "id": "y"}) + "\n")
+        # when the gate replays the corpus
+        result = self.audit()
+        # then the ledger is refused once
+        self.assertFalse(result.success)
+        self.assertEqual(result.stdout.count("cannot read the ledger"), 1)
+
+    def test_an_unquoted_timestamp_after_the_cutover_is_still_validated(self) -> None:
+        # given a hangar handoff written after the documents gate's cutover, its required
+        # section emptied by hand and its timestamp unquoted
+        self.open_session(0)
+        path = self.write(300_000)
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(_SECTIONS["Important Context"], ""), encoding="utf-8")
+        self.edit_timestamp(path, _at(300_000).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        # when the gate replays the corpus
+        result = self.audit()
+        # then its date places it after the cutover, and the document is still validated
+        self.assertFalse(result.success)
+        self.assertIn("failed validate_handoff_document", result.stdout)
 
     # output-contract: the refusal names the rule and the governed recoveries (ruling 291).
     def test_the_refusal_says_why_and_how_to_recover(self) -> None:

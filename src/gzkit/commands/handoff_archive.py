@@ -95,6 +95,7 @@ def handoff_archive_cmd(
     Raises:
         GzCliError: *handoff* names no handoff in the canonical store, or neither or both
             of *older_than* and *handoff* is given.
+        SystemExit: Code 3 when the handoff *handoff* names is not moved, a guard keeping it.
 
     """
     root = get_project_root() if base_path == Path() else base_path
@@ -114,5 +115,14 @@ def handoff_archive_cmd(
     payload = _payload(plan, result, dry_run=dry_run)
     if as_json:
         print(json.dumps(payload, indent=2))  # noqa: T201
-        return
-    _render(payload, dry_run=dry_run)
+    else:
+        _render(payload, dry_run=dry_run)
+    moved = payload["would_move"] if dry_run else payload["moved"]
+    if handoff is not None and not moved:
+        # The one act the operator named was not done (RP-12 ruling 292).
+        console.print(
+            f"{handoff} was not moved: a guard keeps it, as SKIPPED names above "
+            "(lock-coupled, or its archive destination occupied).",
+            style="red",
+        )
+        raise SystemExit(3)

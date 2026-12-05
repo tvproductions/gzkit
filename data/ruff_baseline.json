@@ -8109,7 +8109,7 @@
     {
       "file": "src/gzkit/quality.py",
       "rule": "FURB162",
-      "count": 2
+      "count": 1
     },
     {
       "file": "src/gzkit/quality.py",

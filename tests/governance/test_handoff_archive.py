@@ -11,12 +11,13 @@ Reference: ADR-0.0.65-handoff-system-consolidation, OBPI-0.0.65-05.
 
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from gzkit.cli.main import _build_parser
 from gzkit.commands.handoff_archive import handoff_archive_cmd
 from gzkit.handoff_api import resolve_continues_from
 from gzkit.handoff_archive import (
@@ -510,13 +511,64 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(plan.eligible, [])
             self.assertTrue(locked.exists())
 
-    def test_a_chained_handoff_is_not_moved(self) -> None:
+    def test_a_chained_handoff_is_moved_and_its_chain_still_resolves(self) -> None:
+        """RP-12 ruling 292: an archived link resolves into archive/, so it may move."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             _write_handoff(base, "parent.md", timestamp=_OLD_TS)
-            _write_handoff(base, "child.md", timestamp=_OLD_TS, continues_from="parent.md")
+            child = _write_handoff(base, "child.md", timestamp=_OLD_TS, continues_from="parent.md")
             plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/parent.md")
-            self.assertEqual(plan.skipped_chained, [".gzkit/handoffs/parent.md"])
+            result = execute_archive(plan, base_path=base)
+            self.assertEqual(result.moved, [".gzkit/handoffs/parent.md"])
+            resolved = resolve_continues_from("parent.md", child, base)
+            self.assertEqual(resolved, base / ".gzkit" / "handoffs" / "archive" / "parent.md")
+            self.assertTrue(resolved.is_file())
+
+    def test_an_occupied_destination_keeps_the_named_handoff(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "taken.md", timestamp=_OLD_TS)
+            archive = base / ".gzkit" / "handoffs" / "archive"
+            archive.mkdir(parents=True)
+            (archive / "taken.md").write_text("already here", encoding="utf-8")
+            plan = plan_archive_one(base_path=base, handoff=".gzkit/handoffs/taken.md")
+            self.assertEqual(plan.skipped_conflict, [".gzkit/handoffs/taken.md"])
+
+    def test_a_named_handoff_a_guard_keeps_exits_3(self) -> None:
+        """RP-12 ruling 292: the act the operator named was not done, so it is no success."""
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            locked = _write_handoff(base, "locked.md", timestamp=_OLD_TS)
+            _record_lock_release(base, ".gzkit/handoffs/locked.md")
+            with redirect_stdout(StringIO()), self.assertRaises(SystemExit) as caught:
+                handoff_archive_cmd(handoff=".gzkit/handoffs/locked.md", base_path=base)
+            self.assertEqual(caught.exception.code, 3)
+            self.assertTrue(locked.exists())
+
+    def test_a_dry_run_names_the_move_and_makes_none(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            named = _write_handoff(base, "named.md", timestamp=_RECENT_TS)
+            out = StringIO()
+            with redirect_stdout(out):
+                handoff_archive_cmd(
+                    handoff=".gzkit/handoffs/named.md", dry_run=True, as_json=True, base_path=base
+                )
+            self.assertEqual(json.loads(out.getvalue())["would_move"], [".gzkit/handoffs/named.md"])
+            self.assertTrue(named.exists())
+
+    def test_the_parser_refuses_neither_or_both_with_a_usage_error(self) -> None:
+        for argv in (
+            ["handoff", "archive"],
+            ["handoff", "archive", "--older-than", "30d", "--handoff", "x.md"],
+        ):
+            with (
+                self.subTest(argv=argv),
+                redirect_stderr(StringIO()),
+                self.assertRaises(SystemExit) as caught,
+            ):
+                _build_parser().parse_args(argv)
+            self.assertEqual(caught.exception.code, 2)
 
     def test_a_path_that_is_no_live_handoff_is_refused(self) -> None:
         with TemporaryDirectory() as tmp:

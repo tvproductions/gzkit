@@ -71,25 +71,18 @@ def _aware(instant: datetime) -> datetime:
     return instant.replace(tzinfo=UTC) if instant.tzinfo is None else instant
 
 
-def _voided_by(
-    rows: list[tuple[LedgerEvent, datetime | None]], instant: datetime
-) -> set[SubjectKey]:
-    """Read the rows a correction booked by *instant* voids.
+def _voided_ever(rows: list[tuple[LedgerEvent, datetime | None]]) -> set[SubjectKey]:
+    """Read the rows a correction voids, whenever it was booked (ruling 293).
 
-    ``correction_state`` applies a correction only to a subject it has already seen in
-    the sequence, so it is handed every row in append order, the corrections booked
-    after *instant* alone left out.
+    A row whose ``ts`` does not parse stood at no instant, so a void of it reaches every
+    instant; it is read over the whole history, never only the corrections by then.
 
     Returns:
-        The subject key of each row whose standing disposition at *instant* is void.
+        The subject key of each row whose standing disposition is void.
 
     """
-    in_force = [
-        row
-        for row, stamped in rows
-        if row.event != CORRECTION_EVENT or (stamped is not None and stamped <= instant)
-    ]
-    return {key for key, disposition in correction_state(in_force).items() if disposition == VOID}
+    everything = [row for row, _ in rows]
+    return {key for key, disposition in correction_state(everything).items() if disposition == VOID}
 
 
 def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
@@ -162,16 +155,18 @@ class _LedgerAt(_ReadOnlyLedger):
     def read_history(self) -> list[LedgerEvent]:
         if self._cached_events is None:
             placed = [(row, parse_ledger_ts(row.ts)) for row in self._source.read_history()]
-            voided = _voided_by(placed, self._instant)
+            voided = _voided_ever(placed)
             rows: list[LedgerEvent] = []
             for row, stamped in placed:
-                if stamped is None and row.event == CORRECTION_EVENT:
-                    # Inert at every instant: `is_well_formed` refuses a correction whose
-                    # own ts does not parse, and no correction may void a correction.
+                if stamped is None:
+                    # A correction whose own ts does not parse is inert (`is_well_formed`
+                    # refuses it, and no correction voids a correction); any other row
+                    # that cannot be placed stood at no instant, so a void of it, booked
+                    # whenever, drops it here, and without one the view refuses (293).
+                    if row.event != CORRECTION_EVENT and subject_key(row) not in voided:
+                        _unplaced(row, self._instant)
                     continue
-                if stamped is None and subject_key(row) not in voided:
-                    _unplaced(row, self._instant)
-                if stamped is None or stamped <= self._instant:
+                if stamped <= self._instant:
                     rows.append(row)
             self._cached_events = rows
         return self._cached_events

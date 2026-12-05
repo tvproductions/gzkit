@@ -319,8 +319,9 @@ def plan_archive_one(*, base_path: Path, handoff: str) -> ArchivePlan:
 
     A hangar handoff the replay refuses that never carried a composed turnover has no
     good version to restore; it is moved aside alone. No age is asked: the operator
-    named it. It is still refused when lock-coupled, part of a ``continues_from`` chain
-    or its archive destination is occupied, as the age-based plan refuses.
+    named it, and a chained one may move, since a chain link resolves into ``archive/``
+    (ruling 292). It is still refused when lock-coupled or its archive destination is
+    occupied.
 
     Returns:
         An ArchivePlan holding the named handoff as eligible, or in the bucket that keeps it.
@@ -339,13 +340,9 @@ def plan_archive_one(*, base_path: Path, handoff: str) -> ArchivePlan:
             "--handoff .gzkit/handoffs/<timestamp>-<slug>.md."
         )
         raise HandoffArchiveError(msg)
-    handoffs = list(canonical.values())
-    target_keys = _chain_target_keys(handoffs + _archived_handoffs(base_path), base_path)
     buckets: dict[str, list[str]] = {"eligible": []}
     if rel in _locked_paths(base_path):
         buckets["skipped_locked"] = [rel]
-    elif _has_pointer(path) or _key(path) in target_keys:
-        buckets["skipped_chained"] = [rel]
     elif _dest_occupied(_canonical_dir(base_path) / _ARCHIVE_NAME / path.name):
         buckets["skipped_conflict"] = [rel]
     else:
