@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from gzkit.commands.handoff_archive import handoff_archive_cmd
 from gzkit.core.exceptions import PolicyBreachError
@@ -585,6 +586,38 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             message = str(caught.exception)
             self.assertIn("same-name file", message)
             self.assertNotIn("lock", message)
+
+    # output-contract: a lock-coupled refusal names what the operator does instead (ruling 299).
+    def test_a_kept_lock_coupled_handoff_names_the_list_of_discrepancies(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "locked.md", timestamp=_OLD_TS)
+            _record_lock_release(base, ".gzkit/handoffs/locked.md")
+            with redirect_stdout(StringIO()), self.assertRaises(PolicyBreachError) as caught:
+                handoff_archive_cmd(handoff=".gzkit/handoffs/locked.md", base_path=base)
+            self.assertIn("list of discrepancies", str(caught.exception))
+
+    # output-contract: a handoff gone before the move is named as gone, no guard blamed.
+    def test_a_handoff_gone_before_the_move_is_named_as_gone(self) -> None:
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            named = _write_handoff(base, "gone.md", timestamp=_OLD_TS)
+            real_execute = handoff_archive_cmd.__globals__["execute_archive"]
+
+            def vanish_then_execute(plan: object, **kwargs: object) -> object:
+                named.unlink()
+                return real_execute(plan, **kwargs)
+
+            with (
+                patch("gzkit.commands.handoff_archive.execute_archive", vanish_then_execute),
+                redirect_stdout(StringIO()),
+                self.assertRaises(PolicyBreachError) as caught,
+            ):
+                handoff_archive_cmd(handoff=".gzkit/handoffs/gone.md", base_path=base)
+            message = str(caught.exception)
+            self.assertIn("no longer in .gzkit/handoffs/", message)
+            self.assertNotIn("same-name file", message)
+            self.assertNotIn("lock-coupled", message)
 
     def test_a_kept_handoff_under_json_leaves_stdout_parseable(self) -> None:
         """--json is machine-readable on stdout; the refusal travels as the typed error."""

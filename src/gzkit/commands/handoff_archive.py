@@ -63,20 +63,32 @@ def _payload(plan: ArchivePlan, result: ArchiveResult | None, *, dry_run: bool) 
     return payload
 
 
-def _kept_message(handoff: str, *, locked: bool) -> str:
-    """Name why a guard kept the named handoff, and the recovery that can lift it (299).
+def _kept_message(handoff: str, payload: dict[str, Any]) -> str:
+    """Name why the named handoff was not moved, and what the operator does next (299).
+
+    The plan checks the lock guard before the destination, so a named handoff in
+    ``skipped_locked`` was kept by the lock; one in no skipped list was gone from
+    ``.gzkit/handoffs/`` when the move ran.
 
     Returns:
         The refusal: a lock-coupled handoff is cited by a booked release on the append-only
-        ledger, so nothing lifts its guard; an occupied destination clears when the
-        archive's same-name file is moved.
+        ledger, so nothing lifts its guard and it is recorded instead; an occupied
+        destination clears when the archive's same-name file is moved; a handoff gone
+        before the move is named as gone.
 
     """
-    if locked:
+    if payload["skipped_locked"]:
         return (
             f"{handoff} was not moved: it is lock-coupled, cited by a booked "
             "obpi_lock_released row, and nothing lifts that guard, since the ledger is "
-            "append-only (RP-12 rulings 291 and 299). It stays in .gzkit/handoffs/."
+            "append-only (RP-12 rulings 291 and 299). It stays in .gzkit/handoffs/; if a "
+            "check refuses it, record it on the contract's list of discrepancies."
+        )
+    if not payload["skipped_conflict"]:
+        return (
+            f"{handoff} was not moved: it was no longer in .gzkit/handoffs/ when the move "
+            "ran, so no guard kept it. Read uv run gz handoff list, then re-run on the "
+            "handoff it shows."
         )
     return (
         f"{handoff} was not moved: its archive destination is occupied by a same-name file, "
@@ -145,4 +157,4 @@ def handoff_archive_cmd(
     if handoff is not None and not moved:
         # The one act the operator named was not done (RP-12 ruling 292): a policy refusal,
         # reported on stderr by the CLI's boundary, so --json's stdout stays one payload.
-        raise PolicyBreachError(_kept_message(handoff, locked=bool(payload["skipped_locked"])))
+        raise PolicyBreachError(_kept_message(handoff, payload))
