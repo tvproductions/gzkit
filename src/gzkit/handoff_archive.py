@@ -45,10 +45,10 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gzkit.handoff_api import resolve_continues_from
+from gzkit.handoff_api import ARCHIVE_DIR_NAME, resolve_continues_from
 from gzkit.handoff_validation import HandoffValidationError, continues_from_refs, parse_frontmatter
 
-_ARCHIVE_NAME = "archive"
+_ARCHIVE_NAME = ARCHIVE_DIR_NAME
 
 
 class ArchivePlan(BaseModel):
@@ -315,7 +315,7 @@ class HandoffArchiveError(ValueError):
 
 
 def plan_archive_one(*, base_path: Path, handoff: str) -> ArchivePlan:
-    """Plan moving one named handoff aside, under the same guards (RP-12 ruling 291).
+    """Plan moving one named handoff aside (RP-12 rulings 291 and 292).
 
     A hangar handoff the replay refuses that never carried a composed turnover has no
     good version to restore; it is moved aside alone. No age is asked: the operator

@@ -113,7 +113,7 @@ def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
         f"The ledger's {row.event} row {row.id!r} carries a ts that does not parse "
         f"({row.ts!r}), so it cannot be placed before or after {instant.isoformat()} and the "
         f"ledger cannot be read as it stood then (RP-12 rulings 285 and 286). Void the row with "
-        f"`{command}`; a void the view reads at the instant drops it, and the read goes on."
+        f"`{command}`; a void of it reaches every instant (ruling 293), and the read goes on."
     )
 
 
@@ -141,9 +141,9 @@ class _LedgerAt(_ReadOnlyLedger):
     reader built on the ledger (the live stream, the evidence stream, ``query``) nets
     only the corrections booked by then. A row whose ``ts`` cannot be read cannot be
     placed before or after the instant, so the view refuses rather than guess, unless a
-    correction booked by then voids it, which the netting then drops; a correction whose
-    own ``ts`` does not parse is inert in the netting and is left out. Every write path
-    the ledger exposes is refused.
+    correction voids it, whenever booked, since such a row stood at no instant (ruling
+    293); a correction whose own ``ts`` does not parse is inert and is left out. Every
+    write path the ledger exposes is refused.
     """
 
     def __init__(self, source: Ledger, instant: datetime) -> None:
@@ -174,6 +174,9 @@ class _LedgerAt(_ReadOnlyLedger):
 
 def ledger_at(ledger: Ledger, instant: datetime) -> Ledger:
     """Read *ledger* as it stood at *instant*: its rows to then, corrected only by then.
+
+    A row that cannot be placed in time is dropped by a void booked at any time, since it
+    stood at no instant (ruling 293).
 
     A naive *instant* is read as UTC, as the ledger reads a naive ``ts``.
 

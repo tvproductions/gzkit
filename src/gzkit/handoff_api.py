@@ -335,6 +335,12 @@ class ResumeResult(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+#: The archive's directory under ``.gzkit/handoffs/``, one name for the chain walk and the
+#: archive (RP-12 ruling 292; GHI #689 retired the hand-mirrored copy).
+ARCHIVE_DIR_NAME = "archive"
+_HANDOFFS_REL = Path(".gzkit") / "handoffs"
+
+
 def _handoffs_dir(base_path: Path) -> Path:
     return base_path / ".gzkit" / "handoffs"
 
@@ -1093,9 +1099,12 @@ def resolve_continues_from(ref: str, current: Path, base_path: Path) -> Path:
     rooted = base_path / ref
     if rooted.exists():
         return rooted
-    archived = _handoffs_dir(base_path) / "archive" / candidate.name
-    if archived.exists():
-        return archived
+    # The fallback reads a handoff link alone: a bare name or one rooted at the handoffs
+    # directory, never any path by its name alone (O7 task 3's spec re-review).
+    if candidate.parent in {Path(), _HANDOFFS_REL}:
+        archived = _handoffs_dir(base_path) / ARCHIVE_DIR_NAME / candidate.name
+        if archived.exists():
+            return archived
     return sibling
 
 

@@ -19,6 +19,7 @@ from tempfile import TemporaryDirectory
 
 from gzkit.cli.main import _build_parser
 from gzkit.commands.handoff_archive import handoff_archive_cmd
+from gzkit.core.exceptions import PolicyBreachError
 from gzkit.handoff_api import resolve_continues_from
 from gzkit.handoff_archive import (
     HandoffArchiveError,
@@ -488,7 +489,7 @@ class ArchiveGuardUsesTheProductionResolverTests(unittest.TestCase):
 
 
 class ArchiveOneHandoffTests(unittest.TestCase):
-    """RP-12 ruling 291: one named handoff is moved aside alone, under the same guards."""
+    """RP-12 rulings 291 and 292: one named handoff moved aside alone, a chained one too."""
 
     def test_the_named_handoff_moves_alone(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -540,10 +541,35 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             base = Path(tmp)
             locked = _write_handoff(base, "locked.md", timestamp=_OLD_TS)
             _record_lock_release(base, ".gzkit/handoffs/locked.md")
-            with redirect_stdout(StringIO()), self.assertRaises(SystemExit) as caught:
+            with redirect_stdout(StringIO()), self.assertRaises(PolicyBreachError) as caught:
                 handoff_archive_cmd(handoff=".gzkit/handoffs/locked.md", base_path=base)
-            self.assertEqual(caught.exception.code, 3)
+            self.assertEqual(caught.exception.exit_code, 3)
             self.assertTrue(locked.exists())
+
+    def test_a_kept_handoff_under_json_leaves_stdout_parseable(self) -> None:
+        """--json is machine-readable on stdout; the refusal travels as the typed error."""
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            _write_handoff(base, "locked.md", timestamp=_OLD_TS)
+            _record_lock_release(base, ".gzkit/handoffs/locked.md")
+            out = StringIO()
+            with redirect_stdout(out), self.assertRaises(PolicyBreachError) as caught:
+                handoff_archive_cmd(
+                    handoff=".gzkit/handoffs/locked.md", as_json=True, base_path=base
+                )
+            self.assertEqual(json.loads(out.getvalue())["moved"], [])
+            self.assertEqual(caught.exception.exit_code, 3)
+
+    def test_a_pointer_into_another_directory_never_resolves_into_the_archive(self) -> None:
+        """Ruling 292's fallback reads a handoff link alone, never any path by its name."""
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            child = _write_handoff(base, "child.md", timestamp=_OLD_TS)
+            archive = base / ".gzkit" / "handoffs" / "archive"
+            archive.mkdir(parents=True)
+            (archive / "same.md").write_text("archived", encoding="utf-8")
+            resolved = resolve_continues_from("docs/elsewhere/same.md", child, base)
+            self.assertNotEqual(resolved.parent, archive)
 
     def test_a_dry_run_names_the_move_and_makes_none(self) -> None:
         with TemporaryDirectory() as tmp:

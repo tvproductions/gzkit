@@ -15,6 +15,7 @@ from typing import Any
 
 from gzkit.cli.helpers.durations import parse_older_than_days
 from gzkit.commands.common import GzCliError, console, get_project_root
+from gzkit.core.exceptions import PolicyBreachError
 from gzkit.handoff_archive import (
     ArchivePlan,
     ArchiveResult,
@@ -87,7 +88,7 @@ def handoff_archive_cmd(
 ) -> None:
     """Archive handoffs older than ``--older-than``, or one ``--handoff`` (move-not-delete).
 
-    ``--handoff`` moves one named handoff aside under the same guards (RP-12 ruling 291);
+    ``--handoff`` moves one named handoff aside, a chained one too (RP-12 rulings 291, 292);
     ``--older-than`` moves every handoff past the age threshold (REQ-01..05). ``--dry-run``
     reports the would-move set and mutates nothing. ``now`` is injectable so age
     classification can be asserted deterministically; the CLI path leaves it ``None``.
@@ -95,7 +96,8 @@ def handoff_archive_cmd(
     Raises:
         GzCliError: *handoff* names no handoff in the canonical store, or neither or both
             of *older_than* and *handoff* is given.
-        SystemExit: Code 3 when the handoff *handoff* names is not moved, a guard keeping it.
+        PolicyBreachError: The handoff *handoff* names is not moved, a guard keeping it (exit
+            3); under ``--json`` the payload is still printed whole on stdout first.
 
     """
     root = get_project_root() if base_path == Path() else base_path
@@ -119,10 +121,11 @@ def handoff_archive_cmd(
         _render(payload, dry_run=dry_run)
     moved = payload["would_move"] if dry_run else payload["moved"]
     if handoff is not None and not moved:
-        # The one act the operator named was not done (RP-12 ruling 292).
-        console.print(
-            f"{handoff} was not moved: a guard keeps it, as SKIPPED names above "
-            "(lock-coupled, or its archive destination occupied).",
-            style="red",
+        # The one act the operator named was not done (RP-12 ruling 292): a policy refusal,
+        # reported on stderr by the CLI's boundary, so --json's stdout stays one payload.
+        msg = (
+            f"{handoff} was not moved: a guard keeps it (lock-coupled, or its archive "
+            "destination occupied), as the plan's skipped list names. Release the lock or "
+            "clear the archive's same-name file, then re-run."
         )
-        raise SystemExit(3)
+        raise PolicyBreachError(msg)
