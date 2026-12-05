@@ -122,6 +122,11 @@
       "class": "read_only",
       "measured_seconds": 4.05
     },
+    "Handoff turnover replay": {
+      "class": "read_only",
+      "why": "Measured 2026-12-05 (RP-12 ruling 295), run alone against a marker file: nothing under the tree was newer afterwards; it reads .gzkit/handoffs/ and the ledger only.",
+      "measured_seconds": 0.43
+    },
     "Insights shape": {
       "class": "read_only",
       "measured_seconds": 0.21

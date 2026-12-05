@@ -1,9 +1,9 @@
 """The shift turnover's three views, read as the ledger stood at an instant (RP-12 O7 task 1).
 
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: ruling 19 has `gz handoff
-create` compose § Shift turnover from three views and the `handoff-documents` gate
-replay the ledger to each handoff's timestamp. The views are the tags hung and not
-cleared with their holder (ruling 4), the findings awaiting buy-back, the open
+create` compose § Shift turnover from three views and `gz check` replay the ledger to
+each handoff's timestamp, in a step of its own (ruling 295). The views are the tags hung
+and not cleared with their holder (ruling 4), the findings awaiting buy-back, the open
 inspector's lines alone (ruling 284), and the orders from commencement to close with
 the stops holding each (ruling 283). An instant reads the ledger as it stood then: its
 rows to that instant, netted only by the corrections booked by then (ruling 285). A
@@ -26,6 +26,8 @@ from unittest.mock import patch
 from rich.console import Console
 
 from gzkit.commands.handoff import handoff_create_cmd, handoff_resume_cmd
+from gzkit.commands.quality import _STEP_GUARD_META, _apply_mx_seam, _build_check_steps
+from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.events import (
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
@@ -38,6 +40,7 @@ from gzkit.handoff_api import create_handoff, resume_handoff
 from gzkit.handoff_validation import TURNOVER_SECTION, HandoffValidationError
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_corrections import CORRECTION_EVENT
+from gzkit.mx import levels
 from gzkit.mx.turnover import (
     HandedOver,
     TurnoverError,
@@ -48,7 +51,7 @@ from gzkit.mx.turnover import (
     review_turnover,
     turnover_body,
 )
-from gzkit.quality import run_handoff_document_audit
+from gzkit.quality import run_handoff_document_audit, run_handoff_turnover_replay
 from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
@@ -1050,7 +1053,7 @@ class TheResume(_HandoffCase):
 
 
 class _ReplayCase(_HandoffCase):
-    """A hangar session on the fixed timeline, and the gate run over the project."""
+    """A hangar session on the fixed timeline, and the replay run over the project."""
 
     def open_session(self, minute: int, session: str = "s-replay") -> None:
         # The hangar, as the ledger stood: a session opened on the fixed timeline.
@@ -1058,6 +1061,9 @@ class _ReplayCase(_HandoffCase):
         open_marker(self.base)
 
     def audit(self) -> Any:
+        return run_handoff_turnover_replay(self.base)
+
+    def documents(self) -> Any:
         return run_handoff_document_audit(self.base)
 
     def drop_tag_line(self, path: Path, n: int) -> None:
@@ -1067,8 +1073,8 @@ class _ReplayCase(_HandoffCase):
 
 
 class TheReplay(_ReplayCase):
-    """Ruling 19, refusal 7: the handoff-documents gate replays the ledger to each hangar
-    handoff's instants, and one whose turnover lacks a tag hung then fails (ruling 289)."""
+    """Ruling 19, refusal 7: `gz check` replays the ledger to each hangar handoff's
+    instants, and one whose turnover lacks a tag hung then fails (rulings 289 and 295)."""
 
     def test_a_turnover_naming_every_hung_tag_passes(self) -> None:
         # given an open hangar and a handoff composed while a tag hangs
@@ -1264,7 +1270,9 @@ class TheReplayPlacedAndReported(_ReplayCase):
         # then the void reaches the replay, and no tag was owed
         self.assertTrue(result.success, result.stdout)
 
-    def test_a_replay_omission_and_a_document_violation_are_reported_apart(self) -> None:
+    def test_a_replay_omission_and_a_document_violation_are_reported_by_their_own_steps(
+        self,
+    ) -> None:
         # given a turnover edited to drop a hung tag, and a second handoff, written after the
         # documents gate's enforcement cutover, whose required section was emptied by hand
         self.open_session(0)
@@ -1274,14 +1282,18 @@ class TheReplayPlacedAndReported(_ReplayCase):
         hollow = self.write(300_000)
         text = hollow.read_text(encoding="utf-8")
         hollow.write_text(text.replace(_SECTIONS["Important Context"], ""), encoding="utf-8")
-        # when the gate replays the corpus
-        result = self.audit()
-        # then each is reported under its own heading, with its own recovery
-        self.assertFalse(result.success)
-        self.assertIn("failed validate_handoff_document", result.stdout)
-        self.assertIn("replayed to their instants", result.stdout)
-        self.assertIn("token-block invariant", result.stderr)
-        self.assertIn("ruling 291", result.stderr)
+        # when the replay and the documents gate each run over the corpus
+        replay = self.audit()
+        documents = self.documents()
+        # then each fails on its own finding alone, with its own recovery (ruling 295)
+        self.assertFalse(replay.success)
+        self.assertIn("replayed to their instants", replay.stdout)
+        self.assertNotIn("failed validate_handoff_document", replay.stdout)
+        self.assertIn("ruling 291", replay.stderr)
+        self.assertFalse(documents.success)
+        self.assertIn("failed validate_handoff_document", documents.stdout)
+        self.assertNotIn("replayed to their instants", documents.stdout)
+        self.assertIn("token-block invariant", documents.stderr)
 
     def test_a_late_void_of_an_unplaceable_row_reaches_every_earlier_handoff(self) -> None:
         # given a hangar handoff at minute 10, a tag_hung row whose ts does not parse, and a
@@ -1319,8 +1331,8 @@ class TheReplayPlacedAndReported(_ReplayCase):
         text = path.read_text(encoding="utf-8")
         path.write_text(text.replace(_SECTIONS["Important Context"], ""), encoding="utf-8")
         self.edit_timestamp(path, _at(300_000).strftime("%Y-%m-%dT%H:%M:%SZ"))
-        # when the gate replays the corpus
-        result = self.audit()
+        # when the documents gate reads the corpus
+        result = self.documents()
         # then its date places it after the cutover, and the document is still validated
         self.assertFalse(result.success)
         self.assertIn("failed validate_handoff_document", result.stdout)
@@ -1338,6 +1350,83 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.assertIn("ruling 19", result.stderr)
         self.assertIn("git log --follow", result.stderr)
         self.assertIn("gz handoff archive --handoff", result.stderr)
+
+
+class TheReplayPinnedInItsOwnStep(_ReplayCase):
+    """Ruling 295: the replay is its own `gz check` step, pinned at CRITICAL, so an omission
+    fails inside the hangar while the document checks keep their demotion."""
+
+    _STEP = "Handoff turnover replay"
+
+    def test_the_replay_has_its_own_step_in_gz_check(self) -> None:
+        # given the canonical `gz check` steps
+        steps = [name for name, _ in _build_check_steps()]
+        # when the replay's step and the documents step are looked up
+        # then both run, as two steps
+        self.assertIn(self._STEP, steps)
+        self.assertIn("Handoff documents", steps)
+
+    def test_the_documents_step_no_longer_replays(self) -> None:
+        # given a turnover edited to drop a hung tag, its document otherwise valid
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.drop_tag_line(self.write(10), 1)
+        # when the documents gate reads the corpus
+        result = self.documents()
+        # then it passes: the omission is the replay's finding, not the documents gate's
+        self.assertTrue(result.success, result.stdout)
+
+    def test_the_replay_step_is_pinned_at_critical(self) -> None:
+        # given the levels `gz check` applies at the MX seam
+        meta = _STEP_GUARD_META
+        # when the replay's step is read
+        guard, level = meta[self._STEP]
+        # then it is the replay's guard at CRITICAL, so an open hangar never demotes it
+        self.assertEqual(guard, "handoff-turnover-replay")
+        self.assertEqual(level, levels.CRITICAL)
+
+    def test_an_omission_stays_fatal_inside_the_open_hangar(self) -> None:
+        # given an open hangar and a turnover edited to drop a hung tag
+        self.open_session(0)
+        self.issue(1, 1)
+        self.hang(2, 1)
+        self.drop_tag_line(self.write(10), 1)
+        guard, level = _STEP_GUARD_META[self._STEP]
+        documents_guard, documents_level = _STEP_GUARD_META["Handoff documents"]
+        breach = run_handoff_document_audit(self.base).model_copy(
+            update={"success": False, "returncode": 3}
+        )
+        # when the replay's failure, and a documents breach beside it, pass the MX seam
+        seamed = _apply_mx_seam(self.audit(), guard, level, self.base)
+        demoted = _apply_mx_seam(breach, documents_guard, documents_level, self.base)
+        # then the replay still fails while the hangar demotes the documents breach
+        self.assertFalse(seamed.success)
+        self.assertEqual(seamed.returncode, 3)
+        self.assertTrue(demoted.success, "the hangar is open, so an ERROR step is demoted")
+
+    # output-contract: the replay's PASS line counts the hangar handoffs it judged, in the
+    # right number (RP-12 rulings 19 and 295).
+    def test_the_pass_line_counts_the_hangar_handoffs_replayed(self) -> None:
+        # given one handoff written outside the hangar, then two inside it
+        self.write(0)
+        self.open_session(1)
+        self.write(10)
+        first = self.audit()
+        self.write(11)
+        # when the replay runs over one hangar handoff, then over two
+        second = self.audit()
+        # then each PASS line counts the hangar handoffs alone
+        self.assertIn("1 hangar handoff replayed", first.stdout)
+        self.assertIn("2 hangar handoffs replayed", second.stdout)
+
+    def test_the_control_catches_its_fixture(self) -> None:
+        # given the production enforcement registry
+        records = {r.claim_id: r for r in production_enforcement_registry()}
+        # when the replay's negative control runs
+        outcome = _run_single_claim(records["handoff-turnover-replay"]).outcome
+        # then it catches its plant and no decoy
+        self.assertEqual(outcome, "PASS")
 
 
 if __name__ == "__main__":

@@ -841,6 +841,19 @@
       "binding_sha256": "a01b5094bfb161e547c7898d0a59ce204c9eeb4dfdf3880ade9a298bb5a3bb81",
       "authority": "GHI #1423 (operator ruling 2026-12-02, verbatim: \"C\")",
       "proposed_by": "claude-code session 2026-12-02"
+    },
+    {
+      "claim_id": "handoff-turnover-replay",
+      "guard": "gzkit.quality:run_handoff_turnover_replay",
+      "failing_test": "tests.test_turnover.TheReplay.test_a_turnover_edited_to_drop_a_hung_tag_fails_naming_both",
+      "mutation": {
+        "find": "    failure = _replay_failure(replayed, ledger_refusal)\n",
+        "replace": "    failure = _replay_failure([], ledger_refusal)\n",
+        "label": "no omission the replay finds is ever reported"
+      },
+      "binding_sha256": "cd6c0a6b567d34215c093a529114e820ca0d35dda099d00fd5dcbe3b3d3bb399",
+      "authority": "RP-12 ruling 295 (operator, by selection: \"A: Pin it, fatal in hangar (Rec.)\", 2026-12-05)",
+      "proposed_by": "claude-code session 2026-12-05"
     }
   ]
 }

@@ -31,8 +31,9 @@ from typing import TYPE_CHECKING, Any
 
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.enforcement import create_fixture_tempdir, enforces, get_enforcement_registry
+from gzkit.events import TagHungEvent, TagIssuedEvent
 from gzkit.executables import resolve_executable
-from gzkit.ledger import Ledger
+from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 
 from . import _qc_nc_composite as _cx
@@ -54,6 +55,7 @@ from ._qc_nc_entrypoints import (
     _ep_catalog_repair_reqs,
     _ep_catalog_work_packages,
     _ep_dependency_currency_citations,
+    _ep_handoff_turnover_replay,
     _ep_harness_session_single_source,
     _ep_hexagon_dependencies,
     _ep_hexagon_dependencies_admits_baselined,
@@ -3054,6 +3056,94 @@ def _build_handoff_documents() -> Path:
     return root
 
 
+#: The replay control's tag, the hangar's session and each handoff's minute past 2030.
+_REPLAY_TAG = "TAG-01-nc"
+_REPLAY_SESSION = "mx-nc"
+
+
+def _replay_handoff(root: Path, minute: int, turnover: str | None) -> None:
+    """Write a valid hangar handoff at *minute*, its § Shift Turnover naming *turnover*."""
+    stamp = f"20300101T00{minute:02d}00Z"
+    body = "".join(
+        f"## {heading}\n\nThe replay control's handoff at minute {minute}.\n\n"
+        for heading in (
+            "Current State Summary",
+            "Important Context",
+            "Decisions Made",
+            "Immediate Next Steps",
+            "Pending Work / Open Loops",
+            "Verification Checklist",
+            "Evidence / Artifacts",
+        )
+    )
+    if turnover is not None:
+        body += (
+            "## Shift Turnover\n\nComposed from the ledger.\n\n"
+            f"Tags hung and not cleared:\n{turnover}\n"
+        )
+    _write(
+        root / ".gzkit" / "handoffs" / f"{stamp}-replay-{minute}.md",
+        "---\nmode: CREATE\nadr_id: null\nbranch: main\n"
+        f"timestamp: '2030-01-01T00:{minute:02d}:00Z'\nagent: agent:test\n---\n\n{body}",
+    )
+
+
+def _build_handoff_turnover_replay() -> Path:
+    """Build a ledger with a tag hung inside an open hangar, and four handoffs about it.
+
+    The hangar opens at minute 2 and ``TAG-01-nc`` hangs at minute 4. The plant is a
+    hangar handoff at minute 10 whose turnover omits the hung tag (P1); the decoys are a
+    handoff at minute 1, before the hangar opened (D1), one at minute 3, in the hangar
+    before the tag hung (D2), and one at minute 11 naming the tag (D3), and must stay
+    silent (RP-12 rulings 19, 289 and 295). A replay refusing every hangar handoff fails
+    the control on D2 and D3; one judging none fails it on P1.
+
+    Returns:
+        The fixture project root.
+
+    """
+    root = _mkroot("handoff-turnover-replay")
+    item = {
+        "id": _REPLAY_TAG,
+        "tag_id": _REPLAY_TAG,
+        "order": "ORD-01-nc",
+        "work_package": "WP-01-nc",
+        "tag_class": "Danger",
+        "surface_kind": "path",
+        "surface": "path:src/nc.py",
+        "surface_name": "src/nc.py",
+        "position": "off",
+        "hazard": "The control's surface is rewritten.",
+        "removal_procedure": "Restore it.",
+        "source": "order-work",
+        "check_level": "C",
+        "mx_session_id": _REPLAY_SESSION,
+    }
+    ledger = Ledger(root / ".gzkit" / "ledger.jsonl")
+    ledger.path.parent.mkdir(parents=True, exist_ok=True)
+    at = "2030-01-01T00:{:02d}:00+00:00".format
+    hung = {**item, "event": "tag_hung", "dispatch_id": "D-00000000000000aa"}
+    ledger.append(
+        LedgerEvent.model_validate(
+            {"event": "mx_session_opened", "id": _REPLAY_SESSION, "ts": at(2)}
+            | {"session_id": _REPLAY_SESSION}
+        )
+    )
+    ledger.append(
+        ledger_row(TagIssuedEvent.model_validate({**item, "event": "tag_issued", "ts": at(3)}))
+    )
+    ledger.append(
+        ledger_row(
+            TagHungEvent.model_validate({**hung, "issued_by_session": _REPLAY_SESSION, "ts": at(4)})
+        )
+    )
+    _replay_handoff(root, 1, None)
+    _replay_handoff(root, 3, None)
+    _replay_handoff(root, 10, "- none")
+    _replay_handoff(root, 11, f"- `{_REPLAY_TAG}` hung on src/nc.py")
+    return root
+
+
 def _build_preflight() -> Path:
     """Build a stale pipeline marker in an INITIALIZED project.
 
@@ -3564,6 +3654,12 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
     ("task-envelope-coherence", _build_task_envelope_coherence, _ep._ep_task_envelope_coherence),
     ("lock-exchange-coupling", _build_lock_exchange_coupling, _ep._ep_lock_exchange_coupling),
     ("handoff-documents", _build_handoff_documents, _ep._ep_handoff_documents),
+    (
+        "handoff-turnover-replay",
+        _build_handoff_turnover_replay,
+        _ep_handoff_turnover_replay,
+        "is not in its Shift Turnover",
+    ),
     ("preflight", _build_preflight, _ep._ep_preflight),
     ("surface-fidelity", _build_surface_fidelity, _ep._ep_surface_fidelity),
     (

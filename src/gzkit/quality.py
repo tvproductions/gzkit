@@ -2404,21 +2404,14 @@ def _replay_corpus(project_root: Path) -> tuple[list[str], str | None, int]:
     return found, None, replay.judged
 
 
-def _handoff_audit_summary(grandfathered: int, hollow: int, replayed: int = 0) -> str:
+def _handoff_audit_summary(grandfathered: int, hollow: int) -> str:
     """State the audit's PASS line, naming every entry it did not hold to the full check.
 
     Returns:
-        The summary, with the hangar handoffs replayed and the grandfathered and hollow
-        counts when there are any.
+        The summary, with the grandfathered and hollow counts when there are any.
 
     """
     summary = "All post-cutover handoff register entries valid."
-    if replayed:
-        plural = "handoff" if replayed == 1 else "handoffs"
-        summary += (
-            f" ({replayed} hangar {plural} replayed against the ledger, every hung tag "
-            "turned over.)"
-        )
     if grandfathered:
         plural = "entry" if grandfathered == 1 else "entries"
         summary += f" ({grandfathered} pre-cutover legacy {plural} grandfathered.)"
@@ -2433,10 +2426,35 @@ def _handoff_audit_summary(grandfathered: int, hollow: int, replayed: int = 0) -
     return summary
 
 
-def _handoff_audit_failure(
-    blocking: list[str], replayed: list[str], ledger_refusal: str | None
-) -> QualityResult | None:
-    """Report each kind of failure under its own heading, with its own recovery.
+def _handoff_audit_failure(blocking: list[str]) -> QualityResult | None:
+    """Report the register entries that fail validate_handoff_document, with the recovery.
+
+    Returns:
+        The failing result, or None when nothing failed.
+
+    """
+    if not blocking:
+        return None
+    return QualityResult(
+        success=False,
+        command="handoff-document audit",
+        stdout=(
+            "Handoff register entries authored on/after the enforcement cutover "
+            f"({_HANDOFF_ENFORCEMENT_CUTOVER}) failed validate_handoff_document:\n"
+            + "\n".join(blocking)
+        ),
+        stderr=(
+            "A register entry is fail-closed on the token-block invariant "
+            "(.gzkit/rules/token-block-discipline.md): its frontmatter must satisfy "
+            "HandoffFrontmatter and it must carry the seven required sections. Fix the "
+            "offending frontmatter/sections. Then re-run uv run gz check."
+        ),
+        returncode=3,
+    )
+
+
+def _replay_failure(replayed: list[str], ledger_refusal: str | None) -> QualityResult | None:
+    """Report each kind of replay failure under its own heading, with its own recovery.
 
     Returns:
         The failing result, or None when nothing failed.
@@ -2444,18 +2462,6 @@ def _handoff_audit_failure(
     """
     out: list[str] = []
     err: list[str] = []
-    if blocking:
-        out.append(
-            "Handoff register entries authored on/after the enforcement cutover "
-            f"({_HANDOFF_ENFORCEMENT_CUTOVER}) failed validate_handoff_document:\n"
-            + "\n".join(blocking)
-        )
-        err.append(
-            "A register entry is fail-closed on the token-block invariant "
-            "(.gzkit/rules/token-block-discipline.md): its frontmatter must satisfy "
-            "HandoffFrontmatter and it must carry the seven required sections. Fix the "
-            "offending frontmatter/sections."
-        )
     if replayed:
         out.append(
             "Hangar handoffs whose Shift Turnover, replayed to their instants, omits what the "
@@ -2481,10 +2487,43 @@ def _handoff_audit_failure(
         return None
     return QualityResult(
         success=False,
-        command="handoff-document audit",
+        command="handoff turnover replay",
         stdout="\n\n".join(out),
         stderr=" ".join([*err, "Then re-run uv run gz check."]),
         returncode=3,
+    )
+
+
+def run_handoff_turnover_replay(project_root: Path) -> QualityResult:
+    """Replay the ledger to each hangar handoff's instants (RP-12 rulings 19, 289 to 295).
+
+    A handoff written while the hangar is open must turn over every tag hung and not
+    cleared at its instants. The replay is a step of its own, pinned at CRITICAL by
+    ``gz check``'s MX seam (ruling 295), so the hangar, the only time such a handoff is
+    written, never demotes an omission to advisory; the document checks stay in
+    ``run_handoff_document_audit`` and keep their demotion.
+
+    Mode contract (``.gzkit/rules/mode-contract.md``): on at the operational condition and
+    on at the hangar and drydock levels.
+
+    Returns:
+        A passing QualityResult naming the hangar handoffs replayed, or a failing one
+        naming each omission, or the ledger the replay cannot read.
+
+    """
+    replayed, ledger_refusal, judged = _replay_corpus(project_root)
+    failure = _replay_failure(replayed, ledger_refusal)
+    if failure is not None:
+        return failure
+    plural = "handoff" if judged == 1 else "handoffs"
+    return QualityResult(
+        success=True,
+        command="handoff turnover replay",
+        stdout=(
+            f"{judged} hangar {plural} replayed against the ledger, every hung tag turned over."
+        ),
+        stderr="",
+        returncode=0,
     )
 
 
@@ -2558,15 +2597,14 @@ def run_handoff_document_audit(project_root: Path) -> QualityResult:
             continue
         blocking.extend(f"{rel}: {violation}" for violation in violations)
 
-    replay = _replay_corpus(project_root)
-    failure = _handoff_audit_failure(blocking, replay[0], replay[1])
+    failure = _handoff_audit_failure(blocking)
     if failure is not None:
         return failure
 
     return QualityResult(
         success=True,
         command="handoff-document audit",
-        stdout=_handoff_audit_summary(grandfathered, hollow, replay[2]),
+        stdout=_handoff_audit_summary(grandfathered, hollow),
         stderr="",
         returncode=0,
     )

@@ -5,7 +5,7 @@ description: Use to create or resume a session handoff document.
 category: agent-operations
 compatibility: Requires GovZero v6 framework; works with any agent operating under GovZero governance
 metadata:
-  skill-version: "7.11.0"
+  skill-version: "7.12.0"
   govzero-framework-version: "v6"
   version-consistency-rule: "Skill major version tracks GovZero major. Minor increments for governance rule changes. Patch increments for tooling/template improvements."
   govzero-compliance-areas: "charter (gates 1-5), lifecycle (state machine), session continuity"
@@ -16,7 +16,7 @@ last_reviewed: 2026-12-05
 model: opus
 ---
 
-# gz-session-handoff (v7.10.1)
+# gz-session-handoff (v7.12.0)
 
 ## Purpose
 
@@ -403,7 +403,7 @@ verified TRUE (`gz obpi status` → `ATTESTED COMPLETED`); claims are verified
 
 ### Shift turnover (hangar sessions)
 
-While `.gzkit/mx.json` is open, a session relief is a **shift turnover** (`docs/rnd/contractor-kit.md`, decision C11), and `gz handoff create` composes the handoff's § Shift Turnover by construction, every mode included, from three views read as the ledger stood at its timestamp: the tags hung and not cleared with their holder, the findings awaiting buy-back (the open inspector's lines) and the orders from commencement to close with the stops holding each (RP-12 rulings 19 and 283 to 288). Never author it: an authored body or heading is refused; add notes with `--turnover-note`. On RESUME, `gz handoff resume` prints the turnover handed over beside the views read now, each entry standing, new since or gone since (ruling 288); review it, and your own handoff records by construction the state you took on. The MX session holds every hung tag and the lease, never the harness session a `/clear` replaces (rulings 3 and 149), so a relief inside one MX session takes over nothing by name; a lock naming a `claude-code-<id>` agent predates ruling 149. The `handoff-documents` step of `gz check` replays the ledger to each hangar handoff's frontmatter and file-name instants and fails one whose turnover omits a tag hung then (refusal 7; rulings 289 to 293). Its recovery: restore the composed turnover from the commit that wrote it (`git log --follow -- <path>`), or, for a handoff never composed, `gz handoff archive --handoff <path>` with the omission recorded on the contract's list of discrepancies (rulings 291 and 292).
+While `.gzkit/mx.json` is open, a session relief is a **shift turnover** (`docs/rnd/contractor-kit.md`, decision C11), and `gz handoff create` composes the handoff's § Shift Turnover by construction, every mode included, from three views read as the ledger stood at its timestamp: the tags hung and not cleared with their holder, the findings awaiting buy-back (the open inspector's lines) and the orders from commencement to close with the stops holding each (RP-12 rulings 19 and 283 to 288). Never author it: an authored body or heading is refused; add notes with `--turnover-note`. On RESUME, `gz handoff resume` prints the turnover handed over beside the views read now, each entry standing, new since or gone since (ruling 288); review it, and your own handoff records by construction the state you took on. The MX session holds every hung tag and the lease, never the harness session a `/clear` replaces (rulings 3 and 149), so a relief inside one MX session takes over nothing by name; a lock naming a `claude-code-<id>` agent predates ruling 149. The `Handoff turnover replay` step of `gz check` replays the ledger to each hangar handoff's frontmatter and file-name instants and fails one whose turnover omits a tag hung then, pinned at CRITICAL so the open hangar never demotes it (refusal 7; rulings 289 to 293 and 295). Its recovery: restore the composed turnover from the commit that wrote it (`git log --follow -- <path>`), or, for a handoff never composed, `gz handoff archive --handoff <path>` with the omission recorded on the contract's list of discrepancies (rulings 291 and 292).
 
 ---
 

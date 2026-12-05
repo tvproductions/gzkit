@@ -31,12 +31,6 @@ class TheAuditSummary(unittest.TestCase):
         self.assertIn("(12 pre-cutover legacy entries grandfathered.)", summary)
         self.assertIn("(4 hollow entries tolerated per", summary)
 
-    # output-contract: the PASS line counts the hangar handoffs replayed (RP-12 ruling 19).
-    def test_the_replay_count_is_stated(self) -> None:
-        self.assertIn("(1 hangar handoff replayed", _handoff_audit_summary(0, 0, 1))
-        self.assertIn("(235 hangar handoffs replayed", _handoff_audit_summary(0, 0, 235))
-        self.assertNotIn("replayed", _handoff_audit_summary(0, 0, 0))
-
 
 if __name__ == "__main__":
     unittest.main()

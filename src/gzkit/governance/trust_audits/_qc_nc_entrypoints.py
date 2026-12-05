@@ -1693,6 +1693,28 @@ def _ep_handoff_documents(root: Path) -> int:
     return 1 if not run_handoff_document_audit(root).success else 0
 
 
+def _ep_handoff_turnover_replay(root: Path) -> list[str]:
+    """Return the replay's omissions only when the plant alone is named (RP-12 ruling 295).
+
+    The plant is the hangar handoff at minute 10, whose turnover omits the hung tag; the
+    decoys at minutes 1, 3 and 11 (before the hangar, before the tag hung, naming the
+    tag) must stay silent.
+
+    Returns:
+        The failing replay's omission lines when exactly the plant is named, otherwise
+        nothing.
+
+    """
+    from gzkit.quality import run_handoff_turnover_replay  # noqa: PLC0415
+
+    result = run_handoff_turnover_replay(root)
+    lines = [line for line in result.stdout.splitlines() if line.startswith(".gzkit/")]
+    named = {line.split(":", 1)[0].rsplit("/", 1)[-1][:16] for line in lines}
+    if result.success or named != {"20300101T001000Z"}:
+        return []
+    return lines
+
+
 def _ep_handoff_documents_populated(root: Path) -> list[str]:
     """Production path for the present-but-empty handoff invariant (GHI #698).
 

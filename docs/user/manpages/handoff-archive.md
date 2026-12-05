@@ -47,7 +47,7 @@ gz handoff archive (--older-than DURATION | --handoff PATH) [--dry-run] [--json]
 | Option | Description |
 |--------|-------------|
 | `--older-than DURATION` | Age threshold, e.g. `30d`. Handoffs older than this are eligible. One of this or `--handoff` is required. |
-| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked, and a chained handoff may move, since a `continues_from` link resolves into `archive/` (RP-12 ruling 292); the lock-coupling and migration-floor guards still apply. A named handoff a guard keeps exits 3. This is the recovery for a hangar handoff the `handoff-documents` replay refuses that never carried a composed Shift Turnover (RP-12 ruling 291). |
+| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked, and a chained handoff may move, since a `continues_from` link resolves into `archive/` (RP-12 ruling 292); the lock-coupling and migration-floor guards still apply. A named handoff a guard keeps exits 3. This is the recovery for a hangar handoff that `gz check`'s `Handoff turnover replay` step refuses, one that never carried a composed Shift Turnover (RP-12 rulings 291 and 295). |
 | `--dry-run` | Report the would-move set and skipped groups without moving anything. |
 | `--json` | Emit the machine-readable plan/result payload. |
 

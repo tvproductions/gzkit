@@ -111,6 +111,11 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # No waiver admits a disagreeing cell: the page's table and the ledger define it
     # (RP-12 ruling 275).
     "mode-contract-accepted": EXEMPTS_NONE,
+    # No waiver, grandfather or cutover admits an omission: every handoff under
+    # .gzkit/handoffs/ is replayed whatever its date. Archiving one moves it out of the
+    # scanned directory (a scope predicate) and a void corrects the ledger the replay
+    # reads, so neither admits a judged omission (RP-12 rulings 291 and 295).
+    "handoff-turnover-replay": EXEMPTS_NONE,
     # The inventory is the tracking, not a waiver: an off item it lists is still
     # refused once on, and nothing admits an untracked one (GHI #1332).
     "astral-discipline-ty-strictness": EXEMPTS_NONE,

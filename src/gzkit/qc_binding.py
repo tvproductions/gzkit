@@ -199,6 +199,9 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Gate enrollment": ("audit", "src/", "bound", "python_function"),
     "Population controls": ("audit", "src/", "bound", "python_function"),
     "Handoff documents": ("audit", "docs/", "bound", "python_function"),
+    # Subject is `.gzkit/`: the handoffs under .gzkit/handoffs/ replayed against the
+    # ledger. `bound`: an omission exits 3 and fails the step, pinned CRITICAL (295).
+    "Handoff turnover replay": ("audit", ".gzkit/", "bound", "python_function"),
     "Preflight": ("audit", ".gzkit/", "bound", "python_function"),
     "Surface fidelity": ("audit", "docs/", "bound", "python_function"),
     "Line endings": ("audit", "all", "bound", "python_function"),

@@ -1253,8 +1253,8 @@ uv run gz handoff archive --older-than 30d
 
 To move one named handoff aside, `--handoff <path>` asks no age and may move a chained one,
 since a `continues_from` link resolves into `archive/`; it is the recovery for a hangar
-handoff the `handoff-documents` gate refuses that never carried a composed Shift Turnover
-(RP-12 rulings 291 and 292). A handoff a guard keeps exits 3:
+handoff that `gz check`'s `Handoff turnover replay` step refuses, one that never carried a
+composed Shift Turnover (RP-12 rulings 291, 292 and 295). A handoff a guard keeps exits 3:
 
 ```bash
 uv run gz handoff archive --handoff .gzkit/handoffs/<timestamp>-<slug>.md --dry-run

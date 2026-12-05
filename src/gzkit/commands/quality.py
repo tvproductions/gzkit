@@ -149,6 +149,9 @@ _STEP_GUARD_META: dict[str, tuple[str, int]] = {
     "Gate enrollment": ("gate-enrollment", _mx_levels.ERROR),
     "Population controls": ("population-controls", _mx_levels.ERROR),
     "Handoff documents": ("handoff-documents", _mx_levels.ERROR),
+    # CRITICAL: a hangar handoff is written only while the hangar is open, so a demoted
+    # replay would never block the omission it exists to refuse (RP-12 ruling 295).
+    "Handoff turnover replay": ("handoff-turnover-replay", _mx_levels.CRITICAL),
     "Preflight": ("preflight", _mx_levels.ERROR),
     "Surface fidelity": ("surface-fidelity", _mx_levels.ERROR),
     "Line endings": ("line-endings", _mx_levels.ERROR),
@@ -675,6 +678,7 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         run_gate_enrollment_audit,
         run_guard_canary_sweep_audit,
         run_handoff_document_audit,
+        run_handoff_turnover_replay,
         run_harness_session_single_source_audit,
         run_id_seam_audit,
         run_insights_shape_audit,
@@ -817,6 +821,7 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         ("Gate enrollment", run_gate_enrollment_audit),
         ("Population controls", run_population_controls_audit),
         ("Handoff documents", run_handoff_document_audit),
+        ("Handoff turnover replay", run_handoff_turnover_replay),
         ("Preflight", run_preflight),
         ("Surface fidelity", run_surface_fidelity_audit),
         ("Line endings", run_line_endings_audit),
