@@ -353,14 +353,14 @@ wheels = [
 
 [[package]]
 name = "gz-mutation-witness"
-version = "0.5.0"
+version = "0.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/05/da/9e1ff7a5eba2752add4db1e9259c2e00be8a6649c2dc8417152623ca2eef/gz_mutation_witness-0.5.0.tar.gz", hash = "sha256:9118804b8341a371a4d451a3ffe357fbb278e4246d53353729285f99528f9ff4", size = 22188, upload-time = "2026-12-05T04:37:28.998Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/56/80c89a2a29bfc166eb116e557b2972976b615d56f298a1a7a9a626084e89/gz_mutation_witness-0.6.0.tar.gz", hash = "sha256:924b2ea569f1b4878b0ece85a07f57d75c985bc3046ab6e69fb7d9969bcf6896", size = 25224, upload-time = "2026-12-06T02:04:19.211Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/e8/033f15d6b2aa8612ece4675ccde27e61fb3b676271b7bde055922dbcbea6/gz_mutation_witness-0.5.0-py3-none-any.whl", hash = "sha256:a2b088a76e3387f4c532570f295eb4eb398b10476961b1268c3948e671b10248", size = 25744, upload-time = "2026-12-05T04:37:27.851Z" },
+    { url = "https://files.pythonhosted.org/packages/96/9f/b6f9200d78518f9a25a8b1632c3ecc8e58088ba61e933e7f64249fbc158f/gz_mutation_witness-0.6.0-py3-none-any.whl", hash = "sha256:179b8f8a68c955d85d6759463fde6f507cf350cefc540e8d9aee0c01550c0639", size = 29062, upload-time = "2026-12-06T02:04:18.192Z" },
 ]
 
 [[package]]
@@ -773,7 +773,7 @@ docs = [
 requires-dist = [
     { name = "cohesion", specifier = ">=1.2,<2.0" },
     { name = "gz-mindload", specifier = ">=0.1.0" },
-    { name = "gz-mutation-witness", specifier = ">=0.5.0" },
+    { name = "gz-mutation-witness", specifier = ">=0.6.0" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "jsonschema", specifier = ">=4.26" },
     { name = "lizard", specifier = ">=1.26,<2.0" },
