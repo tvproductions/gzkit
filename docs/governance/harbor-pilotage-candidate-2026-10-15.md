@@ -1254,11 +1254,19 @@ test of what blocks, so R&D runs, change orders and widening rulings went on add
   after minting: *"yes, blocks — seed it now"*. Finding 7, refusal 15 missing from O7 (RP-12 O7):
   *"agree"*. Finding 8, the control plane regrown (RP-1 acts (a) and (c); RP-7): *"yes, blocks"*.
   A ninth, the missing RP-13 witness, is already RP-13's blocking line and took no grade.
-- **Still put to the operator.** The disposition of the rulings and R&D-run rows taken after the
-  2026-10-29 freeze and not yet landed (ruling 301's widening of O8 and its fold-in order, the
-  DDD-discipline run's rows 1(c) and 1(d), the techniques run's rows 1, 3 and 4), each under the
-  test above; the contradictions the inspections found between texts; the regrade of the open
-  lines.
+- **The additions ruled after the freeze and before the seal.** Put to the operator: apply the
+  test to them (O8 back to its scope of 2026-11-04, the rest issues); count everything ruled
+  before the seal as planned; or count as planned what a ruling placed in a drydock order.
+  Operator, verbatim: *"C"*. Planned and finished in the drydock: ruling 301 (RP-12 O8 builds the
+  project glossary in place of the crosswalk, its write verb and the term witness reading it,
+  with the 4(d) canon pointers and GHI #1421; the fold-in order between O8 and O9) and the
+  techniques run's rows 4(c) and 4(f) at O8. Civil rule by their own text, listed among the
+  handback's deferred actions: the DDD-discipline run's row 1(d), adopter delivery, and the
+  techniques run's row 1, the removal verb. Never placed, filed as issues for civil rule through
+  `ghi-author`: the DDD-discipline run's row 1(c) (#1429); the techniques run's row 3 (#1430),
+  4(a) (#1431), 4(b) (#1432), 4(d) (#1433) and 4(e) (#1434).
+- **Still put to the operator.** The contradictions the inspections found between texts; the
+  regrade of the open lines.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
@@ -2080,3 +2088,4 @@ Each order adds a line for whatever else it unplugs, dismantles or modifies as i
 | 2026-11-29 | Five tautological-test ops repaired in place, direct fix, found by the `full-strength-report` job on `7ee7d0dbc`, no repair order (operator, by selection *"A: I fix them here (Rec.)"*; the audit is held by the § Exit re-run) | 5 errors at full strength, the drift sites `80926468e` named for the operator on 2026-11-23 and no line carried: `tests/governance/test_advances_decorator.py` 2 (the GHI #1318 channel-table fences), `tests/test_plan_command.py` 2 and `tests/governance/test_skill_self_close_drift.py` 1 (skill-frontmatter reads) | 0 errors; the skill tests read through `gz skill audit`'s frontmatter reader (`gzkit.skills_audit._read_frontmatter`) and the channel-table fences through `gzkit.rules.load_rule`, the readers that own those surfaces; the baseline, waivers and ratchet data unchanged; one held PLC0415 row lowered | the commit landing this row | `GZKIT_MX_FULL_STRENGTH=1 uv run gz validate --tautological-test-audit` exit 0; the three modules' 22 tests OK; `gz lint` exit 0 |
 | 2026-12-06 | contract amended: what blocks, and what the freeze seals (§ Rulings of 2026-12-06; operator, verbatim: *"yes, write it into the contract"*) | the induction freeze graded findings with no test of what blocks; R&D runs, change orders and widening rulings added scope after 2026-10-29 | a finding blocks only when it makes an exit condition or a planned order's own witness read false; everything else a GitHub issue for civil rule; no R&D run, change order or widening ruling until exit except to repair a blocking finding | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
 | 2026-12-06 | findings 1 to 8 written as lines (§ Rulings of 2026-12-06) | eight findings of the burn-down inspections carried by no line | eight lines graded *blocks return to service*: RP-0 one, RP-1 one, RP-2 two (a new subsection), RP-6 one, RP-7 two, RP-12 one (a new subsection), RP-14 one | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
+| 2026-12-06 | the post-freeze additions disposed (§ Rulings of 2026-12-06; operator, verbatim *"C"*) | ruling 301 and the DDD-discipline and techniques runs' rows unplaced against the freeze | ruling 301 and techniques rows 4(c) and 4(f) planned at RP-12 O8 and the fold-in order; DDD row 1(d) and techniques row 1 to the handback's deferred actions; six rows filed as #1429 to #1434 | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
