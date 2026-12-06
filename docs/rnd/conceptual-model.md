@@ -1249,21 +1249,30 @@ the walk's, which resumes after this run closes (the contract's § Rulings of 20
 
 | # | Disposition | State | What | Reason |
 |---|---|---|---|---|
-| 1 | catalog, packages, orders and decision records | | | |
-| 2 | GHI / direct fix | | | |
-| 3 | chore | | | |
-| 4 | control surface, rule, doc, skill, hook | | | |
-| 5 | one-shot refactoring | | | |
-| 6 | no action | | | |
-| 7 | further research | | | |
+| 1 | catalog, packages, orders and decision records | commissioned | proposed, not initiated: (a) a work package building Movement D's box as decided here: typed decision events carrying their kind (design, or work selection and priority), the record each decides, whether the text is the operator's verbatim words, and what each supersedes, fail-closed on an orphan; a verb; the handoff, specification-page, R&D and insight surfaces rendered as views; and the carry of every decision already recorded (2,932 settled-ruling rows, the numbered page entries, 372 operator insights) as marked events. (b) Each drydock package that holds construction split into a work package (`WP-`, `WO-` orders binding catalog REQs) beside its repair package, the return to service package carrying both kinds. (c) RP-12 O8's scope revised to build the positions record beside the project glossary (W45's store). (d) RP-12's list of discrepancies made a view over GHIs, the `DSC-` record retired and a find in the work filing a GHI (rulings 9, 172 and 178 to 181 meeting *the GHI is the discrepancy's record*) | the operator admits each package and initiates it, or not (IRON LAW); each is drydock work under the contract's test of 2026-12-06, since finding 5's clearing runs through it |
+| 2 | GHI / direct fix | commissioned | the prompt audit's failure mechanisms, the run's test case: M1 to M29 filed and repaired 2026-11-25 to 27 (M25 into #1346, M26 to M29 as #1394 to #1397); M30 to M51 accounted under #1398, filed as #1399 onward | done in the run on the operator's rulings (*"Rule family first (Recommended)"*, *"ty then m29, then drydock resumption"*); #1398 carries the rest |
+| 3 | chore | not pursued | — | the staleness audit this run re-armed (*`last_reviewed` records a review*) is the restated-fact family's witness, so no new chore is warranted; revisit if `gz insights recurrence` shows that family past its threshold |
+| 4 | control surface, rule, doc, skill, hook | commissioned | drafted on the operator's go: (a) the GHI's classification as ruled: one `class:*` label (behavior, process, life-cycle data) and one `found:*` label (six values), the lifecycle derived, the secondary labels retired (`eval-feedback` becoming `found:eval-feedback`, the trailer validator repointed in the same commit), patch release qualifying on `class:behavior`, security sensitivity read from the diff, the native close reason and `blockedBy`, `.gzkit/rules/gh-cli.md`'s allowed list widened, carried by `ghi-author`, `ghi-close` and `ghi-triage`; (b) *failure mechanism* and *family* as separated, `ghi-author`'s `## Class of failure` and `ghi-close` step 7b reworded; (c) `.gzkit/rules/skill-surface-sync.md` rule 6, `last_reviewed` moving on a review only; (d) `requirements-model.md` § 12 to W6's FIX and to *the drydock's construction is carried in work packages*, W32's *"the repair packages it carries"* reading *"the packages it carries"*; (e) the campaign's Movement D box amended to *every decision is a typed ledger event*; (f) Defect-fix routing's OBPI arm, which has no GHI destination, through the content skills; (g) W45's *crosswalk* reading *the positions record* where it stands in canon | each a surface stating a model this run separated; drafted on the go on this row |
+| 5 | one-shot refactoring | commissioned | proposed program: the 885 *"ruling n"* citations in `src/`, and those in `tests/`, repointed to the record each relies on (a REQ under `@covers`, an ADR, an order), each as its record is admitted; sequenced behind row 1(a) and RP-12's REQ admission | *later work cites the record*; the operator selects its route |
+| 6 | no action | commissioned | no stored severity axis; readiness and urgency per-run readings of triage; no stored route on a GHI; family never stored on a GHI; organization issue types not used | each decided in this run with its reason: no reader (severity); changes every run (readiness); the coordinator decides under the alarm test (route); a reading with a locus (family); an adopter's administrator would have to add them (issue types). Revisit each on a reader appearing that needs it stored |
+| 7 | further research | commissioned | named, not opened: the documentation R&D of W15 (2026-11-22, *"finish the taxonomy walk first, then open the R&D (this is most CERTAINLY dry dock fodder too, the vibe code kudzu is excessive and accelerating)"*), whose subject is the documentation tree's disorganization (2,030 pages, 124 flat governance pages, no governance index) | the operator opens it; whether it opens before exit is the operator's under the contract's seal and ruling C of 2026-12-06 |
 
 ## Close
 
-**Challenge restated.**
+**Challenge restated.** Restated on purpose at the close, 2026-12-06. The run opened on why one
+term or one record keeps carrying two or more concepts. Its answer is the mechanism: a session coins
+or reuses a local unit (*act*, *tranche*, *ruling n*, a sub-id) with no designed home, and later
+work builds on it by copying it. So the restated challenge is to give every concept gzkit's
+governance carries one record and one home: the discrepancy in its GHI, the obligation in its REQ or
+FIX, the unit of work in its package, order or task, the term in the glossary, the binding in its
+own record, and the decision itself on the ledger as an event, every other surface its view, with
+no page free to coin a numbered unit again.
 
-**Frontier.**
+**Frontier.** Empty, recomputed 2026-12-06 (*the frontier is empty*). T31 to T36 and T39 are the
+taxonomy walk's, which resumes when this run closes.
 
-**Review.**
+**Review.** [`conceptual-model/review.md`](conceptual-model/review.md), written 2026-12-06 for the
+operator to read before sign-off.
 
 **Sign-off.**
 
