@@ -1127,6 +1127,35 @@ carried event appends. No contradiction.
 
 **commissions:** 1 — the carry is part of the proposed work package that builds Movement D's box.
 
+
+## decision · later work cites the record, which points at its decision
+
+Question, put open: when code, a test or a doc relies on a decision, what does it cite? Options put
+beside it: A, the record, which points at its decision: code cites what it implements (`REQ-` under
+`@covers`, an ADR, a `RO-` or `WO-` order in its `Task:` trailer), the record names its decision
+event, a selection decision is cited by no code and lives on the work event it moved, and the 885
+*"ruling n"* citations in `src/` are repointed to records as they are admitted; B, the decision
+event's id directly; C, both. Recommended A. Operator, verbatim: *"A"*.
+
+## decision · the sub-ids are settled by the rulings above, and none survives as an identifier
+
+T30's sub-ids, paused here by W51, need no new question: the rulings already made place every one,
+and each place is a record with its own identifier. On their pages they stay dated citations.
+
+| Sub-id | What it names | Its record, and the ruling that places it |
+|---|---|---|
+| O*n*; tranche *n*; R*n*, F*n* and T0 on RP-13 | a slice of a package's work | a repair or work order, `RO-`/`WO-nnnn` (W30, W31; W37 retires *tranche* and *act*); construction in a work package (*the drydock's construction is carried in work packages*) |
+| act *n*, step *n* | an action | a task, `TASK-` (W22, W37); *act* only as a named act of a position |
+| CO-*n*, change-order item *n* | a change to a package | a revision on the package's ladder, a ledger event (W27, W43) |
+| F*n* on RP-7, hidden finding *n*, list-of-discrepancies line | a finding | a GHI, one discrepancy and one failure mechanism (*the GHI is the discrepancy's record*; *a discrepancy is one failure mechanism*) |
+| ruling *n*, H*n* (held ruling), executive decision *n*, Q*n* | a decision | a typed decision event on the ledger, carried if past (the two decisions above) |
+| refusal *n* | a witness-floor row: an obligation | a catalog REQ, or a FIX where built work fails one of record (2026-11-27) |
+| open point *n*, open question *n* | a question not yet ruled | a question put at its owning order's opening (the contract's § Rulings of 2026-12-06, *When the contradictions are ruled*), its answer a decision event |
+
+So no page coins a numbered unit from here on: a unit of work, a finding, a decision, an obligation
+and a question each have their record. T37, the numbered page rulings, is answered by the same
+decisions: a ruling is a decision, its home the ledger, and what it carries goes to its record.
+
 ---
 
 ## Disposition map
