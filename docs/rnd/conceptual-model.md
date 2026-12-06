@@ -1310,7 +1310,11 @@ taxonomy walk's, which resumes when this run closes.
 **Review.** [`conceptual-model/review.md`](conceptual-model/review.md), written 2026-12-06 for the
 operator to read before sign-off.
 
-**Sign-off.**
+**Sign-off.** Funded, 2026-12-06. The account was reviewed with the operator in session, part by part
+(the operator, verbatim: *"review it here with me"*), each part confirmed, rows 2 and 4 corrected
+before it and three decisions taken at review (above). Operator, verbatim: *"fund"*. No row is
+executed by the sign-off; each waits on the operator's go on that row, with its placement put then.
+The taxonomy walk resumes at T31, opening on W26's settlement of *order*.
 
 ## What this record does not license
 
