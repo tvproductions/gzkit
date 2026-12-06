@@ -1267,6 +1267,18 @@ decision; the agent's reading, unruled, is a decision whose text is the operator
 Question put: now, or when Movement D's event name is proposed. Operator, verbatim: *"when Movement
 D's name is proposed"*. Row 1(a)'s package puts both together.
 
+## decision · at review, rows 4, 5 and 7 have their placement put at each row's go
+
+Raised in the same review, against the contract's seal and ruling C of 2026-12-06 (additions after
+the freeze count as planned only where their ruling placed them in a drydock order; the rest become
+GHIs): row 1 is placed in the drydock by finding 5, but no ruling places rows 4 or 5 in an order, so
+ruling C reads them as GHIs for civil rule unless the operator places them (the agent's unruled
+reading: 4(d) and 4(e) sit with row 1(a) and W35). Row 7 is a contradiction between texts rather than
+an open choice: W15 opens the documentation R&D after the walk and inside the drydock, and the seal
+forbids an R&D run before exit except to repair a blocking finding; under ruling B it is put at its
+owning order's opening. Question put: settle these now, or put each at that row's go, since sign-off
+executes no row. Operator, verbatim: *"yes"* (to waiting for each row's go).
+
 ---
 
 ## Disposition map
@@ -1279,7 +1291,7 @@ D's name is proposed"*. Row 1(a)'s package puts both together.
 | 4 | control surface, rule, doc, skill, hook | commissioned | drafted on the operator's go: (a) the GHI's classification as ruled: one `class:*` label (behavior, process, life-cycle data) and one `found:*` label (six values), the lifecycle derived, the secondary labels retired (`eval-feedback` becoming `found:eval-feedback`, the trailer validator repointed in the same commit), patch release qualifying on `class:behavior`, security sensitivity read from the diff, the native close reason and `blockedBy`, `.gzkit/rules/gh-cli.md`'s allowed list widened, carried by `ghi-author`, `ghi-close` and `ghi-triage`; (b) *failure mechanism* and *family* as separated, `ghi-author`'s `## Class of failure` and `ghi-close` step 7b reworded; (c) `.gzkit/rules/skill-surface-sync.md` rule 6 and its scorecard row 33c in `docs/governance/advisory-rules-audit.md`, `last_reviewed` moving on a review only (carried together since M47); (d) `requirements-model.md` § 12 to W6's FIX and to *the drydock's construction is carried in work packages*, W32's *"the repair packages it carries"* reading *"the packages it carries"*; (e) the campaign's Movement D box amended to *every decision is a typed ledger event*; (f) Defect-fix routing's OBPI arm, which has no GHI destination, through the content skills; (g) W45's *crosswalk* reading *the positions record* where it stands in canon | each a surface stating a model this run separated; drafted on the go on this row |
 | 5 | one-shot refactoring | commissioned | proposed program: the 885 *"ruling n"* citations in `src/`, and those in `tests/`, repointed to the record each relies on (a REQ under `@covers`, an ADR, an order), each as its record is admitted; sequenced behind row 1(a) and RP-12's REQ admission | *later work cites the record*; the operator selects its route |
 | 6 | no action | commissioned | no stored severity axis; readiness and urgency per-run readings of triage; no stored route on a GHI; family never stored on a GHI; organization issue types not used | each decided in this run with its reason: no reader (severity); changes every run (readiness); the coordinator decides under the alarm test (route); a reading with a locus (family); an adopter's administrator would have to add them (issue types). Revisit each on a reader appearing that needs it stored |
-| 7 | further research | commissioned | named, not opened: the documentation R&D of W15 (2026-11-22, *"finish the taxonomy walk first, then open the R&D (this is most CERTAINLY dry dock fodder too, the vibe code kudzu is excessive and accelerating)"*), whose subject is the documentation tree's disorganization (2,030 pages, 124 flat governance pages, no governance index) | the operator opens it; whether it opens before exit is the operator's under the contract's seal and ruling C of 2026-12-06 |
+| 7 | further research | commissioned | named, not opened: the documentation R&D of W15 (2026-11-22, *"finish the taxonomy walk first, then open the R&D (this is most CERTAINLY dry dock fodder too, the vibe code kudzu is excessive and accelerating)"*), whose subject is the documentation tree's disorganization (2,030 pages, 124 flat governance pages, no governance index) | the operator opens it; W15's placement inside the drydock contradicts the contract's seal of 2026-12-06, and that contradiction is put at this row's go (decision at review, above) |
 
 ## Close
 

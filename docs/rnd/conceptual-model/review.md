@@ -122,8 +122,11 @@ its own positions record, apart from the glossary.
    record is admitted.
 6. **No action.** Severity, readiness, route, family and issue types, each with its reason and its
    revisit condition.
-7. **Further research.** The documentation R&D of W15 is named. Whether it opens before exit is
-   yours to decide, under the contract's seal and ruling C.
+7. **Further research.** The documentation R&D of W15 is named. W15 opens it after the walk, inside
+   the drydock; the seal forbids it before exit. That contradiction is put at the row's go.
+
+Rows 4 and 5 are placed in no drydock order, so ruling C reads them as GHIs unless you place them;
+that is put at each row's go (ruled at review, 2026-12-06).
 
 ## What signing off does and does not do
 
