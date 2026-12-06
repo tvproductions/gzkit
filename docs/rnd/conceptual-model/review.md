@@ -106,13 +106,14 @@ its own positions record, apart from the glossary.
    - RP-12's list of discrepancies made a view over GHIs.
 
    You admit and initiate each one, or not.
-2. **GHIs.** Already done in the run: the prompt audit's M1 to M29 were filed and repaired, and M30
-   to M51 are accounted for under #1398.
+2. **GHIs.** Already done in the run: the prompt audit's 51 mechanisms were walked one at a time,
+   each filed as its own GHI as the walk reached it, save M35 and M47 (carried by W35 and by
+   diamond 2) and M49 (no defect). Three stay open: #1357, #1409 and #1412. #1398 was withdrawn.
 3. **Chore.** Not pursued. The re-armed staleness audit is the witness.
 4. **Canon surfaces, drafted on your go.**
    - The GHI's classification across `ghi-author`, `ghi-close`, `ghi-triage` and the `gh` rule.
    - The failure mechanism and family wording.
-   - `skill-surface-sync` rule 6.
+   - `skill-surface-sync` rule 6 and its scorecard row 33c.
    - Requirements model § 12.
    - The Movement D box.
    - Defect-fix routing's OBPI arm.
