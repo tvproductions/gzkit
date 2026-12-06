@@ -1219,6 +1219,16 @@ put after it.
   the construction reading of RP-12's rulings go to the conceptual-model R&D, which W15's
   documentation run follows or absorbs as that R&D rules. W44 to W50 were ruled in the same
   vocabulary and are open to that R&D's review. T31 to T36 and T39 stay unruled.
+- **W52 (2026-12-06, T31, the walk resumed; the method for the overloaded words).** The walk
+  resumed after the conceptual-model R&D was funded (`docs/rnd/conceptual-model.md` § Close),
+  which settled T30's sub-ids, T37, W44 and W46 to W50, and corrected W45's store. T31 opened on
+  W26's settlement of *order*, shown and not put again. The 17 words left (level, run, block,
+  package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate,
+  sortie, checkpoint, dispatch) were shown with their senses from gathers A, B and F and the later
+  rulings fixing a sense of *package*, *repair*, *gate* and *dispatch*. Asked how they are settled:
+  one rule for all, W26's pattern (one sense owns the bare word, every other sense written
+  qualified, unruled uses going), the draft of 2026-11-23; or word by word; or another way.
+  Operator: *"take each word"*. Each word is put on its own, in the order listed.
 
 ## 10. The gathering, closed
 
