@@ -1202,6 +1202,47 @@ Ruling 301 moves the vocabulary into the project glossary and names rulings 20, 
 it does not name W45. W45's binding is left pointing at a store ruling 301 retires, and the glossary
 it would fall into holds terms, not bindings: the conflation of a term and a rule this run separates.
 
+
+## decision · the persona-to-position binding is its own record, apart from the glossary
+
+Question, put open with W45 and ruling 301 quoted: where does the binding of personas to positions
+live, now that the crosswalk W45 named is retired into the project glossary? Options put beside it:
+A, its own data record (a positions record such as `data/positions.json`, each position with its
+obligation and the personas admitted to fill it), `ROLE_PERSONA_MAP` reading it and each dispatch
+record naming both as W45 ruled, the glossary defining the words *position* and *persona*, W45's
+*crosswalk* reading *the positions record*; B, a field on the position's glossary entry; C, back in
+code, `ROLE_PERSONA_MAP` the authority. Recommended A. Operator, verbatim: *"A"*.
+
+So W45 stands with its store corrected: a term lives in the glossary and a rule the runtime
+enforces lives in its own record. W45 is otherwise unchanged.
+
+**commissions:** 1 — proposed: RP-12 O8's scope revised to build the positions record beside the
+glossary, admitted by the operator.
+
+## decision · a FIX's source stands as ruled
+
+W51 sent *a FIX's source* here. Checked by the method of *W9 stands*: W9 (*"A"*, 2026-11-22) has one
+GHI yield many FIXes, each answering exactly one GHI; *the GHI is the discrepancy's record* makes the
+GHI one discrepancy, measured against declared intent of record; the decision of 2026-11-27 has a
+FIX answer a failure of built work to meet an obligation already of record. Read together: a FIX's
+source is one GHI, and what it restores is the declared intent of record that GHI was measured
+against. No two rulings contradict. Stands.
+
+## decision · the frontier is empty
+
+Recomputed from the subject after the decision above. The thirteen conflations of *the population,
+as sampled* are each separated by a decision of this run or a ruling it checked: position and
+persona, the craftsman, the reviewer and the QAI (W45, its store corrected above); `gz mx exit` and
+return to service, the handback and the dispatch report (W48); the floor (W47); a ruling and what it
+carries (*every decision is a typed ledger event*; *later work cites the record*); REQ, FIX and
+`RepairReq` (W6, W18); repair and construction (2026-11-27; *the drydock's construction is carried
+in work packages*); the discrepancy, the GHI, the line, the finding and the squawk, the GHI as report
+and as work item, and the label namespace (2026-11-25); identifier and citation (*the sub-ids are
+settled*). W51's inputs are each answered: T30's sub-ids and T37, W9's cardinality, a FIX's source,
+the GHI's kind, the construction reading of RP-12's rulings, and W44 to W50. T31 to T36 and T39 are
+the walk's, which resumes after this run closes (the contract's § Rulings of 2026-12-06, *Finding
+5's order of work*).
+
 ---
 
 ## Disposition map
