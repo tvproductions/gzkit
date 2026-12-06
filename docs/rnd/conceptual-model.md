@@ -851,6 +851,126 @@ among them, is checked against the separated model. A ruling no later ruling con
 recorded as standing, the rule that governs it named. Only a contradiction between two
 rulings goes to the operator, both quoted verbatim (AGENTS.md § DO IT RIGHT 9).
 
+
+## decision · the run resumes for finding 5, its frontier recomputed
+
+Session 258a6f40, 2026-12-06. The drydock's burn-down graded finding 5 (no repair unit a record;
+W31 and W35 unexecuted) *blocks return to service*, worked first. Shown that W35's execution plan
+*"follows the walk"*, that the walk paused at W51 for this run, and that this run stood open
+since 2026-11-27, the operator ruled the order, verbatim: *"a"* (the contract's § Rulings of
+2026-12-06, *Finding 5's order of work*: this run finished, the walk resumed and finished, W35's
+amendment, the identifier kinds, then every unit minted). Checked against git: the record is clean
+at `a1a0480ab`. Read again in full for the recomputation: this record (881 lines) and
+`docs/governance/drydock-taxonomy.md` (1,239 lines).
+
+Since this run paused, the DDD-discipline run signed off (`docs/rnd/ddd-discipline.md`, ruling 301
+on RP-12's page, 2026-12-06): the glossary's home is the project glossary, `data/glossary.json`
+with a generated root `GLOSSARY.md`, which RP-12 O8 builds. This run's terms are held here as
+`decision` entries until O8 lands it.
+
+The frontier, recomputed from the subject (the thirteen conflations of *the population, as
+sampled*, and the inputs W51 sent here):
+
+1. **Construction beside repair in one drydock package.** The decision of 2026-11-27 left it open:
+   the level table pairs the drydock with the repair column alone, so how a drydock package
+   carries construction REQs beside FIXes, and the § 12 release reading for work the drydock
+   builds, meet that ruling next. Its prerequisites are ruled.
+2. **What a numbered ruling is (T37) and the sub-ids (T30).** The conflations *a ruling and the
+   requirement, architecture choice, work organization or name it carries* and *identifier and
+   citation*. Waits on 1, whose answer says where a ruling's obligations go.
+3. **W44 to W50 checked against the separated model**, by the method of *W9 stands*: each recorded
+   standing unless two rulings contradict, and only a contradiction put, both quoted.
+4. **A FIX's source**, from W51's list: checked against W9 and the decision of 2026-11-27, by the
+   same method.
+
+Conflations the rulings above already separated: the GHI and what a discrepancy is (the knot);
+the GHI as problem report and as work item; kind, lifecycle, process and packaging labels;
+REQ, FIX and `RepairReq` (W6, W18; the requirements model's § 12 text is diamond 2); repair and
+construction (2026-11-27, with item 1 its remainder). Position and persona, the craftsman, the
+reviewer and the QAI, `gz mx exit` and return to service, the handback and the dispatch report,
+and the floor were ruled in W45, W47 and W48, and are item 3's.
+
+
+## source · the level table, the input table and the package kinds
+
+`docs/governance/ieee/requirements-model.md` § The records and §§ 2 to 12 · read in full 2026-12-06
+
+> | Epic | Feature package | Return to service package | none (new) | why, and the measure of success: value delivered, or seaworthiness | Operator |
+> | Story | Work package | Repair package | the mADR | the cohesive grouping of orders; scope and footprint; initiation | Operator |
+> | Order | Work order | Repair order | the OBPI | the REQ-to-task binding and order; the freeze; inspection and buy-back; **Gate 5** | Coordinator, inspector, operator |
+
+> A feature package may be fulfilled by many combinations of work packages, and a work package
+> draws REQs from any feature packages. Neither binds a release
+
+> | New construction | states a new one | Release Package, minor |
+> | Repair (restore) | answers what must hold again | patch |
+> | Remodel | supersedes one: a new REQ transcends the prior, which stays whole with its evidence | Release Package, minor |
+> | Refactor | preserves them as invariants | patch |
+
+`docs/governance/safe-mode-doctrine.md` § Out of service and the four levels · read 2026-12-06
+
+> A restoring repair or a refactor advances the patch, through the patch release skill and not one
+> patch per item; a remodel rides a minor release.
+
+> **The pivot happens in this drydock.** Each change is noted in the manual as an airworthiness
+> directive would be, and the vessel returns to service as amended
+
+`docs/governance/drydock-taxonomy.md` § 9 · read in full 2026-12-06
+
+> W29: the kind spelled in the id, `WP-<n>-<slug>` for a work package and `RP-<n>-<slug>` for a
+> repair package, each kind with its own sequence. [...] The `kind` field must agree with the
+> prefix.
+
+> W30: work orders are `WO-nnnn-<slug>` and repair orders `RO-nnnn-<slug>`
+
+> W32: a record `RTS-nnnn-<slug>`, one per opening of the flag, naming its specification (the
+> contract document, or the check level) and the repair packages it carries.
+
+> W46: the side is construction and its story package the work package; the store kind
+> `delivery` is renamed `work` to agree with the prefix
+
+> W23: Explained: construction is suspended in safe mode, and the repair side's records come
+> first. [...] Operator: *"keep it with RP-14"*.
+
+W23's *"construction is suspended in safe mode"* is the agent's explanation, not the operator's
+words; the operator's ruling of 2026-11-27 (*"classic dry dock is for repair, refit, rearm, or even
+upgrade"*) is later and is the operator's.
+
+
+## decision · the drydock's construction is carried in work packages, its return to service package carrying both kinds
+
+Question, put open first: how is the construction the drydock builds carried, given that the
+level table pairs the drydock's epic with the repair column, W29 and W46 make a package one kind
+agreeing with its prefix, W30 makes an order one kind, and the input table ships construction and
+a remodel in a minor Release Package and a repair or a refactor in a patch? Options put beside it:
+A, each in its own kind of record: construction in work packages (`WP-`) holding work orders
+(`WO-`) that bind catalog REQs, repair in repair packages holding repair orders and FIXes, the
+return to service package (`RTS-0001`) carrying both kinds, a mixed package such as RP-12 split by
+the nature of its work, the release following the input table, W32's *"the repair packages it
+carries"* widened to the packages it carries; B, a repair package holding work orders too; C, one
+repair order binding both FIXes and REQs. Recommended A. Operator, verbatim: *"A"*.
+
+So:
+
+- **A package and an order are each one kind**, as W29, W30 and W46 rule, and the drydock does not
+  bend them. Construction the drydock builds is a work package of work orders binding catalog REQs,
+  admitted in the drydock under the ruling of 2026-11-27.
+- **The return to service package carries work packages and repair packages.** Seaworthiness is
+  its why, and a work package binds no epic of its own (§ 12, *"a work package draws REQs from any
+  feature packages. Neither binds a release"*). W32's *"the repair packages it carries"* reads
+  *"the packages it carries"*.
+- **A package holding both kinds of work is split by what each part is.** RP-12's kit
+  construction becomes a work package; a FIX stays in a repair package where built work fails an
+  obligation already of record (rulings 157, 161 and 163 the cases).
+- **The release follows the input table.** The drydock's construction and remodels ride a minor
+  Release Package at return to service, *"the vessel returns to service as amended"*; its repairs
+  and refactors ride patches.
+
+**commissions:** 1 — proposed: the split of each drydock package holding construction into a work
+package beside its repair package, and W32's carried set widened, admitted and initiated by the
+operator; 4 — the level table's note and W32's wording in `requirements-model.md` § 12, on the
+operator's go.
+
 ---
 
 ## Disposition map
