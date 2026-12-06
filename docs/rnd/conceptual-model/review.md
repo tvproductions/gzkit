@@ -90,7 +90,7 @@ its own positions record, apart from the glossary.
 | decision | ruled | *"these should have been going to the ledger"* |
 | design / work selection and priority | ruled | the operator's own words |
 | carried decision | ruled | *"b seems most prudent"* |
-| the decision event's name | sourced, not ruled | Movement D names `ruling_issued` and `ruling_superseded`; this run says *decision event*; the work package proposes the name and the operator rules it |
+| the decision event's name | sourced, not ruled | Movement D names `ruling_issued` and `ruling_superseded`; this run says *decision event*; the work package proposes the name and the operator rules it, with how a *ruling* relates to a *decision* (ruled at review, 2026-12-06) |
 | *ruling n*, numbered on a page | contradicted | agent-coined, defined by no canon; retired as a unit |
 | work package / repair package; work order / repair order | ruled | W29, W30, W46 |
 | positions record | ruled as a record; its file name unsourced | `data/positions.json` was offered as an example only |
