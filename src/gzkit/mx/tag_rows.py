@@ -35,6 +35,11 @@ class OrderTags(BaseModel):
     )
 
 
+#: The sentence that opens a malformed tag row's recovery; a caller for whom a void
+#: cannot help cuts the refusal it quotes here (the turnover replay, RP-12 O7 task 5).
+VOID_RECOVERY = "Have the operator void it"
+
+
 def _refuse(message: str) -> NoReturn:
     raise TagOutError(message)
 
@@ -60,7 +65,7 @@ def _read[E: (TagIssuedEvent, TagHungEvent, TagClearanceAuthorizedEvent, TagClea
                 f"The ledger's {event_type} row {row.id!r} at {row.ts} does not parse "
                 f"({exc.error_count()} field errors), so the tag-out log cannot be read; it is "
                 "ledger events alone (RP-12 ruling 4) and a ledger row is never hand-edited. "
-                "Have the operator void it: `uv run gz ledger correct --subject-event "
+                f"{VOID_RECOVERY}: `uv run gz ledger correct --subject-event "
                 f"{event_type} --subject-id {row.id} --subject-ts {row.ts} --disposition void "
                 '--cause agent-error --reason "<why>" --attestor g0`.'
             )

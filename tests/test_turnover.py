@@ -773,9 +773,10 @@ class TheComposition(_HandoffCase):
         self._plant_unplaceable("mx_session_closed")
         # when a handoff is written
         # then the write is refused, since it cannot tell whether it owes a turnover (298)
-        with self.assertRaises(HandoffValidationError):
+        with self.assertRaises(HandoffValidationError) as caught:
             self.write(10)
         self.assertEqual(self.written(), [])
+        self.assertIn("cannot say whether an MX session was open", str(caught.exception))
 
     def test_a_row_only_the_views_read_refuses_the_write_it_never_writes_without_one(
         self,

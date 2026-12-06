@@ -36,6 +36,7 @@ from gzkit.handoff_validation import (
     validate_handoff_document,
 )
 from gzkit.ledger import Ledger
+from gzkit.mx.tag_rows import VOID_RECOVERY
 from gzkit.mx.turnover import (
     TurnoverError,
     TurnoverReplay,
@@ -2373,7 +2374,7 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
         # correction booked since has already answered, and that correction does not reach
         # back to the instant (ruling 285). Booking another void cannot lift it, so the
         # view's own "void it" recovery is cut from the refusal it quotes.
-        refused = str(exc).split(" Have the operator void it", 1)[0]
+        refused = str(exc).split(f" {VOID_RECOVERY}", 1)[0]
         return [
             (
                 f"the ledger as it stood at its instant holds a row the views cannot read, "

@@ -87,7 +87,7 @@ def _kept_message(handoff: str, payload: dict[str, Any]) -> str:
     if not payload["skipped_conflict"]:
         return (
             f"{handoff} was not moved: it was no longer in .gzkit/handoffs/ when the move "
-            "ran, so no guard kept it. Read uv run gz handoff list, then re-run on the "
+            "ran, so no guard kept it. Read `uv run gz handoff list`, then re-run on the "
             "handoff it shows."
         )
     return (

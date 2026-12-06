@@ -583,7 +583,8 @@ def hangar_open_at(ledger: Ledger, instant: datetime) -> bool:
     passes its replay, whatever the marker says (ruling 298). It reads the replay's rows
     alone, the tag, session and correction events, so a row of any other event never
     decides it. A ledger that holds, as it stood then, one of those rows the view cannot
-    place refuses as the view does, with TurnoverError.
+    place refuses as the view does, with TurnoverError; a ledger line that cannot be read
+    raises ValueError, and a ledger file that cannot be opened OSError.
 
     Returns:
         True when a session opened by then is not closed by then.
