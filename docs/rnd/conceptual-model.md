@@ -1156,6 +1156,52 @@ So no page coins a numbered unit from here on: a unit of work, a finding, a deci
 and a question each have their record. T37, the numbered page rulings, is answered by the same
 decisions: a ruling is a decision, its home the ledger, and what it carries goes to its record.
 
+
+## decision · W44 and W46 to W50 stand against the separated model
+
+Checked by the method of *W9 stands*, each against this run's decisions, `docs/governance/drydock-taxonomy.md`
+§ 9 read in full 2026-12-06:
+
+- **W44** (alarm and tripwire keep RP-10's senses; the census roles the MEL role field) meets
+  nothing here. Stands.
+- **W46** (construction, its package the work package, the kind `work`) is what *the drydock's
+  construction is carried in work packages* builds on. Stands.
+- **W47** (the operator rules, the agent acts through the skill; the floor and what safe mode never
+  suspends named apart) meets nothing here. Stands.
+- **W48** (the exit's re-run, then the handback, then the flag closing on the operator's
+  return-to-service words; the subagent's dispatch report) meets *every decision is a typed ledger
+  event*: the return-to-service words are such an event. Stands.
+- **W49** (the briefing gates no work; the record is validated) landed 2026-12-05. Stands.
+- **W50** (the passage log closes, no backfill) was checked against the carry of decisions above:
+  it reaches the passage log, not decisions. Stands.
+
+## source · W45's binding and ruling 301
+
+`docs/governance/drydock-taxonomy.md` § 9, W45 (2026-11-24) · read 2026-12-06
+
+> *The binding.* Options put: A, `data/maintenance_crosswalk.json` (owed to RP-12 O6 and O8)
+> declares which personas may fill which positions, each dispatch record names both the position
+> and the persona it was given, the persona files stop calling themselves roles, and
+> `ROLE_PERSONA_MAP` becomes a reader of the crosswalk [...] Operator: *"A: Crosswalk + record"*.
+
+`docs/governance/harbor-ro12-contractor-kit.md`, ruling 20 (2026-11-04) · read 2026-12-06
+
+> Its rows live in `data/maintenance_crosswalk.json`, each carrying the term, its Part 0 column,
+> the aviation, Navy and maritime names, the departure with its rejected synonym, and the ruling
+
+`docs/governance/harbor-ro12-contractor-kit.md`, ruling 301 (2026-12-06) · read 2026-12-06
+
+> So O8 builds the glossary and that verb in place of `data/maintenance_crosswalk.json` and its
+> `docs/governance/` page, and ruling 21's term witness reads the glossary's entries where it read
+> the crosswalk's rows; where rulings 20, 21 and 29 and the witness floor's row 12 say *crosswalk*,
+> they read *the project glossary's drydock entries*.
+
+Ruling 20 made the crosswalk a vocabulary: one row per term. W45 gave it a second job, which
+personas may fill which positions, a binding the runtime enforces through `ROLE_PERSONA_MAP`.
+Ruling 301 moves the vocabulary into the project glossary and names rulings 20, 21 and 29 and row 12;
+it does not name W45. W45's binding is left pointing at a store ruling 301 retires, and the glossary
+it would fall into holds terms, not bindings: the conflation of a term and a rule this run separates.
+
 ---
 
 ## Disposition map
