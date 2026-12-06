@@ -1100,6 +1100,33 @@ events with their kind and decided record, the verb, supersession fail-closed, t
 views rendered), admitted and initiated by the operator; 4 — the campaign's Movement D box amended to
 this decision, on the operator's go.
 
+
+## decision · every decision already recorded is carried onto the ledger, marked as carried
+
+Question, put open: what becomes of the decisions already recorded (2,932 rows of the settled-ruling
+corpus, about 450 numbered entries on the specification pages and the contract, 372
+operator-sourced insights; *"RP-12 ruling n"* cited 885 times in `src/`)? Options put beside it: A,
+frozen as dated records, no backfill, new decisions on the ledger from the verb's landing (W50's
+*"Close, no backfill"* and W5's untouched spent ledger the precedents); B, every one booked now as a
+ledger event citing its source and original date, each marked as carried and not the operator's
+words where it is an agent's summary, or its provenance would be false; C, only those in force that
+a live record or open order relies on, each checked against its source. Recommended A. Operator,
+verbatim: *"b seems most prudent if the ledger is a source of truth. this is so in the spirit of
+event sourcing."*
+
+So the ledger becomes the one source of truth for decisions, past ones included. Each carried
+decision is a new event appended now, never an edit of a row the ledger holds (W5 stands): it names
+its source (the corpus row, the page and its entry, the insight's `ts`), its original date, and
+whether its text is the operator's verbatim words or a summary written by another hand, which is
+never presented as the operator's. The stores it carries from become views of the events, as the
+decision above has every surface showing a decision.
+
+Checked against standing rulings: W50 (*"Close, no backfill"*) closed the passage log in favour of
+the maintenance record and does not reach decisions; W5 keeps the spent ledger untouched, and a
+carried event appends. No contradiction.
+
+**commissions:** 1 — the carry is part of the proposed work package that builds Movement D's box.
+
 ---
 
 ## Disposition map
