@@ -1280,6 +1280,17 @@ test of what blocks, so R&D runs, change orders and widening rulings went on add
   first use case migrated. Operator, verbatim: *"yes"*. Each regraded line keeps its text and names
   its former grade or disposition; the drydock position reads 73 blocking of 79 open.
 
+- **Finding 5's order of work.** Read in full before it was put: `docs/governance/drydock-taxonomy.md`
+  (1,239 lines). W35's route says *"The execution plan follows the walk"*; the walk paused at W51
+  for the conceptual-model R&D (*"T31 to T36 and T39 stay unruled"*; W44 to W50 *"open to that
+  R&D's review"*); `docs/rnd/conceptual-model.md` stands open since 2026-11-27 with its frontier
+  written and no sign-off; and the minting verbs write `WP-<NN>` and `ORD-<NN>`
+  (`models/catalog.py:46, 49`), the grammars W29 and W30 reversed, with no `RTS-` record (#1303).
+  Put to the operator: canon's order (the conceptual-model R&D finished, the walk resumed and
+  finished, W35's amendment with a revision per owning package, the identifier kinds built under
+  W34 with #1302 and #1303, then every unit minted); the amendment from what is ruled now; or
+  minting on today's grammars, re-identified later. Operator, verbatim: *"a"*. Finding 5's line
+  stands as graded; its clearing runs in that order, the conceptual-model R&D first.
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2102,3 +2113,4 @@ Each order adds a line for whatever else it unplugs, dismantles or modifies as i
 | 2026-12-06 | findings 1 to 8 written as lines (§ Rulings of 2026-12-06) | eight findings of the burn-down inspections carried by no line | eight lines graded *blocks return to service*: RP-0 one, RP-1 one, RP-2 two (a new subsection), RP-6 one, RP-7 two, RP-12 one (a new subsection), RP-14 one | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
 | 2026-12-06 | the post-freeze additions disposed (§ Rulings of 2026-12-06; operator, verbatim *"C"*) | ruling 301 and the DDD-discipline and techniques runs' rows unplaced against the freeze | ruling 301 and techniques rows 4(c) and 4(f) planned at RP-12 O8 and the fold-in order; DDD row 1(d) and techniques row 1 to the handback's deferred actions; six rows filed as #1429 to #1434 | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
 | 2026-12-06 | the open lines regraded; the contradictions ruled at each order's opening (§ Rulings of 2026-12-06; operator, verbatim *"B"*, then *"yes"*) | 25 blocking of 79 open | 73 blocking of 79 open; six lines transfer at the handback | the commit landing this row | `gz handoff resume` position line; `mx_contract_amended` booked at commit |
+| 2026-12-06 | finding 5's order of work (§ Rulings of 2026-12-06; operator, verbatim *"a"*) | finding 5 put as W35's amendment then minting | the conceptual-model R&D finished, the walk finished, W35's amendment, the identifier kinds, then minting | the commit landing this row | `mx_contract_amended` booked at commit |
