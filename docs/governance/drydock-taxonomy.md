@@ -522,7 +522,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T28 | **Ruled W50: the passage log closes as a dated record; the maintenance record is its successor, one entry per task; no backfill.** The passage log: rows per act after *act* retired, and RP-12's missing rows | stale since 2026-11-04 |
 | T29 | **Settled by W22 and W30: a task's parent is its one REQ or FIX and its start event records the order it ran under; a commit carries `Task: TASK-<n>`, six digits minimum; legacy forms frozen. The four live spellings and TASK events requiring `obpi_id` and `adr_id` are defects owed on T10's route.** The task trailer for order work, and the task's ledger binding to its order | four trailer spellings; TASK events lack `order` |
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
-| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57, the chore rung's name open); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
+| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
@@ -1307,7 +1307,15 @@ put after it.
   - C: as A, and the gzkit-coined collisions renamed: the chore rung `repair`, and the catalog's
     repair requirement named the FIX in code as W6 reads.
 
-  Operator: *"c"*. The FIX rename applies W6. The chore rung's new name is put next.
+  Operator: *"c"*. The FIX rename applies W6. Put next, the rung's name (`write`, the agent's
+  recommendation), the operator asked *"what is the issue with repair?"*; the agent conceded that a
+  `repair` chore restores a subject to its declared authority, which is W57's sense, so the
+  collision it had claimed was not one. Operator: *"repair x, x repair? we are either repairing a
+  thing or doing a kind of repair action."* *Repair* is one concept, qualified by the thing
+  repaired (*repair the frontmatter*) or by the kind of repair action (*chore repair*, *line
+  repair*, *drydock repair*). The chore rung keeps `repair` and `operator-only-repair`; of C's
+  renames only the FIX's stands. Open, from the same exchange: a chore repair writes with no
+  package, order, FIX or task, against W10's *one repair discipline in every condition*.
 
 ## 10. The gathering, closed
 
