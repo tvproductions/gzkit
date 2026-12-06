@@ -522,7 +522,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T28 | **Ruled W50: the passage log closes as a dated record; the maintenance record is its successor, one entry per task; no backfill.** The passage log: rows per act after *act* retired, and RP-12's missing rows | stale since 2026-11-04 |
 | T29 | **Settled by W22 and W30: a task's parent is its one REQ or FIX and its start event records the order it ran under; a commit carries `Task: TASK-<n>`, six digits minimum; legacy forms frozen. The four live spellings and TASK events requiring `obpi_id` and `adr_id` are defects owed on T10's route.** The task trailer for order work, and the task's ledger binding to its order | four trailer spellings; TASK events lack `order` |
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
-| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
+| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
@@ -1366,6 +1366,11 @@ put after it.
   change-ladder rung `departure` that records one, and the exit `departure` at the fix-cycle bound,
   which moves the REQ out with a waiver recorded through `gz wp change`. Each is the operator
   accepting a shortfall against the specification. Put with the recommendation of no change.
+  Operator: *"no change"*.
+- **W63 (2026-12-06, T31, *terminate*).** The Gate 5 decision `terminate` (the work ends
+  undelivered: an outcome withdrawn; an order's REQ returned to the package unbound, closable from
+  `opened`) and the exit `terminate` at the fix-cycle bound (the stopped package ends, naming no
+  REQ) both read *end this work without delivering it*. Put with the recommendation of no change.
   Operator: *"no change"*.
 
 ## 10. The gathering, closed
