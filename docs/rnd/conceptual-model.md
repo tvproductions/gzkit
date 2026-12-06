@@ -1051,6 +1051,55 @@ initiation is the operator's words on the package's `initiated` event (W26, *"re
 operator's words on its `initiated` event"*); Gate 5's proceed, redirect, pause or terminate sits at
 the order (§ 12); a handoff's transit decision is `handoff_resume_decided` on the ledger.
 
+
+## source · rulings as ledger events, designed and never built
+
+The operator asked, verbatim: *"I don't know, I allowed this informalism to linger - I wonder why
+these never just went to the ledger?"*. Read 2026-12-06:
+
+`docs/governance/build-to-1.0-campaign-2026-09-20.md:381` (carried from the plan of 2026-08-16,
+line 298), unchecked:
+
+> - [ ] **Rulings become first-class** — `ruling_issued` / `ruling_superseded` typed ledger events;
+> a `ruling` verb; the handoff *Settled* section and per-decision operator-ruled/agent-chose
+> attribution as **rendered projections**; the campaign body as a rendered Layer-3 view;
+> supersession **fail-closed on orphaned rulings**. Sibling: GHI #611. Diagnosis: **nothing in
+> gzkit represents the state "settled"** — 60+ typed ledger event kinds, no r[uling event]
+
+GHI #838's close comment, 2026-08-22, building `rulings.jsonl`:
+
+> **What this does not fix — identity.** [...] This store is the surface that event replaces, and
+> where ids attach without changing the handoff format again. Worth a successor issue when
+> Movement D comes up; I have not filed one, since the destination is already named in the
+> campaign.
+
+`.gzkit/insights/agent-insights.jsonl:1190`, 2026-10-18, the operator verbatim: *"what is the harm
+that the ledger notes that an insight was recorded and references it? that is closer to either keep
+or the campaign's future decision"*; selection *"Pointer + 3 fields (Rec.)"*; *"insights stay the
+store [...] Movement D's ruling_issued may build on it."*
+
+So the ledger was the ruled home from 2026-08-16. A stopgap store was built in its place with no
+tracked successor, the pointer of 2026-10-18 stopped short of it, and the campaign parked behind the
+drydock on 2026-10-20 while page rulings and the handoff corpus grew.
+
+## decision · every decision is a typed ledger event, carrying its kind and the record it decides
+
+Question, put open: is the model that every decision is a typed ledger event, an act that happened,
+carrying when, by whom, the operator's verbatim words, its kind (design, or work selection and
+priority) and the record it decides, with what it supersedes; the REQ, FIX, ADR or package pointing
+at it; and handoffs, specification pages, R&D records and insights rendering it rather than copying
+it? Operator, verbatim: *"yes, these should have been going to the ledger"*.
+
+So a decision's home is the ledger, as Movement D designed. A record holds what is true now and
+points at the decision that made it so; every other surface that shows a decision is a view of the
+event. The settled-ruling corpus, the numbered page rulings and the operator-sourced insights are
+the stopgaps it replaces.
+
+**commissions:** 1 — proposed: the work package that builds Movement D's box (the typed decision
+events with their kind and decided record, the verb, supersession fail-closed, the handoff and page
+views rendered), admitted and initiated by the operator; 4 — the campaign's Movement D box amended to
+this decision, on the operator's go.
+
 ---
 
 ## Disposition map
