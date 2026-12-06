@@ -612,9 +612,32 @@ had been repeating. All are dispositioned below — none left undefined.
 
 ## Amendments
 
+<a id="amendments-2026-12-06"></a>
+
+### 2026-12-06 (latest) — the DDD-discipline R&D run is run and funded (operator-ratified)
+
+**Operator (`g0`), verbatim (2026-12-06):** *"yes, do, fund, go"*, signing off the run
+[`docs/rnd/ddd-discipline.md`](../rnd/ddd-discipline.md) after reading its account, with
+its row 4, which includes this amendment, given its go (*"do all, ALL"*).
+
+**What is recorded.** The run the 2026-09-27 amendment scheduled
+([§ Amendments 2026-09-27](#amendments-2026-09-27)) has been run. Its four questions are
+answered in the record: where the glossary lives (one project glossary, its authority
+`data/glossary.json`, its view the root `GLOSSARY.md`), how it stays current (an entry
+written only through a `gz` verb that books its evidence, checked by the term witness),
+how it fits the hexagonal rule (the domain language is the drydock's ruled names, and
+contexts wait on admitted REQs), and why the language arm lapsed, which is left unruled
+(*"at this point, I a not sure. if we are serious about DDD, the this glossary is
+needed."*). `ADR-pool.ddd-domain-cascade` is superseded, not promoted. The glossary is
+built by RP-12 O8, its held terms folded in by a repair order after O8, and adopters
+receive it after return to service.
+
+**Scope of the amendment.** It records a run's outcome and changes no Movement, gate,
+TOPMOST or ADR order; the 2026-09-27 amendment stands as written.
+
 <a id="amendments-2026-10-15"></a>
 
-### 2026-10-15 (latest) — martial law: the harbor pilotage is entered under a ratified contract (operator-ratified)
+### 2026-10-15 — martial law: the harbor pilotage is entered under a ratified contract (operator-ratified)
 
 **Operator (`g0`), verbatim (2026-10-15):** *"ratify the contract, draft the three catalog
 shapes"*. The contract's § Authority carries the directive in full, from *"BOOK THAT MODEL
