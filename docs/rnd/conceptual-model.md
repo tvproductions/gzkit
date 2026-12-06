@@ -971,6 +971,52 @@ package beside its repair package, and W32's carried set widened, admitted and i
 operator; 4 — the level table's note and W32's wording in `requirements-model.md` § 12, on the
 operator's go.
 
+
+## source · where the numbered page ruling came from
+
+The operator asked, verbatim: *"where did this "ruling" come from? I never designed it with you."*
+Traced in git, 2026-12-06:
+
+- **The word.** An operator decision is called a *ruling* in handoffs from 2026-06-08
+  (`77618555c`). The settled-ruling corpus, `.gzkit/handoffs/rulings.jsonl`, numbered across the
+  project (*"ruling 447"*), was built 2026-08-22 under GHI #838 (`6db73e06d`) to carry rulings into
+  handoffs by reference.
+- **The page section.** The first `## Rulings` section on a specification page is RO-2's,
+  2026-10-18 (`e89b30089`), agent-drafted: *"Operator selections of 2026-10-18, each recorded as an
+  insight (scope `drydock-ro2`)"*, as bullets.
+- **The numbers.** RO-3's page, 2026-10-21 (`3b80a255b`), numbered its four selections 1 to 4. RO-5's
+  specification, 2026-10-25 (`55ea1274a`), first cited one across pages: *"RO-3 ruling 4"*. The kit
+  page took the numbering to 301 from 2026-11-03 (`5ee473c6c`), and code began citing *"RP-12 ruling
+  n"*: 885 citations in `src/` (gather C, 2026-11-24).
+- **No design.** No skill, template, rule, doctrine page or R&D record defines a numbered ruling
+  (searched `rnd-discipline.md`, every `SKILL.md`, `safe-mode-doctrine.md`, `.gzkit/templates/`,
+  2026-12-06); gather C: *"Local numbering per page [...] It is not an id in any store."*
+
+The same path as *act* and *tranche*, which the repair-strata record traced: *"Act enters the
+contract at `8984ba022` (2026-10-16), the pilotage chart, agent-drafted. No ruling defines it."*
+
+
+## decision · a decision is recorded to track the work it decides
+
+Put open after *where the numbered page ruling came from*: when the operator decides something,
+where does the decision live, and what does later work cite? The operator asked, verbatim: *"is this
+a normal item?"*, and was shown from the held sources that recording a decision is normal and lives
+in the record it governs (ISO/IEC/IEEE 42010:2022 § 6.10, decisions and rationale in the
+architecture description, per `docs/rnd/renewing-vows/sources/std-iso-iec-ieee-42010.md`;
+DFARS 252.217-7003(a), *"by written change order, make changes within the general scope of any job
+order"*; the JFMM departure from specification), while a free-standing page-numbered ruling cited as
+authority has no counterpart there. The operator then asked, verbatim: *"why do we record the
+decisions? to resove/track handoffs?"*, and was shown canon's four reasons: not asking again
+(AGENTS.md, *"Carry booked decisions forward"*; GHI #838, *"re-adjudication still happens"*); acting on
+the operator's authority, never recall (agent failure modes, *hallucinated authorization*); a witness
+for a change of rule (*"Change doctrine only with a recorded witness"*); rationale for a later reader
+(42010 § 6.10.2). Handoffs carry the first across sessions; the settled-ruling corpus left them at
+91% of their bytes (GHI #838). Operator, verbatim: *"okay, it clear that recording the decisions helps
+track work."*
+
+So a decision is recorded to track the work it decides. That points its home at the work's own
+records, which the next question puts.
+
 ---
 
 ## Disposition map
