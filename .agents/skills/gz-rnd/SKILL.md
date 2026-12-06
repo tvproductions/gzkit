@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-11-12
 metadata:
-  skill-version: "0.9.1"
+  skill-version: "0.10.0"
 model: opus
 ---
 
@@ -100,7 +100,7 @@ the mechanic, not the posture** — full inventory and the not-appropriated list
 
 | Surface | Take | Depart |
 |---|---|---|
-| `grilling` | the design tree; the **frontier** = every decision whose prerequisites are settled; a recommended answer on every question; recompute after each | **not** its one-round batching — ask **one question at a time** |
+| `grilling` | the design tree; the **frontier** = every decision whose prerequisites are settled; a recommended answer on every question, put beside the operator's own answer, never before it; recompute after each | **not** its one-round batching — ask **one question at a time** |
 | `research` | background agent → primary sources → one cited `.md` | land it **verbatim** under `docs/rnd/<slug>/sources/` |
 | `prototype` | the throwaway probe, closing on a **one-line verdict** | **no branch** — gzkit forbids them; build outside the mainline and discard |
 | `domain-modeling` *(technique only)* | its glossary behaviours and *"capture them as they happen"*; the `_Avoid_` convention | **never its inline ADR emission** — disposition 1 is proposed, never initiated |
@@ -133,7 +133,11 @@ the mechanic, not the posture** — full inventory and the not-appropriated list
   where a document sits or what a milestone is called wait until the operator has ruled on
   the thing itself.
 - **Ask one question at a time** (operator, verbatim: *"ask me the questions one at a
-  time"*), each with a recommended answer and its tradeoffs.
+  time"*), and **leave room for the operator's answer first**: put the question open, then
+  the agent's reading, options, recommendation and tradeoffs beside or after it, never in
+  its place (operator, verbatim: *"one thing that would help us is when yu favor my input
+  over vibes or multiple choice vibings"*; *"i didn't say exclusive, i said favor"*;
+  `docs/rnd/conceptual-model.md`, carried here by `docs/rnd/ddd-discipline.md` row 4).
 - **Never ask what canon already answers** (AGENTS.md § OPERATOR ECONOMY OF EFFORT: "Consult canon before asking"). Search canon
   first; where canon rules, act and name the rule that governed.
 - **Research reports are primary sources.** Save each verbatim under
