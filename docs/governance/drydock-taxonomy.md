@@ -523,7 +523,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T29 | **Settled by W22 and W30: a task's parent is its one REQ or FIX and its start event records the order it ran under; a commit carries `Task: TASK-<n>`, six digits minimum; legacy forms frozen. The four live spellings and TASK events requiring `obpi_id` and `adr_id` are defects owed on T10's route.** The task trailer for order work, and the task's ledger binding to its order | four trailer spellings; TASK events lack `order` |
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
 | T31 | **Ruled, word by word (W52): *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change), *dispatch* (W69, no change). Qualified where the senses mislead; latitude for natural language (W58, W59).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
-| T32 | The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
+| T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
@@ -1408,6 +1408,24 @@ put after it.
   (`gz wp dispatch`; the dispatch record, W45; the dispatch report, W48). Both read *work released
   to go out under stated conditions*. Put with the recommendation of no change. Operator: *"no
   change"*. T31 is ruled.
+- **W70 (2026-12-06, T32, superseded rulings in the corpus).** Shown settled by the
+  conceptual-model run (2026-12-06): every decision is a typed ledger event carrying what it
+  supersedes, and every decision already recorded is carried onto the ledger marked as carried, so
+  each later ruling names the one it supersedes at the carry (Movement D, row 1(a)); the draft of
+  2026-11-23 is overtaken. Put: the interim until Movement D lands, while gather B's three
+  superseded rulings keep arriving under *"do NOT re-open"*. A: at the next handoff, one forward
+  note per instance through `--settled`, the append-only route, which the carry later absorbs.
+  Recommended. B: nothing until the carry. Operator: *"A"*. The three notes, to be seated at the
+  next handoff:
+  - Gate 5 sits at the order (2026-11-03; RP-12 rulings 2 and 30; W36); it supersedes *"attested
+    once at the work package's close"* (2026-10-30).
+  - Kit ruling 32 (2026-11-04) gates the operator's acts it names on verbatim words and replaces
+    the typed `--approver operator` of `gz wp change`; for those acts it supersedes *"--approver
+    and --operator stay typed names"* (2026-11-02).
+  - The list of discrepancies (B8, *"B′"*, 2026-10-25, and question 20) supersedes *"The punch
+    list is the compliance register"* (2026-10-25).
+
+  T32 is ruled.
 
 ## 10. The gathering, closed
 
