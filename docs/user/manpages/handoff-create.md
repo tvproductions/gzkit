@@ -138,6 +138,13 @@ after the entries through `--turnover-note`, each written on one line, as is eve
 entry, so free text cannot write a heading or an entry. A ledger the views cannot read
 refuses the write, naming the view; nothing is written.
 
+Every write reads the ledger to decide whether it owes a turnover, with or without a
+hangar, so a ledger that cannot say whether a session was open at the handoff's
+timestamp refuses the write, in any project: a tag, session or correction row whose
+`ts` no instant places, a line the ledger cannot read, or a `--timestamp` that does not
+parse. The refusal names the void that clears the row; a ledger that does not exist
+refuses nothing (RP-12 rulings 298 and 300).
+
 A hangar handoff whose turnover omits a tag hung when it was written, edited by hand or
 never composed, fails `gz check`'s `Handoff turnover replay` step, which the open hangar
 never demotes. Restore the composed turnover from the commit that wrote it, or move the
