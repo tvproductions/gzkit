@@ -522,7 +522,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T28 | **Ruled W50: the passage log closes as a dated record; the maintenance record is its successor, one entry per task; no backfill.** The passage log: rows per act after *act* retired, and RP-12's missing rows | stale since 2026-11-04 |
 | T29 | **Settled by W22 and W30: a task's parent is its one REQ or FIX and its start event records the order it ran under; a commit carries `Task: TASK-<n>`, six digits minimum; legacy forms frozen. The four live spellings and TASK events requiring `obpi_id` and `adr_id` are defects owed on T10's route.** The task trailer for order work, and the task's ledger binding to its order | four trailer spellings; TASK events lack `order` |
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
-| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
+| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
@@ -1320,6 +1320,23 @@ put after it.
   maintenance, its own kind beside the three conditions W10 names (drydock, safe mode, line GHI
   work); its repair rung writes under the chore's own records, and W10's package, order, FIX and
   task discipline does not reach it.
+- **W58 (2026-12-06, T31, *freeze*).** Senses: the order and package state (`frozen`; the level
+  table's Order *"the freeze"*; the sealed footprint, kit ruling 56), a lock-down; the drydock's
+  induction freeze (2026-10-29, *"No order is added after it"*), which the 2026-12-06 seal extends,
+  a lock-down; freezing as legacy (T29, T34), a set-aside; Pydantic's `frozen=True`, canonical to
+  Python and not renamed (W56); and the identifier program's new-prefix freeze, retired with it
+  (W38). `rnd-discipline.md:300` fences the word because its source *"collides with itself"*
+  (lock-down against set-aside), and does not say gzkit now owns it as a state. Three options were
+  put, the fence row corrected and Pydantic's `frozen` untouched under each:
+  - A: bare *freeze* means the order or package state; *induction freeze*, *frozen as legacy*.
+  - B: no sense owns the bare noun: *order freeze*, *package freeze*, *induction freeze*, *legacy
+    freeze*.
+  - C: as B, and the set-aside sense gives up the word (*kept as legacy*), so *freeze* means
+    lock-down only. Recommended.
+
+  Operator: *"c (we don't want to fully block natural language use here)"*. As a term of art
+  *freeze* is always qualified and means lock-down only; the set-aside sense is written *kept as
+  legacy*; ordinary English use is not barred. Corrected on T10's route (W35).
 
 ## 10. The gathering, closed
 
