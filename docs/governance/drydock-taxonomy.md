@@ -1314,8 +1314,12 @@ put after it.
   thing or doing a kind of repair action."* *Repair* is one concept, qualified by the thing
   repaired (*repair the frontmatter*) or by the kind of repair action (*chore repair*, *line
   repair*, *drydock repair*). The chore rung keeps `repair` and `operator-only-repair`; of C's
-  renames only the FIX's stands. Open, from the same exchange: a chore repair writes with no
-  package, order, FIX or task, against W10's *one repair discipline in every condition*.
+  renames only the FIX's stands. Put from the same exchange: a chore repair writes with no
+  package, order, FIX or task, against W10's *one repair discipline in every condition*. Operator:
+  *"chores are their own kind of repeating maintenance."* A chore is scheduled, repeating
+  maintenance, its own kind beside the three conditions W10 names (drydock, safe mode, line GHI
+  work); its repair rung writes under the chore's own records, and W10's package, order, FIX and
+  task discipline does not reach it.
 
 ## 10. The gathering, closed
 
