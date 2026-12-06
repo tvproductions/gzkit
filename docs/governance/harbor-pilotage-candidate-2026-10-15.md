@@ -1279,7 +1279,6 @@ test of what blocks, so R&D runs, change orders and widening rulings went on add
   holders, RP-8's two lines whose carry and withdraw run at civil rule, and RP-15's #1267 at the
   first use case migrated. Operator, verbatim: *"yes"*. Each regraded line keeps its text and names
   its former grade or disposition; the drydock position reads 73 blocking of 79 open.
-
 - **Finding 5's order of work.** Read in full before it was put: `docs/governance/drydock-taxonomy.md`
   (1,239 lines). W35's route says *"The execution plan follows the walk"*; the walk paused at W51
   for the conceptual-model R&D (*"T31 to T36 and T39 stay unruled"*; W44 to W50 *"open to that
@@ -1291,6 +1290,7 @@ test of what blocks, so R&D runs, change orders and widening rulings went on add
   W34 with #1302 and #1303, then every unit minted); the amendment from what is ruled now; or
   minting on today's grammars, re-identified later. Operator, verbatim: *"a"*. Finding 5's line
   stands as graded; its clearing runs in that order, the conceptual-model R&D first.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
