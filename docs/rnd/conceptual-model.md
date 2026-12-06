@@ -1017,6 +1017,40 @@ track work."*
 So a decision is recorded to track the work it decides. That points its home at the work's own
 records, which the next question puts.
 
+
+## source · what the settled-ruling corpus holds
+
+`.gzkit/handoffs/rulings.jsonl`, measured 2026-12-06: 2,932 rows, each `{ts, source, text}`; every
+`source` a handoff file; booked by `gz handoff create`, each handoff inheriting its predecessor's;
+461 rows from the one migration of 2026-08-22 (GHI #838); the text the handoff author's summary,
+the operator's words quoted inside it where the author quoted them. 90 rows restate an RP-12 page
+ruling. Beside it: about 300 numbered entries on the kit page and the contract's § Rulings sections;
+372 operator-sourced insights with their `insight_recorded` ledger pointers; 359
+`handoff_resume_decided` ledger events, verbatim by the verb.
+
+A seeded sample of 30 rows, read whole: about half decide what gzkit is or how it works (*"remove
+the --no-subagents flag […] instead of wiring it"*; *"a redirect names an order already opened in
+the same package"*; *"The mode contract is shaped as a Minimum Equipment List entry"*); about half
+select, order or authorize work (*"GHIs 1318, 1321 and 1324 are direct fixes"*; *"The 71-claim
+exemption drain WAITS behind the claim-to-gate mapping gap"*; *"Draw row 3"*; *"Commit it […] then
+push as a separate authorization"*); one is an attestation act (a guard canary approved); one a
+standing correction to the agent's conduct (*"Do not assert campaign-movement intent without
+reading it"*, from the first rows).
+
+## decision · decisions come in kinds: design, and work selection and priority
+
+The operator, shown the corpus, verbatim: *"but they are different kinds: design and work
+selection/priority. i suppose rnd has this too?"*. The corpus mixes the two in one list, and the
+sample above bears it out. An R&D record holds both too: its decisions are design (diamond 1), and
+its sign-off (*kill or fund*), each row's go and the order of its frontier are selection (this run:
+*"ty then m29, then drydock resumption"*, 2026-11-27).
+
+Canon already gives selection homes of its own, read 2026-12-06: *"Pull order is a separate
+operator ruling recorded with the work or Release Package"* (`requirements-model.md` decision 5);
+initiation is the operator's words on the package's `initiated` event (W26, *"recorded today as the
+operator's words on its `initiated` event"*); Gate 5's proceed, redirect, pause or terminate sits at
+the order (§ 12); a handoff's transit decision is `handoff_resume_decided` on the ledger.
+
 ---
 
 ## Disposition map
