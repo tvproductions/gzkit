@@ -385,6 +385,12 @@ blocks return to service is worked under its owning order or a change order the 
 that does not is a deferred finding, carried into civil rule with a named holder and a revisit
 condition, and never a new order.
 
+**What blocks, and what the freeze seals** (amended 2026-12-06, § Rulings of 2026-12-06; operator,
+verbatim: *"yes, write it into the contract"*): a finding blocks return to service only if it makes
+an exit condition, or a planned order's own witness, read false. Everything else becomes a GitHub
+issue for civil rule. Until exit, no R&D run opens and no change order or widening ruling is taken,
+except to repair a blocking finding.
+
 **Restoration is the order's own work** (operator ruling 2026-10-25, verbatim: *"the renovation contractor must reattach all safeguards and reconfigurethem if they've been altered/rerouted/changed, etc. that is part of the repair order. It is the RO's obligation to restore the system either to prior operations or the repaired/renovated new operational status, which why it is important to disconnect all guards and alarms. The RO (or a sequence of ROs) are obligated to return the system to a prior, or new, stable system state."*).
 An order disconnects whatever guards and alarms its work needs, and closes only when every safeguard
 it disconnected, rerouted or changed is reattached and reconfigured, to the prior state or to the new
@@ -1193,6 +1199,56 @@ From the R&D run [`repair-work-organization`](../rnd/repair-work-organization.md
   return to service*, so item 8 holds the exit until it is cleared. RP-12's page carries the method
   as its ruling 267.
 
+## Rulings of 2026-12-06
+
+The burn-down session. The operator opened it, verbatim: *"the dry dock is an unfocused shambles
+going on 2 months now - gzkit is unmoored and rudderless"*. Measured from the record at `9b13c9ec2`:
+46 days out of service, 1,916 commits and 228 handoffs since 2026-10-20, about 627 of the commits
+documents about the repair, the campaign at 7 of 30 items; the induction freeze of 2026-10-29 had no
+test of what blocks, so R&D runs, change orders and widening rulings went on adding scope.
+
+- **Freeze and burn down.** Put to the operator: freeze and burn down, leave now as is, or a hard
+  date. Operator, verbatim: *"A"*.
+- **The whole exit, no shortcuts.** Put to the operator: exit at the floor under § Exit's *"or
+  earlier at the operator's word"*, keep all thirteen items and seal the leaks, or regrade first.
+  Operator, verbatim: *"no, do the dry dock thoroughly, don't skimp"*, then *"we will review
+  everything and finish everything planned for the drydock, no shortcuts"*. § Exit stands as
+  written, items 1 to 13, and the clause *"or earlier at the operator's word"* is not used.
+- **What was planned stays; what was not planned leaves.** Put to the operator: clear every open
+  line before exit, keep the transfer only where the plan itself puts the work after exit, or keep
+  the contract as written. Operator, verbatim: *"OK, just what was planned for drydock"*. A line
+  keeps the grade *due by a named event* only when its event is one this contract schedules after
+  the drydock (RP-8's carry, withdraw and Release Package acts at civil rule, § Rulings of
+  2026-10-30, for example); every other open line, the ungraded restoration lines included, is
+  regraded with the operator, line by line.
+- **What blocks, and what the freeze seals.** The operator asked, verbatim: *"the issue is that if
+  new things are found, what do we do? just go right back into drydock?"*. Put in answer: inside
+  the drydock a finding is graded under the test below; after exit the alarm test of the safe-mode
+  doctrine (§ Out of service and the four levels) routes a finding, line work under a GitHub issue
+  when every alarm can stay on, a hangar visit with its own return to service package when an
+  alarm must come down or a control or its standard changes; a failed sea trial is the one route
+  back into this drydock (§ Exit item 10). The test, as put: *a finding blocks return to service
+  only if it makes an exit condition, or a planned order's own witness, read false. Everything
+  else becomes a GitHub issue for civil rule. Until exit, no R&D run opens and no change order or
+  widening ruling is taken, except to repair a blocking finding.* Operator, verbatim: *"yes, write
+  it into the contract"*. § Repair orders carries it.
+- **The board.** Five read-only inspections of RP-0 to RP-15 against § Exit, 2026-12-06: only RP-9
+  is closed through Gate 5 on the ledger; the closes of RP-2, RP-3 and RP-12 O1 to O7 stand on
+  their pages alone (W31 makes each a discrepancy until re-attested); RP-4, RP-6, RP-11 and RP-13
+  have landed nothing; RP-7 has landed none of its seven stages; the `full-strength-report` job
+  on `9b13c9ec2` reads 578 errors, 576 of them hexagon-test findings. Nine findings no line
+  carries are put to the operator one at a time under the test above.
+- **Finding 1, graded.** `gz validate --id-seam` reads zero while blind: `_KIND_TOKEN`
+  (`src/gzkit/governance/trust_audits/id_seam.py:76`) never sees a kind that follows `\b`, so a
+  pattern spelled `\bADR-…` yields no site (reproduced through `scan_source`), and about ten
+  grammar copies outside the seam in five files go uncounted. It makes § Exit item 2 read false.
+  Put to the operator as *blocks return to service*, held by RP-2. Operator, verbatim: *"yes"*.
+  The line is written to § List of discrepancies with the other graded findings.
+- **Still put to the operator.** The disposition of the rulings and R&D-run rows taken after the
+  2026-10-29 freeze and not yet landed (ruling 301's widening of O8 and its fold-in order, the
+  DDD-discipline run's rows 1(c) and 1(d), the techniques run's rows 1, 3 and 4), each under the
+  test above; findings 2 to 9; the regrade of the open lines.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -1996,3 +2052,4 @@ Each order adds a line for whatever else it unplugs, dismantles or modifies as i
 | 2026-11-19 | dependency updates go strict (ruling of 2026-11-19) | `gz-deps-upgrade` 1.6.0 prescribed pinning an offender back; ty's 18 off-by-default rules all off | skill 1.7.0, step 9a; 8 of the 18 rules on at error under `[tool.ty.rules]`; the other 10 carry 2,586 findings for rule-by-rule repair | `47a8465ee` | `uv run ty check .` passed; every pre-commit hook passed at commit |
 | 2026-11-19 | the installation delivers the hook toolchain (GHI #1330; rulings of 2026-11-19) | pre-commit in no dependency group; gitleaks `language: system`; the hook-delivery check ERROR, demoted in safe mode; orientation silent on missing hooks; `gz init` fell back to `uvx pre-commit` | pre-commit 4.7.0 in the dev group; gitleaks from `gitleaks/gitleaks` v8.30.1, built by pre-commit; scope and step pinned CRITICAL; orientation section *Hooks not delivered*; one shared recovery naming `uv sync` and `uv tool install pre-commit`; no `uvx` installer | the commit landing this row | 19 tests RED first, 3 of them by import error before the shared recovery existed (`tests.governance.test_hook_toolchain_delivery`, `TestHookDeliveryNeverDemotes`, `TestUndeliveredHooksReachSessionStart`), then green; `gz validate --astral-discipline` passed |
 | 2026-11-29 | Five tautological-test ops repaired in place, direct fix, found by the `full-strength-report` job on `7ee7d0dbc`, no repair order (operator, by selection *"A: I fix them here (Rec.)"*; the audit is held by the § Exit re-run) | 5 errors at full strength, the drift sites `80926468e` named for the operator on 2026-11-23 and no line carried: `tests/governance/test_advances_decorator.py` 2 (the GHI #1318 channel-table fences), `tests/test_plan_command.py` 2 and `tests/governance/test_skill_self_close_drift.py` 1 (skill-frontmatter reads) | 0 errors; the skill tests read through `gz skill audit`'s frontmatter reader (`gzkit.skills_audit._read_frontmatter`) and the channel-table fences through `gzkit.rules.load_rule`, the readers that own those surfaces; the baseline, waivers and ratchet data unchanged; one held PLC0415 row lowered | the commit landing this row | `GZKIT_MX_FULL_STRENGTH=1 uv run gz validate --tautological-test-audit` exit 0; the three modules' 22 tests OK; `gz lint` exit 0 |
+| 2026-12-06 | contract amended: what blocks, and what the freeze seals (§ Rulings of 2026-12-06; operator, verbatim: *"yes, write it into the contract"*) | the induction freeze graded findings with no test of what blocks; R&D runs, change orders and widening rulings added scope after 2026-10-29 | a finding blocks only when it makes an exit condition or a planned order's own witness read false; everything else a GitHub issue for civil rule; no R&D run, change order or widening ruling until exit except to repair a blocking finding | the commit landing this row | `mx_contract_amended` booked at commit; `gz lint` exit 0 |
