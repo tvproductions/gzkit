@@ -522,7 +522,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T28 | **Ruled W50: the passage log closes as a dated record; the maintenance record is its successor, one entry per task; no backfill.** The passage log: rows per act after *act* retired, and RP-12's missing rows | stale since 2026-11-04 |
 | T29 | **Settled by W22 and W30: a task's parent is its one REQ or FIX and its start event records the order it ran under; a commit carries `Task: TASK-<n>`, six digits minimum; legacy forms frozen. The four live spellings and TASK events requiring `obpi_id` and `adr_id` are defects owed on T10's route.** The task trailer for order work, and the task's ledger binding to its order | four trailer spellings; TASK events lack `order` |
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
-| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
+| T31 | **Ruled in part: *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change); the rest put word by word (W52).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
@@ -1397,6 +1397,12 @@ put after it.
   a sitting with its `S<N>` id; and the weaponeering sorties (constraints, red, green). All read *a
   mission out from base and back*. Put with the recommendation of no change. Operator: *"no
   change"*.
+- **W68 (2026-12-06, T31, *checkpoint*).** The constitution's checkpoint cadence (Article 6, when
+  the human reviews); `gzkit.mx.checkpoint`, the one place code reads the marker and resolves each
+  guard's severity, a chokepoint; and the handoff mode `CHECKPOINT`, a bookmark mid-flight. The
+  first and third read *a stopping point where state is looked at*; the second differs but lives
+  only as a module name its docstring explains. Put with the recommendation of no change.
+  Operator: *"no change"*.
 
 ## 10. The gathering, closed
 
