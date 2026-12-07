@@ -529,7 +529,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | **Ruled W78: `GZ-<maj>.<min>.<patch>-<slug>`; `RP-` is the repair package's alone.** The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
 | T38 | **Ruled W10.** One repair discipline in every condition: drydock, safe mode and line GHI work all run as repair package → repair order → FIX + task (operator, 2026-11-22: *"this discipline works for dry dock, safe mode and "normal" GHI work I would imagine"*). What differs by condition: the epic (a return to service package only when the marker is open), whether one GHI is a package of one order, and Gate 5 on a line order | line GHI work leaves one `fix(…): (GHI #N)` commit and no record |
-| T39 | Gate 5 on a line repair order, against `AGENTS.md` § Attestation's *"a GHI needs no completion attestation"* | line GHIs close on a reviewer subagent |
+| T39 | **Ruled W79: a line repair order closes on the independent reviewer's confirmation, not Gate 5; W36 carries the exception.** Gate 5 on a line repair order, against `AGENTS.md` § Attestation's *"a GHI needs no completion attestation"* | line GHIs close on a reviewer subagent |
 | T40 | **Done W13**, in the requirements model § The store. The catalog store documented in one place: every file under `data/catalog/`, its kind, its writer verb and its schema (W12) | spread over `harbor-ro3`, `harbor-ro5`, the kit and the model docstrings |
 | T37 | **Paused to the conceptual-model R&D (W51).** Numbered rulings on each package's specification page (RP-12 holds 205, RP-11 holds 11), cited as *"RP-11 ruling 4"*: a fourth id family, scoped by page, never in the store or the identity seam | prose only |
 
@@ -1555,6 +1555,19 @@ put after it.
   - C: `REL-<version>-<slug>`.
 
   Operator: *"A"*. T36 is ruled.
+- **W79 (2026-12-06, T39, Gate 5 on a line repair order).** W10 runs line GHI work as repair
+  package, repair order, FIX and task, leaving *"Gate 5 on a line order"* open; W36 defines Gate 5
+  as *"the operator's attestation closing an order (work or repair)"*; `AGENTS.md` § Attestation
+  reads *"a GHI needs no completion attestation"* and § Defect-fix routing closes a GHI on a
+  reviewer that did not do the fix, which is today's practice. Three options were put:
+  - A: a line repair order closes on the independent reviewer's confirmation, not Gate 5; Gate 5
+    binds work orders and out-of-service repair orders; W36 amended to carry the exception;
+    `AGENTS.md` stands. Recommended.
+  - B: Gate 5 on every repair order, line included; `AGENTS.md` § Attestation changed.
+  - C: line GHI work is not a repair order, one GHI one direct-fix commit, W10's line arm reversed.
+
+  Operator: *"A"*. T39 is ruled. The walk's open points T31 to T36 and T39 are all ruled; W35's
+  amendment is drafted next.
 
 ## 10. The gathering, closed
 
