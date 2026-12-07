@@ -238,3 +238,42 @@ The kinds are the requirements model's [§ 13.2](ieee/requirements-model.md#132-
 The dispatch id `D-<16 hex>` stays a nonce, the one named exception to W17 (W88). The module, the old
 names resolving, and the one-home witness's term half each carry a blocking line under RP-0002 on
 § List of discrepancies (W89, W93).
+
+## The identifier module's design (2026-12-07)
+
+Drafted at `RP-0002`'s opening from whole reads of the requirements model § 13, this page, the
+contract's lines under `RP-0002`, the hexagonal specification and the kernel. Measured first: no
+`TAG-`, `ENT-`, `DSC-`, `ORD-`, `D-`, `FIX-`, `WO-`, `RTS-`, `FP-` or `GZ-` id is held in the ledger
+or a store, the catalog holds no REQ, and the one stored package id is `WP-01-astral-toolchain` (the
+store and 14 ledger events, alias `RO-9`), which becomes `RP-0009-astral-toolchain` at minting
+(§ 13.3).
+
+**Settled by canon, not put.**
+
+- **Its place:** `gzkit/core/domain/identifiers.py`, the first module of the domain package the
+  package map already names (`pyproject.toml` `[tool.py-gzkit.hexagon]`; the hexagonal
+  specification § The packages: value objects live in `core/domain`).
+- **Its shape:** one frozen class per kind on the kernel's `ValueObject`, built through
+  `create(...) -> Self | ValidationErrors`, ordering a method on the type (§ Values, entities and
+  storage).
+- **What it holds:** every kind of § 13.2 and the legacy forms of § 13.3, so no grammar is left in
+  another home (the identifier line's clearing condition); `core/models.py` re-exports the legacy
+  bodies so its importers keep working.
+- **Purity:** the module parses and recognises a short form with no outside access; finding the
+  record a short form or old name names is the resolver's (`core/id_resolver.py`), handed the
+  store and the ledger; the store's reader alone tolerates `WP-01` until minting re-identifies it
+  (*"tolerance of old spellings lives in that adapter alone"*).
+- **Widths:** `TAG`, `ENT`, `DSC`, `WP` and `ORD`'s successors move from two digits to § 13.2's
+  minimum, and every slug opens with a letter (W17); only `WP-01` is held, as above.
+
+**The order of work**, each one commit with its `Task:` trailer and a failing test first: the
+module with its fifteen classes, the table of kinds derived from them and its witness against
+§ 13.2; `models/catalog.py` and `events.py` reading their grammars from the module; finding 1's
+blind scanner repaired and widened to the new kinds; finding 2's readers moved onto `parent_of`
+with the spelling fallback counted; old names resolving (#1302), the half that needs minted
+records landing with the minting; the term half of the one-home witness.
+
+**Ruled.** How the table's witness runs. Put: A, a `gz validate` scope in the per-change
+`gz check`, so a drift on either side is caught, its mode contract on at the operational condition
+and advisory while the vessel is out of service like the other scopes (recommended); B, a unit
+test, run only when a change touches its module. Operator, 2026-12-07, verbatim: *"A"*.
