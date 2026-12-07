@@ -1568,6 +1568,62 @@ put after it.
 
   Operator: *"A"*. T39 is ruled. The walk's open points T31 to T36 and T39 are all ruled; W35's
   amendment is drafted next.
+- **W80 (2026-12-07, W35's drafting, W31 against the conceptual model's construction split).** Read
+  whole for the draft: the contract and RP-12's page (each by a read-only reader), this page, the
+  conceptual-model record's decisions and the RP-2, RP-4, RP-6, RP-11 and RP-14 pages. W31
+  (*"a"*): *"Each past tranche and O-number is minted as an `RO-nnnn` in its `RP-nnnn` with its
+  commits as evidence."* The conceptual-model run (2026-12-06, *"A"*): *"A package holding both kinds
+  of work is split by what each part is. RP-12's kit construction becomes a work package"*, its
+  split commissioned as row 1(b), *"admitted and initiated by the operator"*, and *"Construction the
+  drydock builds is a work package of work orders binding catalog REQs, admitted in the drydock"*
+  against W23's *"keep it with RP-14"*. Three options were put: A, the later decision governs and
+  the ruling is row 1(b)'s go, W31 reading *each unit minted as an order of its own kind* and W23's
+  deferral holding for legacy construction alone (recommended); B, W31 as written, the split later
+  re-identifying; C, the decision adopted and RP-12's minting held for row 1(b). The operator asked,
+  verbatim: *"i assume A proceeds with the new structures for new construction specified as a part
+  of the drydock?"*; the agent confirmed, and corrected its own wording: row 1(b) splits *each*
+  drydock package that holds construction, RP-12 the named case, the others identified at their
+  order's opening. Operator: *"yes, A as clarified"*. So RP-12's kit construction is minted as
+  `WO-nnnn` work orders in a work package `WP-nnnn`, binding catalog REQs admitted in the drydock,
+  and only the cases where built work fails an obligation of record (kit rulings 157, 161 and 163)
+  stay `RO-nnnn` repair orders of FIXes in `RP-0012`; `RTS-0001` carries both kinds.
+- **W81 (2026-12-07, W35's drafting, W19 against W55).** W19 (*"yes, confirm the renaming as
+  listed"*): *"the fix-cycle bound → the rework bound"*; W55 (*"b"*): *"token block, fix-cycle
+  block"*, and W61 to W63 describing their senses *"at the fix-cycle bound"*. Put: A, W19 governs,
+  W55's qualifier reading *rework block* and W61 to W63's descriptions *rework bound* (recommended);
+  B, *fix-cycle block* kept as an exception. Operator: *"A"*.
+- **W82 (2026-12-07, W35's drafting, the ADR's counter).** The classic ADR (2026-11-08, H4 to H6):
+  *"Current or Retired with integer revisions"*, its edition file `ADR-nnnn-nnn-<slug>.md` (H5);
+  W27 made *revision* the ladder rung, and W28 renamed the REQ's counter `edits` to avoid the clash.
+  Put: A, the ADR's counter is its edition, H5's own word, an identified edition such as
+  `ADR-0001-001` being what approval makes Current, and *revision* the rung alone (recommended);
+  B, `edits`; C, *revision* kept as an exception. Operator: *"A"*. Not put, settled by canon: W75's
+  `proposed` widens the classic ADR's *"Current or Retired"*, W75 being the recorded ruling a closed
+  set's widening needs, so the ADR's states are proposed, Current and Retired.
+- **W83 (2026-12-07, W35's drafting, the catalog's depth).** W53 (*"b"*): *"Level is never written
+  bare"*; RP-11 ruling 3 and the contract's records table read *"exactly three levels"* for family,
+  capability and outcome, a sense W53 did not list. Put: A, *catalog level* (recommended); B,
+  *tier*; C, the three named with no collective noun. Operator: *"A"*. *"Exactly three catalog
+  levels: family, capability, outcome."*
+- **W84 (2026-12-07, W35's drafting, the owning order).** W26: *"bare order means the Order level
+  only"*; the contract's ruling of 2026-12-06 (*"B"*): *"each other one is put to the operator at
+  its order's opening, before that order's work proceeds"*, repeated in the conceptual model's
+  sub-ids table. Put: A, the order, a contradiction put at the opening of the repair or work order
+  whose work touches the contested text, the wording standing in W26's sense (recommended); B, the
+  package, the text corrected. Operator: *"A"*.
+- **W85 (2026-12-07, W35's drafting, W36 against RP-12 ruling 267).** W36: *"Return to service
+  closes an RTS package"*, the package close a separate operator act; ruling 267 (2026-11-30,
+  *"fund"*) and the contract's § Rulings of 2026-11-30: *"at the latest by its repair package's
+  return to service … A repair package returns to service on a read of those."* Put: A, W36 governs
+  the term, a repair package closing by the operator's act on a read of its orders' final
+  inspections and Gate 5s, a control accepted at the latest by its repair package's close, return to
+  service `RTS-0001`'s alone, ruling 267's method unchanged (recommended); B, each repair package
+  its own return to service, W36 amended. Operator: *"A"*.
+- **W86 (2026-12-07, W35's drafting, owners no ruling named).** W77 assigns group 2's owner in
+  W35's amendment; W13 and W46 named none. Put: A, the proof path for REQ and FIX (W77 group 2 with
+  W18) and the FIX record (W6, W13, W16) to RP-12, its construction work package under W80, and the
+  store kind `delivery` renamed `work` (W46) to RP-5 (recommended); B, the proof path to RP-3
+  reopened; C, the operator names them. Operator: *"A"*. W35's amendment is drafted from W1 to W86.
 
 ## 10. The gathering, closed
 
