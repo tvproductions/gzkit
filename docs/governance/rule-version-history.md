@@ -823,6 +823,10 @@ The version banner as it stood, lifted verbatim to keep the per-turn banner to i
 
 ## `mx-mode.md`
 
+### Changed 2026-12-07 at version `1.18.0` (W35's contract amendment)
+
+Prior `1.17.0` banner, verbatim: *"§ Do Not's exit clause follows the ratified doctrine: exit waits on lines graded *blocks return to service*, and the handback transfers the rest (RP-7 held ruling H8, operator, 2026-11-13: *"A: Reword to doctrine"*)"*. Binding rules changed: who opens and closes (W47), the exit's order (W48), the record per task and the closed passage log (W37, W50), and *list of discrepancies* for the retired *punch list* (U10).
+
 ### Changed 2026-11-13 at version `1.17.0` (RP-7 held ruling H8)
 
 Prior `1.16.1` banner, verbatim: *"three facts corrected: the floor-pinned list names `authorship`, the unregistered-name fallback is the validate surface's, and the ledger's corrective route is `gz ledger correct` (operator, 2026-11-08: *"fix what is stale"*)"*. Superseded on the operator's *"A: Reword to doctrine"*: § Do Not read *"Do not exit the hangar while any detectable defect remains unfixed"*, a zero-defect exit that `safe-mode-doctrine.md` replaced when it made the handback a transfer of custody (decision C12, 2026-10-27) and ruled hangar and drydock synonyms (2026-11-03). The clause now waits on lines graded *blocks return to service* and names the handback as where the rest goes. The `gz-mx` skill's matching line moved with it (1.10.2).

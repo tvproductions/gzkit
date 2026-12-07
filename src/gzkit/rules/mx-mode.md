@@ -10,11 +10,11 @@ paths:
   - "src/gzkit/mx/awareness.py"
   - "src/gzkit/hooks/guards.py"
 ---
-<!-- rule-version: 1.17.0 -->
+<!-- rule-version: 1.18.0 -->
 
 # MX Mode (Maintenance Hangar) (gzkit)
 
-> **Rule version:** `1.17.0` — § Do Not's exit clause follows the ratified doctrine: exit waits on lines graded *blocks return to service*, and the handback transfers the rest (RP-7 held ruling H8, operator, 2026-11-13: *"A: Reword to doctrine"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
+> **Rule version:** `1.18.0` — W35's contract amendment (operator, 2026-12-07, verbatim: *"yes, ratified"*): the operator rules entry and exit and the agent acts through the skill (W47), the exit holds the marker until the handback is ratified (W48), every task is one commit and the maintenance record succeeds the closed passage log (W37, W50); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
 
 ## Non-negotiable rules
 
@@ -95,10 +95,10 @@ say which mode is open; the awareness banner names it every turn.
   advisory, and every slow alarm hook is off, while the condition is on, as in the hangar: `gzkit.mx.checkpoint.hangar_demotes`
   is true under either mode, and the pipeline gate honors the marker (R6, 2026-10-17);
   `gz mx exit` re-runs every guard at full strength.
-- **What it records:** every act is one commit with its `Task:` trailer, no long check per
-  act (the slow alarms are off, `gzkit.mx.alarms`; ruling 2026-10-25), lint debt swept by the act that lints it (2026-10-27), what it leaves broken on the
-  contract's list of discrepancies, and the contract's passage log carries bytes or counts before
-  and after.
+- **What it records:** every task is one commit with its `Task:` trailer, no long check per
+  task (the slow alarms are off, `gzkit.mx.alarms`; ruling 2026-10-25), lint debt swept by the task that lints it (2026-10-27), what it leaves broken on the
+  contract's list of discrepancies, and one maintenance-record entry per task; the contract's
+  passage log is a closed dated record (W37, W50).
 - **The contract is pinned** (operator ruling 2026-10-18, *"Hash at entry + amend event"*):
   `mx_session_opened` carries the contract's SHA-256 and the bodies of its § What is
   suspended and § Exit sections, and each commit that changes the contract while the session
@@ -107,7 +107,10 @@ say which mode is open; the awareness banner names it every turn.
 - **Who restores:** each repair order reattaches and reconfigures every safeguard it disconnected,
   rerouted or changed, to the prior or to the new stable state, before it closes; its list-of-discrepancies
   lines name it (ruling 2026-10-25).
-- **How it ends:** `gz mx exit`, the same hard gate, then the contract's exit conditions.
+- **How it ends:** the contract's exit conditions, then `gz mx exit`, the same hard gate, which
+  holds the marker after its re-run; the handback is drafted, and the operator's ratification,
+  the return-to-service words, closes the flag (W48). Until RP-0 builds that, the verb removes the
+  marker at once and the handback follows it.
 - **Doctrine and template:** `docs/governance/safe-mode-doctrine.md` (the drydock and the
   repair order; safe mode is an occasional flip inside the standing maintenance mode) and
   `.gzkit/templates/safe_mode_contract.md` (the contract the skill reads before entry).
@@ -141,8 +144,8 @@ Witness: `gz validate --mx-hardening` (a `gz check` step, `NC:mx-hardening`),
 ### PRIME DIRECTIVE binds the entire session
 
 **Safe mode differs (ruling 2026-10-25):** a remodel leaves things partially broken, so *fix
-immediately* waits for the exit and *every defect trackable* binds through the contract's punch
-list. The exception is lint and fast-static debt, which each act sweeps (operator, 2026-10-27,
+immediately* waits for the exit and *every defect trackable* binds through the contract's list of
+discrepancies. The exception is lint and fast-static debt, which each task sweeps (operator, 2026-10-27,
 *"somebody sweeps up the shop floor every night"*). The hangar below is unchanged.
 
 Guards dropping to advisory means the operator can repair the surfaces the
@@ -155,8 +158,9 @@ guards protect — it does NOT mean ownership relaxes. In the hangar:
 
 ### Operate the skill, not the shell
 
-The operator uses the `gz-mx` skill; the skill invokes `gz mx`; agents do not
-shell out to `gz mx enter` or `gz mx exit` directly.
+The operator rules entry, exit and lease renewal; the agent performs each through the `gz-mx`
+skill on the operator's word (W47); the skill invokes `gz mx`; agents do not shell out to
+`gz mx enter` or `gz mx exit` directly.
 
 ## Do Not
 

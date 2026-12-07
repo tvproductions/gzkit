@@ -9,7 +9,7 @@ last_reviewed: 2026-11-28
 model: haiku
 gz_command: mx
 metadata:
-  skill-version: "1.13.0"
+  skill-version: "1.14.0"
 ---
 
 # gz mx
@@ -30,7 +30,7 @@ contract, every guard outside the floor drops to advisory as in the hangar, and 
 turn. Gate 5, the ledger through `gz` verbs, operator PII, the secret scan, no removal
 of a control, and lint with the fast static checks bind. Of the PRIME DIRECTIVE only
 trackability binds: *fix immediately* waits for the exit, except the lint and
-fast-static debt each act sweeps (`mx-mode.md` § PRIME DIRECTIVE binds the entire
+fast-static debt each task sweeps (`mx-mode.md` § PRIME DIRECTIVE binds the entire
 session, ruling 2026-10-25).
 
 **Out of service is one state** (ruled 2026-11-03,
@@ -40,8 +40,9 @@ with every alarm on stays on the line. Every opening has a **return to service p
 contract for an incident, the generated package for a scheduled C or D check. Return to service
 is the operator's act at that package's close, apart from each order's Gate 5.
 
-The operator operates this skill; the skill invokes `gz mx`; nobody shells
-out to `gz mx enter` or `gz mx exit` directly. The operator never types the verb:
+The operator rules entry, exit and lease renewal; the agent performs each through this skill on
+the operator's word (W47, `docs/governance/drydock-taxonomy.md` § 9). The skill invokes `gz mx`;
+nobody shells out to `gz mx enter` or `gz mx exit` directly. The operator never types the verb:
 entry and exit are the skill's steps below, and an instruction that hands the
 operator a raw `gz mx` command is a defect in the surface that gave it.
 
@@ -94,9 +95,8 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    `docs/governance/harbor-pilotage-candidate-2026-10-15.md`). The skill
    reads it and confirms it carries § Authority (whose word opened the mode), § Purpose,
    § The general arrangement (the target structure, drawn), § What is suspended and what
-   is not, § Mandate, § Records (one commit per act with its trailer and its
-   `gz arb red --commit` witness), § Repair orders (the register, each naming the band it
-   serves) and § Exit (structural conditions, each with a witness). A contract missing any
+   is not, § Mandate, § Records (one commit per task with its `Task:` trailer), § Repair orders (the
+   repair packages, each naming the band it serves) and § Exit (structural conditions, each with a witness). A contract missing any
    of these is reported and the mode is not entered.
 
 2. **Enter safe mode**
@@ -110,9 +110,9 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    and § Exit. Each commit that edits the contract while the session is open books
    `mx_contract_amended`, so the ledger always says which version is in force.
 
-3. **Work the repair orders under the contract.** Each act is one commit with its
-   `Task:` trailer naming its repair order, its commit-grain witness, and a passage-log
-   row with the measurement before and after. The ledger is written only through `gz`
+3. **Work the repair packages under the contract.** Each task is one commit with its
+   `Task:` trailer, and the maintenance record takes one `ENT-` entry per task; the
+   passage log is a closed dated record (W37, W50). The ledger is written only through `gz`
    verbs; no control is removed.
 
    **Renew the lease when a session resumes past it** (GHI #1261). The orientation
@@ -127,26 +127,32 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 
 4. **Read the exit before leaving.** The skill reads the contract's § Exit conditions
    and § Repair orders (the orientation's drydock block once GHI #1245 lands; until
-   then each witness re-run) and names any condition not met or order still open. One
-   unmet condition stops here: the exit is not attempted, and the operator decides
-   whether it is waived by a recorded ruling or worked.
+   then each witness re-run) and names any condition not met or package still open. The
+   handback's ratification (§ Exit item 9) follows the exit's re-run and is not read here
+   (W48). Any other unmet condition stops here: the exit is not attempted, and the operator
+   decides whether it is waived by a recorded ruling or worked.
 
-5. **Exit through the hard gate: return to service on the operator's words**
+5. **Exit through the hard gate, on the operator's word**
    ```bash
    uv run gz mx exit --attestor g0 --operator-text "<the operator's exact words>"
    ```
-   Every guard re-runs at full strength with the marker held (marked `exiting`), the
-   enter-to-exit log is rendered for the operator, `mx_session_closed` is written, and
-   the marker is removed. The log is the maintenance record's view: the session's entries
+   Every guard re-runs at full strength with the marker held (marked `exiting`), and the
+   enter-to-exit log is rendered for the operator. Ruled (W48): the marker stays held after the
+   re-run, the session drafts the handback (step 6), and the operator's ratification, the
+   return-to-service words, closes the flag. **The verb has not caught up:** until RP-0 builds
+   W48, `gz mx exit` still writes `mx_session_closed` and removes the marker at once, so the
+   handback follows the exit as before. The log is the maintenance record's view: the session's entries
    by order with their landing commits, then every commit no entry accounts for as
    unrecorded work; review it before signing (`docs/user/manpages/mx-exit.md`). A red guard,
    or a record that cannot be read, puts the marker back and refuses. A session past
    its lease is announced, booked as `mx_session_lease_expired`, and never blocks exit.
 
-6. **Hand back.** The contract's handback amendment (every pilot commit listed, kept or
-   reverted, the passage log carried, the suspended rules restored) is drafted by the
-   session and ratified by the operator. Civil rule resumes on that ratification, not on
-   the exit.
+6. **Hand back.** The contract's handback amendment (§ Exit item 9: every blocking line
+   cleared, every other line transferred to its holder, each order closed through Gate 5 and
+   each package by the operator's close, the maintenance record carried, the suspended rules
+   restored) is drafted by the session and ratified by the operator. The ratification is the
+   return-to-service words, the return to service package's closing event; it closes the flag,
+   and civil rule resumes on it, not on the exit (W32, W48).
 
    The handback takes the form of a **transfer of custody**. It enumerates three
    categories: every open discrepancy on the list of discrepancies, every departure from
@@ -179,7 +185,7 @@ Safe mode, as the skill runs it for the operator:
 # Step 2 — enter under the pilotage contract
 uv run gz mx enter --level drydock --contract docs/governance/harbor-pilotage-candidate-2026-10-15.md --reason "harbor pilotage" --attestor g0
 
-# Steps 3 and 4 — repair orders under § Records; § Exit read before leaving
+# Steps 3 and 4 — repair packages under § Records; § Exit read before leaving
 
 # Step 5 — exit through the hard gate, on the operator's words
 uv run gz mx exit --attestor g0 --operator-text "return it to service"
@@ -232,11 +238,11 @@ since been resolved — it leaves the liveness reading but stays evidence), and
 
 ## Constraints
 
-- Operator operates the skill; the skill invokes `gz mx`; nobody shells out, and no
-  surface hands the operator a raw `gz mx` command
+- The operator rules; the agent performs through the skill on the operator's word; the skill
+  invokes `gz mx`; nobody shells out, and no surface hands the operator a raw `gz mx` command
 - Safe mode is entered only under a contract that carries § Authority, § Purpose, § The
   general arrangement, § What is suspended, § Mandate, § Records, § Repair orders and
-  § Exit; exit is attempted only after § Exit and the register are read
+  § Exit; exit is attempted only after § Exit and § Repair orders are read
 - The floor binds throughout the session; the PRIME DIRECTIVE binds in full in the hangar and as trackability in safe mode
 - Exit is a hard gate — do not attempt exit while any line graded *blocks return to service* stays open; the handback transfers every other open discrepancy, departure and deferred action to its holder (`.gzkit/rules/mx-mode.md`)
 - See `.gzkit/rules/mx-mode.md` for the binding agent rule for hangar sessions
