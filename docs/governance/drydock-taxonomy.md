@@ -524,7 +524,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
 | T31 | **Ruled, word by word (W52): *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change), *dispatch* (W69, no change). Qualified where the senses mislead; latitude for natural language (W58, W59).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
-| T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted after return to service under a GHI W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
+| T33 | **Ruled W71: the ADR id is `ADR-nnnn-<slug>` under W17 (H5's editions standing); a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted after return to service under a GHI W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | **Ruled W77: reconciled in full, the legacy states as RP-14's migration map, live canon on W35's route, the REQ-kind checks as live.** The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
@@ -1454,6 +1454,14 @@ put after it.
   among the entries are not lost. Open, with the revisit of feature packages and requirements the
   operator called for: the draft package's record and id (W33's `FP-nnnn-<slug>`), how an entry's
   architecture decision is kept, and C's conversion of the 221 entries.
+
+  *Corrected the same day.* The agent had read the ADR half against H5 alone and called the row's
+  `ADR-[0-9]{4,}-<slug>` stale; W17 (2026-11-22, *"yes, one rule for every record id"*:
+  `PREFIX-<n>-<slug>`, the slug frozen at minting and starting with a letter, the short form
+  resolving) came later and covers the ADR. Put: A, W17 governs (the id `ADR-nnnn-<slug>`, its
+  slug frozen, `ADR-nnnn` resolving; H5's edition numbering `ADR-0001-001` standing, unambiguous
+  because a W17 slug starts with a letter); B, H5 as the ADR's exception, its slug free to change
+  by edition. Operator: *"A"*. The ADR id is `ADR-nnnn-<slug>` under W17.
 - **W72 (2026-12-06, T35, the feature package against *"no separate document"*).** The first half
   was shown settled by W24 (`REQ-C<n>` and the WP-4 shapes withdrawn; `REQ-<n>` stands). The
   2026-10-17 ruling (*"A, no separate document — retire the engineering order rung"*) did three
