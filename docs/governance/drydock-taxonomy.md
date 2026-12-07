@@ -1485,6 +1485,15 @@ put after it.
   - C: draft ends on the operator's own approval of the package, revising W71.
 
   Operator: *"B"*.
+- **W75 (2026-12-06, W71's open point, the real ADRs among the pool entries).** The operator: the
+  few entries that are real ADRs are not to be lost, and are draft feature packages too. Three
+  options were put:
+  - A: both: the entry becomes its draft feature package, and its architecture decision a classic
+    ADR under H5 (`ADR-0001` onward) with status `proposed`, each citing the other. Recommended.
+  - B: the decision stays in the draft package's story until written as an ADR.
+  - C: an entry that is mostly a decision becomes an ADR only.
+
+  Operator: *"A"*. Which entries hold a real decision is sorted entry by entry in the conversion.
 
 ## 10. The gathering, closed
 
