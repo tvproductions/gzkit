@@ -44,3 +44,24 @@ The lines are in the contract's § List of discrepancies under RO-11. Open lines
 ## Witness
 
 The entry verb's unit tests, run against a temporary catalog with a real pool entry as input; `gz validate --catalog`.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope:
+
+- intake takes the draft feature package's shape: an entry is `FP-nnnn-<slug>` in `draft` from the
+  start with its `ADR-pool.<slug>` alias, and admission changes only its status (W71, W73, W74). This
+  replaces § Scope's *"The pool stays a store of intentions"* and ruling 8's `Pulled` mark; the
+  conversion of the pool is #1435, at civil rule (W76);
+- a parent field on each catalog record, a validator holding each to a record (W3);
+- the shipped seed `src/gzkit/catalog_seed.json` re-coded with the store (T8, W33).
+
+Corrections: ruling 3 reads *"exactly three catalog levels"* (W83); *change order* reads *revision*
+(W27).

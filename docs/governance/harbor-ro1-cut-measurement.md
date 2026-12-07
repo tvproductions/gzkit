@@ -45,3 +45,14 @@ The flight runs once, when the cleanup contractor turns the alarms back on: a fr
 ## Closure
 
 RO-1 closes when the baseline report exists, every RO-7 stage has its report, and its list-of-discrepancies line (the restoration flight) is cleared.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: *acts (a) to (g)* read *tasks (a) to (g)* (W37); *change order* reads *revision* (W27).

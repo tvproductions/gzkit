@@ -104,3 +104,26 @@ Schema validation of `work_packages.json`; the tranche-5 repair order flown end 
 ## Current state (research of 2026-10-25)
 
 Lane is stored in four places (ADR frontmatter, the WBS rows, OBPI frontmatter, the brief's `## Lane` section); checklist items link to briefs by position (`specify_cmd.py:700-713`); no code models a work package or repair order; no repair label exists; no repair-order template exists. The only RO-5 act landed is the never-evict lock act of 2026-10-18. Re-read 2026-10-28 for the amendment: `data/catalog/` holds no `work_packages.json`, and no source, test or data file names a work package, so no code carries the amended fields.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope:
+
+- the store kind `delivery` renamed `work`, agreeing with the `WP-` prefix (W46, W86);
+- the declared `outcomes` list set at initiation on the work package (W20); W23 had put W17 and W20 to
+  W22 on RP-14, and under W80 the drydock's construction needs them now, so W20 is RP-5's (the
+  work-package model) and W21 and W22 RP-12's (ratified with the amendment);
+- `WorkPackageRung` cut to the four rungs (pen and ink, revision, attachment, supplement), alteration
+  and departure from specification two lists on the package, and a supplement a new package record
+  naming its parent (W27, W43);
+- *task card* out of this page's title, the decomposition matrix and `models/catalog.py:218` (U6);
+  `gz wp new --alias`'s `RO-n` help (U3); the retired terms in WP-01's store record (U6, U10);
+- line 21's *"a repair order is a work package"* reads under the repair strata: a repair package holds
+  repair orders (U2).

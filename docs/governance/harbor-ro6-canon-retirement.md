@@ -51,3 +51,32 @@ RO-6 changes text, not controls, so it expects few lines: any validator or test 
 ## Witness
 
 `mkdocs build --strict`; `gz validate --adr-status-fresh`; for each corrected document, its dated snapshot and last-updated line (ruling 2, in place of the row's retention maps).
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope:
+
+- the charter's one Gate 5 (W36) with the line repair order's exception (W79) and its acknowledgement of
+  an amendment (W42);
+- the constitution: *Order* split into *standing order* and *tasking order* (W26); its *"which is return
+  to service"* (U7); its maintenance visit (W46);
+- the 2026-10-05 ladder: `identifier-migration-program.md` a dated record superseded by the level table,
+  `ADR-pool.identifier-ladder-migration` withdrawn, *change proposal* and `ECP-` retired, `AGENTS.md`'s
+  *"pool is an ADR kind"* corrected through the content skills (W38, U4, U5);
+- the requirements model's pool wording: a pool entry is a feature package in draft status (W71). This
+  replaces the settled point above, *"Pool entries are intentions, not ADRs"*, and tranche 2's
+  *"pool entries are intentions"*;
+- the classic ADR: id `ADR-nnnn-<slug>` under W17, `ADR-nnnn` resolving; states proposed, Current and
+  Retired; counted by edition, `ADR-nnnn-nnn-<slug>.md` (W71, W75, W82, U14);
+- the GHI sense of *work order* retired in `rnd-discipline.md`, `ghi-author`, `ghi-close` and
+  `chore-class-system.md` (W39), with `rnd-discipline.md:300`'s *freeze* and Gate 5 rows (W58, W66);
+- `doctrine-merge.md` (U1, U4, U5, U8, U9, U13) and the heavy-only Gate 5 texts (U12).
+
+Corrections: *CO-1* and *CO-2* read *RP-6's revision of 2026-11-08* (W27).

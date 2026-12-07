@@ -139,3 +139,14 @@ two-way mode contract in its design (`.gzkit/rules/mode-contract.md`).
 ## Witness
 
 `gz validate --astral-discipline` reads zero on the structure rules for gzkit and a freshly scaffolded project, and a brownfield fixture reaches conformance with its build intact (§ Exit item 13).
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: tranches become orders by id when minted (W37); line 8's repair order reads under the repair strata, a repair package holding repair orders (U2); *change order* reads *revision* (W27).

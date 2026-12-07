@@ -369,3 +369,14 @@ Read 2026-10-19 and re-read when RO-9 closes: the Python version stated in 11 pl
 `setup-python`; 4 `uv sync --frozen` and 1 bare `uv sync` in workflows; 1 `requirements*.txt`; 2 `uv pip`
 or `pip install` sites in automation (`docs.yml`, Read the Docs); 51 `uvx` sites under `src/gzkit`; 4 declared, never-invoked dev
 dependencies; 0 lock-freshness checks; uv `==0.12.23`.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: the work package `WP-01-astral-toolchain` (alias `RO-9`) is the repair package `RP-0009-astral-toolchain`, `WP-0001` its never-reused alias (W29, W30).

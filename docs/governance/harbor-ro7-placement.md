@@ -191,3 +191,14 @@ The list's grades: **blocks** (blocks return to service), **due** (due by the na
 | F22 | the hexagonal rule's one gate, `tests/policy/test_import_boundaries.py` (core imports stdlib and Pydantic only), runs in no per-change `gz check`: `_select_changed_tests` (`src/gzkit/commands/quality.py:1382`) selects tests by a changed module's filename stem and the test carries no `@smoke`, so a third-party import added to `src/gzkit/core/` passes locally and fails only under `gz check --full` or CI after the push. Found 2026-11-08 reading the code in answer to the operator's question whether a hexagonal chore exists (none does; gz-skills' read-only `gzs-hexagonal-architecture-audit` is the nearest candidate for one); recorded on the operator's word, *"Yes, record both"* | due by change order item 1 for `hexagonal-architecture.md`, with H1 (proposed) |
 | F23 | the cyclomatic gates own their threshold: Ruff `C901` and `gz validate --complexity-ceiling` stop at `[tool.ruff.lint.mccabe] max-complexity` (20) while the table blocks `lizard_ccn` at its own value; measured 2026-11-13, 77 functions in `src/gzkit` exceed the table's block value and none exceed 20. Repair, by H3 (operator, *"A: Gates read table"*): both gates read the table's `lizard_ccn` block band, the functions over it held in a shrink-only baseline; the cognitive ceiling (`.gzkit.json` `complexity.cognitive_ceiling`) stays a declared exception until a distillation pass gives the table a cognitive metric | due by RP-7's close (proposed) |
 | F24 | `model-selection.md`'s effort allocation by role is advisory: every definition under `.claude/agents/` carries `model: inherit` and no `effort:`, so every subagent runs at the session's effort. Repair, by H9 (operator, *"A: Definition only"*): effort stays on the definition, never the dispatch call, so each role in the allocation table gets a definition carrying its `effort:`, one per role and effort band where the bands differ | due by RP-7's close (proposed) |
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: the change orders of 2026-11-08 and 2026-11-12 are RP-7's revisions of those dates (W27); a finding's F-number stays a dated citation, its record a GitHub issue (the conceptual-model decision *the sub-ids are settled*).

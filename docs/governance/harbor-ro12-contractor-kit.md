@@ -1026,3 +1026,51 @@ Ruling 28, stated here under `.gzkit/rules/mode-contract.md` until RP-13's F1 bu
 ## Open points, to be put one at a time
 
 None. Every open point the draft listed is ruled (rulings 1 to 28). The list was drafted by the agent and never ruled complete; the page binds only when the operator accepts it.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Split under W80 (operator, *"yes, A as clarified"*): the kit's construction is carried in a work
+package of work orders binding catalog REQs admitted in the drydock; the cases where built kit work
+fails an obligation of record (rulings 157, 161, 163) stay `RP-0012`'s repair orders of FIXes. New scope:
+
+- the FIX record: `data/catalog/fixes.json`, `FIX-nnnn-<slug>`, naming its order and no package, with
+  `supersedes` and `repeats` (W6 to W9, W13, W16, W57); this reverses rulings 45 and 50's repair REQ and
+  the terminate and redirect clauses of rulings 30 and 53 (W7, W8);
+- one proof path for REQ and FIX, `proof_recorded` with an `obligation` field, and the REQ-kind checks
+  reading catalog REQs and FIXes (W18, W77 group 2, W86);
+- the order record listing the REQs or FIXes it binds, reversing ruling 46's *"no REQ list"* (W21); the
+  task's parent one REQ or FIX, its start event naming its order (W22);
+- `WO-` and `RO-` in place of ruling 43's `ORD-` series (W30); every O-number minted as a record,
+  reversing ruling 165, and O1 to O7's Gate 5s re-attested (W31);
+- the package close without a decision field (W36); a GHI closing when every FIX answering it holds,
+  `ghi-close` amended for repair work (W11); a line repair order closing on review (W79);
+- the positions record binding personas to positions beside the project glossary, `ROLE_PERSONA_MAP`
+  reading it, each dispatch record naming position and persona, the persona files no longer calling
+  themselves roles, `SpecReviewer` and `QualityReviewer` everywhere (W45; the conceptual-model decision
+  on W45's store; ruling 301);
+- the maintenance record, one `ENT-` per task (W37, W50); the dispatch report, and the three refusal
+  messages in `mx/discrepancies.py` that say *handback* (W48);
+- *fix cycle* to *rework* in rulings 57, 72 and 132 and `events.py`, the rework block (W19, W81, U10);
+  `mx/log.py`'s docstring (U11).
+
+Corrections to this page's text, read as forward notes on the rulings above:
+
+- *"by its repair package's return to service"* reads *"by its repair package's close"* in ruling 267
+  and every Mode Contract row; return to service is `RTS-0001`'s (W85);
+- *change order* reads *revision* (W27); *delivery package* reads *work package* (W46); a REQ's
+  `revision` reads `edits` (W28);
+- *crosswalk* reads *the project glossary* for terms (ruling 301) and *the positions record* for the
+  binding (W45);
+- *act* reads *task* (W37); *handback*, where it means a subagent's return, reads *dispatch report* (W48);
+- line 55's live `RO-13's F1` reads RP-13's order that builds the MEL accepted field (U3).
+
+The numbered rulings become a dated record pointing at the requirements model (W14; *the sub-ids are
+settled*): no new numbered ruling is coined on this page; a decision is recorded as the contract's
+§ Rulings records it until the decision events land.

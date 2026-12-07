@@ -71,3 +71,14 @@ work already landed, fourteen held rulings and twenty graded findings are in
 
 - Prior art on Claude and Codex instruction parity (operator: *"we can't be alone here, this is not the first project to seek parity"*).
 - A mature progressive-disclosure system (operator: *"if we had a mature progressive disclosure system, most of these rules would not be needed"*).
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: *change order* reads *revision* (W27); a stage's *act* reads *task* (W37).

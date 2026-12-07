@@ -202,3 +202,28 @@ trace key: 361 of 736 test files carry `@covers`; 731 REQs have no test; 1,340 o
 events name a REQ. They are re-read when RO-2 closes.
 
 **After-figures (2026-10-19, read when RO-2 closed).** `data/id_seam_baseline.json` holds 0 rows and `baseline_count` is 0. Ledger events naming a REQ: 1,340 of 19,333 (`grep -c 'REQ-' .gzkit/ledger.jsonl`), the same 1,340 as before, since RO-2 writes no event. Test files carrying `@covers`: 360 of 752 `test_*.py` files by `grep -rlE '@covers\(.REQ-|covers\("REQ-' tests`; the before-figures (361 of 736) record no command, so the two are not comparable file for file. REQs with no test: `gz covers --json` reports 985 uncovered of 2,815, a count over all REQs the briefs declare, not the 731 first recorded, whose method is also unrecorded. RO-2 changed no REQ, no `@covers` and no event, so the trace-key figures are a re-baseline under named commands, not a change RO-2 made.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+**Reopened as `RP-0002`** (W34). New scope:
+
+- one domain module of identifier value objects, one class per record kind (`REQ`, `FIX`, `TASK`, `WP`,
+  `RP`, `WO`, `RO`, `RTS`, `FP`, `GZ`, `ADR`, `TAG`, `ENT`, `DSC`, `D`), each holding its prefix, minimum
+  width (four digits, six for `TASK`), frozen slug, `create`, short-form resolution and numeric ordering
+  (W17, W29, W30, W33, W78);
+- the table of kinds derived from the classes and witnessed against the requirements model's list
+  (W14, W34);
+- old names resolving as aliases (`RO-n`, `WP-01`, `ORD-…`); `O2`-style sub-ids stay citations (the
+  conceptual-model decision *the sub-ids are settled*);
+- findings 1 and 2's lines: the witness blind to a kind after `\b`, and the parent fields read nowhere;
+- the ADR identity's owner, put at the order's opening against H2's RP-6 (W84).
+
+The close of 2026-10-19 above stands on this page alone and is a discrepancy until the operator
+re-attests it (W31). *"Renaming nothing before 1.0"* is withdrawn with the identifier program (W38).

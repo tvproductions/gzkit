@@ -171,3 +171,25 @@ Limits. A subject at the bound and a held subject are unfenced, since neither ca
 - A package can reach acceptance with a subject at the bound and no exit taken; escalation is procedure, and Gate 5 still sees the package.
 - A new repair package on a new issue has no link to any earlier REQ or issue; only the operator initiates one.
 - #1200 stays open: its exit condition has the pipeline's sentence name the mechanism, and the OBPI pipeline moves in tranche 2.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope:
+
+- the migration runs to the work order, not the work package (U4; amended 2026-11-03);
+- one total legacy-to-successor map of ADR states, OBPI states and the undo verbs, written once (W77
+  group 1);
+- the acceptance *run id* renamed to the package or order id it holds (W54);
+- `fix_cycles` to `reworks`, the fix-cycle bound to the rework bound, `gz wp block`'s stop the *rework
+  block* (W19, W81);
+- W17 and W20 to W22 applied to legacy units as they migrate (W23, read under W80: the drydock's own
+  construction takes them now, RP-5 and RP-12 owning them).
+
+Correction: its tranches become orders by id when minted (W37).

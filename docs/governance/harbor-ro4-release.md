@@ -62,3 +62,25 @@ Nothing of RO-4 has landed. `version_sync.py:18` derives the version from the AD
 ## External evidence (discussion only)
 
 From the October 2026 competitor radar (MOVE-116; operator grill ruling, 2026-10-26: *"Discussion with RO-4 (Recommended)"*). adrkit keeps each ADR to one decision, apart from any work package (59 records in its first three months; `artifacts/reports/competitor-radar/scans/2026-10.json`). RO-4 detaches release from the ADR; adrkit shows the end state, where the decision record also stands apart from the work. This is discussion only: it changes no RO-4 ruling or tranche, and nothing is routed until RO-4 has settled the release split.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope:
+
+- the Release Package's identifier `GZ-<maj>.<min>.<patch>-<slug>`, `GZ-<version>` resolving; `RP-` is
+  the repair package's alone; git's `vX.Y.Z` tag stays (W78);
+- the feature-package store holding `draft` `FP-nnnn-<slug>` records with their `ADR-pool.<slug>`
+  alias, a package leaving draft when every listed outcome is admitted (W71, W73, W74);
+- the value attestation as its own named act closing a feature package, not Gate 5 (W36);
+- the amendment's release ride-along (W42); the template's `REQ-C0000` retiring with the template
+  (W1, W24).
+
+Corrections: *change order* reads *revision* (W27), so § Change order of 2026-10-30 is RP-4's revision of
+2026-10-30. Ruling 9's *work order* stands: the drydock's construction now has work orders (W80).

@@ -174,3 +174,14 @@ ledger event types 76 of 19,432 events; events naming a REQ 1,340 (`grep -c 'REQ
 unchanged, since RO-3 authors no entry; delivery events after the cutover `2026-10-22T08:14:40+00:00`
 0, so none yet names a REQ or outcome. RO-3 landed structure only, so the trace-key figures move when
 the catalog is populated, not here.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+Wording only: the close of 2026-10-22 stands on this page alone and is a discrepancy until the operator re-attests it (W31); a REQ's `revision` reads `edits` (W28); *freeze lock* reads *order-freeze lock* (W58).

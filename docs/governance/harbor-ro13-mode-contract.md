@@ -67,3 +67,19 @@ The lines are in the contract's § List of discrepancies under RO-13.
 The shrink-only baseline of controls with no MEL entry, closed at zero, read from the enumerator. The foundation's unit tests, run against a temporary tree holding one declared control, one unlisted control and one group member. Each restored control's inspected red witness (the contract's RO-12 row, refusal 8).
 
 Amended 2026-11-04 by RP-12's ruling 18 (operator, verbatim: *"A"*): the MEL entry's accepted state that F1 lands is derived from RP-12's red-witness (I) review event at restoration, never set by hand, and this witness reads that event.
+
+## Revision of 2026-12-07 (W35)
+
+W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
+booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
+the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
+W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
+
+New scope (ratified with the amendment; W35 had named six packages, and W44 adds this one):
+
+- the MEL role field: the census's two colliding role names renamed, *interlock* for its tripwire and
+  *annunciator* for its alarm, RP-10's alarm and tripwire standing (W44);
+- a control *takes its check level* from the central condition signal, the standby level retired
+  (W53; T17, #1304).
