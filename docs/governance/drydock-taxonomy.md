@@ -1476,6 +1476,15 @@ put after it.
   - C: a separate draft store and kind, promoted at admission.
 
   Operator: *"A"*.
+- **W74 (2026-12-06, W71's open point, when a feature package leaves draft).** Outcomes are
+  admitted one at a time on the operator's word. Three options were put:
+  - A: the first admitted outcome ends draft; a live package may still list unadmitted outcomes.
+  - B: draft ends only when every listed outcome is admitted; a live feature package lists only
+    catalog outcomes, keeping the 2026-10-30 *"lists outcomes from the catalog"* true of live
+    packages; a draft may sit part-admitted with some outcomes in work. Recommended.
+  - C: draft ends on the operator's own approval of the package, revising W71.
+
+  Operator: *"B"*.
 
 ## 10. The gathering, closed
 
