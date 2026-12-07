@@ -110,6 +110,9 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     # Walks src/gzkit/** and the tests, features and briefs in code; the members are
     # whatever files exist, never a set another surface declares (drydock RO-2).
     "identity-seam": POPULATION_NONE,
+    # One table held to one tuple: a row the reader dropped already fails the kind-list
+    # comparison, so the claim ranges over no set declared elsewhere (RP-0002).
+    "identifier-kinds": POPULATION_NONE,
     "identity-seam-baselined": POPULATION_NONE,
     # Reads the project's own manifest, workflows and sources; the members are
     # whatever the tree declares, never a set another surface declares (RO-9).

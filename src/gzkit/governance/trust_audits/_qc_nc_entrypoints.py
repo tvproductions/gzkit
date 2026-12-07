@@ -1463,6 +1463,18 @@ def _ep_id_seam(root: Path) -> list[ValidationError]:
     return errors
 
 
+def _ep_identifier_kinds(root: Path) -> list[ValidationError]:
+    """Return the finding against TASK's width, and nothing when any other row fired."""
+    from gzkit.governance.trust_audits.identifier_kinds import (  # noqa: PLC0415
+        audit_identifier_kinds,
+    )
+
+    errors = audit_identifier_kinds(root)
+    if any(not error.artifact.endswith("::TASK") for error in errors):
+        return []
+    return errors
+
+
 def _ep_id_seam_admits_baselined(root: Path) -> int:
     """Truthy only when the gate ADMITS a site the baseline holds."""
     from gzkit.governance.trust_audits.id_seam import audit_id_seam  # noqa: PLC0415

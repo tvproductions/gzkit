@@ -241,6 +241,10 @@ _POST_SNAPSHOT_EXPLICIT_ADDITIONS: frozenset[str] = frozenset(
         # tier: its subject is the id grammar outside the seam and every cited id.
         # `in_check` from the outset, as RO-2's witness binds on every change.
         "id_seam",
+        # The identifier module's table of kinds held to the requirements model § 13.2
+        # (RP-0002). Explicit tier: its subject is one canon table and one module.
+        # `in_check` from the outset, as a drift on either side binds on every change.
+        "identifier_kinds",
         # The RO-9 witness (Astral discipline). Explicit tier: its subject is the
         # project facts uv, Ruff and ty read. `in_check` from the outset.
         "astral_discipline",

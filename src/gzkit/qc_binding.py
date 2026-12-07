@@ -159,6 +159,7 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Requirements catalog": ("audit", "data/", "bound", "python_function"),
     "MX hardening": ("audit", ".gzkit/", "bound", "python_function"),
     "Identity seam": ("audit", "src/", "bound", "python_function"),
+    "Identifier kinds": ("audit", "docs/", "bound", "python_function"),
     "Astral discipline": ("audit", "pyproject.toml", "bound", "python_function"),
     "Complexity ceiling": ("audit", "src/", "bound", "python_function"),
     "Session green gate": ("audit", ".gzkit/", "bound", "python_function"),

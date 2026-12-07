@@ -198,6 +198,9 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # admit-half control rather than declared away. It is a shrink-ratchet in the
     # waiver-ratchet registry. Drydock RO-2.
     "identity-seam": "identity-seam-baselined",
+    # No input makes the gate admit a drift between § 13.2 and the module: a row the
+    # model or the classes change alone always fails (RP-0002).
+    "identifier-kinds": EXEMPTS_NONE,
     # The admit half reads the same gate and admits nothing of its own.
     "identity-seam-baselined": EXEMPTS_NONE,
     # The baseline `data/astral_discipline_baseline.json` admits each violation it

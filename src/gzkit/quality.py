@@ -1512,6 +1512,21 @@ def run_id_seam_audit(project_root: Path) -> QualityResult:
     return run_command("uv run gz validate --id-seam", cwd=project_root)
 
 
+def run_identifier_kinds_audit(project_root: Path) -> QualityResult:
+    """Hold the requirements model § 13.2's table of kinds to the identifier module (RP-0002).
+
+    Fails closed when a kind, a form or a minimum width in § 13.2 disagrees with the classes
+    of `gzkit.core.domain.identifiers`, or when the table is missing. Recovery: correct the side
+    that is wrong, by ruling where the canon changes, then
+    `uv run gz validate --identifier-kinds`.
+
+    Returns:
+        QualityResult of running ``uv run gz validate --identifier-kinds``.
+
+    """
+    return run_command("uv run gz validate --identifier-kinds", cwd=project_root)
+
+
 def run_astral_discipline_audit(project_root: Path) -> QualityResult:
     """Run the RO-9 witness: each fact declared once, where Astral's tools read it.
 

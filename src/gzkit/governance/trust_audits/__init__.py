@@ -140,6 +140,7 @@ from gzkit.governance.trust_audits.hexagon_dependencies import audit_hexagon_dep
 from gzkit.governance.trust_audits.hexagon_tests import audit_hexagon_tests
 from gzkit.governance.trust_audits.how_coverage import audit_how_coverage
 from gzkit.governance.trust_audits.id_seam import audit_id_seam
+from gzkit.governance.trust_audits.identifier_kinds import audit_identifier_kinds
 from gzkit.governance.trust_audits.insights import audit_insights_shape
 from gzkit.governance.trust_audits.instructions_files_budget import (
     audit_instructions_files_budget,
@@ -290,6 +291,7 @@ __all__ = [
     "audit_hexagon_tests",
     "audit_how_coverage",
     "audit_id_seam",
+    "audit_identifier_kinds",
     "audit_insights_shape",
     "audit_instructions_files_budget",
     "audit_kind_invariance",

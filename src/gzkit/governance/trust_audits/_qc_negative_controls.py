@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from gzkit.acceptance import REVIEW_SCHEMA
+from gzkit.core.domain.identifiers import kind_table
 from gzkit.enforcement import create_fixture_tempdir, enforces, get_enforcement_registry
 from gzkit.events import TagHungEvent, TagIssuedEvent
 from gzkit.executables import resolve_executable
@@ -2374,6 +2375,32 @@ def _build_id_seam_baselined() -> Path:
     return _id_seam_root("identity-seam-baselined", fresh=False)
 
 
+def _build_identifier_kinds() -> Path:
+    """Build a requirements model whose § 13.2 states TASK at four digits — the gate MUST fire.
+
+    Every other row is written from the identifier module's own table, so the one drift is
+    TASK's width and the entrypoint reports a catch only on it (RP-0002).
+
+    Returns:
+        Path of the fixture project root.
+
+    """
+    root = _mkroot("identifier-kinds")
+    rows = []
+    for row in kind_table():
+        widths = (4,) if row.kind == "TASK" else row.widths
+        forms = ", ".join(f"`{form}`" for form in row.forms)
+        width_cell = "; ".join(str(width) for width in widths) or "none"
+        rows.append(f"| `{row.kind}` | {forms} | {width_cell} | r | w | ruled |")
+    _write(
+        root / "docs" / "governance" / "ieee" / "requirements-model.md",
+        "# Requirements model\n\n#### 13.2 Identifiers\n\n"
+        "| Kind | Form | Minimum width | Record | Where it lives | Ruled by |\n"
+        "|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n",
+    )
+    return root
+
+
 def _build_mx_hardening() -> Path:
     """Build a ledger-open MX session with no marker — the gate MUST fire (GHI #1257).
 
@@ -3509,6 +3536,12 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
     ),
     # Admit half: a baselined site, which the shrink-ratchet holds (drydock RO-2).
     ("identity-seam-baselined", _build_id_seam_baselined, _ep._ep_id_seam_admits_baselined),
+    (
+        "identifier-kinds",
+        _build_identifier_kinds,
+        _ep._ep_identifier_kinds,  # noqa: SLF001 - the sibling entrypoint module, as every row
+        "minimum widths",
+    ),
     (
         "complexity-ceiling",
         _build_complexity_ceiling,

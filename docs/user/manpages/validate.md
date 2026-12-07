@@ -26,7 +26,8 @@ gz validate [--manifest] [--documents] [--surfaces] [--ledger]
             [--rendition-floor-coherence] [--rendition-lineage]
             [--corpus-retirement-witness]
             [--invariant-coherence] [--invariant-witness] [--brief-reconcile] [--brief-structure]
-            [--brief-size] [--mx-hardening] [--id-seam] [--astral-discipline]
+            [--brief-size] [--mx-hardening] [--id-seam] [--identifier-kinds]
+            [--astral-discipline]
             [--complexity-ceiling]
             [--catalog]
             [--router-tables]
@@ -3290,6 +3291,40 @@ Validated: id_seam
 | 0 | Every site is baselined exactly and every cited id resolves | — |
 | 3 | A new site, a dead or shrunk baseline row, or an unresolved id | Import the grammar body from `gzkit.core.models` or call `gzkit.core.id_resolver`; lower or delete a shrunk row; correct the citation |
 
+### `--identifier-kinds`
+
+The witness of the one rule for every record id (`RP-0002`,
+[`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md) § The identifier
+module's design). The requirements model's
+[§ 13.2](../../governance/ieee/requirements-model.md#132-identifiers) lists every record kind with
+its forms and minimum widths, and `gzkit.core.domain.identifiers` holds one class per kind and
+derives the table of kinds from them. The scope reads the model's table and holds it, row by row
+and in order, to the derived table: the kinds, each form written in backticks in the Form cell,
+and each number in the Minimum width cell (`none` reads as no width). A change on either side
+alone fails, so neither the canon nor the code moves without the other.
+
+**Usage:**
+
+```bash
+gz validate --identifier-kinds
+```
+
+**Observed output:**
+
+```console
+$ uv run gz validate --identifier-kinds
+Validated: identifier_kinds
+
+✓ All validations passed (1 scopes).
+```
+
+**Exit codes:**
+
+| Code | Meaning | Recovery |
+|------|---------|----------|
+| 0 | § 13.2's table and the module's classes agree | — |
+| 3 | A kind, form or minimum width disagrees, or § 13.2's table is missing | Correct the side that is wrong, by ruling where the canon changes; restore a missing table from git |
+
 Runs in the default `gz check` pipeline as **Identity seam**.
 
 **Related:** [`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md),
@@ -3978,6 +4013,7 @@ part of `gz validate --audits` / `gz check` aggregate passes.
 | `--brief-size` | opt-in | Every live OBPI brief is inside its declared size bounds on REQs, requirements, allowed paths, contract bytes and total bytes (GHI #1196) |
 | `--mx-hardening` | opt-in | No MX session is dangling or over max-open; a session past its lease and its advisory debt are announced (GHI #1257) |
 | `--id-seam` | opt-in | No id grammar or spelling-derived parent outside the identity seam beyond its shrink-only baseline, and every cited id resolves (drydock RO-2) |
+| `--identifier-kinds` | opt-in | The requirements model § 13.2's table of kinds agrees with the identifier module's classes: kinds, forms and minimum widths (RP-0002) |
 | `--astral-discipline` | opt-in | Each fact declared once where uv, Ruff and ty read it: no restated Python version, unchecked lock, tool outside the lock or unregistered non-Astral tool beyond the shrink-only baseline (drydock RO-9) |
 | `--complexity-ceiling` | opt-in | The shipped code's largest function, each module mean and the weighted overall mean are at or under Ruff's `max-complexity`, measured by Lizard with no function unmeasured (RO-9 tranche 4, GHI #1183) |
 | `--catalog` | opt-in | The requirements catalog under `data/catalog/` matches its schemas, structure, edge and BDD alignment checks (drydock RO-3) |

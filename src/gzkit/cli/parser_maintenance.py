@@ -962,6 +962,12 @@ def _register_quality_parsers(
         help="Id grammar outside the seam beyond its baseline, or an unresolved id: exit 3.",
     )
     p_validate.add_argument(
+        "--identifier-kinds",
+        dest="check_identifier_kinds",
+        action="store_true",
+        help="Requirements model § 13.2's kinds disagree with the identifier module: exit 3.",
+    )
+    p_validate.add_argument(
         "--astral-discipline",
         dest="check_astral_discipline",
         action="store_true",
@@ -1309,6 +1315,7 @@ def _register_quality_parsers(
             check_catalog=a.check_catalog,
             check_mx_hardening=a.check_mx_hardening,
             check_id_seam=a.check_id_seam,
+            check_identifier_kinds=a.check_identifier_kinds,
             check_astral_discipline=a.check_astral_discipline,
             check_complexity_ceiling=a.check_complexity_ceiling,
             check_router_tables=a.check_router_tables,
