@@ -81,8 +81,8 @@ def _safe_banner(contract: str) -> str:
         f"ceremony are suspended under {contract}; most guards "
         "advisory; slow alarms off, lint and fast static checks on; "
         "gate5_invariants, the ledger through gz verbs and operator PII "
-        "still bind; every act is one commit with its trailer; what it "
-        "breaks goes on the punch list"
+        "still bind; every task is one commit with its trailer; what it "
+        "breaks goes on the list of discrepancies"
     )
 
 
