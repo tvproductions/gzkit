@@ -223,7 +223,12 @@ W53 to W58, W81, W83). The dated rulings above keep their words; this section is
 - old names resolving as aliases (`RO-n`, `WP-01`, `ORD-…`); `O2`-style sub-ids stay citations (the
   conceptual-model decision *the sub-ids are settled*);
 - findings 1 and 2's lines: the witness blind to a kind after `\b`, and the parent fields read nowhere;
-- the ADR identity's owner, put at the order's opening against H2's RP-6 (W84).
+- the ADR's class among the others: the decision id `ADR-nnnn-<slug>`, its short form `ADR-nnnn` and
+  the edition reference `ADR-nnnn-nnn` (W17, W82), parsed and ordered here with nothing authoring or
+  minting by them; the identity crossover stays `RP-0006`'s. Put at the order's opening against H2's
+  RP-6 (W84) and ruled 2026-12-07, operator verbatim *"A"* (the contract's
+  [§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07), RP-0002's
+  opening).
 
 The close of 2026-10-19 above stands on this page alone and is a discrepancy until the operator
 re-attests it (W31). *"Renaming nothing before 1.0"* is withdrawn with the identifier program (W38).

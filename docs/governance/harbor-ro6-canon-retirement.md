@@ -85,3 +85,11 @@ Corrections: *CO-1* and *CO-2* read *RP-6's revision of 2026-11-08* (W27).
 requirements model's pool and ADR wording landed with the fold: its records table, § The store and
 decision 9 read the pool as draft-stage feature packages and the classic ADR as `ADR-nnnn-<slug>`
 (W71, W75, W82, W87). The rest of this revision carries its lines on § List of discrepancies (W93).
+
+*Forward note, 2026-12-07 (`RP-0002`'s opening; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07)).* Held
+ruling H2 of the classic ADR change orders narrows, operator verbatim *"A"*: the code that parses and
+orders the decision id `ADR-nnnn-<slug>`, its short form and the edition reference `ADR-nnnn-nnn` is
+`RP-0002`'s, in its identifier module. This package keeps the identity crossover, the point after
+which authoring takes the new form and refuses a legacy one, landing with the authoring surfaces as
+H4 rules.

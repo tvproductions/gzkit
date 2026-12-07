@@ -155,6 +155,14 @@ Put to the operator one at a time; none is assumed. H1 to H6 were ruled on 2026-
 
 Every held ruling is ruled. What remains is the work itself, under its owning orders.
 
+*Forward note, 2026-12-07 (`RP-0002`'s opening; the contract's
+[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07)).* H2 was
+made while RP-2 stood closed. With RP-2 reopened as `RP-0002` (W34), the operator ruled, verbatim
+*"A"*: the code in the resolver seam that parses and orders the decision id and the edition reference
+is `RP-0002`'s identifier module's, and CO-2 on `RP-0006` keeps the identity crossover, the point
+after which authoring takes the new form and refuses a legacy one, landing with CO-1 as H4 rules.
+H2's words above stand as written.
+
 ## Not carried
 
 - The lightweight audience version and every cross-project binding (gz-skills, the starter,
