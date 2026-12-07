@@ -526,7 +526,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record, id and conversion open with the feature-package revisit).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
-| T35 | `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
+| T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
 | T38 | **Ruled W10.** One repair discipline in every condition: drydock, safe mode and line GHI work all run as repair package → repair order → FIX + task (operator, 2026-11-22: *"this discipline works for dry dock, safe mode and "normal" GHI work I would imagine"*). What differs by condition: the epic (a return to service package only when the marker is open), whether one GHI is a package of one order, and Gate 5 on a line order | line GHI work leaves one `fix(…): (GHI #N)` commit and no record |
 | T39 | Gate 5 on a line repair order, against `AGENTS.md` § Attestation's *"a GHI needs no completion attestation"* | line GHIs close on a reviewer subagent |
@@ -1454,6 +1454,17 @@ put after it.
   among the entries are not lost. Open, with the revisit of feature packages and requirements the
   operator called for: the draft package's record and id (W33's `FP-nnnn-<slug>`), how an entry's
   architecture decision is kept, and C's conversion of the 221 entries.
+- **W72 (2026-12-06, T35, the feature package against *"no separate document"*).** The first half
+  was shown settled by W24 (`REQ-C<n>` and the WP-4 shapes withdrawn; `REQ-<n>` stands). The
+  2026-10-17 ruling (*"A, no separate document — retire the engineering order rung"*) did three
+  things: retired the engineering-order rung; made *which work packages advance a feature
+  together* a query, not a record; and retired *"the feature-bundle successor direction of
+  Q-18"*. Checked against later rulings: the first stands (W38); the second stands (a work package
+  draws REQs from any outcomes, 2026-11-03, and a feature package lists outcomes, so the answer is
+  a query over outcomes); the third is reversed by the operator's later rulings, none citing it
+  (2026-10-30, *"what I am searching for is a feature package/bundle"*, the four-records run
+  funded; 2026-11-03, the epic; W33; W71). Put: the later rulings govern the third part, the other
+  two standing. Operator: *"later rulings are correct (evolution of design)"*. T35 is ruled.
 
 ## 10. The gathering, closed
 
