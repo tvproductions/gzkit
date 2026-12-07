@@ -527,7 +527,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T33 | **Ruled W71: the ADR id is `ADR-nnnn-<slug>` under W17 (H5's editions standing); a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted after return to service under a GHI W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | **Ruled W77: reconciled in full, the legacy states as RP-14's migration map, live canon on W35's route, the REQ-kind checks as live.** The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
-| T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
+| T36 | **Ruled W78: `GZ-<maj>.<min>.<patch>-<slug>`; `RP-` is the repair package's alone.** The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
 | T38 | **Ruled W10.** One repair discipline in every condition: drydock, safe mode and line GHI work all run as repair package → repair order → FIX + task (operator, 2026-11-22: *"this discipline works for dry dock, safe mode and "normal" GHI work I would imagine"*). What differs by condition: the epic (a return to service package only when the marker is open), whether one GHI is a package of one order, and Gate 5 on a line order | line GHI work leaves one `fix(…): (GHI #N)` commit and no record |
 | T39 | Gate 5 on a line repair order, against `AGENTS.md` § Attestation's *"a GHI needs no completion attestation"* | line GHIs close on a reviewer subagent |
 | T40 | **Done W13**, in the requirements model § The store. The catalog store documented in one place: every file under `data/catalog/`, its kind, its writer verb and its schema (W12) | spread over `harbor-ro3`, `harbor-ro5`, the kit and the model docstrings |
@@ -1540,6 +1540,21 @@ put after it.
   RP-14's total legacy-to-successor map, written once; live canon misstatements are corrected on
   T10's route (W35); group 2 is reconciled as live, its owning package assigned in W35's
   amendment. T34 is ruled.
+- **W78 (2026-12-06, T36, the Release Package's identifier and the `RP` collision).** On record:
+  the requirements model (*"Its identifier is the version"*, mutable while a target, the ledger's
+  release record the shipped claim); the operator, 2026-11-22 (*"where we DO use semver so it would
+  likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"*); W17's
+  `PREFIX-<n>-<slug>`, the version standing as the key; W29's `RP-` for repair packages against
+  the contract diagram's `RP` node (`harbor-pilotage-candidate-2026-10-15.md:116`); git tags
+  `vX.Y.Z`; the template's `RELEASE-{{version}}`, retiring under RP-4 ruling 7. Three options were
+  put:
+  - A: `GZ-<maj>.<min>.<patch>-<slug>`, the operator's suggestion in W17's shape, `GZ-<version>`
+    resolving; `RP-` the repair package's alone, the diagram's node relabeled; git's `vX.Y.Z` tag
+    kept as the tooling convention. Recommended.
+  - B: the bare version as the id.
+  - C: `REL-<version>-<slug>`.
+
+  Operator: *"A"*. T36 is ruled.
 
 ## 10. The gathering, closed
 
