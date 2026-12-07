@@ -577,10 +577,15 @@ citations on their pages.
 | `O`*n*, tranche *n*, RP-13's `R`*n*, `F`*n* and `T0` | a slice of a package's work | a repair or work order, `RO-`/`WO-nnnn` (W30, W31, W37) |
 | act *n*, step *n* | an action | a task, `TASK-nnnnnn`; *act* only as a named act of a position (W22, W37) |
 | `CO-`*n*, change-order item *n* | a change to a package | a revision, a ledger event on the package (W27, W43) |
-| RP-7's `F`*n*, hidden finding *n*, a list-of-discrepancies line | a finding | a GHI: one discrepancy, one failure mechanism |
-| ruling *n*, held ruling `H`*n*, executive decision *n*, `Q`*n* | a decision | a typed decision event on the ledger (Movement D) |
+| RP-7's `F`*n*, hidden finding *n*, a list-of-discrepancies line, the taxonomy walk's correction `U`*n* | a finding | a GHI: one discrepancy, one failure mechanism |
+| ruling *n*, held ruling `H`*n*, executive decision *n*, `Q`*n*, the taxonomy walk's ruling `W`*n* | a decision | a typed decision event on the ledger (Movement D) |
 | refusal *n* | an obligation | a catalog REQ, or a FIX where built work fails one of record |
-| open point *n*, open question *n* | a question not yet ruled | a question put at its owning order's opening, its answer a decision event (W84) |
+| open point *n*, open question *n*, the taxonomy walk's open point `T`*n* | a question not yet ruled | a question put at its owning order's opening, its answer a decision event (W84) |
+
+*Amended 2026-12-07* (operator, verbatim: *"A (get rid of these ad hoc vibisms)"*; the contract's
+§ Rulings of 2026-12-07, the walk's own numbers): the taxonomy walk's `W`*n*, `T`*n* and `U`*n* are
+sub-ids like the rest. This section's own citations of them are live text and are rewritten with
+the others; the taxonomy page, a dated record, keeps them.
 
 **Retired, never minted or never reused.**
 
