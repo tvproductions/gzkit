@@ -1512,7 +1512,7 @@ put after it.
   superseded, one archived and one promoted recorded as such, the pool directory retired at the
   end); B finds every real decision in bounded time and ends with one backlog, where C leaves
   decisions in unpulled entries and two systems side by side. Operator: *"change to B"*. The
-  conversion and W75's sorting are a GHI for civil rule. W71's open points are closed.
+  conversion and W75's sorting are #1435, for civil rule. W71's open points are closed.
 
 ## 10. The gathering, closed
 
