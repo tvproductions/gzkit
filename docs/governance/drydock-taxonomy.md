@@ -1465,6 +1465,17 @@ put after it.
   (2026-10-30, *"what I am searching for is a feature package/bundle"*, the four-records run
   funded; 2026-11-03, the epic; W33; W71). Put: the later rulings govern the third part, the other
   two standing. Operator: *"later rulings are correct (evolution of design)"*. T35 is ruled.
+- **W73 (2026-12-06, W71's first open point, the draft feature package's record and id).** No
+  feature package store exists yet (`data/catalog/` holds none; RO-4 owns it). Settled around it:
+  W33's `FP-nnnn-<slug>`, W71's draft status, and H5 and W17 (an id never changes; old names
+  resolve as aliases). Three options were put:
+  - A: one record kind from the start: each entry becomes `FP-nnnn-<slug>` with status `draft`,
+    its `ADR-pool.<slug>` kept as an alias, admission changing only the status. Recommended.
+  - B: the draft keeps `ADR-pool.<slug>` and `FP-nnnn` is minted at admission, two ids in one
+    life.
+  - C: a separate draft store and kind, promoted at admission.
+
+  Operator: *"A"*.
 
 ## 10. The gathering, closed
 
