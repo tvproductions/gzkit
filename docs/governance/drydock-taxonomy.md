@@ -524,7 +524,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
 | T31 | **Ruled, word by word (W52): *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change), *dispatch* (W69, no change). Qualified where the senses mislead; latitude for natural language (W58, W59).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
-| T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted when pulled W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
+| T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted after return to service under a GHI W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
@@ -1505,9 +1505,14 @@ put after it.
     rule. Recommended.
   - C: no program; each entry converts when it is pulled, as RP-11's *"drained on demand"* reads.
 
-  Operator: *"c"*. Every pool entry is a draft feature package by W71; its `FP-nnnn-<slug>` record
-  (W73), and any proposed ADR for its decision (W75), are made when it is pulled. W71's open points
-  are closed.
+  Operator: *"c"*. Then, asked to set out B: in the drydock only the definition lands (RP-4's store
+  holding `draft` `FP-` records, RP-11's intake taking the draft shape, through W35's revisions);
+  after return to service one tracked program works all 221 entries once (each its draft `FP-`
+  record with the `ADR-pool.<slug>` alias, each sorted for a real decision under W75, the 17
+  superseded, one archived and one promoted recorded as such, the pool directory retired at the
+  end); B finds every real decision in bounded time and ends with one backlog, where C leaves
+  decisions in unpulled entries and two systems side by side. Operator: *"change to B"*. The
+  conversion and W75's sorting are a GHI for civil rule. W71's open points are closed.
 
 ## 10. The gathering, closed
 
