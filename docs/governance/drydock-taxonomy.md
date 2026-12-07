@@ -525,7 +525,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T31 | **Ruled, word by word (W52): *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change), *dispatch* (W69, no change). Qualified where the senses mislead; latitude for natural language (W58, W59).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
 | T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record W73, draft exit W74, real ADRs W75, converted after return to service under a GHI W76).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
-| T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
+| T34 | **Ruled W77: reconciled in full, the legacy states as RP-14's migration map, live canon on W35's route, the REQ-kind checks as live.** The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | **Ruled W24 and W72: `REQ-C<n>` withdrawn; the feature package supersedes the 2026-10-17 ruling's no-feature-bundle part, its other two parts standing.** `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
 | T38 | **Ruled W10.** One repair discipline in every condition: drydock, safe mode and line GHI work all run as repair package → repair order → FIX + task (operator, 2026-11-22: *"this discipline works for dry dock, safe mode and "normal" GHI work I would imagine"*). What differs by condition: the epic (a return to service package only when the marker is open), whether one GHI is a package of one order, and Gate 5 on a line order | line GHI work leaves one `fix(…): (GHI #N)` commit and no record |
@@ -1513,6 +1513,25 @@ put after it.
   end); B finds every real decision in bounded time and ends with one backlog, where C leaves
   decisions in unpulled entries and two systems side by side. Operator: *"change to B"*. The
   conversion and W75's sorting are #1435, for civil rule. W71's open points are closed.
+- **W77 (2026-12-06, T34, the legacy vocabularies).** Gather D's 40 contradictions split in two.
+  Group 1, ADR states, OBPI states and the undo verbs (D C18 to C31): five state sets disagree, a
+  dropped closeout ends `Deprecated` in one module and `Abandoned` in another, OBPI runtime states
+  number 6, 7 or 8 by source, `AGENTS.md`'s *"Two verbs undo a completion"* against five in code,
+  repudiation listed terminal though it *"reverses, it does not retire"*; later rulings retire
+  these vocabularies (the operator, *"this drydock will deprecate obpi/adr"*; RP-14 and exit item
+  12; W36; H5). Group 2, the REQ kinds and their checks (D C8 to C15), is live: `ReqBase.kind`
+  (`models/catalog.py:109`) carries BEHAVIOR, SUPPORT or STRUCTURAL-FENCE on every catalog REQ and
+  FIX, yet the fence resolver and `--req-kind-discipline` read only brief-scoped REQs, so a
+  catalog or repair `REQ-<n>` always reads `unproven-fence`, and `proof_status` has three
+  vocabularies. Put: A, group 1 kept as legacy, group 2 reconciled as live (recommended); B, both
+  kept as legacy; C, both reconciled now. The operator asked *"why not do C?"*; the agent answered
+  that RP-14's migration needs a total mapping from every legacy state to its successor, which is
+  the reconciliation, that the history read behind aliases needs one vocabulary, and that live
+  canon (the undo-verb count) misleads now; so C done once as RP-14's migration map, not as a
+  separate pass. Operator: *"yes, C as RP-14's migration map"*. Group 1 is reconciled in full as
+  RP-14's total legacy-to-successor map, written once; live canon misstatements are corrected on
+  T10's route (W35); group 2 is reconciled as live, its owning package assigned in W35's
+  amendment. T34 is ruled.
 
 ## 10. The gathering, closed
 
