@@ -1,13 +1,15 @@
 <!-- markdownlint-configure-file { "MD013": { "line_length": 9999 } } -->
 
-# W35's contract amendment (DRAFT)
+# W35's contract amendment
 
-> **Status: DRAFT for the operator's ratification, 2026-12-07. Not canon.** It is the amendment
+> **Status: RATIFIED 2026-12-07** (operator, verbatim: *"yes, ratified"*), after a review with the
+> operator section by section, each section confirmed. A dated record: the contract's § Rulings of
+> 2026-12-07 carries § A, and the contract's live text carries § B. Drafted as the amendment
 > W35 calls for (`drydock-taxonomy.md` § 9, 2026-11-23, operator *"A"*): *"one contract amendment
 > (the operator's act) adopting the walk's rulings as canon and correcting the contract's text, plus
 > a revision (W27's rung) on each owning package for its new scope, with each U-correction assigned
-> to the package that owns its text."* Until the operator ratifies it, nothing below changes the
-> contract or a package page, and the contract and the taxonomy govern as they stand.
+> to the package that owns its text."* The `[proposal]` marks below were ratified with the
+> whole and stand as the operator's.
 >
 > **Where it sits.** Finding 5's order of work (the contract's § Rulings of 2026-12-06, operator
 > *"a"*): the conceptual-model R&D (funded 2026-12-06), the taxonomy walk (finished at W79), **this

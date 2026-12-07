@@ -10,6 +10,10 @@ rows 2 and 4*): row 4's amendments to this contract, each cited below to its rec
 2026-10-31);
 **AMENDED 2026-11-01** to add RO-15 and § Exit item 13 (§ Rulings of 2026-11-01).
 **AMENDED 2026-11-03** to the repair-work-organization model, `RP-n` in live text (§ Rulings of 2026-11-03).
+**AMENDED 2026-11-08** for the change orders on RP-7 and the classic ADR (§ Rulings of 2026-11-08).
+**AMENDED 2026-11-30** for the inspection method (§ Rulings of 2026-11-30).
+**AMENDED 2026-12-06** for the burn-down: what blocks, the seal, findings 1 to 8 and the regrade (§ Rulings of 2026-12-06).
+**AMENDED 2026-12-07** by W35's amendment, adopting the taxonomy walk's rulings W1 to W86 as canon and correcting this text (operator, verbatim: *"yes, ratified"*; § Rulings of 2026-12-07).
 Drafted 2026-10-15 in session `4fd13b45-724e-4433-ab23-fd6c5df2b932`.
 This file is the binding text; the campaign plan carries a pointer entry at
 [`build-to-1.0-campaign-2026-09-20.md`](build-to-1.0-campaign-2026-09-20.md)
@@ -75,13 +79,17 @@ realigned. It designs and lands the new structures and does not populate them (o
 arrangement below. Normal voyages, ordinary operations under them (work-package management,
 release management, the feature and requirement backlog), resume when safe mode is turned off.
 
-A drydock session holds repair orders. A repair order is the maintenance mirror of the work
-package: one bounded repair with a scope, a witness and an owner, recorded to the ledger (operator,
-verbatim: *"dry dock orders can have repair orders... Those can still go over to the ledger. And
-for all I know, we might even be able to make them as a part of the GitHub issue system, which I'd
-be fine with"*). RP-5 settled the form on 2026-10-25 (rulings 1 and 2, *"A"*): a repair order is
-a repair work package (`kind: repair` in `data/catalog/work_packages.json`) naming one or more
-GitHub issues under the repair tagging scheme, each issue in exactly one package.
+This drydock is the return to service package `RTS-0001-harbor-pilotage`, and this contract is its
+specification (W32). It carries repair packages `RP-nnnn-<slug>`, each holding repair orders
+`RO-nnnn-<slug>` that bind FIXes and their tasks, and the work packages `WP-nnnn-<slug>` that carry
+the construction the drydock builds, each holding work orders `WO-nnnn-<slug>` that bind catalog
+REQs (W6, W29, W30, W80). A repair order is one bounded repair with a scope, a witness and an owner,
+recorded to the ledger (operator, verbatim: *"dry dock orders can have repair orders... Those can
+still go over to the ledger. And for all I know, we might even be able to make them as a part of the
+GitHub issue system, which I'd be fine with"*); a repair package carries the GitHub issues its FIXes
+answer, each FIX answering exactly one (W9). *Corrected 2026-12-07* (U2): this paragraph had read
+*"a repair order is a repair work package"*, RP-5's form of 2026-10-25, which the repair strata of
+2026-11-02 and the level table replaced.
 
 ## The general arrangement
 
@@ -92,28 +100,28 @@ flowchart TB
   end
   subgraph truth["The product's truth: the catalog"]
     FAM["Family SES"] --> CAP["Capability SES1<br/>never carries work"] --> OUT["Outcome SES1.4<br/>source, modules (its contract)"]
-    OUT --- REQ["REQ-n<br/>proof lives in the ledger"]
+    OUT --- REQ["REQ-nnnn-slug<br/>proof lives in the ledger"]
     OUT -.- FEAT["Feature file @SES1.4<br/>user-facing only"]
   end
   ADR["ADR: decision record, peer of the catalog"]
   FP["Feature package, the epic<br/>the story of why, and its outcomes"]
   subgraph doors["Intake: five doors"]
-    D1["Pool entry pulled"]
+    D1["Draft feature package admitted"]
     D2["R&D sign-off"]
     D3["Deferred finding at handback"]
     D4["Operator's word"]
     D5["Accepted ADR"]
   end
-  subgraph labor["Labor: package, order, task"]
-    WPD["Work package, the story<br/>groups work orders; REQs from any outcomes"]
-    WPR["Repair package<br/>one or more issues"]
+  subgraph labor["Labor: work or repair package, order, task"]
+    WPD["Work package, the story<br/>groups work orders; REQs from its declared outcomes"]
+    WPR["Repair package<br/>its issues, answered by FIXes"]
     WO["Work order<br/>REQs married to tasks, frozen"]
-    RO["Repair order<br/>frozen once its REQ is known"]
+    RO["Repair order<br/>its FIXes; order freeze once known"]
     TASK["Tasks<br/>one commit each"]
   end
   RTS["Return to service package, the epic<br/>why the flag opened, and its measure"]
   subgraph version["Version"]
-    RP["Release Package<br/>plans outcomes and repair packages"]
+    GZ["Release Package GZ-version-slug<br/>plans outcomes and packages"]
     RR["release_recorded<br/>the completed work orders and issues"]
   end
   subgraph standing["Standing processes"]
@@ -121,7 +129,7 @@ flowchart TB
     MODE["Mode: on the line, or out of service"]
     CHO["Chores"]
   end
-  GHI["GitHub issue: a squawk"]
+  GHI["GitHub issue: a squawk's write-up"]
   AIR{{"Airlock: transit gate, slice from modules"}}
   PRD --> FAM
   D1 --> OUT
@@ -131,22 +139,23 @@ flowchart TB
   D5 --> OUT
   ADR --> D5
   ADR -. governed_by .-> OUT
-  RP -- selects ready members --> OUT
+  GZ -- selects ready members --> OUT
   OUT -- cut, frozen, commenced --> AIR
   GHI --> AIR
-  AIR -- delivery --> WPD
+  AIR -- construction --> WPD
   AIR -- repair --> WPR
   WPD --> WO
   WPR --> RO
   WO --> TASK
   RO --> TASK
   WO -- Gate 5; outcomes validated as derived --> RR
-  RO -- Gate 5 --> RR
+  RO -- Gate 5, or review on the line --> RR
   RTS -- groups --> WPR
+  RTS -- groups --> WPD
   RTS -- return to service at close --> MODE
-  FP -- lists, at most one package per outcome --> OUT
-  RP -- takes whole or in part --> FP
-  RP -- ships as --> RR
+  FP -- lists, at most one package per outcome; draft until all admitted --> OUT
+  GZ -- takes whole or in part --> FP
+  GZ -- ships as --> RR
   RR -. value attested .-> FP
 ```
 
@@ -156,32 +165,40 @@ Redrawn 2026-10-30 as the one clear description of the replacement for the ADR-t
 [requirements model](ieee/requirements-model.md) of 2026-10-18 and the rulings of 2026-10-29 and
 2026-10-30; the requirements model is its detail. The drawing is the Mermaid source above, its
 one authority, rendered in the reader's browser. The 2026-10-17 text and drawing are kept as record
-under § Superseded on 2026-10-30. *Redrawn 2026-11-03* to the four levels of § Rulings of
+under § Superseded on 2026-10-30. *Redrawn 2026-11-03* to the four work levels of § Rulings of
 2026-11-03: the labor band reads package, order, task, Gate 5 sits at the order, and the return to
-service package closes the flag.
+service package closes the flag. *Corrected 2026-12-07* (W35): the four work levels; the Release
+Package node relabeled `GZ`, so that `RP` is the repair package's alone (W78); the return to service
+package carrying work packages too (W80); a draft feature package as the pool's door (W71); a line
+repair order closing on review (W79).
 
 ### The records, by band
 
 | Band | Record | Holds | Ruled by |
 |---|---|---|---|
 | Product intent | PRD | the functional (`FR-nnn`) and non-functional (§ 7) requirements; parent of the families; drives the major version | requirements model, records table and § PRD dispositions |
-| The product's truth | Family `SES`, capability `SES1`, outcome `SES1.4` | exactly three levels; a family code is a fixed three letters; a capability groups outcomes and never carries work; an outcome is one reviewable deliverable with its statement, owner, `user_facing`, `governed_by`, `depends_on`, its `source` (the door it came through and the record behind it) and its `modules` (the code paths it owns: its contract) | rulings of 2026-10-29 (three levels, the source) and 2026-10-30 (the contract, the family codes) |
-| The product's truth | REQ, `REQ-<n>` | one atomic obligation, a member of one outcome (`member_of`), with its statement, criteria, kind and revision; its proof (`SATISFIED`, `UNSATISFIED`, `UNKNOWN`) lives only in the ledger, bound to its revision and commit | requirements model, decisions 2 and 4 |
+| The product's truth | Family `SES`, capability `SES1`, outcome `SES1.4` | exactly three catalog levels (W83); a family code is a fixed three letters; a capability groups outcomes and never carries work; an outcome is one reviewable deliverable with its statement, owner, `user_facing`, `governed_by`, `depends_on`, its `source` (the door it came through and the record behind it) and its `modules` (the code paths it owns: its contract) | rulings of 2026-10-29 (three levels, the source) and 2026-10-30 (the contract, the family codes) |
+| The product's truth | REQ, `REQ-nnnn-<slug>` (W17, W30) | one atomic obligation, a member of one outcome (`member_of`), with its statement, criteria, kind and `edits` count (W28); its proof (`SATISFIED`, `UNSATISFIED`, `UNKNOWN`) lives only in the ledger, bound to its `edits` count and commit; one proof path serves REQ and FIX (W18) | requirements model, decisions 2 and 4; W17, W18, W28 |
+| Repair | FIX, `FIX-nnnn-<slug>` | *Added 2026-12-07* (W6): the repair requirement, sharing the REQ's shape and proof path; it lives in one repair order for its whole life, in `data/catalog/fixes.json` naming its `order` and no package; it answers exactly one GitHub issue; a later repair of the same thing is a new FIX with `repeats`, a redirect writes new FIXes that `supersedes` (W6 to W9, W13, W16) | W6 to W9, W13, W16, W18 |
 | The product's truth | Feature file | a user-facing outcome's behaviour, tagged with the outcome's code, each scenario tagged with the REQ it proves | requirements model, decision 10 |
-| The product's truth, told as stories | Feature package | a list of outcomes already in the catalog, each in at most one feature package (or none), plus the story of why they belong together and the value they bring together; no version, release, order or prerequisite field; its value delivered is attested by a human at the release package's or work package's attestation; the successor to the mADR, as the pool entry is its predecessor. *Amended 2026-11-03*: the **epic**, succeeding no earlier record; the work package succeeds the mADR | rulings of 2026-10-30; rulings of 2026-11-03; [the four-records R&D](../rnd/four-records.md) |
-| Decisions, peer of the catalog | ADR | *Amended 2026-11-08*: one architecture decision, Current or Retired, with an integer document revision; id `ADR-[0-9]{4,}`, sequential from the crossover; made Current only by separate, explicit human approval of an identified edition, never by approval of work, completion or release; a materially changed choice is a new ADR; no version, checklist or work; an accepted ADR's consequence enters the catalog as a queued outcome governed by it | requirements model, decision 9; rulings of 2026-10-29 (the fifth door); rulings of 2026-11-08 (the classic ADR, H4 to H6) |
-| Labor | Work package, `WP-<NN>-<slug>` | *Amended 2026-11-03*: the **story**, the mADR's successor, grouping work orders for cohesion and drawing REQs from any outcomes; it may ship part of its work, its remainder rebundled. As ruled before: the OBPI's successor, matching TASKs to REQs: `kind: delivery`, delivering exactly one outcome, or `kind: repair`, naming one or more GitHub issues; a frozen REQ baseline; closes by the 100% rule, through one Gate 5 attestation at its close, which moves the outcome | requirements model § 6; RP-5 rulings 1 and 2; rulings of 2026-10-29 (Gate 5) |
-| Labor | Work order (record lands with RP-12) | the OBPI's successor: which REQs marry which tasks, in what order; its own freeze, inspection and buy-back; **Gate 5**; a repair order is its repair mirror | requirements model § 12; rulings of 2026-11-03 |
-| Labor | Task, `TASK-…` (called *task card* until 2026-11-03) | one recorded action: one commit, one trailer, the REQ ids it drives, its measure and its (V) mark | requirements model, records table and § 12 |
-| Version | Release Package | the cart for one order, carrying the version: feature packages whole or in part, loose outcomes and repair packages, and whatever the release needs (corrections, scaffolds, shims, prerequisites); it alone drives the next minor release; the lowest-version open package is worked first | rulings of 2026-10-29 (members, work selection) and 2026-10-30 (the four records) |
+| The product's truth, told as stories | Feature package | `FP-nnnn-<slug>` (W33): a list of outcomes, each in at most one feature package (or none), plus the story of why they belong together and the value they bring together; no version, release, order or prerequisite field; its value delivered is attested by a human at the release package's or work package's attestation; the successor to the mADR, as the pool entry is its predecessor. *Amended 2026-11-03*: the **epic**, succeeding no earlier record; the work package succeeds the mADR. *Amended 2026-12-07*: a pool entry *is* a feature package in `draft` status, its `ADR-pool.<slug>` an alias, listing outcomes not yet admitted, and it leaves draft when every listed outcome is admitted, a live package listing only catalog outcomes (W71, W73, W74); its value attestation is its own named act closing it, not Gate 5 (W36) | rulings of 2026-10-30; rulings of 2026-11-03; [the four-records R&D](../rnd/four-records.md); W33, W36, W71, W73, W74 |
+| Decisions, peer of the catalog | ADR | *Amended 2026-11-08*: one architecture decision, Current or Retired, with an integer document revision; id `ADR-[0-9]{4,}`, sequential from the crossover. *Amended 2026-12-07*: id `ADR-nnnn-<slug>` under W17, `ADR-nnnn` resolving (W71); proposed, Current or Retired (W75); counted by edition, `ADR-nnnn-nnn-<slug>.md`, never by *revision* (W82). As ruled 2026-11-08: made Current only by separate, explicit human approval of an identified edition, never by approval of work, completion or release; a materially changed choice is a new ADR; no version, checklist or work; an accepted ADR's consequence enters the catalog as a queued outcome governed by it | requirements model, decision 9; rulings of 2026-10-29 (the fifth door); rulings of 2026-11-08 (the classic ADR, H4 to H6); W71, W75, W82 |
+| Labor | Work package, `WP-nnnn-<slug>` (W29, W30) | *Amended 2026-12-07*: store kind `work` (W46); a declared `outcomes` list set at initiation (W20); its REQ baseline is on its orders (W21); closed by the operator's separate act, not Gate 5 (W36). *Amended 2026-11-03*: the **story**, the mADR's successor, grouping work orders for cohesion and drawing REQs from any outcomes; it may ship part of its work, its remainder rebundled. As ruled before: the OBPI's successor, matching TASKs to REQs: `kind: delivery`, delivering exactly one outcome, or `kind: repair`, naming one or more GitHub issues; a frozen REQ baseline; closes by the 100% rule, through one Gate 5 attestation at its close, which moves the outcome | requirements model § 6; RP-5 rulings 1 and 2; rulings of 2026-10-29 (Gate 5); W20, W21, W29, W36, W46 |
+| Labor | Repair package, `RP-nnnn-<slug>` | *Added 2026-12-07* (W29): the repair story, its own sequence, holding repair orders and the GitHub issues its FIXes answer; closed by the operator's separate act on a read of its orders' final inspections and Gate 5s (W85) | W29, W36, W85 |
+| Labor | Work order, `WO-nnnn-<slug>` (W30) | the OBPI's successor: which REQs marry which tasks, in what order; the REQ ids it binds, listed while opened and fixed at its order freeze (W21); inspection and buy-back; **Gate 5** | requirements model § 12; rulings of 2026-11-03; W21, W30 |
+| Labor | Repair order, `RO-nnnn-<slug>` (W30) | the work order's repair mirror: the FIXes it binds, its order freeze, inspection and buy-back; **Gate 5** out of service; a line repair order closes on the independent reviewer's confirmation (W79) | W6, W30, W36, W79 |
+| Labor | Task, `TASK-nnnnnn-<slug>` (W30; called *task card* until 2026-11-03) | one recorded action: one commit with its `Task:` trailer, its parent the one REQ or FIX it drives, its start event naming the order it ran under (W22), its measure and its (V) mark; nothing sits below it (W37) | requirements model, records table and § 12; W22, W37 |
+| Version | Release Package, `GZ-<maj>.<min>.<patch>-<slug>` (W78) | the cart for one release, carrying the version: feature packages whole or in part, loose outcomes and repair packages, and whatever the release needs (corrections, scaffolds, shims, prerequisites); it alone drives the next minor release; the lowest-version open Release Package is worked first | rulings of 2026-10-29 (members, work selection) and 2026-10-30 (the four records) |
 | Version | `release_recorded` | what shipped: the closed work packages and issues that delivered the package's members; *amended 2026-11-03*, the completed work orders, a work package's among them whether or not it is complete | rulings of 2026-10-29 (members) |
-| The record | Ledger | every transition, proof result, freeze, attestation and release record | `docs/governance/state-doctrine.md` |
+| The record | Ledger | every transition, proof result, order and package freeze, attestation and release record | `docs/governance/state-doctrine.md` |
+| Epic | Return to service package, `RTS-nnnn-<slug>` | *Added 2026-12-07* (W32): one per opening of the flag, naming its specification (this contract, or the check level) and the packages it carries, work and repair (W80); closed by the operator's return-to-service words, which ratify the handback (W48) | W32, W48, W80 |
 | Views | the backlog board, the work package log | Layer 3, composed from the catalog, the packages and the ledger; never edited | requirements model, records table; decision B11 |
 
 ### How work moves
 
 An obligation enters the catalog through one of five doors, each named as the outcome's source: a
-pool entry pulled (an intention until then), an R&D disposition at sign-off, a deferred finding
+draft feature package's outcome admitted (*amended 2026-12-07*, W71: a pool entry is a feature
+package in draft status), an R&D disposition at sign-off, a deferred finding
 handed to its owning outcome at the handback, the operator's word, and an accepted ADR. It enters
 as a queued outcome. Work selection takes the lowest-version open Release Package; a member is
 ready when its `depends_on` edges are met, and the operator's pull order recorded on the package
@@ -191,10 +208,13 @@ and commenced; it enters through the airlock, which derives its slice from the o
 to `validated`, and `release_recorded` moves it to `released`. *Amended 2026-11-03* (§ Rulings of
 2026-11-03): work is grouped package, order, task beneath a why; Gate 5 sits at each work order,
 an outcome's `validated` derives from its REQs and their orders, and a release may carry completed
-work orders from a package that is not complete. A repair runs the same lifecycle as
-a repair work package: its GitHub issues are resolved by the fix SHA and closed by a review, and the
-close of the last issue never closes the package, which closes only through Gate 5. Legacy
-identifiers are frozen and resolve through the alias layer; Completed legacy ADRs stand as legacy
+work orders from a package that is not complete. A repair runs the same lifecycle in
+a repair package of repair orders: each FIX answers one GitHub issue, and an issue closes when every
+FIX answering it holds, its close comment citing each FIX and how its order closed (W11); the close
+of the last issue never closes the package, which closes only by the operator's separate act
+(*corrected 2026-12-07*, W36, W85; it had read *"only through Gate 5"*). A work package declares its
+outcomes at initiation (W20). Legacy identifiers are kept as legacy (W58) and resolve through the
+alias layer; Completed legacy ADRs stand as legacy
 evidence, unstarted ones as decision records, and ADR-0.35.0's twenty items enter as the 0.35.0
 Release Package at civil rule.
 
@@ -204,14 +224,15 @@ applicability and constraint, never a synchronized lifecycle, matching version o
 cascade; a change calls for checking the links, and a linked record is amended only when its own
 meaning changes.
 
-A feature package tells why a set of outcomes belongs together, as an mADR did; it lists outcomes
-only once they are admitted. An emergent prerequisite is admitted as its own outcome, usually in
+A feature package tells why a set of outcomes belongs together, as an mADR did; in draft it may list
+outcomes not yet admitted, and it leaves draft when every one is (*amended 2026-12-07*, W71, W74). An emergent prerequisite is admitted as its own outcome, usually in
 no feature package, and joined by a `depends_on` edge to the outcome that needs it, so the feature
 package's story and list stay as written; the Release Package is where readiness shows which
 prerequisites travel with a feature package's outcomes or go in an earlier release. When its
-outcomes ship, a human attests the feature package's value delivered, at the release package's or
-work package's attestation. A pool entry stays an intention until brought down: its outcomes are
-admitted on the operator's word, then the feature package that carries its story is written. The
+outcomes ship, a human attests the feature package's value delivered, its own named act (W36). A pool
+entry is a draft feature package, `FP-nnnn-<slug>` with its `ADR-pool.<slug>` alias (W73); its
+outcomes are admitted on the operator's word, and a real decision in it becomes a proposed ADR (W75).
+The drydock lands the definition; the pool's conversion is #1435, at civil rule (W76). The
 whole is a loosening and renaming of the ADR/OBPI system, not a greenfield (§ Rulings of
 2026-10-30).
 
@@ -227,13 +248,13 @@ through, its own subject under the three-subjects ruling. The witness column is 
 | # | Process | Entry edge | Exit edge | Ledger witness, 2026-10-30 |
 |---|---|---|---|---|
 | 1 | Session | the resume ruled | the handoff authored, or the exit bookmark | entry `handoff_resume_decided`; exit none, the handoff is a file only |
-| 2 | Mode (normal, hangar, drydock) | `mx_session_opened` at a level | the handback ratified, then `mx_session_closed` | both edges |
-| 3 | R&D | the run opened | sign-off with the disposition map; the run closes when its last commissioned row lands | none; `rnd-discipline.md` § Ledger events is designed, not built |
+| 2 | Mode (normal, hangar, drydock) | `mx_session_opened` for its check level | the handback ratified, then `mx_session_closed` | both edges |
+| 3 | R&D | the R&D run opened | sign-off with the disposition map; the R&D run closes when its last commissioned row lands | none; `rnd-discipline.md` § Ledger events is designed, not built |
 | 4 | Design | the dialogue opened | the ADR accepted, the fifth intake door | `adr_created` only; no acceptance event |
 | 5 | Intake | a pull through one of the five doors | the outcome `queued` | none; `outcome_transitioned` has no production writer |
-| 6 | Work package | commenced, its baseline frozen | closed through Gate 5, moving the outcome | `work_package_transitioned` |
-| 7 | Maintenance (a squawk, a hangar visit) | the issue recorded and classified | resolved by the fix SHA, closed by review | `work_package_issue_closed`, with GitHub's issue state |
-| 8 | Chore | the run started | the run validated | none; the record is a file under `.gzkit/chores/` |
+| 6 | Work package | commenced, its orders' baselines frozen | its orders closed through Gate 5 (the outcome's `validated` derived), the package closed by the operator's act | `work_package_transitioned` |
+| 7 | Maintenance (a squawk, one reported discrepancy; a hangar visit) | the issue recorded and classified | its FIXes hold; closed on its order's close, or on the reviewer's confirmation on the line (W11, W79) | `work_package_issue_closed`, with GitHub's issue state |
+| 8 | Chore | the chore run started | the chore run validated | none; the record is a file under `.gzkit/chores/` |
 | 9 | Release | the Release Package opened, planned | `release_recorded` | legacy `patch-release` only; `release_recorded` is not built |
 
 The five edges with no witness are findings raised after the induction freeze, graded 2026-10-30:
@@ -249,8 +270,8 @@ outcome's declared `modules` against the code; every control names the outcome i
 surface an agent loads is within a witnessed budget; the ledger is the record and the human
 attests. Maintenance mode is standing (the hangar, the chores, the patch releases; GitHub issues
 carry repair and refactor work, never feature or requirements work); safe mode is an occasional
-flip inside it; a drydock is one session of safe mode holding repair orders, each a repair work
-package. There is no bounded-advance document: which work packages advance an outcome together is
+flip inside it; a drydock is one session of safe mode holding repair packages, each of repair orders,
+and the work packages of the construction it builds (U2, W80). There is no bounded-advance document: which work packages advance an outcome together is
 a query over the outcome, its packages and the Release Package.
 
 ### What the as-built tree still lacks
@@ -271,7 +292,8 @@ its value attestation (RO-4, by change order of 2026-10-30); and the five unwitn
 
 Suspended while `.gzkit/mx.json` carries `mode: safe`, by the ruling of 2026-10-17 (R6, "A"):
 
-- Every guard outside the four below drops to advisory, as the Maintenance Hangar's do, and the
+- Every guard outside the floor, `GATE5_INVARIANTS` (*corrected 2026-12-07*, W47; it had read *"the
+  four below"*), drops to advisory, as the Maintenance Hangar's do, and the
   hard-gate exit re-runs every guard at full strength. In force since RP-0's second act: the
   checkpoint demotes under either mode and the pipeline gate honors the marker.
 - The IRON LAW's initiation clause, for repair orders: the session cuts, authors and executes
@@ -286,10 +308,14 @@ Suspended while `.gzkit/mx.json` carries `mode: safe`, by the ruling of 2026-10-
   on, pinned `CRITICAL` (operator, 2026-10-27: *"somebody sweeps up the shop floor every night"*); no commit witness, no `gz check`,
   no failing test first. Things may be left partially broken; each goes on § List of discrepancies, and
   the Prime Directive's *fix immediately* waits for the exit while its *every defect
-  trackable* binds through that list. Lint and fast-static debt is the exception: each act
+  trackable* binds through that list. Lint and fast-static debt is the exception: each task
   sweeps what it lints, and none goes on the list.
 
-Not suspended, under any reading:
+Not suspended, under any reading. *Corrected 2026-12-07* (W47): two lists are named apart. **The
+floor** is `GATE5_INVARIANTS` (`mx/invariants.py`), five guards pinned by name: gate5-attestation,
+secrets, operator-pii, ledger and grader-gaming. **What safe mode never suspends** is the floor plus
+the PRIME DIRECTIVE, no control removed, and the checks pinned by check level (lint and the fast
+static checks, the pytest ban, authorship). The bullets below read under that division:
 
 - Gate 5. A completion is attested by the operator's own words or it is not complete.
 - The ledger as system of record, written only through `gz` commands; never hand-edited.
@@ -314,12 +340,13 @@ Not suspended, under any reading:
   So, "A" is fine, but with those provisos."*; record decision *roles reuse the pipeline's routing,
   kept current by the model-card chore*).
 - **The operator** rules every structural question, with the facts and at most three options,
-  enters and exits through the `gz-mx` skill, and attests.
+  rules entry, exit and lease renewal, which the agent performs through the `gz-mx` skill on the
+  operator's word (*corrected 2026-12-07*, W47), and attests.
 - **The bootstrap is the exception** (amended 2026-10-28). RP-12, the contractor kit, is neither
   small nor deterministic, and no repairer exists until the kit does, so both clauses above refuse
-  it. The operator and a working session build it: each act one commit with an independent reviewer
+  it. The operator and a working session build it: each task one commit with an independent reviewer
   subagent that never did the work, each disconnection on a hand-kept lockout log (the last
-  hand-kept records, for the restorer to clear), every structural question a stop. Operator,
+  hand-kept records, cleared by the tag-out log's clearance), every structural question a stop. Operator,
   verbatim: *"yes, we'll need the WP to exist and we're stuck, as you say. In the true drydock/mx
   hangar fashion, we'll improvise and innovate until we have a pattern to build from. A."* (record
   decision *the operator and a working session build the bootstrap under the kit's own
@@ -329,14 +356,17 @@ Not suspended, under any reading:
 ## Mandate
 
 1. Cut what every agent loads to a witnessed budget, each cut measured for effect.
-2. Give REQ, TASK and release identity independent of the ADR, by alias and resolver, renaming
-   nothing before 1.0.
+2. Give REQ, TASK and release identity independent of the ADR, by alias and resolver. *Corrected
+   2026-12-07* (W17, W29, W30, W34, W38): every record id follows `PREFIX-nnnn-<slug>` in one domain
+   module of identifier value objects, old names resolving as aliases; the 1.0 rename of the retired
+   identifier program is withdrawn with it.
 3. Land the requirements store and the family legend as empty structure, with their
    validators and the BDD alignment check.
 4. Detach the release from the ADR: one release shape, the Release Package with the ledger release
    record, and `gz closeout` keyed to it.
-5. Land the work-package, task and repair-order structure, with the repair tagging scheme for
-   GitHub issues.
+5. Land the work and repair package, order, FIX and task structure and the return to service
+   package's record, with the repair tagging scheme for GitHub issues (*corrected 2026-12-07*, W6,
+   W29, W32).
 6. Retire the canon the general arrangement contradicts, with retention maps.
 7. Realign the toolchain to Astral's project discipline for gzkit and every project it scaffolds:
    each fact declared once where uv, Ruff and ty read it, Astral's tools used to the maximum,
@@ -346,13 +376,19 @@ Not suspended, under any reading:
 ## Records
 
 - Every change is one commit, `fix(<scope>): … (GHI #N)` or `feat(<scope>): …`, with a `Task:`
-  trailer naming its repair order (`TASK-ro<n>-<slug>` until the repair tagging scheme lands). No
-  check runs per act (ruling 2026-10-25); what the act leaves broken goes on § List of discrepancies.
-- Every operator ruling is an insight record when given and an `[operator-ruled]` handoff entry.
+  trailer: `Task: TASK-nnnnnn` once tasks are minted (W22, W30), `TASK-rp<n>-<slug>` until then. No
+  check runs per task (ruling 2026-10-25); what the task leaves broken goes on § List of
+  discrepancies.
+- Every operator ruling is an insight record when given and an `[operator-ruled]` handoff entry,
+  until the typed decision events of the conceptual-model run's row 1(a) land; then each decision is
+  a ledger event and those copies are its views.
 - Every session ends with a handoff citing this file and listing the commits since the last.
-- § Passage log is appended per act with bytes or counts before and after.
-- § Repair orders is the register of this drydock until its orders are held as RP-5's repair work
-  packages; an order's state moves only by an act in the passage log. Once its producer lands, the
+- § Passage log is closed (*corrected 2026-12-07*, W50): a dated record from 2026-11-24, its rows
+  standing and its *Act* column kept as history. The maintenance record succeeds it, one `ENT-` entry
+  per task. A contract amendment is recorded by `mx_contract_amended` at its commit and by its
+  § Rulings entry.
+- § Repair packages lists this drydock's packages until each is minted as a record (W31); a
+  package's or order's state moves only by ledger events (*corrected 2026-12-07*, U2, W50). Once its producer lands, the
   **work package log**, a Layer 3 view assembled from the repair work packages, their issues and
   the ledger and never edited, is the log of open orders; it never blocks a gate (operator: *"A"*; record decision
   *B11: the work package log, a Layer 3 view over the issues and the ledger*).
@@ -360,8 +396,8 @@ Not suspended, under any reading:
   decisions *three records: the lockout log, the maintenance record, the punch list* and *the
   punch list becomes the list of discrepancies*): the **tag-out log** (temporary isolations, each
   line item carrying its removal procedure; empty at return to service), the **maintenance record**
-  (permanent work under 14 CFR § 43.9(a), absorbing the passage log's per-act role, closed by the
-  operator's Gate 5 signature per order), and the **list of discrepancies** (outstanding
+  (permanent work under 14 CFR § 43.9(a), succeeding the passage log with one entry per task, each
+  order closed by the operator's Gate 5), and the **list of discrepancies** (outstanding
   deficiencies, what is left broken and the inspector's rejections). Operator, verbatim: *"A. and
   that matters because mx/drydock (with the alarms and tripwire concepts) DOES require that lockout
   concept. It seems that if I don't push back, I am liable for accepting summarized (partially
@@ -370,56 +406,61 @@ Not suspended, under any reading:
 - **This contract changes only by its own amendment, never through a repair order** (operator:
   *"A"*; record decision *B1: the contract changes only by its own amendment, never through a
   repair order*; DFARS 217.7103-6(b): *"A master agreement shall be changed only by modifying the
-  master agreement itself. It shall not be changed through a job order."*). A repair order needing
-  a contract change stops for a contract amendment first. Booking is unchanged: the contract is
+  master agreement itself. It shall not be changed through a job order."*). A package needing a contract change stops for a contract amendment first, the
+  amendment paired with a revision on the owning package (W43). Booking is unchanged: the contract is
   pinned at entry and `mx_contract_amended` is booked per committing edit.
 
-## Repair orders
+## Repair packages {#repair-orders}
 
-In dependency order. RP-1 and RP-7 run in parallel with the rest on cheaper sessions. Each names
+*Renamed 2026-12-07* from § Repair orders (U2, W26, W29): each row is a repair package, minted
+`RP-nnnn-<slug>` with its repair orders (W30, W31); the construction a package holds is split into a
+work package (W80). In dependency order. RP-1 and RP-7 run in parallel with the rest on cheaper sessions. Each names
 the band of the general arrangement it serves.
 
-**The work scope is frozen at induction** (amended 2026-10-29, § Rulings of 2026-10-29): the orders
+**The work scope is frozen at induction** (amended 2026-10-29, § Rulings of 2026-10-29): the packages
 are RP-0 to RP-13 as the table stood, with RP-14 and RP-15 added by the operator's amendment. A finding raised from then on is graded, not added: one that
-blocks return to service is worked under its owning order or a change order the operator issues; one
-that does not is a deferred finding, carried into civil rule with a named holder and a revisit
-condition, and never a new order.
+blocks return to service is worked under its owning package or a revision the operator issues (W27);
+one that does not is a deferred finding, carried into civil rule with a named holder and a revisit
+condition, and never a new package.
 
 **What blocks, and what the freeze seals** (amended 2026-12-06, § Rulings of 2026-12-06; operator,
 verbatim: *"yes, write it into the contract"*): a finding blocks return to service only if it makes
-an exit condition, or a planned order's own witness, read false. Everything else becomes a GitHub
-issue for civil rule. Until exit, no R&D run opens and no change order or widening ruling is taken,
-except to repair a blocking finding.
+an exit condition, or a planned package's own witness, read false. Everything else becomes a GitHub
+issue for civil rule. Until exit, no R&D run opens and no revision (formerly *change order*, W27) or widening ruling is
+taken, except to repair a blocking finding. The induction freeze and this seal are lock-downs (W58).
 
 **Restoration is the order's own work** (operator ruling 2026-10-25, verbatim: *"the renovation contractor must reattach all safeguards and reconfigurethem if they've been altered/rerouted/changed, etc. that is part of the repair order. It is the RO's obligation to restore the system either to prior operations or the repaired/renovated new operational status, which why it is important to disconnect all guards and alarms. The RO (or a sequence of ROs) are obligated to return the system to a prior, or new, stable system state."*).
-An order disconnects whatever guards and alarms its work needs, and closes only when every safeguard
-it disconnected, rerouted or changed is reattached and reconfigured, to the prior state or to the new
-stable state, with its § List of discrepancies lines cleared. A sequence of orders may share one restoration;
-its last order owns it.
+A repair order disconnects whatever guards and alarms its work needs, and closes only when every
+safeguard it disconnected, rerouted or changed is reattached and reconfigured, to the prior state or to
+the new stable state, with its § List of discrepancies lines cleared. A sequence of repair orders may
+share one restoration; its last repair order owns it.
 
-| Order | Serves | What it lands | Witness | Owner |
+| Package | Serves | What it lands | Witness | Owner |
 |---|---|---|---|---|
-| RP-0 | the drydock itself | this contract rewritten to the ratified plan with the drawing saved beside it; the doctrine page and the contract template to match; safe mode lowering every guard but the four to advisory while the marker is open (R6); the uncommitted 2026-10-17 drift disposed; amended 2026-10-18 (requirements model § 11): operator rulings reach the ledger as `insight_recorded` pointers (`d7e332190`), and the contract is pinned at safe-mode entry and on each committed amendment (`e621a4d2c`) | `mkdocs build --strict`; `gz validate --distribution`; the guard tests; `gz validate --insights-shape`; `tests/mx/test_contract_pin.py` | the session |
-| RP-1 | control plane | the bleeding stopped: session-start text under 4 KB on one channel; the dead `instruction-router` hook removed; skill descriptions to one sentence, under 6,000 chars in total; rule version banners lifted to rule-version-history; the governance read mandate pointed at the Coverage Ledger section; the budget witness extended to every loaded surface, measuring the skills that load; from 2026-10-18 each remaining cut is chosen by cause: a clause answering one recorded incident (special cause) moves to a rationale record, one answering a recurring pattern (common cause) stays, and a single failure becomes a rule only on recurrence: at least the threshold in `data/recurrence_threshold.json` (3) of cited insight or GHI records, each pair a session lease apart, checked by `gz insights recurrence` (ruled 2026-10-18); acts (a) to (g) landed, the remaining work specified 2026-10-25 in [the RP-1 specification](harbor-ro1-cut-measurement.md): the per-stage measurement protocol RP-7's cuts are read by (GHI #1252) | `gz validate --instructions-files-budget` over every surface; the proof file; WP-16's effectiveness read per cut | cheaper sessions (GHIs #1246, #1249, #1252) |
-| RP-2 | catalog, labor, version | the keystone: one id-resolution seam shared by every reader (phase 1 of `ADR-pool.identifier-ladder-migration`, pulled forward by R5); explicit parent fields on REQ and TASK read everywhere the regex sites recover them today; the grammar copies replaced by one body per kind (re-measured 2026-10-18: about 118 independent copies and 28 spelling-derived parents, not the nine first written); no identifier changes; the resolver tells a reused numeric prefix apart by slug, rename event or parked state (`OBPI-0.28.0-01`); before-figures in the passage log (2026-10-18); specified 2026-10-18 in [the RP-2 specification](harbor-ro2-identity-seam.md) as one order in five tranches (operator: *"One RO, tranches (Rec.)"*) | `gz validate --id-seam`: a shrink-only baseline of the sites outside the seam, closed at zero (operator: *"Ratchet to zero (Rec.)"*); the scenario REQ tags and every `@covers` still resolve | **closed 2026-10-19**: tranches 1 to 5 landed, the baseline empty (passage log, 2026-10-19) |
-| RP-3 | catalog | the requirements store as empty structure under `data/catalog/`, specified 2026-10-21 in [the RP-3 specification](harbor-ro3-requirements-store.md) (operator rulings: *"One file per kind (Rec.)"*, *"Seed the legend (Rec.)"*, *"Library producer + probe (Rec.)"*, *"Advisory until RP-5 (Rec.)"*), re-scoped 2026-10-18 to [the requirements model](ieee/requirements-model.md) (it named `data/requirements_catalog.json` and a feature-area registry before): schemas for families (the legend, banded product and common), outcomes (`user_facing`, `governed_by`, `depends_on`, the outcome lifecycle) and REQs (sequential id, `member_of`, statement and pass/fail criteria, kind, revision, proof SATISFIED / UNSATISFIED / UNKNOWN, `derives_from`, `applies_to` for an NFR); outcome-lifecycle and REQ-proof events; validators for acyclic edges, resolvable `derives_from`, an FR no REQ derives from, the BDD alignment of each user-facing outcome, and the freeze lock; every new delivery event names its REQ or outcome. No entry authored | schemas validate; `gz test` green; the validators registered | **closed 2026-10-22**: four tranches landed, the witness read true (passage log, 2026-10-22) |
-| RP-5 | labor, maintenance (sequenced before RP-4, operator 2026-10-25: *"yes"*; the Release Package ships work packages) | the work-package and task structure: lane held once, on the work package; checklist to brief link by stored id, not position; the decomposition matrix detached from lane and kind; the repair-order template and the repair tagging scheme for GitHub issues; a repair-order lifecycle event with the issue number as alias; `ghi-close` recording an issue's close against its repair package (the unsourced "PR-closeout distinctions" dropped, operator 2026-10-25); specified 2026-10-25 in [the RP-5 specification](harbor-ro5-work-packages.md); from the requirements model (2026-10-18): one work package per outcome, initiated by the operator per work package, frozen with a risk note after the independent reviewer's nine-criteria check, closed by Gate 5 per outcome recording proceed, redirect, pause or terminate with the residual risk ; **change order 2026-10-30** (operator: *"A"*; § Rulings of 2026-10-30): the catalog verbs after entry, editing an outcome or REQ before the freeze, outcome moves, reopening and withdrawal, which RP-3 assigned here; specified as [tranche 6](harbor-ro5-work-packages.md#amended-2026-10-31-the-catalog-verbs-after-entry), landing directly after RP-11 (operator: *"A"*; § Rulings of 2026-10-31), RP-5 staying open across RP-12 and RP-11; creation is RP-11's | schema validation; one repair order of this drydock run through the new template | the session specifies; a cheaper session lands |
-| RP-14 | labor, every band (added 2026-10-31, operator: *"a"*; tranche 1 before RP-12 lands, tranche 2 before RP-13's retrofit, tranche 3 last) | the forward migration from OBPI to the work package: everything live moves and `gz obpi` is removed, history staying as read-only record through the alias layer. **Tranche 1:** the runtime parts the kit reuses, on the work-package surface, with #1200, #1206, #1208 and #1028 repaired there, and the successor to `gz obpi withdraw` accepting legacy ids. **Tranche 2:** the pipeline, skills, rules and docs. **Tranche 3:** `gz obpi` removed. Specified in [the RP-14 specification](harbor-ro14-obpi-forward-migration.md) | a shrink-only baseline of live OBPI references outside the one alias module, closed at zero (§ Exit item 12) | the operator and a working session land tranche 1 and tranche 2's pipeline; the rest of tranche 2 and tranche 3 run under the kit (operator: *"a"*) |
-| RP-12 | the drydock itself, maintenance (placed immediately after RP-5, amended 2026-10-28, operator: *"A"*; record decision *the kit is RP-12, placed immediately after RP-5*) | the contractor kit: the positions (the craftsman in repair and restoration, the Quality Assurance Inspector, the coordinator, the surveillant) and their personas, the runtime that drives each act, the tag-out log, the maintenance record and the list of discrepancies, the work package and the change ladder, keyed on RP-5's work-package id; preconditions, repaired before it lands: #1200, #1206, #1208 and #1028 on the work-package surface in RP-14's tranche 1 (amended 2026-10-31, operator: *"a"*) and #1273 (the ruling; closed 2026-10-31), with the other reused-part defects the record's disposition row 2 lists (#1198, #1203, #1205, #1194, #1209 and #1185, #1028 being its stop-and-ask boundary); the cwd-escape guard, #1296, is not a precondition but a requirement of the RP-12 specification, its three acceptance cases unchanged (amended 2026-11-02, operator: *"A"*; § Rulings of 2026-11-02); every order from RP-11 on then runs under the kit as its first flight; specification is diamond 2 of [the contractor-kit record](../rnd/contractor-kit.md), specified 2026-11-04 in [the RP-12 specification](harbor-ro12-contractor-kit.md) (operator: *"accept"*), its witness floor grown to fifteen refusals there, as this row allows | each of the kit's runtime refusals has a test showing it refuses (operator: *"A"*; record decision *RP-12 closes only when every runtime refusal is witnessed refusing*); the list is the witness's floor, which the specification may add to and never subtract from, and a refusal with no test leaves RP-12 open: (1) a session that hung a tag clearing it (A4, A6); (2) work before commencement (C1); (3) an inspector dispatched by the coordinator (A3, A5); (4) landing on a package with an open stop or hold (C4, A8); (5) a finding closed without a buy-back (C5); (6) acceptance with a tag still hung (C10); (7) a hangar handoff whose turnover omits a hung tag (C11); (8) a control accepted with no inspected red witness (2026-10-28); (9) a dispatched agent's state-changing command aimed at a root its dispatch did not intend (#1296, 2026-11-02) | the operator and a working session (the bootstrap, § Division of labor) |
-| RP-13 | every band, control plane (split 2026-10-31, operator: *"c"*: the foundation tranche after RP-11 and RP-5's tranche 6, before RP-4, the retrofit tranches after RP-8; first placed after RP-12, amended 2026-10-28, operator: *"A"*; record decision *row 5: the two-way mode contract program is RP-13, ratcheted to zero*) | the two-way mode contract across every control: each control onboards its MEL entry, takes the standby level from the central condition signal at its place of call, and reports suitability for function through its built-in self-test. **Foundation tranche:** the shared MEL model, the decorator, the place-of-call reader, the named refusal call for a control's CLI refusals, the enumerator, the shrink-only baseline, the checkpoint declared as one temporary group entry, and the self-test chore. **Retrofit tranches**, in the order ruled: code controls by role (alarms, gates, then safeguards, monitors and tripwires), then skills, then rules and the other surfaces. The unit is one control per distinct check, so the census's 421 code controls and 206 model-oriented surfaces are its dated starting measure, not the population. Each rule is in § Rulings of 2026-10-31 (operator: *"a MASSIVE refactor, but it is the best way that I can see"*; the route chosen for the design, *"not be so parsimonious or urgent to get back underway"*); the kit's first flight does not wait for it | a shrink-only baseline of controls with no MEL entry, closed at zero, group-entry members counted as having none, turning the doctrine's standing exit measure *"the count of controls with no named contract, at zero"* into a check | specified 2026-10-31 in [the RP-13 specification](harbor-ro13-mode-contract.md) (operator: *"i accept"*); the operator and a working session land the foundation, a contractor under the kit lands the retrofit |
-| RP-11 | catalog (placed before RP-4, amended 2026-10-30, operator: *"A"*; RP-4's packages reference outcome codes this order settles) | intake: admitting a requirement into the requirements catalog, nothing more (operator, verbatim: *"yes, it is just admitting/registering a new requirement into the requirements catalog, nothing more."*), on the operator's word and separate from work selection, specified 2026-10-30 in [the RP-11 specification](harbor-ro11-intake.md). The entry verb creates a queued outcome with its `source`, `modules` and REQs and books `outcome_transitioned` for `queued`, the intake edge's witness; everything after entry stays RP-5's. The five doors (a pool entry, an R&D disposition, a deferred finding, the operator's word, an accepted ADR) are the allowed values of `source`. The pool stays a store of intentions, drained on demand (*"process for pool drain and work for pool drain are not the same thing"*); an entry is brought down by admitting its outcomes, each naming it as `source`, and the first such admission marks it `Pulled`. **Change order 2026-10-30** (operator: *"a"*; § Rulings of 2026-10-30): RP-11 also lands the capability records, the outcome code tightened to exactly three levels, and the legend re-coded to its three-letter families | the entry verb's unit tests, run against a temporary catalog with a real pool entry as input; `gz validate --catalog` | the session specified with the operator on 2026-10-30; a cheaper session lands |
-| RP-15 | every band (added 2026-11-01, operator: *"I consider that RO worthy."*; placed immediately before RP-4, amended 2026-11-01, operator: *"agree"*) | maximal Astral project structure, to [uv's project model](https://docs.astral.sh/uv/concepts/projects/) as `gz-skills-first-starter` maximizes it: structure rules in the discipline scope, gzkit's own tree, `gz` locked in a scaffolded project, clean-install proof, and brownfield adoption by report then proof. Specified in [the RP-15 specification](harbor-ro15-project-structure.md), its owner unruled; **change order 2026-11-12** (operator, verbatim: *"A: RP-15 plus RP-7"*; § Rulings of 2026-11-12): tranche 6, the hexagon's structures (the kernel package, the hexagonal architecture system package map, the dependency-rules test widened to every mapped region), from the hexagonal specification run | `gz validate --astral-discipline` reads zero on the structure rules for gzkit and a freshly scaffolded project, and a brownfield fixture reaches conformance with its build intact (§ Exit item 13); tranche 6's checks on their own shrink-only baselines, in place and only shrinking | open |
-| RP-4 | version | release detached from the ADR (R3): the Release Package as the plan and the ledger release record as the shipped claim; the version lives on the release; `version_sync` stops deriving from the ADR id (Q-08); `gz closeout` keyed to a Release Package; patch qualification stated on the receipt; `gz-release` subsumes `gz-patch-release` (GHI #1248); `releases/README.md` and `adr-lifecycle.md` ADR-as-carrier text retired; specified 2026-10-25 in [the RP-4 specification](harbor-ro4-release.md). **Change order 2026-10-30** (operator, verbatim: *"yes, it blocks; RP-4 owns it"*; § Rulings of 2026-10-30): RP-4 also lands the feature package's store and its value attestation, taken at the release package's or work package's attestation | `gz validate --version-release`; a dry-run closeout keyed to an empty Release Package | the session specifies; a cheaper session lands |
-| RP-6 | every band | contradicted canon retired with retention maps: PRD INV-013, INV-017, INV-023, FR-005a, FR-006 and its stale frontmatter; the GovZero docs stale as a class (GHI #1188); the IEEE README's bars and Q-18's "names chosen later"; the engineering-order rung in the ladder records; Astra's rejection reconciled in DISAGREEMENTS; the glossary; specified 2026-10-25 in [the RP-6 specification](harbor-ro6-canon-retirement.md) (nothing deleted: undated live documents, dated snapshots); **change order 2026-11-08, the classic ADR** (operator, by selection *"Change orders on anchors (Recommended)"*; § Rulings of 2026-11-08): the ADR authoring surfaces, template, schema and authoring skills, moved to the decision-only form for new records, legacy records untouched (CO-1), and the identity crossover their first writer needs: the resolver seam accepts the sequential decision id and the edition reference, new ids never collide with a retained id or alias, the crossover is the commit that lands CO-1 and CO-2 together (held ruling H4, operator by selection: *"The RP-6 landing commit (Recommended)"*), the grammar `ADR-[0-9]{4,}` for the id and `ADR-[0-9]{4,}-[0-9]{3,}-<slug>.md` for the edition file, the slug the seam's `SLUG_BODY` (held ruling H5, operator by selection: *"Minimum widths, seam slug (Recommended)"*), and the October identifier program's 1.0 timing and bulk-rename clauses are reconciled explicitly (CO-2; placed here, not on a reopened RP-2, by held ruling H2, operator by selection: *"RP-6, with CO-1 (Recommended)"*), specified in [the classic ADR change orders of 2026-11-08](harbor-classic-adr-change-order.md) | `mkdocs build --strict`; `gz validate --adr-status-fresh`; the retention maps | cheaper sessions |
-| RP-7 | control plane | the rest of the cut, staged, one WP-16 report per stage: skill bodies' rationalizations and doctrine restatements to `references/`, the catalogue merged toward 40 with the merge plan put to the operator first (GHI #1250); rules narrative lifted (GHI #1246); personas, agents and nested `AGENTS.md` to budget after confirming what Claude loads (GHI #1251); AGENTS.md only by operator retire or re-tier of invariant entries; every stage chooses its cuts by cause, as RP-1 does from 2026-10-18, and a clause kept as common cause cites records that pass `gz insights recurrence`; specified 2026-10-25 in [the RP-7 specification](harbor-ro7-context-cut.md) (nested `AGENTS.md` no longer generated); **change order 2026-10-28**: the personas exit number becomes a cap per persona file, what one dispatch or role assignment carries, its value in `data/instructions_files_budget.json` set by measurement under RP-1's protocol, and the personas total is retired (operator, verbatim: *"so, yes, caping each personal file directly is the best approach. ==> "A""*; record decision *each persona file is capped; the total is retired*); **change order 2026-11-08** (operator, verbatim: *"place the entire endeavor into the existing and ongoing drydock"*; § Rulings of 2026-11-08): every clause of the rules, skills, auto memory, `AGENTS.md`, hooks and orientation placed as a gate, a chore or a rule (*"chores and gates are strong, rules and memory files are weak"*), the placement doctrine captured in canon, and a placement-audit chore, specified in [the change-order record](harbor-ro7-placement.md); **change order 2026-11-12** (operator, verbatim: *"A: RP-15 plus RP-7"*; § Rulings of 2026-11-12): the hexagon test gates, three `tests.md` § Hexagon tests clauses placed as gates and the variant gate held as H15, specified in [the change-order record](harbor-ro7-placement.md#change-order-of-2026-11-12-the-hexagon-test-gates) | `gz validate --instructions-files-budget`; the stage reports under `docs/evals/` | cheaper sessions |
+| RP-0 | the drydock itself | this contract rewritten to the ratified plan with the drawing saved beside it; the doctrine page and the contract template to match; safe mode lowering every guard outside the floor, `GATE5_INVARIANTS`, to advisory while the marker is open (R6; W47); the uncommitted 2026-10-17 drift disposed; amended 2026-10-18 (requirements model § 11): operator rulings reach the ledger as `insight_recorded` pointers (`d7e332190`), and the contract is pinned at safe-mode entry and on each committed amendment (`e621a4d2c`). *Revised 2026-12-07 (W35)*: this amendment's execution and the fold of the ruled taxonomy into the requirements model (W14); the return to service package's record and `gz mx enter` requiring it (W32, #1303); the pages renamed behind a path-alias map and RP-0's own page (W51); every unit minted (W31, W80; finding 5); `gz mx exit` holding the marker until the handback is ratified (W48); the doctrine, `gz-mx`, the banner and the template corrected (W37, W40, W47, W48; U2, U6, U8, U9, U10) | `mkdocs build --strict`; `gz validate --distribution`; the guard tests; `gz validate --insights-shape`; `tests/mx/test_contract_pin.py` | the session |
+| RP-1 | control plane | the bleeding stopped: session-start text under 4 KB on one channel; the dead `instruction-router` hook removed; skill descriptions to one sentence, under 6,000 chars in total; rule version banners lifted to rule-version-history; the governance read mandate pointed at the Coverage Ledger section; the budget witness extended to every loaded surface, measuring the skills that load; from 2026-10-18 each remaining cut is chosen by cause: a clause answering one recorded incident (special cause) moves to a rationale record, one answering a recurring pattern (common cause) stays, and a single failure becomes a rule only on recurrence: at least the threshold in `data/recurrence_threshold.json` (3) of cited insight or GHI records, each pair a session lease apart, checked by `gz insights recurrence` (ruled 2026-10-18); tasks (a) to (g) landed, the remaining work specified 2026-10-25 in [the RP-1 specification](harbor-ro1-cut-measurement.md): the per-stage measurement protocol RP-7's cuts are read by (GHI #1252) | `gz validate --instructions-files-budget` over every surface; the proof file; WP-16's effectiveness read per cut | cheaper sessions (GHIs #1246, #1249, #1252) |
+| RP-2 | catalog, labor, version | the keystone: one id-resolution seam shared by every reader (phase 1 of `ADR-pool.identifier-ladder-migration`, pulled forward by R5); explicit parent fields on REQ and TASK read everywhere the regex sites recover them today; the grammar copies replaced by one body per kind (re-measured 2026-10-18: about 118 independent copies and 28 spelling-derived parents, not the nine first written); no identifier changes; the resolver tells a reused numeric prefix apart by slug, rename event or parked state (`OBPI-0.28.0-01`); before-figures in the passage log (2026-10-18); specified 2026-10-18 in [the RP-2 specification](harbor-ro2-identity-seam.md) as one order in five tranches (operator: *"One RO, tranches (Rec.)"*) | `gz validate --id-seam`: a shrink-only baseline of the sites outside the seam, closed at zero (operator: *"Ratchet to zero (Rec.)"*); the scenario REQ tags and every `@covers` still resolve | **closed 2026-10-19** on its page: tranches 1 to 5 landed, the baseline empty (passage log, 2026-10-19). **Reopened 2026-12-07 as `RP-0002`** (W34): one domain module of identifier value objects for every record kind, each with its prefix, minimum width (four, six for `TASK`), frozen slug, `create`, short-form resolution and numeric ordering (W17, W29, W30, W33, W78); the table of kinds witnessed against the requirements model (W14); findings 1 and 2; the ADR identity's owner put at the order's opening against H2 (W84); the past close a discrepancy until re-attested (W31) |
+| RP-3 | catalog | the requirements store as empty structure under `data/catalog/`, specified 2026-10-21 in [the RP-3 specification](harbor-ro3-requirements-store.md) (operator rulings: *"One file per kind (Rec.)"*, *"Seed the legend (Rec.)"*, *"Library producer + probe (Rec.)"*, *"Advisory until RP-5 (Rec.)"*), re-scoped 2026-10-18 to [the requirements model](ieee/requirements-model.md) (it named `data/requirements_catalog.json` and a feature-area registry before): schemas for families (the legend, banded product and common), outcomes (`user_facing`, `governed_by`, `depends_on`, the outcome lifecycle) and REQs (sequential id, `member_of`, statement and pass/fail criteria, kind, revision, proof SATISFIED / UNSATISFIED / UNKNOWN, `derives_from`, `applies_to` for an NFR); outcome-lifecycle and REQ-proof events; validators for acyclic edges, resolvable `derives_from`, an FR no REQ derives from, the BDD alignment of each user-facing outcome, and the order-freeze lock (W58; the REQ counter now `edits`, W28); every new delivery event names its REQ or outcome. No entry authored | schemas validate; `gz test` green; the validators registered | **closed 2026-10-22** on its page: four tranches landed, the witness read true (passage log, 2026-10-22); a discrepancy until re-attested (W31) |
+| RP-5 | labor, maintenance (sequenced before RP-4, operator 2026-10-25: *"yes"*; the Release Package ships work packages) | the work-package and task structure: lane held once, on the work package; checklist to brief link by stored id, not position; the decomposition matrix detached from lane and kind; the repair-order template and the repair tagging scheme for GitHub issues; a repair-order lifecycle event with the issue number as alias; `ghi-close` recording an issue's close against its repair package (the unsourced "PR-closeout distinctions" dropped, operator 2026-10-25); specified 2026-10-25 in [the RP-5 specification](harbor-ro5-work-packages.md); from the requirements model (2026-10-18): one work package per outcome, initiated by the operator per work package, frozen with a risk note after the independent reviewer's nine-criteria check, closed by Gate 5 per outcome recording proceed, redirect, pause or terminate with the residual risk ; **change order 2026-10-30** (operator: *"A"*; § Rulings of 2026-10-30): the catalog verbs after entry, editing an outcome or REQ before the freeze, outcome moves, reopening and withdrawal, which RP-3 assigned here; specified as [tranche 6](harbor-ro5-work-packages.md#amended-2026-10-31-the-catalog-verbs-after-entry), landing directly after RP-11 (operator: *"A"*; § Rulings of 2026-10-31), RP-5 staying open across RP-12 and RP-11; creation is RP-11's. *Revised 2026-12-07 (W35)*: the store kind `delivery` renamed `work` (W46, W86); the declared `outcomes` list on the work package (W20); `WorkPackageRung` cut to the four rungs, revision in place of change order, and a supplement a new package record naming its parent (W27, W43); *task card* out of its title, the matrix and the model (U6) | schema validation; one repair order of this drydock run through the new template | the session specifies; a cheaper session lands |
+| RP-14 | labor, every band (added 2026-10-31, operator: *"a"*; tranche 1 before RP-12 lands, tranche 2 before RP-13's retrofit, tranche 3 last) | the forward migration from OBPI to the work order (amended 2026-11-03; U4): everything live moves and `gz obpi` is removed, history staying as read-only record through the alias layer. **Tranche 1:** the runtime parts the kit reuses, on the work-package surface, with #1200, #1206, #1208 and #1028 repaired there, and the successor to `gz obpi withdraw` accepting legacy ids. **Tranche 2:** the pipeline, skills, rules and docs. **Tranche 3:** `gz obpi` removed. Specified in [the RP-14 specification](harbor-ro14-obpi-forward-migration.md). *Revised 2026-12-07 (W35)*: one total legacy-to-successor map of ADR states, OBPI states and the undo verbs (W77); the acceptance run id renamed to the package or order id it holds (W54); `fix_cycles` to `reworks` and the rework block (W19, W81); W17 and W20 to W22 applied to legacy units as they migrate (W23, read under W80); its tranches become orders when minted (W37) | a shrink-only baseline of live OBPI references outside the one alias module, closed at zero (§ Exit item 12) | the operator and a working session land tranche 1 and tranche 2's pipeline; the rest of tranche 2 and tranche 3 run under the kit (operator: *"a"*) |
+| RP-12 | the drydock itself, maintenance (placed immediately after RP-5, amended 2026-10-28, operator: *"A"*; record decision *the kit is RP-12, placed immediately after RP-5*) | the contractor kit: the positions (the craftsman in repair and restoration, the Quality Assurance Inspector, the coordinator, the surveillant) and their personas, the runtime that drives each act, the tag-out log, the maintenance record and the list of discrepancies, the work package and the change ladder, keyed on RP-5's work-package id; preconditions, repaired before it lands: #1200, #1206, #1208 and #1028 on the work-package surface in RP-14's tranche 1 (amended 2026-10-31, operator: *"a"*) and #1273 (the ruling; closed 2026-10-31), with the other reused-part defects the record's disposition row 2 lists (#1198, #1203, #1205, #1194, #1209 and #1185, #1028 being its stop-and-ask boundary); the cwd-escape guard, #1296, is not a precondition but a requirement of the RP-12 specification, its three acceptance cases unchanged (amended 2026-11-02, operator: *"A"*; § Rulings of 2026-11-02); every package from RP-11 on then runs under the kit as its first flight; specification is diamond 2 of [the contractor-kit record](../rnd/contractor-kit.md), specified 2026-11-04 in [the RP-12 specification](harbor-ro12-contractor-kit.md) (operator: *"accept"*), its witness floor grown to fifteen refusals there, as this row allows. *Revised 2026-12-07 (W35)*: split under W80, the kit construction a work package of work orders binding catalog REQs, the FIX cases (kit rulings 157, 161, 163) in `RP-0012`'s repair orders; the FIX record in `data/catalog/fixes.json` (W6 to W9, W13, W16, W57); one proof path for REQ and FIX with the REQ-kind checks (W18, W77, W86); the order's REQ or FIX list and the task's binding (W21, W22); `WO-` and `RO-` ids and every O-number minted (W30, W31); the package close without a decision field, a GHI closing when its FIXes hold, line repair orders closing on review (W11, W36, W79); the positions record beside the project glossary (W45; ruling 301); one `ENT-` per task and the dispatch report (W37, W48); *rework* for *fix cycle* (W19); a control accepted by its repair package's close (W85) | each of the kit's runtime refusals has a test showing it refuses (operator: *"A"*; record decision *RP-12 closes only when every runtime refusal is witnessed refusing*); the list is the witness's floor, which the specification may add to and never subtract from, and a refusal with no test leaves RP-12 open: (1) a session that hung a tag clearing it (A4, A6); (2) work before commencement (C1); (3) an inspector dispatched by the coordinator (A3, A5); (4) landing on a package with an open stop or hold (C4, A8); (5) a finding closed without a buy-back (C5); (6) acceptance with a tag still hung (C10); (7) a hangar handoff whose turnover omits a hung tag (C11); (8) a control accepted with no inspected red witness (2026-10-28); (9) a dispatched agent's state-changing command aimed at a root its dispatch did not intend (#1296, 2026-11-02) | the operator and a working session (the bootstrap, § Division of labor) |
+| RP-13 | every band, control plane (split 2026-10-31, operator: *"c"*: the foundation tranche after RP-11 and RP-5's tranche 6, before RP-4, the retrofit tranches after RP-8; first placed after RP-12, amended 2026-10-28, operator: *"A"*; record decision *row 5: the two-way mode contract program is RP-13, ratcheted to zero*) | the two-way mode contract across every control: each control onboards its MEL entry, takes its check level from the central condition signal at its place of call (W53; the standby level retired, T17), and reports suitability for function through its built-in self-test. **Foundation tranche:** the shared MEL model, the decorator, the place-of-call reader, the named refusal call for a control's CLI refusals, the enumerator, the shrink-only baseline, the checkpoint declared as one temporary group entry, and the self-test chore. **Retrofit tranches**, in the order ruled: code controls by role (alarms, gates, then safeguards, monitors and tripwires; *revised 2026-12-07*, W44: in the MEL role field the census's colliding names read annunciator and interlock, RP-10's alarm and tripwire standing), then skills, then rules and the other surfaces. The unit is one control per distinct check, so the census's 421 code controls and 206 model-oriented surfaces are its dated starting measure, not the population. Each rule is in § Rulings of 2026-10-31 (operator: *"a MASSIVE refactor, but it is the best way that I can see"*; the route chosen for the design, *"not be so parsimonious or urgent to get back underway"*); the kit's first flight does not wait for it | a shrink-only baseline of controls with no MEL entry, closed at zero, group-entry members counted as having none, turning the doctrine's standing exit measure *"the count of controls with no named contract, at zero"* into a check | specified 2026-10-31 in [the RP-13 specification](harbor-ro13-mode-contract.md) (operator: *"i accept"*); the operator and a working session land the foundation, a contractor under the kit lands the retrofit |
+| RP-11 | catalog (placed before RP-4, amended 2026-10-30, operator: *"A"*; RP-4's packages reference outcome codes this order settles) | intake: admitting a requirement into the requirements catalog, nothing more (operator, verbatim: *"yes, it is just admitting/registering a new requirement into the requirements catalog, nothing more."*), on the operator's word and separate from work selection, specified 2026-10-30 in [the RP-11 specification](harbor-ro11-intake.md). The entry verb creates a queued outcome with its `source`, `modules` and REQs and books `outcome_transitioned` for `queued`, the intake edge's witness; everything after entry stays RP-5's. The five doors (a pool entry, an R&D disposition, a deferred finding, the operator's word, an accepted ADR) are the allowed values of `source`. *Revised 2026-12-07 (W35)*: a pool entry is a feature package in draft status, `FP-nnnn-<slug>` from the start with its `ADR-pool.<slug>` alias, admission changing its status (W71, W73, W74), in place of *"The pool stays a store of intentions"* and the `Pulled` mark; a parent field on each catalog record (W3); the shipped seed re-coded with the store (T8, W33). **Revision of 2026-10-30** (formerly *change order*, W27; operator: *"a"*; § Rulings of 2026-10-30): RP-11 also lands the capability records, the outcome code tightened to exactly three catalog levels (W83), and the legend re-coded to its three-letter families | the entry verb's unit tests, run against a temporary catalog with a real pool entry as input; `gz validate --catalog` | the session specified with the operator on 2026-10-30; a cheaper session lands |
+| RP-15 | every band (added 2026-11-01, operator: *"I consider that RO worthy."*; placed immediately before RP-4, amended 2026-11-01, operator: *"agree"*) | maximal Astral project structure, to [uv's project model](https://docs.astral.sh/uv/concepts/projects/) as `gz-skills-first-starter` maximizes it: structure rules in the discipline scope, gzkit's own tree, `gz` locked in a scaffolded project, clean-install proof, and brownfield adoption by report then proof. Specified in [the RP-15 specification](harbor-ro15-project-structure.md), its owner unruled; **revision of 2026-11-12** (formerly *change order*, W27) (operator, verbatim: *"A: RP-15 plus RP-7"*; § Rulings of 2026-11-12): tranche 6, the hexagon's structures (the kernel package, the hexagonal architecture system package map, the dependency-rules test widened to every mapped region), from the hexagonal specification run | `gz validate --astral-discipline` reads zero on the structure rules for gzkit and a freshly scaffolded project, and a brownfield fixture reaches conformance with its build intact (§ Exit item 13); tranche 6's checks on their own shrink-only baselines, in place and only shrinking | open |
+| RP-4 | version | release detached from the ADR (R3): the Release Package as the plan and the ledger release record as the shipped claim; the version lives on the release; `version_sync` stops deriving from the ADR id (Q-08); `gz closeout` keyed to a Release Package; patch qualification stated on the receipt; `gz-release` subsumes `gz-patch-release` (GHI #1248); `releases/README.md` and `adr-lifecycle.md` ADR-as-carrier text retired; specified 2026-10-25 in [the RP-4 specification](harbor-ro4-release.md). **Revision of 2026-10-30** (formerly *change order*, W27; operator, verbatim: *"yes, it blocks; RP-4 owns it"*; § Rulings of 2026-10-30): RP-4 also lands the feature package's store and its value attestation. *Revised 2026-12-07 (W35)*: the store holds `draft` `FP-nnnn` records with their `ADR-pool.<slug>` alias, a package leaving draft when every listed outcome is admitted (W71, W73, W74); the value attestation its own named act closing a feature package (W36); the Release Package's id `GZ-<maj>.<min>.<patch>-<slug>` (W78); the amendment's release ride-along (W42) | `gz validate --version-release`; a dry-run closeout keyed to an empty Release Package | the session specifies; a cheaper session lands |
+| RP-6 | every band | contradicted canon retired with retention maps: PRD INV-013, INV-017, INV-023, FR-005a, FR-006 and its stale frontmatter; the GovZero docs stale as a class (GHI #1188); the IEEE README's bars and Q-18's "names chosen later"; the engineering-order rung in the ladder records; Astra's rejection reconciled in DISAGREEMENTS; the glossary; specified 2026-10-25 in [the RP-6 specification](harbor-ro6-canon-retirement.md) (nothing deleted: undated live documents, dated snapshots); **revision of 2026-11-08, the classic ADR** (formerly *change order*, W27; operator, by selection *"Change orders on anchors (Recommended)"*; § Rulings of 2026-11-08): the ADR authoring surfaces, template, schema and authoring skills, moved to the decision-only form for new records, legacy records untouched (CO-1), and the identity crossover their first writer needs: the resolver seam accepts the sequential decision id and the edition reference, new ids never collide with a retained id or alias, the crossover is the commit that lands CO-1 and CO-2 together (held ruling H4, operator by selection: *"The RP-6 landing commit (Recommended)"*), the grammar `ADR-[0-9]{4,}` for the id and `ADR-[0-9]{4,}-[0-9]{3,}-<slug>.md` for the edition file, the slug the seam's `SLUG_BODY` (held ruling H5, operator by selection: *"Minimum widths, seam slug (Recommended)"*), and the October identifier program's 1.0 timing and bulk-rename clauses are reconciled explicitly (CO-2; placed here, not on a reopened RP-2, by held ruling H2, operator by selection: *"RP-6, with CO-1 (Recommended)"*), specified in [the classic ADR change orders of 2026-11-08](harbor-classic-adr-change-order.md). *Revised 2026-12-07 (W35)*: the ADR id `ADR-nnnn-<slug>` under W17, its states proposed, Current and Retired, counted by edition (W71, W75, W82, U14); the charter's one Gate 5 (W36, W79, W42); the constitution's standing and tasking order, its return to service and its maintenance visit (W26, U7, W46); the 2026-10-05 ladder made a dated record and `AGENTS.md`'s *"pool is an ADR kind"* corrected (W38, U4, U5); the requirements model's pool as draft feature packages (W71); the GHI sense of *work order* retired (W39); `doctrine-merge.md` and the heavy-only Gate 5 texts (U1, U8, U9, U12, U13) | `mkdocs build --strict`; `gz validate --adr-status-fresh`; the retention maps | cheaper sessions |
+| RP-7 | control plane | the rest of the cut, staged, one WP-16 report per stage: skill bodies' rationalizations and doctrine restatements to `references/`, the catalogue merged toward 40 with the merge plan put to the operator first (GHI #1250); rules narrative lifted (GHI #1246); personas, agents and nested `AGENTS.md` to budget after confirming what Claude loads (GHI #1251); AGENTS.md only by operator retire or re-tier of invariant entries; every stage chooses its cuts by cause, as RP-1 does from 2026-10-18, and a clause kept as common cause cites records that pass `gz insights recurrence`; specified 2026-10-25 in [the RP-7 specification](harbor-ro7-context-cut.md) (nested `AGENTS.md` no longer generated); **revision of 2026-10-28** (formerly *change order*, W27): the personas exit number becomes a cap per persona file, what one dispatch or role assignment carries, its value in `data/instructions_files_budget.json` set by measurement under RP-1's protocol, and the personas total is retired (operator, verbatim: *"so, yes, caping each personal file directly is the best approach. ==> "A""*; record decision *each persona file is capped; the total is retired*); **revision of 2026-11-08** (operator, verbatim: *"place the entire endeavor into the existing and ongoing drydock"*; § Rulings of 2026-11-08): every clause of the rules, skills, auto memory, `AGENTS.md`, hooks and orientation placed as a gate, a chore or a rule (*"chores and gates are strong, rules and memory files are weak"*), the placement doctrine captured in canon, and a placement-audit chore, specified in [the change-order record](harbor-ro7-placement.md); **revision of 2026-11-12** (operator, verbatim: *"A: RP-15 plus RP-7"*; § Rulings of 2026-11-12): the hexagon test gates, three `tests.md` § Hexagon tests clauses placed as gates and the variant gate held as H15, specified in [the change-order record](harbor-ro7-placement.md#change-order-of-2026-11-12-the-hexagon-test-gates) | `gz validate --instructions-files-budget`; the stage reports under `docs/evals/` | cheaper sessions |
 | RP-9 | every band | the toolchain realigned to Astral's project discipline, specified 2026-10-19 in [the RP-9 specification](harbor-ro9-astral-toolchain.md) (operator rulings: *"1. 3.14"*, *"2. yes, MAXX astral... MAXX"*, *"3. yes, MAXX astral... MAXX"*, *"4. A we are in dry dock"*): each fact declared once where Astral's tools read it (the Python version is stated in 11 places today); `uv sync --locked`; docs tooling into a locked group; every project tool through `uv run`; `uv_build`, `uv build --no-sources` and `uv publish`; Ruff, ty and uv used to the maximum, preview included, with a register of curated non-Astral exceptions; Python 3.14 and its idioms, stdlib first (absorbs GHI #1184 and #1183); `gz init` scaffolding a uv-compliant project; seven tranches | `gz validate --astral-discipline`: a shrink-only baseline of violations, closed at zero, run against the tree and a freshly scaffolded project | the session specifies; cheaper sessions land the tranches after tranche 1 |
-| RP-8 | the in-flight work | ADR-0.35.0 frozen (R4): no further OBPI completions; briefs 17 and 20 stand on the passage log and their receipts; the unlanded items and the obligations of 11 to 20 carried into the catalog at civil rule; OBPI-0.35.0-19's Requirement 8 and REQ-0.35.0-19-08 ("a TTL reap by `reap_expired_locks` … behave as they do now") are carried as superseded by the 2026-10-18 never-evict ruling, landed under RP-5; the Movement A to F boxes and the handback's kept-or-reverted list ; specified 2026-10-25 in [the RP-8 specification](harbor-ro8-in-flight-work.md): the unfinished and repudiated work absorbed into the catalog, the 0.35.0 Release Package; **change order 2026-11-08, the classic ADR** (operator, by selection *"Change orders on anchors (Recommended)"*; § Rulings of 2026-11-08): the architectural choices inside the frozen ADR-0.35.0 carried, retired with a reason or captured afresh, one by one (CO-5), specified in [the classic ADR change orders of 2026-11-08](harbor-classic-adr-change-order.md) | the handback amendment | the operator rules; the session drafts |
+| RP-8 | the in-flight work | ADR-0.35.0 locked down (R4; *freeze* in its lock-down sense, W58): no further OBPI completions; briefs 17 and 20 stand on the passage log and their receipts; the unlanded items and the obligations of 11 to 20 carried into the catalog at civil rule; OBPI-0.35.0-19's Requirement 8 and REQ-0.35.0-19-08 ("a TTL reap by `reap_expired_locks` … behave as they do now") are carried as superseded by the 2026-10-18 never-evict ruling, landed under RP-5; the Movement A to F boxes and the handback's kept-or-reverted list ; specified 2026-10-25 in [the RP-8 specification](harbor-ro8-in-flight-work.md): the unfinished and repudiated work absorbed into the catalog, the 0.35.0 Release Package; **revision of 2026-11-08, the classic ADR** (formerly *change order*, W27; operator, by selection *"Change orders on anchors (Recommended)"*; § Rulings of 2026-11-08): the architectural choices inside the locked-down ADR-0.35.0 carried, retired with a reason or captured afresh, one by one (CO-5), specified in [the classic ADR change orders of 2026-11-08](harbor-classic-adr-change-order.md) | the handback amendment | the operator rules; the session drafts |
 | RP-10 | the drydock itself, maintenance | safe-mode guard classification: three kinds of protection, alarm versus tripwire, the rubric that decides between them, classification review over time, and the timed trigger the A/B/C/D checks lack (ADR-0.0.74 deferred their intervals to a "Phase 2" nothing carries); specified 2026-10-25 in [the RP-10 specification](harbor-ro10-safe-mode-classification.md) from that day's design session; the lean version is in force and frozen | the specification's open questions ruled; then the mechanism's own witnesses | **PARKED** (operator: *"yes, draft RP-10 and park it"*): designed in the new requirements system once RP-3 to RP-5 carry it |
 
 ## Exit — seaworthiness
 
-Safe mode ends when every repair order is closed and each of the following reads true from its
-witness, or earlier at the operator's word:
+When every package is closed and each of the following reads true from its witness, `gz mx exit`
+runs the full-strength re-run and holds the marker; the session drafts the handback; the operator's
+ratification, the return-to-service words, closes `RTS-0001` and the flag, and civil rule resumes
+(*corrected 2026-12-07*, W48, W32). The clause *"or earlier at the operator's word"* is struck: the
+ruling of 2026-12-06 put it out of use (*"no shortcuts"*).
 
 1. Every surface an agent loads is within a witnessed budget, with an effectiveness report per cut.
 2. The resolver and the parent fields are in place and every regex reader is replaced.
@@ -428,19 +469,21 @@ witness, or earlier at the operator's word:
 4. One release shape is ruled and `gz closeout` is keyed to it.
 5. The contradicted canon is retired.
 6. The in-flight work is disposed: RP-8's disposition plan is booked, and its carry, withdraw and
-   Release Package acts run at civil rule (§ Rulings of 2026-10-30).
+   Release Package tasks run at civil rule (§ Rulings of 2026-10-30).
 7. The toolchain follows Astral's project discipline: the RP-9 witness reads zero for gzkit and for a
    freshly scaffolded project (added 2026-10-19 with RP-9).
-8. Every line of § List of discrepancies graded *blocks return to service* is cleared by its owning order: the
+8. Every line of § List of discrepancies graded *blocks return to service* is cleared by its owning package: the
    tests are adjusted to the new structure and every alarm is back on at full strength, read from `gz mx exit`'s
    re-run and a green `gz check --full` (added 2026-10-25; renamed from § Punch list 2026-10-28). A line graded
    *due by a named event* need not be cleared; it transfers at the handback with its named holder and event
    (C12). Amended 2026-10-28 from "is empty" (operator, verbatim choice: *"Blocking lines clear
    (Recommended)"*), so the exit agrees with the B′ grading and the transfer of custody.
 9. The handback amendment is ratified: § List of discrepancies (formerly § Punch list, the compliance register), with every blocking line cleared,
-   every other open line transferred to its named holder (C12), and each repair order closed through the operator's Gate 5 (replacing the per-commit kept-or-reverted
-   list, operator 2026-10-25); this passage log carried; the suspended rules restored. Civil rule
-   resumes on the ratification.
+   every other open line transferred to its named holder (C12), each repair order and work order closed through the operator's Gate 5 and each package by the
+   operator's close (replacing the per-commit kept-or-reverted list, operator 2026-10-25; W36, W85); the maintenance record carried, the passage log
+   standing as its closed dated record (W50); the suspended rules restored. The ratification is the operator's return-to-service
+   words, `RTS-0001`'s closing event, which closes the flag after `gz mx exit`'s re-run; civil rule resumes on it (*corrected
+   2026-12-07*, W48).
    **Amended 2026-11-08** (operator, by selection: *"Amend item 9 as drafted (Recommended)"*; held
    ruling H1 of [the classic ADR change orders](harbor-classic-adr-change-order.md)): the handback
    carries a decision-reconciliation inventory. Every version-shaped legacy ADR is listed with one
@@ -449,7 +492,8 @@ witness, or earlier at the operator's word:
    corrected (an editorial revision, the choice unchanged), retired (no longer applicable, with date,
    reason and replacement), or open (a rationale or approval gap put to the operator). Originals and
    their actual approval history are preserved, and no approval is fabricated. The inventory is a
-   handback record, not an omnibus ADR. Pool entries are intentions and are not inventoried.
+   handback record, not an omnibus ADR. Pool entries are draft feature packages, converted under #1435 at
+   civil rule, and are not inventoried here (*corrected 2026-12-07*, W71, W76).
 10. The drydock's dock trial has passed, then the sea trial, before the handback in item 9 is put for
     ratification (the dock trial added 2026-11-30, § Rulings of 2026-11-30; the sea trial added
     2026-10-28, operator: *"A"*, record decision *the sea trial gates exit, in either of two approved
@@ -467,7 +511,7 @@ witness, or earlier at the operator's word:
 11. The replacement for the ADR/OBPI process is described in one clear place: § The general
     arrangement, redrawn to the standing rulings and walking through each of its processes
     (intake, the catalog and its organization, catalog to work package, release and the Release
-    Package, and any further component), with the requirements model and the order
+    Package, and any further component), with the requirements model and the package
     specifications as its detail (added 2026-10-29, § Rulings of 2026-10-29).
 12. Nothing live remains in OBPI: `gz obpi` is removed and RP-14's shrink-only baseline of live OBPI
     references reads zero, history staying as read-only record through the alias layer (added
@@ -1027,7 +1071,7 @@ From the R&D run [`repair-work-organization`](../rnd/repair-work-organization.md
 - Work is organized at four levels on both sides, package, order and task beneath a why: feature package (the epic) and return to service package; work package (the story, the mADR's successor) and repair package; work order (the OBPI's successor) and repair order; task. *Task card* is dropped.
 - Gate 5 sits at the order. An outcome's `validated` is derived from its REQs and their orders' Gate 5; a Release Package may carry completed work orders from a work package that is not complete.
 - Out of service is one state, the open MX flag, decided by the alarm test; hangar and drydock are synonyms. Every opening has a return to service package, and return to service is the operator's act at its close.
-- **`RP-n` replaces `RO-n` in live text** (operator: *"A"*). Each order is a repair package; `RO-n` stays its alias through the identity seam (GHI #1302). Scope, operator, 2026-11-03, verbatim: *"A"*, on the option *"live text only. Rename in the general arrangement, § Repair orders, § Exit and other current prose. Leave the dated records (passage log rows, ruling entries, dated amendments) as written, like ledger rows."* So the rulings sections, the superseded records, the passage log, the dated *AMENDED* banners, the record of 2026-10-30 and the lines of the list of discrepancies keep `RO-n`; the headings that group those lines read `RP-n`.
+- **`RP-n` replaces `RO-n` in live text** (operator: *"A"*). Each order is a repair package; `RO-n` stays its alias through the identity seam (GHI #1302). Scope, operator, 2026-11-03, verbatim: *"A"*, on the option *"live text only. Rename in the general arrangement, § Repair orders, § Exit and other current prose. Leave the dated records (passage log rows, ruling entries, dated amendments) as written, like ledger rows."* So the rulings sections, the superseded records, the passage log, the dated *AMENDED* banners, the record of 2026-10-30 and the lines of the list of discrepancies keep `RO-n`; the headings that group those lines read `RP-n`. *Forward note, 2026-12-07* (U2; W29, W30): each `RP-n` is a repair package holding repair orders `RO-nnnn-<slug>`; "each order is a repair package" reads under that.
 
 ## Rulings of 2026-11-08
 
@@ -1291,6 +1335,79 @@ test of what blocks, so R&D runs, change orders and widening rulings went on add
   minting on today's grammars, re-identified later. Operator, verbatim: *"a"*. Finding 5's line
   stands as graded; its clearing runs in that order, the conceptual-model R&D first.
 
+## Rulings of 2026-12-07
+
+W35's amendment (`docs/governance/drydock-taxonomy.md` § 9, W35, 2026-11-23, operator *"A"*: *"one
+contract amendment (the operator's act) adopting the walk's rulings as canon and correcting the
+contract's text, plus a revision (W27's rung) on each owning package for its new scope, with each
+U-correction assigned to the package that owns its text"*). It is the third step of finding 5's order
+of work (§ Rulings of 2026-12-06, operator *"a"*), and executing it repairs finding 5's blocking line,
+so its revisions fall inside the seal's exception. Drafted from whole reads of this contract and
+RP-12's page (each by a read-only reader quoting every touched passage with its line), the taxonomy,
+the conceptual-model run's decisions and the RP-2, RP-4, RP-6, RP-11 and RP-14 pages; the seven
+conflicts between rulings the reads found were put and ruled as W80 to W86. The draft was reviewed
+with the operator section by section, each section confirmed (*"yes"*, A to F; B *"it does"*), and
+ratified, operator verbatim: *"yes, ratified"*. The amendment's full text, with the live-text
+corrections, the package revisions and the owner of each U-correction, is the dated record
+[`drydock-w35-amendment.md`](drydock-w35-amendment.md).
+
+1. **The walk's rulings are canon.** W1 to W86 of the taxonomy's § 9 are adopted as canon for the
+   work, repair and catalog taxonomy, with the conceptual-model run's decisions they cite
+   (`docs/rnd/conceptual-model.md`, funded 2026-12-06). Where a ruling of this contract, a package
+   page or the settled-ruling store states what a W ruling replaced, the W ruling governs, and the
+   older text is corrected (live text) or carries a forward note (dated record), never rewritten.
+2. **The one home.** The requirements model is the one home of the ruled taxonomy (W14). The
+   taxonomy page closes as a dated record once its rulings are folded there, the fold being RP-0's
+   as part of this amendment's execution; the witness refusing a units-of-work term or identifier
+   grammar defined elsewhere is RP-2's, with W34's identifier module.
+3. **The drydock is a return to service package.** This drydock is `RTS-0001-harbor-pilotage` (W32),
+   carrying `RP-0000` to `RP-0015` and the work packages W80 splits out. This contract is its
+   specification. Return to service closes `RTS-0001` on the operator's return-to-service words,
+   which ratify the handback (W48), and is no package's act (W85).
+4. **Packages, orders, obligations and tasks.** A repair package `RP-nnnn-<slug>` holds repair
+   orders `RO-nnnn-<slug>`, each binding FIXes `FIX-nnnn-<slug>`; a work package `WP-nnnn-<slug>`
+   holds work orders `WO-nnnn-<slug>`, each binding catalog REQs `REQ-nnnn-<slug>`; a task
+   `TASK-nnnnnn-<slug>` sits under one REQ or FIX (W6, W17, W22, W29, W30). Nothing sits below the
+   task (W37). Every past and open unit of this drydock is minted as an order of its own kind; a
+   past Gate 5 reaches the ledger only on the operator's re-attestation, and the unit is a
+   discrepancy until then (W31, W80).
+5. **Gate 5 and the closes.** Gate 5 is defined once, in the charter: the operator's attestation
+   closing a work order or an out-of-service repair order with proceed, redirect, pause or terminate
+   (W36). A line repair order closes on the independent reviewer's confirmation (W79). A package
+   closes by the operator's separate act, a repair package on a read of its orders' final inspections
+   and Gate 5s (W85); a feature package by its value attestation; the RTS package by return to
+   service.
+6. **The construction the drydock builds** is carried in work packages of work orders binding catalog
+   REQs admitted in the drydock; a package holding both kinds is split by what each part is, RP-12
+   now and the others at their order's opening (W80, W84). It ships in a minor Release Package
+   `GZ-<maj>.<min>.<patch>-<slug>` at return to service; repairs and refactors ride patches (W78).
+7. **The pool.** A pool entry is a feature package in draft status, `FP-nnnn-<slug>` with its
+   `ADR-pool.<slug>` alias, out of draft when every listed outcome is admitted; a real decision in it
+   becomes a proposed ADR (W71, W73 to W75). The drydock lands the definition; the conversion is
+   #1435, at civil rule (W76).
+8. **Change.** A package changes by pen and ink, revision, attachment or supplement, each a ledger
+   event on the package; alteration and departure from specification are two lists on the package
+   (W27, W43). `CO-n` retires; this contract's text changes only by contract amendment beside a
+   revision on the owning package (W43). The ADR's counter is its edition (W82).
+9. **Words.** *Level*, the noun *run*, the noun *block*, *package* and *freeze* are never written
+   bare as terms of art (W53 to W58, W81, W83); bare *order* means the order level (W26, W84); bare
+   *repair* is the kind of work (W57). A term canonical to Python is not renamed (W56).
+10. **Records.** The passage log is a closed dated record from 2026-11-24 (W50); its rows after that
+    date stand as written, marked as appended after the close. The maintenance record takes one
+    `ENT-` entry per task. A contract amendment is recorded by `mx_contract_amended` at its commit and
+    by its § Rulings entry. Until the typed decision events of the conceptual-model run's row 1(a)
+    land, an operator ruling stays an insight record and a handoff entry.
+11. **The floor.** The floor is `GATE5_INVARIANTS`: gate5-attestation, secrets, operator-pii, ledger,
+    grader-gaming. What safe mode never suspends is the floor plus the PRIME DIRECTIVE, no control
+    removed, and the checks pinned by check level. The operator rules entry, exit and lease renewal;
+    the agent performs them through `gz-mx` on the operator's word (W47).
+12. **Exit.** `gz mx exit` runs the full-strength re-run and holds the marker; the session drafts the
+    handback; the operator's ratification, the return-to-service words, closes the flag (W48). § Exit
+    item 9 carries the maintenance record, not the passage log (W50). The clause *"or earlier at the
+    operator's word"* is struck, the ruling of 2026-12-06 having put it out of use.
+13. **Revisions.** Each owning package takes its revision as a dated section on its page now; its
+    ledger event is booked when the package is minted, since no package is a record yet.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -1347,9 +1464,11 @@ RO-11's row as it stood before its rewrite of 2026-10-30, kept verbatim:
 The text below is the contract as it stood from 2026-10-15 to 2026-10-17: the diagram prose of
 § Entry, the first mandate, the harbor and drydock legs, the exit numbers, the sea trial as exit, the
 executive decisions and the work packages. It is kept verbatim because the passage log cites it.
-Where it conflicts with the sections above, the sections above govern. Standing from it: the
-WP-4 shapes as civil-rule design input (the category field is a first-class feature area; no
-engineering order); executive decisions 2, 3 and 6; the backup tag `control-plane-baseline-2026-10-16`
+Where it conflicts with the sections above, the sections above govern. Standing from it: no
+engineering order; the WP-4 shapes withdrawn 2026-11-22 (W24, operator *"withdraw them"*; amended
+2026-12-07 by W35, as W24 directs; they had stood as civil-rule design input, the category field a
+first-class feature area); executive decisions 2, 3 and 6, decision 2 standing only for what RP-4
+ruling 7 and W78 leave of it; the backup tag `control-plane-baseline-2026-10-16`
 and the measured baseline; WP-10 to WP-16 as filed, now the GHIs RO-1 and RO-7 cite.
 
 ### Entry
@@ -1760,21 +1879,21 @@ list holds*): a temporary isolation (the alarms and pipe gate off, the commit wi
 brief-lane validators disconnected) is a tag-out line item; a *retired* or *replaced* line, and the
 new form of a *reconnected* one, is a maintenance-record entry; outstanding work (GHI #1252's
 flight not yet run, what is left broken, the inspector's rejections) is a discrepancy. Until then
-the text of 2026-10-25 below stands as the register's record.
+the text of 2026-10-25 below stands as the list's record (U10).
 
-Each repair order is a directive for the system's health, consistent with the ADRs (decision records) and the PRD. This register is its compliance record (operator, 2026-10-25: *"what is unplugged, dismantled, or modified. And, what will be restored or reconnected after modification. what is permanently retired, and, in some cases, replaced"*; ratified *"yes, that is fine, it works well"*). Every item an order touches is one line with one disposition and its authority:
+Each repair package is a directive for the system's health, consistent with the ADRs (decision records) and the PRD. This list is its compliance record (operator, 2026-10-25: *"what is unplugged, dismantled, or modified. And, what will be restored or reconnected after modification. what is permanently retired, and, in some cases, replaced"*; ratified *"yes, that is fine, it works well"*). Every item a package touches is one line with one disposition and its authority:
 
 - **restored** — returned to its prior state;
 - **reconnected** — returned in a new form;
 - **retired** — removed for good (a document becomes a dated snapshot; a brief is withdrawn);
 - **replaced** — removed, with its named successor.
 
-Each line is `open` until the restoration contractor clears it with the alarms on; an order closes through the operator's Gate 5 only when all its lines are cleared. Orders add lines as they land work; the lines below are those the specifications already name.
+Each line is `open` until it is cleared with the alarms on (U10); a package closes by the operator's act only when all its lines are cleared, and each repair order by the operator's Gate 5 (W36, W85). Packages add lines as they land work; a line's wording follows the 2026-12-07 corrections, and its grade, state and authority never change by them; the lines below are those the specifications already name.
 
-### RP-0 — the drydock itself
+### RP-0000 (RP-0) — the drydock itself {#rp-0-the-drydock-itself}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **reconnected**) — the four pre-commit and pre-push alarm hooks still switched off (validator reachability, ledger vocabulary, the `gz check` pre-push gate, unittest) and the verifier pipe gate, switched off through `gzkit.mx.alarms` (`757ddea7e`), run at full strength at exit; the complexity ceiling and the cheap surface-fidelity subset were reconnected 2026-10-27 by operator correction; `tests.arb.test_unittest_runner_lockstep`'s two pinned-entry tests reconfigured to the wrapped entries. Authority: operator, 2026-10-25 (*"i don't want any long check at all"*).
-- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — the commit witness (`gz arb red --commit`) as a per-act record, after GHI #1268 is fixed and GHI #1269's acceptance rerun on `7b7ea83cd` is booked. Authority: same ruling.
+- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — the commit witness (`gz arb red --commit`) as a per-task record (W37), after GHI #1268 is fixed and GHI #1269's acceptance rerun on `7b7ea83cd` is booked. Authority: same ruling.
 - `cleared` **restored** — `gz lint` clean on the code `757ddea7e` landed while the alarms were off: `src/gzkit/mx/alarms.py` carries TC003 (two annotation-only imports outside `TYPE_CHECKING`), DOC201 (two docstrings without a return), PLR2004 (a magic `3`) and T201 (two `print` calls), and `.claude/hooks/verifier-pipe-gate.py` carries two new PLC0415 lazy imports, from its generator template in `src/gzkit/hooks/scripts/`, none held in `data/ruff_baseline.json`. Found 2026-10-26 by `gz check` in flight on the radar routing; the hook fails until it is fixed. Authority: operator, 2026-10-25, *"leave things partially broken until the reconfiguration is complete"*. Cleared 2026-10-27 in the act that swept it, under the operator's correction of that day, verbatim: *"i think, even during repairs or contruction, somebody sweeps up the shop floor every night. The point is, it is too strivt to disable linting during safemode drydock/mx hangar. We are writing/changing code and that deserves"*.
 
 - `cleared` **blocks return to service** — CI's first `full-strength-report` (run 41185099883, `b519951fa`, 2026-10-31) shows the demoted `tautological test audit` red with 7 findings: `tests/complexity/test_citation.py`, `tests/governance/test_skill_self_close_drift.py`, `tests/mx/test_alarms.py` (2), `tests/policy/test_executable_resolution.py`, `tests/test_plan_command.py` (2). The exit re-run would refuse on them. Authority: operator, 2026-10-26, *"report only, decide within #1273"*. Cleared 2026-10-31 by `759d1355e`: `full-strength-report` passed on run 41188802273, at `31c956d33`.
@@ -1790,40 +1909,40 @@ Each line is `open` until the restoration contractor clears it with the alarms o
   civil rule (RO-8's acts 1 to 3). Authority: operator, 2026-10-30, *"A"* (§ Rulings of 2026-10-30).
   Specified and accepted 2026-10-31 (§ Rulings of 2026-10-31); open until built.
 - `open` **due by a named event** — four process edges have no ledger witness: session exit (the
-  handoff is a file only; holder H), R&D open and sign-off (`rnd-discipline.md` § Ledger events,
+  handoff is a file only; holder `SES`, family H before the 2026-10-30 recode), R&D open and sign-off (`rnd-discipline.md` § Ledger events,
   ruled 2026-09-16, not built; holder assigned when specified), design acceptance (`adr_created`
-  only; holder D; from 2026-11-08 also the classic ADR's approval producer, due before the first classic ADR is made Current, CO-6) and chore run and validate (a file under `.gzkit/chores/`; holder M). Handed at
+  only; holder `DEC`, formerly D; from 2026-11-08 also the classic ADR's approval producer, due before the first classic ADR is made Current, RP-6's revision of 2026-11-08, formerly CO-6) and chore run and validate (a file under `.gzkit/chores/`; holder `MNT`, formerly M). Handed at
   the handback to each owning outcome. Revisit: when the three-level brief is specified. Intake's
   edge blocks return to service and is RO-11's. Authority: operator, 2026-10-30, *"A"*
   (§ Rulings of 2026-10-30). Revisited 2026-10-31: session exit's witness is specified, the other
   three are unchanged (§ Rulings of 2026-10-31).
 - `open` **blocks return to service** — no repair unit is a record: `data/catalog/orders.json` holds `[]`, RP-9 alone is closed through Gate 5 on the ledger, RP-2's and RP-3's closes and RP-12 O1 to O7's Gate 5s stand on their pages, and W31 (`drydock-taxonomy.md`, operator *"a"*, 2026-11-23: every unit minted, *"Open work (O5 to O9 and open tranches) is minted before any more work is done"*) and W35's contract amendment (*"A"*) were never executed, O5 to O7 being worked after W31 unminted. Cleared when the W35 amendment lands, every past and open unit is minted, and each past close without a ledger Gate 5 carries its own line, cleared on the operator's re-attestation citing its dated prose. Worked first: no other repair work until the units are minted. Authority: operator, 2026-12-06, verbatim *"yes, blocks — mint first"* (§ Rulings of 2026-12-06, finding 5).
 
-### RP-1 — measuring the cut
+### RP-0001 (RP-1) — measuring the cut {#rp-1-measuring-the-cut}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — GHI #1252's effectiveness flight, run once the alarms are on. Authority: operator, 2026-10-25, *"B"*.
 - `open` **blocks return to service** — acts (a) and (c) regressed: the session orientation reads 5,464 B against its 4,000 B budget, and the skill descriptions 6,744 chars against 6,000 (5,938 at act (c)). Cleared when both are met again and measured. Authority: operator, 2026-12-06, verbatim *"yes, blocks"* (§ Rulings of 2026-12-06, finding 8).
 
-### RP-2 — the identity seam
+### RP-0002 (RP-2) — the identity seam {#rp-2-the-identity-seam}
 
 - `open` **blocks return to service** — `gz validate --id-seam` reads zero while blind: `_KIND_TOKEN` (`src/gzkit/governance/trust_audits/id_seam.py:76`) never sees a kind that follows `\b`, so a pattern spelled `\bADR-…` yields no site (reproduced through `scan_source`), and about ten grammar copies outside the seam go uncounted (`handoff_api.py`, `justify/walkthrough.py`, `trust_audits/briefs.py`, `trust_audits/transcribed_counts.py`, `commands/sync.py`; `adr_eval_scoring.py` borderline). Cleared by a failing test for the prefixed pattern, the scanner repaired, and the sites moved onto seam bodies with the baseline at zero. Authority: operator, 2026-12-06, verbatim *"yes"* (§ Rulings of 2026-12-06, finding 1).
 - `open` **blocks return to service** — the parent fields are in place and read nowhere: `parent_of` has no production caller, the readers recover parents from the id's spelling through the seam's pure helpers, and the spelling fallback the specification says *"is marked and counted"* is counted by nothing. Cleared when every reader with a stored field reads it through `parent_of`, spelling survives only as the marked fallback, and a witness that can fail counts it. Authority: operator, 2026-12-06, verbatim *"yes, blocks"* (§ Rulings of 2026-12-06, finding 2).
 
-### RP-5 — work packages
+### RP-0005 (RP-5) — work packages {#rp-5-work-packages}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — the brief-lane validators (`_detect_lane_section_mismatch` in `hooks/obpi.py`, called from `validate_briefs.py`), never disconnected: RO-5 tranche 4 kept them connected over frozen legacy briefs (operator, 2026-10-28: *"Leave them connected (Recommended)"*), and new work's lane is read from the outcome or the repair package by `gzkit.work_package_ledger.work_package_lane`. Cleared once the exit run confirms them with the alarms on. Authority: RO-5 ruling 4.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — the checklist-count step (matrix Step 4) at its three sites: `gz specify`'s parent-ADR check (`specify_cmd._validate_parent_adr`), `gz validate --decomposition` and the ADR document check (`validate_pkg/document.py`), retired 2026-10-28 by RO-5 tranche 4; the scorecard's own arithmetic is still validated. Authority: RO-5 ruling 9.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **reconnected**) — the catalog forward rule (`gz validate --catalog`), advisory to fail-closed, with an event naming an OBPI or ADR id passing as frozen legacy and any other naming a REQ, an outcome or a held work package (operator, 2026-10-28: *"Fail-closed, legacy exempt (Recommended)"*). Authority: RO-3 ruling 4.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — new work's OBPI briefs, by work packages (`data/catalog/work_packages.json`). Authority: RO-5 ruling 1; the requirements model § 9.
-- `open` **blocks return to service** — the catalog has no verb after entry: an outcome or REQ cannot be edited, moved, reopened or withdrawn, the freeze lock does not exist, and a delivery close does not move its outcome. Authority: RO-5's § Amended 2026-10-31; the change order of 2026-10-30.
+- `open` **blocks return to service** — the catalog has no verb after entry: an outcome or REQ cannot be edited, moved, reopened or withdrawn, the order-freeze lock does not exist, and a work package's close does not move its outcome (W46, W58). Authority: RO-5's § Amended 2026-10-31; the change order of 2026-10-30.
 
-### RP-14 — the forward migration
+### RP-0014 (RP-14) — the forward migration {#rp-14-the-forward-migration}
 
 - `open` **blocks return to service** — the work package has no pipeline: `gz wp` carries no dispatch, block, unblock, acceptance, lock or completion surface, so § Exit item 10's sea trial has nothing of its own to run on. Authority: operator, 2026-10-31, *"a"* (§ Rulings of 2026-10-31).
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — `gz obpi` and every live surface naming OBPI, by their work-package successors, history excepted. Authority: operator, 2026-10-31, *"A"*.
 - `cleared` **replaced** — `gz obpi withdraw`, by a successor accepting legacy ids, before RO-8's withdrawal runs. Cleared by RO-14 tranche 1, act 7: `gz wp withdraw-legacy`; `gz obpi withdraw` itself leaves with tranche 3. Authority: the RO-14 specification, tranche 1.
 - `cleared` **due by a named event** — `gz wp block` carried no refutation count, as ruling 8 requires, until acceptance reached the work package. Cleared by RO-14 tranche 1, act 5. Authority: operator, 2026-10-31, *"a"*.
-- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the `reopen` exit is not checked against a reopening, and a hand-raised REQ revision resets its count, until the catalog verbs and freeze lock land with RO-5's tranche 6. Authority: RO-14 rulings 12 and 15.
+- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the `reopen` exit is not checked against a reopening, and a hand-raised REQ `edits` bump resets its count (W28), until the catalog verbs and order-freeze lock land with RO-5's tranche 6. Authority: RO-14 rulings 12 and 15.
 - `cleared` **due by a named event** — the work-package surface recorded no run position, so #1208's transition row had no successor. Cleared by RO-14 tranche 1, act 3: `work_package_dispatched` is that successor and `gz wp runs` reads every run in flight from the ledger (ruling 18 of the RO-14 specification). Authority: the RO-14 specification, § Act 2's reading and § Act 3's reading.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — two lock files still stop `gz preflight`: `"ttl_minutes": Infinity` raises `OverflowError` in the scan, and a complete lock whose `claimed_at` is no time passes the scan and raises `ValueError` in `reap_expired_locks` on `--apply`. Lock content, outside #1205's marker boundary; found by independent review of RO-14 act 3 and reproduced 2026-11-01. Due with the kit's tag-out log (RO-12), which replaces this surface's reading of locks. Authority: `AGENTS.md` § PRIME DIRECTIVE, item 6.
 - `cleared` **blocks return to service** — `gz init` delivered no `data/catalog/`, so on a fresh project `gz wp new` and `gz wp runs` both exit 1 with `Unexpected error` on the missing registry: no verb creates the store, and a work package cannot start there. Found by independent review of RO-14 act 3 and confirmed in a scratch project, 2026-11-01. Authority: § Exit item 10's sea trial, one work package run on a fresh install. Cleared 2026-11-01 by RO-14's fresh-project act (operator, verbatim *"Seed at gz init (Recommended)"*): init and its repair path write each absent catalog file.
@@ -1833,7 +1952,7 @@ Each line is `open` until the restoration contractor clears it with the alarms o
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — acceptance on the work package's residue, due with RO-14's tranche 2 and RO-12's repair procedure: a carried issue is always a `BEHAVIOR` obligation, so a docs or chore issue has no honest proof; catalog `STRUCTURAL-FENCE` REQs cannot be proved because their resolver reads the legacy id grammar, a catalog `SUPPORT` REQ proves only through a witness clause in its statement, and no catalog REQ has those kinds yet; the refutation count reads one package though fix cycles follow a REQ across packages; a package whose every REQ departed reads unready and leaves by `terminate`. The round refusal says "record the block" on a package already blocked. The gz-wp skill's waiver sentence reads as if `reopen` needed one. A review begun before a departure and imported after it is refused whole, and a fresh review recovers it. No `gz wp` verb composes a reviewer frame, which waits for tranche 2's pipeline move. `gz wp acceptance prove --spec` is unexercised through the verb. Authority: operator, 2026-11-01, *"we will adapt, as much as possible, the current gz-obpi-pipeline"*.
 
-- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the airlock on the work package's residue, due with RO-11 tranche 2 and the first real package: a delivery package reads `undeclared` until the outcome's `modules` land; a commit under another trailer is unseen, so package work carrying the wrong one escapes the comparison; `--approver operator` and `--operator` are typed names, so an agent can take the refusal's recovery or a stopping exit itself, the same exposure as every human-act verb; the third repair landed with no independent review, by the operator's exit at the spent bound; #1185 stays open until one outcome is shown at a real package completion. Authority: the RO-14 specification, § Act 6's reading.
+- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the airlock on the work package's residue, due with RO-11 tranche 2 and the first real package: a work package (W46) reads `undeclared` until the outcome's `modules` land; a commit under another trailer is unseen, so package work carrying the wrong one escapes the comparison; `--approver operator` and `--operator` are typed names, so an agent can take the refusal's recovery or a stopping exit itself, the same exposure as every human-act verb; the third repair landed with no independent review, by the operator's exit at the spent bound; #1185 stays open until one outcome is shown at a real package completion. Authority: the RO-14 specification, § Act 6's reading.
 
 - `cleared` **due by a named event** — acts 6 and 7 landed with commit witnesses reading `undriven`, due with RO-14 tranche 2. Most survivors are behaviour-preserving (the brief-door refactor, imports, prose); the real gaps were that no test accepted a delivery package with an undeclared footprint, that `read_changed_files`' failure branch was reached only through a mock, that the producer probe's own refusal arms and `legacy_unit_withdrawn`'s corpus entry had no driving test. Authority: `gz arb red --commit c4dd29ae3` and `d4cd4a053`, 2026-11-01. Cleared 2026-11-01 (operator, verbatim *"yes"*): a damaged index and a repository with no history replace the mock, and `run_mutation_sweep` killed nine of nine mutants across the four gaps, every sweep conclusive.
 
@@ -1844,38 +1963,38 @@ Each line is `open` until the restoration contractor clears it with the alarms o
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — #1319: the OBPI schema's `lane` enum and `ObpiFrontmatter` admit `Lite` and `Heavy`, a closed set widened to let drift pass (474 briefs carry the capitalised form, measured 2026-11-12). Due with RP-14 tranche 3, when `gz obpi` and its surfaces leave: the work-package successor writes `lite` or `heavy` only, and the existing briefs are grandfathered as history. No OBPI write occurs meanwhile, since safe mode suspends initiation. Authority: operator, 2026-11-13, choosing *"Line on RP-14"* over a direct fix now.
 - `open` **blocks return to service** — the shrink-only baseline of live OBPI references was never seeded and the alias module of ruling 10 does not exist, so the footprint grew past the starting measure of 2026-10-31 (a grep proxy: source lines 6,561 to 6,890, test files 532 to 568, skills 53 to 57, feature files 109 to 110). Cleared when the alias module and the baseline validator land, seeded at the count of their landing and shrink-only from then, right after the units are minted; tranches 2 and 3 drive it to zero. Authority: operator, 2026-12-06, verbatim *"yes, blocks — seed it now"* (§ Rulings of 2026-12-06, finding 6).
 
-### RP-11 — intake
+### RP-0011 (RP-11) — intake {#rp-11-intake}
 
 - `open` **blocks return to service** — the intake edge has no witness: no verb authors an outcome and `outcome_transitioned` has no production writer. Authority: operator, 2026-10-30, *"A"* (§ Rulings of 2026-10-30); RO-11 ruling 1.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — the one-letter legend and the any-depth outcome code, by the fixed three-letter families and exactly three levels, with capability records added. Authority: RO-11 rulings 3 to 5.
 - `open` **blocks return to service** — 17 tests RP-12 O2's dock trial added in the hexagon-held modules (`tests/commands/test_wp_order.py` 7, `tests/commands/test_wp_acceptance.py` 4, `tests/commands/test_wp_req.py` 3, `tests/commands/test_wp_run.py` 3) name no REQ with `@covers`, since no admitted REQ covers O2's order, run and acceptance code; `gz validate --hexagon-tests` reports them, demoted by the hangar, and `gz mx exit` fails on them. RP-11's intake admits catalog REQs for that code and the tests are tagged; cleared when `gz validate --hexagon-tests` reports none of them. Authority: RP-12 ruling 104. Amended 2026-11-17 under RP-12 ruling 125: O3 task 2's wiring tests in `tests/commands/test_wp_tag.py` add 6, so the line holds 23 tests, cleared on the same terms; its `gz wp tag show` wiring tests add 5 more, 28 in all, and the review's present-marker and malformed-row tests 2, 30 in all; task 3's `gz wp tag hang` wiring 2 more, 32 in all, and its hung-tag view 1, 33 in all; task 3's review adds the two stamp-entry wiring tests, 35 in all, and the craftsman dispatch's booking line 1, 36 in all, the count `gz validate --hexagon-tests` reports (amended 2026-11-17: `4dd618fe7` added two hang wiring tests, not three, so every total from it on read one high). Amended 2026-11-18: task 4's `gz wp tag authorize` wiring adds 2, 38 in all (`tests/commands/test_wp_tag.py` 20), the count `gz validate --hexagon-tests` reports; its `gz wp tag clear` wiring 2 more, 40 in all (`tests/commands/test_wp_tag.py` 22), the count it reports. Task 5's `gz wp order commence` stamp wiring adds 1, 41 in all, and its malformed-tag-row wiring 1 more, 42 in all; its frozen-order fence's guard and hook wiring 2 more, 44 in all, the count it reports; its review's hook wiring with no marker 1 more, 45 in all, the count it reports. Amended 2026-11-19: task 6's `gz mx enter` and `gz mx renew` wiring tests (`tests/commands/test_mx_enter.py` 3, `tests/commands/test_mx_renew.py` 5) add 8, left off this line when they landed, 53 in all; task 7's dock trial adds 16 (`tests/commands/test_wp_tag.py` 13, `tests/commands/test_wp_fence.py` 3), 69 in all, the count `gz validate --hexagon-tests` reports. Amended again 2026-11-19: task 7's flight planning and inspection add 2, ruling 160's no-root prose test (`tests/test_dispatch_stamp.py` 1) and ruling 163's raising-advisory hook test (`tests/commands/test_wp_fence.py` 1), 71 in all, the count it reports. The same report names two findings of other kinds that no line carried: task 6's eight wiring tests lack the given, when and then labels, and `tests/commands/test_mx_renew.py` patches `gzkit.commands.mx_cmd.console.print`, a target inside the package. They join this line, graded the same, and clear when `gz validate --hexagon-tests` reports none of them, by labels and a fake; ruling 160's test took its labels at `220e32519`. Amended 2026-11-20 under ruling 125: RP-12 O4 task 1's `gz wp entry book` wiring tests (`tests/commands/test_wp_entry.py` 6) add 6, 77 in all, the count `gz validate --hexagon-tests` reports; its `gz wp entry show` wiring 3 more (`tests/commands/test_wp_entry.py` 9), 80 in all, the count it reports. Amended 2026-11-21: RP-12 O4 task 2's `gz wp discrepancy` wiring tests (`tests/commands/test_wp_discrepancy.py` 24) and its recurrence adapter tests (`tests/commands/test_insights_recurrence.py` 5) add 29, left off this line when they landed, 109 in all, the count `gz validate --hexagon-tests` reports; the same report names five of those adapter tests without the given, when and then labels (13 label findings in all) and one patching `gzkit.commands.reference_checker.run_exec`, a target inside the package (2 in all), which join this line graded the same. Five baseline entries for adapter tests ruling 182 renamed or repatched read repaired and were removed from `data/hexagon_test_baseline.json`, which only shrinks. O4 task 3 adds none. Amended 2026-11-21: O4 task 4's `gz wp entry show` landing wiring tests (`tests/commands/test_wp_entry.py` 11) add 2, 111 in all, the count `gz validate --hexagon-tests` reports. Its review's body-citation and unreadable-git wiring tests (`tests/commands/test_wp_entry.py` 13) add 2 more, 113 in all, the count it reports. Amended 2026-11-29 under ruling 125, found by the `full-strength-report` job on `7ee7d0dbc`: RP-12 O5's tasks 1 to 4 left their tests off this line when they landed, as task 6's were. O5's stop record (`tests/test_stop_record.py` 35), its resolution and the operator's acts (`tests/test_stop_resolution.py` 100) and task 4's wiring and parser tests (`tests/commands/test_wp.py` 8, `tests/test_cli_parser.py` 3, `tests/commands/test_mx_enter.py` 1, `tests/commands/test_wp_run.py` 2, `tests/commands/test_wp_acceptance.py` 2) name no REQ with `@covers`, no admitted REQ covering O5's code; with the line's earlier files as they read today (`tests/commands/test_wp_tag.py` 35, `tests/commands/test_wp_discrepancy.py` 24, `tests/commands/test_wp_entry.py` 15, `tests/commands/test_wp_order.py` 9, `tests/commands/test_wp_fence.py` 7, `tests/commands/test_mx_renew.py` 6, `tests/commands/test_insights_recurrence.py` 5, `tests/commands/test_wp_run.py` 5, `tests/commands/test_wp_acceptance.py` 6, `tests/commands/test_mx_enter.py` 4, `tests/commands/test_wp_req.py` 3, `tests/test_dispatch_stamp.py` 1), 266 in all, the count `gz validate --hexagon-tests` reports for RP-12's files. The same report names the label findings O5 added (`tests/test_stop_record.py` 35, `tests/test_stop_resolution.py` 98, `tests/commands/test_wp.py` 8, `tests/test_cli_parser.py` 3, `tests/commands/test_mx_enter.py` 1, `tests/commands/test_wp_run.py` 1, `tests/commands/test_wp_acceptance.py` 2), 162 label findings in RP-12's files in all, and its in-package patches (`tests/test_stop_resolution.py` 5, `tests/test_stop_record.py` 2, `tests/commands/test_wp.py` 2, `tests/commands/test_mx_enter.py` 1), 14 in all; they join this line, graded the same, and clear on the same terms. Amended 2026-12-03 under ruling 125, read by `GZKIT_MX_FULL_STRENGTH=1 uv run gz validate --hexagon-tests` after RP-12 O6 task 5's repairs: O6's tasks 1 to 4 left their tests off this line when they landed, as O5's did, and task 5's repairs add three (`tests/commands/test_wp_run.py` 1, GHI #1420's `--json` booking; `tests/commands/test_wp_inspect.py` 2, the pair-receipt refusals), each carrying its given, when and then labels. RP-12's files as they read today name no REQ with `@covers` in 300 tests (`tests/test_stop_resolution.py` 112, `tests/commands/test_wp_tag.py` 35, `tests/test_stop_record.py` 35, `tests/commands/test_wp_discrepancy.py` 24, `tests/commands/test_wp_entry.py` 15, `tests/commands/test_wp_fence.py` 15, `tests/commands/test_wp_order.py` 12, `tests/commands/test_wp.py` 9, `tests/commands/test_wp_inspect.py` 8, `tests/commands/test_mx_renew.py` 6, `tests/commands/test_wp_acceptance.py` 6, `tests/commands/test_wp_run.py` 6, `tests/commands/test_insights_recurrence.py` 5, `tests/commands/test_mx_enter.py` 4, `tests/commands/test_wp_req.py` 3, `tests/test_cli_parser.py` 3, `tests/commands/test_wp_runs.py` 1, `tests/test_dispatch_stamp.py` 1), lack the labels in 181 (`tests/test_stop_resolution.py` 106, `tests/test_stop_record.py` 35, `tests/commands/test_wp.py` 9, `tests/commands/test_mx_renew.py` 6, `tests/commands/test_wp_inspect.py` 6, `tests/commands/test_insights_recurrence.py` 5, `tests/commands/test_mx_enter.py` 4, `tests/commands/test_wp_order.py` 3, `tests/test_cli_parser.py` 3, `tests/commands/test_wp_acceptance.py` 2, `tests/commands/test_wp_run.py` 1, `tests/commands/test_wp_runs.py` 1) and patch inside the package in 15 (`tests/test_stop_resolution.py` 5, `tests/commands/test_mx_renew.py` 3, `tests/commands/test_wp.py` 2, `tests/test_stop_record.py` 2, `tests/commands/test_insights_recurrence.py` 1, `tests/commands/test_mx_enter.py` 1, `tests/commands/test_wp_fence.py` 1); they join this line, graded the same, and clear on the same terms. The tree's whole count is 569, the `full-strength-report` job's, the rest carried by the other hexagon lines. Amended 2026-12-05 under ruling 125, read the same way after RP-12 O7 task 3's build: O7 task 2's six tests in `tests/test_handoff_cli.py`, held now that `gzkit.commands.handoff` reaches the turnover's views, name no REQ with `@covers`, each carrying its given, when and then labels; they join this line, graded the same, and clear on the same terms. The tree's whole count is 575. Amended 2026-12-05 under ruling 125, read the same way after the repair that follows: the cause that amendment gave is corrected. `gz validate --hexagon-tests` reads each test module's own imports, never a chain through the package, and `tests/test_handoff_cli.py` has been held through its `gzkit.cli.main` import since `f24a5055f`, so task 2's six tests joined a module already held. O7 task 3's `74cbd3cb7` imported `gzkit.cli.main` into `tests/governance/test_handoff_archive.py` for one parser test, which held that module and raised 51 findings (626); the parser test moved to `tests/test_handoff_cli.py`, carrying its given, when and then labels, and the archive module left the rules, as `bfd436284` did for O4's. The moved test names no REQ with `@covers`, since no admitted REQ covers the archive verb's flag usage, and joins this line, graded the same, and clears on the same terms. The tree's whole count is 576.
 
-### RP-12 — the contractor kit
+### RP-0012 (RP-12) — the contractor kit {#rp-12-the-contractor-kit}
 
 - `open` **blocks return to service** — refusal 15 has not landed: ruling 33 (*"A"*, 2026-11-04) composes the transfer of custody from its sources and *"lands with O7 beside the turnover"*, but ruling 25's table and O7's cut left it out, O7 was signed on its page on 2026-12-05, and row 15 of § The witness floor reads *"Nothing"*; rows 4, 5 and 8 still read as though O5 and O6 had not built the stop record, the buy-back and the red-witness review. Cleared when refusal 15 and the composing verb land under O7, O7's re-attestation waiting on them, and the floor table reads true. Authority: operator, 2026-12-06, verbatim *"agree"* (§ Rulings of 2026-12-06, finding 7).
 
-### RP-13 — the two-way mode contract
+### RP-0013 (RP-13) — the two-way mode contract {#rp-13-the-two-way-mode-contract}
 
 - `open` **blocks return to service** — controls with no named contract: the exit measure has no check and no measured population, the census's counts being dated and overlapping. Authority: RO-13's row; rulings of 2026-10-31.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — the external checkpoint's undeclared demotion, by the temporary group entry and then each control's own entry. Authority: rulings of 2026-10-31.
 
-### RP-4 — release
+### RP-0004 (RP-4) — release {#rp-4-release}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **reconnected**) — `version_sync` and `closeout` and their tests, to the Release Package (`gz closeout <version>`). Authority: RO-4 rulings 3 and 4; Q-08.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — `patch_release_event`, by `release_recorded` for new releases. Authority: RO-4 ruling 2.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — `gz-patch-release`, by `gz-release`. Authority: R3.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — the `release_package.md` template. Authority: RO-4 ruling 7.
-- `open` **blocks return to service** — the feature package has no store and its value delivered no attestation, so the mADR ADR-0.35.0, which RO-8's first act at civil rule turns into the 0.35.0 release package, has no record for its story. Holder: RO-4, by change order of 2026-10-30. Authority: operator, 2026-10-30, *"yes, it blocks; RO-4 owns it"* (§ Rulings of 2026-10-30).
+- `open` **blocks return to service** — the feature package has no store and its value delivered no attestation, so the mADR ADR-0.35.0, which RO-8's first act at civil rule turns into the 0.35.0 release package, has no record for its story. Holder: RP-4, by its revision of 2026-10-30 (formerly *change order*, W27); the store holds `draft` `FP-nnnn` records (W71, W73). Authority: operator, 2026-10-30, *"yes, it blocks; RO-4 owns it"* (§ Rulings of 2026-10-30).
 
-### RP-6 — superseded canon
+### RP-0006 (RP-6) — superseded canon {#rp-6-superseded-canon}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — each corrected document's replaced text, kept as a dated snapshot. Authority: RO-6 ruling 2.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — the engineering-order rung. Authority: operator, 2026-10-17.
 - `open` **blocks return to service** (graded by held ruling H3, operator by selection: *"Accept as proposed (Recommended)"*) — the ADR authoring surfaces still produce the legacy shape for a new record: `.gzkit/templates/adr.md` carries `semver`, § Checklist, § Decomposition Scorecard and an attestation table; `src/gzkit/schemas/adr.json` holds the nine-state status enum and a semver-derived `kind`; `gz-adr-create`, `gz-plan` and `gz-design` author to them; `docs/governance/hexagonal-architecture.md` § Mapping to gzkit ADR taxonomy still maps foundation ADRs to ports and feature ADRs to adapters by semver kind (added 2026-11-08 on the operator's *"Yes, record both"*). Authority: operator, 2026-11-08, *"Change orders on anchors (Recommended)"*; CO-1.
-- `open` **blocks return to service** (graded by held ruling H3, operator by selection: *"Accept as proposed (Recommended)"*) — the identity crossover (its point ruled by H4: the commit landing CO-1 and CO-2 together, which supersedes the identifier program's pre-1.0 prefix freeze for ADRs only): no point is booked after which new decisions take sequential ids, and the seam resolves no `ADR-<n>` decision id or `ADR-<n>-<rev>` edition reference. Authority: operator, 2026-11-08, *"Change orders on anchors (Recommended)"*; CO-2, on RP-6 by held ruling H2.
-- `open` **blocks return to service** — RP-6's witnesses cannot see its work: `mkdocs build --strict` and `gz validate --adr-status-fresh` pass with nothing of RP-6 landed; no check reads the dated-snapshot form, refuses a new legacy-shaped ADR (CO-1), exercises the sequential decision id with its collision check (CO-2), or scans for the retired sentences (five skills carry them, ruling 9 lists four, `gz-obpi-pipeline` missed); the row still names retention maps, INV-013 and #1188, which the specification removed. Cleared when each deliverable has a witness that starts red, the work turns it green, and the row matches the specification's rulings. Authority: operator, 2026-12-06, verbatim *"agree"* (§ Rulings of 2026-12-06, finding 4).
+- `open` **blocks return to service** (graded by held ruling H3, operator by selection: *"Accept as proposed (Recommended)"*) — the identity crossover (its point ruled by H4: the commit landing CO-1 and CO-2 together, which supersedes the identifier program's pre-1.0 prefix freeze for ADRs only): no point is booked after which new decisions take sequential ids, and the seam resolves no `ADR-nnnn-<slug>` decision id (W71) or `ADR-nnnn-nnn` edition reference (W82). Authority: operator, 2026-11-08, *"Change orders on anchors (Recommended)"*; CO-2, on RP-6 by held ruling H2.
+- `open` **blocks return to service** — RP-6's witnesses cannot see its work: `mkdocs build --strict` and `gz validate --adr-status-fresh` pass with nothing of RP-6 landed; no check reads the dated-snapshot form, refuses a new legacy-shaped ADR (RP-6's revision, formerly CO-1), exercises the sequential decision id with its collision check (formerly CO-2), or scans for the retired sentences (five skills carry them, ruling 9 lists four, `gz-obpi-pipeline` missed); the row still names retention maps, INV-013 and #1188, which the specification removed. Cleared when each deliverable has a witness that starts red, the work turns it green, and the row matches the specification's rulings. Authority: operator, 2026-12-06, verbatim *"agree"* (§ Rulings of 2026-12-06, finding 4).
 
-### RP-7 — the context cut
+### RP-0007 (RP-7) — the context cut {#rp-7-the-context-cut}
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — the 33 generated nested `AGENTS.md` files and their budget-validator surface. Authority: RO-7 rulings 1 and 2.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **reconnected**) — `skill_body_grandfather.json` and `gz skill audit`, to the cut bodies. Authority: the RO-7 row.
@@ -1897,14 +2016,14 @@ Each line is `open` until the restoration contractor clears it with the alarms o
 - `open` **blocks return to service** — `gz validate --instructions-files-budget` cannot fail: `data/instructions_files_budget.json` reads *"advisory until 1.0 (operator ruling 2026-08-17)"*, so it exits 0 at full strength with rules 170 KB against 60 KB, nested `AGENTS.md` 264 KB against 60 KB, personas 25 KB against 12 KB, agent definitions 11 KB against 6 KB, skill descriptions 6,744 chars against 6,000, and 20 of 27 rule files over their cap. Cleared when an overrun is an error at full strength alone (the exit re-run and the `full-strength-report` job), the day-to-day check staying advisory until 1.0. Authority: operator, 2026-12-06, verbatim *"yes, blocks — full strength only"* (§ Rulings of 2026-12-06, finding 3).
 - `open` **blocks return to service** — the control plane regrew in the drydock: rules 150.9 KB to 170.2 KB, nested `AGENTS.md` 210.5 KB to 264.0 KB, agent definitions 10.8 KB to 11.1 KB, personas 24.9 KB to 25.2 KB since 2026-10-25, and the nested `AGENTS.md` still generated (24 tracked, the latest `a7daabf22`, 2026-11-26) against ruling 1 and stage 2. Cleared when their generation stops and the seven stages bring every total under budget, each with its RP-1 report. Authority: operator, 2026-12-06, verbatim *"yes, blocks"* (§ Rulings of 2026-12-06, finding 8).
 
-### RP-8 — the in-flight work
+### RP-0008 (RP-8) — the in-flight work {#rp-8-the-in-flight-work}
 
 - `open` **retired** — ADR-0.35.0's nine unlanded briefs and the four repudiated OBPIs (0.34.0-02, 0.0.24-04, 0.0.26-02, 0.35.0-09), withdrawn as superseded, each naming where its REQs went. Authority: RO-8 rulings 1 and 2.
 - `open` **replaced** — their obligations, by catalog REQs finished as work packages in the 0.35.0 Release Package. Authority: RO-8 ruling 1.
 
-### RP-9 — the Astral toolchain
+### RP-0009 (RP-9) — the Astral toolchain {#rp-9-the-astral-toolchain}
 
-Added 2026-10-28, when RO-5 tranche 5's independent review found RO-9 had landed retirements and a replacement with no line here (operator: *"Add RO-9's lines (Recommended)"*). The work package `RO-9` cites these lines as its system restoration.
+Added 2026-10-28, when RO-5 tranche 5's independent review found RO-9 had landed retirements and a replacement with no line here (operator: *"Add RO-9's lines (Recommended)"*). The repair package `RP-0009-astral-toolchain` (alias `WP-0001`, formerly `WP-01-astral-toolchain` with alias `RO-9`; W29, W30) cites these lines as its system restoration.
 
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — xenon, for the C/C/C ceiling over Lizard and Ruff (`25287b8e0`). Authority: RO-9 tranche 4, GHI #1183.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **retired**) — Radon, with the corpus re-distilled on Lizard (`e1470956d`); the module-size chore's guidance followed on 2026-10-28 (`5de0f9a5d`). Authority: RO-9 tranche 4, GHI #1183.
@@ -1914,7 +2033,7 @@ Added 2026-10-28, when RO-5 tranche 5's independent review found RO-9 had landed
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — hatchling, by `uv_build` (`c9be1203e`). Authority: RO-9 tranche 3.
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — `gz init`'s hand-written `pyproject.toml` (hatchling, a `dev` optional extra holding Ruff), by `uv init` and `uv add --dev` (`b5d6335cf`). Authority: RO-9 tranche 7.
 
-### RP-15 — project structure
+### RP-0015 (RP-15) — project structure {#rp-15-project-structure}
 
 - `open` **blocks return to service** — `gz init` breaks a working brownfield build: beside a flat package it adds `data/` and `design/`, setuptools discovery refuses *"Multiple top-level packages"*, and `uv build` moved from exit 0 to exit 2 in a scratch project, 2026-11-01. Authority: RO-15 ruling 3, *"Report, then prove (Recommended)"*.
 - `open` **blocks return to service** — `gz validate --astral-discipline` has no rule about a project's structure, so a nonconforming project's violations are held and the scope passes. Authority: RO-15 ruling 2.
@@ -1922,9 +2041,9 @@ Added 2026-10-28, when RO-5 tranche 5's independent review found RO-9 had landed
 - `open` **due by a named event** — #1267: no check witnesses that the domain never reaches the command layer at any depth. Today's `core/` modules are unmapped, an unmapped module's imports are never judged, and the edge `req_kind_support.py` → `commands.validate_cmd` sits on the chain from `core/id_resolver.py`; the older one-hop `core/` allowlist in `tests/policy/test_import_boundaries.py` is the only fence. Measured 2026-11-13: mapping the eight `core/*.py` modules into the domain region gives seven import findings, `id_resolver` → `gzkit.triangle` among them. Held, not mapped: the canon's domain is `core/domain`, and use-case migration follows return to service (`hexagonal-architecture.md` § The packages, § Building and migrating). Due by the first use case migrated into `core/domain`. Authority: operator, 2026-11-13, choosing *"A: hold to migration"* from options A (hold the placement to migration), B (map today's `core/` modules now) and C (build #1267's transitive check on today's `core/`). Item (c) landed ahead of migration on the operator's *"A: thread it fully"*: `req_kind_support.py` no longer imports the command layer, and `resolve_support_proof` takes a `ScopeDispatcher` that the command layer supplies (`validate_cmd.dispatch_validator_scope`), threaded through every caller; the 188 SUPPORT verdicts in the live briefs are unchanged. The `core/` chain's first hop, `id_resolver` → `triangle`, still stands.
 - `cleared` **blocks return to service** — two tests of `tests/governance/test_ceremony_ln_consumption.py` (`TestExecuteToAttestationGate`, lines 89 and 109) still assert `validate_closeout_proof(root, adr_id=…)` with no keyword, while `a64767193` (GHI #1267, 2026-11-13) has `closeout_ceremony.py` pass `dispatch_scope=dispatch_validator_scope`; the test is stale, the sibling of the assertion `2286e2a82` repaired. Cleared when both assert the supplied dispatcher and the full tier passes them. Found by the full unit tier, which the per-change `gz check` does not run, at RP-12 O3 task 2 on 2026-11-17; authority: the operator's ruling of that day (*"A: a line each (Rec.)"*). Cleared 2026-11-17 by `fc4ccb028`: both assert `dispatch_scope=dispatch_validator_scope`. The full unit tier passed at `2cfce298f` (13,888 tests), and CI's `check` jobs passed on ubuntu and Windows (run 44058813056).
 
-### Every open order
+### Every open package {#every-open-order}
 
-Each order adds a line for whatever else it unplugs, dismantles or modifies as it lands work.
+Each package adds a line for whatever else it unplugs, dismantles or modifies as it lands work.
 
 - `cleared` **blocks return to service** — `tests/cli/test_attestor_default.py:161` finds `gz wp order close` taking `--attestor` and classified nowhere: `72fa297e0` (RP-12 O2 task 4, 2026-11-08) added the verb without adding it to the test's human-act list; a Gate 5 close is the operator's act, as `gz wp close` is. Cleared when the verb is classified a human act and the full tier passes the test. Found by the full unit tier, which the per-change `gz check` does not run, at RP-12 O3 task 2 on 2026-11-17; authority: the operator's ruling of that day (*"A: a line each (Rec.)"*). Cleared 2026-11-17 by `d1931d0ee`: `gz wp order close` joins the human-act list. The full unit tier passed at `2cfce298f` (13,888 tests), and CI's `check` jobs passed on ubuntu and Windows (run 44058813056).
 - `cleared` **blocks return to service** — `.gzkit/chores/waiver-ratchet-drawdown/CHORE.md`, admitted by `824d8133c` (2026-11-12), states its lane `Lite.` where `registry.json` carries `lite` (`test_chore_metadata_authority`), and its headings `### 2. Propose` and `### 3. Record` declare no stage (`test_chore_rung_conformance`); the chore text is wrong, the validators are not. Cleared when the chore agrees with its registry entry and declares each heading's stage, and the full tier passes both tests. Found by the full unit tier, which the per-change `gz check` does not run, at RP-12 O3 task 2 on 2026-11-17; authority: the operator's ruling of that day (*"A: a line each (Rec.)"*). Cleared 2026-11-17 by `e39cfd3c3`: the lane line reads `Lite — …`, step 2 declares `propose` and step 3 `observe`. The full unit tier passed at `2cfce298f` (13,888 tests), and CI's `check` jobs passed on ubuntu and Windows (run 44058813056).
@@ -1937,6 +2056,11 @@ Each order adds a line for whatever else it unplugs, dismantles or modifies as i
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the kill of `mx_cmd.mx_exit_cmd:443` forced false depends on the test's working directory not being a git repository, and no test passes `_airlock_reach`. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
 
 ## Passage log
+
+*Closed 2026-11-24* (W50, operator *"A: Close, no backfill"*; noted 2026-12-07 by W35): a dated
+record, its rows standing and its *Act* column kept as history. The rows dated after 2026-11-24 were
+appended after the close and stand as written. The maintenance record succeeds it, one `ENT-` entry
+per task; a contract amendment is recorded by `mx_contract_amended` and its § Rulings entry.
 
 | Date | Act | Before | After | Commit | Witness |
 |---|---|---|---|---|---|

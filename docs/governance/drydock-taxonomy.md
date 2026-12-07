@@ -439,7 +439,7 @@ and no choice is put.
 |---|---|---|---|
 | U1 | "work order" retired | `safe-mode-doctrine.md:52`; `doctrine-merge.md:141-142` | 2026-11-02/03, work order returns (rows 47, 56) |
 | U2 | "a repair order is a work package" / "each order is a repair package" | `safe-mode-doctrine.md:52, 67`; contract § Purpose 78-84, § Repair orders "Order" column, its own § Rulings of 2026-11-03 line 1023; `safe_mode_contract.md:10`; `harbor-ro5:21`; `harbor-ro15:8` | 2026-11-02 strata (row 46); level table (row 58) |
-| U3 | `RO-n` in live text | every RP page body but RP-12's; `parser_wp.py:272` help | 2026-11-03, `RP-n` replaces `RO-n` (row 53) |
+| U3 | `RO-n` in live text | every RP page body, RP-12's included (its line 55, *"RO-13's F1"*; corrected 2026-12-07, W35); `parser_wp.py:272` help | 2026-11-03, `RP-n` replaces `RO-n` (row 53) |
 | U4 | work package = the OBPI's successor | `identifier-migration-program.md`; `ADR-pool.identifier-ladder-migration.md`; `doctrine-merge.md` Part 0 safe-mode term, Part III, statement line 2; `hexagonal-specification.md:906-914` | 2026-11-03 (row 56) |
 | U5 | engineering order "ruled" | program; pool ADR (lines 9, 24, 83); `doctrine-merge.md:435, 632` | 2026-10-17, rung retired (row 24); RP-6 owns it |
 | U6 | task card | program:18; pool ADR; RP-5 title; `safe_mode_contract.md:89`; `obpi-decomposition-matrix.md`; `models/catalog.py:218`; WP-01's `procedure` | 2026-11-03, *card* dropped (row 55) |
@@ -1080,8 +1080,9 @@ put after it.
   so the constitution's *"a scheduled work package of the operator's own design"*
   (`command-doctrine.md:167-168`) is corrected on T10's route and the store keeps two kinds. The
   name stood three ways: *construction* with *work package* at the story level (the level table,
-  `requirements-model.md` § 12, canon), `delivery` (the package `kind`, `catalog.py:204`; rulings
-  80 and 81, *"delivery package"*) and `catalog` (the REQ specialization, `catalog.py:123`). W29
+  `requirements-model.md` § 12, canon), `delivery` (the package `kind`, `catalog.py:204`; kit
+  rulings 44, 47, 61, 69, 76, 78, 103, 209 and 239, *"delivery package"*; *corrected 2026-12-07*,
+  W35: this entry had cited rulings 80 and 81, which do not carry the phrase) and `catalog` (the REQ specialization, `catalog.py:123`). W29
   requires the `kind` field to agree with the `WP-` prefix. Three options were put:
   - A: the side is construction and its story package the work package; the store kind
     `delivery` is renamed `work` to agree with the prefix, and rulings 80 and 81's *delivery
