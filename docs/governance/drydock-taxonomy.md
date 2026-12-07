@@ -524,7 +524,7 @@ pass adds. Each is put one at a time, with its options and a recommendation, and
 | T30 | **Ruled W51 in part: pages renamed `RP-nnnn-<slug>` (*harbor* allowed in the slug) behind a path-alias map; RP-0 gets its own page. Sub-ids paused to the conceptual-model R&D: no sub-id structure was ever designed.** The specification pages' file names (`harbor-roN`), RP-0's page, and how sub-ids are namespaced | unruled |
 | T31 | **Ruled, word by word (W52): *order* (W26), *level* (W53), *run* (W54), *block* (W55), *package* (W56), *repair* (W57), *freeze* (W58), *proceed* (W59, no change), *pause* (W60, no change), *hold* (W61, no change), *departure* (W62, no change), *terminate* (W63, no change), *advisory* (W64, no change), *clearance* (W65, no change), *gate* (W66, no change), *sortie* (W67, no change), *checkpoint* (W68, no change), *dispatch* (W69, no change). Qualified where the senses mislead; latitude for natural language (W58, W59).** The overloaded words: order, level, run, block, package, repair, freeze, proceed, pause, hold, departure, terminate, advisory, clearance, gate, sortie, checkpoint, dispatch | each with two to six senses (A, B, F collisions) |
 | T32 | **Ruled W70: supersession is a field of the decision event (Movement D); until it lands, three forward notes through `--settled`.** The settled-ruling corpus: mark a superseded ruling under its *"do NOT re-open"* banner | three unmarked instances found (B 14) |
-| T33 | The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
+| T33 | **Ruled W71: the ADR id is H5's `ADR-[0-9]{4,}`; a pool entry is a feature package in draft status (record, id and conversion open with the feature-package revisit).** The ADR and pool identifiers: `ADR-[0-9]{4,}-<slug>`, `ADR-pool.<slug>` against `ADR-0.2.0-pool.<slug>` | ruled in RP-6, not applied |
 | T34 | The legacy vocabularies (ADR and OBPI states, undo verbs, REQ kinds and their checks): reconcile them now, or freeze them as legacy with their contradictions owned by RP-6 and RP-14 | 40 contradictions in D |
 | T35 | `REQ-C<n>` (executive decision 1, 2026-10-16) against `REQ-<n>`, and the *"no separate document"* rulings against the feature package (G 23, 24) | silent |
 | T36 | The Release Package's identifier, and the `RP` collision: *repair package* and *Release Package* both abbreviate to RP. The contract's own diagram already labels the Release Package node `RP` (`harbor-pilotage-candidate-2026-10-15.md:116`). The operator, 2026-11-22: releases are *"where we DO use semver so it would likely NOT be RP but rather use something like gzkit (or GZ-) maj.min.patch-slug"* | the version is the identity (requirements model); the template mints `RELEASE-{{version}}` |
@@ -1426,6 +1426,34 @@ put after it.
     list is the compliance register"* (2026-10-25).
 
   T32 is ruled.
+- **W71 (2026-12-06, T33, the ADR and pool identifiers).** The ADR half was shown settled: H5
+  (2026-11-08, *"Minimum widths, seam slug (Recommended)"*) makes the id `ADR-[0-9]{4,}` alone and
+  the edition file `ADR-[0-9]{4,}-[0-9]{3,}-<slug>.md`, so the row's `ADR-[0-9]{4,}-<slug>` was
+  stale; H2 and H4 land it on RP-6 with CO-1 and CO-2. The pool half was put with W38 (*"A pool
+  entry is an intention, not an ADR"*) and RP-11's intake (drained on demand, admission naming the
+  entry as `source`, the first admission marking it `Pulled`): A, no re-id, `ADR-pool.<slug>` kept
+  until each entry drains; B, re-id as `POOL-nnnn-<slug>`; C, drain the pool into the catalog now.
+  Operator: *"the old pool was a mistaken use of adrs, now a pool is a feature pack in draft status
+  - we should review this taxonomy. few of those pool adrs are actual adrs, but we do not want to
+  lose those - i still they they are draft-status feature packs - discuss"*; *"however, c is
+  closest to what needs to be done, but we need to revisit feature packages and requirements"*.
+  Discussed: on record (`docs/rnd/four-records.md`, 2026-10-30) a feature package *"lists outcomes
+  from the catalog, plus the story"* and the pool *"stays as intentions until brought down"*, each
+  entry the predecessor of a feature package; the few entries recording a real architecture
+  decision could keep it as a proposed ADR under H5 that the draft package cites. The repository
+  holds no record of the recent conversation the operator cited; the operator's pasted summary of
+  the 2026-11-10 conversation agrees with H5 and the 2026-11-03 succession and says nothing on the
+  pool. The agent restated the model: *"a draft feature package would hold a story with outcomes
+  not yet admitted, and admission would move it out of draft. That revises the 2026-10-30 pool
+  ruling and the "lists outcomes from the catalog" ruling."* Operator: *"yes to this"*.
+
+  A pool entry is a feature package in draft status: its story with outcomes not yet admitted;
+  admission moves it out of draft. This supersedes the four-records rulings *"the pool stays as
+  intentions until brought down"* and *"it lists outcomes from the catalog, plus the story"* (for a
+  draft package), W38's *"A pool entry is an intention"*, and RP-11's intake shape. The real ADRs
+  among the entries are not lost. Open, with the revisit of feature packages and requirements the
+  operator called for: the draft package's record and id (W33's `FP-nnnn-<slug>`), how an entry's
+  architecture decision is kept, and C's conversion of the 221 entries.
 
 ## 10. The gathering, closed
 
