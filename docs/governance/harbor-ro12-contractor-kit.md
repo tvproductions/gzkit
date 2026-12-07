@@ -1074,3 +1074,9 @@ Corrections to this page's text, read as forward notes on the rulings above:
 The numbered rulings become a dated record pointing at the requirements model (W14; *the sub-ids are
 settled*): no new numbered ruling is coined on this page; a decision is recorded as the contract's
 § Rulings records it until the decision events land.
+
+*Forward note, 2026-12-07 (the W14 fold; the contract's § Rulings of 2026-12-07, items 15 and 16).*
+The editorial counter's code rename, `revision` to `edits` in `models/catalog.py` and
+`catalog_reqs.json`, is RP-12's (W94). The numbered rulings above do not stay as citations in live
+text: each is rewritten to its typed decision event once Movement D's work package lands (W90,
+W91). This revision's corrections carry their lines on § List of discrepancies (W93).

@@ -227,3 +227,9 @@ W53 to W58, W81, W83). The dated rulings above keep their words; this section is
 
 The close of 2026-10-19 above stands on this page alone and is a discrepancy until the operator
 re-attests it (W31). *"Renaming nothing before 1.0"* is withdrawn with the identifier program (W38).
+
+*Forward note, 2026-12-07 (the W14 fold; the contract's § Rulings of 2026-12-07, items 14 to 16).*
+The kinds are the requirements model's [§ 13.2](ieee/requirements-model.md#132-identifiers) table.
+The dispatch id `D-<16 hex>` stays a nonce, the one named exception to W17 (W88). The module, the old
+names resolving, and the one-home witness's term half each carry a blocking line under RP-0002 on
+§ List of discrepancies (W89, W93).

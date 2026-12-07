@@ -193,3 +193,8 @@ New scope:
   construction takes them now, RP-5 and RP-12 owning them).
 
 Correction: its tranches become orders by id when minted (W37).
+
+*Forward note, 2026-12-07 (the W14 fold; the contract's § Rulings of 2026-12-07, item 16).*
+`AGENTS.md:135`'s *"Two verbs undo a completion"* is corrected from this package's migration map,
+through the content skills (W95). The *fix cycle* → *rework* rename carries RP-12's share with it,
+merged in the table W93 accepted. Each carries its line on § List of discrepancies.

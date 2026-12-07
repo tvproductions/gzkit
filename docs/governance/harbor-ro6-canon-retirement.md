@@ -80,3 +80,8 @@ New scope:
 - `doctrine-merge.md` (U1, U4, U5, U8, U9, U13) and the heavy-only Gate 5 texts (U12).
 
 Corrections: *CO-1* and *CO-2* read *RP-6's revision of 2026-11-08* (W27).
+
+*Forward note, 2026-12-07 (the W14 fold; the contract's § Rulings of 2026-12-07, item 14).* The
+requirements model's pool and ADR wording landed with the fold: its records table, § The store and
+decision 9 read the pool as draft-stage feature packages and the classic ADR as `ADR-nnnn-<slug>`
+(W71, W75, W82, W87). The rest of this revision carries its lines on § List of discrepancies (W93).

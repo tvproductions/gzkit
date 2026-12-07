@@ -1157,6 +1157,12 @@ and a question each have their record. T37, the numbered page rulings, is answer
 decisions: a ruling is a decision, its home the ledger, and what it carries goes to its record.
 
 
+*Forward note, 2026-12-07.* Superseded for live text by W90 of `docs/governance/drydock-taxonomy.md`
+§ 9 (operator, verbatim: *"A. i don't want sub ids because they are ad hoc and vibed"*): no
+page-coined sub-id stays as a citation in live text or code; each is rewritten to the record that
+replaces it, the decision citations to the typed decision events of the work package row 1
+commissions, which W91 brings into the drydock. Dated records keep their words with a forward map.
+
 ## decision · W44 and W46 to W50 stand against the separated model
 
 Checked by the method of *W9 stands*, each against this run's decisions, `docs/governance/drydock-taxonomy.md`

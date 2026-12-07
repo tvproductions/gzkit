@@ -1,4 +1,10 @@
-# Work and Repair Taxonomy (DRAFT)
+# Work and Repair Taxonomy (dated record)
+
+> **Closed 2026-12-07 as a dated record.** Its rulings, W1 to W95, are canon in the requirements
+> model's [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14), the one home of the
+> work, repair and catalog taxonomy (W14), folded under W35's contract amendment. This page keeps
+> each ruling's question, its options and the operator's verbatim words; where it and § 13 differ,
+> § 13 governs. The status paragraph below is the draft's, kept as written.
 
 > **Status: DRAFT for the operator's rulings, 2026-11-22. High consequence.** Not canon. It
 > gathers in one place every level, record, identifier, short name, closed set and term of art
@@ -1625,6 +1631,71 @@ put after it.
   W18) and the FIX record (W6, W13, W16) to RP-12, its construction work package under W80, and the
   store kind `delivery` renamed `work` (W46) to RP-5 (recommended); B, the proof path to RP-3
   reopened; C, the operator names them. Operator: *"A"*. W35's amendment is drafted from W1 to W86.
+
+- **W87 (2026-12-07, the fold's shape, W14 executed).** The question: how the ruled taxonomy
+  enters the requirements model. Three options were put:
+  - A: one new section, § 13, in the taxonomy page's order (levels and records, one identifier
+    table RP-2's witness reads, aliases and legacy forms, closed sets, terms), with the model's
+    stale cells corrected in place under *Amended 2026-12-07* notes. Recommended.
+  - B: each ruling amends the decision it touches, with no new section.
+  - C: this page moved under `docs/governance/ieee/` as an annex.
+
+  Operator: *"A"*. § 13 was then drafted and reviewed part by part, each confirmed: part 1 *"ok"*,
+  part 2 *"yes, part 2 is ok"*, part 3 *"yes"*, part 4 *"yes"*, part 5 *"yes"*, part 6 *"yes"*
+  with the operator's wording *"the pool is draft-stage FPs"* carried verbatim, part 7a *"yes"*.
+- **W88 (2026-12-07, the dispatch id).** The runtime mints `D-{secrets.token_hex(8)}`
+  (`work_package_run.py:765`), a nonce kit ruling 1 relies on (*"it stops mistakes and shortcuts
+  and not forgery"*); W35's amendment had listed `D` among kinds holding a *"minimum width …
+  frozen slug"*. Three options were put: A, `D-<16 hex>` kept as the one named exception to W17,
+  its class in the identifier module holding the prefix and the nonce rule (recommended); B, `D`
+  under W17 as `D-nnnn-<slug>`; C, `D` outside the identifier module. Operator: *"A"*.
+- **W89 (2026-12-07, the identifier module tracked).** The operator asked of the draft's
+  measurements, verbatim: *"what about the errors in here?"*; re-measured, the paragraph had four
+  errors, and none of the grammar defects had a line on § List of discrepancies. Three options
+  were put: A, one `open` line under RP-0002, *blocks return to service* (recommended); B, the
+  same line *due by event*; C, no line. Operator: *"A"*.
+- **W90 (2026-12-07, sub-ids).** Shown § 13.3 keeping page-coined sub-ids as dated citations under
+  the conceptual-model decision *the sub-ids are settled*, the operator said, verbatim: *"we don't
+  want any vibe-coded subids to remain"*. Three options were put: A, none in live text or code,
+  each live citation rewritten to the record that replaces it, `Order.aliases` and
+  `ORDER_ALIAS_PATTERN` retired, dated records keeping their words with a forward map, a witness
+  refusing new coinage (recommended); B, A with dated records rewritten; C, as drafted plus the
+  witness. Operator: *"A. i don't want sub ids because they are ad hoc and vibed"*. This
+  supersedes the conceptual-model decision for live text.
+- **W91 (2026-12-07, the decision citations; the seal).** A decision sub-id (*ruling n*, `H`*n*,
+  `Q`*n*) is rewritten only to a typed decision event, Movement D's, which no drydock package
+  carries. Three options were put: A, Movement D's work package comes into the drydock, `RTS-0001`
+  carrying it (recommended); B, two lines, the decision citations due by event; C, page anchors
+  until Movement D. Operator: *"A"*. The agent then put the seal of 2026-12-06 it had not quoted
+  (*"Until exit, no R&D run opens and no change order or widening ruling is taken, except to
+  repair a blocking finding"*); the operator, verbatim: *"i don't even see w90 and w91 and don't
+  know what they say"*, the labels having been written nowhere yet. Shown them plainly, three
+  options were put: A, both stand as a widening ruled knowingly, recorded in the contract; B, split
+  along the seal, the decision citations and Movement D to a GHI for civil rule (recommended); C,
+  both undone. Operator: *"A"*.
+- **W92 (2026-12-07, W35's corrections with no line).** None of § 13.4's "Today" defects had a
+  line on § List of discrepancies, and most of W35's placed code corrections likely did not.
+  Three options were put: A, one sweep, every placed correction with no line given its own `open`
+  line under its package, graded by the seal's test, the grades reviewed as one table
+  (recommended); B, the seven of § 13.4 only; C, no lines. Operator: *"A"*.
+- **W93 (2026-12-07, the sweep's grades).** A read-only sweep of the amendment, the fifteen
+  revision sections and the list found 37 placed corrections with no line, each graded *blocks*
+  by the seal's test under the ruling of 2026-12-06 (*"C"*): a placed correction is planned, so its
+  package cannot close without it. The table, with two merges (the `RO-<n>` help into RP-2's
+  aliases, the *fix cycle* rename into RP-14) and three lines added (the one-home term witness,
+  one maintenance-record entry per task, matrix A2's forward note), was put as one, two lines
+  marked as blocking on the package-close argument alone. Operator: *"accept"*. RP-6's line for the
+  requirements model's pool and ADR wording was then dropped, the fold making that correction
+  (*"yes"*). An independent check of the 40 lines' citations and scope, run on the operator's
+  *"yes, run the independent check"*, corrected 13 of them before they were written.
+- **W94 (2026-12-07, the editorial counter's code rename).** W28 renamed `revision` to `edits`;
+  the field stands in `models/catalog.py:111` and `catalog_reqs.json`, and no package was given
+  the code rename. Three options were put: A, RP-12, which builds the FIX on the same base
+  (recommended); B, RP-3 reopened; C, RP-5. Operator: *"A"*.
+- **W95 (2026-12-07, `AGENTS.md:135`'s undo-verb count).** *"Two verbs undo a completion"* against
+  five in code; W77 sends live misstatements to W35's route and § C named no owner. Three options
+  were put: A, RP-14, whose migration map decides the count (recommended); B, RP-6; C, RP-0.
+  Operator: *"A"*.
 
 ## 10. The gathering, closed
 
