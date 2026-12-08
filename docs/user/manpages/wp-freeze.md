@@ -5,7 +5,7 @@ Freeze a work package's REQ baseline after the independent reviewer's nine-crite
 ## Usage
 
 ```bash
-gz wp freeze <WP-id> --risk-note <text> --review-receipt <id> --evidence <text> [--baseline REQ-<n>@<rev>]... [--approve-alteration <id>]... [OPTIONS]
+gz wp freeze <WP-id> --risk-note <text> --review-receipt <id> --evidence <text> [--baseline REQ-nnnn-<slug>@<rev>]... [--approve-alteration <id>]... [OPTIONS]
 ```
 
 ## Options
@@ -13,7 +13,7 @@ gz wp freeze <WP-id> --risk-note <text> --review-receipt <id> --evidence <text> 
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The work package's id. Required |
-| `--baseline` | A REQ frozen at its revision, `REQ-<n>@<revision>`. Repeatable; a delivery package needs at least one |
+| `--baseline` | A REQ frozen at its revision, `REQ-nnnn-<slug>@<revision>`. Repeatable; a delivery package needs at least one |
 | `--risk-note` | The short risk note. Required |
 | `--review-receipt` | The reviewer's nine-criteria receipt. Required |
 | `--approve-alteration` | An alteration the operator approves. Repeatable; every planned alteration must be approved |
@@ -43,11 +43,11 @@ A repair package must carry a valid footprint, as a brief must carry valid Allow
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
+Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
 at revision 2:
 
 ```console
-$ uv run gz wp freeze WP-0002-resume --baseline REQ-1@2 --risk-note "touches the chain" \
+$ uv run gz wp freeze WP-0002-resume --baseline REQ-0001-import@2 --risk-note "touches the chain" \
     --review-receipt review-01 --approve-alteration ALT-1 --evidence review-01
 WP-0002-resume: initiated -> frozen
 ```

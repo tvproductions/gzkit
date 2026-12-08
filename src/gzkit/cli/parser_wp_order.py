@@ -110,11 +110,11 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         epilog=build_epilog(
             [
                 (
-                    "gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note R"
+                    "gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note R"
                     " --review-receipt V --evidence E"
                 ),
                 (
-                    "gz wp order freeze RO-0002-gate --baseline REQ-2@1 --risk-note R"
+                    "gz wp order freeze RO-0002-gate --baseline REQ-0002-gate@1 --risk-note R"
                     " --review-receipt V --declare validator:hexagon-tests --evidence E"
                 ),
             ]
@@ -122,7 +122,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
     )
     p_order_freeze.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_order_freeze.add_argument(
-        "--baseline", action="append", default=[], help="REQ-<n>@<rev> (repeatable)"
+        "--baseline", action="append", default=[], help="REQ-nnnn-<slug>@<rev> (repeatable)"
     )
     p_order_freeze.add_argument("--risk-note", required=True, help="The short risk note")
     p_order_freeze.add_argument("--review-receipt", required=True, help="The reviewer's receipt")

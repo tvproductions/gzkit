@@ -5,7 +5,7 @@ canonical scanner used by every coverage-aware command (gz drift, gz covers,
 gz adr audit-check). Both decorator-call and docstring/comment forms of
 ``@covers`` are detected by a single regex utility (see #120).
 
-A catalog ``REQ-<n>`` (drydock RO-3 tranche 3, operator "Widen both bindings
+A catalog ``REQ-nnnn-<slug>`` (drydock RO-3 tranche 3, operator "Widen both bindings
 (Rec.)") is accepted by ``@covers`` when ``data/catalog/reqs.json`` holds it, and
 read by :func:`scan_catalog_bindings` with its feature tags. The legacy scanners
 pass it over silently, so every reader of their ``REQ-<semver>-NN-MM`` records
@@ -25,8 +25,8 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gzkit.core.models import CATALOG_REQ_ID_BODY, REQ_ID_BODY_PLAIN, adr_semver, obpi_parts
-from gzkit.models.catalog import CATALOG_FILES, load_catalog
+from gzkit.core.models import REQ_ID_BODY_PLAIN, adr_semver, obpi_parts
+from gzkit.models.catalog import CATALOG_FILES, REQ_ID_PATTERN, load_catalog
 from gzkit.registries import registry_path
 from gzkit.triangle import (
     DiscoveredReq,
@@ -55,7 +55,7 @@ _TESTABLE_KIND = ReqTestability.CODE
 _COVERS_REF_PATTERN = re.compile(rf"@covers\s*(?:\(\s*['\"])?({REQ_ID_BODY_PLAIN})")
 
 #: A catalog REQ id, the whole string (RO-3 tranche 3).
-_CATALOG_REQ = re.compile(rf"^{CATALOG_REQ_ID_BODY}$")
+_CATALOG_REQ = re.compile(REQ_ID_PATTERN)
 
 
 def find_covers_in_source(content: str) -> list[tuple[str, int]]:
@@ -234,7 +234,7 @@ def covers(req_id_str: str) -> Callable[[_F], _F]:
 
     The decorated function's behavior is unchanged -- @covers is metadata-only.
 
-    A catalog ``REQ-<n>`` is accepted when ``data/catalog/reqs.json`` holds it.
+    A catalog ``REQ-nnnn-<slug>`` is accepted when ``data/catalog/reqs.json`` holds it.
 
     Returns:
         A decorator that registers a COVERS LinkageRecord from the test to the REQ and returns the

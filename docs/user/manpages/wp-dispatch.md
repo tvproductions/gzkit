@@ -126,16 +126,16 @@ booked, or booked on another package is refused with exit 3.
 ## Examples
 
 Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
-delivery package commenced on `REQ-7@1`:
+delivery package commenced on `REQ-0007-resume@1`:
 
 ```console
-$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7
-Recorded Implementer on REQ-7@1 of WP-0002-loop as dispatch D-479347538505df73,
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-0007-resume
+Recorded Implementer on REQ-0007-resume@1 of WP-0002-loop as dispatch D-479347538505df73,
 for /private/tmp/gz-act5.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-479347538505df73
-$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7 --root ../gz-act5-scratch
-Recorded Implementer on REQ-7@1 of WP-0002-loop as dispatch D-1cb6a87eacd9ad34,
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-0007-resume --root ../gz-act5-scratch
+Recorded Implementer on REQ-0007-resume@1 of WP-0002-loop as dispatch D-1cb6a87eacd9ad34,
 for /private/tmp/gz-act5-scratch.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-1cb6a87eacd9ad34
@@ -153,15 +153,15 @@ $ uv run gz wp dispatch WP-0002-loop --void D-1cb6a87eacd9ad34
 ```
 
 On a repair package, in the same project, holding `RP-0001-stamp` initiated and
-`RO-0001-import` commenced on `REQ-8@1`:
+`RO-0001-import` commenced on `REQ-0008-stamp@1`:
 
 ```console
-$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-8
-Recorded Implementer on REQ-8@1 of order RO-0001-import of RP-0001-stamp as
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-0008-stamp
+Recorded Implementer on REQ-0008-stamp@1 of order RO-0001-import of RP-0001-stamp as
 dispatch D-155d7b71611281cf, for /private/tmp/gz-act5.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-155d7b71611281cf
-$ uv run gz wp dispatch RP-0001-stamp --role Implementer --model sonnet --req REQ-8
+$ uv run gz wp dispatch RP-0001-stamp --role Implementer --model sonnet --req REQ-0008-stamp
 RP-0001-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
 the order: `uv run gz wp dispatch RP-0001-stamp --order <order-id> ...`.
 $ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --issue 1301
@@ -185,7 +185,7 @@ D-4e0c7d9be3e770dd, for
 /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpo3_3j8qn.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-4e0c7d9be3e770dd
-$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet --req REQ-1
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet --req REQ-0001-import
 A Repair dispatch is bound to its order and names no REQ (RP-12 ruling 130 and
 rulings 108 and 131). Re-run the call without --req REQ-1.
 ```
@@ -208,11 +208,11 @@ Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-3c727265288aded0
 ```
 
-With `REQ-7@1` at the bound:
+With `REQ-0007-resume@1` at the bound:
 
 ```console
-$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7
-REQ-7@1 has used the bound of 2 fix cycles; no further repair cycle runs. Block
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-0007-resume
+REQ-0007-resume@1 has used the bound of 2 fix cycles; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```
 

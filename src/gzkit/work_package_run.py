@@ -566,7 +566,7 @@ def _order_subject(ledger: Ledger, order: Order, request: DispatchRequest) -> st
     """Ruling 57: an order's dispatch takes a REQ its freeze holds, at the frozen revision.
 
     Returns:
-        The subject, ``REQ-<n>@<rev>``.
+        The subject, ``REQ-nnnn-<slug>@<rev>``.
 
     """
     state = order_state(ledger, order.id)

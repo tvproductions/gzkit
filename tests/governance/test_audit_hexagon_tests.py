@@ -50,7 +50,7 @@ from gzkit.traceability import covers
 
 
 class TestRun(unittest.TestCase):
-    @covers("REQ-1")
+    @covers("REQ-0001-stamp")
     def test_run(self):
         # given
         expected = 0
@@ -126,7 +126,8 @@ class FakesOnlyInsideTheWalls(unittest.TestCase):
 
     def test_an_adapter_test_may_not_patch_a_package_target(self) -> None:
         body = LABELLED.replace(
-            '    @covers("REQ-1")\n', '    @covers("REQ-1")\n    @patch("app.cli.main.run")\n'
+            '    @covers("REQ-0001-stamp")\n',
+            '    @covers("REQ-0001-stamp")\n    @patch("app.cli.main.run")\n',
         ).replace("def test_run(self):", "def test_run(self, _run):")
         body = "from unittest.mock import patch\n" + body
         self.assertIn("mock tests/test_run.py -> app.cli.main.run", _keys({"test_run.py": body}))
@@ -226,19 +227,19 @@ class LabelsInOrder(unittest.TestCase):
 
 class EveryTestNamesItsReq(unittest.TestCase):
     def test_a_test_without_covers_is_a_finding(self) -> None:
-        body = LABELLED.replace('    @covers("REQ-1")\n', "")
+        body = LABELLED.replace('    @covers("REQ-0001-stamp")\n', "")
         self.assertIn("covers tests/test_run.py::TestRun.test_run", _keys({"test_run.py": body}))
 
     def test_the_fake_adapter_marker_exempts_covers_only(self) -> None:
         body = "# hexagon-test: fake-adapter\n" + LABELLED.replace(
-            '    @covers("REQ-1")\n', ""
+            '    @covers("REQ-0001-stamp")\n', ""
         ).replace("        # when\n", "")
         keys = _keys({"test_fake.py": body})
         self.assertNotIn("covers tests/test_fake.py::TestRun.test_run", keys)
         self.assertIn("labels tests/test_fake.py::TestRun.test_run", keys)
 
 
-UNCOVERED = {"test_run.py": LABELLED.replace('    @covers("REQ-1")\n', "")}
+UNCOVERED = {"test_run.py": LABELLED.replace('    @covers("REQ-0001-stamp")\n', "")}
 
 UNCOVERED_KEY = "covers tests/test_run.py::TestRun.test_run"
 

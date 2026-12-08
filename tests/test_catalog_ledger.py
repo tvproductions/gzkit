@@ -53,7 +53,7 @@ def _outcome(code: str = "H1") -> Outcome:
 
 def _req(revision: int = 2, applies_to: tuple[str, ...] = ()) -> CatalogReq:
     return CatalogReq(
-        id="REQ-1",
+        id="REQ-0001-stamp",
         specialization="catalog",
         member_of="H1",
         statement="A resumed session names its predecessor.",
@@ -202,7 +202,13 @@ class CorpusAccountingTests(_LedgerCase):
     def test_a_ledger_carrying_both_catalog_events_replays_as_a_complete_corpus(self) -> None:
         self.move("designing")
         record_req_proof(
-            _catalog(), self.ledger, "REQ-1", 2, commit="abc1234", verdict="UNKNOWN", evidence="e"
+            _catalog(),
+            self.ledger,
+            "REQ-0001-stamp",
+            2,
+            commit="abc1234",
+            verdict="UNKNOWN",
+            evidence="e",
         )
         fidelity = project_corpus(self.ledger).fidelity
         self.assertTrue(fidelity.complete, fidelity)
@@ -215,7 +221,7 @@ class RepairReqProofTests(_LedgerCase):
     def setUp(self) -> None:
         super().setUp()
         repair = RepairReq(
-            id="REQ-2",
+            id="REQ-0002-import",
             specialization="repair",
             held_on="RP-0001-stamp",
             problem_report=1301,
@@ -230,13 +236,15 @@ class RepairReqProofTests(_LedgerCase):
         event = record_req_proof(
             self.catalog,
             self.ledger,
-            "REQ-2",
+            "REQ-0002-import",
             1,
             commit="abc1234",
             verdict="SATISFIED",
             evidence="e",
         )
-        self.assertEqual((event.req, event.revision, event.verdict), ("REQ-2", 1, "SATISFIED"))
+        self.assertEqual(
+            (event.req, event.revision, event.verdict), ("REQ-0002-import", 1, "SATISFIED")
+        )
         assert_returns_the_committed_ts(self, self.ledger, event)
 
     def test_a_repair_req_has_no_target_to_prove_against(self) -> None:
@@ -244,7 +252,7 @@ class RepairReqProofTests(_LedgerCase):
             record_req_proof(
                 self.catalog,
                 self.ledger,
-                "REQ-2",
+                "REQ-0002-import",
                 1,
                 commit="abc1234",
                 verdict="SATISFIED",
@@ -265,7 +273,7 @@ class ReqProofTests(_LedgerCase):
         return record_req_proof(
             _catalog(applies_to),
             self.ledger,
-            "REQ-1",
+            "REQ-0001-stamp",
             revision,
             commit="abc1234",
             verdict=verdict,
@@ -284,7 +292,7 @@ class ReqProofTests(_LedgerCase):
         assert isinstance(persisted, ReqProofRecordedEvent)
         self.assertEqual(
             (persisted.id, persisted.req, persisted.revision, persisted.commit, persisted.verdict),
-            ("REQ-1", "REQ-1", 2, "abc1234", "SATISFIED"),
+            ("REQ-0001-stamp", "REQ-0001-stamp", 2, "abc1234", "SATISFIED"),
         )
         self.assertIsNone(persisted.target)
 
@@ -305,7 +313,7 @@ class ReqProofTests(_LedgerCase):
             record_req_proof(
                 _catalog(),
                 self.ledger,
-                "REQ-2",
+                "REQ-0002-import",
                 2,
                 commit="abc1234",
                 verdict="SATISFIED",
@@ -326,7 +334,7 @@ class ReqProofTests(_LedgerCase):
                 record_req_proof(
                     _catalog(),
                     self.ledger,
-                    "REQ-1",
+                    "REQ-0001-stamp",
                     2,
                     commit=" " if field == "commit" else "abc1234",
                     verdict="SATISFIED",

@@ -3341,7 +3341,7 @@ Validates the requirements catalog under `data/catalog/`, the store
 |------|-------|
 | `families.json` | The family legend, decision 8.3's eleven families in their product and common bands |
 | `outcomes.json` | Outcomes, each a member of one family (empty until RO-5's verbs author them) |
-| `reqs.json` | `REQ-<n>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
+| `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
 | `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, delivery or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |

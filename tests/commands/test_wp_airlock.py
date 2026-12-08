@@ -44,7 +44,7 @@ _INSIDE = "src/gzkit/inside/fix.py"
 _OUTSIDE = "src/gzkit/outside.py"
 _EVIDENCE = ("--evidence", "e")
 _ORDER_FREEZE = (
-    "wp", "order", "freeze", _ORDER, "--baseline", "REQ-1@1", "--risk-note", "r",
+    "wp", "order", "freeze", _ORDER, "--baseline", "REQ-0001-stamp@1", "--risk-note", "r",
     "--review-receipt", "v", *_EVIDENCE,
 )  # fmt: skip
 _ORDER_ACCEPT = ("wp", "order", "accept", _ORDER, *_EVIDENCE)
@@ -187,7 +187,8 @@ class _AirlockCase(unittest.TestCase):
         """Initiate the repair package and open one order on one repair REQ."""
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
-            "req", "new", _PACKAGE, "--statement", "The loop holds.", "--criterion",
+            "req", "new", _PACKAGE, "--slug", "stamp", "--statement", "The loop holds.",
+            "--criterion",
             "a run|holds|a test", "--kind", "BEHAVIOR", "--problem-report", "1185",
         )  # fmt: skip
         self._wp(
@@ -622,7 +623,7 @@ class TestDelivery(unittest.TestCase):
                 "freeze",
                 _DELIVERY,
                 "--baseline",
-                "REQ-7@2",
+                "REQ-0007-carry@2",
                 "--risk-note",
                 "r",
                 "--review-receipt",

@@ -67,17 +67,17 @@ $ uv run gz wp runs
 WP-0002-loop (delivery), state: commenced
   last: unblocked hold
   at: 2026-11-07T12:48:17.684247+00:00
-  subject: REQ-7@1
+  subject: REQ-0007-resume@1
   blocked: no
 order RO-0001-import of RP-0001-stamp (repair), state: commenced
   last: unblocked cleared
   at: 2026-11-07T12:48:26.931538+00:00
-  subject: REQ-8@1
+  subject: REQ-0008-stamp@1
   blocked: no
 order RO-0002-matcher of RP-0001-stamp (repair), state: accepted
   last: order_transitioned accepted
   at: 2026-11-07T12:49:59.038610+00:00
-  subject: REQ-9@1
+  subject: REQ-0009-spare@1
   blocked: no
 ```
 

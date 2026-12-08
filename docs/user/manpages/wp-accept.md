@@ -43,7 +43,7 @@ A move that passes crosses the airlock: it books one `airlock_out` and prints th
 
 ## Examples
 
-Observed in a scratch project whose acceptance reads ready seeded with one family, outcome `H1` and `REQ-1`
+Observed in a scratch project whose acceptance reads ready seeded with one family, outcome `H1` and `REQ-0001-import`
 at revision 2:
 
 ```console

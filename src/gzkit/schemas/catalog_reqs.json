@@ -5,8 +5,8 @@
       "description": "A catalog requirement: a member of exactly one outcome.",
       "properties": {
         "id": {
-          "description": "`REQ-<n>`, never reused.",
-          "pattern": "^REQ-[1-9][0-9]*$",
+          "description": "`REQ-nnnn-<slug>`, never reused.",
+          "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -44,7 +44,7 @@
         "supersedes": {
           "anyOf": [
             {
-              "pattern": "^REQ-[1-9][0-9]*$",
+              "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
               "type": "string"
             },
             {
@@ -134,8 +134,8 @@
       "description": "A repair requirement: held on its repair package, naming its problem report.",
       "properties": {
         "id": {
-          "description": "`REQ-<n>`, never reused.",
-          "pattern": "^REQ-[1-9][0-9]*$",
+          "description": "`REQ-nnnn-<slug>`, never reused.",
+          "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Id",
           "type": "string"
         },
@@ -173,7 +173,7 @@
         "supersedes": {
           "anyOf": [
             {
-              "pattern": "^REQ-[1-9][0-9]*$",
+              "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
               "type": "string"
             },
             {
@@ -205,7 +205,7 @@
         "aligns_to": {
           "anyOf": [
             {
-              "pattern": "^REQ-[1-9][0-9]*$",
+              "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
               "type": "string"
             },
             {

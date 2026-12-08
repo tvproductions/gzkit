@@ -59,7 +59,7 @@ refuse and name the order's verb (RP-12 ruling 44).
 2. **Freeze after the independent review.** A reviewer who did not write the
    baseline checks each REQ against the nine criteria; the operator approves
    every planned alteration.
-   `uv run gz wp freeze <WP-id> --baseline REQ-<n>@<rev> --risk-note "<note>" --review-receipt <id> --approve-alteration <id> --evidence <id>`
+   `uv run gz wp freeze <WP-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note "<note>" --review-receipt <id> --approve-alteration <id> --evidence <id>`
 3. **Commence** once every surface the package works has its tag hung:
    `uv run gz wp commence <WP-id> --evidence <what was checked>`. This crosses the
    airlock and books `airlock_in`.
@@ -92,7 +92,7 @@ does; the attestor is human and never defaulted, and `--dry-run` shows the event
 
 Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bound:
 
-1. `uv run gz wp dispatch <WP-id> --role Implementer --model <tier> --req REQ-<n>`,
+1. `uv run gz wp dispatch <WP-id> --role Implementer --model <tier> --req REQ-nnnn-<slug>`,
    and the same for `SpecReviewer` and `QualityReviewer`; a repair package's run
    verbs name `--order <order-id>`, and an issue is never a subject (ruling 64). The
    bound counts against that frozen subject, across packages: its first dispatch
@@ -110,7 +110,7 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    runtime writes the count; you may add a recommendation among the exits.
 3. **The operator rules:**
    `uv run gz wp unblock <WP-id> --attestor g0 --operator-text "<their exact words>" --exit <exit>`.
-   `reopen` and `departure` add `--req REQ-<n>`, the REQ at the bound, and a waiver
+   `reopen` and `departure` add `--req REQ-nnnn-<slug>`, the REQ at the bound, and a waiver
    is recorded through `gz wp change` since the block first. `hold` and `terminate` name no REQ.
 
 ## The change ladder
@@ -140,11 +140,11 @@ uv run gz wp order new <WP-id> --slug <slug> --purpose "<what it restores>" \
 ```
 
 A repair requirement is held on its open repair package and answers an issue the
-package carries; write it with the next `REQ-<n>` (rulings 45, 48). A change to
+package carries; write it with the next `REQ-nnnn-<slug>`, naming the slug (rulings 45, 48). A change to
 its obligation is a new REQ carrying `--supersedes`, never an edit (ruling 31):
 
 ```bash
-uv run gz wp req new <WP-id> --statement "<what must hold again>" \
+uv run gz wp req new <WP-id> --slug <slug> --statement "<what must hold again>" \
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report <n>
 ```
 
@@ -158,7 +158,7 @@ only add a path (ruling 56), approves each planned alteration no earlier freeze 
 Commencement crosses the airlock (ruling 65); commit under the package's `Task:` (step 3):
 
 ```bash
-uv run gz wp order freeze <order-id> --baseline REQ-<n>@<rev> --risk-note "<risk>" \
+uv run gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note "<risk>" \
   --review-receipt <receipt> [--approve-alteration <id>] [--declare <kind>:<name>] \
   --evidence "<what justifies it>"
 ```
@@ -258,7 +258,7 @@ own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen o
 its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):
 
 ```bash
-uv run gz wp dispatch <WP-id> --order <order-id> --role Implementer --model <tier> --req REQ-<n>
+uv run gz wp dispatch <WP-id> --order <order-id> --role Implementer --model <tier> --req REQ-nnnn-<slug>
 uv run gz wp dispatch <WP-id> --order <order-id> --role <Repair|Restoration> --model <tier>
 uv run gz wp block <WP-id> --order <order-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
 uv run gz wp unblock <WP-id> --order <order-id> --answer <answer> [<evidence>] [--attestor g0 --operator-text "<their exact words>"]

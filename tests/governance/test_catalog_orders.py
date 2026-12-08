@@ -46,7 +46,7 @@ class TestOrderModel(unittest.TestCase):
 
     def test_the_record_carries_no_kind_binding_or_state(self):
         """The kind is the package's (43), the binding the freeze's (46), the state the ledger's."""
-        for field, value in (("kind", "repair"), ("reqs", ["REQ-1"]), ("state", "frozen")):
+        for field, value in (("kind", "repair"), ("reqs", ["REQ-0001-stamp"]), ("state", "frozen")):
             with self.subTest(field=field), self.assertRaises(PydanticValidationError):
                 Order.model_validate({**_order("RO-0001-x"), field: value})
 
@@ -215,10 +215,10 @@ class TestBookedOrders(_Tree):
     def test_a_req_an_orders_freeze_names_stays_in_the_store(self):
         """Requirements model § 2: a REQ id the ledger names is never minted again."""
         self.write("orders", [_order("RO-0007-gone")])
-        self.book("frozen", baseline=[{"req": "REQ-9", "revision": 1}])
+        self.book("frozen", baseline=[{"req": "REQ-0009-stray", "revision": 1}])
         errors = self.audit()
         self.assertEqual([e.field for e in errors], ["reqs"])
-        self.assertIn("REQ-9", errors[0].message)
+        self.assertIn("REQ-0009-stray", errors[0].message)
 
     def test_the_next_id_numbers_past_every_booked_order(self):
         """Ruling 43: one series, never reused, even past an order the store has lost."""

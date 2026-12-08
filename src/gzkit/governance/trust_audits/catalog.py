@@ -533,7 +533,7 @@ def booked_req_ids(ledger: Ledger) -> set[str]:
 
     A REQ is named by its proof (`req_proof_recorded`), by a package's or an order's
     freeze baseline, by a
-    dispatch's subject (`REQ-<n>@<revision>`) and by an unblock's exit (requirements
+    dispatch's subject (`REQ-nnnn-<slug>@<revision>`) and by an unblock's exit (requirements
     model § 2: an id is never reused).
 
     Returns:

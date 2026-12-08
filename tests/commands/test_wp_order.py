@@ -302,6 +302,8 @@ class _LifecycleCase(_OrderCase):
                 "req",
                 "new",
                 "RP-0001-stamp",
+                "--slug",
+                "stamp",
                 "--statement",
                 "The stamp imports again.",
                 "--criterion",
@@ -324,7 +326,7 @@ class _LifecycleCase(_OrderCase):
             "--evidence",
             "E",
         )
-        return self.gz("freeze", order, "--baseline", "REQ-1@1", *args, *extra, code=code)
+        return self.gz("freeze", order, "--baseline", "REQ-0001-stamp@1", *args, *extra, code=code)
 
     def moves(self) -> list[dict[str, Any]]:
         return [r for r in _ledger_rows() if r["event"] == "order_transitioned"]
@@ -343,7 +345,7 @@ class OrderLifecycleTests(_LifecycleCase):
         moves = self.moves()
         self.assertEqual([m["to_state"] for m in moves], ["opened", "frozen", "commenced"])
         self.assertEqual(moves[2]["no_isolation"], "Edits a doc.")  # ruling 117
-        self.assertEqual(moves[1]["baseline"], [{"req": "REQ-1", "revision": 1}])
+        self.assertEqual(moves[1]["baseline"], [{"req": "REQ-0001-stamp", "revision": 1}])
         self.assertEqual(moves[1]["modules"], ["src/stamp.py"])
         self.assertEqual(moves[1]["risk_note"], "Touches the hook.")
 
@@ -421,7 +423,7 @@ class OrderLifecycleTests(_LifecycleCase):
             "freeze",
             "RO-0001-import",
             "--baseline",
-            "REQ-1",
+            "REQ-0001-stamp",
             "--risk-note",
             "r",
             "--review-receipt",
@@ -430,7 +432,7 @@ class OrderLifecycleTests(_LifecycleCase):
             "E",
             code=3,
         )
-        self.assertIn("REQ-<n>@<revision>", output)
+        self.assertIn("REQ-nnnn-<slug>@<revision>", output)
         self.assertEqual(_ledger_rows(), before)
 
     def test_a_freeze_the_writer_refuses_names_the_ruling_and_writes_nothing(self) -> None:
@@ -439,7 +441,7 @@ class OrderLifecycleTests(_LifecycleCase):
             "freeze",
             "RO-0001-import",
             "--baseline",
-            "REQ-1@2",
+            "REQ-0001-stamp@2",
             "--risk-note",
             "r",
             "--review-receipt",
@@ -564,7 +566,8 @@ class OrderLifecycleTests(_LifecycleCase):
         self.freeze()
         result = self.runner.invoke(
             main,
-            ["wp", "req", "new", "RP-0001-stamp", "--statement", "The matcher holds.",
+            ["wp", "req", "new", "RP-0001-stamp", "--slug", "import",
+             "--statement", "The matcher holds.",
              "--criterion", "a match|ok|a test", "--kind", "BEHAVIOR", "--problem-report",
              "1301"],
         )  # fmt: skip
@@ -572,7 +575,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.new("matcher")
         Path("src/stamp.py").unlink()
         changes = "gzkit.work_package_transit.package_changes"
-        words = ("freeze", "RO-0002-matcher", "--baseline", "REQ-2@1", "--risk-note", "r",
+        words = ("freeze", "RO-0002-matcher", "--baseline", "REQ-0002-import@1", "--risk-note", "r",
                  "--review-receipt", "v", "--evidence", "E")  # fmt: skip
         with patch(changes, return_value=TransitObservation(files=())):
             refused = self.gz(*words, code=3)
@@ -595,7 +598,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.freeze()
         lines = self.gz("show", "RO-0001-import").splitlines()
         self.assertIn("  state: frozen", lines)
-        self.assertIn("  baseline: REQ-1@1", lines)
+        self.assertIn("  baseline: REQ-0001-stamp@1", lines)
 
     def test_show_reads_the_state_and_baseline_from_the_ledger(self) -> None:
         shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
@@ -603,7 +606,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.freeze()
         shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
         self.assertEqual(shown["state"], "frozen")
-        self.assertEqual(shown["baseline"], {"REQ-1": 1})
+        self.assertEqual(shown["baseline"], {"REQ-0001-stamp": 1})
 
 
 class OrderDeclareTests(_LifecycleCase):

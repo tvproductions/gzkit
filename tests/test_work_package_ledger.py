@@ -67,7 +67,7 @@ _DEPARTURE = Departure(
 )
 
 
-def _req(req_id: str = "REQ-1", member_of: str = "H1", revision: int = 2) -> CatalogReq:
+def _req(req_id: str = "REQ-0001-stamp", member_of: str = "H1", revision: int = 2) -> CatalogReq:
     return CatalogReq(
         id=req_id,
         specialization="catalog",
@@ -107,7 +107,7 @@ def _package(wp_id: str, kind: str = "delivery") -> WorkPackage:
         aliases=(),
         initial_conditions="NA",
         procedure="Task cards one and two.",
-        test_and_inspection="REQ-1 at revision 2.",
+        test_and_inspection="REQ-0001-stamp at revision 2.",
         system_restoration="NA",
         oqe=(),
         alterations=(_ALTERATION,),
@@ -117,7 +117,7 @@ def _package(wp_id: str, kind: str = "delivery") -> WorkPackage:
 
 def _repair_req() -> RepairReq:
     return RepairReq(
-        id="REQ-3",
+        id="REQ-0003-other",
         specialization="repair",
         held_on="RP-0002-astral",
         problem_report=1183,
@@ -133,7 +133,7 @@ def _catalog() -> Catalog:
     return Catalog(
         families=(),
         outcomes=(_outcome("H1"), _outcome("H2")),
-        reqs=(_req(), _req("REQ-2", member_of="H2"), _repair_req()),
+        reqs=(_req(), _req("REQ-0002-import", member_of="H2"), _repair_req()),
         work_packages=(_package("WP-0001-resume"), astral),
     )
 
@@ -146,7 +146,7 @@ def _rows(ledger_path: Path) -> list[dict[str, object]]:
 
 
 _FREEZE = {
-    "baseline": (BaselinedReq(req="REQ-1", revision=2),),
+    "baseline": (BaselinedReq(req="REQ-0001-stamp", revision=2),),
     "risk_note": "Resume touches the handoff chain.",
     "review_receipt": "review-01",
     "approved_alterations": ("ALT-1",),
@@ -304,11 +304,11 @@ class FreezeTests(_LedgerCase):
 
     def test_the_baseline_holds_the_catalogs_revision_of_the_packages_own_outcome(self) -> None:
         for entry in (
-            BaselinedReq(req="REQ-1", revision=1),
-            BaselinedReq(req="REQ-9", revision=1),
-            BaselinedReq(req="REQ-2", revision=2),
+            BaselinedReq(req="REQ-0001-stamp", revision=1),
+            BaselinedReq(req="REQ-0009-stray", revision=1),
+            BaselinedReq(req="REQ-0002-import", revision=2),
             # RP-12 ruling 45: a repair REQ is held on its repair package, never a delivery's.
-            BaselinedReq(req="REQ-3", revision=2),
+            BaselinedReq(req="REQ-0003-other", revision=2),
         ):
             with self.subTest(entry=entry):
                 self.assert_refused(
@@ -324,7 +324,7 @@ class FreezeTests(_LedgerCase):
 
     def test_the_freeze_event_carries_the_baseline_and_the_approvals(self) -> None:
         event = self.move("frozen", **_FREEZE)
-        self.assertEqual(event.baseline, (BaselinedReq(req="REQ-1", revision=2),))
+        self.assertEqual(event.baseline, (BaselinedReq(req="REQ-0001-stamp", revision=2),))
         self.assertEqual(event.approved_alterations, ("ALT-1",))
         self.assertEqual(event.review_receipt, "review-01")
 
@@ -533,7 +533,7 @@ class RepairLifecycleTests(_RepairCase):
 
     def test_the_close_lists_the_reqs_a_proceed_holds(self) -> None:
         """Ruling 78: each REQ at the revision a proceed-closed order froze it."""
-        frozen = {"baseline": [{"req": "REQ-3", "revision": 2}], "risk_note": "r",
+        frozen = {"baseline": [{"req": "REQ-0003-other", "revision": 2}], "risk_note": "r",
                   "review_receipt": "v"}  # fmt: skip
         self.book_order("RO-0001-x", "opened", operator_text="open it")
         self.book_order("RO-0001-x", "frozen", **frozen)
@@ -547,14 +547,14 @@ class RepairLifecycleTests(_RepairCase):
         self.book_order("RO-0003-z", "opened", operator_text="open it")  # the same REQ again
         self.book_order("RO-0003-z", "frozen", **frozen)
         self.book_order("RO-0003-z", "closed", **proceed)
-        elsewhere = {**frozen, "baseline": [{"req": "REQ-9", "revision": 1}]}
+        elsewhere = {**frozen, "baseline": [{"req": "REQ-0009-stray", "revision": 1}]}
         self.book_order("RO-0004-w", "opened", package="WP-0001-resume", operator_text="open it")
         self.book_order("RO-0004-w", "frozen", package="WP-0001-resume", **elsewhere)
         self.book_order("RO-0004-w", "closed", package="WP-0001-resume", **proceed)
         # a proceed closed each frozen order on its final inspection (rulings 267 and 273)
         for order in ("RO-0001-x", "RO-0003-z"):
             sign_final(self.ledger, order)
-        self.assertEqual(self.close().held_reqs, ("REQ-3@2",))
+        self.assertEqual(self.close().held_reqs, ("REQ-0003-other@2",))
 
 
 class SealedFootprintTests(_LedgerCase):

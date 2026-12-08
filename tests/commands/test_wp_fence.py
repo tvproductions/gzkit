@@ -42,7 +42,7 @@ _OTHER = "WP-0002-other"
 _SOURCE = "src/gzkit/example.py"
 _TEST = "tests/test_example.py"
 _BOTH_STAGED = f"M\t{_SOURCE}\nM\t{_TEST}\n"
-_REQ = "REQ-7"
+_REQ = "REQ-0007-carry"
 _OUTCOME = {
     "code": "H1.1",
     "statement": "s",

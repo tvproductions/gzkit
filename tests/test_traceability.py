@@ -1526,33 +1526,33 @@ class TestScanFeatureTree(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Drydock RO-3 tranche 3: the catalog's REQ-<n> on both bindings
+# Drydock RO-3 tranche 3: the catalog's REQ-nnnn-<slug> on both bindings
 # ---------------------------------------------------------------------------
 
 
 class TestCoversAcceptsACatalogReq(unittest.TestCase):
-    """``@covers`` takes a catalog ``REQ-<n>`` the catalog holds ("Widen both bindings")."""
+    """``@covers`` takes a catalog ``REQ-nnnn-<slug>`` the catalog holds ("Widen both bindings")."""
 
     @override
     def setUp(self):
         reset_registry()
-        set_known_reqs(frozenset({"REQ-7", *_TEST_REQS}))
+        set_known_reqs(frozenset({"REQ-0007-carry", *_TEST_REQS}))
 
     @override
     def tearDown(self):
         reset_registry()
 
     def test_a_held_catalog_req_registers_its_linkage(self):
-        @covers("REQ-7")
+        @covers("REQ-0007-carry")
         def test_fn():
             pass
 
-        self.assertEqual([r.target.identifier for r in get_registry()], ["REQ-7"])
+        self.assertEqual([r.target.identifier for r in get_registry()], ["REQ-0007-carry"])
 
     def test_a_catalog_req_the_catalog_does_not_hold_is_refused(self):
         with self.assertRaises(ValueError):
 
-            @covers("REQ-8")
+            @covers("REQ-0008-ghost")
             def test_fn():
                 pass
 
@@ -1587,13 +1587,13 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
                 patch("gzkit.traceability.scan_briefs", return_value=[brief_req]),
             ):
                 known = _load_known_reqs()
-        self.assertEqual(known, frozenset({"REQ-3", "REQ-0.15.0-03-01"}))
+        self.assertEqual(known, frozenset({"REQ-0003-other", "REQ-0.15.0-03-01"}))
 
     def _write_catalog(self, root: Path) -> None:
         catalog = root / "data" / "catalog"
         catalog.mkdir(parents=True)
         req = {
-            "id": "REQ-3",
+            "id": "REQ-0003-other",
             "specialization": "catalog",
             "member_of": "H1",
             "statement": "Effect.",
@@ -1621,7 +1621,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             catalog = root / "data" / "catalog"
             catalog.mkdir(parents=True)
             req = {
-                "id": "REQ-3",
+                "id": "REQ-0003-other",
                 "specialization": "catalog",
                 "member_of": "H1",
                 "statement": "Effect.",
@@ -1642,7 +1642,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
                     [
                         req,
                         {
-                            "id": "REQ-4",
+                            "id": "REQ-0004-resume",
                             "specialization": "repair",
                             "held_on": "RP-0001-stamp",
                             "problem_report": 1301,
@@ -1661,13 +1661,13 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             reset_registry()
             with patch("gzkit.traceability._find_project_root", return_value=root):
                 known = _load_known_reqs()
-        self.assertIn("REQ-3", known)
+        self.assertIn("REQ-0003-other", known)
         # A repair REQ is a known `@covers` target too: proof runs one path (ruling 45).
-        self.assertIn("REQ-4", known)
+        self.assertIn("REQ-0004-resume", known)
 
 
 class TestCatalogBindingScanner(unittest.TestCase):
-    """The catalog's own scanner reads ``@covers`` and feature tags for ``REQ-<n>``."""
+    """The catalog's own scanner reads ``@covers`` and feature tags for ``REQ-nnnn-<slug>``."""
 
     def _tree(self, root: Path) -> None:
         (root / "tests").mkdir()
@@ -1675,7 +1675,7 @@ class TestCatalogBindingScanner(unittest.TestCase):
             textwrap.dedent(
                 """
                 class TestX:
-                    @covers("REQ-3")
+                    @covers("REQ-0003-other")
                     def test_held(self):
                         pass
 
@@ -1693,7 +1693,7 @@ class TestCatalogBindingScanner(unittest.TestCase):
                 @H1 @smoke
                 Feature: Resume
 
-                  @REQ-3
+                  @REQ-0003-other
                   Scenario: a resume names its predecessor
                     Given a handoff
 
@@ -1710,9 +1710,11 @@ class TestCatalogBindingScanner(unittest.TestCase):
             root = Path(tmp)
             self._tree(root)
             bindings = scan_catalog_bindings(root)
-        self.assertEqual(bindings.covered_reqs, frozenset({"REQ-3"}))
+        self.assertEqual(bindings.covered_reqs, frozenset({"REQ-0003-other"}))
         self.assertEqual(bindings.feature_tags, {"features/x.feature": frozenset({"H1", "smoke"})})
-        self.assertEqual(bindings.scenario_reqs, {"features/x.feature": frozenset({"REQ-3"})})
+        self.assertEqual(
+            bindings.scenario_reqs, {"features/x.feature": frozenset({"REQ-0003-other"})}
+        )
 
     def test_an_unparseable_test_file_is_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1720,19 +1722,21 @@ class TestCatalogBindingScanner(unittest.TestCase):
             self._tree(root)
             (root / "tests" / "test_broken.py").write_text("def (:\n", encoding="utf-8")
             bindings = scan_catalog_bindings(root)
-        self.assertEqual(bindings.covered_reqs, frozenset({"REQ-3"}))
+        self.assertEqual(bindings.covered_reqs, frozenset({"REQ-0003-other"}))
 
     def test_a_blank_or_comment_line_between_a_tag_and_its_scenario_keeps_the_tag(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "features").mkdir()
             (root / "features" / "y.feature").write_text(
-                "@H1\n# owner: g0\nFeature: Y\n\n  @REQ-4\n\n  # why\n  Scenario: s\n",
+                "@H1\n# owner: g0\nFeature: Y\n\n  @REQ-0004-resume\n\n  # why\n  Scenario: s\n",
                 encoding="utf-8",
             )
             bindings = scan_catalog_bindings(root)
         self.assertEqual(bindings.feature_tags, {"features/y.feature": frozenset({"H1"})})
-        self.assertEqual(bindings.scenario_reqs, {"features/y.feature": frozenset({"REQ-4"})})
+        self.assertEqual(
+            bindings.scenario_reqs, {"features/y.feature": frozenset({"REQ-0004-resume"})}
+        )
 
     def test_the_legacy_scanners_pass_a_catalog_req_over_silently(self):
         with tempfile.TemporaryDirectory() as tmp:

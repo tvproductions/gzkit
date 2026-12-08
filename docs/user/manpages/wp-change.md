@@ -61,7 +61,7 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
+Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
 at revision 2, `RP-0016-astral` initiated. Pen and ink with no MX session open is
 refused, and booked once one is:
 

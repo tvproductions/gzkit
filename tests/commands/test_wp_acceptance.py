@@ -47,7 +47,7 @@ from tests.test_order_ledger import _raised
 
 _PACKAGE = "WP-0001-loop"
 _REPAIR_PACKAGE = "RP-0001-loop"
-_REQ = "REQ-7"
+_REQ = "REQ-0007-carry"
 
 
 def _record(package: str, *, kind: str = "delivery") -> dict[str, object]:
@@ -738,12 +738,12 @@ class TestDeparture(_PackageCase):
     """Ruling 12: the REQ moves out by disposition and the package carries on."""
 
     def _delivery(self) -> None:
-        second = {**_req(), "id": "REQ-8"}
+        second = {**_req(), "id": "REQ-0008-ghost"}
         _seed([_record(_PACKAGE, kind="delivery")], [_req(), second])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",
-            "--baseline", f"{_REQ}@2", "--baseline", "REQ-8@2",
+            "--baseline", f"{_REQ}@2", "--baseline", "REQ-0008-ghost@2",
         )  # fmt: skip
         self._wp("commence", _PACKAGE, "--evidence", "e")
         self._wp("acceptance", _PACKAGE, "init", "--author", "implementing-session")
@@ -768,8 +768,8 @@ class TestDeparture(_PackageCase):
         self._delivery()
         self._depart()
         obligations = canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))
-        self.assertEqual([item.id for item in obligations], ["REQ-8"])
-        self._approve(self._proof("REQ-8"))
+        self.assertEqual([item.id for item in obligations], ["REQ-0008-ghost"])
+        self._approve(self._proof("REQ-0008-ghost"))
         self.assertTrue(
             acceptance_status(self.root, _PACKAGE, dispatch_scope=dispatch_validator_scope).ready
         )
@@ -778,7 +778,7 @@ class TestDeparture(_PackageCase):
         self._delivery()
         self._review(self._proof(_REQ))
         self._depart()
-        self._approve(self._proof("REQ-8"))
+        self._approve(self._proof("REQ-0008-ghost"))
         self.assertTrue(
             acceptance_status(self.root, _PACKAGE, dispatch_scope=dispatch_validator_scope).ready
         )
@@ -787,28 +787,28 @@ class TestDeparture(_PackageCase):
 
     def test_a_finding_on_a_departed_req_leaves_a_review_of_both(self) -> None:
         self._delivery()
-        departing, staying = self._proof(_REQ), self._proof("REQ-8")
+        departing, staying = self._proof(_REQ), self._proof("REQ-0008-ghost")
         receipt = _receipt(departing, "adversarial", verdict="refuted")
         review = json.loads(str(receipt["stdout_tail"]).split("```")[1].removeprefix("json\n"))
-        review["obligation_ids"] = [_REQ, "REQ-8"]
+        review["obligation_ids"] = [_REQ, "REQ-0008-ghost"]
         review["proof_ids"] = [departing.id, staying.id]
         receipt["stdout_tail"] = "```json\n" + json.dumps(review) + "\n```"
         record_review(self.root, _PACKAGE, receipt)
         self._depart()
         kept = load_history(self.root, _PACKAGE).reviews
-        self.assertEqual([item.obligation_ids for item in kept], [("REQ-8",)])
+        self.assertEqual([item.obligation_ids for item in kept], [("REQ-0008-ghost",)])
         self.assertEqual(kept[0].findings, ())
 
     def test_a_departure_scopes_every_field_of_a_review_of_both(self) -> None:
         """Ruling 12: each id and finding of the departed REQ leaves; the rest stays."""
         # given
         self._delivery()
-        departing, staying = self._proof(_REQ), self._proof("REQ-8")
-        both = {"obligation_ids": [_REQ, "REQ-8"], "proof_ids": [departing.id, staying.id]}
+        departing, staying = self._proof(_REQ), self._proof("REQ-0008-ghost")
+        both = {"obligation_ids": [_REQ, "REQ-0008-ghost"], "proof_ids": [departing.id, staying.id]}
         refuted = _rewritten(
             _receipt(departing, "adversarial", verdict="refuted"),
             **both,
-            findings=[_finding("F7", _REQ), _finding("F8", "REQ-8")],
+            findings=[_finding("F7", _REQ), _finding("F8", "REQ-0008-ghost")],
         )
         accepted = _rewritten(
             _receipt(departing, "adversarial"),
@@ -816,7 +816,7 @@ class TestDeparture(_PackageCase):
             accepted_proof_ids=[departing.id, staying.id],
             closures=[
                 {"finding_id": "F7", "obligation_id": _REQ, "proof_id": departing.id},
-                {"finding_id": "F8", "obligation_id": "REQ-8", "proof_id": staying.id},
+                {"finding_id": "F8", "obligation_id": "REQ-0008-ghost", "proof_id": staying.id},
             ],
         )
         record_review(self.root, _PACKAGE, refuted)
@@ -836,7 +836,7 @@ class TestDeparture(_PackageCase):
     def test_a_human_review_closes_no_finding_whose_req_has_no_proof(self) -> None:
         # given
         self._delivery()
-        staying = self._proof("REQ-8")
+        staying = self._proof("REQ-0008-ghost")
         source = resolve_brief(self.root, _PACKAGE)
         unproved = _rewritten(
             _receipt(staying, "spec", verdict="refuted"),
@@ -853,7 +853,7 @@ class TestDeparture(_PackageCase):
         self.assertIsNone(raised)
         (review,) = held
         self.assertEqual(review.closures, ())
-        self.assertEqual(review.obligation_ids, ("REQ-8",))
+        self.assertEqual(review.obligation_ids, ("REQ-0008-ghost",))
         status = acceptance_status(self.root, _PACKAGE, dispatch_scope=dispatch_validator_scope)
         self.assertEqual(status.open_findings, ("F7",))
 
@@ -891,7 +891,7 @@ class TestDeparture(_PackageCase):
             "--exit", "departure", "--req", _REQ,
         )  # fmt: skip
         ids = [i.id for i in canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))]
-        self.assertEqual(ids, ["REQ-8"])
+        self.assertEqual(ids, ["REQ-0008-ghost"])
         output = self._wp(
             "block",
             _PACKAGE,
@@ -908,9 +908,12 @@ class TestDeparture(_PackageCase):
     def test_a_departed_req_may_change_revision(self) -> None:
         self._delivery()
         self._depart()
-        _seed([_record(_PACKAGE, kind="delivery")], [_req(revision=3), {**_req(), "id": "REQ-8"}])
+        _seed(
+            [_record(_PACKAGE, kind="delivery")],
+            [_req(revision=3), {**_req(), "id": "REQ-0008-ghost"}],
+        )
         obligations = canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))
-        self.assertEqual([item.id for item in obligations], ["REQ-8"])
+        self.assertEqual([item.id for item in obligations], ["REQ-0008-ghost"])
 
 
 class TestTheRefutationCount(_PackageCase):
@@ -1005,7 +1008,11 @@ class TestWhatBindsByMutation(unittest.TestCase):
     """A catalog REQ binds by mutation; a carried issue is no obligation (RP-12 ruling 64)."""
 
     def test_only_a_catalog_req_binds_by_mutation(self) -> None:
-        for obligation, binds in (("REQ-7", True), ("#1206", False), ("REQ-0.1.0-01-01", False)):
+        for obligation, binds in (
+            ("REQ-0007-carry", True),
+            ("#1206", False),
+            ("REQ-0.1.0-01-01", False),
+        ):
             with self.subTest(obligation=obligation):
                 self.assertEqual(binds_by_mutation(obligation), binds)
 

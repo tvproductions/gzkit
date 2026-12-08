@@ -16,7 +16,7 @@ to answer for itself from an id's spelling:
   Deriving a parent from an id's spelling survives only in
   :func:`_parent_by_spelling`, the one marked fallback, and every link it makes
   says ``source="spelling"`` so it can be counted while RO-3's ``member_of`` lands.
-- A catalog ``REQ-<n>`` (drydock RO-3 tranche 3) resolves only from the catalog,
+- A catalog ``REQ-nnnn-<slug>`` (drydock RO-3 tranche 3; RP-0002) resolves only from the catalog,
   and its parent is the outcome its ``member_of`` names, or for a repair REQ the
   package it is held on (RP-12 ruling 45) (``source="catalog"``).
   Its owner is never read from a brief or from its spelling.
@@ -34,9 +34,9 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.artifact_prefix import active_prefix_matches
-from gzkit.core.models import CATALOG_REQ_ID_BODY, IdKind, id_kind, spelled_parent
+from gzkit.core.models import IdKind, id_kind, spelled_parent
 from gzkit.frontmatter import read_frontmatter
-from gzkit.models.catalog import CATALOG_FILES, load_catalog
+from gzkit.models.catalog import CATALOG_FILES, REQ_ID_PATTERN, load_catalog
 from gzkit.obpi_lifecycle import fold_renames
 from gzkit.registries import registry_path
 from gzkit.triangle import extract_reqs_from_brief
@@ -56,7 +56,7 @@ __all__ = [
 
 State = Literal["active", "parked", "withdrawn"]
 
-_CATALOG_REQ = re.compile(rf"^{CATALOG_REQ_ID_BODY}$")
+_CATALOG_REQ = re.compile(REQ_ID_PATTERN)
 
 
 class IdResolutionError(ValueError):
@@ -109,7 +109,9 @@ class IdentityContext(BaseModel):
     )
     catalog_members: dict[str, str] = Field(
         default_factory=dict,
-        description="Catalog REQ-<n> -> its outcome, or the repair package a repair REQ is held on",
+        description=(
+            "Catalog REQ-nnnn-<slug> -> its outcome, or the repair package a repair REQ is held on"
+        ),
     )
 
 

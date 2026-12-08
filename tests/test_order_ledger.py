@@ -108,9 +108,9 @@ def _catalog() -> Catalog:
         families=(),
         outcomes=(),
         reqs=(
-            _repair_req("REQ-1", "RP-0001-stamp"),
-            _repair_req("REQ-2", "RP-0001-stamp"),
-            _repair_req("REQ-3", "RP-0003-other"),
+            _repair_req("REQ-0001-stamp", "RP-0001-stamp"),
+            _repair_req("REQ-0002-import", "RP-0001-stamp"),
+            _repair_req("REQ-0003-other", "RP-0003-other"),
         ),
         work_packages=(_package("RP-0001-stamp"), _package("RP-0003-other")),
         orders=(
@@ -137,7 +137,7 @@ def _rows(path: Path) -> list[dict[str, object]]:
 
 
 _FREEZE = {
-    "baseline": (BaselinedReq(req="REQ-1", revision=1),),
+    "baseline": (BaselinedReq(req="REQ-0001-stamp", revision=1),),
     "risk_note": "The import touches the hook.",
     "review_receipt": "review-01",
 }
@@ -325,13 +325,13 @@ class FreezeTests(_OrderCase):
     def test_a_catalog_req_in_the_baseline_is_refused(self) -> None:
         """Rulings 2 and 45: an order freezes only repair REQs held on its own package."""
         catalog_req = CatalogReq(
-            id="REQ-5", specialization="catalog", member_of="H1", derives_from=(),
+            id="REQ-0005-matcher", specialization="catalog", member_of="H1", derives_from=(),
             applies_to=(), statement="s", kind="BEHAVIOR", revision=1,
             criteria=(Criterion(state_or_input="a", required_outcome="b", evidence="c"),),
         )  # fmt: skip
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, catalog_req)})
         before = _rows(self.path)
-        freeze = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-5", revision=1),)}
+        freeze = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0005-matcher", revision=1),)}
         raised = _raised(lambda: self.move("frozen", **freeze))
         self.assertIsInstance(raised, OrderLedgerError)
         self.assertEqual(_rows(self.path), before)
@@ -342,26 +342,26 @@ class FreezeTests(_OrderCase):
 
     def test_the_freeze_records_its_baseline_note_and_receipt(self) -> None:
         event = self.move("frozen", **_FREEZE)
-        self.assertEqual(event.baseline, (BaselinedReq(req="REQ-1", revision=1),))
+        self.assertEqual(event.baseline, (BaselinedReq(req="REQ-0001-stamp", revision=1),))
         self.assertEqual(
             (event.risk_note, event.review_receipt), ("The import touches the hook.", "review-01")
         )
 
     def test_the_baseline_holds_repair_reqs_held_on_the_orders_package(self) -> None:
         """Rulings 2 and 45: a repair order freezes its own package's repair REQs."""
-        for req, revision in (("REQ-3", 1), ("REQ-1", 2), ("REQ-9", 1)):
+        for req, revision in (("REQ-0003-other", 1), ("REQ-0001-stamp", 2), ("REQ-0009-stray", 1)):
             with self.subTest(req=req):
                 baseline = (BaselinedReq(req=req, revision=revision),)
                 self.assert_refused("frozen", **{**_FREEZE, "baseline": baseline})
 
     def test_a_baseline_req_held_elsewhere_is_named_where_it_is_held(self) -> None:
         # output-contract: the refusal's what-failed part, RP-12 ruling 101
-        baseline = (BaselinedReq(req="REQ-3", revision=1),)
+        baseline = (BaselinedReq(req="REQ-0003-other", revision=1),)
         refusal = self.assert_refused("frozen", **{**_FREEZE, "baseline": baseline})
         self.assertEqual(
             refusal,
-            "REQ-3 is held on RP-0003-other; order RO-0001-import freezes only the repair REQs "
-            "held on its package RP-0001-stamp (RP-12 rulings 2 and 45).",
+            "REQ-0003-other is held on RP-0003-other; order RO-0001-import freezes only the "
+            "repair REQs held on its package RP-0001-stamp (RP-12 rulings 2 and 45).",
         )
 
     def test_a_req_sits_in_one_live_orders_baseline_at_a_time(self) -> None:
@@ -370,7 +370,7 @@ class FreezeTests(_OrderCase):
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
         output = self.assert_refused("frozen", order="RO-0002-matcher", **_FREEZE)
         self.assertIn("RO-0001-import", output)
-        both = (BaselinedReq(req="REQ-2", revision=1),)
+        both = (BaselinedReq(req="REQ-0002-import", revision=1),)
         self.assertEqual(
             self.move("frozen", order="RO-0002-matcher", **{**_FREEZE, "baseline": both}).baseline,
             both,
@@ -385,7 +385,9 @@ class FreezeTests(_OrderCase):
         self.assert_refused("inspected")
 
     def supersede_req_1(self) -> None:
-        successor = _repair_req("REQ-4", "RP-0001-stamp").model_copy(update={"supersedes": "REQ-1"})
+        successor = _repair_req("REQ-0004-resume", "RP-0001-stamp").model_copy(
+            update={"supersedes": "REQ-0001-stamp"}
+        )
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, successor)})
 
     def test_a_superseded_req_alone_is_never_frozen(self) -> None:
@@ -396,37 +398,48 @@ class FreezeTests(_OrderCase):
     def test_a_superseded_req_beside_its_successor_is_never_frozen(self) -> None:
         """Ruling 85: no order owes a replaced obligation together with its replacement."""
         self.supersede_req_1()
-        both = (BaselinedReq(req="REQ-1", revision=1), BaselinedReq(req="REQ-4", revision=1))
+        both = (
+            BaselinedReq(req="REQ-0001-stamp", revision=1),
+            BaselinedReq(req="REQ-0004-resume", revision=1),
+        )
         self.assertIn("ruling 85", self.assert_refused("frozen", **{**_FREEZE, "baseline": both}))
 
     def test_the_successor_is_frozen_in_its_place(self) -> None:
         self.supersede_req_1()
-        successor = (BaselinedReq(req="REQ-4", revision=1),)
+        successor = (BaselinedReq(req="REQ-0004-resume", revision=1),)
         frozen = self.move("frozen", **{**_FREEZE, "baseline": successor})
         self.assertEqual(frozen.baseline, successor)
 
     def test_a_chain_names_the_req_that_supersedes_it_last(self) -> None:
         """Ruling 85: the refusal names the REQ that can be frozen, the chain's head."""
         self.supersede_req_1()
-        head = _repair_req("REQ-5", "RP-0001-stamp").model_copy(update={"supersedes": "REQ-4"})
+        head = _repair_req("REQ-0005-matcher", "RP-0001-stamp").model_copy(
+            update={"supersedes": "REQ-0004-resume"}
+        )
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, head)})
         output = self.assert_refused("frozen", **_FREEZE)
-        self.assertIn("Freeze REQ-5 instead", output)
+        self.assertIn("Freeze REQ-0005-matcher instead", output)
 
     def test_a_split_names_every_head_of_the_chain(self) -> None:
         """Ruling 87: a REQ split into two successors names both as REQs to freeze."""
         self.supersede_req_1()
-        split = _repair_req("REQ-6", "RP-0001-stamp").model_copy(update={"supersedes": "REQ-1"})
-        head = _repair_req("REQ-7", "RP-0001-stamp").model_copy(update={"supersedes": "REQ-6"})
+        split = _repair_req("REQ-0006-split", "RP-0001-stamp").model_copy(
+            update={"supersedes": "REQ-0001-stamp"}
+        )
+        head = _repair_req("REQ-0007-carry", "RP-0001-stamp").model_copy(
+            update={"supersedes": "REQ-0006-split"}
+        )
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, split, head)})
         output = self.assert_refused("frozen", **_FREEZE)
-        self.assertIn("Freeze REQ-4 or REQ-7 instead", output)
+        self.assertIn("Freeze REQ-0004-resume or REQ-0007-carry instead", output)
 
     def test_a_cycled_chain_names_no_req_to_freeze(self) -> None:
         """Ruling 87: a hand-made cycle has no head, so the refusal names none."""
         self.supersede_req_1()
         reqs = tuple(
-            req.model_copy(update={"supersedes": "REQ-4"}) if req.id == "REQ-1" else req
+            req.model_copy(update={"supersedes": "REQ-0004-resume"})
+            if req.id == "REQ-0001-stamp"
+            else req
             for req in self.catalog.reqs
         )
         self.catalog = self.catalog.model_copy(update={"reqs": reqs})
@@ -546,7 +559,7 @@ class GateFiveTests(_OrderCase):
 
     def test_a_redirects_successor_that_has_frozen_is_refused(self) -> None:
         self.walk_to("accepted")
-        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-2", revision=1),)}
+        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)}
         self.walk_to("frozen", order="RO-0002-matcher", **second)
         words = {"decision": "redirect", "attestor": "g0", "attestation_text": "rework"}
         self.assertIn("ruling 75", self.refused(superseded_by="RO-0002-matcher", **words))
@@ -556,7 +569,7 @@ class GateFiveTests(_OrderCase):
         self.walk_to("accepted")
         self.assertEqual(order_holds(self.ledger, "RO-0001-import"), {})
         self.close(**_CLOSE)
-        self.assertEqual(order_holds(self.ledger, "RO-0001-import"), {"REQ-1": 1})
+        self.assertEqual(order_holds(self.ledger, "RO-0001-import"), {"REQ-0001-stamp": 1})
 
     def test_no_other_decision_holds_a_req(self) -> None:
         self.walk_to("accepted")
@@ -618,7 +631,7 @@ class FootprintSealTests(_OrderCase):
             update={"work_packages": (widened, _package("RP-0003-other"))}
         )
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
-        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-2", revision=1),)}
+        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)}
         self.move("frozen", order="RO-0002-matcher", **second)
         self.assertEqual(
             declared_modules(self.ledger, self.package()), ("src/stamp.py", "src/extra.py")
@@ -632,14 +645,14 @@ class FootprintSealTests(_OrderCase):
             update={"work_packages": (narrowed, _package("RP-0003-other"))}
         )
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
-        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-2", revision=1),)}
+        second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)}
         output = self.assert_refused("frozen", order="RO-0002-matcher", **second)
         self.assertIn("src/stamp.py", output)
         self.assertIn("rulings 56 and 71", output)
 
     def test_another_packages_order_does_not_seal_this_one(self) -> None:
         self.move("opened", order="RO-0003-other", **_PAYLOADS["opened"])
-        other = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-3", revision=1),)}
+        other = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0003-other", revision=1),)}
         self.move("frozen", order="RO-0003-other", **other)
         self.assertFalse(footprint_sealed(self.ledger, "RP-0001-stamp"))
 
@@ -667,7 +680,7 @@ class AlterationApprovalTests(_OrderCase):
         ]
         self.catalog = self.catalog.model_copy(update={"work_packages": tuple(held)})
 
-    def freeze(self, *approved: str, order: str = "RO-0001-import", req: str = "REQ-1"):
+    def freeze(self, *approved: str, order: str = "RO-0001-import", req: str = "REQ-0001-stamp"):
         baseline = (BaselinedReq(req=req, revision=1),)
         return self.move(
             "frozen", order=order, **{**_FREEZE, "baseline": baseline},
@@ -691,16 +704,16 @@ class AlterationApprovalTests(_OrderCase):
         self.plan("ALT-1", "ALT-2", "ALT-3")
         output = self.assert_refused(
             "frozen", order="RO-0002-matcher",
-            **{**_FREEZE, "baseline": (BaselinedReq(req="REQ-2", revision=1),)},
+            **{**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)},
             approved_alterations=("ALT-1", "ALT-2", "ALT-3"),
         )  # fmt: skip
         self.assertIn("['ALT-3'] are due", output)
-        event = self.freeze("ALT-3", order="RO-0002-matcher", req="REQ-2")
+        event = self.freeze("ALT-3", order="RO-0002-matcher", req="REQ-0002-import")
         self.assertEqual(event.approved_alterations, ("ALT-3",))
 
     def test_nothing_due_is_an_empty_approval(self) -> None:
         self.freeze("ALT-1", "ALT-2")
-        event = self.freeze(order="RO-0002-matcher", req="REQ-2")
+        event = self.freeze(order="RO-0002-matcher", req="REQ-0002-import")
         self.assertEqual(event.approved_alterations, ())
 
     def test_another_packages_approvals_do_not_count(self) -> None:
@@ -708,7 +721,11 @@ class AlterationApprovalTests(_OrderCase):
         self.move("opened", order="RO-0003-other", **_PAYLOADS["opened"])
         held: list[OrderTransitionedEvent] = []
         self.assertIsNone(
-            _raised(lambda: held.append(self.freeze("ALT-1", order="RO-0003-other", req="REQ-3")))
+            _raised(
+                lambda: held.append(
+                    self.freeze("ALT-1", order="RO-0003-other", req="REQ-0003-other")
+                )
+            )
         )
         self.assertEqual(held[0].approved_alterations, ("ALT-1",))
         self.assert_refused("frozen", **_FREEZE, approved_alterations=("ALT-2",))

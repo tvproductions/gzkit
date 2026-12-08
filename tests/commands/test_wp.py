@@ -32,7 +32,7 @@ _OUTCOME = {
     "retired": False,
 }
 _REQ = {
-    "id": "REQ-1",
+    "id": "REQ-0001-stamp",
     "specialization": "catalog",
     "member_of": "H1",
     "statement": "A resumed session names its predecessor.",
@@ -179,7 +179,7 @@ class EvidenceTests(_WpCase):
         self.gz("evidence", "WP-0002-resume", "--oqe", "early", code=3)
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         self.gz(
-            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-0001-stamp@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
         self.gz("commence", "WP-0002-resume", "--evidence", "E")
@@ -252,7 +252,7 @@ class LifecycleTests(_WpCase):
     def test_the_verbs_walk_the_whole_lifecycle(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "start the resume package")
         self.gz(
-            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-0001-stamp@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
         self.gz("commence", "WP-0002-resume", "--evidence", "E")
@@ -264,7 +264,7 @@ class LifecycleTests(_WpCase):
         moves = [row["to_state"] for row in _ledger_rows("work_package_transitioned")]
         self.assertEqual(moves, ["initiated", "frozen", "commenced", "accepted", "closed"])
         frozen = _ledger_rows("work_package_transitioned")[1]
-        self.assertEqual(frozen["baseline"], [{"req": "REQ-1", "revision": 2}])
+        self.assertEqual(frozen["baseline"], [{"req": "REQ-0001-stamp", "revision": 2}])
 
     def test_a_skipped_step_exits_3_and_books_nothing(self) -> None:
         self.gz("commence", "WP-0002-resume", "--evidence", "E", code=3)
@@ -273,7 +273,7 @@ class LifecycleTests(_WpCase):
     def test_a_malformed_baseline_entry_exits_3(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         self.gz(
-            "freeze", "WP-0002-resume", "--baseline", "REQ-1", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-0001-stamp", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E", code=3,
         )  # fmt: skip
 
@@ -374,7 +374,7 @@ class ChangeTests(_WpCase):
     def test_a_closed_package_answers_before_an_unreadable_marker(self) -> None:
         """Ruling 226 on ruling 214's path: the writer's own refusals answer first."""
         self.gz(
-            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-0001-stamp@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
         self.gz("commence", "WP-0002-resume", "--evidence", "E")

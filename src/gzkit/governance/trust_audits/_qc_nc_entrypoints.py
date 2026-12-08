@@ -1361,14 +1361,14 @@ def _ep_catalog_repair_reqs(root: Path) -> list[ValidationError]:
 
     errors = audit_catalog(root)
     planted = (
-        "Repair REQ REQ-1 is held on WP-0001-d",
-        "Repair REQ REQ-2 names problem report #99",
-        "Repair REQ REQ-4 aligns to REQ-9",
-        "REQ-5 supersedes REQ-8, which is no REQ",
-        "Repair REQ REQ-6 supersedes catalog REQ REQ-10",
+        "Repair REQ REQ-0001-r is held on WP-0001-d",
+        "Repair REQ REQ-0002-r names problem report #99",
+        "Repair REQ REQ-0004-r aligns to REQ-0009-r",
+        "REQ-0005-r supersedes REQ-0008-r, which is no REQ",
+        "Repair REQ REQ-0006-r supersedes catalog REQ REQ-0010-c",
     )
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
-    decoy = any("REQ-3" in error.message for error in errors)
+    decoy = any("REQ-0003-r" in error.message for error in errors)
     on_store = all(error.field == "reqs" for error in errors)
     clean = on_store and not decoy and len(errors) == len(planted)
     return errors if caught == [1] * len(planted) and clean else []

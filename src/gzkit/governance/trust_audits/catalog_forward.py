@@ -21,17 +21,17 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.core.domain.identifiers import ReqRecordId
 from gzkit.core.models import (
     ADR_POOL_ID_BODY,
     ADR_SHORT_ID_BODY,
-    CATALOG_REQ_ID_BODY,
     OBPI_SHORT_ID_BODY,
     REQ_ID_BODY_PLAIN,
 )
 from gzkit.models.catalog import DeliveryEventsFile
 
 #: A REQ id in either grammar, standing alone as a token.
-_REQ_NAME = re.compile(rf"(?<![\w.-])(?:{REQ_ID_BODY_PLAIN}|{CATALOG_REQ_ID_BODY})(?![\w.-])")
+_REQ_NAME = re.compile(rf"(?<![\w.-])(?:{REQ_ID_BODY_PLAIN}|{ReqRecordId.body()})(?![\w.-])")
 #: An OBPI or ADR id, frozen legacy work (RO-5 tranche 4); a slug may follow it.
 _LEGACY_NAME = re.compile(
     rf"(?<![\w.-])(?:{OBPI_SHORT_ID_BODY}|{ADR_POOL_ID_BODY}|{ADR_SHORT_ID_BODY})(?![\w.])"

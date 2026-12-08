@@ -34,7 +34,7 @@ Feature: Work packages run through the gz wp verbs
   Scenario: freezing an order the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp order freeze RO-0099-nothing --baseline REQ-1@1 --risk-note R --review-receipt V --evidence E"
+    When I run the gz command "wp order freeze RO-0099-nothing --baseline REQ-0001-stamp@1 --risk-note R --review-receipt V --evidence E"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/orders.json"
 
@@ -45,7 +45,7 @@ Feature: Work packages run through the gz wp verbs
   Scenario: a repair requirement on a package the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp req new RP-0099-nothing --statement S. --criterion a|b|c --kind BEHAVIOR --problem-report 1"
+    When I run the gz command "wp req new RP-0099-nothing --slug stamp --statement S. --criterion a|b|c --kind BEHAVIOR --problem-report 1"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/work_packages.json"
 

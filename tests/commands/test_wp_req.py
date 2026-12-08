@@ -1,11 +1,13 @@
 """``gz wp req new``: RP-12 O2 task 2.
 
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: `gz wp req new
-<WP-id>` writes one repair REQ with the next `REQ-<n>`, held on that package,
+<WP-id>` writes one repair REQ with the next `REQ-nnnn-<slug>`, held on that package,
 carrying its statement, criteria, kind and problem report, and refuses a package
 not of `kind: repair` and an issue the package does not carry (ruling 48); the
 REQ lives in `data/catalog/reqs.json` beside the catalog's (ruling 45). A refusal
-exits 3 and writes nothing; an unknown package exits 1.
+exits 3 and writes nothing; an unknown package exits 1. The slug is the caller's, as for
+`gz wp order new`, since the store's one sequence takes the identifier module's form
+(requirements model § 13.2; contract § Rulings of 2026-12-08, operator "A").
 """
 
 import json
@@ -21,7 +23,7 @@ from tests.commands.test_wp_order import _OUTCOME, _package
 from tests.test_order_ledger import _raised
 
 _CATALOG_REQ = {
-    "id": "REQ-4",
+    "id": "REQ-0004-resume",
     "specialization": "catalog",
     "member_of": "H1",
     "statement": "A resumed session names its predecessor.",
@@ -79,7 +81,7 @@ class _ReqCase(unittest.TestCase):
         return result.output if code == 0 else " ".join(result.output.split())
 
     def new(self, *extra: str, package: str = "RP-0001-stamp", code: int = 0) -> str:
-        args = ["new", package, "--statement", "The generator imports by its public name."]
+        args = ["new", package, "--slug", "import", "--statement", "The generator imports."]
         args += ["--criterion", _CRITERION, "--kind", "BEHAVIOR", "--problem-report", "1301"]
         return self.gz(*args, *extra, code=code)
 
@@ -101,16 +103,16 @@ class ReqNewTests(_ReqCase):
         # when
         lines = self.new().splitlines()
         # then
-        self.assertEqual(lines, ["Wrote REQ-5, a repair REQ held on RP-0001-stamp."])
+        self.assertEqual(lines, ["Wrote REQ-0005-import, a repair REQ held on RP-0001-stamp."])
 
     def test_new_writes_a_repair_req_past_the_highest_id_and_the_store_passes(self) -> None:
-        self.new("--aligns-to", "REQ-4")
+        self.new("--aligns-to", "REQ-0004-resume")
         _, written = _reqs()
-        self.assertEqual(written["id"], "REQ-5")
+        self.assertEqual(written["id"], "REQ-0005-import")
         self.assertEqual(written["specialization"], "repair")
         self.assertEqual(written["held_on"], "RP-0001-stamp")
         self.assertEqual(written["problem_report"], 1301)
-        self.assertEqual(written["aligns_to"], "REQ-4")
+        self.assertEqual(written["aligns_to"], "REQ-0004-resume")
         self.assertEqual(written["revision"], 1)
         self.assertEqual(written["criteria"][0]["required_outcome"], "it imports a public name")
         self.assertEqual([e for e in audit_catalog(Path.cwd()) if e.field == "reqs"], [])
@@ -118,8 +120,8 @@ class ReqNewTests(_ReqCase):
     def test_a_new_req_may_supersede_one_the_store_holds(self) -> None:
         """Ruling 31: a change to the obligation is a new REQ carrying `supersedes`."""
         self.new()
-        self.new("--supersedes", "REQ-5")
-        self.assertEqual(_reqs()[-1]["supersedes"], "REQ-5")
+        self.new("--supersedes", "REQ-0005-import")
+        self.assertEqual(_reqs()[-1]["supersedes"], "REQ-0005-import")
         self.assertIsNone(_reqs()[1]["supersedes"])
 
     def test_a_delivery_package_takes_no_repair_req(self) -> None:
@@ -128,14 +130,32 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_issue_the_package_does_not_carry_is_refused(self) -> None:
-        args = ["new", "RP-0001-stamp", "--statement", "S.", "--criterion", _CRITERION]
+        args = [
+            "new",
+            "RP-0001-stamp",
+            "--slug",
+            "x",
+            "--statement",
+            "S.",
+            "--criterion",
+            _CRITERION,
+        ]
         output = self.gz(*args, "--kind", "SUPPORT", "--problem-report", "7", code=3)
         self.assertIn("#7", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_a_package_not_open_takes_no_req(self) -> None:
         """Ruling 2: the package stays open while its REQs are found."""
-        args = ["new", "RP-0003-idle", "--statement", "S.", "--criterion", _CRITERION]
+        args = [
+            "new",
+            "RP-0003-idle",
+            "--slug",
+            "x",
+            "--statement",
+            "S.",
+            "--criterion",
+            _CRITERION,
+        ]
         output = self.gz(*args, "--kind", "SUPPORT", "--problem-report", "1302", code=3)
         self.assertIn("not initiated", output)
         self.assertIn("rulings 2 and 48", output)
@@ -146,7 +166,7 @@ class ReqNewTests(_ReqCase):
 
     def test_a_repair_req_never_supersedes_a_catalog_req(self) -> None:
         """Ruling 50: superseding a catalog REQ is a remodel, the catalog's path."""
-        output = self.new("--supersedes", "REQ-4", code=3)
+        output = self.new("--supersedes", "REQ-0004-resume", code=3)
         self.assertIn("ruling 50", output)
         self.assertEqual(len(_reqs()), 1)
 
@@ -159,9 +179,9 @@ class ReqNewTests(_ReqCase):
         proof = {
             "schema": "gzkit.ledger.v1",
             "event": "req_proof_recorded",
-            "id": "REQ-5",
+            "id": "REQ-0005-import",
             "ts": "2026-11-05T08:00:00+00:00",
-            "req": "REQ-5",
+            "req": "REQ-0005-import",
             "revision": 1,
             "commit": "abc1234",
             "verdict": "SATISFIED",
@@ -170,7 +190,7 @@ class ReqNewTests(_ReqCase):
         with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as ledger:
             ledger.write(json.dumps(proof) + "\n")
         self.new()
-        self.assertEqual([req["id"] for req in _reqs()], ["REQ-4", "REQ-6"])
+        self.assertEqual([req["id"] for req in _reqs()], ["REQ-0004-resume", "REQ-0006-import"])
 
     def test_a_store_broken_before_the_call_names_the_validator(self) -> None:
         """The fault is the store's, so the next step is the validator, not the call."""
@@ -188,8 +208,8 @@ class ReqNewTests(_ReqCase):
     def test_a_refusal_names_the_value_at_fault_and_the_call_to_rerun(self) -> None:
         """Guardrail prose: what failed by the value or flag typed, why, and the next step."""
         for extra, flag in (
-            (("--aligns-to", "REQ-9"), "REQ-9"),
-            (("--supersedes", "REQ-9"), "REQ-9"),
+            (("--aligns-to", "REQ-0009-ghost"), "REQ-0009-ghost"),
+            (("--supersedes", "REQ-0009-ghost"), "REQ-0009-ghost"),
             (("--criterion", "only two|parts"), "--criterion"),
         ):
             with self.subTest(flag=flag, extra=extra):
@@ -209,10 +229,32 @@ class ReqNewTests(_ReqCase):
         self.assertIn("--aligns-to:", output)
         self.assertIn(
             "The repair requirement is ruled by RP-12 ruling 45. Nothing was written; correct "
-            "the call and re-run `uv run gz wp req new <WP-id> --statement <text> --criterion "
+            "the call and re-run `uv run gz wp req new <WP-id> --slug <slug> --statement <text> "
+            "--criterion "
             "'<state>|<outcome>|<evidence>' --kind <kind> --problem-report <issue>`.",
             output,
         )
+        self.assertEqual(len(_reqs()), 1)
+
+    def test_a_slug_the_form_refuses_exits_3_and_writes_nothing(self) -> None:
+        # output-contract: guardrail-feedback-prose's three parts, § 13.2's slug rule
+        # given a slug that opens with a digit, which W17 refuses
+        args = ["new", "RP-0001-stamp", "--slug", "1import", "--statement", "S."]
+        # when
+        output = self.gz(
+            *args,
+            "--criterion",
+            _CRITERION,
+            "--kind",
+            "BEHAVIOR",
+            "--problem-report",
+            "1301",
+            code=3,
+        )
+        # then
+        self.assertIn("--slug '1import'", output)
+        self.assertIn("REQ-nnnn-<slug>", output)
+        self.assertIn("uv run gz wp req new <WP-id> --slug <slug>", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_unknown_package_exits_1(self) -> None:

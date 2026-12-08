@@ -37,7 +37,6 @@ __all__ = [
     "ADR_SHORT_ID_BODY",
     "ARTIFACT_PREFIX_BODY",
     "ARTIFACT_REF_BODY",
-    "CATALOG_REQ_ID_BODY",
     "ITEM_BODY",
     "KINDS",
     "LEGACY_SLUG_BODY",
@@ -86,9 +85,10 @@ _VERSION_BODY = r"(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9
 # Legacy forms (requirements model § 13.3), frozen for past work
 # ---------------------------------------------------------------------------
 #
-# The ADR, OBPI, REQ and TASK grammars of the semver series and the catalog REQ's `REQ-<n>`,
-# moved here from `core/models.py`, which re-exports them for its readers (RP-0002's second
-# task). Widths are the two digits the JSON schemas and the REQ grammar pinned (GHI #615);
+# The ADR, OBPI, REQ and TASK grammars of the semver series, moved here from `core/models.py`,
+# which re-exports them for its readers (RP-0002's second task). The catalog REQ is no legacy
+# form: it is `ReqRecordId`'s `REQ-nnnn-<slug>` (§ 13.2; the second task's third slice). Widths
+# are the two digits the JSON schemas and the REQ grammar pinned (GHI #615);
 # `LEGACY_SLUG_BODY` is the seam's slug, which, unlike `SLUG_BODY`, admits a leading digit.
 
 SEMVER_BODY = r"\d+\.\d+\.\d+"
@@ -132,9 +132,6 @@ REQ_ID_BODY = (
 REQ_ID_BODY_PLAIN = rf"REQ-{SEMVER_BODY}-{ITEM_BODY}-{ITEM_BODY}"
 #: The item-criterion form (``REQ-NN-MM``) a commit message cites, relative to its ADR.
 REQ_SHORT_ID_BODY = rf"REQ-{ITEM_BODY}-{ITEM_BODY}"
-#: The catalog REQ form (``REQ-<n>``): sequential, area-free, never reused. It carries
-#: no dots, so it never reads as the legacy form (drydock RO-3).
-CATALOG_REQ_ID_BODY = r"REQ-[1-9][0-9]*"
 TASK_ID_BODY = (
     rf"TASK-(?P<semver>{SEMVER_BODY})-(?P<obpi_item>{ITEM_BODY})"
     rf"-(?P<req_index>{ITEM_BODY})-(?P<seq>{ITEM_BODY})"

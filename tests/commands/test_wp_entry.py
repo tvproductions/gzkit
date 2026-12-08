@@ -107,12 +107,13 @@ class _EntryCase(unittest.TestCase):
                 *("--purpose", "P.", "--operator-text", "open it"),
             ],
             [
-                *("wp", "req", "new", "RP-0001-stamp", "--statement", "The stamp imports."),
+                *("wp", "req", "new", "RP-0001-stamp", "--slug", "stamp"),
+                *("--statement", "The stamp imports."),
                 *("--criterion", "an import|ok|a test", "--kind", "BEHAVIOR"),
                 *("--problem-report", "1301"),
             ],
             [
-                *("wp", "order", "freeze", "RO-0001-import", "--baseline", "REQ-1@1"),
+                *("wp", "order", "freeze", "RO-0001-import", "--baseline", "REQ-0001-stamp@1"),
                 *("--risk-note", "Touches the hook.", "--review-receipt", "review-01"),
                 *("--evidence", "E"),
             ],

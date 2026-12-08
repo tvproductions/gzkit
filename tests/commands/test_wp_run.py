@@ -57,7 +57,7 @@ def _rows(kind: str) -> list[dict[str, Any]]:
 class _RunCase(_CommencedOrder):
     """A commenced order on a repair package, driven through the run's verbs."""
 
-    def _dispatch(self, role: str, req: str = "REQ-1") -> int:
+    def _dispatch(self, role: str, req: str = "REQ-0001-stamp") -> int:
         args = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--role", role, "--model", "m"]
         return self.runner.invoke(main, [*args, "--req", req]).exit_code
 
@@ -186,7 +186,7 @@ class TestRunVerbs(_RunCase):
     def test_a_block_records_the_count_and_an_unblock_clears_it(self) -> None:
         self.assertEqual(self._dispatch("Implementer"), 0)
         self.assertEqual(self._block(), 0)
-        self.assertEqual(_rows("work_package_blocked")[0]["fix_cycles"], {"REQ-1@1": 0})
+        self.assertEqual(_rows("work_package_blocked")[0]["fix_cycles"], {"REQ-0001-stamp@1": 0})
         self.assertEqual(self._dispatch("SpecReviewer"), 3)
         args = [
             "wp",
@@ -206,7 +206,7 @@ class TestRunVerbs(_RunCase):
         self,
     ) -> None:
         args = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--role", "Implementer", "--model", "m"]
-        result = self.runner.invoke(main, [*args, "--req", "REQ-1"])
+        result = self.runner.invoke(main, [*args, "--req", "REQ-0001-stamp"])
         self.assertEqual(result.exit_code, 0, msg=result.output)
         (row,) = _rows("work_package_dispatched")
         self.assertEqual(row["intended_root"], Path.cwd().resolve().as_posix())
@@ -232,7 +232,7 @@ class TestRunVerbs(_RunCase):
         scratch = Path("scratch")
         scratch.mkdir()
         args = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--role", "Implementer", "--model", "m"]
-        args = [*args, "--req", "REQ-1"]
+        args = [*args, "--req", "REQ-0001-stamp"]
         named = self.runner.invoke(main, [*args, "--root", "scratch"])
         self.assertEqual(named.exit_code, 0, msg=named.output)
         self.assertEqual(
@@ -309,13 +309,13 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(_rows("dispatch_voided"), [])
 
     def test_a_booking_still_needs_its_role_and_model(self) -> None:
-        bare = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--req", "REQ-1"]
+        bare = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--req", "REQ-0001-stamp"]
         self.assertEqual(self.runner.invoke(main, bare).exit_code, 2)
         self.assertEqual(self.runner.invoke(main, [*bare, "--role", "Implementer"]).exit_code, 2)
         both = [*bare, "--role", "Implementer", "--model", "m", "--void", "D-0123456789abcdef"]
         self.assertEqual(self.runner.invoke(main, both).exit_code, 2)
         void = ["wp", "dispatch", _PACKAGE, "--void", "D-0123456789abcdef", "--reason", "r"]
-        for extra in (["--req", "REQ-1"], ["--root", "."], list(_ON_ORDER)):
+        for extra in (["--req", "REQ-0001-stamp"], ["--root", "."], list(_ON_ORDER)):
             with self.subTest(extra=extra):
                 self.assertEqual(self.runner.invoke(main, [*void, *extra]).exit_code, 2)
 
@@ -335,7 +335,7 @@ class TestRunVerbs(_RunCase):
     def test_a_dispatch_on_the_repair_package_alone_exits_3(self) -> None:
         """RP-12 ruling 44: the dispatch names the order, and a refusal books nothing."""
         args = ["wp", "dispatch", _PACKAGE, "--role", "Implementer", "--model", "m"]
-        self.assertEqual(self.runner.invoke(main, [*args, "--req", "REQ-1"]).exit_code, 3)
+        self.assertEqual(self.runner.invoke(main, [*args, "--req", "REQ-0001-stamp"]).exit_code, 3)
         self.assertEqual(_rows("work_package_dispatched"), [])
 
     def test_the_exit_and_req_flags_reach_the_ledger(self) -> None:
@@ -360,13 +360,13 @@ class TestRunVerbs(_RunCase):
         with patch("gzkit.commands.wp.record_work_package_dispatch") as dispatch:
             dispatch.side_effect = WorkPackageLedgerError("stop")
             args = ["wp", "dispatch", _PACKAGE, "--role", "Implementer", "--model", "m"]
-            self.runner.invoke(main, [*args, "--req", "REQ-1"])
-        self.assertEqual(dispatch.call_args.args[2].req, "REQ-1")
+            self.runner.invoke(main, [*args, "--req", "REQ-0001-stamp"])
+        self.assertEqual(dispatch.call_args.args[2].req, "REQ-0001-stamp")
         with patch("gzkit.commands.wp.record_work_package_unblock") as unblock:
             unblock.side_effect = WorkPackageLedgerError("stop")
             args = ["wp", "unblock", _PACKAGE, "--operator-text", "r", "--attestor", "g0"]
-            self.runner.invoke(main, [*args, "--exit", "reopen", "--req", "REQ-1"])
-        self.assertEqual(unblock.call_args.args[2].req, "REQ-1")
+            self.runner.invoke(main, [*args, "--exit", "reopen", "--req", "REQ-0001-stamp"])
+        self.assertEqual(unblock.call_args.args[2].req, "REQ-0001-stamp")
 
     def test_an_unknown_package_exits_1(self) -> None:
         args = ["wp", "block", "RP-0099-none", *_STOP, "--reason", "r", "--next-action", "a"]

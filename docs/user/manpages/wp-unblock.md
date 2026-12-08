@@ -224,15 +224,15 @@ Lifted the stop on order RO-0001-import of RP-0001-stamp, without a resolution.
 ```
 
 On the unit tests' delivery-package fixture (`tests/commands/test_wp_run.py`),
-`WP-0001-loop` blocked with `REQ-7@2` at the bound:
+`WP-0001-loop` blocked with `REQ-0007-resume@2` at the bound:
 
 ```console
 $ uv run gz wp unblock WP-0001-loop --operator-text again --attestor g0
-REQ-7@2 at the bound; name an exit: reopen, departure, hold, terminate.
+REQ-0007-resume@2 at the bound; name an exit: reopen, departure, hold, terminate.
 $ uv run gz wp unblock WP-0001-loop --operator-text "hold it" --attestor g0 --exit hold
 Unblocked WP-0001-loop: operator-ruling by exit hold.
-$ uv run gz wp dispatch WP-0001-loop --role Implementer --model sonnet --req REQ-7
-REQ-7@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
+$ uv run gz wp dispatch WP-0001-loop --role Implementer --model sonnet --req REQ-0007-resume
+REQ-0007-resume@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```
 

@@ -96,8 +96,8 @@ class _OrderAcceptance(_CommencedOrder):
         held = {item.id: item for item in canonical_obligations(self.root, source)}
         proof = Proof(
             id=f"proof-{uuid.uuid4().hex}",
-            obligation_id="REQ-1",
-            contract_digest=held["REQ-1"].contract_digest,
+            obligation_id="REQ-0001-stamp",
+            contract_digest=held["REQ-0001-stamp"].contract_digest,
             input_digest=input_digest(self.root, source),
             selectors=("tests.test_x.Case.test_y",),
             evidence='{"fixture":"synthetic"}',
@@ -109,7 +109,7 @@ class _OrderAcceptance(_CommencedOrder):
     def reviewer(self, role: str = "SpecReviewer") -> str:
         """Book a reviewer dispatch on the order, one review's binding (rulings 238, 241)."""
         self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
-                "--req", "REQ-1")  # fmt: skip
+                "--req", "REQ-0001-stamp")  # fmt: skip
         return str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
 
     def book_reviewers(self, count: int) -> None:
@@ -354,8 +354,8 @@ class TestTheInspectionsBinding(_ReviewTierCase):
     def test_an_inspection_naming_an_obligation_or_closing_a_finding_is_refused(self) -> None:
         """Ruling 247: an inspection judges its point alone; the buy-back is task 3's."""
         self.seat_dispatch("QAI", self._QAI_ID)
-        finding = _finding("f-1", "REQ-1")
-        closure = {"finding_id": "f-1", "obligation_id": "REQ-1", "proof_id": self.held.id}
+        finding = _finding("f-1", "REQ-0001-stamp")
+        closure = {"finding_id": "f-1", "obligation_id": "REQ-0001-stamp", "proof_id": self.held.id}
         scoped = (
             {"obligation_ids": [self.held.obligation_id]},
             {"verdict": "refuted", "findings": [finding]},
@@ -370,11 +370,14 @@ class TestTheInspectionsBinding(_ReviewTierCase):
 class TestTheOrdersContract(_OrderAcceptance):
     def test_the_order_owes_its_frozen_reqs_alone(self) -> None:
         self.wp(
-            "req", "new", _PACKAGE, "--statement", "The matcher holds.", "--criterion",
+            "req", "new", _PACKAGE, "--slug", "import", "--statement", "The matcher holds.",
+            "--criterion",
             "a match|ok|a test", "--kind", "BEHAVIOR", "--problem-report", "1301",
         )  # fmt: skip
         obligations = canonical_obligations(self.root, resolve_brief(self.root, _ORDER))
-        self.assertEqual([(item.id, item.kind) for item in obligations], [("REQ-1", "BEHAVIOR")])
+        self.assertEqual(
+            [(item.id, item.kind) for item in obligations], [("REQ-0001-stamp", "BEHAVIOR")]
+        )
         self.assertIn("The stamp imports again.", obligations[0].statement)
 
     def test_the_records_are_kept_under_the_orders_id(self) -> None:
@@ -460,7 +463,7 @@ class TestTheOrdersGate(_OrderAcceptance):
     def terminate(self) -> None:
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
-                    "--req", "REQ-1")  # fmt: skip
+                    "--req", "REQ-0001-stamp")  # fmt: skip
         self.wp(
             "block",
             _PACKAGE,
@@ -637,7 +640,7 @@ class TestTheOrdersRoundBound(_OrderAcceptance):
             self.wp("block", _PACKAGE, "--trigger", "operator-decision", "--order", _ORDER,
                     "--reason", "r", "--next-action", "n", "--json")
         )  # fmt: skip
-        self.assertEqual(payload["refutations"], {"REQ-1@1": 1})
+        self.assertEqual(payload["refutations"], {"REQ-0001-stamp@1": 1})
 
 
 class TestTheOrdersDeparture(_OrderAcceptance):
@@ -651,17 +654,22 @@ class TestTheOrdersDeparture(_OrderAcceptance):
         held["work_packages"][0]["departures"] = [
             {"id": f"DFS-{n}", "description": "The claim is bounded.", "form": "waiver",
              "duration": "permanent", "clear_by": None, "req": req}
-            for n, req in ((1, "REQ-1"), (3, "REQ-3"))
+            for n, req in ((1, "REQ-0001-stamp"), (3, "REQ-0003-other"))
         ]  # fmt: skip
         store.write_text(json.dumps(held), encoding="utf-8")
-        for statement in ("The matcher holds.", "The matcher's edge holds."):
+        for slug, statement in (
+            ("import", "The matcher holds."),
+            ("other", "The matcher's edge holds."),
+        ):
             self.wp(
-                "req", "new", _PACKAGE, "--statement", statement, "--criterion",
+                "req", "new", _PACKAGE, "--slug", slug, "--statement", statement,
+                "--criterion",
                 "a match|ok|a test", "--kind", "BEHAVIOR", "--problem-report", "1301",
             )  # fmt: skip
         self.new("matcher")
         self.gz(
-            "freeze", "RO-0002-matcher", "--baseline", "REQ-2@1", "--baseline", "REQ-3@1",
+            "freeze", "RO-0002-matcher",
+            "--baseline", "REQ-0002-import@1", "--baseline", "REQ-0003-other@1",
             "--risk-note", "Touches the matcher.", "--review-receipt", "v", "--evidence", "E",
         )  # fmt: skip
         self.gz("commence", "RO-0002-matcher", "--evidence", "tags", "--no-isolation", "None.")
@@ -697,16 +705,16 @@ class TestTheOrdersDeparture(_OrderAcceptance):
             self.root,
             order,
             Proof(
-                id=f"proof-{uuid.uuid4().hex}", obligation_id="REQ-3",
-                contract_digest=held["REQ-3"].contract_digest,
+                id=f"proof-{uuid.uuid4().hex}", obligation_id="REQ-0003-other",
+                contract_digest=held["REQ-0003-other"].contract_digest,
                 input_digest=input_digest(self.root, source),
                 selectors=("tests.test_x.Case.test_y",), evidence="{}", valid=True,
             ),
         )  # fmt: skip
-        self.depart(order, "REQ-3", "DFS-3")
+        self.depart(order, "REQ-0003-other", "DFS-3")
         self.assertEqual(load_history(self.root, order).proofs, [])
         obligations = canonical_obligations(self.root, resolve_brief(self.root, order))
-        self.assertEqual([item.id for item in obligations], ["REQ-2"])
+        self.assertEqual([item.id for item in obligations], ["REQ-0002-import"])
         self.wp("acceptance", order, "init", "--author", "implementing-session")
         blockers = " ".join(
             acceptance_status(self.root, order, dispatch_scope=dispatch_validator_scope).blockers
@@ -729,13 +737,13 @@ class TestTheOrdersDeparture(_OrderAcceptance):
         digest = input_digest(self.root, resolve_brief(self.root, order))
         receipt = _under(inspection_receipt(digest), qai)
         first = record_review(self.root, order, receipt)
-        self.depart(order, "REQ-3", "DFS-3")
+        self.depart(order, "REQ-0003-other", "DFS-3")
         self.assertEqual([review.id for review in load_history(self.root, order).reviews],
                          [first.id])  # fmt: skip
         self.assertEqual(record_review(self.root, order, receipt).id, first.id)
 
     def test_an_order_whose_every_req_departed_owes_nothing_to_accept(self) -> None:
-        self.depart(_ORDER, "REQ-1", "DFS-1")
+        self.depart(_ORDER, "REQ-0001-stamp", "DFS-1")
         with self.assertRaisesRegex(ValueError, "holds no acceptance obligation"):
             resolve_brief(self.root, _ORDER)
 
@@ -766,7 +774,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
     def test_a_stopped_order_blocked_again_names_the_accept_to_rerun(self) -> None:
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
-                    "--req", "REQ-1")  # fmt: skip
+                    "--req", "REQ-0001-stamp")  # fmt: skip
         self.wp(
             "block",
             _PACKAGE,
@@ -838,7 +846,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
     def test_a_commenced_order_is_refused_a_freeze_for_its_lifecycle_first(self) -> None:
         with mock.patch("gzkit.commands.wp_order.freeze_refusal", return_value="Unsealed.") as fp:
             output = self.gz(
-                "freeze", _ORDER, "--baseline", "REQ-1@1", "--risk-note", "r",
+                "freeze", _ORDER, "--baseline", "REQ-0001-stamp@1", "--risk-note", "r",
                 "--review-receipt", "v", "--evidence", "E", code=3,
             )  # fmt: skip
         fp.assert_not_called()
@@ -859,7 +867,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
     def test_proceed_is_refused_and_the_other_decisions_close_it(self) -> None:
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
-                    "--req", "REQ-1")  # fmt: skip
+                    "--req", "REQ-0001-stamp")  # fmt: skip
         self.wp(
             "block",
             _PACKAGE,
@@ -1012,9 +1020,9 @@ class TestTheOrdersGateFive(_OrderAcceptance):
         )
         self.assertEqual(self.state(), "closed")
         # output-contract: show's text form names the REQs a proceed holds (ruling 78)
-        self.assertIn("  holds: REQ-1@1", self.wp("order", "show", _ORDER).splitlines())
+        self.assertIn("  holds: REQ-0001-stamp@1", self.wp("order", "show", _ORDER).splitlines())
         shown = self.json_of(self.wp("order", "show", _ORDER, "--json"))
-        self.assertEqual(shown["holds"], {"REQ-1": 1})
+        self.assertEqual(shown["holds"], {"REQ-0001-stamp": 1})
 
     def test_a_subagents_call_is_refused_and_books_nothing(self) -> None:
         """Ruling 77: Gate 5 is the operator's act."""

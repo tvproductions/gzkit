@@ -72,7 +72,9 @@ class TestNaming(unittest.TestCase):
 
     def test_a_catalog_req_in_any_field_names_one(self):
         self.assertTrue(
-            names_req_or_outcome(_row("gate_checked", _AFTER, evidence="REQ-7"), frozenset())
+            names_req_or_outcome(
+                _row("gate_checked", _AFTER, evidence="REQ-0007-carry"), frozenset()
+            )
         )
 
     def test_an_outcome_field_names_one_only_when_the_catalog_holds_the_code(self):
@@ -87,7 +89,9 @@ class TestNaming(unittest.TestCase):
         self.assertFalse(names_req_or_outcome(_row("task_started", _AFTER), frozenset()))
 
     def test_a_req_lookalike_inside_a_longer_token_is_not_a_name(self):
-        row = _row("gate_checked", _AFTER, evidence="see PREREQ-12x and REQ-0 and REQ-12a")
+        row = _row(
+            "gate_checked", _AFTER, evidence="see PREREQ-0012-x and REQ-0012-x_y and REQ-0012-x.y"
+        )
         self.assertFalse(names_req_or_outcome(row, frozenset()))
 
 
@@ -140,7 +144,7 @@ class TestReading(unittest.TestCase):
     def test_an_unlisted_type_and_a_named_event_are_not_counted(self):
         rows = [
             _row("insight_recorded", _AFTER),
-            _row("task_started", _AFTER, req_id="REQ-3"),
+            _row("task_started", _AFTER, req_id="REQ-0003-other"),
         ]
         reading = forward_rule_reading(rows, _registry(), frozenset())
         self.assertEqual((reading.read, reading.unnamed), (1, {}))

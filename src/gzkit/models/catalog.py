@@ -21,8 +21,13 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
-from gzkit.core.domain.identifiers import RoRecordId, RpRecordId, WoRecordId, WpRecordId
-from gzkit.core.models import CATALOG_REQ_ID_BODY
+from gzkit.core.domain.identifiers import (
+    ReqRecordId,
+    RoRecordId,
+    RpRecordId,
+    WoRecordId,
+    WpRecordId,
+)
 from gzkit.registries import RegistryError, load_registry, registry_path
 
 #: The catalog files, by kind, and the seam name each is read under.
@@ -41,8 +46,9 @@ DELIVERY_EVENTS_FILE = "catalog/delivery_events.json"
 #: An outcome code: its family letter and a dotted number, `H1.4`.
 OUTCOME_CODE_PATTERN = r"^[A-Z][1-9][0-9]*(\.[1-9][0-9]*)*$"
 
-#: A catalog REQ id, its grammar held by the identity seam.
-REQ_ID_PATTERN = rf"^{CATALOG_REQ_ID_BODY}$"
+#: A requirement's id, in the identifier module's form `REQ-nnnn-<slug>`, one sequence for both
+#: specializations (requirements model § 13.2, W17, W30; RP-12 ruling 45).
+REQ_ID_PATTERN = rf"^{ReqRecordId.body()}$"
 
 #: A package's id, in the identifier module's forms: `WP-nnnn-<slug>` for a work package,
 #: `RP-nnnn-<slug>` for a repair package, each kind its own sequence (requirements model § 13.2,
@@ -134,7 +140,7 @@ class ReqBase(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    id: str = Field(..., pattern=REQ_ID_PATTERN, description="`REQ-<n>`, never reused.")
+    id: str = Field(..., pattern=REQ_ID_PATTERN, description="`REQ-nnnn-<slug>`, never reused.")
     statement: str = Field(..., min_length=1, description="Effect and rationale.")
     criteria: tuple[Criterion, ...] = Field(..., min_length=1, description="Acceptance criteria.")
     kind: Literal["BEHAVIOR", "SUPPORT", "STRUCTURAL-FENCE"] = Field(

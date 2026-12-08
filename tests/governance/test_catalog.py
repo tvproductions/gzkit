@@ -121,7 +121,7 @@ class _Tree(unittest.TestCase):
         (self.root / "data" / "catalog").mkdir(parents=True)
         self.write("families", [_family("H"), _family("G", "common")])
         self.write("outcomes", [_outcome("H1")])
-        self.write("reqs", [_req("REQ-1")])
+        self.write("reqs", [_req("REQ-0001-stamp")])
         self.write("externals", [])
         self.write("work_packages", [])
         self.write("orders", [])
@@ -170,25 +170,34 @@ class TestModels(unittest.TestCase):
                 Outcome.model_validate(_outcome(code))
 
     def test_a_req_id_is_the_area_free_sequential_grammar(self):
-        self.assertEqual(CatalogReq.model_validate(_req("REQ-12")).id, "REQ-12")
-        for req_id in ("REQ-0", "REQ-01", "REQ-0.35.0-01-01", "REQ-H1-1", "req-1"):
+        req_id = "REQ-0012-import-name"
+        self.assertEqual(CatalogReq.model_validate(_req(req_id)).id, req_id)
+        for req_id in (
+            "REQ-12",
+            "REQ-0012",
+            "REQ-12-import",
+            "REQ-0012-1import",
+            "REQ-0.35.0-01-01",
+            "REQ-H1-1",
+            "req-0012-import",
+        ):
             with self.subTest(req_id=req_id), self.assertRaises(PydanticValidationError):
                 CatalogReq.model_validate(_req(req_id))
 
     def test_a_req_carries_one_kind_of_three(self):
         with self.assertRaises(PydanticValidationError):
-            CatalogReq.model_validate({**_req("REQ-1"), "kind": "PROSE"})
+            CatalogReq.model_validate({**_req("REQ-0001-stamp"), "kind": "PROSE"})
 
     def test_a_req_has_at_least_one_criterion_and_a_positive_revision(self):
         with self.assertRaises(PydanticValidationError):
-            CatalogReq.model_validate({**_req("REQ-1"), "criteria": []})
+            CatalogReq.model_validate({**_req("REQ-0001-stamp"), "criteria": []})
         with self.assertRaises(PydanticValidationError):
-            CatalogReq.model_validate({**_req("REQ-1"), "revision": 0})
+            CatalogReq.model_validate({**_req("REQ-0001-stamp"), "revision": 0})
 
     def test_a_req_carries_no_proof_and_an_outcome_no_lifecycle_state(self):
         """Proof and delivery status live only in the ledger (decisions 3 and 4)."""
         with self.assertRaises(PydanticValidationError):
-            CatalogReq.model_validate({**_req("REQ-1"), "verdict": "SATISFIED"})
+            CatalogReq.model_validate({**_req("REQ-0001-stamp"), "verdict": "SATISFIED"})
         with self.assertRaises(PydanticValidationError):
             Outcome.model_validate({**_outcome("H1"), "state": "validated"})
 
@@ -220,7 +229,7 @@ class TestStructure(_Tree):
         catalog = load_catalog(self.root)
         self.assertEqual([f.code for f in catalog.families], ["H", "G"])
         self.assertEqual([o.code for o in catalog.outcomes], ["H1"])
-        self.assertEqual([r.id for r in catalog.reqs], ["REQ-1"])
+        self.assertEqual([r.id for r in catalog.reqs], ["REQ-0001-stamp"])
 
     def test_a_missing_file_is_a_finding(self):
         (self.root / "data" / "catalog" / "reqs.json").unlink()
@@ -257,7 +266,7 @@ class TestStructure(_Tree):
         self.assertEqual(self.fields(), ["outcomes"])
 
     def test_a_duplicate_req_id_fails(self):
-        self.write("reqs", [_req("REQ-1"), _req("REQ-1")])
+        self.write("reqs", [_req("REQ-0001-stamp"), _req("REQ-0001-stamp")])
         self.assertEqual(self.fields(), ["reqs"])
 
     def test_an_outcome_in_a_family_the_legend_lacks_fails(self):
@@ -343,11 +352,13 @@ class TestWorkPackages(_Tree):
 
     def test_a_departure_on_a_req_names_one_the_catalog_holds(self):
         self.write(
-            "work_packages", [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-1")])]
+            "work_packages",
+            [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-0001-stamp")])],
         )
         self.assertEqual(audit_catalog(self.root), [])
         self.write(
-            "work_packages", [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-2")])]
+            "work_packages",
+            [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-0002-import")])],
         )
         self.assertEqual(self.fields(), ["work_packages"])
 

@@ -176,19 +176,19 @@ class TestGovernedBy(unittest.TestCase):
 
 class TestMemberOf(unittest.TestCase):
     def test_a_req_in_an_outcome_the_catalog_lacks_fails(self):
-        catalog = _catalog((_outcome("H1"),), (_req("REQ-1", member_of="H2"),))
+        catalog = _catalog((_outcome("H1"),), (_req("REQ-0001-stamp", member_of="H2"),))
         self.assertEqual(_edges(catalog), ["member_of"])
 
 
 class TestDerivesFrom(unittest.TestCase):
     def test_a_live_fr_and_a_section_seven_attribute_resolve(self):
-        req = _req("REQ-1", derives_from=["FR-005a", "NFR-performance"])
+        req = _req("REQ-0001-stamp", derives_from=["FR-005a", "NFR-performance"])
         self.assertEqual(_edges(_catalog((_outcome("H1"),), (req,))), [])
 
     def test_a_retired_or_unknown_need_fails(self):
         for need in ("FR-004", "FR-099", "NFR-runtime"):
             with self.subTest(need=need):
-                req = _req("REQ-1", derives_from=[need])
+                req = _req("REQ-0001-stamp", derives_from=[need])
                 self.assertEqual(_edges(_catalog((_outcome("H1"),), (req,))), ["derives_from"])
 
 
@@ -200,7 +200,7 @@ class TestCoverageReport(unittest.TestCase):
         self.assertEqual(coverage_gaps(_catalog(), needs), list(needs))
 
     def test_a_derived_need_drops_out_of_the_report(self):
-        req = _req("REQ-1", derives_from=["FR-001", "NFR-performance"])
+        req = _req("REQ-0001-stamp", derives_from=["FR-001", "NFR-performance"])
         gaps = coverage_gaps(_catalog((_outcome("H1"),), (req,)), prd_needs(_PRD))
         self.assertEqual(gaps, ["FR-005a", "NFR-explainability"])
 
@@ -208,8 +208,8 @@ class TestCoverageReport(unittest.TestCase):
 def _bindings(
     *,
     tags: frozenset[str] = frozenset({"H1"}),
-    scenarios: frozenset[str] = frozenset({"REQ-1"}),
-    covered: frozenset[str] = frozenset({"REQ-1"}),
+    scenarios: frozenset[str] = frozenset({"REQ-0001-stamp"}),
+    covered: frozenset[str] = frozenset({"REQ-0001-stamp"}),
 ) -> CatalogBindings:
     path = "features/resume.feature"
     return CatalogBindings(
@@ -224,7 +224,7 @@ class TestBddAlignment(unittest.TestCase):
         fields: dict[str, object] = {"user_facing": True, "feature": "features/resume.feature"}
         return _catalog(
             (_outcome("H1", **(fields | outcome_fields)),),
-            (_req("REQ-1"), _req("REQ-2", kind="SUPPORT")),
+            (_req("REQ-0001-stamp"), _req("REQ-0002-import", kind="SUPPORT")),
         )
 
     def _fields(self, catalog: Catalog, bindings: CatalogBindings) -> list[str | None]:
@@ -269,7 +269,7 @@ class TestAuditOverAProject(unittest.TestCase):
         self.write("work_packages", [])
         self.write("orders", [])
         self.write("outcomes", [_outcome("H1", depends_on=["gate:5"]).model_dump(mode="json")])
-        self.write("reqs", [_req("REQ-1", kind="SUPPORT").model_dump(mode="json")])
+        self.write("reqs", [_req("REQ-0001-stamp", kind="SUPPORT").model_dump(mode="json")])
 
     def write(self, kind: str, entries: list[object]) -> None:
         path = self.root / "data" / "catalog" / f"{kind}.json"
@@ -290,7 +290,9 @@ class TestAuditOverAProject(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_the_audit_reads_the_live_prd_and_the_manifest_gates(self):
-        bad = _req("REQ-1", kind="SUPPORT", derives_from=["FR-004"]).model_dump(mode="json")
+        bad = _req("REQ-0001-stamp", kind="SUPPORT", derives_from=["FR-004"]).model_dump(
+            mode="json"
+        )
         self.write("reqs", [bad])
         self.write("outcomes", [_outcome("H1", depends_on=["gate:9"]).model_dump(mode="json")])
         fields = sorted(str(error.field) for error in audit_catalog(self.root))
@@ -322,7 +324,7 @@ class TestAuditOverAProject(unittest.TestCase):
         )
         for derives_from, expected in ((["FR-001"], [line]), (list(prd_needs(_PRD)), [])):
             with self.subTest(derives_from=derives_from):
-                req = _req("REQ-1", kind="SUPPORT", derives_from=derives_from)
+                req = _req("REQ-0001-stamp", kind="SUPPORT", derives_from=derives_from)
                 self.write("reqs", [req.model_dump(mode="json")])
                 stderr = io.StringIO()
                 with contextlib.redirect_stderr(stderr):
@@ -339,16 +341,16 @@ class TestAuditOverAProject(unittest.TestCase):
     def test_bdd_alignment_reads_the_projects_features_and_tests(self):
         outcome = _outcome("H1", user_facing=True, feature="features/resume.feature")
         self.write("outcomes", [outcome.model_dump(mode="json")])
-        self.write("reqs", [_req("REQ-1").model_dump(mode="json")])
+        self.write("reqs", [_req("REQ-0001-stamp").model_dump(mode="json")])
         (self.root / "features").mkdir()
         (self.root / "features" / "resume.feature").write_text(
-            "@H1\nFeature: Resume\n\n  @REQ-1\n  Scenario: resumes\n    Given a handoff\n",
+            "@H1\nFeature: Resume\n\n  @REQ-0001-stamp\n  Scenario: resumes\n    Given a handoff\n",
             encoding="utf-8",
         )
         self.assertEqual([e.field for e in audit_catalog(self.root)], ["covers"])
         (self.root / "tests").mkdir()
         (self.root / "tests" / "test_resume.py").write_text(
-            '@covers("REQ-1")\ndef test_resumes():\n    pass\n', encoding="utf-8"
+            '@covers("REQ-0001-stamp")\ndef test_resumes():\n    pass\n', encoding="utf-8"
         )
         self.assertEqual(audit_catalog(self.root), [])
 
@@ -399,7 +401,7 @@ class TestNegativeControls(unittest.TestCase):
 
         root = nc._build_catalog_bdd()
         (root / "features" / "h2.feature").write_text(
-            "@H2\nFeature: H2\n\n  @REQ-1\n  Scenario: s\n    Given g\n", encoding="utf-8"
+            "@H2\nFeature: H2\n\n  @REQ-0001-bdd\n  Scenario: s\n    Given g\n", encoding="utf-8"
         )
         self.assertEqual(ep._ep_catalog_bdd(root), [])
 

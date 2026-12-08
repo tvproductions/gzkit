@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
 _WITHDRAW_EXAMPLE = (
     "gz wp withdraw-legacy OBPI-0.35.0-11-corpus-shape-witness "
-    '--reason "carried to REQ-7" --attestor g0'
+    '--reason "carried to REQ-0007-corpus-shape" --attestor g0'
 )
 _RUNGS = ("pen_and_ink", "change_order", "attachment", "supplement", "alteration", "departure")
 
@@ -171,13 +171,16 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(
             [
-                "gz wp dispatch RP-0001-x --role Implementer --model sonnet --req REQ-1",
+                "gz wp dispatch RP-0001-x --role Implementer --model sonnet --req REQ-0001-z",
                 (
                     "gz wp dispatch RP-0001-x --order RO-0001-y --role Implementer --model m"
-                    " --req REQ-1"
+                    " --req REQ-0001-z"
                 ),
                 "gz wp dispatch RP-0001-x --order RO-0001-y --role Repair --model m",
-                "gz wp dispatch RP-0001-x --role Implementer --model m --req REQ-1 --root ../tmp",
+                (
+                    "gz wp dispatch RP-0001-x --role Implementer --model m --req REQ-0001-z"
+                    " --root ../tmp"
+                ),
                 "gz wp dispatch RP-0001-x --void D-0123456789abcdef --reason 'never spawned'",
             ]
         ),
@@ -292,7 +295,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             [
                 (
                     "gz wp block RP-0001-x --trigger operator-decision --reason R "
-                    '--next-action "rule on REQ-1"'
+                    '--next-action "rule on REQ-0001-z"'
                 ),
                 (
                     "gz wp block RP-0001-x --order RO-0001-y --trigger unclear-procedure "
@@ -637,7 +640,7 @@ def _register_wp_lifecycle(
         ),
     )
     p_freeze.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
-    p_freeze.add_argument("--baseline", action="append", default=[], help="REQ-<n>@<rev>")
+    p_freeze.add_argument("--baseline", action="append", default=[], help="REQ-nnnn-<slug>@<rev>")
     p_freeze.add_argument("--risk-note", required=True, help="The short risk note")
     p_freeze.add_argument("--review-receipt", required=True, help="The reviewer's receipt")
     p_freeze.add_argument(

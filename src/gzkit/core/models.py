@@ -23,7 +23,6 @@ from gzkit.core.domain.identifiers import (
     ADR_SHORT_ID_BODY,
     ARTIFACT_PREFIX_BODY,
     ARTIFACT_REF_BODY,
-    CATALOG_REQ_ID_BODY,
     OBPI_ANY_WIDTH_SHORT_ID_BODY,
     OBPI_FRONTMATTER_ID_PATTERN,
     OBPI_ID_BODY,
@@ -171,33 +170,6 @@ def compose_obpi_id(semver: str, item: str | int, slug: str | None = None) -> st
 def compose_req_id(semver: str, item: str | int, criterion: str | int) -> str:
     """Return ``REQ-<semver>-<item>-<criterion>``."""
     return f"REQ-{semver}-{_width(item)}-{_width(criterion)}"
-
-
-def compose_catalog_req_id(number: int) -> str:
-    """Compose the catalog form, sequential and area-free.
-
-    Returns:
-        ``REQ-<n>``.
-
-    """
-    return f"REQ-{number}"
-
-
-def catalog_req_number(identifier: str) -> int:
-    """Return the sequence number of a catalog ``REQ-<n>``.
-
-    Returns:
-        ``n``.
-
-    Raises:
-        ValueError: The id is not in the catalog form.
-
-    """
-    match = re.fullmatch(rf"REQ-(?P<number>{CATALOG_REQ_ID_BODY.removeprefix('REQ-')})", identifier)
-    if match is None:
-        msg = f"{identifier!r} is not a catalog REQ id, REQ-<n>."
-        raise ValueError(msg)
-    return int(match["number"])
 
 
 def compose_task_id(semver: str, item: str | int, req_index: str | int, seq: str | int) -> str:

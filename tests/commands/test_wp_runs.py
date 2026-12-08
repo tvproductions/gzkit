@@ -18,7 +18,7 @@ from tests.commands.common import CliRunner, _quick_init
 _FIRST = "WP-0001-older"
 _SECOND = "WP-0002-later"
 #: Each package's frozen REQs: a package's run is a delivery package's (RP-12 ruling 44).
-_BASELINES = {_FIRST: ("REQ-1", "REQ-2"), _SECOND: ("REQ-3",)}
+_BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
     "code": "H1.1",
     "statement": "s",
@@ -132,20 +132,20 @@ class TestRunsReadTheLedger(_RunsCase):
         """The case #1203 names: the older run is read beside a later one."""
         self._commence(_FIRST)
         self._commence(_SECOND)
-        self._dispatch(_FIRST, "REQ-1")
-        self._dispatch(_SECOND, "REQ-3")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
+        self._dispatch(_SECOND, "REQ-0003-other")
         self.assertFalse(list(Path(".claude/plans").glob(".pipeline-active*")))
         by_id = {run["work_package"]: run for run in self._runs()}
         self.assertEqual(set(by_id), {_FIRST, _SECOND})
-        self.assertEqual(by_id[_FIRST]["subject"], "REQ-1@1")
-        self.assertEqual(by_id[_SECOND]["subject"], "REQ-3@1")
+        self.assertEqual(by_id[_FIRST]["subject"], "REQ-0001-stamp@1")
+        self.assertEqual(by_id[_SECOND]["subject"], "REQ-0003-other@1")
         self.assertEqual(by_id[_FIRST]["event"], "work_package_dispatched")
-        self.assertEqual(by_id[_FIRST]["move"], "Implementer REQ-1@1")
+        self.assertEqual(by_id[_FIRST]["move"], "Implementer REQ-0001-stamp@1")
 
     def test_a_run_whose_last_row_is_old_is_still_read(self) -> None:
         """No stale bound stands between the operator and a recorded position."""
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         path = Path(".gzkit") / "ledger.jsonl"
         kept = []
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -156,11 +156,11 @@ class TestRunsReadTheLedger(_RunsCase):
         path.write_text("\n".join(kept) + "\n", encoding="utf-8")
         run = self._runs()[0]
         self.assertEqual(run["at"], "2020-01-01T00:00:00+00:00")
-        self.assertEqual(run["subject"], "REQ-1@1")
+        self.assertEqual(run["subject"], "REQ-0001-stamp@1")
 
     def test_a_marker_naming_something_else_moves_no_position(self) -> None:
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         marker = Path(f".claude/plans/.pipeline-active-{_FIRST}.json")
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text('{"current_stage": "sync", "position": 1}', encoding="utf-8")
@@ -168,14 +168,14 @@ class TestRunsReadTheLedger(_RunsCase):
 
     def test_the_position_follows_the_last_row_and_keeps_the_subject(self) -> None:
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         self._wp(
             "block", _FIRST, "--trigger", "operator-decision", "--reason", "r", "--next-action", "a"
         )
         run = self._runs()[0]
         self.assertTrue(run["blocked"])
         self.assertEqual(run["event"], "work_package_blocked")
-        self.assertEqual(run["subject"], "REQ-1@1")
+        self.assertEqual(run["subject"], "REQ-0001-stamp@1")
         self._wp("unblock", _FIRST, "--operator-text", "go on", "--attestor", "g0")
         run = self._runs()[0]
         self.assertFalse(run["blocked"])
@@ -202,9 +202,9 @@ class TestRunsReadTheLedger(_RunsCase):
 
     def test_the_subject_is_the_one_dispatched_last(self) -> None:
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
-        self._dispatch(_FIRST, "REQ-2")
-        self.assertEqual(self._runs()[0]["subject"], "REQ-2@1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
+        self._dispatch(_FIRST, "REQ-0002-import")
+        self.assertEqual(self._runs()[0]["subject"], "REQ-0002-import@1")
 
     def test_a_package_with_no_dispatch_has_no_subject(self) -> None:
         self._commence(_FIRST)
@@ -221,7 +221,7 @@ class TestShowCarriesThePosition(_RunsCase):
 
     def test_a_run_in_flight_carries_the_position_the_list_reports(self) -> None:
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         self.assertEqual(self._show(_FIRST)["position"], self._runs()[0])
 
     def test_a_package_with_no_run_carries_none(self) -> None:
@@ -236,11 +236,11 @@ class TestRunsRendering(_RunsCase):
 
     def test_the_report_names_each_run(self) -> None:
         self._commence(_FIRST)
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         result = self.runner.invoke(main, ["wp", "runs"])
         self.assertEqual(result.exit_code, 0, msg=result.output)
         self.assertIn(_FIRST, result.output)
-        self.assertIn("REQ-1@1", result.output)
+        self.assertIn("REQ-0001-stamp@1", result.output)
 
     def test_the_report_prints_a_stops_booking(self) -> None:
         """RP-12 ruling 235: a run's standing stop is printed with its booking."""
@@ -264,7 +264,7 @@ class TestRunsRendering(_RunsCase):
     def test_a_block_reason_is_text_and_never_markup(self) -> None:
         """A free-text reason reaches the report whole, whatever brackets it holds."""
         self._commence(_FIRST)
-        for reason in ("REQ-1 [behavior] fails", "see [/x]", "see :x:"):
+        for reason in ("REQ-0001-stamp [behavior] fails", "see [/x]", "see :x:"):
             with self.subTest(reason):
                 self._wp(
                     "block",
@@ -288,10 +288,10 @@ class TestRunsRendering(_RunsCase):
         self.assertNotIn("blocked:", before.output)
         self._freeze(_FIRST)
         self._wp("commence", _FIRST, "--evidence", "e")
-        self._dispatch(_FIRST, "REQ-1")
+        self._dispatch(_FIRST, "REQ-0001-stamp")
         during = self.runner.invoke(main, ["wp", "show", _FIRST])
         self.assertIn("blocked: no", during.output)
-        self.assertIn("last: dispatched Implementer REQ-1@1", during.output)
+        self.assertIn("last: dispatched Implementer REQ-0001-stamp@1", during.output)
 
     def test_no_run_says_so(self) -> None:
         result = self.runner.invoke(main, ["wp", "runs"])

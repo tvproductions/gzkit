@@ -2032,7 +2032,9 @@ class WorkPackageDispatchedEvent(_EventBase):
     work_package: str = Field(..., min_length=1, description="The work package's id")
     role: str = Field(..., min_length=1, description="The role dispatched, one of ROLES")
     model: str = Field(..., min_length=1, description="The model tier")
-    subject: str = Field(..., min_length=1, description="REQ-<n>@<rev>, #<issue> or the order")
+    subject: str = Field(
+        ..., min_length=1, description="REQ-nnnn-<slug>@<rev>, #<issue> or the order"
+    )
     reason: str | None = Field(None, description="Why the run is single-driver")
     dispatch_id: str | None = Field(
         None, pattern=f"^{DISPATCH_ID_PATTERN}$", description="The id the runtime minted"

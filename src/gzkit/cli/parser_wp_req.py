@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from gzkit.cli.parser import StableArgumentParser
 
 _EXAMPLE = (
-    "gz wp req new RP-0001-stamp --statement 'The hook imports a public name.' "
+    "gz wp req new RP-0001-stamp --slug import --statement 'The hook imports a public name.' "
     "--criterion 'the hook is generated|it imports a public name|the import ratchet test' "
     "--kind BEHAVIOR --problem-report 1301"
 )
@@ -43,14 +43,23 @@ def _register_wp_req(wp_commands: argparse._SubParsersAction[StableArgumentParse
         "new",
         help="Write a repair REQ with the next id, held on its repair package",
         description=(
-            "Write one repair REQ with the next REQ-<n>, held on a repair package\n"
+            "Write one repair REQ with the next REQ-nnnn-<slug>, held on a repair package\n"
             "that is initiated and not closed, answering an issue it carries."
         ),
         epilog=build_epilog(
-            [_EXAMPLE, "gz wp req new RP-0001-stamp ... --supersedes REQ-5 --aligns-to REQ-4"]
+            [
+                _EXAMPLE,
+                (
+                    "gz wp req new RP-0001-stamp --slug import ... --supersedes REQ-0005-import "
+                    "--aligns-to REQ-0004-resume"
+                ),
+            ]
         ),
     )
     p_req_new.add_argument("work_package", help="The repair package's id, RP-/WP-nnnn-<slug>")
+    p_req_new.add_argument(
+        "--slug", required=True, help="The id's last part: lowercase words joined by hyphens"
+    )
     p_req_new.add_argument("--statement", required=True, help="Effect and rationale")
     p_req_new.add_argument(
         "--criterion",
@@ -77,6 +86,7 @@ def _register_wp_req(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_req_new.set_defaults(
         func=lambda a: _lazy("wp_req_new_cmd")(
             work_package=a.work_package,
+            slug=a.slug,
             record={
                 "statement": a.statement,
                 "kind": a.kind,

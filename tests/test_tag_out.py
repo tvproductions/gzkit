@@ -161,7 +161,7 @@ def _order(order_id: str, package: str) -> Order:
 
 def _catalog() -> Catalog:
     req = RepairReq(
-        id="REQ-1",
+        id="REQ-0001-stamp",
         specialization="repair",
         held_on=_REPAIR,
         problem_report=1301,
@@ -260,7 +260,7 @@ class _TagCase(unittest.TestCase):
     def freeze(self) -> None:
         self.move(
             "frozen",
-            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
             risk_note="The import touches the hook.",
             review_receipt="review-01",
         )
@@ -1459,10 +1459,10 @@ class OutOfPositionTests(_ClearCase):
             "on",
             stamped_id=self.restorer,
             mx_session_id=_SESSION,
-            read_refutations=_Refutations({"REQ-1": 2}),
+            read_refutations=_Refutations({"REQ-0001-stamp": 2}),
         )
         assert isinstance(event, WorkPackageBlockedEvent)
-        self.assertEqual(event.refutations, {"REQ-1@1": 2})
+        self.assertEqual(event.refutations, {"REQ-0001-stamp@1": 2})
 
     def test_an_unreadable_acceptance_history_still_blocks_and_says_so(self) -> None:
         """Ruling 137: the stop is booked whether or not the refutations could be read."""
@@ -1484,7 +1484,7 @@ class OutOfPositionTests(_ClearCase):
         self.assertIsNone(raised)
         (event,) = booked
         assert isinstance(event, WorkPackageBlockedEvent)
-        self.assertEqual(event.refutations, {"REQ-1@1": 0})
+        self.assertEqual(event.refutations, {"REQ-0001-stamp@1": 0})
         # output-contract: the reason says the refutations were not counted
         self.assertIn("refutations not counted", event.reason)
 

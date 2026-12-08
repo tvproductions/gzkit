@@ -231,7 +231,8 @@ def wp_order_new_cmd(
 
 _RERUN = {
     "frozen": (
-        "`uv run gz wp order freeze <order-id> --baseline REQ-<n>@<revision> --risk-note <text> "
+        "`uv run gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<revision> "
+        "--risk-note <text> "
         "--review-receipt <id> [--approve-alteration <id>] [--declare <kind>:<name>] "
         "--evidence <text>`"
     ),
@@ -255,7 +256,7 @@ def _refuse_move(to_state: str, failed: str) -> NoReturn:
 def _baseline_entry(to_state: str, entry: str) -> BaselinedReq:
     req, _, revision = entry.partition("@")
     if not req or not revision.isdigit():
-        _refuse_move(to_state, f"--baseline {entry!r} is not REQ-<n>@<revision>.")
+        _refuse_move(to_state, f"--baseline {entry!r} is not REQ-nnnn-<slug>@<revision>.")
     return BaselinedReq(req=req, revision=int(revision))
 
 
@@ -314,7 +315,7 @@ def wp_order_transition_cmd(
     """Move an order one step, `frozen` or `commenced` (RP-12 O2 task 3).
 
     ``fields`` are the ``OrderMove`` fields the verb's flags supplied; a freeze's
-    ``baseline`` arrives as ``REQ-<n>@<revision>`` strings and its ``declared``
+    ``baseline`` arrives as ``REQ-nnnn-<slug>@<revision>`` strings and its ``declared``
     controls as ``<kind>:<name>``, each resolved against the project's registries
     (rulings 266, 268 and 269). A freeze seals the repair
     package's footprint (ruling 56), so it is refused while that footprint does not

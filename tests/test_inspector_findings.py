@@ -707,7 +707,7 @@ class TheDeficiencyAdmitsItsRework(_FindingsCase):
     def test_a_reviewer_and_a_lifecycle_move_stay_held(self) -> None:
         self.refute()
         held = self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "SpecReviewer",
-                       "--model", "m", "--req", "REQ-1", code=3)  # fmt: skip
+                       "--model", "m", "--req", "REQ-0001-stamp", code=3)  # fmt: skip
         stop = f"Order {_ORDER} is blocked on the inspector; it"
         buy_back = f"--order {_ORDER} --answer buy-back --review"
         self.assertIn(f"{stop} takes no dispatch until", " ".join(held.split()))
@@ -721,7 +721,7 @@ class TheDeficiencyAdmitsItsRework(_FindingsCase):
         self.seat_dispatch("QAI", self._QAI_ID)
         self.assertIsNone(self.import_review(self.receipt(self._QAI_ID, "accepted")))
         self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", "SpecReviewer",
-                "--model", "m", "--req", "REQ-1")  # fmt: skip
+                "--model", "m", "--req", "REQ-0001-stamp")  # fmt: skip
 
     def test_the_fence_admits_a_write_inside_the_footprint_and_holds_one_outside(self) -> None:
         self.refute()

@@ -1,14 +1,16 @@
 """``gz wp req new``, the repair requirement's writer (RP-12 O2 task 2).
 
 The verb the operator ruled on 2026-11-05 (RP-12 ruling 48, *"a"*): it writes one
-repair REQ with the next `REQ-<n>`, held on its repair package, carrying its
+repair REQ with the next `REQ-nnnn-<slug>`, held on its repair package, carrying its
 statement, criteria, kind and problem report, into `data/catalog/reqs.json`
 beside the catalog's REQs (ruling 45), through `gzkit.req_store`. It writes
 repair REQs only; catalog REQs stay RP-11's intake. A refusal exits 3 and writes
 nothing, naming the flag at fault and the call to re-run; an unknown package
-exits 1.
+exits 1. The slug is the caller's, frozen at minting, as `gz wp order new` takes its own
+(requirements model § 13.2; contract § Rulings of 2026-12-08, operator "A").
 """
 
+import re
 from typing import NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
@@ -16,6 +18,7 @@ from pydantic import ValidationError as PydanticValidationError
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.wp_order import open_package_refusal, store_broken
+from gzkit.core.domain.identifiers import SLUG_BODY
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
@@ -31,12 +34,13 @@ _FLAGS = {
     "supersedes": "--supersedes",
 }
 _CRITERION_PARTS = ("state or input", "required outcome", "evidence")
+_SLUG = re.compile(f"^{SLUG_BODY}$")
 
 
 def _refuse(failed: str, why: str) -> NoReturn:
     msg = (
         f"{failed} {why} Nothing was written; correct the call and re-run "
-        "`uv run gz wp req new <WP-id> --statement <text> --criterion "
+        "`uv run gz wp req new <WP-id> --slug <slug> --statement <text> --criterion "
         "'<state>|<outcome>|<evidence>' --kind <kind> --problem-report <issue>`."
     )
     raise PolicyBreachError(msg)
@@ -74,14 +78,20 @@ def _schema_errors(exc: PydanticValidationError) -> str:
 
 
 def wp_req_new_cmd(
-    *, work_package: str, record: dict[str, object], criteria: list[str], as_json: bool
+    *,
+    work_package: str,
+    slug: str,
+    record: dict[str, object],
+    criteria: list[str],
+    as_json: bool,
 ) -> None:
     """Write one repair REQ with the next id, held on its repair package (RP-12 ruling 48).
 
     ``record`` carries the verb's fields bar the id, the package and the criteria:
     the statement, the kind, the problem report, and the optional design REQ it
     aligns to and REQ it supersedes. ``criteria`` are `STATE|OUTCOME|EVIDENCE`
-    specs. A refusal exits 3 through `_refuse` and writes nothing.
+    specs. ``slug`` is the id's last part, frozen at minting (W17). A refusal exits 3
+    through `_refuse` and writes nothing.
 
     Raises:
         ResourceNotFoundError: The package is not in the store; nothing is written.
@@ -91,6 +101,11 @@ def wp_req_new_cmd(
     root = get_project_root()
     catalog = load_catalog(root)
     ledger = Ledger(root / config.paths.ledger)
+    if not _SLUG.match(slug):
+        _refuse(
+            f"--slug {slug!r} is not lowercase words joined by hyphens, opening with a letter.",
+            "It is the last part of the REQ's id, REQ-nnnn-<slug> (requirements model § 13.2).",
+        )
     package = next((wp for wp in catalog.work_packages if wp.id == work_package), None)
     if package is None:
         msg = (
@@ -103,7 +118,7 @@ def wp_req_new_cmd(
             {
                 **record,
                 "criteria": [_criterion(spec) for spec in criteria],
-                "id": next_req_id(catalog, booked_req_ids(ledger)),
+                "id": next_req_id(catalog, booked_req_ids(ledger), slug),
                 "specialization": "repair",
                 "held_on": package.id,
                 "revision": 1,

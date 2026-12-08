@@ -65,7 +65,7 @@ _WAIVER = Departure(
     form="waiver",
     duration="permanent",
     clear_by=None,
-    req="REQ-1",
+    req="REQ-0001-stamp",
 )
 _DEVIATION = Departure(
     id="DFS-2",
@@ -73,9 +73,9 @@ _DEVIATION = Departure(
     form="deviation",
     duration="temporary",
     clear_by="later",
-    req="REQ-2",
+    req="REQ-0002-import",
 )
-_OTHER_REQ_WAIVER = _WAIVER.model_copy(update={"id": "DFS-3", "req": "REQ-2"})
+_OTHER_REQ_WAIVER = _WAIVER.model_copy(update={"id": "DFS-3", "req": "REQ-0002-import"})
 
 
 def _roles(sequence: str) -> list[str]:
@@ -129,7 +129,7 @@ def _catalog(revision: int = 2) -> Catalog:
     return Catalog(
         families=(),
         outcomes=(outcome,),
-        reqs=(_req("REQ-1", revision), _req("REQ-2", revision)),
+        reqs=(_req("REQ-0001-stamp", revision), _req("REQ-0002-import", revision)),
         work_packages=(
             _package(_FIRST),
             _package(_REPAIR, "repair"),
@@ -202,11 +202,11 @@ class CountFixCycles(unittest.TestCase):
         for role in ("Restoration", "Repair"):
             with self.subTest(role=role):
                 rows = [
-                    ("P", "REQ-1@1", "Implementer"),
+                    ("P", "REQ-0001-stamp@1", "Implementer"),
                     ("P", "RO-0001-x", role),
-                    ("P", "REQ-1@1", "Implementer"),
+                    ("P", "REQ-0001-stamp@1", "Implementer"),
                 ]
-                self.assertEqual(count_fix_cycles(rows)["REQ-1@1"], 0)
+                self.assertEqual(count_fix_cycles(rows)["REQ-0001-stamp@1"], 0)
 
     def test_a_craftsman_dispatch_is_never_counted_as_a_cycle(self) -> None:
         """RP-12 ruling 132: a repeated craftsman dispatch after a review is no fix cycle."""
@@ -214,7 +214,7 @@ class CountFixCycles(unittest.TestCase):
             with self.subTest(role=role):
                 rows = [
                     ("P", "RO-0001-x", role),
-                    ("P", "REQ-1@1", "SpecReviewer"),
+                    ("P", "REQ-0001-stamp@1", "SpecReviewer"),
                     ("P", "RO-0001-x", role),
                 ]
                 self.assertEqual(count_fix_cycles(rows)["RO-0001-x"], 0)
@@ -236,7 +236,7 @@ class _Run(unittest.TestCase):
         self.root = Path(directory.name).resolve()
         self.ledger = Ledger(self.root / "ledger.jsonl")
         self.catalog = _catalog()
-        self._commence(_FIRST, ("REQ-1", "REQ-2"))
+        self._commence(_FIRST, ("REQ-0001-stamp", "REQ-0002-import"))
         record_work_package_transition(
             self.catalog,
             self.ledger,
@@ -269,7 +269,7 @@ class _Run(unittest.TestCase):
         role: str,
         package: str = _FIRST,
         *,
-        req: str | None = "REQ-1",
+        req: str | None = "REQ-0001-stamp",
         reason: str | None = None,
     ) -> WorkPackageDispatchedEvent:
         request = DispatchRequest(
@@ -282,7 +282,7 @@ class _Run(unittest.TestCase):
         )
         return record_work_package_dispatch(self.catalog, self.ledger, request)
 
-    def _reach_the_bound(self, package: str = _FIRST, req: str = "REQ-1") -> None:
+    def _reach_the_bound(self, package: str = _FIRST, req: str = "REQ-0001-stamp") -> None:
         for role in _roles("ISQISQISQ"):
             self._dispatch(role, package, req=req)
 
@@ -350,7 +350,7 @@ class Dispatch(_Run):
 
     def test_another_subject_inside_the_bound_is_unaffected(self) -> None:
         self._reach_the_bound()
-        self._dispatch("Implementer", req="REQ-2")
+        self._dispatch("Implementer", req="REQ-0002-import")
 
     def test_a_reviewer_may_still_look_at_a_subject_at_the_bound(self) -> None:
         self._reach_the_bound()
@@ -364,7 +364,7 @@ class Dispatch(_Run):
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
     def test_no_exit_opens_a_further_repair_cycle_on_the_subject(self) -> None:
-        for exit_taken, req in (("hold", None), ("terminate", None), ("reopen", "REQ-1")):
+        for exit_taken, req in (("hold", None), ("terminate", None), ("reopen", "REQ-0001-stamp")):
             with self.subTest(exit_taken=exit_taken):
                 self.setUp()
                 self._reach_the_bound()
@@ -377,8 +377,8 @@ class Dispatch(_Run):
         self._reach_the_bound()
         self._block()
         self._depart()
-        self._unblock("departure", "REQ-1")
-        self._dispatch("Implementer", req="REQ-2")
+        self._unblock("departure", "REQ-0001-stamp")
+        self._dispatch("Implementer", req="REQ-0002-import")
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
     def test_a_stopped_packages_refusal_names_the_package(self) -> None:
@@ -389,7 +389,7 @@ class Dispatch(_Run):
         refusal = self._refused(
             "terminate",
             "work_package_dispatched",
-            lambda: self._dispatch("Implementer", req="REQ-2"),
+            lambda: self._dispatch("Implementer", req="REQ-0002-import"),
         )
         self.assertEqual(
             refusal,
@@ -398,7 +398,7 @@ class Dispatch(_Run):
         )
 
     def test_a_stopping_exit_stops_every_subject_of_the_package(self) -> None:
-        for exit_taken, req in (("terminate", None), ("reopen", "REQ-1")):
+        for exit_taken, req in (("terminate", None), ("reopen", "REQ-0001-stamp")):
             with self.subTest(exit_taken=exit_taken):
                 self.setUp()
                 self._reach_the_bound()
@@ -407,30 +407,34 @@ class Dispatch(_Run):
                 self._refused(
                     exit_taken,
                     "work_package_dispatched",
-                    lambda: self._dispatch("Implementer", req="REQ-2"),
+                    lambda: self._dispatch("Implementer", req="REQ-0002-import"),
                 )
                 held: list[WorkPackageDispatchedEvent] = []
                 self.assertIsNone(
                     _raised(
-                        lambda held=held: held.append(self._dispatch("SpecReviewer", req="REQ-2"))
+                        lambda held=held: held.append(
+                            self._dispatch("SpecReviewer", req="REQ-0002-import")
+                        )
                     )
                 )
-                self.assertEqual((held[0].role, held[0].subject), ("SpecReviewer", "REQ-2@2"))
+                self.assertEqual(
+                    (held[0].role, held[0].subject), ("SpecReviewer", "REQ-0002-import@2")
+                )
 
     def test_a_hold_leaves_the_other_subjects_open(self) -> None:
         self._reach_the_bound()
         self._block()
         self._unblock("hold")
-        self._dispatch("Implementer", req="REQ-2")
+        self._dispatch("Implementer", req="REQ-0002-import")
 
     def test_separating_reviews_from_fixes_is_bounded(self) -> None:
         for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
-            self._dispatch("Implementer", req="REQ-2")
-            self._dispatch("SpecReviewer", req="REQ-1")
+            self._dispatch("Implementer", req="REQ-0002-import")
+            self._dispatch("SpecReviewer", req="REQ-0001-stamp")
         self._refused(
             "bound",
             "work_package_dispatched",
-            lambda: self._dispatch("Implementer", req="REQ-2"),
+            lambda: self._dispatch("Implementer", req="REQ-0002-import"),
         )
 
     def test_a_blocked_package_takes_no_dispatch_on_any_subject(self) -> None:
@@ -439,7 +443,7 @@ class Dispatch(_Run):
         self._refused(
             "blocked",
             "work_package_dispatched",
-            lambda: self._dispatch("SpecReviewer", req="REQ-2"),
+            lambda: self._dispatch("SpecReviewer", req="REQ-0002-import"),
         )
 
     def test_work_before_commencement_is_refused(self) -> None:
@@ -457,7 +461,7 @@ class Dispatch(_Run):
         )
 
     def test_a_dispatch_names_one_held_subject(self) -> None:
-        for req, pattern in (("REQ-9", "baseline"), (None, "names its subject")):
+        for req, pattern in (("REQ-0009-stray", "baseline"), (None, "names its subject")):
             with self.subTest(req=req):
                 request = DispatchRequest(
                     work_package=_FIRST,
@@ -496,7 +500,7 @@ class Dispatch(_Run):
             work_package=_FIRST,
             role="Implementer",
             model=" ",
-            req="REQ-1",
+            req="REQ-0001-stamp",
             root=self.root.as_posix(),
         )
         self._refused(
@@ -511,17 +515,17 @@ class AcrossPackages(_Run):
 
     def test_a_new_package_at_the_same_revision_starts_where_the_last_stopped(self) -> None:
         self._reach_the_bound()
-        self._commence(_SECOND, ("REQ-1",))
+        self._commence(_SECOND, ("REQ-0001-stamp",))
         self._refused(
             "bound",
             "work_package_dispatched",
             lambda: self._dispatch("Implementer", _SECOND),
         )
         self._block(_SECOND)
-        self.assertEqual(self._rows("work_package_blocked")[0]["at_bound"], ["REQ-1@2"])
+        self.assertEqual(self._rows("work_package_blocked")[0]["at_bound"], ["REQ-0001-stamp@2"])
 
     def test_reviews_booked_in_a_second_package_do_not_escape_the_bound(self) -> None:
-        self._commence(_SECOND, ("REQ-1",))
+        self._commence(_SECOND, ("REQ-0001-stamp",))
         for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
             self._dispatch("Implementer")
             self._dispatch("SpecReviewer", _SECOND)
@@ -530,26 +534,26 @@ class AcrossPackages(_Run):
     def test_a_raised_revision_starts_clean(self) -> None:
         self._reach_the_bound()
         self._block()
-        self._unblock("reopen", "REQ-1")
+        self._unblock("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
-        self._commence(_SECOND, ("REQ-1",), revision=3)
+        self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
         self.assertIsNone(_raised(lambda: self._dispatch("Implementer", _SECOND)))
         rows = self._rows("work_package_dispatched")
-        self.assertEqual(rows[-1]["subject"], "REQ-1@3")
+        self.assertEqual(rows[-1]["subject"], "REQ-0001-stamp@3")
 
     def test_reopen_is_once_per_requirement_across_packages(self) -> None:
         self._reach_the_bound()
         self._block()
-        self._unblock("reopen", "REQ-1")
+        self._unblock("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
-        self._commence(_SECOND, ("REQ-1",), revision=3)
+        self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
         self.assertIsNone(_raised(lambda: self._reach_the_bound(_SECOND)))
         self._block(_SECOND)
-        self.assertEqual(self._rows("work_package_blocked")[-1]["reopened"], ["REQ-1"])
+        self.assertEqual(self._rows("work_package_blocked")[-1]["reopened"], ["REQ-0001-stamp"])
         self._refused(
             "once",
             "work_package_unblocked",
-            lambda: self._unblock("reopen", "REQ-1", _SECOND),
+            lambda: self._unblock("reopen", "REQ-0001-stamp", _SECOND),
         )
         self._unblock("hold", package=_SECOND)
 
@@ -603,12 +607,14 @@ class CraftsmanRolesOnADeliveryPackage(_Run):
 class Block(_Run):
     def test_the_block_carries_the_runtimes_facts_for_every_subject(self) -> None:
         self._reach_the_bound()
-        self._dispatch("Implementer", req="REQ-2")
+        self._dispatch("Implementer", req="REQ-0002-import")
         self._block()
         row = self._rows("work_package_blocked")[0]
-        self.assertEqual(row["fix_cycles"], {"REQ-1@2": MAX_REVIEW_FIX_CYCLES, "REQ-2@2": 0})
+        self.assertEqual(
+            row["fix_cycles"], {"REQ-0001-stamp@2": MAX_REVIEW_FIX_CYCLES, "REQ-0002-import@2": 0}
+        )
         self.assertEqual(row["bound"], MAX_REVIEW_FIX_CYCLES)
-        self.assertEqual(row["at_bound"], ["REQ-1@2"])
+        self.assertEqual(row["at_bound"], ["REQ-0001-stamp@2"])
         self.assertEqual(row["exits_used"], [])
         self.assertEqual(row["reopened"], [])
 
@@ -680,14 +686,14 @@ class Unblock(_Run):
         self._reach_the_bound()
         self._block()
         self._unblock("hold")
-        self._dispatch("Implementer", req="REQ-2")
+        self._dispatch("Implementer", req="REQ-0002-import")
         self._block()
         self._unblock()
 
     def test_another_packages_unblock_leaves_this_package_blocked(self) -> None:
         """A package's block is cleared only by an unblock of that package."""
         self._block()
-        self._commence(_SECOND, ("REQ-1",))
+        self._commence(_SECOND, ("REQ-0001-stamp",))
         self._block(_SECOND)
         self._unblock(package=_SECOND)
         self.assertIsNone(_raised(self._unblock))
@@ -712,7 +718,7 @@ class Unblock(_Run):
         self._refused(
             "Nothing is at the bound",
             "work_package_unblocked",
-            lambda: self._unblock("reopen", "REQ-1"),
+            lambda: self._unblock("reopen", "REQ-0001-stamp"),
         )
 
     def test_an_exit_outside_the_four_is_refused(self) -> None:
@@ -727,7 +733,7 @@ class Unblock(_Run):
     def test_reopen_and_departure_name_their_requirement_and_hold_does_not(self) -> None:
         self._reach_the_bound()
         self._block()
-        for exit_taken, req in (("reopen", None), ("departure", None), ("hold", "REQ-1")):
+        for exit_taken, req in (("reopen", None), ("departure", None), ("hold", "REQ-0001-stamp")):
             with self.subTest(exit_taken=exit_taken):
                 self._refused(
                     "REQ",
@@ -737,7 +743,9 @@ class Unblock(_Run):
 
     def test_a_ruling_below_the_bound_names_no_requirement(self) -> None:
         self._block()
-        self._refused("REQ", "work_package_unblocked", lambda: self._unblock(None, "REQ-1"))
+        self._refused(
+            "REQ", "work_package_unblocked", lambda: self._unblock(None, "REQ-0001-stamp")
+        )
 
     def test_the_requirement_is_the_one_at_the_bound(self) -> None:
         self._reach_the_bound()
@@ -745,39 +753,44 @@ class Unblock(_Run):
         self._refused(
             "not at the bound",
             "work_package_unblocked",
-            lambda: self._unblock("reopen", "REQ-2"),
+            lambda: self._unblock("reopen", "REQ-0002-import"),
         )
 
     def test_a_hold_covers_the_subjects_at_the_bound(self) -> None:
         self._reach_the_bound()
-        self._reach_the_bound(req="REQ-2")
+        self._reach_the_bound(req="REQ-0002-import")
         self._block()
         self._unblock("hold")
-        self.assertEqual(self._rows("work_package_unblocked")[0]["covered"], ["REQ-1@2", "REQ-2@2"])
+        self.assertEqual(
+            self._rows("work_package_unblocked")[0]["covered"],
+            ["REQ-0001-stamp@2", "REQ-0002-import@2"],
+        )
 
     def test_a_departure_settles_its_requirement_alone(self) -> None:
         self._reach_the_bound()
-        self._reach_the_bound(req="REQ-2")
+        self._reach_the_bound(req="REQ-0002-import")
         self._block()
         self._depart("DFS-1")
-        self._unblock("departure", "REQ-1")
-        self.assertEqual(self._rows("work_package_unblocked")[0]["covered"], ["REQ-1@2"])
+        self._unblock("departure", "REQ-0001-stamp")
+        self.assertEqual(self._rows("work_package_unblocked")[0]["covered"], ["REQ-0001-stamp@2"])
         self._block()
         row = self._rows("work_package_blocked")[1]
-        self.assertEqual(row["at_bound"], ["REQ-2@2"])
+        self.assertEqual(row["at_bound"], ["REQ-0002-import@2"])
 
     def test_every_exit_stays_reachable_after_a_hold(self) -> None:
-        for exit_taken, req in (("terminate", None), ("reopen", "REQ-1")):
+        for exit_taken, req in (("terminate", None), ("reopen", "REQ-0001-stamp")):
             with self.subTest(exit_taken=exit_taken):
                 self.setUp()
                 self._reach_the_bound()
                 self._block()
                 self._unblock("hold")
                 self._block()
-                self.assertEqual(self._rows("work_package_blocked")[1]["held"], ["REQ-1@2"])
+                self.assertEqual(
+                    self._rows("work_package_blocked")[1]["held"], ["REQ-0001-stamp@2"]
+                )
                 self._unblock(exit_taken, req)
                 with self.assertRaisesRegex(WorkPackageLedgerError, exit_taken):
-                    self._dispatch("Implementer", req="REQ-2")
+                    self._dispatch("Implementer", req="REQ-0002-import")
 
     def test_a_departure_stays_reachable_after_a_hold(self) -> None:
         self._reach_the_bound()
@@ -785,7 +798,7 @@ class Unblock(_Run):
         self._unblock("hold")
         self._block()
         self._depart("DFS-1")
-        self._unblock("departure", "REQ-1")
+        self._unblock("departure", "REQ-0001-stamp")
         self._block()
         self.assertEqual(self._rows("work_package_blocked")[2]["held"], [])
 
@@ -801,10 +814,10 @@ class Unblock(_Run):
         self._reach_the_bound()
         self._block()
         self._unblock("hold")
-        self._reach_the_bound(req="REQ-2")
+        self._reach_the_bound(req="REQ-0002-import")
         self._block()
         self._unblock("hold")
-        self.assertEqual(self._rows("work_package_unblocked")[1]["covered"], ["REQ-2@2"])
+        self.assertEqual(self._rows("work_package_unblocked")[1]["covered"], ["REQ-0002-import@2"])
 
     def test_terminate_covers_what_a_hold_left_open(self) -> None:
         self._reach_the_bound()
@@ -812,7 +825,7 @@ class Unblock(_Run):
         self._unblock("hold")
         self._block()
         self._unblock("terminate")
-        self.assertEqual(self._rows("work_package_unblocked")[1]["covered"], ["REQ-1@2"])
+        self.assertEqual(self._rows("work_package_unblocked")[1]["covered"], ["REQ-0001-stamp@2"])
 
     def test_a_departure_rests_on_a_waiver_on_that_requirement_since_the_block(self) -> None:
         self._reach_the_bound()
@@ -822,19 +835,19 @@ class Unblock(_Run):
         self._refused(
             "waiver",
             "work_package_unblocked",
-            lambda: self._unblock("departure", "REQ-1"),
+            lambda: self._unblock("departure", "REQ-0001-stamp"),
         )
         self._depart("DFS-1")
-        self._unblock("departure", "REQ-1")
+        self._unblock("departure", "REQ-0001-stamp")
 
     def test_a_deviation_is_no_departure_exit(self) -> None:
-        self._reach_the_bound(req="REQ-2")
+        self._reach_the_bound(req="REQ-0002-import")
         self._block()
         self._depart("DFS-2")
         self._refused(
             "waiver",
             "work_package_unblocked",
-            lambda: self._unblock("departure", "REQ-2"),
+            lambda: self._unblock("departure", "REQ-0002-import"),
         )
 
     def test_an_empty_ruling_is_refused(self) -> None:
@@ -902,7 +915,7 @@ class RunPosition(_Run):
         position = self.position()
         self.assertEqual(
             (position.subject, position.event, position.blocked),
-            ("REQ-1@2", "work_package_blocked", True),
+            ("REQ-0001-stamp@2", "work_package_blocked", True),
         )
 
 
@@ -916,7 +929,7 @@ class DispatchRecord(_Run):
         self.assertRegex(str(first["dispatch_id"]), r"^D-[0-9a-f]{16}$")
         self.assertNotEqual(first["dispatch_id"], second["dispatch_id"])
         self.assertEqual(first["intended_root"], self.root.as_posix())
-        self.assertEqual((first["role"], first["subject"]), ("Implementer", "REQ-1@2"))
+        self.assertEqual((first["role"], first["subject"]), ("Implementer", "REQ-0001-stamp@2"))
 
     def test_a_claim_and_an_end_return_the_rows_the_ledger_committed(self) -> None:
         """GHI #1420, RP-12 ruling 278: the hooks' writers return the row, its ts included."""
@@ -933,7 +946,7 @@ class DispatchRecord(_Run):
 
     def _request(self, root: str) -> DispatchRequest:
         return DispatchRequest(
-            work_package=_FIRST, role="SpecReviewer", model="m", req="REQ-1", root=root
+            work_package=_FIRST, role="SpecReviewer", model="m", req="REQ-0001-stamp", root=root
         )
 
     def test_an_intended_root_that_is_not_absolute_and_normal_is_refused(self) -> None:
@@ -1013,7 +1026,11 @@ class DispatchVoid(_Run):
 
         """
         request = DispatchRequest(
-            work_package=_FIRST, role="Implementer", model="m", req="REQ-1", root="/elsewhere"
+            work_package=_FIRST,
+            role="Implementer",
+            model="m",
+            req="REQ-0001-stamp",
+            root="/elsewhere",
         )
         event = record_work_package_dispatch(self.catalog, self.ledger, request)
         assert event.dispatch_id is not None

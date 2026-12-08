@@ -33,12 +33,13 @@ class _CommencedOrder(_OrderCase):
         Path("src").mkdir(exist_ok=True)
         Path("src/stamp.py").write_text("STAMP = 1\n", encoding="utf-8")
         self.wp(
-            "req", "new", _PACKAGE, "--statement", "The stamp imports again.", "--criterion",
+            "req", "new", _PACKAGE, "--slug", "stamp", "--statement",
+            "The stamp imports again.", "--criterion",
             "an import|ok|a test", "--kind", "BEHAVIOR", "--problem-report", "1301",
         )  # fmt: skip
         self.new("import")
         self.gz(
-            "freeze", _ORDER, "--baseline", "REQ-1@1", "--risk-note", "Touches the hook.",
+            "freeze", _ORDER, "--baseline", "REQ-0001-stamp@1", "--risk-note", "Touches the hook.",
             "--review-receipt", "review-01", "--evidence", "E",
         )  # fmt: skip
         self.gz("commence", _ORDER, "--evidence", "tags", "--no-isolation", "Edits a doc.")
@@ -52,7 +53,7 @@ class _CommencedOrder(_OrderCase):
         return result.output if code == 0 else " ".join(result.output.split())
 
     def dispatch(self, *extra: str, code: int = 0) -> str:
-        words = ("--role", "Implementer", "--model", "sonnet", "--req", "REQ-1")
+        words = ("--role", "Implementer", "--model", "sonnet", "--req", "REQ-0001-stamp")
         return self.wp("dispatch", _PACKAGE, "--order", _ORDER, *words, *extra, code=code)
 
     def rows(self, event: str) -> list[dict[str, Any]]:
@@ -64,14 +65,14 @@ class DispatchOrderCli(_CommencedOrder):
         payload = self.json_of(self.dispatch("--json"))
         self.assertEqual(
             (payload["order"], payload["subject"], payload["work_package"]),
-            (_ORDER, "REQ-1@1", _PACKAGE),
+            (_ORDER, "REQ-0001-stamp@1", _PACKAGE),
         )
         self.assertEqual(len(self.rows("work_package_dispatched")), 1)
 
     def test_a_req_outside_the_orders_freeze_exits_3_and_books_nothing(self) -> None:
         output = self.wp(
             "dispatch", _PACKAGE, "--order", _ORDER, "--role", "Implementer", "--model", "m",
-            "--req", "REQ-2", code=3,
+            "--req", "REQ-0002-import", code=3,
         )  # fmt: skip
         self.assertIn("ruling 57", output)
         self.assertEqual(self.rows("work_package_dispatched"), [])
@@ -135,7 +136,7 @@ class OrderRunOutputContract(_CommencedOrder):
     # output-contract: each verb's line names the order it acted on.
     def test_each_verb_names_the_order(self) -> None:
         held = f"order {_ORDER} of {_PACKAGE}"
-        self.assertIn(f"REQ-1@1 of {held}", " ".join(self.dispatch().split()))
+        self.assertIn(f"REQ-0001-stamp@1 of {held}", " ".join(self.dispatch().split()))
         blocked = self.wp(
             "block",
             _PACKAGE,

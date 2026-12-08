@@ -113,7 +113,7 @@ def _package(wp_id: str, kind: Literal["delivery", "repair"]) -> WorkPackage:
 
 def _catalog() -> Catalog:
     req = RepairReq(
-        id="REQ-1",
+        id="REQ-0001-stamp",
         specialization="repair",
         held_on=_REPAIR,
         problem_report=1301,
@@ -384,7 +384,7 @@ class _StopCase(unittest.TestCase):
             (
                 "frozen",
                 {
-                    "baseline": (BaselinedReq(req="REQ-1", revision=1),),
+                    "baseline": (BaselinedReq(req="REQ-0001-stamp", revision=1),),
                     "risk_note": "The import touches the hook.",
                     "review_receipt": "review-01",
                 },
@@ -402,7 +402,7 @@ class _StopCase(unittest.TestCase):
             work_package=_REPAIR,
             role=role,
             model="opus",
-            req="REQ-1",
+            req="REQ-0001-stamp",
             root=Path(self._dir.name).resolve().as_posix(),
             order=_ORDER,
         )

@@ -27,7 +27,7 @@ from tests.commands.common import CliRunner, _quick_init
 _UNIT = "OBPI-0.1.0-01"
 _ADR = "ADR-0.1.0"
 _VERB = ("wp", "withdraw-legacy", _UNIT)
-_WORDS = ("--reason", "carried to REQ-7", "--attestor", "g0")
+_WORDS = ("--reason", "carried to REQ-0007-carry", "--attestor", "g0")
 
 
 def _ledger() -> Ledger:
@@ -65,14 +65,14 @@ class TestWithdrawLegacy(unittest.TestCase):
         row = _ledger().query(event_type="legacy_unit_withdrawn")[0]
         self.assertEqual(row.id, _UNIT)
         self.assertEqual(row.parent, _ADR)
-        self.assertEqual(row.extra["reason"], "carried to REQ-7")
+        self.assertEqual(row.extra["reason"], "carried to REQ-0007-carry")
         self.assertEqual(row.extra["attestor"], "g0")
 
     def test_a_withdrawn_unit_reads_withdrawn_in_the_artifact_graph(self) -> None:
         self.runner.invoke(main, [*_VERB, *_WORDS])
         node = _ledger().get_artifact_graph()[_UNIT]
         self.assertTrue(node["withdrawn"])
-        self.assertEqual(node["withdrawn_reason"], "carried to REQ-7")
+        self.assertEqual(node["withdrawn_reason"], "carried to REQ-0007-carry")
 
     def test_the_corpus_projection_accounts_for_the_withdrawal(self) -> None:
         self.runner.invoke(main, [*_VERB, *_WORDS])

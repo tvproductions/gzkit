@@ -5,7 +5,7 @@ Write one repair requirement with the next id, held on its repair package.
 ## Usage
 
 ```bash
-gz wp req new <WP-id> --statement <text> --criterion <STATE|OUTCOME|EVIDENCE> --kind <kind> --problem-report <issue> [OPTIONS]
+gz wp req new <WP-id> --slug <slug> --statement <text> --criterion <STATE|OUTCOME|EVIDENCE> --kind <kind> --problem-report <issue> [OPTIONS]
 ```
 
 ## Options
@@ -13,6 +13,7 @@ gz wp req new <WP-id> --statement <text> --criterion <STATE|OUTCOME|EVIDENCE> --
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The repair package the REQ is held on. Required |
+| `--slug` | The id's last part, lowercase words joined by hyphens and opening with a letter, frozen at minting. Required |
 | `--statement` | Effect and rationale. Required |
 | `--criterion` | One acceptance criterion, its state or input, required outcome and evidence joined by `\|`. Required, repeatable |
 | `--kind` | `BEHAVIOR`, `SUPPORT` or `STRUCTURAL-FENCE`, the proof channel that binds it. Required |
@@ -28,14 +29,16 @@ gz wp req new <WP-id> --statement <text> --criterion <STATE|OUTCOME|EVIDENCE> --
 
 A repair requirement states what must hold again after a repair (requirements
 model § 12). It lives in `data/catalog/reqs.json` beside the catalog's
-requirements, one `REQ-<n>` sequence for both, marked `"specialization":
+requirements, one `REQ-nnnn-<slug>` sequence for both, marked `"specialization":
 "repair"` (RP-12 ruling 45). The verb writes it through the store's writer,
 checking the edit against the rules `gz validate --catalog` reads before the
 file is touched, so a refusal writes nothing.
 
-- The id is the next `REQ-<n>` past every REQ of either specialization and every
-  REQ id the ledger names, at revision 1, so an id removed from the file is never
-  minted again (requirements model § 2).
+- The id is the next `REQ-nnnn-<slug>` past every REQ of either specialization and
+  every REQ id the ledger names, at revision 1, so an id removed from the file is
+  never minted again (requirements model § 2). The number is padded to four digits
+  and the slug is the caller's `--slug`, frozen at minting (§ 13.2, W17); a slug
+  that opens with a digit or carries capitals is refused.
 - It is held on a repair package that is initiated and not closed, since the
   package stays open while its REQs are found (rulings 2, 48). A delivery
   package is refused.
@@ -61,39 +64,46 @@ corrected one written beside it (ruling 48's stated limit).
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated,
 carrying #1301), delivery package `WP-0002-resume`, and, for the `--supersedes`
-refusal, catalog REQ `REQ-3`:
+refusal, catalog REQ `REQ-0003-resume`:
 
 ```console
-$ uv run gz wp req new RP-0001-stamp --statement "The stamp generator imports by its public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
-Wrote REQ-1, a repair REQ held on RP-0001-stamp.
-$ uv run gz wp req new RP-0001-stamp --statement "The generator and its test share one public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-1
-Wrote REQ-2, a repair REQ held on RP-0001-stamp.
-$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind SUPPORT --problem-report 7
-Repair REQ REQ-3 names problem report #7, which RP-0001-stamp does not carry. The
-rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing was
-written; correct the call and re-run `uv run gz wp req new <WP-id> --statement
-<text> --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
-<issue>`.
-$ uv run gz wp req new WP-0002-resume --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
-Repair REQ REQ-3 is held on WP-0002-resume, which is a delivery package. The
-rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing was
-written; correct the call and re-run `uv run gz wp req new <WP-id> --statement
-<text> --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
-<issue>`.
-$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "only|two" --kind BEHAVIOR --problem-report 1301
+$ uv run gz wp req new RP-0001-stamp --slug import --statement "The stamp generator imports by its public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
+Wrote REQ-0001-import, a repair REQ held on RP-0001-stamp.
+$ uv run gz wp req new RP-0001-stamp --slug import-shared --statement "The generator and its test share one public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-0001-import
+Wrote REQ-0002-import-shared, a repair REQ held on RP-0001-stamp.
+$ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind SUPPORT --problem-report 7
+Repair REQ REQ-0003-stamp names problem report #7, which RP-0001-stamp does not
+carry. The rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing
+was written; correct the call and re-run `uv run gz wp req new <WP-id> --slug
+<slug> --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind
+<kind> --problem-report <issue>`.
+$ uv run gz wp req new WP-0002-resume --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
+Repair REQ REQ-0003-stamp is held on WP-0002-resume, which is a delivery
+package. The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
+Nothing was written; correct the call and re-run `uv run gz wp req new <WP-id>
+--slug <slug> --statement <text> --criterion '<state>|<outcome>|<evidence>'
+--kind <kind> --problem-report <issue>`.
+$ uv run gz wp req new RP-0001-stamp --slug 1stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
+--slug '1stamp' is not lowercase words joined by hyphens, opening with a letter.
+It is the last part of the REQ's id, REQ-nnnn-<slug> (requirements model §
+13.2). Nothing was written; correct the call and re-run `uv run gz wp req new
+<WP-id> --slug <slug> --statement <text> --criterion
+'<state>|<outcome>|<evidence>' --kind <kind> --problem-report <issue>`.
+$ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "only|two" --kind BEHAVIOR --problem-report 1301
 --criterion 'only|two' is not three non-empty parts joined by '|'. A criterion
 names its state or input, required outcome, evidence (requirements model § The
 records). Nothing was written; correct the call and re-run `uv run gz wp req new
-<WP-id> --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind
-<kind> --problem-report <issue>`.
-$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-3
-Repair REQ REQ-4 supersedes catalog REQ REQ-3; a remodel of a catalog REQ goes
-through the catalog's path, and a repair REQ supersedes only a repair REQ (RP-12
-ruling 50). The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
-Nothing was written; correct the call and re-run `uv run gz wp req new <WP-id>
---statement <text> --criterion '<state>|<outcome>|<evidence>' --kind <kind>
---problem-report <issue>`.
-$ uv run gz wp req new RP-0009-ghost --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1
+<WP-id> --slug <slug> --statement <text> --criterion
+'<state>|<outcome>|<evidence>' --kind <kind> --problem-report <issue>`.
+$ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-0003-resume
+Repair REQ REQ-0004-stamp supersedes catalog REQ REQ-0003-resume; a remodel of a
+catalog REQ goes through the catalog's path, and a repair REQ supersedes only a
+repair REQ (RP-12 ruling 50). The rulings are in
+docs/governance/harbor-ro12-contractor-kit.md. Nothing was written; correct the
+call and re-run `uv run gz wp req new <WP-id> --slug <slug> --statement <text>
+--criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
+<issue>`.
+$ uv run gz wp req new RP-0009-ghost --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1
 Work package 'RP-0009-ghost' is not in data/catalog/work_packages.json. A repair
 REQ is held on a package the catalog holds; create one with `gz wp new`.
 ```
@@ -102,7 +112,7 @@ The second REQ as written to `data/catalog/reqs.json`:
 
 ```json
 {
-  "id": "REQ-2",
+  "id": "REQ-0002-import-shared",
   "statement": "The generator and its test share one public name.",
   "criteria": [
     {
@@ -113,7 +123,7 @@ The second REQ as written to `data/catalog/reqs.json`:
   ],
   "kind": "BEHAVIOR",
   "revision": 1,
-  "supersedes": "REQ-1",
+  "supersedes": "REQ-0001-import",
   "specialization": "repair",
   "held_on": "RP-0001-stamp",
   "problem_report": 1301,
@@ -128,7 +138,7 @@ The second REQ as written to `data/catalog/reqs.json`:
 | 0 | Written |
 | 1 | The work package is not in the store |
 | 2 | Usage error |
-| 3 | The REQ is refused: a criterion, a field, the package's kind or state, the problem report, `--aligns-to`, `--supersedes`, or a store already breaking its rules; nothing written |
+| 3 | The REQ is refused: the slug, a criterion, a field, the package's kind or state, the problem report, `--aligns-to`, `--supersedes`, or a store already breaking its rules; nothing written |
 
 ## See also
 

@@ -40,7 +40,7 @@ A package gets three adversarial rounds with a mapped finding: the first and two
 ## Examples
 
 Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
-delivery package commenced on `REQ-7@1`:
+delivery package commenced on `REQ-0007-resume@1`:
 
 ```console
 $ uv run gz wp acceptance WP-0002-loop init --author implementing-session
@@ -48,13 +48,13 @@ $ uv run gz wp acceptance WP-0002-loop init --author implementing-session
   "author_id": "implementing-session",
   "obligations": [
     {
-      "id": "REQ-7",
+      "id": "REQ-0007-resume",
       "kind": "BEHAVIOR",
       "statement": "A resumed session names its predecessor.",
       "authority": "data/catalog/work_packages.json#WP-0002-loop",
 ```
 
-On an order, `RO-0001-import` commenced on `REQ-8@1` in repair package
+On an order, `RO-0001-import` commenced on `REQ-0008-stamp@1` in repair package
 `RP-0001-stamp`, the obligation is the order's frozen REQ, and the package itself
 runs no acceptance:
 
@@ -64,7 +64,7 @@ $ uv run gz wp acceptance RO-0001-import init --author implementing-session
   "author_id": "implementing-session",
   "obligations": [
     {
-      "id": "REQ-8",
+      "id": "REQ-0008-stamp",
       "kind": "BEHAVIOR",
       "statement": "The stamp imports again.",
       "authority": "data/catalog/orders.json#RO-0001-import",

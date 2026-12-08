@@ -121,36 +121,36 @@ orders gain only their steps that write no production code.
 
 Observed in the unit tier's scratch projects (`tests/commands/test_wp_run.py` and
 `tests/commands/test_wp_order_run.py` fixtures). `WP-0001-loop` is a delivery package
-with `REQ-7@2` at the bound:
+with `REQ-0007-resume@2` at the bound:
 
 ```console
 $ uv run gz wp block WP-0001-loop --trigger operator-decision --reason "REQ refuted again" --next-action "rule on the exit"
 Blocked WP-0001-loop on the operator: rule on the exit
   trigger: operator-decision, holding the package
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-7@2: 2
-  refutations: REQ-7@2: 0
-  at the bound: REQ-7@2
+  fix cycles (bound 2): REQ-0007-resume@2: 2
+  refutations: REQ-0007-resume@2: 0
+  at the bound: REQ-0007-resume@2
   held: none
   exits used: none
   reopened: none
 ```
 
 `RP-0001-stamp` is a repair package initiated, with `RO-0001-import` commenced on
-`REQ-1@1`:
+`REQ-0001-import@1`:
 
 ```console
-$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-1"
-Blocked order RO-0001-import of RP-0001-stamp on the operator: rule on REQ-1
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-0001-import"
+Blocked order RO-0001-import of RP-0001-stamp on the operator: rule on REQ-0001-import
   trigger: operator-decision, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-1@1: 0
-  refutations: REQ-1@1: 0
+  fix cycles (bound 2): REQ-0001-import@1: 0
+  refutations: REQ-0001-import@1: 0
   at the bound: none
   held: none
   exits used: none
   reopened: none
-$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-0001-import
 Order RO-0001-import is blocked on the operator; it takes no dispatch until `uv
 run gz wp unblock RP-0001-stamp --order RO-0001-import --answer operator-ruling
 --attestor g0 --operator-text <words>` records its resolution (RP-12 rulings 13
@@ -168,8 +168,8 @@ Blocked order RO-0001-import of RP-0001-stamp on the coordinator: amend the
 procedure
   trigger: unclear-procedure, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-1@1: 0
-  refutations: REQ-1@1: 0
+  fix cycles (bound 2): REQ-0001-import@1: 0
+  refutations: REQ-0001-import@1: 0
   at the bound: none
   held: none
   exits used: none
@@ -193,7 +193,7 @@ A stop reaching across orders, observed in `tests/test_stop_hold.py`'s fixture:
 dispatch names the stop and the unblock on the stop's own order, its next answer:
 
 ```console
-$ uv run gz wp dispatch RP-0003-other --order RO-0003-other --role Implementer --model opus --req REQ-3
+$ uv run gz wp dispatch RP-0003-other --order RO-0003-other --role Implementer --model opus --req REQ-0003-other
 Order RO-0003-other is held by the tag-discrepancy stop on order RO-0001-import of
 RP-0001-stamp, which holds path:src/stamp.py across every order that touches it,
 and a held run's acts are held, its dispatches among them (RP-12 rulings 11 and

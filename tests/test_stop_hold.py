@@ -69,10 +69,10 @@ _ACROSS = "RO-0003-other"
 _DISTANT = "RO-0004-apart"
 #: Each order, its package, its REQ and the package's footprint, which its freeze seals.
 _ORDERS = (
-    (_IMPORT, _STAMP, "REQ-1", ("src/stamp.py",)),
-    (_SIBLING, _STAMP, "REQ-2", ("src/stamp.py",)),
-    (_ACROSS, _OTHER, "REQ-3", ("src/",)),
-    (_DISTANT, _APART, "REQ-4", ("docs/apart.md",)),
+    (_IMPORT, _STAMP, "REQ-0001-stamp", ("src/stamp.py",)),
+    (_SIBLING, _STAMP, "REQ-0002-import", ("src/stamp.py",)),
+    (_ACROSS, _OTHER, "REQ-0003-other", ("src/",)),
+    (_DISTANT, _APART, "REQ-0004-resume", ("docs/apart.md",)),
 )
 _PATH = "path:src/stamp.py"
 _HOOK = "hook:stamp-hook"

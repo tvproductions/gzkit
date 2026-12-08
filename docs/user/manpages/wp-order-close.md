@@ -93,7 +93,7 @@ A refusal names what failed, why, and the call to re-run, and books nothing.
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated),
-with `RO-0001-import` frozen on `REQ-1@1` and commenced, and `RO-0002-spare` opened by
+with `RO-0001-import` frozen on `REQ-0001-import@1` and commenced, and `RO-0002-spare` opened by
 mistake:
 
 ```console

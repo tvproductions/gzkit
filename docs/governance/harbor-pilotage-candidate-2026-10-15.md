@@ -1491,6 +1491,20 @@ into the module with `events.py`'s tag, entry, discrepancy, dispatch and slug gr
 packages and orders with the minting floors above; the catalog REQ (recommended); B, one commit;
 C, the first two now and the REQ with task 4's readers. Operator, verbatim: *"A"*.
 
+## Rulings of 2026-12-08
+
+**The repair REQ in the third slice.** Found opening the second task's third slice: the
+requirement store holds the catalog REQ and the repair REQ in one `REQ-<n>` sequence (RP-12
+ruling 45), § 13.2 makes the repair requirement a `FIX-nnnn-<slug>` of its own, a separate
+line on § List of discrepancies, and `gz wp req new` mints a repair REQ with no slug to give it.
+The store held no REQ and the ledger booked none, so nothing was migrated. Three options were
+put: A, both specializations take `REQ-nnnn-<slug>` in the one sequence and `gz wp req new`
+takes a required `--slug`, as `gz wp order new` does, the FIX line moving the repair REQ to
+`FIX-` later (recommended); B, the catalog REQ alone takes the new form, the repair REQ keeping
+`REQ-<n>` until the FIX line, two grammars in one sequence; C, both take the form and the verb
+derives the slug from the statement. Operator, by selection: *"A: One form, --slug
+(Recommended)"*. No line is added; `RP-0002`'s identifier line carries it.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

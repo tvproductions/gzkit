@@ -559,7 +559,7 @@ class DeclaredControlPointTests(_TagCase):
             {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
              "work_package": _REPAIR, "from_state": "opened", "to_state": "frozen",
              "evidence": "seated", "risk_note": "r", "review_receipt": "v",
-             "baseline": [{"req": "REQ-1", "revision": 1}]}
+             "baseline": [{"req": "REQ-0001-stamp", "revision": 1}]}
         )  # fmt: skip
         row = ledger_row(frozen)
         row.extra["declared_controls"] = [{"control": "rule:mx-mode", "kind": "lint"}]
@@ -576,7 +576,7 @@ class DeclaredControlPointTests(_TagCase):
         )
         self.move(
             "frozen",
-            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
             risk_note="The order restores the rule.",
             review_receipt="review-01",
             declared_controls=(control,),
@@ -600,7 +600,7 @@ class DeclaredControlPointTests(_TagCase):
                     )
                     self.move(
                         "frozen",
-                        baseline=(BaselinedReq(req="REQ-1", revision=1),),
+                        baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
                         risk_note="The order restores the rule.",
                         review_receipt="review-01",
                         declared_controls=(
@@ -651,7 +651,7 @@ class DeclaredControlPointTests(_TagCase):
         """Ruling 266: a red witness is inspected while its order is commenced."""
         self.move(
             "frozen",
-            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
             risk_note="The order restores the validator.",
             review_receipt="review-01",
             declared_controls=(

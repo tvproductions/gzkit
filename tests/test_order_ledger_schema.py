@@ -86,7 +86,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
             path = Path(tmp) / "ledger.jsonl"
             event = OrderTransitionedEvent.model_validate(
                 {**_BASE, "from_state": "opened", "to_state": "frozen", "risk_note": "r",
-                 "review_receipt": "v", "baseline": [{"req": "REQ-1", "revision": 1}]}
+                 "review_receipt": "v", "baseline": [{"req": "REQ-0001-stamp", "revision": 1}]}
             )  # fmt: skip
             row = ledger_row(event)
             row.extra["declared_controls"] = list(controls)
@@ -165,7 +165,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
             self.messages(
                 from_state="opened",
                 to_state="frozen",
-                baseline=[{"req": "REQ-1", "revision": 1}],
+                baseline=[{"req": "REQ-0001-stamp", "revision": 1}],
                 risk_note="r",
                 review_receipt="rv",
             ),

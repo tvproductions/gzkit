@@ -271,34 +271,34 @@ def _write_catalog(root: Path, reqs: list[dict[str, Any]]) -> None:
 
 
 class TestCatalogReqs(unittest.TestCase):
-    """RO-3 tranche 3: a ``REQ-<n>`` resolves from the catalog; its parent is its outcome."""
+    """RO-3 tranche 3: ``REQ-nnnn-<slug>`` resolves from the catalog; its parent is its outcome."""
 
     def test_a_catalog_req_names_its_outcome_from_member_of(self) -> None:
-        context = _context(catalog_members={"REQ-7": "H1.4"})
-        resolution = resolve("REQ-7", context)
-        self.assertEqual((resolution.canonical_id, resolution.kind), ("REQ-7", IdKind.REQ))
+        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
+        resolution = resolve("REQ-0007-carry", context)
+        self.assertEqual((resolution.canonical_id, resolution.kind), ("REQ-0007-carry", IdKind.REQ))
         self.assertEqual(resolution.state, "active")
         self.assertEqual(
-            parent_of("REQ-7", context), ParentLink(parent_id="H1.4", source="catalog")
+            parent_of("REQ-0007-carry", context), ParentLink(parent_id="H1.4", source="catalog")
         )
 
     def test_a_catalog_req_the_catalog_does_not_hold_names_nothing(self) -> None:
-        context = _context(catalog_members={"REQ-7": "H1.4"})
+        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
         with self.assertRaises(IdResolutionError):
-            resolve("REQ-8", context)
+            resolve("REQ-0008-ghost", context)
         with self.assertRaises(IdResolutionError):
-            parent_of("REQ-8", context)
+            parent_of("REQ-0008-ghost", context)
 
     def test_the_owner_is_never_read_from_a_brief_or_the_spelling(self) -> None:
         """A brief listing the id does not make it a catalog REQ's owner."""
-        context = _context(req_owners={"REQ-7": (_LIVE,)})
+        context = _context(req_owners={"REQ-0007-carry": (_LIVE,)})
         with self.assertRaises(IdResolutionError):
-            resolve("REQ-7", context)
+            resolve("REQ-0007-carry", context)
 
     def test_the_loader_reads_member_of_from_the_catalog(self) -> None:
         ledger = _MemoryLedger()
         req = {
-            "id": "REQ-3",
+            "id": "REQ-0003-other",
             "specialization": "catalog",
             "member_of": "H1",
             "statement": "Effect.",
@@ -315,7 +315,7 @@ class TestCatalogReqs(unittest.TestCase):
                 [
                     req,
                     {
-                        "id": "REQ-4",
+                        "id": "REQ-0004-resume",
                         "specialization": "repair",
                         "held_on": "RP-0001-stamp",
                         "problem_report": 1301,
@@ -330,7 +330,9 @@ class TestCatalogReqs(unittest.TestCase):
             )
             context = load_identity_context(ledger, root, "docs/design")
         # A repair REQ's parent is the package it is held on (RP-12 ruling 45).
-        self.assertEqual(context.catalog_members, {"REQ-3": "H1", "REQ-4": "RP-0001-stamp"})
+        self.assertEqual(
+            context.catalog_members, {"REQ-0003-other": "H1", "REQ-0004-resume": "RP-0001-stamp"}
+        )
 
     def test_a_project_without_a_catalog_has_no_catalog_reqs(self) -> None:
         ledger = _MemoryLedger()

@@ -261,7 +261,7 @@ def wp_transition_cmd(
     """Book one lifecycle move: initiate, freeze, commence, accept or close (ruling 5).
 
     ``fields`` are the ``TransitionRequest`` fields the verb's flags supplied; a freeze's
-    ``baseline`` arrives as ``REQ-<n>@<revision>`` strings.
+    ``baseline`` arrives as ``REQ-nnnn-<slug>@<revision>`` strings.
 
     A close is Gate 5, the operator's act, so a call the dispatch stamp marks as a
     subagent's is refused (RP-12 ruling 77).
@@ -410,7 +410,7 @@ def wp_withdraw_legacy_cmd(
 def _baselined(entry: str) -> BaselinedReq:
     req, _, revision = entry.partition("@")
     if not revision.isdigit():
-        msg = f"Baseline entry {entry!r} is not REQ-<n>@<revision>."
+        msg = f"Baseline entry {entry!r} is not REQ-nnnn-<slug>@<revision>."
         raise PolicyBreachError(msg)
     return BaselinedReq(req=req, revision=int(revision))
 

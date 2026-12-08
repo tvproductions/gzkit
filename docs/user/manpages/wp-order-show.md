@@ -37,14 +37,14 @@ froze it, once it is closed as `proceed` through
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp`, after
-`gz wp order new` wrote `RO-0001-import` and it was frozen on `REQ-1` and
+`gz wp order new` wrote `RO-0001-import` and it was frozen on `REQ-0001-import` and
 commenced:
 
 ```console
 $ uv run gz wp order show RO-0001-import
 RO-0001-import in RP-0001-stamp (repair)
   state: commenced
-  baseline: REQ-1@1
+  baseline: REQ-0001-import@1
   holds: none
   aliases: O2
   purpose: Restore the stamp generator's public import.
@@ -52,7 +52,7 @@ RO-0001-import in RP-0001-stamp (repair)
 $ uv run gz wp order show RO-0001-import --json
 {
   "baseline": {
-    "REQ-1": 1
+    "REQ-0001-import": 1
   },
   "holds": {},
   "kind": "repair",

@@ -87,7 +87,7 @@ def _order(order_id: str) -> Order:
 
 def _catalog() -> Catalog:
     req = RepairReq(
-        id="REQ-1",
+        id="REQ-0001-stamp",
         specialization="repair",
         held_on=_REPAIR,
         problem_report=1301,
@@ -166,7 +166,7 @@ class _EntryCase(unittest.TestCase):
         self.move(
             order,
             "frozen",
-            baseline=(BaselinedReq(req="REQ-1", revision=1),),
+            baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
             risk_note="The import touches the hook.",
             review_receipt="review-01",
         )
@@ -177,7 +177,7 @@ class _EntryCase(unittest.TestCase):
             work_package=_REPAIR,
             role=role,
             model="opus",
-            req=None if role == "Restoration" else "REQ-1",
+            req=None if role == "Restoration" else "REQ-0001-stamp",
             root=Path(self._dir.name).resolve().as_posix(),
             order=order,
         )

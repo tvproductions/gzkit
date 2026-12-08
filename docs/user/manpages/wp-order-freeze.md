@@ -7,7 +7,7 @@ order restores untagged.
 ## Usage
 
 ```bash
-gz wp order freeze <order-id> --baseline REQ-<n>@<rev> --risk-note <text> --review-receipt <id> [--approve-alteration <id>]... [--declare <kind>:<name>]... --evidence <text> [OPTIONS]
+gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note <text> --review-receipt <id> [--approve-alteration <id>]... [--declare <kind>:<name>]... --evidence <text> [OPTIONS]
 ```
 
 ## Options
@@ -15,7 +15,7 @@ gz wp order freeze <order-id> --baseline REQ-<n>@<rev> --risk-note <text> --revi
 | Flag | Description |
 |------|-------------|
 | `order-id` | The order to freeze, `RO-/WO-nnnn-<slug>`. Required |
-| `--baseline` | A REQ and the revision frozen, `REQ-<n>@<rev>` (repeatable). At least one is required |
+| `--baseline` | A REQ and the revision frozen, `REQ-nnnn-<slug>@<rev>` (repeatable). At least one is required |
 | `--risk-note` | The short risk note. Required |
 | `--review-receipt` | The reviewer's nine-criteria receipt. Required |
 | `--approve-alteration` | An alteration of the package this freeze approves (repeatable). Exactly the planned alterations no earlier order's freeze approved |
@@ -93,21 +93,21 @@ A refusal names what failed, why, and the call to re-run, and writes nothing.
 
 Observed on the unit tests' order fixture (`tests/commands/test_wp_order.py`):
 repair package `RP-0001-stamp` (initiated, footprint `src/stamp.py`, no
-alterations), its repair requirement `REQ-1` at revision 1 and the opened order
+alterations), its repair requirement `REQ-0001-import` at revision 1 and the opened order
 `RO-0001-import`:
 
 ```console
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
---baseline 'REQ-1' is not REQ-<n>@<revision>. Nothing was written; correct the
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
+--baseline 'REQ-0001-import' is not REQ-nnnn-<slug>@<revision>. Nothing was written; correct the
 call and re-run `uv run gz wp order freeze <order-id> --baseline
-REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@2 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
-REQ-1 at revision 2 is not a REQ the catalog holds. Nothing was written; correct
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@2 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
+REQ-0001-import at revision 2 is not a REQ the catalog holds. Nothing was written; correct
 the call and re-run `uv run gz wp order freeze <order-id> --baseline
-REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
 RO-0001-import: opened -> frozen
 ```
 
@@ -115,20 +115,20 @@ A second order in the package, opened as `RO-0002-matcher`, cannot freeze the
 REQ `RO-0001-import` holds, nor freeze on nothing:
 
 ```console
-$ uv run gz wp order freeze RO-0002-matcher --baseline REQ-1@1 --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence 'nine-criteria review'
-REQ-1 is in the frozen baseline of live order RO-0001-import; a repair REQ sits
+$ uv run gz wp order freeze RO-0002-matcher --baseline REQ-0001-import@1 --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence 'nine-criteria review'
+REQ-0001-import is in the frozen baseline of live order RO-0001-import; a repair REQ sits
 in one live order's baseline at a time, until that order is stopped or closed
 (RP-12 ruling 53); an accepted order holds it until its Gate 5 (ruling 82).
 Freeze without it, or split it with a REQ that supersedes it. Nothing was
 written; correct the call and re-run `uv run gz wp order freeze <order-id>
---baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+--baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 $ uv run gz wp order freeze RO-0002-matcher --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence E
 Order RO-0002-matcher freezes at least one repair REQ held on RP-0001-stamp; an
 order frozen on nothing takes no dispatch and reaches no acceptance (RP-12
 ruling 61). Write one with `uv run gz wp req new`, then freeze on it. Nothing
 was written; correct the call and re-run `uv run gz wp order freeze <order-id>
---baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+--baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 ```
 
@@ -136,26 +136,26 @@ With `RP-0001-stamp`'s footprint emptied, an order in a repair package that
 declares no footprint cannot seal one:
 
 ```console
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note None. --review-receipt review-01 --evidence 'nine-criteria review'
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note None. --review-receipt review-01 --evidence 'nine-criteria review'
 Repair package RP-0001-stamp declares no footprint. A repair package carries a
 valid footprint, as a brief carries Allowed Paths (RO-14 ruling 24). Add one
 with `uv run gz wp change RP-0001-stamp --rung change_order --attestor g0
 --operator-text <words> --change <text> --superseded <text> --work-stopped
 --module <path>`, then freeze again. An order's freeze seals it (RP-12 ruling
 56). Nothing was written; correct the call and re-run `uv run gz wp order freeze
-<order-id> --baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+<order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 ```
 
-With `REQ-1` split, `REQ-2` and `REQ-3` each written with `--supersedes REQ-1`,
+With `REQ-0001-import` split, `REQ-0002-matcher` and `REQ-0003-other` each written with `--supersedes REQ-0001-import`,
 the order never freezes the REQ they replaced, and the refusal names both:
 
 ```console
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
-REQ-1 is superseded by REQ-2 and REQ-3, so it is retired whole (RP-12 ruling 31)
-and no order freezes it (ruling 85). Freeze REQ-2 or REQ-3 instead (ruling 87).
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
+REQ-0001-import is superseded by REQ-0002-matcher and REQ-0003-other, so it is retired whole (RP-12 ruling 31)
+and no order freezes it (ruling 85). Freeze REQ-0002-matcher or REQ-0003-other instead (ruling 87).
 Nothing was written; correct the call and re-run `uv run gz wp order freeze
-<order-id> --baseline REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+<order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 ```
 
@@ -172,14 +172,14 @@ A package that plans an alteration, here `ALT-1` of `RP-0001-stamp`, has it
 approved at the first order's freeze:
 
 ```console
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence E
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence E
 Order RO-0001-import's freeze approves each alteration of RP-0001-stamp that no
 earlier order's freeze approved: ['ALT-1'] are due, [] were approved (RP-12
 ruling 63). Nothing was written; correct the call and re-run `uv run gz wp order
-freeze <order-id> --baseline REQ-<n>@<revision> --risk-note <text>
+freeze <order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text>
 --review-receipt <id> [--approve-alteration <id>] [--declare <kind>:<name>]
 --evidence <text>`.
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --approve-alteration ALT-1 --evidence E
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --approve-alteration ALT-1 --evidence E
 RO-0001-import: opened -> frozen
 ```
 
@@ -187,27 +187,27 @@ The freeze declares the controls the order restores untagged. A name no registry
 holds and a kind outside the five are refused:
 
 ```console
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare rule:no-such-rule --evidence 'nine-criteria review'
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare rule:no-such-rule --evidence 'nine-criteria review'
 --declare 'rule:no-such-rule' names no rule the project holds; a declared
 control resolves against the registry that holds its kind, as a tag's surface
 does (RP-12 rulings 112, 123 and 268). Nothing was written; correct the call and
-re-run `uv run gz wp order freeze <order-id> --baseline REQ-<n>@<revision>
+re-run `uv run gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<revision>
 --risk-note <text> --review-receipt <id> [--approve-alteration <id>] [--declare
 <kind>:<name>] --evidence <text>`.
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare path:src/stamp.py --evidence 'nine-criteria review'
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare path:src/stamp.py --evidence 'nine-criteria review'
 --declare 'path:src/stamp.py' is not <kind>:<name>, <kind> one of validator,
 check, hook, skill, rule (RP-12 rulings 268 and 269). Nothing was written;
 correct the call and re-run `uv run gz wp order freeze <order-id> --baseline
-REQ-<n>@<revision> --risk-note <text> --review-receipt <id>
+REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
-$ uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare validator:hexagon-tests --evidence 'nine-criteria review'
+$ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare validator:hexagon-tests --evidence 'nine-criteria review'
 RO-0001-import: opened -> frozen
 ```
 
 The freeze it booked, read from the fixture's ledger:
 
 ```json
-{"schema":"gzkit.ledger.v1","event":"order_transitioned","id":"RO-0001-import","ts":"2026-12-01T22:58:25.175421+00:00","review_receipt":"review-01","to_state":"frozen","approved_alterations":[],"risk_note":"Touches the hook.","from_state":"opened","evidence":"nine-criteria review","work_package":"RP-0001-stamp","carried":[],"modules":["src/stamp.py"],"declared_controls":[{"control":"validator:hexagon-tests","kind":"validator","surface_name":"hexagon_tests"}],"baseline":[{"req":"REQ-1","revision":1}],"order":"RO-0001-import"}
+{"schema":"gzkit.ledger.v1","event":"order_transitioned","id":"RO-0001-import","ts":"2026-12-01T22:58:25.175421+00:00","review_receipt":"review-01","to_state":"frozen","approved_alterations":[],"risk_note":"Touches the hook.","from_state":"opened","evidence":"nine-criteria review","work_package":"RP-0001-stamp","carried":[],"modules":["src/stamp.py"],"declared_controls":[{"control":"validator:hexagon-tests","kind":"validator","surface_name":"hexagon_tests"}],"baseline":[{"req":"REQ-0001-import","revision":1}],"order":"RO-0001-import"}
 ```
 
 ## Exit codes

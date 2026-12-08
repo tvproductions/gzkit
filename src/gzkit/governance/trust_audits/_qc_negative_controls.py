@@ -1511,7 +1511,7 @@ _HEXAGON_TEST_OK = (
     "import subprocess\nimport unittest\nfrom unittest.mock import patch\n\n"
     "from app.cli import main\nfrom gzkit.traceability import covers\n\n\n"
     "class TestOk(unittest.TestCase):\n"
-    '    @covers("REQ-1")\n'
+    '    @covers("REQ-0001-ok")\n'
     "    def test_ok(self):\n"
     "        # given\n        expected = None\n"
     '        # when\n        with patch.object(subprocess, "run"):\n'
@@ -1567,7 +1567,8 @@ def _hexagon_test_root(slug: str) -> Path:
     )
     _write(
         root / "tests" / "test_fake.py",
-        "# hexagon-test: fake-adapter\n" + _HEXAGON_TEST_OK.replace('    @covers("REQ-1")\n', ""),
+        "# hexagon-test: fake-adapter\n"
+        + _HEXAGON_TEST_OK.replace('    @covers("REQ-0001-ok")\n', ""),
     )
     _write(
         root / "tests" / "test_kernel.py",
@@ -2530,7 +2531,8 @@ def _build_catalog_edges() -> Path:
     """Plant one break per edge check — each MUST fire (RO-3 tranche 3).
 
     H1 depends on an outcome the catalog lacks and is governed by an ADR nothing
-    records; REQ-1 is a member of a missing outcome; REQ-2 derives from no live FR.
+    records; REQ-0001-edge is a member of a missing outcome; REQ-0002-edge derives from no
+    live FR.
     H2's dependency on H1 and its gate are valid decoys.
 
     Returns:
@@ -2541,7 +2543,10 @@ def _build_catalog_edges() -> Path:
         _nc_outcome("H1", depends_on=["H9"], governed_by=["ADR-9.9.9"]),
         _nc_outcome("H2", depends_on=["H1", "gate:5"]),
     ]
-    reqs = [_nc_req("REQ-1", "H7"), _nc_req("REQ-2", "H1", derives_from=["FR-099"])]
+    reqs = [
+        _nc_req("REQ-0001-edge", "H7"),
+        _nc_req("REQ-0002-edge", "H1", derives_from=["FR-099"]),
+    ]
     return _catalog_project("catalog-edges", outcomes, reqs)
 
 
@@ -2615,7 +2620,7 @@ def _build_catalog_repair_reqs() -> Path:
 
     A repair REQ on a delivery package, one naming an issue its package does not carry,
     one aligned to no catalog REQ, one superseding a REQ the store lacks, and one
-    superseding a catalog REQ. REQ-3 is a repair REQ on its repair package answering an
+    superseding a catalog REQ. REQ-0003-r is a repair REQ on its repair package answering an
     issue it carries, so a finding naming it is a decoy firing.
 
     Returns:
@@ -2623,13 +2628,13 @@ def _build_catalog_repair_reqs() -> Path:
 
     """
     reqs = [
-        _nc_repair_req("REQ-1", "WP-0001-d", 7),
-        _nc_repair_req("REQ-2", "RP-0002-r", 99),
-        _nc_repair_req("REQ-3", "RP-0002-r", 7),
-        _nc_repair_req("REQ-4", "RP-0002-r", 7, aligns_to="REQ-9"),
-        _nc_repair_req("REQ-5", "RP-0002-r", 7, supersedes="REQ-8"),
-        _nc_repair_req("REQ-6", "RP-0002-r", 7, supersedes="REQ-10"),
-        _nc_req("REQ-10", "H1"),
+        _nc_repair_req("REQ-0001-r", "WP-0001-d", 7),
+        _nc_repair_req("REQ-0002-r", "RP-0002-r", 99),
+        _nc_repair_req("REQ-0003-r", "RP-0002-r", 7),
+        _nc_repair_req("REQ-0004-r", "RP-0002-r", 7, aligns_to="REQ-0009-r"),
+        _nc_repair_req("REQ-0005-r", "RP-0002-r", 7, supersedes="REQ-0008-r"),
+        _nc_repair_req("REQ-0006-r", "RP-0002-r", 7, supersedes="REQ-0010-c"),
+        _nc_req("REQ-0010-c", "H1"),
     ]
     root = _catalog_project("catalog-repair-reqs", [_nc_outcome("H1")], reqs)
     delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "delivery", "outcome": "H1"}
@@ -2681,15 +2686,17 @@ def _build_catalog_orders() -> Path:
 
 def _build_catalog_coverage() -> Path:
     """Leave FR-002 with no deriving REQ — the coverage report MUST name it (RO-3)."""
-    return _catalog_project("catalog-coverage", [_nc_outcome("H1")], [_nc_req("REQ-1", "H1")])
+    return _catalog_project(
+        "catalog-coverage", [_nc_outcome("H1")], [_nc_req("REQ-0001-cov", "H1")]
+    )
 
 
 def _build_catalog_bdd() -> Path:
     """Plant each BDD alignment break — each MUST fire (RO-3 tranche 3).
 
     User-facing H1 names no feature; user-facing H2's feature carries @H2, and its
-    BEHAVIOR REQ-1 has neither a tagged scenario nor an `@covers` test. REQ-2 is a
-    SUPPORT REQ under H2, a decoy that needs neither binding.
+    BEHAVIOR REQ-0001-bdd has neither a tagged scenario nor an `@covers` test. REQ-0002-bdd
+    is a SUPPORT REQ under H2, a decoy that needs neither binding.
 
     Returns:
         Path of the catalog fixture project root carrying the BDD alignment breaks.
@@ -2699,7 +2706,7 @@ def _build_catalog_bdd() -> Path:
         _nc_outcome("H1", user_facing=True),
         _nc_outcome("H2", user_facing=True, feature="features/h2.feature"),
     ]
-    reqs = [_nc_req("REQ-1", "H2", kind="BEHAVIOR"), _nc_req("REQ-2", "H2")]
+    reqs = [_nc_req("REQ-0001-bdd", "H2", kind="BEHAVIOR"), _nc_req("REQ-0002-bdd", "H2")]
     root = _catalog_project("catalog-bdd", outcomes, reqs)
     _write(root / "features" / "h2.feature", "@H2\nFeature: H2\n\n  Scenario: s\n    Given g\n")
     return root
@@ -3603,7 +3610,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-repair-reqs",
         _build_catalog_repair_reqs,
         _ep_catalog_repair_reqs,
-        "Repair REQ REQ-1 is held on WP-0001-d, which is a delivery package",
+        "Repair REQ REQ-0001-r is held on WP-0001-d, which is a delivery package",
     ),
     (
         "requirements-catalog-orders",
@@ -3615,7 +3622,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-bdd",
         _build_catalog_bdd,
         _ep._ep_catalog_bdd,
-        "BEHAVIOR REQs REQ-1 of H2 have no @covers test",
+        "BEHAVIOR REQs REQ-0001-bdd of H2 have no @covers test",
     ),
     # Admit half: a recorded ceiling, exercised at a brief past the bound (GHI #1196).
     (

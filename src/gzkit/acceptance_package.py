@@ -23,8 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gzkit.core.models import CATALOG_REQ_ID_BODY
-from gzkit.models.catalog import ORDER_ID_PATTERN, is_package_id
+from gzkit.models.catalog import ORDER_ID_PATTERN, REQ_ID_PATTERN, is_package_id
 from gzkit.order_ledger import order_baseline, order_rows, order_state
 from gzkit.work_package_ledger import frozen_baseline, package_rows, work_package_state
 
@@ -83,10 +82,10 @@ def binds_by_mutation(obligation_id: str) -> bool:
     """Say whether a proof binds by killing mutants, in place of the `@covers` scan.
 
     Returns:
-        True for a catalog REQ, `REQ-<n>`.
+        True for a catalog REQ, `REQ-nnnn-<slug>`.
 
     """
-    return re.fullmatch(CATALOG_REQ_ID_BODY, obligation_id) is not None
+    return re.fullmatch(REQ_ID_PATTERN, obligation_id) is not None
 
 
 def departed_reqs(ledger: Ledger, run_id: str) -> set[str]:

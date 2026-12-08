@@ -493,7 +493,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
         for fields in (
             {"answer": "operator-ruling"},
             {"exit_taken": "terminate"},
-            {"req": "REQ-1"},
+            {"req": "REQ-0001-stamp"},
             {"commit": "ab" * 20},
             {"entries": ("ENT-0001-rework",)},
             {"tags": ("TAG-0001-check",)},
@@ -858,7 +858,7 @@ class EvidenceAndExitsFitTheAnswer(_ResolveCase):
         self.refused_answer(
             "operator-ruling", pins=off, words=OPERATOR_WORDS, exit_taken="terminate"
         )
-        self.refused_answer("operator-ruling", pins=off, words=OPERATOR_WORDS, req="REQ-1")
+        self.refused_answer("operator-ruling", pins=off, words=OPERATOR_WORDS, req="REQ-0001-stamp")
 
     def test_the_operators_decision_still_takes_its_exit(self) -> None:
         self.stop("operator-decision", order=_ORDER)
@@ -993,7 +993,7 @@ class _RemedyCase(_HoldCase):
         record_work_package_unblock(self.catalog, self.ledger, request, mx_session_id=_SESSION)
 
     def book(self, role: str, order: str = _IMPORT) -> str:
-        req = "REQ-1" if order == _IMPORT else "REQ-2"
+        req = "REQ-0001-stamp" if order == _IMPORT else "REQ-0002-import"
         request = DispatchRequest(
             work_package=_STAMP,
             role=role,

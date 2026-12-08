@@ -974,9 +974,9 @@ freeze it, and you commence, accept and close it:
 uv run gz wp new --kind delivery --slug resume --outcome H1
 uv run gz wp initiate WP-0002-resume --operator-text "<your exact words>"
 uv run gz wp evidence WP-0002-resume --oqe "<receipt, commit or path>"
-uv run gz wp freeze WP-0002-resume --baseline REQ-7@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
+uv run gz wp freeze WP-0002-resume --baseline REQ-0007-resume@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
 uv run gz wp commence WP-0002-resume --evidence <what was checked>
-uv run gz wp dispatch WP-0002-resume --role Implementer --model sonnet --req REQ-7
+uv run gz wp dispatch WP-0002-resume --role Implementer --model sonnet --req REQ-0007-resume
 uv run gz wp block WP-0002-resume --trigger operator-decision --reason "<why>" --next-action "<your decision>"
 uv run gz wp unblock WP-0002-resume --attestor g0 --operator-text "<your exact words>" --exit hold
 uv run gz wp acceptance WP-0002-resume init --author <implementing session>
@@ -1007,10 +1007,10 @@ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite --alias RO
 uv run gz wp attach RP-0016-astral --issue 1184
 uv run gz wp initiate RP-0016-astral --operator-text "<your exact words>"
 uv run gz wp order new RP-0016-astral --slug import --purpose "<purpose>" --operator-text "<your exact words>"
-uv run gz wp req new RP-0016-astral --statement "<what must hold again>" --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1183
-uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note "<risk>" --review-receipt <receipt> --evidence "<what justifies it>"
+uv run gz wp req new RP-0016-astral --slug <slug> --statement "<what must hold again>" --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1183
+uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note "<risk>" --review-receipt <receipt> --evidence "<what justifies it>"
 uv run gz wp order commence RO-0001-import --evidence "<what justifies it>" --no-isolation "<why nothing is isolated>"
-uv run gz wp dispatch RP-0016-astral --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+uv run gz wp dispatch RP-0016-astral --order RO-0001-import --role Implementer --model sonnet --req REQ-0001-import
 uv run gz wp resolve RP-0016-astral 1183 --commit <fix-sha> --reviewer <reviewer>
 uv run gz wp acceptance RO-0001-import init --author <implementing session>
 uv run gz wp acceptance RO-0001-import prove --spec <file>
@@ -1157,7 +1157,7 @@ A repair requirement states what must hold again after the repair. It lives in
 on an open repair package, and names the issue it answers:
 
 ```bash
-uv run gz wp req new RP-0001-stamp --statement "<what must hold again>" \
+uv run gz wp req new RP-0001-stamp --slug <slug> --statement "<what must hold again>" \
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1301
 ```
 
@@ -1175,7 +1175,7 @@ only with `--no-isolation "<why>"`, and an order an exit stopped owes neither
 the package's slice:
 
 ```bash
-uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note "<risk>" \
+uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note "<risk>" \
   --review-receipt <receipt> --approve-alteration ALT-1 --evidence "<what justifies it>"
 uv run gz wp order commence RO-0001-import --evidence "<what justifies it>"
 ```
@@ -1194,7 +1194,7 @@ and 146); and a blocked, accepted or stopped order fences production writes
 across the tree, as a package does. `gz wp runs` reports the order's run:
 
 ```bash
-uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-0001-import
 uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
 uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-decision --reason "<why>" --next-action "<your decision>"
 uv run gz wp unblock RP-0001-stamp --order RO-0001-import --attestor g0 --operator-text "<your exact words>"

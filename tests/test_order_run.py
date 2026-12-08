@@ -81,14 +81,16 @@ class _OrderRun(_OrderCase):
         self.walk_to("commenced")
 
     def commence_second(self) -> None:
-        self.walk_to("commenced", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "commenced", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
 
     def dispatch(
         self,
         role: str = "Implementer",
         *,
         order: str | None = _ORDER,
-        req: str | None = "REQ-1",
+        req: str | None = "REQ-0001-stamp",
         root: str = _ROOT,
         reason: str | None = None,
     ):
@@ -145,15 +147,15 @@ class DispatchOnAnOrder(_OrderRun):
     def test_a_frozen_req_is_dispatched_at_its_frozen_revision(self) -> None:
         event = self.dispatch()
         self.assertEqual(
-            (event.work_package, event.order, event.subject), (_PACKAGE, _ORDER, "REQ-1@1")
+            (event.work_package, event.order, event.subject), (_PACKAGE, _ORDER, "REQ-0001-stamp@1")
         )
 
     def test_a_req_held_on_the_package_but_not_frozen_by_the_order_is_refused(self) -> None:
-        self.refused("frozen baseline", lambda: self.dispatch(req="REQ-2"))
+        self.refused("frozen baseline", lambda: self.dispatch(req="REQ-0002-import"))
 
     def test_another_orders_req_is_refused(self) -> None:
         self.commence_second()
-        self.refused("frozen baseline", lambda: self.dispatch(req="REQ-2"))
+        self.refused("frozen baseline", lambda: self.dispatch(req="REQ-0002-import"))
 
     def test_an_order_dispatch_names_a_req(self) -> None:
         self.refused("names a REQ its freeze holds", lambda: self.dispatch(req=None))
@@ -182,7 +184,7 @@ class DispatchOnAnOrder(_OrderRun):
         """A dispatch naming no catalogued package is a refusal, never a crash on its absence."""
         request = DispatchRequest(
             work_package="RP-0099-ghost", order=_ORDER, role="Implementer", model="m",
-            req="REQ-1", root=_ROOT,
+            req="REQ-0001-stamp", root=_ROOT,
         )  # fmt: skip
         before = _rows(self.path)
         try:
@@ -198,11 +200,13 @@ class DispatchOnAnOrder(_OrderRun):
     def test_another_packages_commenced_order_takes_no_dispatch(self) -> None:
         """Ruling 44: an order dispatches only as an order of the package the call names."""
         self.walk_to(
-            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced",
+            order="RO-0003-other",
+            baseline=(BaselinedReq(req="REQ-0003-other", revision=1),),
         )
         self.refused(
             "not one of RP-0001-stamp's orders",
-            lambda: self.dispatch(order="RO-0003-other", req="REQ-3"),
+            lambda: self.dispatch(order="RO-0003-other", req="REQ-0003-other"),
         )
 
     def test_the_fix_cycle_bound_counts_against_the_orders_subject(self) -> None:
@@ -228,7 +232,9 @@ class RepairOnAnOrder(_OrderRun):
     """Rulings 108, 130 and 131: a Repair dispatch takes a frozen order and no REQ."""
 
     def freeze_second(self) -> None:
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
 
     def test_a_frozen_order_takes_it_with_the_order_as_its_subject(self) -> None:
         self.freeze_second()
@@ -251,7 +257,7 @@ class RepairOnAnOrder(_OrderRun):
     def test_it_names_no_req(self) -> None:
         self.freeze_second()
         refusal = self.refused(
-            "names no REQ", lambda: self.dispatch("Repair", order=_SECOND, req="REQ-2")
+            "names no REQ", lambda: self.dispatch("Repair", order=_SECOND, req="REQ-0002-import")
         )
         self.assertIn("without --req", refusal)
 
@@ -272,7 +278,9 @@ class RestorationOnAnOrder(_OrderRun):
         self.assertEqual((event.role, event.order, event.subject), ("Restoration", _ORDER, _ORDER))
 
     def test_a_frozen_order_refuses_it(self) -> None:
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         refusal = self.refused(
             "commenced order", lambda: self.dispatch("Restoration", order=_SECOND, req=None)
         )
@@ -325,7 +333,7 @@ class BlockOnAnOrder(_OrderRun):
     def test_the_packages_other_orders_are_still_dispatched_and_moved(self) -> None:
         self.commence_second()
         self.block()
-        self.assertEqual(self.dispatch(order=_SECOND, req="REQ-2").order, _SECOND)
+        self.assertEqual(self.dispatch(order=_SECOND, req="REQ-0002-import").order, _SECOND)
         self.move("accepted", order=_SECOND, **_PAYLOADS["accepted"])
         self.assertEqual(order_state(self.ledger, _SECOND), "accepted")
 
@@ -335,7 +343,7 @@ class BlockOnAnOrder(_OrderRun):
     def test_the_facts_are_the_orders_own(self) -> None:
         self.dispatch()
         event = self.block()
-        self.assertEqual(event.fix_cycles, {"REQ-1@1": 0})
+        self.assertEqual(event.fix_cycles, {"REQ-0001-stamp@1": 0})
         self.assertEqual((event.at_bound, event.held, event.exits_used), ((), (), ()))
 
     def test_a_later_block_carries_the_orders_exits_and_reopenings(self) -> None:
@@ -343,9 +351,9 @@ class BlockOnAnOrder(_OrderRun):
         self.block()
         self.unblocked("hold")
         event = self.block()
-        self.assertEqual((event.exits_used, event.held), (("hold",), ("REQ-1@1",)))
-        self.assertIsNone(_raised(lambda: self.unblock(exit_taken="reopen", req="REQ-1")))
-        self.assertEqual(self.block().reopened, ("REQ-1",))
+        self.assertEqual((event.exits_used, event.held), (("hold",), ("REQ-0001-stamp@1",)))
+        self.assertIsNone(_raised(lambda: self.unblock(exit_taken="reopen", req="REQ-0001-stamp")))
+        self.assertEqual(self.block().reopened, ("REQ-0001-stamp",))
 
     def test_a_second_block_while_the_order_is_blocked_is_refused(self) -> None:
         self.block()
@@ -389,7 +397,9 @@ class BlockOnAnOrder(_OrderRun):
     def test_another_packages_commenced_order_takes_no_block(self) -> None:
         """Ruling 59: a block on an order holds only an order of the package the call names."""
         self.walk_to(
-            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced",
+            order="RO-0003-other",
+            baseline=(BaselinedReq(req="REQ-0003-other", revision=1),),
         )
         self.refused("not one of RP-0001-stamp's orders", lambda: self.block(order="RO-0003-other"))
 
@@ -426,7 +436,7 @@ class OrderOnADeliveryPackage(_OrderRun):
         )
         dispatch = DispatchRequest(
             work_package="WP-0005-feat", order=_ORDER, role="Implementer", model="m",
-            req="REQ-1", root=_ROOT,
+            req="REQ-0001-stamp", root=_ROOT,
         )  # fmt: skip
         block = BlockRequest(
             trigger="operator-decision",
@@ -467,7 +477,9 @@ class UnblockOnAnOrder(_OrderRun):
 
     def test_another_packages_blocked_order_is_refused(self) -> None:
         self.walk_to(
-            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced",
+            order="RO-0003-other",
+            baseline=(BaselinedReq(req="REQ-0003-other", revision=1),),
         )
         record_work_package_block(
             self.catalog,
@@ -544,7 +556,9 @@ class UnblockOnAnOrder(_OrderRun):
         self.assertFalse(took_stopping_exit(self.ledger, _PACKAGE))
         self.refused("terminate exit", self.dispatch)
         held = []
-        self.assertIsNone(_raised(lambda: held.append(self.dispatch(order=_SECOND, req="REQ-2"))))
+        self.assertIsNone(
+            _raised(lambda: held.append(self.dispatch(order=_SECOND, req="REQ-0002-import")))
+        )
         self.assertEqual(held[0].order, _SECOND)
 
     def test_a_stopped_orders_refusal_names_the_order(self) -> None:
@@ -629,7 +643,9 @@ class OrderFence(_OrderRun):
 
     def test_a_blocked_frozen_order_fences_its_footprint_not_the_tree(self) -> None:
         """Rulings 58 and 116: before commencement an order holds its footprint alone."""
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         self.block(order=_SECOND)
         self.assertEqual(self.fences(), [(_PACKAGE, _SECOND, "frozen")])
 
@@ -651,7 +667,9 @@ class FrozenOrderFence(_OrderRun):
         )
 
     def freeze_second(self) -> None:
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
 
     def _read(self, read: Callable[[], object]) -> object:
         """Run one fence read, asserting it answers and never crashes (RP-12 ruling 156).
@@ -820,7 +838,9 @@ class InFlightOnAnOrder(_OrderRun):
 
     def test_an_unclaimed_repair_dispatch_on_a_frozen_order_is_open(self) -> None:
         """Ruling 40's guard does not go silent on a Repair dispatch before commencement."""
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         event = self.dispatch("Repair", order=_SECOND, req=None)
         self.assertEqual(self.open_dispatches(), [event.dispatch_id])
 
@@ -847,7 +867,7 @@ class InFlightOnAnOrder(_OrderRun):
         [run] = self.runs()
         self.assertEqual(
             (run.work_package, run.order, run.kind, run.state, run.blocked, run.subject),
-            (_PACKAGE, _ORDER, "repair", "commenced", True, "REQ-1@1"),
+            (_PACKAGE, _ORDER, "repair", "commenced", True, "REQ-0001-stamp@1"),
         )
         self.assertEqual(run.event, "work_package_blocked")
 
@@ -855,12 +875,16 @@ class InFlightOnAnOrder(_OrderRun):
         self.assertEqual([(run.order, run.subject) for run in self.runs()], [(_ORDER, None)])
 
     def test_an_order_not_commenced_is_not_in_flight(self) -> None:
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         self.assertEqual([run.order for run in self.runs()], [_ORDER])
 
     def test_a_frozen_order_holding_a_live_dispatch_is_in_flight(self) -> None:
         """Ruling 136: the run view reads a frozen order's dispatch as ruling 134's guard does."""
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         self.dispatch("Repair", order=_SECOND, req=None)
         frozen = [run for run in self.runs() if run.order == _SECOND]
         self.assertEqual(
@@ -870,7 +894,9 @@ class InFlightOnAnOrder(_OrderRun):
 
     def test_a_frozen_order_whose_dispatch_is_voided_is_not_in_flight(self) -> None:
         """Ruling 136: a voided dispatch is no dispatch (ruling 42), so the order reads unrun."""
-        self.walk_to("frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-2", revision=1),))
+        self.walk_to(
+            "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
+        )
         event = self.dispatch("Repair", order=_SECOND, req=None)
         record_dispatch_void(self.ledger, _PACKAGE, str(event.dispatch_id), "never spawned")
         self.assertEqual([run.order for run in self.runs()], [_ORDER])

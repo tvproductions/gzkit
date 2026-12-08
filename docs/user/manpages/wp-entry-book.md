@@ -68,7 +68,7 @@ A refusal names what failed, why and what to do, and books nothing.
 
 Observed 2026-11-20 in a scratch project set up as
 `tests/commands/test_wp_entry.py` sets one up: `RO-0001-import` frozen on
-`REQ-1@1`, commenced with no isolation, and a `Restoration` dispatch booked on
+`REQ-0001-import@1`, commenced with no isolation, and a `Restoration` dispatch booked on
 it. Its MX marker was opened by the test helper, and the stamped call was
 stamped as the stamp hook stamps that dispatch's subagent. Each call ran with
 `--slug stamp-import --description 'The stamp generator imports its template

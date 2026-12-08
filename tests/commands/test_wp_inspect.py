@@ -126,7 +126,7 @@ class InspectionBeforeCommencement(_FrozenHungCase):
 
     def test_the_frozen_orders_acceptance_refuses_a_proof_and_a_second_person_review(self) -> None:
         """Ruling 248: a proof, a second-person review and a human review wait on commencement."""
-        proof = Proof.model_construct(obligation_id="REQ-1", input_digest="d", id="p-1")
+        proof = Proof.model_construct(obligation_id="REQ-0001-stamp", input_digest="d", id="p-1")
         self.assertIsInstance(
             _raised(lambda: record_proof(Path.cwd(), _ORDER, proof)),
             AcceptanceBeforeCommencementError,

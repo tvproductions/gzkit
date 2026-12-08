@@ -130,7 +130,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp discrepancy show`](wp-discrepancy-show.md) | Show the list of discrepancies: the open lines, or every line with `--all` (RP-12 O4) |
 | [`gz wp entry book`](wp-entry-book.md) | Book a maintenance-record entry, as the stamped call of the dispatch that did the work (RP-12 O4) |
 | [`gz wp entry show`](wp-entry-show.md) | Show the maintenance record: every entry, with its order's Gate 5 (RP-12 O4) |
-| [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-<n>`, held on its repair package (RP-12 O2) |
+| [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-nnnn-<slug>`, held on its repair package (RP-12 O2) |
 | [`gz handoff authorize`](handoff-authorize.md) | Deprecated alias for `gz handoff decide` |
 | [`gz handoff archive`](handoff-archive.md) | Move handoffs older than a threshold into `.gzkit/handoffs/archive/` (move-not-delete) |
 | [`gz insights remember`](insights-remember.md) | Append one schema-valid record to the insights store and its ledger pointer |
