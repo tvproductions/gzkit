@@ -611,10 +611,9 @@
         "replace": "        if kind in {\"repair\", \"delivery\"}:\n",
         "label": "an order in a delivery package is accepted"
       },
-      "binding_sha256": "6c34a279d3bb2e8a84e4af62810276fb2f0238023796157f4e3ef61aa75b59e0",
+      "binding_sha256": "3f1318beb4caf0962c0ab981d2a76875299fd79a024c092fd41b352c439015e4",
       "authority": "docs/governance/harbor-ro12-contractor-kit.md (RP-12 O2 task 1, rulings 43, 44 and 49)",
-      "proposed_by": "claude-code session 2026-11-05",
-      "reviewed_by": "g0"
+      "proposed_by": "claude-code session 2026-11-05"
     },
     {
       "claim_id": "requirements-catalog-repair-reqs",

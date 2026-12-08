@@ -39,9 +39,9 @@ def _seed_catalog() -> None:
     catalog.mkdir(parents=True, exist_ok=True)
     family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
     packages = [
-        _package("WP-01-stamp", "repair", [1301]),
-        _package("WP-02-resume", "delivery", []),
-        _package("WP-03-idle", "repair", [1302]),
+        _package("RP-0001-stamp", "repair", [1301]),
+        _package("WP-0002-resume", "delivery", []),
+        _package("RP-0003-idle", "repair", [1302]),
     ]
     for kind, entries in (
         ("families", [family]),
@@ -68,7 +68,7 @@ class _ReqCase(unittest.TestCase):
         _quick_init()
         _seed_catalog()
         result = self.runner.invoke(
-            main, ["wp", "initiate", "WP-01-stamp", "--operator-text", "open it"]
+            main, ["wp", "initiate", "RP-0001-stamp", "--operator-text", "open it"]
         )
         self.assertEqual(result.exit_code, 0, result.output)
 
@@ -78,7 +78,7 @@ class _ReqCase(unittest.TestCase):
         # The console wraps long lines; a refusal's words are read unwrapped.
         return result.output if code == 0 else " ".join(result.output.split())
 
-    def new(self, *extra: str, package: str = "WP-01-stamp", code: int = 0) -> str:
+    def new(self, *extra: str, package: str = "RP-0001-stamp", code: int = 0) -> str:
         args = ["new", package, "--statement", "The generator imports by its public name."]
         args += ["--criterion", _CRITERION, "--kind", "BEHAVIOR", "--problem-report", "1301"]
         return self.gz(*args, *extra, code=code)
@@ -93,22 +93,22 @@ class ReqNewTests(_ReqCase):
         # then
         self.assertIsNone(raised)
         self.assertEqual(payloads[0]["id"], _reqs()[-1]["id"])
-        self.assertEqual(payloads[0]["held_on"], "WP-01-stamp")
+        self.assertEqual(payloads[0]["held_on"], "RP-0001-stamp")
 
     def test_human_mode_prints_the_line_the_manpage_shows(self) -> None:
         # output-contract: docs/user/manpages/wp-req-new.md's example is the verb's output.
-        # given the fixture's repair package WP-01-stamp
+        # given the fixture's repair package RP-0001-stamp
         # when
         lines = self.new().splitlines()
         # then
-        self.assertEqual(lines, ["Wrote REQ-5, a repair REQ held on WP-01-stamp."])
+        self.assertEqual(lines, ["Wrote REQ-5, a repair REQ held on RP-0001-stamp."])
 
     def test_new_writes_a_repair_req_past_the_highest_id_and_the_store_passes(self) -> None:
         self.new("--aligns-to", "REQ-4")
         _, written = _reqs()
         self.assertEqual(written["id"], "REQ-5")
         self.assertEqual(written["specialization"], "repair")
-        self.assertEqual(written["held_on"], "WP-01-stamp")
+        self.assertEqual(written["held_on"], "RP-0001-stamp")
         self.assertEqual(written["problem_report"], 1301)
         self.assertEqual(written["aligns_to"], "REQ-4")
         self.assertEqual(written["revision"], 1)
@@ -123,19 +123,19 @@ class ReqNewTests(_ReqCase):
         self.assertIsNone(_reqs()[1]["supersedes"])
 
     def test_a_delivery_package_takes_no_repair_req(self) -> None:
-        output = self.new(package="WP-02-resume", code=3)
+        output = self.new(package="WP-0002-resume", code=3)
         self.assertIn("delivery package", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_issue_the_package_does_not_carry_is_refused(self) -> None:
-        args = ["new", "WP-01-stamp", "--statement", "S.", "--criterion", _CRITERION]
+        args = ["new", "RP-0001-stamp", "--statement", "S.", "--criterion", _CRITERION]
         output = self.gz(*args, "--kind", "SUPPORT", "--problem-report", "7", code=3)
         self.assertIn("#7", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_a_package_not_open_takes_no_req(self) -> None:
         """Ruling 2: the package stays open while its REQs are found."""
-        args = ["new", "WP-03-idle", "--statement", "S.", "--criterion", _CRITERION]
+        args = ["new", "RP-0003-idle", "--statement", "S.", "--criterion", _CRITERION]
         output = self.gz(*args, "--kind", "SUPPORT", "--problem-report", "1302", code=3)
         self.assertIn("not initiated", output)
         self.assertIn("rulings 2 and 48", output)
@@ -217,8 +217,8 @@ class ReqNewTests(_ReqCase):
 
     def test_an_unknown_package_exits_1(self) -> None:
         """The refusal names the package and the store it is missing from, not a crash."""
-        output = self.new(package="WP-09-ghost", code=1)
-        self.assertIn("WP-09-ghost", output)
+        output = self.new(package="RP-0009-ghost", code=1)
+        self.assertIn("RP-0009-ghost", output)
         self.assertIn("work_packages.json", output)
         self.assertEqual(len(_reqs()), 1)
 

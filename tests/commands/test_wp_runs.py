@@ -15,8 +15,8 @@ from unittest import mock
 from gzkit.cli import main
 from tests.commands.common import CliRunner, _quick_init
 
-_FIRST = "WP-01-older"
-_SECOND = "WP-02-later"
+_FIRST = "WP-0001-older"
+_SECOND = "WP-0002-later"
 #: Each package's frozen REQs: a package's run is a delivery package's (RP-12 ruling 44).
 _BASELINES = {_FIRST: ("REQ-1", "REQ-2"), _SECOND: ("REQ-3",)}
 _OUTCOME = {

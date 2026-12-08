@@ -45,7 +45,8 @@ from tests.commands.common import CliRunner, _quick_init
 from tests.test_acceptance_execution import SELECTOR, ExecutionFixture
 from tests.test_order_ledger import _raised
 
-_PACKAGE = "WP-01-loop"
+_PACKAGE = "WP-0001-loop"
+_REPAIR_PACKAGE = "RP-0001-loop"
 _REQ = "REQ-7"
 
 
@@ -239,11 +240,12 @@ class _PackageCase(unittest.TestCase):
 class TestTheContract(_PackageCase):
     def test_a_repair_package_runs_no_acceptance_of_its_own(self) -> None:
         """RP-12 rulings 44 and 64: its issues are no obligation; its orders' REQs are."""
-        _seed([_record(_PACKAGE, kind="repair")], [])
-        self._wp("initiate", _PACKAGE, "--operator-text", "go")
-        with self.assertRaisesRegex(ValueError, "gz wp acceptance <ORD-id>"):
-            resolve_brief(self.root, _PACKAGE)
-        message = " ".join(self._refused("acceptance", _PACKAGE, "init", "--author", "a").split())
+        _seed([_record(_REPAIR_PACKAGE, kind="repair")], [])
+        self._wp("initiate", _REPAIR_PACKAGE, "--operator-text", "go")
+        with self.assertRaisesRegex(ValueError, "gz wp acceptance <order-id>"):
+            resolve_brief(self.root, _REPAIR_PACKAGE)
+        refused = self._refused("acceptance", _REPAIR_PACKAGE, "init", "--author", "a")
+        message = " ".join(refused.split())
         self.assertIn("repair package", message)
         self.assertNotIn("..", message)  # output-contract: the reason reads as one sentence
 
@@ -1015,7 +1017,7 @@ class TestAMutationProof(ExecutionFixture):
         return PackageContract(
             contract={
                 "brief": "data/catalog/work_packages.json",
-                "authority": "data/catalog/work_packages.json#WP-01-loop",
+                "authority": "data/catalog/work_packages.json#WP-0001-loop",
                 "id": _PACKAGE,
                 "requirements": [{"id": _REQ, "kind": "BEHAVIOR", "statement": "s"}],
             }

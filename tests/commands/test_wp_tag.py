@@ -32,7 +32,7 @@ from tests.mx.held import open_marker
 from tests.mx.inspected import sign_points
 
 _ISSUE = (
-    "ORD-01-import",
+    "RO-0001-import",
     "--slug",
     "stamp-hook",
     "--class",
@@ -69,9 +69,9 @@ class _TagCase(unittest.TestCase):
         _quick_init()
         _seed_catalog()
         for args in (
-            ["wp", "initiate", "WP-01-stamp", "--operator-text", "open it"],
+            ["wp", "initiate", "RP-0001-stamp", "--operator-text", "open it"],
             [
-                *("wp", "order", "new", "WP-01-stamp", "--slug", "import"),
+                *("wp", "order", "new", "RP-0001-stamp", "--slug", "import"),
                 *("--purpose", "P.", "--operator-text", "open it"),
             ],
         ):
@@ -99,7 +99,7 @@ class TagIssueWiringTests(_TagCase):
         # when
         code, output = self.issue(*_ISSUE)
         # then
-        self.assertEqual((code, output), (0, "Issued TAG-0001-stamp-hook on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Issued TAG-0001-stamp-hook on RO-0001-import."))
         self.assertEqual(
             [(row["tag_id"], row["surface_name"], row["mx_session_id"]) for row in _tag_rows()],
             [("TAG-0001-stamp-hook", "hexagon_tests", "test-session")],
@@ -151,7 +151,7 @@ class TagIssueWiringTests(_TagCase):
         # given an open MX session and an order the catalog does not hold
         open_marker(Path.cwd())
         # when
-        code, output = self.issue("ORD-09-ghost", *_ISSUE[1:])
+        code, output = self.issue("RO-0009-ghost", *_ISSUE[1:])
         # then
         self.assertEqual(code, 3, output)
         self.assertEqual(_tag_rows(), [])
@@ -159,11 +159,11 @@ class TagIssueWiringTests(_TagCase):
 
 class TagShowWiringTests(_TagCase):
     def close_order(self) -> None:
-        """Terminate ORD-01-import from opened, so its tag reads closed (ruling 122)."""
+        """Terminate RO-0001-import from opened, so its tag reads closed (ruling 122)."""
         result = self.runner.invoke(
             main,
             [
-                *("wp", "order", "close", "ORD-01-import", "--decision", "terminate"),
+                *("wp", "order", "close", "RO-0001-import", "--decision", "terminate"),
                 *("--attestor", "g0", "--attestation-text", "stop it", "--evidence", "e"),
             ],
         )
@@ -204,13 +204,13 @@ class TagShowWiringTests(_TagCase):
         self.assertEqual(
             (before, after),
             (
-                "TAG-0001-stamp-hook on ORD-01-import (open)",
-                "TAG-0001-stamp-hook on ORD-01-import (closed)",
+                "TAG-0001-stamp-hook on RO-0001-import (open)",
+                "TAG-0001-stamp-hook on RO-0001-import (closed)",
             ),
         )
 
     def test_show_after_an_issue_lists_the_open_tag(self) -> None:
-        # given a tag issued on ORD-01-import under an open MX session
+        # given a tag issued on RO-0001-import under an open MX session
         open_marker(Path.cwd())
         self.assertEqual(self.issue(*_ISSUE)[0], 0)
         # when
@@ -218,11 +218,11 @@ class TagShowWiringTests(_TagCase):
         # then
         self.assertEqual(code, 0, output)
         self.assertIn("TAG-0001-stamp-hook", output)
-        self.assertIn("ORD-01-import", output)
+        self.assertIn("RO-0001-import", output)
 
     def test_show_writes_each_tag_as_its_whole_line_item(self) -> None:
         # output-contract: ruling 126 names the labelled-block rendering the view's form
-        # given a tag issued on ORD-01-import under an open MX session
+        # given a tag issued on RO-0001-import under an open MX session
         open_marker(Path.cwd())
         self.assertEqual(self.issue(*_ISSUE)[0], 0)
         # when
@@ -230,7 +230,7 @@ class TagShowWiringTests(_TagCase):
         # then each field of the line item is on its own labelled line
         lines = [line.strip() for line in output.splitlines()]
         self.assertEqual(code, 0, output)
-        self.assertEqual(lines[0], "TAG-0001-stamp-hook on ORD-01-import")
+        self.assertEqual(lines[0], "TAG-0001-stamp-hook on RO-0001-import")
         self.assertEqual(
             [line.split(":", 1)[0] for line in lines[1:]],
             [
@@ -263,7 +263,7 @@ class TagShowWiringTests(_TagCase):
         self.assertEqual(code, 3, output)
 
     def test_all_lists_a_closed_orders_tag_the_default_omits(self) -> None:
-        # given a tag issued on ORD-01-import, then the order terminated
+        # given a tag issued on RO-0001-import, then the order terminated
         open_marker(Path.cwd())
         self.assertEqual(self.issue(*_ISSUE)[0], 0)
         self.close_order()
@@ -303,14 +303,14 @@ class TagShowWiringTests(_TagCase):
                 )
                 for tag in printed
             ],
-            [("TAG-0001-stamp-hook", "ORD-01-import", True, "issued", None, None, None)],
+            [("TAG-0001-stamp-hook", "RO-0001-import", True, "issued", None, None, None)],
         )
         added = {"is_open", "state", "hang", "clearance", "clear"}
         self.assertEqual({k: v for k, v in printed[0].items() if k not in added}, _tag_rows()[0])
 
 
 class _HungTagCase(_TagCase):
-    """A tag issued on ORD-01-import, the order frozen, a Repair dispatch booked on it."""
+    """A tag issued on RO-0001-import, the order frozen, a Repair dispatch booked on it."""
 
     @override
     def setUp(self) -> None:
@@ -326,12 +326,12 @@ class _HungTagCase(_TagCase):
         root = Path.cwd().resolve().as_posix()
         for args in (
             [
-                *("wp", "req", "new", "WP-01-stamp", "--statement", "The stamp imports."),
+                *("wp", "req", "new", "RP-0001-stamp", "--statement", "The stamp imports."),
                 *("--criterion", "an import|ok|a test", "--kind", "BEHAVIOR"),
                 *("--problem-report", "1301"),
             ],
             [
-                *("wp", "order", "freeze", "ORD-01-import", "--baseline", "REQ-1@1"),
+                *("wp", "order", "freeze", "RO-0001-import", "--baseline", "REQ-1@1"),
                 *("--risk-note", "Touches the hook.", "--review-receipt", "review-01"),
                 *("--evidence", "E"),
             ],
@@ -341,7 +341,7 @@ class _HungTagCase(_TagCase):
         result = self.runner.invoke(
             main,
             [
-                *("wp", "dispatch", "WP-01-stamp", "--order", "ORD-01-import"),
+                *("wp", "dispatch", "RP-0001-stamp", "--order", "RO-0001-import"),
                 *("--role", "Repair", "--model", "m", "--root", root, "--json"),
             ],
         )
@@ -449,10 +449,10 @@ class TagAuthorizeWiringTests(_HungTagCase):
         self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
         # Ruling 243: the hanging point is inspected before the order commences.
-        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
+        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "RO-0001-import")
         for args in (
-            ["wp", "order", "commence", "ORD-01-import", "--evidence", "E"],
-            [*("wp", "dispatch", "WP-01-stamp", "--void", self.dispatch), "--reason", "killed"],
+            ["wp", "order", "commence", "RO-0001-import", "--evidence", "E"],
+            [*("wp", "dispatch", "RP-0001-stamp", "--void", self.dispatch), "--reason", "killed"],
         ):
             result = self.runner.invoke(main, args)
             self.assertEqual(result.exit_code, 0, result.output)
@@ -533,11 +533,11 @@ class TagClearWiringTests(_HungTagCase):
         self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
         # Ruling 243: the hanging point is inspected before the order commences.
-        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
+        sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "RO-0001-import")
         root = Path.cwd().resolve().as_posix()
         for args in (
-            ["wp", "order", "commence", "ORD-01-import", "--evidence", "E"],
-            [*("wp", "dispatch", "WP-01-stamp", "--void", self.dispatch), "--reason", "killed"],
+            ["wp", "order", "commence", "RO-0001-import", "--evidence", "E"],
+            [*("wp", "dispatch", "RP-0001-stamp", "--void", self.dispatch), "--reason", "killed"],
             ["wp", "tag", "authorize", "TAG-0001-stamp-hook"],
         ):
             result = self.runner.invoke(main, args)
@@ -545,7 +545,7 @@ class TagClearWiringTests(_HungTagCase):
         result = self.runner.invoke(
             main,
             [
-                *("wp", "dispatch", "WP-01-stamp", "--order", "ORD-01-import"),
+                *("wp", "dispatch", "RP-0001-stamp", "--order", "RO-0001-import"),
                 *("--role", "Restoration", "--model", "m", "--root", root, "--json"),
             ],
         )
@@ -622,7 +622,7 @@ class TagClearWiringTests(_HungTagCase):
         # then the human line names the order, and the counts were read (ruling 8)
         self.assertEqual(code, 3, output)
         # RP-12 ruling 207: the tag discrepancy is the coordinator's to resolve.
-        self.assertIn("Blocked order ORD-01-import on the coordinator:", output)
+        self.assertIn("Blocked order RO-0001-import on the coordinator:", output)
         (block,) = _tag_rows("work_package_blocked")
         self.assertNotIn("acceptance history unreadable", block["reason"])
 
@@ -641,7 +641,7 @@ class TagClearWiringTests(_HungTagCase):
         self.assertTrue(result.output.startswith("{"), result.output)
         printed, _ = json.JSONDecoder().raw_decode(result.output)
         self.assertEqual(
-            (printed["event"], printed["order"]), ("work_package_blocked", "ORD-01-import")
+            (printed["event"], printed["order"]), ("work_package_blocked", "RO-0001-import")
         )
 
     def test_an_unreadable_acceptance_history_is_named_in_the_block(self) -> None:
@@ -649,7 +649,7 @@ class TagClearWiringTests(_HungTagCase):
         row = {
             "schema": "gzkit.ledger.v1",
             "event": "acceptance_recorded",
-            "id": "ORD-01-import",
+            "id": "RO-0001-import",
             "ts": "2026-11-19T00:00:00+00:00",
             "record_type": "not-a-record-type",
             "payload": {},
@@ -671,7 +671,7 @@ class TagClearWiringTests(_HungTagCase):
         self.assertEqual(code, 3, output)
         self.assertEqual(_tag_rows("tag_cleared"), [])
         (block,) = _tag_rows("work_package_blocked")
-        self.assertEqual(block["order"], "ORD-01-import")
+        self.assertEqual(block["order"], "RO-0001-import")
         self.unstamp()
         printed = self.runner.invoke(main, ["wp", "tag", "show", "--json"])
         record = json.loads(printed.output)[0]

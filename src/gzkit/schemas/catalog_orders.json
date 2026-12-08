@@ -5,14 +5,14 @@
       "description": "One order: the unit Gate 5 sits at, inside its work package (RP-12 O2).\n\nRuling 43 sets the id and reads the order's kind from its package, never from a\nfield; ruling 46 keeps the record thin, since the order's `frozen` event carries\nits REQ baseline and its tasks bind by their own events. Lifecycle state lives\nonly in the ledger (ruling 44), so no field carries it.",
       "properties": {
         "id": {
-          "description": "`ORD-<NN>-<slug>`.",
-          "pattern": "^ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "`WO-` or `RO-nnnn-<slug>`.",
+          "pattern": "^(?:WO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$",
           "title": "Id",
           "type": "string"
         },
         "work_package": {
           "description": "The package the order sits in.",
-          "pattern": "^WP-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$",
+          "pattern": "^(?:WP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$",
           "title": "Work Package",
           "type": "string"
         },

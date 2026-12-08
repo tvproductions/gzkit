@@ -31,7 +31,7 @@ class ProducerProbeTests(unittest.TestCase):
                 observation = probe_producer(event_type)
                 self.assertEqual(observation.status, "verified", observation.error)
                 # A repair package's run is its orders' (RP-12 ruling 44): the delivery one.
-                self.assertEqual(observation.subject, "WP-01-producer-probe")
+                self.assertEqual(observation.subject, "WP-0002-producer-probe")
 
     def test_a_refusal_for_another_reason_past_the_bound_gets_no_credit(self) -> None:
         """Only the bound's own refusal proves the bound; any other proves nothing."""
@@ -57,7 +57,7 @@ class ProducerProbeTests(unittest.TestCase):
         observation = probe_producer("order_transitioned")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.order_ledger.record_order_transition")
-        self.assertEqual(observation.subject, "ORD-01-producer-probe")
+        self.assertEqual(observation.subject, "RO-0001-producer-probe")
 
     def test_the_tag_issue_writer_is_verified_and_refuses_a_second_tag_on_a_surface(
         self,
@@ -342,14 +342,14 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
             return probe_producer(event_type)
 
     @staticmethod
-    def _line(event_type: str, order: str = "ORD-01-producer-probe") -> Any:
+    def _line(event_type: str, order: str = "RO-0001-producer-probe") -> Any:
         from gzkit.events import DiscrepancyClearedEvent, DiscrepancyRecordedEvent  # noqa: PLC0415
 
         common = {
             "id": "DSC-0001-producer-probe",
             "discrepancy_id": "DSC-0001-producer-probe",
             "order": order,
-            "work_package": "WP-02-producer-probe",
+            "work_package": "RP-0016-producer-probe",
             "mx_session_id": "isolated-producer-probe",
         }
         if event_type == "discrepancy_cleared":
@@ -388,8 +388,8 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
         def other(ledger: Any) -> None:
             event = WorkPackageChangedEvent(
                 event="work_package_changed",
-                id="WP-02-producer-probe",
-                work_package="WP-02-producer-probe",
+                id="RP-0016-producer-probe",
+                work_package="RP-0016-producer-probe",
                 rung="attachment",
                 approver="operator",
                 change="probe",
@@ -409,7 +409,7 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
             with self.subTest(event_type=event_type):
 
                 def elsewhere(ledger: Any, event_type: str = event_type) -> None:
-                    ledger.append(ledger_row(self._line(event_type, "ORD-09-elsewhere")))
+                    ledger.append(ledger_row(self._line(event_type, "RO-0009-elsewhere")))
 
                 observation = self._observe(event_type, elsewhere)
                 self.assertEqual(observation.status, "failed")
@@ -559,9 +559,9 @@ class WorkPackageProducerProbeTests(unittest.TestCase):
     """The work-package writers book their events and refuse what the grammar refuses (RO-5)."""
 
     _WRITERS = (
-        ("work_package_transitioned", "record_work_package_transition", "WP-01-producer-probe"),
-        ("work_package_changed", "record_work_package_change", "WP-01-producer-probe"),
-        ("work_package_issue_closed", "record_work_package_issue_closed", "WP-02-producer-probe"),
+        ("work_package_transitioned", "record_work_package_transition", "WP-0002-producer-probe"),
+        ("work_package_changed", "record_work_package_change", "WP-0002-producer-probe"),
+        ("work_package_issue_closed", "record_work_package_issue_closed", "RP-0016-producer-probe"),
     )
 
     def test_the_real_writers_book_one_event_each_in_a_disposable_project(self):
@@ -701,13 +701,13 @@ class OrderProducerProbeTests(unittest.TestCase):
             return probe_producer("order_transitioned")
 
     @staticmethod
-    def _opening(work_package: str = "WP-02-producer-probe") -> Any:
+    def _opening(work_package: str = "RP-0016-producer-probe") -> Any:
         from gzkit.events import OrderTransitionedEvent  # noqa: PLC0415
 
         return OrderTransitionedEvent(
             event="order_transitioned",
-            id="ORD-01-producer-probe",
-            order="ORD-01-producer-probe",
+            id="RO-0001-producer-probe",
+            order="RO-0001-producer-probe",
             work_package=work_package,
             to_state="opened",
             evidence="probe",
@@ -732,8 +732,8 @@ class OrderProducerProbeTests(unittest.TestCase):
         def other(ledger: Any, _move: Any) -> None:
             event = WorkPackageChangedEvent(
                 event="work_package_changed",
-                id="WP-02-producer-probe",
-                work_package="WP-02-producer-probe",
+                id="RP-0016-producer-probe",
+                work_package="RP-0016-producer-probe",
                 rung="attachment",
                 approver="operator",
                 change="probe",
@@ -748,7 +748,7 @@ class OrderProducerProbeTests(unittest.TestCase):
         from gzkit.ledger import ledger_row  # noqa: PLC0415
 
         def elsewhere(ledger: Any, _move: Any) -> None:
-            ledger.append(ledger_row(self._opening("WP-01-producer-probe")))
+            ledger.append(ledger_row(self._opening("WP-0002-producer-probe")))
 
         observation = self._observe(elsewhere)
         self.assertEqual(observation.status, "failed")
@@ -784,7 +784,7 @@ class TagIssueProducerProbeTests(unittest.TestCase):
             return probe_producer("tag_issued")
 
     @staticmethod
-    def _issue(order: str = "ORD-01-producer-probe") -> Any:
+    def _issue(order: str = "RO-0001-producer-probe") -> Any:
         from gzkit.events import TagIssuedEvent  # noqa: PLC0415
 
         return TagIssuedEvent(
@@ -792,7 +792,7 @@ class TagIssueProducerProbeTests(unittest.TestCase):
             id="TAG-0001-producer-probe",
             tag_id="TAG-0001-producer-probe",
             order=order,
-            work_package="WP-02-producer-probe",
+            work_package="RP-0016-producer-probe",
             tag_class="Danger",
             surface="path:src/producer_probe.py",
             surface_kind="path",
@@ -823,8 +823,8 @@ class TagIssueProducerProbeTests(unittest.TestCase):
         def other(ledger: Any) -> None:
             event = WorkPackageChangedEvent(
                 event="work_package_changed",
-                id="WP-02-producer-probe",
-                work_package="WP-02-producer-probe",
+                id="RP-0016-producer-probe",
+                work_package="RP-0016-producer-probe",
                 rung="attachment",
                 approver="operator",
                 change="probe",
@@ -839,7 +839,7 @@ class TagIssueProducerProbeTests(unittest.TestCase):
         from gzkit.ledger import ledger_row  # noqa: PLC0415
 
         def elsewhere(ledger: Any) -> None:
-            ledger.append(ledger_row(self._issue("ORD-09-elsewhere")))
+            ledger.append(ledger_row(self._issue("RO-0009-elsewhere")))
 
         observation = self._observe(elsewhere)
         self.assertEqual(observation.status, "failed")
@@ -875,7 +875,7 @@ class EntryProducerProbeTests(unittest.TestCase):
             return probe_producer("entry_booked")
 
     @staticmethod
-    def _entry(order: str = "ORD-01-producer-probe") -> Any:
+    def _entry(order: str = "RO-0001-producer-probe") -> Any:
         from gzkit.events import EntryBookedEvent  # noqa: PLC0415
 
         return EntryBookedEvent(
@@ -883,7 +883,7 @@ class EntryProducerProbeTests(unittest.TestCase):
             id="ENT-0001-producer-probe",
             entry_id="ENT-0001-producer-probe",
             order=order,
-            work_package="WP-02-producer-probe",
+            work_package="RP-0016-producer-probe",
             dispatch_id="D-0000000000000000",
             description="probe",
             before="probe",
@@ -910,8 +910,8 @@ class EntryProducerProbeTests(unittest.TestCase):
         def other(ledger: Any) -> None:
             event = WorkPackageChangedEvent(
                 event="work_package_changed",
-                id="WP-02-producer-probe",
-                work_package="WP-02-producer-probe",
+                id="RP-0016-producer-probe",
+                work_package="RP-0016-producer-probe",
                 rung="attachment",
                 approver="operator",
                 change="probe",
@@ -926,7 +926,7 @@ class EntryProducerProbeTests(unittest.TestCase):
         from gzkit.ledger import ledger_row  # noqa: PLC0415
 
         def elsewhere(ledger: Any) -> None:
-            ledger.append(ledger_row(self._entry("ORD-09-elsewhere")))
+            ledger.append(ledger_row(self._entry("RO-0009-elsewhere")))
 
         observation = self._observe(elsewhere)
         self.assertEqual(observation.status, "failed")
@@ -962,7 +962,7 @@ class TagHangProducerProbeTests(unittest.TestCase):
             return probe_producer("tag_hung")
 
     @staticmethod
-    def _hang(order: str = "ORD-01-producer-probe") -> Any:
+    def _hang(order: str = "RO-0001-producer-probe") -> Any:
         from gzkit.events import TagHungEvent  # noqa: PLC0415
 
         return TagHungEvent(
@@ -971,7 +971,7 @@ class TagHangProducerProbeTests(unittest.TestCase):
             tag_id="TAG-0001-producer-probe",
             dispatch_id="D-00000000000000aa",
             order=order,
-            work_package="WP-02-producer-probe",
+            work_package="RP-0016-producer-probe",
             tag_class="Danger",
             surface="path:src/producer_probe.py",
             surface_kind="path",
@@ -1003,8 +1003,8 @@ class TagHangProducerProbeTests(unittest.TestCase):
         def other(ledger: Any) -> None:
             event = WorkPackageChangedEvent(
                 event="work_package_changed",
-                id="WP-02-producer-probe",
-                work_package="WP-02-producer-probe",
+                id="RP-0016-producer-probe",
+                work_package="RP-0016-producer-probe",
                 rung="attachment",
                 approver="operator",
                 change="probe",
@@ -1019,7 +1019,7 @@ class TagHangProducerProbeTests(unittest.TestCase):
         from gzkit.ledger import ledger_row  # noqa: PLC0415
 
         def elsewhere(ledger: Any) -> None:
-            ledger.append(ledger_row(self._hang("ORD-09-elsewhere")))
+            ledger.append(ledger_row(self._hang("RO-0009-elsewhere")))
 
         observation = self._observe(elsewhere)
         self.assertEqual(observation.status, "failed")

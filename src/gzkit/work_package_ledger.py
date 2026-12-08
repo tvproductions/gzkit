@@ -928,7 +928,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
         _refuse(
             f"Repair package {package.id} closes once every order is closed; "
             f"{', '.join(open_orders)} still stands open. Close each through Gate 5 with "
-            "`uv run gz wp order close <ORD-id>` first (RP-12 ruling 76)."
+            "`uv run gz wp order close <order-id>` first (RP-12 ruling 76)."
         )
     if hung := [
         f"{tag} ({order})" for order in moves for tag in order_tags(ledger, order).hung_uncleared
@@ -940,7 +940,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             "open due-by line and its Gate 5 paused it: the paused order clears it (ruling "
             "187). The coordinator authorizes the clearance (`uv run gz wp tag authorize "
             "<TAG-id>`), books a Restoration dispatch on the order (`uv run gz wp dispatch "
-            f"{package.id} --order <ORD-id> --role Restoration --model <tier>`), its subagent "
+            f"{package.id} --order <order-id> --role Restoration --model <tier>`), its subagent "
             "runs `uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found "
             "<position>`, and the carrying line is cleared citing that tag. The package stays "
             "open until then."
@@ -950,8 +950,8 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             f"Repair package {package.id} closes only once every (I) point its orders owe "
             f"carries an accepted inspection with no finding; {', '.join(unsigned)} is "
             "unsigned (RP-12 rulings 14 and 249). Mint each point's QAI dispatch with `uv run "
-            f"gz wp inspect {package.id} --order <ORD-id> --point <point> --model <tier>`, "
-            "relay its brief, and import the review with `uv run gz wp acceptance <ORD-id> "
+            f"gz wp inspect {package.id} --order <order-id> --point <point> --model <tier>`, "
+            "relay its brief, and import the review with `uv run gz wp acceptance <order-id> "
             "review --receipt <path>`."
         )
     if lines := [
@@ -963,7 +963,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             f"Repair package {package.id} closes only once every inspector's line its orders "
             f"booked is cleared; {', '.join(lines)} still stands open (RP-12 rulings 263 and "
             "282). While an order's deficiency stands its buy-back clears them (`uv run gz wp "
-            "unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`); otherwise the "
+            "unblock <WP-id> --order <order-id> --answer buy-back --review <id>`); otherwise the "
             "operator clears each on their words with `uv run gz wp discrepancy clear "
             "<DSC-id> --attestor <id> --operator-text <words> --root-cause <cause> "
             "--corrective-action <action>`."
@@ -975,8 +975,8 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             "accepted inspection with no finding after its order's last tag hung or cleared "
             "(RP-12 rulings 14, 267 and 281). Mint each one, on the pause for a paused order "
             "and again for one a later tag hung or cleared: "
-            f"`uv run gz wp inspect {package.id} --order <ORD-id> --point <ORD-id>/final "
-            "--model <tier>`, then import the review with `uv run gz wp acceptance <ORD-id> "
+            f"`uv run gz wp inspect {package.id} --order <order-id> --point <order-id>/final "
+            "--model <tier>`, then import the review with `uv run gz wp acceptance <order-id> "
             "review --receipt <path>`."
         )
 
@@ -1127,7 +1127,7 @@ def lifecycle_refusal(package: WorkPackage, current: str | None, to_state: str) 
         verb = {"frozen": "freeze", "commenced": "commence", "accepted": "accept"}[to_state]
         return (
             f"Repair package {package.id} moves only initiated -> closed; its orders carry "
-            f"the run's states (RP-12 ruling 44). Run `uv run gz wp order {verb} <ORD-id>` "
+            f"the run's states (RP-12 ruling 44). Run `uv run gz wp order {verb} <order-id>` "
             "on the order instead."
         )
     return (

@@ -37,15 +37,15 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         help="Orders: the unit Gate 5 sits at, inside a work package",
         description=(
             "Commands over the orders in data/catalog/orders.json. An order is\n"
-            "ORD-<NN>-<slug>, its kind read from its package (RP-12 ruling 43)."
+            "RO-/WO-nnnn-<slug>, its kind read from its package (RP-12 ruling 43)."
         ),
         epilog=build_epilog(
             [
                 (
-                    "gz wp order new WP-01-stamp --slug import --purpose 'Restore it.'"
+                    "gz wp order new RP-0001-stamp --slug import --purpose 'Restore it.'"
                     " --operator-text 'open it'"
                 ),
-                "gz wp order show ORD-01-import",
+                "gz wp order show RO-0001-import",
             ]
         ),
     )
@@ -56,24 +56,24 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         "new",
         help="Write a new order's record with the next id",
         description=(
-            "Write a new order's record with the next ORD-<NN>-<slug> in the one\n"
+            "Write a new order's record with the next RO-/WO-nnnn-<slug> in the one\n"
             "series and book its opening on the operator's words (RP-12 ruling 52).\n"
             "It sits in a repair package until RP-14 (RP-12 ruling 44)."
         ),
         epilog=build_epilog(
             [
                 (
-                    "gz wp order new WP-01-stamp --slug import --purpose 'Restore it.'"
+                    "gz wp order new RP-0001-stamp --slug import --purpose 'Restore it.'"
                     " --operator-text 'open it'"
                 ),
                 (
-                    "gz wp order new WP-01-stamp --slug matcher --purpose 'Fix it.'"
+                    "gz wp order new RP-0001-stamp --slug matcher --purpose 'Fix it.'"
                     " --operator-text 'go' --alias O2"
                 ),
             ]
         ),
     )
-    p_order_new.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_order_new.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_order_new.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
     p_order_new.add_argument("--purpose", required=True, help="What the order restores")
     p_order_new.add_argument("--procedure", default="NA", help="Its procedure, or NA")
@@ -110,17 +110,17 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         epilog=build_epilog(
             [
                 (
-                    "gz wp order freeze ORD-01-import --baseline REQ-1@1 --risk-note R"
+                    "gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note R"
                     " --review-receipt V --evidence E"
                 ),
                 (
-                    "gz wp order freeze ORD-02-gate --baseline REQ-2@1 --risk-note R"
+                    "gz wp order freeze RO-0002-gate --baseline REQ-2@1 --risk-note R"
                     " --review-receipt V --declare validator:hexagon-tests --evidence E"
                 ),
             ]
         ),
     )
-    p_order_freeze.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_order_freeze.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_order_freeze.add_argument(
         "--baseline", action="append", default=[], help="REQ-<n>@<rev> (repeatable)"
     )
@@ -169,13 +169,13 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         ),
         epilog=build_epilog(
             [
-                "gz wp order commence ORD-01-import --evidence tags-hung",
-                "gz wp order commence ORD-02-docs --evidence e --no-isolation 'Edits a doc.'",
+                "gz wp order commence RO-0001-import --evidence tags-hung",
+                "gz wp order commence RO-0002-docs --evidence e --no-isolation 'Edits a doc.'",
             ],
             exit_codes=_COMMENCE_EXIT_CODES,
         ),
     )
-    p_order_commence.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_order_commence.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_order_commence.add_argument("--evidence", required=True, help="What justifies the move")
     p_order_commence.add_argument(
         "--no-isolation",
@@ -201,15 +201,15 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         "accept",
         help="Accept a commenced order once its acceptance reads ready",
         description=(
-            "Accept a commenced order. Refused until `gz wp acceptance <ORD-id>` reads\n"
+            "Accept a commenced order. Refused until `gz wp acceptance <order-id>` reads\n"
             "the order ready and every changed file lies in its package's sealed\n"
             "footprint; an order stopped by an exit is excused (RP-12 ruling 60)."
         ),
         epilog=build_epilog(
-            ['gz wp order accept ORD-01-import --evidence "acceptance status reads ready"']
+            ['gz wp order accept RO-0001-import --evidence "acceptance status reads ready"']
         ),
     )
-    p_order_accept.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_order_accept.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_order_accept.add_argument(
         "--evidence",
         required=True,
@@ -235,19 +235,19 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         epilog=build_epilog(
             [
                 (
-                    "gz wp order close ORD-01-import --decision proceed --attestor g0"
+                    "gz wp order close RO-0001-import --decision proceed --attestor g0"
                     " --attestation-text 'the import holds' --residual-risk none"
                     " --evidence gate-5"
                 ),
                 (
-                    "gz wp order close ORD-02-matcher --decision redirect --attestor g0"
-                    " --attestation-text 'rework it' --superseded-by ORD-03-matcher"
+                    "gz wp order close RO-0002-matcher --decision redirect --attestor g0"
+                    " --attestation-text 'rework it' --superseded-by RO-0003-matcher"
                     " --evidence gate-5"
                 ),
             ]
         ),
     )
-    p_order_close.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_order_close.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_order_close.add_argument(
         "--decision",
         required=True,
@@ -260,7 +260,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
     )
     p_order_close.add_argument("--evidence", required=True, help="What justifies the close")
     p_order_close.add_argument("--residual-risk", help="The residual risk, for proceed")
-    p_order_close.add_argument("--superseded-by", help="The opened ORD-id, for redirect")
+    p_order_close.add_argument("--superseded-by", help="The opened order-id, for redirect")
     p_order_close.add_argument("--revisit-condition", help="When to revisit, for pause")
     add_json_flag(p_order_close)
     p_order_close.set_defaults(
@@ -288,9 +288,9 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         "show",
         help="Show an order's record and its package's kind",
         description="Show an order's record and the kind of the package it sits in.",
-        epilog=build_epilog(["gz wp order show ORD-01-import --json"]),
+        epilog=build_epilog(["gz wp order show RO-0001-import --json"]),
     )
-    p_order_show.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_order_show.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     add_json_flag(p_order_show)
     p_order_show.set_defaults(
         func=lambda a: _lazy("wp_order_show_cmd")(order_id=a.order, as_json=a.as_json)

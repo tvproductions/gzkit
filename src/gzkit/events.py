@@ -25,7 +25,9 @@ from gzkit.core.domain.identifiers import (
     DispatchId,
     DscRecordId,
     EntRecordId,
+    RoRecordId,
     TagRecordId,
+    WoRecordId,
 )
 from gzkit.event_evidence import EventAnchor
 from gzkit.ledger import LEDGER_SCHEMA
@@ -458,8 +460,8 @@ DISPATCH_ID_PATTERN = DispatchId.body()
 SLUG_PATTERN = SLUG_BODY
 #: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
 TAG_ID_PATTERN = TagRecordId.body()
-#: An order's id inside another id, as `gzkit.models.catalog` writes it: ``ORD-<NN>-<slug>``.
-ORDER_ID_IN_ID_PATTERN = f"ORD-[0-9]{{2,}}-{SLUG_PATTERN}"
+#: An order's id inside another id, in the identifier module's forms: ``WO-`` or ``RO-nnnn-<slug>``.
+ORDER_ID_IN_ID_PATTERN = f"(?:{WoRecordId.body()}|{RoRecordId.body()})"
 #: The kinds of (I) point a repair order carries (RP-12 rulings 14 and 242), a closed set:
 #: a tag's hanging and its clearing, owed from the tag-out log; a restored control's red
 #: witness (rulings 266 and 268) and the order's final inspection (ruling 271).
@@ -473,7 +475,7 @@ DeclaredControlKind = Literal["validator", "check", "hook", "skill", "rule"]
 DECLARED_CONTROL_PATTERN = "(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*"
 #: An (I) point's id as `gz wp inspect --point` takes it (rulings 245, 268 and 271): a
 #: tag's point, ``<TAG-id>/hang``, ``<TAG-id>/clear`` or ``<TAG-id>/red``; a declared
-#: control's red witness, ``<ORD-id>/red/<kind>:<name>``; the order's ``<ORD-id>/final``.
+#: control's red witness, ``<order-id>/red/<kind>:<name>``; the order's ``<order-id>/final``.
 INSPECTION_POINT_PATTERN = (
     f"(?:{TAG_ID_PATTERN}/(?:hang|clear|red)"
     f"|{ORDER_ID_IN_ID_PATTERN}/(?:final|red/{DECLARED_CONTROL_PATTERN}))"
@@ -2612,7 +2614,7 @@ class DeclaredControl(BaseModel):
     """One control an order's freeze declares it restores untagged (RP-12 rulings 266, 268).
 
     ``control`` is the written form its red-witness point is named by,
-    ``<ORD-id>/red/<control>``; ``surface_name`` is its registry's own name, as a tag's.
+    ``<order-id>/red/<control>``; ``surface_name`` is its registry's own name, as a tag's.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -2637,7 +2639,7 @@ class OrderTransitionedEvent(_EventBase):
     """
 
     event: Literal["order_transitioned"]
-    order: str = Field(..., min_length=1, description="The order's id, ORD-<NN>-<slug>")
+    order: str = Field(..., min_length=1, description="The order's id, RO-/WO-nnnn-<slug>")
     work_package: str = Field(..., min_length=1, description="The package the order sits in")
     from_state: OrderState | None = Field(None, description="None before it is opened")
     to_state: OrderState = Field(..., description="The state the order moved to")

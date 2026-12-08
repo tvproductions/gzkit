@@ -1,7 +1,7 @@
 """``gz wp order new`` and ``show``: RP-12 O2 task 1.
 
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: `gz wp order new`
-writes an order's record with the next `ORD-<NN>-<slug>` (rulings 43, 47), a thin
+writes an order's record with the next `RO-/WO-nnnn-<slug>` (rulings 43, 47), a thin
 record naming its package, aliases, purpose and procedure (ruling 46), on a
 repair package only until RP-14 (ruling 44). A refusal exits 3 and writes
 nothing; an unknown package or order exits 1.
@@ -60,9 +60,9 @@ def _seed_catalog() -> None:
     catalog.mkdir(parents=True, exist_ok=True)
     family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
     packages = [
-        _package("WP-01-stamp", "repair", [1301]),
-        _package("WP-02-resume", "delivery", []),
-        _package("WP-03-idle", "repair", [1302]),
+        _package("RP-0001-stamp", "repair", [1301]),
+        _package("WP-0002-resume", "delivery", []),
+        _package("RP-0003-idle", "repair", [1302]),
     ]
     for kind, entries in (
         ("families", [family]),
@@ -94,7 +94,7 @@ class _OrderCase(unittest.TestCase):
         _quick_init()
         _seed_catalog()
         result = self.runner.invoke(
-            main, ["wp", "initiate", "WP-01-stamp", "--operator-text", "open it"]
+            main, ["wp", "initiate", "RP-0001-stamp", "--operator-text", "open it"]
         )
         self.assertEqual(result.exit_code, 0, result.output)
 
@@ -104,7 +104,7 @@ class _OrderCase(unittest.TestCase):
         # The console wraps long lines; a refusal's words are read unwrapped.
         return result.output if code == 0 else " ".join(result.output.split())
 
-    def new(self, slug: str, *extra: str, package: str = "WP-01-stamp", code: int = 0) -> str:
+    def new(self, slug: str, *extra: str, package: str = "RP-0001-stamp", code: int = 0) -> str:
         words = ("--operator-text", "open it")
         return self.gz(
             "new", package, "--slug", slug, "--purpose", "Restore it.", *words, *extra, code=code
@@ -131,47 +131,47 @@ class OrderNewTests(_OrderCase):
         # then
         self.assertIsNone(raised)
         self.assertEqual(
-            (payloads[0]["id"], payloads[0]["work_package"]), ("ORD-01-import", "WP-01-stamp")
+            (payloads[0]["id"], payloads[0]["work_package"]), ("RO-0001-import", "RP-0001-stamp")
         )
 
     def test_human_mode_prints_the_line_the_manpage_shows(self) -> None:
         # output-contract: docs/user/manpages/wp-order-new.md's example is the verb's output.
-        # given the fixture's repair package WP-01-stamp
+        # given the fixture's repair package RP-0001-stamp
         # when
         lines = self.new("import").splitlines()
         # then
-        self.assertEqual(lines, ["Wrote ORD-01-import in WP-01-stamp (repair)."])
+        self.assertEqual(lines, ["Wrote RO-0001-import in RP-0001-stamp (repair)."])
 
     def test_new_numbers_one_series_and_the_store_passes_its_scope(self) -> None:
         self.new("import", "--alias", "O2")
         self.new("matcher", "--procedure", "Task one, then task two.")
         orders = _orders()
-        self.assertEqual([order["id"] for order in orders], ["ORD-01-import", "ORD-02-matcher"])
+        self.assertEqual([order["id"] for order in orders], ["RO-0001-import", "RO-0002-matcher"])
         self.assertEqual(orders[0]["aliases"], ["O2"])
         self.assertEqual(orders[0]["procedure"], "NA")
         self.assertEqual(orders[1]["procedure"], "Task one, then task two.")
-        self.assertEqual({order["work_package"] for order in orders}, {"WP-01-stamp"})
+        self.assertEqual({order["work_package"] for order in orders}, {"RP-0001-stamp"})
         self.assertEqual([e for e in audit_catalog(Path.cwd()) if e.field == "orders"], [])
 
     def test_new_numbers_past_the_highest_held_not_the_count(self) -> None:
         catalog = Path("data") / "catalog" / "orders.json"
         held = {
-            "id": "ORD-05-held",
-            "work_package": "WP-01-stamp",
+            "id": "RO-0005-held",
+            "work_package": "RP-0001-stamp",
             "aliases": [],
             "purpose": "Held.",
             "procedure": "NA",
         }
         catalog.write_text(json.dumps({"_doc": "Fixture.", "orders": [held]}), encoding="utf-8")
         self.new("next")
-        self.assertEqual([order["id"] for order in _orders()], ["ORD-05-held", "ORD-06-next"])
+        self.assertEqual([order["id"] for order in _orders()], ["RO-0005-held", "RO-0006-next"])
 
     def test_a_store_broken_before_the_call_names_the_store_to_repair(self) -> None:
         """A breach already on disk is the store's to repair, not the call's to correct."""
         # given
         catalog = Path("data") / "catalog" / "orders.json"
         held = [
-            {"id": f"ORD-05-{slug}", "work_package": "WP-01-stamp", "aliases": [],
+            {"id": f"RO-0005-{slug}", "work_package": "RP-0001-stamp", "aliases": [],
              "purpose": "Held.", "procedure": "NA"}
             for slug in ("one", "two")
         ]  # fmt: skip
@@ -190,13 +190,13 @@ class OrderNewTests(_OrderCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(
             (rows[0]["order"], rows[0]["work_package"], rows[0]["to_state"]),
-            ("ORD-01-import", "WP-01-stamp", "opened"),
+            ("RO-0001-import", "RP-0001-stamp", "opened"),
         )
         self.assertEqual(rows[0]["operator_text"], "open it")
 
     def test_new_without_the_operators_words_is_refused_and_nothing_written(self) -> None:
         before = _ledger_rows()
-        args = ("new", "WP-01-stamp", "--slug", "x", "--purpose", "P.", "--operator-text", " ")
+        args = ("new", "RP-0001-stamp", "--slug", "x", "--purpose", "P.", "--operator-text", " ")
         output = self.gz(*args, code=3)
         self.assertIn("--operator-text", output)
         self.assertIn("ruling 52", output)
@@ -208,7 +208,7 @@ class OrderNewTests(_OrderCase):
         catalog = Path("data") / "catalog" / "orders.json"
         catalog.write_text(json.dumps({"_doc": "Fixture.", "orders": []}), encoding="utf-8")
         output = self.new("next", code=3)
-        self.assertIn("ORD-01-import", output)
+        self.assertIn("RO-0001-import", output)
         self.assertIn("gz validate --catalog", output)
 
     def test_a_failed_store_write_leaves_the_opening_booked_and_refuses_later_writes(
@@ -218,31 +218,31 @@ class OrderNewTests(_OrderCase):
         with patch("gzkit.commands.wp_order.write_orders", side_effect=OSError("disk full")):
             result = self.runner.invoke(
                 main,
-                ["wp", "order", "new", "WP-01-stamp", "--slug", "import", "--purpose", "P.",
+                ["wp", "order", "new", "RP-0001-stamp", "--slug", "import", "--purpose", "P.",
                  "--operator-text", "open it"],
             )  # fmt: skip
         self.assertNotEqual(result.exit_code, 0)
         opened = [r["order"] for r in _ledger_rows() if r["event"] == "order_transitioned"]
-        self.assertEqual((opened, _orders()), (["ORD-01-import"], []))
+        self.assertEqual((opened, _orders()), (["RO-0001-import"], []))
         output = self.new("next", code=3)
-        self.assertIn("Orders ORD-01-import have ledger events but no record", output)
+        self.assertIn("Orders RO-0001-import have ledger events but no record", output)
 
     def test_a_refused_order_books_no_opening(self) -> None:
         before = _ledger_rows()
-        self.new("resume", package="WP-02-resume", code=3)
-        self.new("idle", package="WP-03-idle", code=3)
+        self.new("resume", package="WP-0002-resume", code=3)
+        self.new("idle", package="RP-0003-idle", code=3)
         self.assertEqual(_ledger_rows(), before)
 
     def test_an_order_on_a_delivery_package_is_refused_and_nothing_written(self) -> None:
-        output = self.new("resume", package="WP-02-resume", code=3)
+        output = self.new("resume", package="WP-0002-resume", code=3)
         self.assertIn("ruling 44", output)
         self.assertEqual(_orders(), [])
 
     def test_a_package_not_initiated_or_closed_takes_no_order(self) -> None:
         """Rulings 2 and 44: the package is open while its orders are found."""
-        output = self.new("idle", package="WP-03-idle", code=3)
+        output = self.new("idle", package="RP-0003-idle", code=3)
         self.assertIn("not initiated", output)
-        self.assertIn("gz wp initiate WP-03-idle", output)
+        self.assertIn("gz wp initiate RP-0003-idle", output)
         with patch("gzkit.commands.wp_order.work_package_state", return_value="closed"):
             output = self.new("late", code=3)
         self.assertIn("is closed", output)
@@ -255,7 +255,7 @@ class OrderNewTests(_OrderCase):
         # output-contract: the recovery step is the refusal's contract; the call caused it.
         self.assertIn("correct the call and re-run", output)
         self.assertNotIn("gz validate --catalog", output)
-        self.assertEqual([order["id"] for order in _orders()], ["ORD-01-import"])
+        self.assertEqual([order["id"] for order in _orders()], ["RO-0001-import"])
 
     def test_a_refusal_names_the_flag_and_the_call_to_rerun(self) -> None:
         """Guardrail prose: what failed by the flag typed, why, and the runnable next step."""
@@ -264,7 +264,7 @@ class OrderNewTests(_OrderCase):
             (("--procedure", ""), "--procedure"),
         ):
             with self.subTest(flag=flag):
-                args = ("new", "WP-01-stamp", "--purpose", "Restore it.", "--operator-text", "go")
+                args = ("new", "RP-0001-stamp", "--purpose", "Restore it.", "--operator-text", "go")
                 args += extra if extra[0] == "--slug" else ("--slug", "ok", *extra)
                 output = self.gz(*args, code=3)
                 self.assertIn(flag, output)
@@ -277,8 +277,8 @@ class OrderNewTests(_OrderCase):
 
     def test_an_unknown_package_exits_1_and_nothing_written(self) -> None:
         """The refusal names the package and the store it is missing from, not a crash."""
-        out = self.new("import", package="WP-09-ghost", code=1)
-        self.assertIn("WP-09-ghost", out)
+        out = self.new("import", package="RP-0009-ghost", code=1)
+        self.assertIn("RP-0009-ghost", out)
         self.assertIn("work_packages.json", out)
         self.assertEqual(_orders(), [])
 
@@ -301,7 +301,7 @@ class _LifecycleCase(_OrderCase):
                 "wp",
                 "req",
                 "new",
-                "WP-01-stamp",
+                "RP-0001-stamp",
                 "--statement",
                 "The stamp imports again.",
                 "--criterion",
@@ -315,7 +315,7 @@ class _LifecycleCase(_OrderCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.new("import")
 
-    def freeze(self, *extra: str, order: str = "ORD-01-import", code: int = 0) -> str:
+    def freeze(self, *extra: str, order: str = "RO-0001-import", code: int = 0) -> str:
         args = (
             "--risk-note",
             "Touches the hook.",
@@ -334,11 +334,11 @@ class OrderLifecycleTests(_LifecycleCase):
     """`gz wp order freeze` and `commence` (RP-12 O2 task 3, rulings 53 and 56)."""
 
     def test_freeze_then_commence_book_one_step_each(self) -> None:
-        self.assertIn("ORD-01-import: opened -> frozen", self.freeze())
+        self.assertIn("RO-0001-import: opened -> frozen", self.freeze())
         commenced = self.gz(
-            "commence", "ORD-01-import", "--evidence", "tags", "--no-isolation", "Edits a doc."
+            "commence", "RO-0001-import", "--evidence", "tags", "--no-isolation", "Edits a doc."
         )
-        self.assertIn("ORD-01-import: frozen -> commenced", commenced)
+        self.assertIn("RO-0001-import: frozen -> commenced", commenced)
         self.assertIn("airlock in:", commenced)  # ruling 65: the order crosses inward
         moves = self.moves()
         self.assertEqual([m["to_state"] for m in moves], ["opened", "frozen", "commenced"])
@@ -355,7 +355,7 @@ class OrderLifecycleTests(_LifecycleCase):
         # when
         with patch.dict(os.environ, stamp):
             output = self.gz(
-                "commence", "ORD-01-import", "--evidence", "e", "--no-isolation", "None.", code=3
+                "commence", "RO-0001-import", "--evidence", "e", "--no-isolation", "None.", code=3
             )
         # then refused for its own reason, nothing booked
         self.assertIn("refused from a subagent's call", output)
@@ -370,7 +370,7 @@ class OrderLifecycleTests(_LifecycleCase):
         before = _ledger_rows()
         # when
         output = self.gz(
-            "commence", "ORD-01-import", "--evidence", "e", "--no-isolation", "None.", code=3
+            "commence", "RO-0001-import", "--evidence", "e", "--no-isolation", "None.", code=3
         )
         # then a policy breach naming the row's void, not a crash, and nothing booked
         self.assertIn("gz ledger correct", output)
@@ -397,7 +397,7 @@ class OrderLifecycleTests(_LifecycleCase):
 
     def test_commence_before_the_freeze_is_refused_and_nothing_written(self) -> None:
         before = _ledger_rows()
-        output = self.gz("commence", "ORD-01-import", "--evidence", "tags", code=3)
+        output = self.gz("commence", "RO-0001-import", "--evidence", "tags", code=3)
         self.assertIn("allows frozen", output)
         self.assertIn("Nothing was written", output)
         self.assertEqual(_ledger_rows(), before)
@@ -406,20 +406,20 @@ class OrderLifecycleTests(_LifecycleCase):
         # output-contract: docs/user/manpages/wp-order-commence.md's example is the refusal.
         # given the fixture's order, opened and not frozen
         # when
-        output = self.gz("commence", "ORD-01-import", "--evidence", "tags-hung", code=3)
+        output = self.gz("commence", "RO-0001-import", "--evidence", "tags-hung", code=3)
         # then
         self.assertEqual(
             " ".join(output.split()),
-            "Order ORD-01-import cannot move from opened to 'commenced'; the lifecycle allows "
+            "Order RO-0001-import cannot move from opened to 'commenced'; the lifecycle allows "
             "frozen from here. Nothing was written; correct the call and re-run `uv run gz wp "
-            "order commence <ORD-id> --evidence <text> [--no-isolation <why>]`.",
+            "order commence <order-id> --evidence <text> [--no-isolation <why>]`.",
         )
 
     def test_a_baseline_entry_not_req_at_revision_is_refused(self) -> None:
         before = _ledger_rows()
         output = self.gz(
             "freeze",
-            "ORD-01-import",
+            "RO-0001-import",
             "--baseline",
             "REQ-1",
             "--risk-note",
@@ -437,7 +437,7 @@ class OrderLifecycleTests(_LifecycleCase):
         before = _ledger_rows()
         output = self.gz(
             "freeze",
-            "ORD-01-import",
+            "RO-0001-import",
             "--baseline",
             "REQ-1@2",
             "--risk-note",
@@ -470,7 +470,7 @@ class OrderLifecycleTests(_LifecycleCase):
             [
                 "wp",
                 "change",
-                "WP-01-stamp",
+                "RP-0001-stamp",
                 "--rung",
                 "change_order",
                 "--attestor",
@@ -493,7 +493,7 @@ class OrderLifecycleTests(_LifecycleCase):
         args = [
             "wp",
             "change",
-            "WP-01-stamp",
+            "RP-0001-stamp",
             "--rung",
             "change_order",
             "--attestor",
@@ -534,20 +534,20 @@ class OrderLifecycleTests(_LifecycleCase):
         self.new("matcher")
         store = Path("data") / "catalog" / "orders.json"
         held = json.loads(store.read_text(encoding="utf-8"))
-        held["orders"] = [o for o in held["orders"] if o["id"] != "ORD-02-matcher"]
+        held["orders"] = [o for o in held["orders"] if o["id"] != "RO-0002-matcher"]
         store.write_text(json.dumps(held), encoding="utf-8")
         before = _ledger_rows()
         for output in (
             self.freeze(code=3),
-            self.gz("commence", "ORD-01-import", "--evidence", "tags", code=3),
-            self.gz("accept", "ORD-01-import", "--evidence", "e", code=3),
+            self.gz("commence", "RO-0001-import", "--evidence", "tags", code=3),
+            self.gz("accept", "RO-0001-import", "--evidence", "e", code=3),
             self.gz(
-                "close", "ORD-01-import", "--decision", "terminate",
+                "close", "RO-0001-import", "--decision", "terminate",
                 "--attestor", "g0", "--attestation-text", "stop it", "--evidence", "e",
                 code=3,
             ),
         ):  # fmt: skip
-            self.assertIn("Orders ORD-02-matcher have ledger events but no record", output)
+            self.assertIn("Orders RO-0002-matcher have ledger events but no record", output)
         self.assertEqual(_ledger_rows(), before)
 
     def test_before_any_seal_a_missing_path_is_replaced_by_a_change_order(self) -> None:
@@ -564,7 +564,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.freeze()
         result = self.runner.invoke(
             main,
-            ["wp", "req", "new", "WP-01-stamp", "--statement", "The matcher holds.",
+            ["wp", "req", "new", "RP-0001-stamp", "--statement", "The matcher holds.",
              "--criterion", "a match|ok|a test", "--kind", "BEHAVIOR", "--problem-report",
              "1301"],
         )  # fmt: skip
@@ -572,7 +572,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.new("matcher")
         Path("src/stamp.py").unlink()
         changes = "gzkit.work_package_transit.package_changes"
-        words = ("freeze", "ORD-02-matcher", "--baseline", "REQ-2@1", "--risk-note", "r",
+        words = ("freeze", "RO-0002-matcher", "--baseline", "REQ-2@1", "--risk-note", "r",
                  "--review-receipt", "v", "--evidence", "E")  # fmt: skip
         with patch(changes, return_value=TransitObservation(files=())):
             refused = self.gz(*words, code=3)
@@ -581,27 +581,27 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertNotIn("--drop-module", refused)
         with patch(changes, return_value=TransitObservation(files=("src/stamp.py",))):
             frozen = self.gz(*words)
-        self.assertIn("ORD-02-matcher: opened -> frozen", frozen)
+        self.assertIn("RO-0002-matcher: opened -> frozen", frozen)
 
     def test_an_unknown_order_exits_1(self) -> None:
-        self.gz("commence", "ORD-09-ghost", "--evidence", "tags", code=1)
-        self.freeze(order="ORD-09-ghost", code=1)
+        self.gz("commence", "RO-0009-ghost", "--evidence", "tags", code=1)
+        self.freeze(order="RO-0009-ghost", code=1)
 
     def test_show_prints_the_state_and_baseline_lines(self) -> None:
         # output-contract: the text form is the verb's human rendering.
-        lines = self.gz("show", "ORD-01-import").splitlines()
+        lines = self.gz("show", "RO-0001-import").splitlines()
         self.assertIn("  state: opened", lines)
         self.assertIn("  baseline: none", lines)
         self.freeze()
-        lines = self.gz("show", "ORD-01-import").splitlines()
+        lines = self.gz("show", "RO-0001-import").splitlines()
         self.assertIn("  state: frozen", lines)
         self.assertIn("  baseline: REQ-1@1", lines)
 
     def test_show_reads_the_state_and_baseline_from_the_ledger(self) -> None:
-        shown = self.json_of(self.gz("show", "ORD-01-import", "--json"))
+        shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
         self.assertEqual(shown["state"], "opened")
         self.freeze()
-        shown = self.json_of(self.gz("show", "ORD-01-import", "--json"))
+        shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
         self.assertEqual(shown["state"], "frozen")
         self.assertEqual(shown["baseline"], {"REQ-1": 1})
 
@@ -667,7 +667,7 @@ class FootprintDropTests(_OrderCase):
         # when
         result = self.runner.invoke(
             main,
-            ["wp", "change", "WP-03-idle", "--rung", "change_order", "--attestor", "g0",
+            ["wp", "change", "RP-0003-idle", "--rung", "change_order", "--attestor", "g0",
              "--operator-text", "change it",
              "--change", "c", "--superseded", "s", "--work-stopped", "--drop-module",
              "src/stamp.py"],
@@ -682,21 +682,21 @@ class FootprintDropTests(_OrderCase):
 class OrderShowTests(_OrderCase):
     def test_show_reads_the_kind_from_the_package(self) -> None:
         self.new("import", "--alias", "O2")
-        shown = self.json_of(self.gz("show", "ORD-01-import", "--json"))
-        self.assertEqual(shown["record"]["id"], "ORD-01-import")
-        self.assertEqual(shown["record"]["work_package"], "WP-01-stamp")
+        shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
+        self.assertEqual(shown["record"]["id"], "RO-0001-import")
+        self.assertEqual(shown["record"]["work_package"], "RP-0001-stamp")
         self.assertEqual(shown["kind"], "repair")
 
     def test_show_prints_the_record_beside_its_package(self) -> None:
         # output-contract: the text form is the verb's human rendering.
         self.new("import", "--alias", "O2")
-        lines = self.gz("show", "ORD-01-import").splitlines()
-        self.assertEqual(lines[0], "ORD-01-import in WP-01-stamp (repair)")
+        lines = self.gz("show", "RO-0001-import").splitlines()
+        self.assertEqual(lines[0], "RO-0001-import in RP-0001-stamp (repair)")
         self.assertIn("  aliases: O2", lines)
         self.assertIn("  purpose: Restore it.", lines)
 
     def test_an_unknown_order_exits_1_naming_the_call_that_writes_one(self) -> None:
-        output = self.gz("show", "ORD-09-ghost", code=1)
+        output = self.gz("show", "RO-0009-ghost", code=1)
         self.assertIn("--operator-text <words>", output)
 
 

@@ -1,7 +1,7 @@
 ---
 name: gz-wp
 persona: main-session
-description: Use to create, attach issues to, move, change, add evidence to or record an issue close on a work package (WP-<NN>-<slug>) through gz wp.
+description: Use to create, attach issues to, move, change, add evidence to or record an issue close on a work package (RP-/WP-nnnn-<slug>) through gz wp.
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
@@ -68,7 +68,7 @@ refuse and name the order's verb (RP-12 ruling 44).
 4. **Prove and review.** `uv run gz wp acceptance <WP-id> init --author <session>`, then
    `prove --spec <file>` and `review --receipt <run-id>` on the frozen REQs; spec, quality
    and adversarial reviews approve each proof, its round limit in the `wp-acceptance` manpage.
-5. **Accept** at the package's own final inspection (C10, never a QAI `<ORD-id>/final`), no tag
+5. **Accept** at the package's own final inspection (C10, never a QAI `<order-id>/final`), no tag
    still hung, once `uv run gz wp acceptance <WP-id> status` reads ready:
    `uv run gz wp accept <WP-id> --evidence <inspection>`. This crosses the airlock
    outward. A package stopped by an exit is excused, and unless its acceptance
@@ -94,7 +94,7 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
 
 1. `uv run gz wp dispatch <WP-id> --role Implementer --model <tier> --req REQ-<n>`,
    and the same for `SpecReviewer` and `QualityReviewer`; a repair package's run
-   verbs name `--order <ORD-id>`, and an issue is never a subject (ruling 64). The
+   verbs name `--order <order-id>`, and an issue is never a subject (ruling 64). The
    bound counts against that frozen subject, across packages: its first dispatch
    is free, any review in the package arms it, and each later one is a fix cycle. A delivery package that
    cannot dispatch declares `--role SingleDriver --reason "<why>"`; a repair package
@@ -128,7 +128,7 @@ operator on `--attestor g0 --operator-text "<their exact words>"` (rulings 221, 
 | `departure` | operator | `--item <id> --form deviation\|waiver --duration temporary\|permanent [--clear-by] [--stop <booking>]` |
 
 An order sits inside a package: the unit Gate 5 sits at (RP-12 O2). Write its
-record with the next `ORD-<NN>-<slug>`; its kind is its package's. Only a repair
+record with the next `RO-/WO-nnnn-<slug>`; its kind is its package's. Only a repair
 package that is initiated and not closed takes one until RP-14, and an alias is
 unique within its package (rulings 43 to 49). The order is born on the ledger:
 the verb books its `order_transitioned` to `opened` on the operator's words
@@ -158,7 +158,7 @@ only add a path (ruling 56), approves each planned alteration no earlier freeze 
 Commencement crosses the airlock (ruling 65); commit under the package's `Task:` (step 3):
 
 ```bash
-uv run gz wp order freeze <ORD-id> --baseline REQ-<n>@<rev> --risk-note "<risk>" \
+uv run gz wp order freeze <order-id> --baseline REQ-<n>@<rev> --risk-note "<risk>" \
   --review-receipt <receipt> [--approve-alteration <id>] [--declare <kind>:<name>] \
   --evidence "<what justifies it>"
 ```
@@ -171,7 +171,7 @@ a step lower case and hyphenated, `hook:` a registered script or pre-commit id, 
 surface (rulings 110 to 127). `gz wp tag show` reads the open log, `--all` every tag:
 
 ```bash
-uv run gz wp tag issue <ORD-id> --slug <slug> --class <Danger|Caution> --surface <kind>:<name> \
+uv run gz wp tag issue <order-id> --slug <slug> --class <Danger|Caution> --surface <kind>:<name> \
   --position <off|advisory|recording> --hazard "<hazard>" --removal-procedure "<how>" \
   --source order-work --check-level <C|D>
 uv run gz wp tag show [--all] [--json]
@@ -188,18 +188,18 @@ uv run gz wp tag hang <TAG-id> --dispatch D-<id> [--json]
 Each hung tag owes an (I) point at its hanging and clearing, a cleared `validator`, `check` or
 `hook` tag and each declared control a red witness, which takes the `--pair-receipt` that
 `gz arb pair --commit <sha> --point <point>` writes; the runtime alone mints the QAI dispatch, whose
-brief you relay unaltered, imported with `gz wp acceptance <ORD-id> review --receipt <path>` on a
+brief you relay unaltered, imported with `gz wp acceptance <order-id> review --receipt <path>` on a
 frozen order after `init`. An accepted inspection with no finding signs the point (rulings 14, 236, 242 to 248, 266, 268, 274):
 
 ```bash
-uv run gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-receipt <path>] [--json]
+uv run gz wp inspect <WP-id> --order <order-id> --point <point> --model <tier> [--pair-receipt <path>] [--json]
 ```
 
 A refuted inspection's import books each finding as a blocking line and the order's
 `inspector-deficiency` stop, admitting its rework, entries citing each line with `--discrepancy`
 (on a frozen order the live Repair dispatch's, ruling 259); re-inspect the point, its accepted
 review's `buy_back` naming that point's lines, entries, root cause and corrective action (262),
-then `gz wp unblock <WP-id> --order <ORD-id> --answer buy-back --review <id>`, one buy-back per
+then `gz wp unblock <WP-id> --order <order-id> --answer buy-back --review <id>`, one buy-back per
 point, the last resolving the stop (260). A re-inspection's typed `stop` escalates the deficiency
 to the operator, whose one answer on their words, `pen-and-ink` (unclear procedure) or
 `change-order` (scope change), hands it back for the buy-back, the lines still open (ruling 258).
@@ -209,7 +209,7 @@ commencement from the main session; an order with no tag commences only on a sta
 `--no-isolation`, and a stopped order owes neither (rulings 108, 117, 143, 144, 243):
 
 ```bash
-uv run gz wp order commence <ORD-id> --evidence "<what justifies it>" [--no-isolation "<why>"]
+uv run gz wp order commence <order-id> --evidence "<what justifies it>" [--no-isolation "<why>"]
 ```
 
 Once the work is done, authorize each hung tag's clearance from the main session, the
@@ -242,7 +242,7 @@ deficiency standing, the operator alone on their words (261, 263); a blocking or
 carries root cause and corrective action (rulings 172, 179 to 181):
 
 ```bash
-uv run gz wp discrepancy record --order <ORD-id> --slug <slug> --grade <grade> --source <source> --description "<what is wrong>" [--due-by "<event>"] [--tag <TAG-id>]
+uv run gz wp discrepancy record --order <order-id> --slug <slug> --grade <grade> --source <source> --description "<what is wrong>" [--due-by "<event>"] [--tag <TAG-id>]
 uv run gz wp discrepancy clear <DSC-id> (--entry <ENT-id> | --tag <TAG-id> | --ghi <n> | --attestor g0 --operator-text "<words>") [--root-cause "<text>" --corrective-action "<text>"] [--recurs <cite>]
 uv run gz wp discrepancy show [--all] [--json]
 ```
@@ -258,11 +258,11 @@ own acts unless the order is stopped (rulings 13, 59, 215, 218, 219); a frozen o
 its footprint until it commences (116), a blocked, accepted or stopped one the tree (58):
 
 ```bash
-uv run gz wp dispatch <WP-id> --order <ORD-id> --role Implementer --model <tier> --req REQ-<n>
-uv run gz wp dispatch <WP-id> --order <ORD-id> --role <Repair|Restoration> --model <tier>
-uv run gz wp block <WP-id> --order <ORD-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
-uv run gz wp unblock <WP-id> --order <ORD-id> --answer <answer> [<evidence>] [--attestor g0 --operator-text "<their exact words>"]
-uv run gz wp unblock <WP-id> --order <ORD-id> --lift --attestor g0 --operator-text "<their exact words>"
+uv run gz wp dispatch <WP-id> --order <order-id> --role Implementer --model <tier> --req REQ-<n>
+uv run gz wp dispatch <WP-id> --order <order-id> --role <Repair|Restoration> --model <tier>
+uv run gz wp block <WP-id> --order <order-id> --trigger <trigger> --reason "<why>" --next-action "<decision>"
+uv run gz wp unblock <WP-id> --order <order-id> --answer <answer> [<evidence>] [--attestor g0 --operator-text "<their exact words>"]
+uv run gz wp unblock <WP-id> --order <order-id> --lift --attestor g0 --operator-text "<their exact words>"
 ```
 
 Acceptance runs on the order, its obligations the order's frozen REQs and its proofs and
@@ -274,9 +274,9 @@ cleared holds every order, stopped or not (refusal 6, ruling 142). Accept crosse
 airlock outward:
 
 ```bash
-uv run gz wp acceptance <ORD-id> init --author <implementing session>
-uv run gz wp acceptance <ORD-id> status
-uv run gz wp order accept <ORD-id> --evidence "<what justifies it>"
+uv run gz wp acceptance <order-id> init --author <implementing session>
+uv run gz wp acceptance <order-id> status
+uv run gz wp order accept <order-id> --evidence "<what justifies it>"
 ```
 
 Gate 5 at the order closes it on the operator's verbatim words, relayed, never authored,
@@ -284,10 +284,10 @@ from `accepted`, or from `opened` as a terminate. Each decision carries its own 
 the residual risk, redirect an opened, unfrozen order of the same package, pause the revisit
 condition, terminate nothing more; a subagent's call is refused (rulings 73 to 77). A proceed
 is refused unless acceptance booked it ready (80, 84) or another proceed holds its REQs (82);
-every decision but a pause waits on a signed `<ORD-id>/final`, the QAI's final (271, 273):
+every decision but a pause waits on a signed `<order-id>/final`, the QAI's final (271, 273):
 
 ```bash
-uv run gz wp order close <ORD-id> --decision proceed --attestor g0 --attestation-text "<the operator's words>" --residual-risk "<text>" --evidence "<what justifies it>"
+uv run gz wp order close <order-id> --decision proceed --attestor g0 --attestation-text "<the operator's words>" --residual-risk "<text>" --evidence "<what justifies it>"
 ```
 
 Work outside the package's general scope is a new work package, never a change.
@@ -296,7 +296,7 @@ own approved specification; a difference from the prior shape is not one.
 
 ## Read
 
-`uv run gz wp order show <ORD-id>` prints an order's record, its package's kind, its state,
+`uv run gz wp order show <order-id>` prints an order's record, its package's kind, its state,
 its baseline and the REQs a proceed holds (ruling 78); `uv run gz wp show <WP-id>` the record,
 state and history; `uv run gz wp runs` what the ledger says every run in flight, a package's
 or an order's, has reached, a frozen order holding a live dispatch among them (ruling 136);

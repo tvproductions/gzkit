@@ -58,7 +58,7 @@ Every line, exit 0:
 
 ```console
 $ uv run gz wp discrepancy show --all
-DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)
+DSC-0001-hook-left-off on RO-0001-import (RP-0001-stamp) (cleared)
   Grade:       blocks-return-to-service
   Source:      left-broken
   Description: The hook is left off.
@@ -68,7 +68,7 @@ DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)
   Root cause:  Disabled for the repair.
   Corrective:  Restored.
 
-DSC-0002-size-gate on ORD-01-import (WP-01-stamp) (open)
+DSC-0002-size-gate on RO-0001-import (RP-0001-stamp) (open)
   Grade:       due-by-event
   Due by:      O9's carry
   Source:      left-broken

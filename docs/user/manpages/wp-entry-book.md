@@ -67,7 +67,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-20 in a scratch project set up as
-`tests/commands/test_wp_entry.py` sets one up: `ORD-01-import` frozen on
+`tests/commands/test_wp_entry.py` sets one up: `RO-0001-import` frozen on
 `REQ-1@1`, commenced with no isolation, and a `Restoration` dispatch booked on
 it. Its MX marker was opened by the test helper, and the stamped call was
 stamped as the stamp hook stamps that dispatch's subagent. Each call ran with
@@ -91,7 +91,7 @@ From the `Restoration` dispatch's stamped call, exit 0:
 
 ```console
 $ uv run gz wp entry book --dispatch D-8e6d349499f21f8f ...
-Booked ENT-0001-stamp-import on ORD-01-import by D-8e6d349499f21f8f.
+Booked ENT-0001-stamp-import on RO-0001-import by D-8e6d349499f21f8f.
 ```
 
 The same call with `--before ' '`, exit 3:

@@ -130,7 +130,7 @@ class OwedPointTests(_HangCase):
 
     def test_another_orders_tag_owes_this_order_nothing(self) -> None:
         self.hang()
-        self.assertEqual(owed_points(self.ledger, "ORD-09-other"), [])
+        self.assertEqual(owed_points(self.ledger, "RO-0009-other"), [])
 
 
 class ClearingPointTests(_ClearCase):
@@ -239,7 +239,7 @@ class SignedPointTests(_HangCase):
 
     def test_another_orders_row_signs_nothing_here(self) -> None:
         self.hang()
-        self.book_receipt(_hang_point(self.tag.tag_id), inspection_receipt(), order="ORD-09-x")
+        self.book_receipt(_hang_point(self.tag.tag_id), inspection_receipt(), order="RO-0009-x")
         self.assertEqual(signed_points(self.ledger, _ORDER), set())
 
     def test_a_second_person_row_naming_a_point_signs_nothing(self) -> None:
@@ -286,7 +286,7 @@ class InspectTests(_InspectCase):
         """Rulings 245 and 268: an unhung tag owes no point, and a malformed id names none."""
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
         self.assert_inspect_refused("TAG-0001-x/red", "owes no point")
-        for point in ("TAG-0001-x/final", "ORD-01-import"):
+        for point in ("TAG-0001-x/final", "RO-0001-import"):
             with self.subTest(point=point):
                 self.assert_inspect_refused(point, "names no (I) point")
 
@@ -325,8 +325,8 @@ class InspectTests(_InspectCase):
         point = _hang_point(self.tag.tag_id)
         for package, failed in (
             (_SPARE, "not one of"),
-            ("WP-02-build", "not a repair one"),
-            ("WP-99-missing", "not in data/catalog"),
+            ("WP-0002-build", "not a repair one"),
+            ("RP-0099-missing", "not in data/catalog"),
         ):
             with self.subTest(package=package):
                 self.assert_inspect_refused(point, failed, work_package=package)
@@ -792,10 +792,10 @@ class PointGrammarTests(unittest.TestCase):
             "TAG-0001-stamp/hang",
             "TAG-0001-stamp/clear",
             "TAG-0001-stamp/red",
-            "ORD-01-import/red/validator:hexagon-tests",
-            "ORD-01-import/red/hook:settings:dispatch-stamp.py",
-            "ORD-01-import/red/rule:mx-mode",
-            "ORD-01-import/final",
+            "RO-0001-import/red/validator:hexagon-tests",
+            "RO-0001-import/red/hook:settings:dispatch-stamp.py",
+            "RO-0001-import/red/rule:mx-mode",
+            "RO-0001-import/final",
         ):
             with self.subTest(point=point):
                 self.assertTrue(is_point_id(point))
@@ -803,12 +803,12 @@ class PointGrammarTests(unittest.TestCase):
     def test_a_shape_no_ruling_admits_is_not_a_point(self) -> None:
         for point in (
             "TAG-0001-stamp/final",
-            "ORD-01-import/hang",
-            "ORD-01-import/red",
-            "ORD-01-import/red/path:src/stamp.py",
-            "ORD-01-import/red/persona:qai",
+            "RO-0001-import/hang",
+            "RO-0001-import/red",
+            "RO-0001-import/red/path:src/stamp.py",
+            "RO-0001-import/red/persona:qai",
             "TAG-0001-stamp/red/rule:mx-mode",
-            "ORD-01-import/final/extra",
+            "RO-0001-import/final/extra",
         ):
             with self.subTest(point=point):
                 self.assertFalse(is_point_id(point))

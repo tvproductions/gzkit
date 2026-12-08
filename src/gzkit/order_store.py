@@ -8,10 +8,11 @@ grows: no verb edits an order once written.
 """
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from gzkit.governance.trust_audits.catalog import order_breaches
-from gzkit.models.catalog import CATALOG_FILES, Catalog, Order
+from gzkit.kernel import ValidationErrors
+from gzkit.models.catalog import CATALOG_FILES, ORDER_ID_KINDS, Catalog, Order
 from gzkit.registries import load_registry, registry_path
 
 if TYPE_CHECKING:
@@ -37,18 +38,34 @@ def _number(order_id: str) -> int:
     return int(order_id.split("-")[1])
 
 
-def next_order_id(catalog: Catalog, slug: str, booked: Iterable[str]) -> str:
-    """Return the next id in the one series (ruling 43): the highest number plus one.
+def next_order_id(
+    catalog: Catalog, slug: str, booked: Iterable[str], kind: Literal["delivery", "repair"]
+) -> str:
+    """Return the next id in the sequence of ``kind``'s orders: the highest number plus one.
 
-    ``booked`` is every order id the ledger names (`booked_order_ids`), so an id is
-    never reused even if the store has lost a record (ruling 52).
+    A work package's order is a work order, `WO-`, a repair package's a repair order, `RO-`,
+    each its own sequence (requirements model § 13.2, § 13.3, W30). ``booked`` is every
+    order id the ledger names (`booked_order_ids`), so an id is never reused even if the
+    store has lost a record (ruling 52).
 
     Returns:
-        `ORD-<NN>-<slug>`, numbered past every order the store holds or the ledger names.
+        `WO-nnnn-<slug>` or `RO-nnnn-<slug>`, numbered past every order of its kind the
+        store holds or the ledger names.
+
+    Raises:
+        ValueError: A slug the kind's form refuses; the verb checks the slug first.
 
     """
-    numbers = [_number(order_id) for order_id in {*(o.id for o in catalog.orders), *booked}]
-    return f"ORD-{max(numbers, default=0) + 1:02d}-{slug}"
+    id_kind = ORDER_ID_KINDS[kind]
+    numbers = [
+        held.number
+        for order_id in {*(o.id for o in catalog.orders), *booked}
+        if isinstance(held := id_kind.parse(order_id), id_kind)
+    ]
+    record = id_kind.create(number=max(numbers, default=0) + 1, slug=slug)
+    if isinstance(record, ValidationErrors):
+        raise ValueError(record.message)  # noqa: TRY004 -- a refused slug, a value fault
+    return record.text
 
 
 def stage_order(catalog: Catalog, order: Order) -> Catalog:

@@ -1644,7 +1644,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
                         {
                             "id": "REQ-4",
                             "specialization": "repair",
-                            "held_on": "WP-01-stamp",
+                            "held_on": "RP-0001-stamp",
                             "problem_report": 1301,
                             "statement": "Effect.",
                             "criteria": [

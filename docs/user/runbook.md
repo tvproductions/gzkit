@@ -972,22 +972,22 @@ freeze it, and you commence, accept and close it:
 
 ```bash
 uv run gz wp new --kind delivery --slug resume --outcome H1
-uv run gz wp initiate WP-02-resume --operator-text "<your exact words>"
-uv run gz wp evidence WP-02-resume --oqe "<receipt, commit or path>"
-uv run gz wp freeze WP-02-resume --baseline REQ-7@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
-uv run gz wp commence WP-02-resume --evidence <what was checked>
-uv run gz wp dispatch WP-02-resume --role Implementer --model sonnet --req REQ-7
-uv run gz wp block WP-02-resume --trigger operator-decision --reason "<why>" --next-action "<your decision>"
-uv run gz wp unblock WP-02-resume --attestor g0 --operator-text "<your exact words>" --exit hold
-uv run gz wp acceptance WP-02-resume init --author <implementing session>
-uv run gz wp acceptance WP-02-resume prove --spec <controls.json>
-uv run gz wp acceptance WP-02-resume review --receipt <arb-run-id>
-uv run gz wp acceptance WP-02-resume status
-uv run gz wp accept WP-02-resume --evidence <final inspection>
-uv run gz wp close WP-02-resume --decision proceed --attestor g0 --residual-risk "<risk>" --evidence <id>
-uv run gz wp change WP-02-resume --rung change_order --attestor g0 --operator-text "<your exact words>" \
+uv run gz wp initiate WP-0002-resume --operator-text "<your exact words>"
+uv run gz wp evidence WP-0002-resume --oqe "<receipt, commit or path>"
+uv run gz wp freeze WP-0002-resume --baseline REQ-7@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
+uv run gz wp commence WP-0002-resume --evidence <what was checked>
+uv run gz wp dispatch WP-0002-resume --role Implementer --model sonnet --req REQ-7
+uv run gz wp block WP-0002-resume --trigger operator-decision --reason "<why>" --next-action "<your decision>"
+uv run gz wp unblock WP-0002-resume --attestor g0 --operator-text "<your exact words>" --exit hold
+uv run gz wp acceptance WP-0002-resume init --author <implementing session>
+uv run gz wp acceptance WP-0002-resume prove --spec <controls.json>
+uv run gz wp acceptance WP-0002-resume review --receipt <arb-run-id>
+uv run gz wp acceptance WP-0002-resume status
+uv run gz wp accept WP-0002-resume --evidence <final inspection>
+uv run gz wp close WP-0002-resume --decision proceed --attestor g0 --residual-risk "<risk>" --evidence <id>
+uv run gz wp change WP-0002-resume --rung change_order --attestor g0 --operator-text "<your exact words>" \
   --work-stopped --change "<the change>" --superseded "<what it replaces>"
-uv run gz wp show WP-02-resume
+uv run gz wp show WP-0002-resume
 uv run gz wp runs
 uv run gz wp withdraw-legacy OBPI-0.35.0-11-corpus-shape-witness --reason "<why, and where its REQs went>" --attestor g0
 ```
@@ -1004,20 +1004,20 @@ least one order, below, before it closes:
 
 ```bash
 uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite --alias RO-9
-uv run gz wp attach WP-01-astral --issue 1184
-uv run gz wp initiate WP-01-astral --operator-text "<your exact words>"
-uv run gz wp order new WP-01-astral --slug import --purpose "<purpose>" --operator-text "<your exact words>"
-uv run gz wp req new WP-01-astral --statement "<what must hold again>" --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1183
-uv run gz wp order freeze ORD-01-import --baseline REQ-1@1 --risk-note "<risk>" --review-receipt <receipt> --evidence "<what justifies it>"
-uv run gz wp order commence ORD-01-import --evidence "<what justifies it>" --no-isolation "<why nothing is isolated>"
-uv run gz wp dispatch WP-01-astral --order ORD-01-import --role Implementer --model sonnet --req REQ-1
-uv run gz wp resolve WP-01-astral 1183 --commit <fix-sha> --reviewer <reviewer>
-uv run gz wp acceptance ORD-01-import init --author <implementing session>
-uv run gz wp acceptance ORD-01-import prove --spec <file>
-uv run gz wp acceptance ORD-01-import review --receipt <run-id>
-uv run gz wp order accept ORD-01-import --evidence "<final inspection>"
-uv run gz wp order close ORD-01-import --decision proceed --attestor g0 --attestation-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
-uv run gz wp close WP-01-astral --attestor g0 --operator-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
+uv run gz wp attach RP-0016-astral --issue 1184
+uv run gz wp initiate RP-0016-astral --operator-text "<your exact words>"
+uv run gz wp order new RP-0016-astral --slug import --purpose "<purpose>" --operator-text "<your exact words>"
+uv run gz wp req new RP-0016-astral --statement "<what must hold again>" --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1183
+uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note "<risk>" --review-receipt <receipt> --evidence "<what justifies it>"
+uv run gz wp order commence RO-0001-import --evidence "<what justifies it>" --no-isolation "<why nothing is isolated>"
+uv run gz wp dispatch RP-0016-astral --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+uv run gz wp resolve RP-0016-astral 1183 --commit <fix-sha> --reviewer <reviewer>
+uv run gz wp acceptance RO-0001-import init --author <implementing session>
+uv run gz wp acceptance RO-0001-import prove --spec <file>
+uv run gz wp acceptance RO-0001-import review --receipt <run-id>
+uv run gz wp order accept RO-0001-import --evidence "<final inspection>"
+uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
+uv run gz wp close RP-0016-astral --attestor g0 --operator-text "<your exact words>" --residual-risk "<risk>" --evidence <id>
 ```
 
 `gz wp runs` reports every run in flight from the ledger: the last row it booked,
@@ -1026,14 +1026,14 @@ frozen with a live Repair dispatch on it counts as in flight (RP-12 ruling 136).
 
 An order is the unit Gate 5 sits at, inside a work package (drydock RP-12 O2).
 Its record lives in `data/catalog/orders.json`, written only by `gz wp order new`,
-as `ORD-<NN>-<slug>`; its kind is its package's, and it sits in a repair package
+as `RO-/WO-nnnn-<slug>`; its kind is its package's, and it sits in a repair package
 until RP-14 moves construction onto the order. The verb books the order's opening,
 `order_transitioned` to `opened`, on the operator's words before it writes the
 record, so an order is born on the ledger:
 
 ```bash
-uv run gz wp order new WP-01-stamp --slug import --purpose "<what it restores>" --operator-text "<the operator's words>" --alias O2
-uv run gz wp order show ORD-01-import
+uv run gz wp order new RP-0001-stamp --slug import --purpose "<what it restores>" --operator-text "<the operator's words>" --alias O2
+uv run gz wp order show RO-0001-import
 ```
 
 Before the order commences, the coordinator issues a tag for each surface the
@@ -1041,7 +1041,7 @@ repair isolates, from the main session while an MX session is open; the surface
 is `<kind>:<name>`, resolved against today's registries (RP-12 rulings 110 to 124):
 
 ```bash
-uv run gz wp tag issue ORD-01-import --slug stamp-hook --class Danger --surface hook:dispatch-stamp --position off --hazard "<hazard>" --removal-procedure "<how it is removed>" --source order-work --check-level C
+uv run gz wp tag issue RO-0001-import --slug stamp-hook --class Danger --surface hook:dispatch-stamp --position off --hazard "<hazard>" --removal-procedure "<how it is removed>" --source order-work --check-level C
 ```
 
 The tag-out log reads back from the ledger: the open tags by default, every tag
@@ -1057,7 +1057,7 @@ dispatch's subagent hangs each tag. The hang is the call stamped with the
 dispatch it names, so the main session cannot hang (RP-12 rulings 6, 131 and 133):
 
 ```bash
-uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model sonnet
+uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet
 uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-<id>
 ```
 
@@ -1069,9 +1069,9 @@ commences only once each hanging point carries an accepted inspection with no fi
 and reads ready only once every point does (RP-12 rulings 14, 236 and 242 to 248):
 
 ```bash
-uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/hang --model sonnet
-uv run gz wp acceptance ORD-01-import init --author <implementer-id>
-uv run gz wp acceptance ORD-01-import review --receipt <path>
+uv run gz wp inspect RP-0001-stamp --order RO-0001-import --point TAG-0001-stamp-hook/hang --model sonnet
+uv run gz wp acceptance RO-0001-import init --author <implementer-id>
+uv run gz wp acceptance RO-0001-import review --receipt <path>
 ```
 
 Once the work is done and the order is commenced, the coordinator authorizes each
@@ -1094,16 +1094,16 @@ rulings 6, 129 and 137 to 140). The coordinator authorizes the remedy, which adm
 in position answers `tag-corrected` citing it (rulings 215 and 218):
 
 ```bash
-uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
+uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
 uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-<id> --position-found off
 ```
 
 On such a stop, once the surface is restored:
 
 ```bash
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer remedy-authorized
 uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-<id> --position-found off
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer tag-corrected --tag TAG-0001-stamp-hook
 ```
 
 Each act of maintenance on a commenced order is booked in the maintenance record by
@@ -1137,7 +1137,7 @@ corrective action on a blocking or recurring line (RP-12 rulings 9, 172 and 178 
 181):
 
 ```bash
-uv run gz wp discrepancy record --order ORD-01-import --slug hook-left-off \
+uv run gz wp discrepancy record --order RO-0001-import --slug hook-left-off \
   --grade blocks-return-to-service --source left-broken --description "<what is wrong>"
 uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import \
   --root-cause "<cause>" --corrective-action "<action>"
@@ -1157,7 +1157,7 @@ A repair requirement states what must hold again after the repair. It lives in
 on an open repair package, and names the issue it answers:
 
 ```bash
-uv run gz wp req new WP-01-stamp --statement "<what must hold again>" \
+uv run gz wp req new RP-0001-stamp --statement "<what must hold again>" \
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1301
 ```
 
@@ -1175,9 +1175,9 @@ only with `--no-isolation "<why>"`, and an order an exit stopped owes neither
 the package's slice:
 
 ```bash
-uv run gz wp order freeze ORD-01-import --baseline REQ-1@1 --risk-note "<risk>" \
+uv run gz wp order freeze RO-0001-import --baseline REQ-1@1 --risk-note "<risk>" \
   --review-receipt <receipt> --approve-alteration ALT-1 --evidence "<what justifies it>"
-uv run gz wp order commence ORD-01-import --evidence "<what justifies it>"
+uv run gz wp order commence RO-0001-import --evidence "<what justifies it>"
 ```
 
 Once the order is commenced, its work runs through the package's run verbs with
@@ -1194,11 +1194,11 @@ and 146); and a blocked, accepted or stopped order fences production writes
 across the tree, as a package does. `gz wp runs` reports the order's run:
 
 ```bash
-uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
-uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
-uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "<why>" --next-action "<your decision>"
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --attestor g0 --operator-text "<your exact words>"
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text "<your exact words>"
+uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
+uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-decision --reason "<why>" --next-action "<your decision>"
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --attestor g0 --operator-text "<your exact words>"
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --lift --attestor g0 --operator-text "<your exact words>"
 ```
 
 Acceptance runs on the order: its obligations are its frozen requirements and its
@@ -1212,9 +1212,9 @@ clear's steps (refusal 6, RP-12 ruling 142). Accepting crosses the airlock
 outward:
 
 ```bash
-uv run gz wp acceptance ORD-01-import init --author <implementing session>
-uv run gz wp acceptance ORD-01-import status
-uv run gz wp order accept ORD-01-import --evidence "<final inspection>"
+uv run gz wp acceptance RO-0001-import init --author <implementing session>
+uv run gz wp acceptance RO-0001-import status
+uv run gz wp order accept RO-0001-import --evidence "<final inspection>"
 ```
 
 An accepted order closes through Gate 5 at the order, on your own words: proceed
@@ -1225,7 +1225,7 @@ the order's acceptance booked it ready, and when another order's proceed already
 holds one of its requirements at that revision:
 
 ```bash
-uv run gz wp order close ORD-01-import --decision proceed --attestor g0 --attestation-text "<your words>" --residual-risk "<residual risk>" --evidence "<what justifies it>"
+uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text "<your words>" --residual-risk "<residual risk>" --evidence "<what justifies it>"
 ```
 
 The lifecycle moves one step at a time: a delivery package's through initiated,

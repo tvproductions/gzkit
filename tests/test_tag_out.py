@@ -82,10 +82,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 _SESSION = "mx-20261117-probe"
-_REPAIR = "WP-01-stamp"
-_SPARE = "WP-03-spare"
-_DELIVERY = "WP-02-build"
-_ORDER = "ORD-01-import"
+_REPAIR = "RP-0001-stamp"
+_SPARE = "RP-0003-spare"
+_DELIVERY = "WP-0002-build"
+_ORDER = "RO-0001-import"
 #: A hang's call stamped with the dispatch it names, as the stamp hook would (ruling 133).
 _AS_NAMED = "as-named"
 
@@ -177,8 +177,8 @@ def _catalog() -> Catalog:
         work_packages=(_package(_REPAIR), _package(_DELIVERY, "delivery"), _package(_SPARE)),
         orders=(
             _order(_ORDER, _REPAIR),
-            _order("ORD-02-build", _DELIVERY),
-            _order("ORD-03-spare", _SPARE),
+            _order("RO-0002-build", _DELIVERY),
+            _order("RO-0003-spare", _SPARE),
         ),
     )
 
@@ -322,7 +322,7 @@ class IssueRefusalTests(_TagCase):
                 self.assert_refused(check_level=level)
 
     def test_a_slug_that_is_not_lowercase_words_joined_by_hyphens_is_refused(self) -> None:
-        """Ruling 111: the slug ends the id TAG-nnnn-<slug>, as an order's ends ORD-<NN>-<slug>."""
+        """Ruling 111: the slug ends the id TAG-nnnn-<slug>, as an order's ends RO-nnnn-<slug>."""
         for slug in ("Stamp", "stamp_hook", "", "-stamp", "stamp--hook", "stamp hook"):
             with self.subTest(slug=slug):
                 self.assert_refused(slug=slug)
@@ -350,13 +350,13 @@ class IssueRefusalTests(_TagCase):
 
     def test_an_order_the_catalog_does_not_hold_is_refused(self) -> None:
         """A tag is issued on an order of the store (RP-12 rulings 47 and 121)."""
-        self.assert_refused(order="ORD-09-absent")
+        self.assert_refused(order="RO-0009-absent")
 
     def test_an_order_of_a_delivery_package_is_refused(self) -> None:
         """Rulings 2 and 44: a tag isolates a surface for a repair, on a repair order."""
         self.initiate(_DELIVERY)
-        self.move("opened", order="ORD-02-build", operator_text="open the build order")
-        self.assert_refused(order="ORD-02-build")
+        self.move("opened", order="RO-0002-build", operator_text="open the build order")
+        self.assert_refused(order="RO-0002-build")
 
     def test_an_order_whose_repair_package_is_not_initiated_is_refused(self) -> None:
         """Rulings 2 and 44: an order acts only while its repair package is initiated.
@@ -366,31 +366,31 @@ class IssueRefusalTests(_TagCase):
         """
         seated = OrderTransitionedEvent(
             event="order_transitioned",
-            id="ORD-03-spare",
-            order="ORD-03-spare",
+            id="RO-0003-spare",
+            order="RO-0003-spare",
             work_package=_SPARE,
             to_state="opened",
             evidence="seated",
             operator_text="seated",
         )
         self.ledger.append(ledger_row(seated))
-        self.assert_refused(order="ORD-03-spare")
+        self.assert_refused(order="RO-0003-spare")
 
     def test_an_order_not_opened_or_frozen_is_refused(self) -> None:
         """Ruling 121: a tag is issued on an opened or frozen order, never after."""
         self.initiate(_SPARE)
         with self.subTest(state="not opened"):
-            self.assert_refused(order="ORD-03-spare")
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
+            self.assert_refused(order="RO-0003-spare")
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
         self.move(
             "closed",
-            order="ORD-03-spare",
+            order="RO-0003-spare",
             decision="terminate",
             attestor="g0",
             attestation_text="terminate it",
         )
         with self.subTest(state="closed"):
-            self.assert_refused(order="ORD-03-spare")
+            self.assert_refused(order="RO-0003-spare")
         self.freeze()
         self.move("commenced", no_isolation="The test order isolates nothing.")
         with self.subTest(state="commenced"):
@@ -420,12 +420,12 @@ class TagLogTests(_TagCase):
     def test_a_tag_reads_closed_once_its_order_has_closed(self) -> None:
         """Ruling 122: a closed order's unhung tag leaves the open log and frees its surface."""
         self.initiate(_SPARE)
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
-        first = self.issue(order="ORD-03-spare")
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
+        first = self.issue(order="RO-0003-spare")
         self.assertEqual([tag.issue.tag_id for tag in open_tags(self.ledger)], [first.tag_id])
         self.move(
             "closed",
-            order="ORD-03-spare",
+            order="RO-0003-spare",
             decision="terminate",
             attestor="g0",
             attestation_text="terminate it",
@@ -491,7 +491,7 @@ class RefusalProseOutputContract(_TagCase):
 
     def test_the_unknown_order_refusal_cites_the_store_and_the_issuable_states(self) -> None:
         # output-contract: the refusal's cited rulings are its contract (guardrail-feedback-prose)
-        text = self.assert_refused(order="ORD-09-absent")
+        text = self.assert_refused(order="RO-0009-absent")
         self.assertIn("not in data/catalog/orders.json", text)
         self.assertIn("RP-12 rulings 47 and 121", text)
         self.assertIn("`uv run gz wp order new`", text)
@@ -687,16 +687,16 @@ class HangRefusalTests(_HangCase):
         booked, so the spare order's dispatch is seated by hand.
         """
         self.initiate(_SPARE)
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
-        spare = self.issue(slug="spare", order="ORD-03-spare", surface="path:src/stamp.py")
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
+        spare = self.issue(slug="spare", order="RO-0003-spare", surface="path:src/stamp.py")
         self.move(
             "closed",
-            order="ORD-03-spare",
+            order="RO-0003-spare",
             decision="terminate",
             attestor="g0",
             attestation_text="terminate it",
         )
-        seated = self.seat_dispatch("Repair", "ORD-03-spare", package=_SPARE)
+        seated = self.seat_dispatch("Repair", "RO-0003-spare", package=_SPARE)
         self.assert_hang_refused(
             "is not open", lambda: self.hang(tag_id=spare.tag_id, dispatch_id=seated)
         )
@@ -729,7 +729,7 @@ class HangRefusalTests(_HangCase):
 
     def test_a_repair_dispatch_on_another_order_is_refused(self) -> None:
         """Ruling 130: a Repair dispatch is bound to its order and hangs that order's tags."""
-        seated = self.seat_dispatch("Repair", "ORD-03-spare")
+        seated = self.seat_dispatch("Repair", "RO-0003-spare")
         self.assert_hang_refused("is bound to", lambda: self.hang(dispatch_id=seated))
 
     def test_a_tag_whose_order_is_not_frozen_is_refused(self) -> None:
@@ -757,14 +757,14 @@ class HangRefusalTests(_HangCase):
         order's dispatch is seated by hand.
         """
         self.initiate(_SPARE)
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
-        spare = self.issue(slug="spare", order="ORD-03-spare", surface="path:src/stamp.py")
-        seated = self.seat_dispatch("Repair", "ORD-03-spare", package=_SPARE)
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
+        spare = self.issue(slug="spare", order="RO-0003-spare", surface="path:src/stamp.py")
+        seated = self.seat_dispatch("Repair", "RO-0003-spare", package=_SPARE)
         refusal = self.assert_hang_refused(
             "a tag is hung on a frozen order",
             lambda: self.hang(tag_id=spare.tag_id, dispatch_id=seated),
         )
-        self.assertIn("Order ORD-03-spare is opened", refusal)
+        self.assertIn("Order RO-0003-spare is opened", refusal)
 
     def test_a_tag_whose_order_is_blocked_is_refused(self) -> None:
         """Rulings 59 and 131: a blocked order's acts are held, the hang among them."""
@@ -808,8 +808,8 @@ class HungTagLogTests(_HangCase):
         self.hang()
         self.close_the_order()
         self.initiate(_SPARE)
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
-        text = self.assert_refused(slug="second", order="ORD-03-spare")
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
+        text = self.assert_refused(slug="second", order="RO-0003-spare")
         # output-contract: the refusal says why the surface is still held (ruling 129)
         self.assertIn(f"It is hung, by dispatch {self.dispatch}", text)
         self.assertIn("until it is cleared", text)
@@ -1335,7 +1335,7 @@ class FrozenClearanceTests(_HangCase):
             lambda: record_tag_clearance(self.ledger, self.tag.tag_id, mx_session_id=_SESSION)
         )
         self.assertIsInstance(raised, TagOutError)
-        self.assertIn("Order ORD-01-import is frozen", str(raised))
+        self.assertIn("Order RO-0001-import is frozen", str(raised))
         self.assertEqual(_rows(self.path), before)
 
 
@@ -1413,8 +1413,8 @@ class ClearTests(_ClearCase):
         """Rulings 122 and 129: one tag-out per surface; the clear is how a hung tag lets go."""
         self.clear("off")
         self.initiate(_SPARE)
-        self.move("opened", order="ORD-03-spare", operator_text="open the spare order")
-        issued = self.issue(slug="stamp-again", order="ORD-03-spare")
+        self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
+        issued = self.issue(slug="stamp-again", order="RO-0003-spare")
         self.assertEqual(issued.surface_name, self.tag.surface_name)
 
 
@@ -1562,9 +1562,9 @@ class ClearRefusalTests(_ClearCase):
 
     def test_a_restoration_dispatch_on_another_order_is_refused(self) -> None:
         """Rulings 130 and 132: a craftsman dispatch acts on its own order's tags."""
-        elsewhere = self.seat_dispatch("Restoration", "ORD-03-spare", _SPARE)
+        elsewhere = self.seat_dispatch("Restoration", "RO-0003-spare", _SPARE)
         self.assert_clear_refused(
-            "is bound to ORD-03-spare", lambda: self.clear(dispatch_id=elsewhere)
+            "is bound to RO-0003-spare", lambda: self.clear(dispatch_id=elsewhere)
         )
 
     def test_a_subagent_that_claimed_the_hanging_dispatch_is_refused_the_clear(self) -> None:

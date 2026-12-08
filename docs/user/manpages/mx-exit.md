@@ -109,8 +109,8 @@ Reason:
 Attestor at enter:
 
 Maintenance record (1 entry):
-  ORD-01-import (WP-01-stamp):
-    ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)
+  RO-0001-import (RP-0001-stamp):
+    ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)
       Booked:      2026-11-21T08:57:53.030919+00:00
       Performer:   D-7b33cf373c3bfc9a
       Description: The stamp generator imports its template again.

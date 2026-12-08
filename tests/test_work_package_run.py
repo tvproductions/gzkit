@@ -56,9 +56,9 @@ _NAMES = {"I": "Implementer", "S": "SpecReviewer", "Q": "QualityReviewer", "D": 
 _REPLAY_TASK_1 = "IIISQI"
 _REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH = "IISQSISQQSISQ"
 
-_FIRST = "WP-01-resume"
-_REPAIR = "WP-02-astral"
-_SECOND = "WP-03-again"
+_FIRST = "WP-0001-resume"
+_REPAIR = "RP-0002-astral"
+_SECOND = "WP-0003-again"
 _WAIVER = Departure(
     id="DFS-1",
     description="The claim is bounded.",
@@ -203,7 +203,7 @@ class CountFixCycles(unittest.TestCase):
             with self.subTest(role=role):
                 rows = [
                     ("P", "REQ-1@1", "Implementer"),
-                    ("P", "ORD-01-x", role),
+                    ("P", "RO-0001-x", role),
                     ("P", "REQ-1@1", "Implementer"),
                 ]
                 self.assertEqual(count_fix_cycles(rows)["REQ-1@1"], 0)
@@ -213,11 +213,11 @@ class CountFixCycles(unittest.TestCase):
         for role in ("Restoration", "Repair"):
             with self.subTest(role=role):
                 rows = [
-                    ("P", "ORD-01-x", role),
+                    ("P", "RO-0001-x", role),
                     ("P", "REQ-1@1", "SpecReviewer"),
-                    ("P", "ORD-01-x", role),
+                    ("P", "RO-0001-x", role),
                 ]
-                self.assertEqual(count_fix_cycles(rows)["ORD-01-x"], 0)
+                self.assertEqual(count_fix_cycles(rows)["RO-0001-x"], 0)
 
     def test_the_count_follows_a_subject_into_a_new_package(self) -> None:
         rows = [
@@ -583,7 +583,7 @@ class CraftsmanRolesOnADeliveryPackage(_Run):
 
     def test_either_role_is_refused_on_a_delivery_package_with_or_without_an_order(self) -> None:
         for role in ("Repair", "Restoration"):
-            for order in (None, "ORD-01-x"):
+            for order in (None, "RO-0001-x"):
                 with self.subTest(role=role, order=order):
                     request = DispatchRequest(
                         work_package=_FIRST, role=role, model="m", req=None, order=order,

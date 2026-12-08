@@ -278,7 +278,7 @@ class TestWorkPackages(_Tree):
     def test_a_repair_and_a_delivery_package_pass(self):
         self.write(
             "work_packages",
-            [_wp("WP-01-astral", aliases=["RO-9"]), _wp("WP-02-resume", "delivery")],
+            [_wp("RP-0001-astral", aliases=["RO-9"]), _wp("WP-0002-resume", "delivery")],
         )
         self.assertEqual(audit_catalog(self.root), [])
         catalog = load_catalog(self.root)
@@ -292,34 +292,34 @@ class TestWorkPackages(_Tree):
     def test_a_package_carries_no_lifecycle_state(self):
         """State lives only in the ledger (RO-5 ruling 5)."""
         with self.assertRaises(PydanticValidationError):
-            WorkPackage.model_validate({**_wp("WP-01-x"), "state": "frozen"})
+            WorkPackage.model_validate({**_wp("RP-0001-x"), "state": "frozen"})
 
     def test_an_id_or_its_number_is_never_reused(self):
-        for second in ("WP-01-astral", "WP-01-other"):
+        for second in ("RP-0001-astral", "RP-0001-other"):
             with self.subTest(second=second):
-                self.write("work_packages", [_wp("WP-01-astral"), _wp(second, issues=[7])])
+                self.write("work_packages", [_wp("RP-0001-astral"), _wp(second, issues=[7])])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_delivery_package_names_its_outcome_and_holds_no_lane_or_issue(self):
         for fields in ({"outcome": None}, {"lane": "heavy"}, {"issues": [12]}):
             with self.subTest(fields=fields):
-                self.write("work_packages", [_wp("WP-01-x", "delivery", **fields)])
+                self.write("work_packages", [_wp("WP-0001-x", "delivery", **fields)])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_repair_package_names_its_issues_and_stores_its_lane(self):
         for fields in ({"issues": []}, {"lane": None}, {"outcome": "H1"}):
             with self.subTest(fields=fields):
-                self.write("work_packages", [{**_wp("WP-01-x"), **fields}])
+                self.write("work_packages", [{**_wp("RP-0001-x"), **fields}])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_delivery_package_names_an_outcome_the_catalog_holds(self):
-        self.write("work_packages", [_wp("WP-01-x", "delivery", outcome="H9")])
+        self.write("work_packages", [_wp("WP-0001-x", "delivery", outcome="H9")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
         self.assertIn("H9", errors[0].message)
 
     def test_each_issue_belongs_to_one_repair_package(self):
-        self.write("work_packages", [_wp("WP-01-a"), _wp("WP-02-b")])
+        self.write("work_packages", [_wp("RP-0001-a"), _wp("RP-0002-b")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
         self.assertIn("#1183", errors[0].message)
@@ -328,7 +328,7 @@ class TestWorkPackages(_Tree):
     def test_an_alias_names_one_package(self):
         self.write(
             "work_packages",
-            [_wp("WP-01-a", aliases=["RO-9"]), _wp("WP-02-b", issues=[7], aliases=["RO-9"])],
+            [_wp("RP-0001-a", aliases=["RO-9"]), _wp("RP-0002-b", issues=[7], aliases=["RO-9"])],
         )
         self.assertEqual(self.fields(), ["work_packages"])
 
@@ -338,13 +338,17 @@ class TestWorkPackages(_Tree):
             _departure("DFS-1", "permanent", clear_by="never"),
         ):
             with self.subTest(departure=departure):
-                self.write("work_packages", [_wp("WP-01-x", departures=[departure])])
+                self.write("work_packages", [_wp("RP-0001-x", departures=[departure])])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_departure_on_a_req_names_one_the_catalog_holds(self):
-        self.write("work_packages", [_wp("WP-01-x", departures=[_departure("DFS-1", req="REQ-1")])])
+        self.write(
+            "work_packages", [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-1")])]
+        )
         self.assertEqual(audit_catalog(self.root), [])
-        self.write("work_packages", [_wp("WP-01-x", departures=[_departure("DFS-1", req="REQ-2")])])
+        self.write(
+            "work_packages", [_wp("RP-0001-x", departures=[_departure("DFS-1", req="REQ-2")])]
+        )
         self.assertEqual(self.fields(), ["work_packages"])
 
     def test_alteration_and_departure_ids_are_unique_within_their_package(self):
@@ -354,11 +358,11 @@ class TestWorkPackages(_Tree):
             {"departures": [_departure("DFS-1"), _departure("DFS-1")]},
         ):
             with self.subTest(fields=fields):
-                self.write("work_packages", [{**_wp("WP-01-x"), **fields}])
+                self.write("work_packages", [{**_wp("RP-0001-x"), **fields}])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_section_left_empty_fails_where_na_passes(self):
-        self.write("work_packages", [_wp("WP-01-x", system_restoration="")])
+        self.write("work_packages", [_wp("RP-0001-x", system_restoration="")])
         self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_package_the_ledger_has_booked_stays_in_the_store(self):
@@ -366,9 +370,9 @@ class TestWorkPackages(_Tree):
         row = {
             "schema": "gzkit.ledger.v1",
             "event": "work_package_transitioned",
-            "id": "WP-07-gone",
+            "id": "RP-0007-gone",
             "ts": "2026-10-28T08:00:00+00:00",
-            "work_package": "WP-07-gone",
+            "work_package": "RP-0007-gone",
             "to_state": "initiated",
             "evidence": "evt-1",
             "operator_text": "start",
@@ -378,8 +382,8 @@ class TestWorkPackages(_Tree):
         ledger.write_text(json.dumps(row) + "\n", encoding="utf-8")
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
-        self.assertIn("WP-07-gone", errors[0].message)
-        self.write("work_packages", [_wp("WP-07-gone")])
+        self.assertIn("RP-0007-gone", errors[0].message)
+        self.write("work_packages", [_wp("RP-0007-gone")])
         self.assertEqual(audit_catalog(self.root), [])
 
 

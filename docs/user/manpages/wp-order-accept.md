@@ -5,15 +5,15 @@ Accept a commenced order once its own acceptance reads ready.
 ## Usage
 
 ```bash
-gz wp order accept <ORD-id> --evidence <text> [OPTIONS]
+gz wp order accept <order-id> --evidence <text> [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `ORD-id` | The order, `ORD-<NN>-<slug>`. Required |
-| `--evidence` | What justifies the move. Required. Not the final inspection, `<ORD-id>/final`, which is minted once the order is accepted and gates its Gate 5 (rulings 271 and 273) |
+| `order-id` | The order, `RO-/WO-nnnn-<slug>`. Required |
+| `--evidence` | What justifies the move. Required. Not the final inspection, `<order-id>/final`, which is minted once the order is accepted and gates its Gate 5 (rulings 271 and 273) |
 | `--json` | Output the booked event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -26,13 +26,13 @@ Books the order's `order_transitioned` from `commenced` to `accepted`
 gates. Each is read on every order, and a refusal names every blocker it found,
 a file outside the footprint and a hung tag beside the others (ruling 88):
 
-1. The order's own acceptance reads ready. [`gz wp acceptance <ORD-id>`](wp-acceptance.md)
+1. The order's own acceptance reads ready. [`gz wp acceptance <order-id>`](wp-acceptance.md)
    runs the acceptance runtime on the order: its obligations are its frozen REQs at
    their frozen revisions, less any a `departure` exit on the order moved out, and
    its proofs and reviews are kept under the order's id, so each order carries its
    own evidence into its own Gate 5. The order's three adversarial rounds with a
    mapped finding hold here as they hold a package (GHI #1028); past them the
-   refusal names `gz wp block <WP-id> --order <ORD-id> --trigger operator-decision`.
+   refusal names `gz wp block <WP-id> --order <order-id> --trigger operator-decision`.
 2. Every file the repair package changed lies in its footprint, as the order's
    freeze sealed it (ruling 56). The order and requirement stores, which `gz wp
    order new` and `gz wp req new` write, never count, as the work-package store
@@ -93,44 +93,44 @@ These runs predate rulings 271 and 273, so their `--evidence final-inspection` i
 recorded argument, not a model: acceptance's evidence is what justifies the move, and the
 order's final inspection comes after it, at Gate 5.
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-01-stamp`
-initiated. `ORD-01-import` is commenced with no acceptance; `ORD-02-matcher` was
+Observed in a scratch project at `/private/tmp/gz-act5` holding `RP-0001-stamp`
+initiated. `RO-0001-import` is commenced with no acceptance; `RO-0002-matcher` was
 stopped by a `terminate` exit:
 
 ```console
-$ uv run gz wp order accept ORD-01-import --evidence final-inspection
+$ uv run gz wp order accept RO-0001-import --evidence final-inspection
 Acceptance blocked: No durable acceptance contract/proof history. Required proof
 and independent closure must remain bound to canon (GHI #985; T1/T2/T3). Run `gz
-wp acceptance ORD-01-import status --stage stage4` and repair the named
+wp acceptance RO-0001-import status --stage stage4` and repair the named
 obligation through the existing pipeline.
-$ uv run gz wp order accept ORD-02-matcher --evidence "terminated; no delivery"
-ORD-02-matcher: commenced -> accepted
+$ uv run gz wp order accept RO-0002-matcher --evidence "terminated; no delivery"
+RO-0002-matcher: commenced -> accepted
   airlock out: clean
 ```
 
 Captured in-process from the acceptance wiring fixture
-(`tests/commands/test_wp_order_acceptance.py`), `ORD-01-import` stopped by a
+(`tests/commands/test_wp_order_acceptance.py`), `RO-0001-import` stopped by a
 `terminate` exit with `TAG-0001-stamp` hung on it and not cleared, then with an
 open `due-by-event` line, `DSC-0001-carry`, citing the tag (line breaks added to
 the refusal):
 
 ```console
-$ uv run gz wp order accept ORD-01-import --evidence final-inspection
-Order ORD-01-import has tag(s) hung, not cleared and not carried: TAG-0001-stamp.
+$ uv run gz wp order accept RO-0001-import --evidence final-inspection
+Order RO-0001-import has tag(s) hung, not cleared and not carried: TAG-0001-stamp.
 It is accepted only once every tag it hung is cleared or carried, so no surface
 is left isolated past acceptance unrecorded (refusal 6; RP-12 rulings 129, 142
 and 171). To clear one, the coordinator authorizes the clearance (`uv run gz wp
 tag authorize TAG-0001-stamp`), books a Restoration dispatch (`uv run gz wp
-dispatch WP-01-stamp --order ORD-01-import --role Restoration --model <tier>`),
+dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model <tier>`),
 and its subagent runs `uv run gz wp tag clear TAG-0001-stamp --dispatch D-<id>
 --position-found <position>`. To carry one, the coordinator records a line
 graded due by a named event that cites it (`uv run gz wp discrepancy record
---order ORD-01-import --tag TAG-0001-stamp --grade due-by-event --due-by "<event>"
+--order RO-0001-import --tag TAG-0001-stamp --grade due-by-event --due-by "<event>"
 --source left-broken --slug <slug> --description "<what>"`); its Gate 5 then
 takes a pause alone, and the paused order's Restoration dispatch clears the tag
 (ruling 187). Then accept.
-$ uv run gz wp order accept ORD-01-import --evidence final-inspection
-ORD-01-import: commenced -> accepted
+$ uv run gz wp order accept RO-0001-import --evidence final-inspection
+RO-0001-import: commenced -> accepted
   carried: TAG-0001-stamp on DSC-0001-carry (Gate 5: pause alone)
   airlock out: unobserved
 ```

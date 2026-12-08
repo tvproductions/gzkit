@@ -38,15 +38,15 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
 at revision 2:
 
 ```console
-$ uv run gz wp show WP-01-astral
-WP-01-astral (repair), state: initiated
+$ uv run gz wp show RP-0016-astral
+RP-0016-astral (repair), state: initiated
   delivers: #1183, #1184  lane: lite
   footprint: undeclared
   2026-10-28T07:42:15.383859+00:00  work_package_transitioned  initiated
   2026-10-28T07:42:15.633870+00:00  work_package_issue_closed  #1183
   2026-10-28T07:42:15.885162+00:00  work_package_issue_closed  #1184
-$ uv run gz wp show WP-02-resume
-WP-02-resume (delivery), state: closed
+$ uv run gz wp show WP-0002-resume
+WP-0002-resume (delivery), state: closed
   delivers: H1  lane: lite
   footprint: undeclared
   2026-10-28T08:23:19.142735+00:00  work_package_transitioned  initiated

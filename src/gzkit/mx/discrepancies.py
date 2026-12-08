@@ -280,7 +280,7 @@ def _coordinator_order(request: DiscrepancyRecord) -> str:
         _refuse(
             "--order is required: every discrepancy is recorded against an order, a line "
             "with no order waiting on O9's carry (RP-12 ruling 178). Record it again with "
-            "--order <ORD-id>."
+            "--order <order-id>."
         )
     return request.order
 
@@ -297,7 +297,7 @@ def _check_order(catalog: Catalog, ledger: Ledger, order_id: str) -> str:
         _refuse(
             f"Order {order_id!r} is not in data/catalog/orders.json, and a discrepancy is "
             "recorded against an order the store holds (RP-12 rulings 47 and 178). Name an "
-            "order `uv run gz wp order show <ORD-id>` finds."
+            "order `uv run gz wp order show <order-id>` finds."
         )
     package = next((held for held in catalog.work_packages if held.id == order.work_package), None)
     if package is not None and package.kind != "repair":

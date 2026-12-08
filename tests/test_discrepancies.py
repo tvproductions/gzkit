@@ -55,13 +55,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 _SESSION = "mx-20261120-probe"
-_REPAIR = "WP-01-stamp"
-_IDLE = "WP-02-idle"
-_ORDER = "ORD-01-import"
-_OTHER = "ORD-02-other"
-_IDLE_ORDER = "ORD-03-idle"
-_DELIVERY = "WP-03-deliver"
-_DELIVERY_ORDER = "ORD-04-deliver"
+_REPAIR = "RP-0001-stamp"
+_IDLE = "RP-0002-idle"
+_ORDER = "RO-0001-import"
+_OTHER = "RO-0002-other"
+_IDLE_ORDER = "RO-0003-idle"
+_DELIVERY = "RP-0003-deliver"
+_DELIVERY_ORDER = "RO-0004-deliver"
 _NOW = datetime(2026, 11, 20, tzinfo=UTC)
 
 
@@ -592,7 +592,7 @@ class RecordRefusalTests(_DiscrepancyCase):
 
     def test_an_order_the_store_does_not_hold_is_refused(self) -> None:
         """Ruling 178: the line's order is one the catalog holds."""
-        self.assert_refused("ORD-09-none", lambda: self.record(order="ORD-09-none"))
+        self.assert_refused("RO-0009-none", lambda: self.record(order="RO-0009-none"))
 
     def test_an_order_not_opened_or_closed_is_refused(self) -> None:
         """Ruling 178: any state but closed, and an order never opened has none."""

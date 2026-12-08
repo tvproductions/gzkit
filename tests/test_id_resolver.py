@@ -317,7 +317,7 @@ class TestCatalogReqs(unittest.TestCase):
                     {
                         "id": "REQ-4",
                         "specialization": "repair",
-                        "held_on": "WP-01-stamp",
+                        "held_on": "RP-0001-stamp",
                         "problem_report": 1301,
                         "statement": "Effect.",
                         "criteria": [
@@ -330,7 +330,7 @@ class TestCatalogReqs(unittest.TestCase):
             )
             context = load_identity_context(ledger, root, "docs/design")
         # A repair REQ's parent is the package it is held on (RP-12 ruling 45).
-        self.assertEqual(context.catalog_members, {"REQ-3": "H1", "REQ-4": "WP-01-stamp"})
+        self.assertEqual(context.catalog_members, {"REQ-3": "H1", "REQ-4": "RP-0001-stamp"})
 
     def test_a_project_without_a_catalog_has_no_catalog_reqs(self) -> None:
         ledger = _MemoryLedger()

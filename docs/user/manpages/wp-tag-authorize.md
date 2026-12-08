@@ -57,7 +57,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-18 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import`, the order frozen, the
+sets one up: `TAG-0001-stamp-hook` issued on `RO-0001-import`, the order frozen, the
 tag hung by its `Repair` dispatch's stamped call, then the order commenced. Its MX
 marker was opened by the test helper, so the session id below is that fixture's.
 
@@ -69,14 +69,14 @@ Dispatch D-317e698b50648627, which hung TAG-0001-stamp-hook, is still live: it h
 neither ended nor been voided, and its concurrence is not recorded, so the
 clearance is refused (RP-12 rulings 7 and 138). Let its subagent finish, which
 books its end, or, if it was killed or abandoned, have the coordinator void it:
-`uv run gz wp dispatch WP-01-stamp --void D-317e698b50648627 --reason "<why>"`.
+`uv run gz wp dispatch RP-0001-stamp --void D-317e698b50648627 --reason "<why>"`.
 ```
 
 The coordinator voids it after a kill:
 
 ```console
-$ uv run gz wp dispatch WP-01-stamp --void D-317e698b50648627 --reason "killed by TaskStop"
-Voided dispatch D-317e698b50648627 on WP-01-stamp: killed by TaskStop.
+$ uv run gz wp dispatch RP-0001-stamp --void D-317e698b50648627 --reason "killed by TaskStop"
+Voided dispatch D-317e698b50648627 on RP-0001-stamp: killed by TaskStop.
 ```
 
 From a call stamped as a subagent's, exit 3:

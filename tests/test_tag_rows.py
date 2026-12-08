@@ -19,12 +19,12 @@ from gzkit.events import TagClearedEvent, TagHungEvent, TagIssuedEvent
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.mx.tag_rows import TagOutError, order_tags
 
-_ORDER = "ORD-01-import"
-_OTHER = "ORD-02-spare"
+_ORDER = "RO-0001-import"
+_OTHER = "RO-0002-spare"
 _HANGER = "D-00000000000000aa"
 _RESTORER = "D-00000000000000bb"
 _ITEM = {
-    "work_package": "WP-01-stamp",
+    "work_package": "RP-0001-stamp",
     "tag_class": "Danger",
     "surface_kind": "path",
     "position": "off",
@@ -99,7 +99,7 @@ def seat_clear(ledger: Ledger, n: int, order: str = _ORDER) -> None:
                     "id": _tag_id(n),
                     "tag_id": _tag_id(n),
                     "order": order,
-                    "work_package": "WP-01-stamp",
+                    "work_package": "RP-0001-stamp",
                     "dispatch_id": _RESTORER,
                     "hanging_dispatch_id": _HANGER,
                     "position_found": "off",

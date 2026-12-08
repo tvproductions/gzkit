@@ -706,10 +706,10 @@ class ReworkIsAuthorizedThenDone(_ResolveCase):
     def test_an_entry_unbooked_on_another_order_or_before_the_remedy_is_refused(self) -> None:
         early = _seat_entry(self.ledger, _REPAIR, _ORDER)
         self.answer("remedy-authorized")
-        elsewhere = _seat_entry(self.ledger, _REPAIR, "ORD-09-else")
+        elsewhere = _seat_entry(self.ledger, _REPAIR, "RO-0009-else")
         for entry, pins in (
             ("ENT-0080-none", "is not booked"),
-            (elsewhere, "is booked on ORD-09-else"),
+            (elsewhere, "is booked on RO-0009-else"),
             (early, "before the remedy was authorized"),
         ):
             with self.subTest(entry=entry):
@@ -1203,7 +1203,7 @@ class AReworkStopOnAStoppedOrderTakesNoRemedyStep(_RemedyCase):
 
 
 class _TagRemedyCase(_RemedyCase):
-    """A tag hung on `ORD-01-import`'s path, its clearance and its clear by a Restoration."""
+    """A tag hung on `RO-0001-import`'s path, its clearance and its clear by a Restoration."""
 
     restorer: str
 
@@ -1284,7 +1284,7 @@ class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
         for named in (self.issue.tag_id, _PATH, "hung off", "found it on", "again"):
             self.assertIn(named, refusal)
         # The standing stop and its remedy still hold the surface.
-        self.assertIn("the tag-discrepancy stop on order ORD-01-import", refusal)
+        self.assertIn("the tag-discrepancy stop on order RO-0001-import", refusal)
         assert before is not None
         self.assertIn(f"remedy authorized at {before.remedy_since}", refusal)
         self.assertRegex(refusal, r"rulings? [^)]*\b220\b")
@@ -1429,7 +1429,7 @@ class TheGitReader(unittest.TestCase):
 class AStopsEvidenceNamesTheStop(_HoldCase):
     """Ruling 232: a change order or a departure answers the stop it names by its booking.
 
-    `WP-01-stamp` holds two orders, each stopped out of its specification, so evidence
+    `RP-0001-stamp` holds two orders, each stopped out of its specification, so evidence
     recorded for one order's stop is the test of whether it clears the other's.
     """
 

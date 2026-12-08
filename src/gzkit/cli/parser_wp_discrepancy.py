@@ -27,12 +27,12 @@ _SOURCES = ("left-broken", "inspector-rejection", "found-in-work")
 
 _RECORD_EXAMPLES = [
     (
-        "gz wp discrepancy record --order ORD-01-import --slug hook-left-off"
+        "gz wp discrepancy record --order RO-0001-import --slug hook-left-off"
         " --grade blocks-return-to-service --source left-broken"
         " --description 'The stamp hook is left off.'"
     ),
     (
-        "gz wp discrepancy record --order ORD-01-import --slug size-gate"
+        "gz wp discrepancy record --order RO-0001-import --slug size-gate"
         ' --grade due-by-event --due-by "O9\'s carry" --source left-broken'
         " --description 'The size gate stays advisory.' --tag TAG-0001-size"
     ),
@@ -136,7 +136,7 @@ def _register_wp_discrepancy(
         "--due-by", help="The event a due-by-event line is due by, in text"
     )
     p_discrepancy_record.add_argument(
-        "--order", metavar="ORD-ID", help="The line's order, the coordinator's call"
+        "--order", metavar="ORDER-ID", help="The line's order, the coordinator's call"
     )
     p_discrepancy_record.add_argument(
         "--dispatch",

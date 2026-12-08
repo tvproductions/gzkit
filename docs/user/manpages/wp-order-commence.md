@@ -5,14 +5,14 @@ Record that work has commenced on a frozen order.
 ## Usage
 
 ```bash
-gz wp order commence <ORD-id> --evidence <text> [OPTIONS]
+gz wp order commence <order-id> --evidence <text> [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `ORD-id` | The order, `ORD-<NN>-<slug>`. Required |
+| `order-id` | The order, `RO-/WO-nnnn-<slug>`. Required |
 | `--evidence` | What justifies the move. Required |
 | `--no-isolation` | With no tag issued on the order, why the repair isolates nothing; recorded on the event. Refused with a tag issued |
 | `--json` | Output the booked event as JSON |
@@ -53,26 +53,26 @@ A refusal names what failed, why, and the call to re-run, and writes nothing.
 ## Examples
 
 Observed 2026-11-18 in two scratch projects set up as `tests/commands/test_wp_order.py`
-and `tests/commands/test_wp_tag.py` set them up. In the first, `ORD-01-import` is
+and `tests/commands/test_wp_tag.py` set them up. In the first, `RO-0001-import` is
 opened and then frozen with no tag issued:
 
 ```console
-$ uv run gz wp order commence ORD-01-import --evidence tags-hung
-Order ORD-01-import cannot move from opened to 'commenced'; the lifecycle allows
+$ uv run gz wp order commence RO-0001-import --evidence tags-hung
+Order RO-0001-import cannot move from opened to 'commenced'; the lifecycle allows
 frozen from here. Nothing was written; correct the call and re-run `uv run gz wp
-order commence <ORD-id> --evidence <text> [--no-isolation <why>]`.
-$ uv run gz wp order commence ORD-01-import --evidence tags-hung
-Order ORD-01-import has no tag issued. An order commences once every surface it
+order commence <order-id> --evidence <text> [--no-isolation <why>]`.
+$ uv run gz wp order commence RO-0001-import --evidence tags-hung
+Order RO-0001-import has no tag issued. An order commences once every surface it
 isolates has its tag hung, or on the coordinator's stated reason that it
 isolates nothing (RP-12 rulings 108 and 117). Issue its tags with `uv run gz wp
-tag issue ORD-01-import`, or commence it with `--no-isolation "<why>"`. Nothing
-was written; correct the call and re-run `uv run gz wp order commence <ORD-id>
+tag issue RO-0001-import`, or commence it with `--no-isolation "<why>"`. Nothing
+was written; correct the call and re-run `uv run gz wp order commence <order-id>
 --evidence <text> [--no-isolation <why>]`.
-$ uv run gz wp order commence ORD-01-import --evidence no-isolation --no-isolation "The repair edits a doc; no control is disconnected."
-ORD-01-import: frozen -> commenced
+$ uv run gz wp order commence RO-0001-import --evidence no-isolation --no-isolation "The repair edits a doc; no control is disconnected."
+RO-0001-import: frozen -> commenced
   airlock in: proceed
-$ uv run gz wp order commence ORD-09-ghost --evidence tags-hung
-Order 'ORD-09-ghost' is not in data/catalog/orders.json. Write one with `uv run
+$ uv run gz wp order commence RO-0009-ghost --evidence tags-hung
+Order 'RO-0009-ghost' is not in data/catalog/orders.json. Write one with `uv run
 gz wp order new <WP-id> --slug <slug> --purpose <text> --operator-text <words>`.
 ```
 
@@ -80,17 +80,17 @@ In the second, `TAG-0001-stamp-hook` is issued on the frozen order and a Repair
 dispatch booked on it. Before the hang, and after it:
 
 ```console
-$ uv run gz wp order commence ORD-01-import --evidence tags-hung
-Order ORD-01-import has tag(s) issued and not hung: TAG-0001-stamp-hook. It
+$ uv run gz wp order commence RO-0001-import --evidence tags-hung
+Order RO-0001-import has tag(s) issued and not hung: TAG-0001-stamp-hook. It
 commences only once every tag issued on it is hung, so no work runs on a surface
 not yet isolated (RP-12 ruling 108). Book a Repair dispatch on the frozen order
-(`uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model
+(`uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model
 <tier>`) and have its subagent run `uv run gz wp tag hang <TAG-id> --dispatch
 D-<id>` for each, then commence. Nothing was written; correct the call and
-re-run `uv run gz wp order commence <ORD-id> --evidence <text> [--no-isolation
+re-run `uv run gz wp order commence <order-id> --evidence <text> [--no-isolation
 <why>]`.
-$ uv run gz wp order commence ORD-01-import --evidence tags-hung
-ORD-01-import: frozen -> commenced
+$ uv run gz wp order commence RO-0001-import --evidence tags-hung
+RO-0001-import: frozen -> commenced
   airlock in: proceed
 ```
 

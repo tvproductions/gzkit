@@ -59,7 +59,7 @@
         },
         "point": {
             "type": "string",
-            "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$",
+            "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|(?:WO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$",
             "not": {"type": "string", "pattern": "\n"},
             "description": "The red-witness (I) point the pair is for: <TAG-id>/red or <ORD-id>/red/<kind>:<name>."
         },

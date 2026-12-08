@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.core.models import CATALOG_REQ_ID_BODY
-from gzkit.models.catalog import ORDER_ID_PATTERN, WORK_PACKAGE_ID_PATTERN
+from gzkit.models.catalog import ORDER_ID_PATTERN, is_package_id
 from gzkit.order_ledger import order_baseline, order_rows, order_state
 from gzkit.work_package_ledger import frozen_baseline, package_rows, work_package_state
 
@@ -52,17 +52,18 @@ def is_work_package_id(identifier: str) -> bool:
     """Say whether an acceptance id names a work package.
 
     Returns:
-        True for `WP-<NN>-<slug>`.
+        True for `WP-nnnn-<slug>`, `RP-nnnn-<slug>` or a package id the store holds from
+        before the identifier module.
 
     """
-    return re.fullmatch(WORK_PACKAGE_ID_PATTERN, identifier) is not None
+    return is_package_id(identifier)
 
 
 def is_order_id(identifier: str) -> bool:
     """Say whether an acceptance id names an order (RP-12 ruling 60).
 
     Returns:
-        True for `ORD-<NN>-<slug>`.
+        True for `WO-nnnn-<slug>` or `RO-nnnn-<slug>`.
 
     """
     return re.fullmatch(ORDER_ID_PATTERN, identifier) is not None
@@ -72,7 +73,7 @@ def is_run_id(identifier: str) -> bool:
     """Say whether an acceptance id names a package or an order, never an OBPI.
 
     Returns:
-        True for `WP-<NN>-<slug>` and `ORD-<NN>-<slug>`.
+        True for `RP-/WP-nnnn-<slug>` and `RO-/WO-nnnn-<slug>`.
 
     """
     return is_work_package_id(identifier) or is_order_id(identifier)
@@ -244,7 +245,7 @@ def package_contract(catalog: Catalog, ledger: Ledger, work_package: str) -> Pac
     if package.kind == "repair":
         msg = (
             f"{package.id} is a repair package; acceptance runs on each of its orders, "
-            "`uv run gz wp acceptance <ORD-id>` (RP-12 rulings 44, 60 and 64)."
+            "`uv run gz wp acceptance <order-id>` (RP-12 rulings 44, 60 and 64)."
         )
         raise ValueError(msg)
     state = work_package_state(ledger, package.id)

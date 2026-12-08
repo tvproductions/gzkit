@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from gzkit.cli.parser import StableArgumentParser
 
 _EXAMPLE = (
-    "gz wp req new WP-01-stamp --statement 'The hook imports a public name.' "
+    "gz wp req new RP-0001-stamp --statement 'The hook imports a public name.' "
     "--criterion 'the hook is generated|it imports a public name|the import ratchet test' "
     "--kind BEHAVIOR --problem-report 1301"
 )
@@ -47,10 +47,10 @@ def _register_wp_req(wp_commands: argparse._SubParsersAction[StableArgumentParse
             "that is initiated and not closed, answering an issue it carries."
         ),
         epilog=build_epilog(
-            [_EXAMPLE, "gz wp req new WP-01-stamp ... --supersedes REQ-5 --aligns-to REQ-4"]
+            [_EXAMPLE, "gz wp req new RP-0001-stamp ... --supersedes REQ-5 --aligns-to REQ-4"]
         ),
     )
-    p_req_new.add_argument("work_package", help="The repair package's id, WP-<NN>-<slug>")
+    p_req_new.add_argument("work_package", help="The repair package's id, RP-/WP-nnnn-<slug>")
     p_req_new.add_argument("--statement", required=True, help="Effect and rationale")
     p_req_new.add_argument(
         "--criterion",

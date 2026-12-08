@@ -190,9 +190,9 @@ class TestNoVerbTakesAnAbbreviatedFlag(unittest.TestCase):
         return 0
 
     def test_the_removed_operator_flag_never_binds_to_operator_text(self) -> None:
-        unblock = ["wp", "unblock", "WP-01-x", "--order", "ORD-01-y", "--answer"]
-        change = ["wp", "change", "WP-01-x", "--rung", "attachment", "--change", "c"]
-        close = ["wp", "close", "WP-01-x", "--attestor", "g0", "--residual-risk", "r"]
+        unblock = ["wp", "unblock", "RP-0001-x", "--order", "RO-0001-y", "--answer"]
+        change = ["wp", "change", "RP-0001-x", "--rung", "attachment", "--change", "c"]
+        close = ["wp", "close", "RP-0001-x", "--attestor", "g0", "--residual-risk", "r"]
         for argv in (
             [*unblock, "operator-ruling", "--attestor", "g0", "--operator", "g0"],
             [*change, "--attestor", "g0", "--operator", "g0"],

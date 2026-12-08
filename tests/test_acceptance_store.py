@@ -699,8 +699,8 @@ class AcceptanceVerbTests(unittest.TestCase):
     def test_an_obpi_is_read_by_obpi_acceptance_and_a_run_by_wp_acceptance(self):
         for subject, verb in (
             (OBPI, "gz obpi acceptance"),
-            ("WP-01-stamp", "gz wp acceptance"),
-            ("ORD-01-import", "gz wp acceptance"),
+            ("RP-0001-stamp", "gz wp acceptance"),
+            ("RO-0001-import", "gz wp acceptance"),
         ):
             with self.subTest(subject=subject):
                 self.assertEqual(acceptance_verb(subject), verb)

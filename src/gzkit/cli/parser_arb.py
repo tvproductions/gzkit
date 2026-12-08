@@ -182,7 +182,10 @@ def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser
         epilog=build_epilog(
             [
                 "gz arb pair --commit HEAD --point TAG-0001-stamp-hook/red",
-                "gz arb pair --commit 1f6ca5173 --point ORD-01-import/red/validator:catalog --json",
+                (
+                    "gz arb pair --commit 1f6ca5173"
+                    " --point RO-0001-import/red/validator:catalog --json"
+                ),
             ]
         ),
     )
@@ -190,7 +193,7 @@ def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser
     p.add_argument(
         "--point",
         required=True,
-        help="The red-witness point: <TAG-id>/red or <ORD-id>/red/<kind>:<name>.",
+        help="The red-witness point: <TAG-id>/red or <order-id>/red/<kind>:<name>.",
     )
     add_json_flag(p)
     p.set_defaults(

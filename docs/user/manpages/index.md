@@ -114,7 +114,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp show`](wp-show.md) | Show a work package's record, state and ledger history |
 | [`gz wp withdraw-legacy`](wp-withdraw-legacy.md) | Withdraw a legacy unit, permanently, on a human witness |
 | [`gz wp runs`](wp-runs.md) | Report what the ledger says every run in flight has reached |
-| [`gz wp order new`](wp-order-new.md) | Write a new order's record with the next `ORD-<NN>-<slug>` (RP-12 O2) |
+| [`gz wp order new`](wp-order-new.md) | Write a new order's record with the next `RO-/WO-nnnn-<slug>` (RP-12 O2) |
 | [`gz wp order freeze`](wp-order-freeze.md) | Freeze an order's REQ baseline and seal its repair package's footprint (RP-12 O2) |
 | [`gz wp order commence`](wp-order-commence.md) | Record that work has commenced on a frozen order (RP-12 O2) |
 | [`gz wp order accept`](wp-order-accept.md) | Accept a commenced order once its own acceptance reads ready (RP-12 O2) |

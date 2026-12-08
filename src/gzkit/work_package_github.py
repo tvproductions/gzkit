@@ -2,7 +2,7 @@
 
 `docs/governance/harbor-ro5-work-packages.md` ruling 7: every issue attached to a
 repair package carries the one `repair` label, and the attaching verb comments the
-package id on it, aliases in parentheses (`WP-07-astral-toolchain (RO-9)`). The
+package id on it, aliases in parentheses (`RP-0016-astral (RO-9)`). The
 label is created when the repository lacks it (operator, 2026-10-28: "Verb ensures
 it (Recommended)"). This module is the one adapter over `gh`; the store and the
 ledger writers never name it.
@@ -26,7 +26,7 @@ def package_mark(work_package: str, aliases: tuple[str, ...]) -> str:
     """Return the package id with its aliases, as ruling 7 spells it.
 
     Returns:
-        `WP-<NN>-<slug>`, followed by `(RO-n, ...)` when the package has aliases.
+        `RP-/WP-nnnn-<slug>`, followed by `(RO-n, ...)` when the package has aliases.
 
     """
     return f"{work_package} ({', '.join(aliases)})" if aliases else work_package

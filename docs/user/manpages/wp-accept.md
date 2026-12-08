@@ -24,7 +24,7 @@ gz wp accept <WP-id> --evidence <text> [OPTIONS]
 Moves a commenced delivery package to `accepted` (C10 of the contractor-kit
 record: final inspection with no tag still hung). RO-12's refusals read this state.
 This final inspection is the delivery package's own: the accept itself, by C10. It is
-not a repair order's final inspection, the QAI's (I) point `<ORD-id>/final`, which is
+not a repair order's final inspection, the QAI's (I) point `<order-id>/final`, which is
 minted only after the order's acceptance and gates its Gate 5 (RP-12 rulings 271 and 273).
 A repair package moves only `initiated` to `closed`; its acceptance is refused with
 exit 3 and names [`gz wp order accept`](wp-order-accept.md), which holds the
@@ -47,18 +47,18 @@ Observed in a scratch project whose acceptance reads ready seeded with one famil
 at revision 2:
 
 ```console
-$ uv run gz wp accept WP-02-resume --evidence final-inspection
-WP-02-resume: commenced -> accepted
+$ uv run gz wp accept WP-0002-resume --evidence final-inspection
+WP-0002-resume: commenced -> accepted
   airlock out: undeclared
 ```
 
 On a repair package, in a scratch project at `/private/tmp/gz-act5` holding
-`WP-01-stamp` initiated:
+`RP-0001-stamp` initiated:
 
 ```console
-$ uv run gz wp accept WP-01-stamp --evidence E
-Repair package WP-01-stamp moves only initiated -> closed; its orders carry the
-run's states (RP-12 ruling 44). Run `uv run gz wp order accept <ORD-id>` on the
+$ uv run gz wp accept RP-0001-stamp --evidence E
+Repair package RP-0001-stamp moves only initiated -> closed; its orders carry the
+run's states (RP-12 ruling 44). Run `uv run gz wp order accept <order-id>` on the
 order instead.
 ```
 

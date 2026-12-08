@@ -5,7 +5,7 @@ Book a stop: a work package, or one of its orders, awaits the one who resolves i
 ## Usage
 
 ```bash
-gz wp block <WP-id> --trigger <trigger> [--order <ORD-id> | --dispatch <D-id>] --reason <text> --next-action <text> [OPTIONS]
+gz wp block <WP-id> --trigger <trigger> [--order <order-id> | --dispatch <D-id>] --reason <text> --next-action <text> [OPTIONS]
 ```
 
 ## Options
@@ -16,7 +16,7 @@ gz wp block <WP-id> --trigger <trigger> [--order <ORD-id> | --dispatch <D-id>] -
 | `--trigger` | The stop's trigger, one of the closed list below. Required |
 | `--reason` | Why the package cannot proceed. Required |
 | `--next-action` | The decision the resolver owes. Required |
-| `--order` | The order held alone, `ORD-<NN>-<slug>`, one of the package's, opened and neither accepted nor closed. The coordinator's call names it; a performer's never does |
+| `--order` | The order held alone, `RO-/WO-nnnn-<slug>`, one of the package's, opened and neither accepted nor closed. The coordinator's call names it; a performer's never does |
 | `--dispatch` | The live performer stopping its own order, the dispatch this call is stamped with, `D-<16 hex>`. A performer's call names it; the coordinator's never does |
 | `--json` | Output as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
@@ -120,12 +120,12 @@ orders gain only their steps that write no production code.
 ## Examples
 
 Observed in the unit tier's scratch projects (`tests/commands/test_wp_run.py` and
-`tests/commands/test_wp_order_run.py` fixtures). `WP-01-loop` is a delivery package
+`tests/commands/test_wp_order_run.py` fixtures). `WP-0001-loop` is a delivery package
 with `REQ-7@2` at the bound:
 
 ```console
-$ uv run gz wp block WP-01-loop --trigger operator-decision --reason "REQ refuted again" --next-action "rule on the exit"
-Blocked WP-01-loop on the operator: rule on the exit
+$ uv run gz wp block WP-0001-loop --trigger operator-decision --reason "REQ refuted again" --next-action "rule on the exit"
+Blocked WP-0001-loop on the operator: rule on the exit
   trigger: operator-decision, holding the package
   stop booked at: 2026-11-29T09:37:44.438302+00:00
   fix cycles (bound 2): REQ-7@2: 2
@@ -136,12 +136,12 @@ Blocked WP-01-loop on the operator: rule on the exit
   reopened: none
 ```
 
-`WP-01-stamp` is a repair package initiated, with `ORD-01-import` commenced on
+`RP-0001-stamp` is a repair package initiated, with `RO-0001-import` commenced on
 `REQ-1@1`:
 
 ```console
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-1"
-Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-decision --reason "The review refuted REQ-1." --next-action "rule on REQ-1"
+Blocked order RO-0001-import of RP-0001-stamp on the operator: rule on REQ-1
   trigger: operator-decision, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
   fix cycles (bound 2): REQ-1@1: 0
@@ -150,21 +150,21 @@ Blocked order ORD-01-import of WP-01-stamp on the operator: rule on REQ-1
   held: none
   exits used: none
   reopened: none
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-1
-Order ORD-01-import is blocked on the operator; it takes no dispatch until `uv
-run gz wp unblock WP-01-stamp --order ORD-01-import --answer operator-ruling
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-1
+Order RO-0001-import is blocked on the operator; it takes no dispatch until `uv
+run gz wp unblock RP-0001-stamp --order RO-0001-import --answer operator-ruling
 --attestor g0 --operator-text <words>` records its resolution (RP-12 rulings 13
 and 59).
-$ uv run gz wp block WP-01-stamp --trigger operator-decision --reason R --next-action N
-WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
-the order: `uv run gz wp block WP-01-stamp --order <ORD-id> ...`.
+$ uv run gz wp block RP-0001-stamp --trigger operator-decision --reason R --next-action N
+RP-0001-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
+the order: `uv run gz wp block RP-0001-stamp --order <order-id> ...`.
 ```
 
 A stop the coordinator resolves, and the refusals of a trigger the verb does not book:
 
 ```console
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 3 names a hook the tree no longer has." --next-action "amend the procedure"
-Blocked order ORD-01-import of WP-01-stamp on the coordinator: amend the
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger unclear-procedure --reason "Step 3 names a hook the tree no longer has." --next-action "amend the procedure"
+Blocked order RO-0001-import of RP-0001-stamp on the coordinator: amend the
 procedure
   trigger: unclear-procedure, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
@@ -174,30 +174,30 @@ procedure
   held: none
   exits used: none
   reopened: none
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger tag-discrepancy --reason R --next-action N
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger tag-discrepancy --reason R --next-action N
 A tag discrepancy is booked by the tag clear that finds the tag out of position,
 and the clear books no other stop (RP-12 rulings 137 and 207).
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger surveillance-hold --reason R --next-action N
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger surveillance-hold --reason R --next-action N
 The surveillance-hold stop is booked by a position not yet built: O8 builds the
 surveillant's position (RP-12 ruling 24). Until then the coordinator books what
 it found under another trigger, or reports it in the handback (RP-12 ruling
 207).
-$ uv run gz wp block WP-01-stamp --trigger rework --reason R --next-action N
+$ uv run gz wp block RP-0001-stamp --trigger rework --reason R --next-action N
 The rework stop holds what it arose on, so it names its order: book it again
-with --order <ORD-id> (RP-12 rulings 11, 207 and 209).
+with --order <order-id> (RP-12 rulings 11, 207 and 209).
 ```
 
 A stop reaching across orders, observed in `tests/test_stop_hold.py`'s fixture:
-`ORD-01-import`'s tag on `path:src/stamp.py` was found out of position, and
-`ORD-03-other` belongs to `WP-03-other`, whose sealed footprint is `src/`. Its
+`RO-0001-import`'s tag on `path:src/stamp.py` was found out of position, and
+`RO-0003-other` belongs to `RP-0003-other`, whose sealed footprint is `src/`. Its
 dispatch names the stop and the unblock on the stop's own order, its next answer:
 
 ```console
-$ uv run gz wp dispatch WP-03-other --order ORD-03-other --role Implementer --model opus --req REQ-3
-Order ORD-03-other is held by the tag-discrepancy stop on order ORD-01-import of
-WP-01-stamp, which holds path:src/stamp.py across every order that touches it,
+$ uv run gz wp dispatch RP-0003-other --order RO-0003-other --role Implementer --model opus --req REQ-3
+Order RO-0003-other is held by the tag-discrepancy stop on order RO-0001-import of
+RP-0001-stamp, which holds path:src/stamp.py across every order that touches it,
 and a held run's acts are held, its dispatches among them (RP-12 rulings 11 and
-210). Act again once `uv run gz wp unblock WP-01-stamp --order ORD-01-import
+210). Act again once `uv run gz wp unblock RP-0001-stamp --order RO-0001-import
 --answer remedy-authorized` records its resolution.
 ```
 

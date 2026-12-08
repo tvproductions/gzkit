@@ -85,7 +85,7 @@ def declared_point_id(order: str, control: str) -> str:
     """Name a declared control's red-witness point (ruling 268).
 
     Returns:
-        ``<ORD-id>/red/<kind>:<name>``.
+        ``<order-id>/red/<kind>:<name>``.
 
     """
     return f"{order}/red/{control}"
@@ -95,7 +95,7 @@ def final_point_id(order: str) -> str:
     """Name an order's final-inspection point (ruling 271).
 
     Returns:
-        ``<ORD-id>/final``.
+        ``<order-id>/final``.
 
     """
     return f"{order}/final"
@@ -106,7 +106,7 @@ def is_point_id(text: str) -> bool:
 
     Returns:
         True for ``<TAG-id>/hang``, ``<TAG-id>/clear``, ``<TAG-id>/red``,
-        ``<ORD-id>/red/<kind>:<name>`` or ``<ORD-id>/final``.
+        ``<order-id>/red/<kind>:<name>`` or ``<order-id>/final``.
 
     """
     return _POINT.match(text) is not None
@@ -341,7 +341,7 @@ def final_point(ledger: Ledger, order: str) -> InspectionPoint | None:
     """Read the order's final-inspection point, once it is owed (rulings 271 and 273).
 
     Returns:
-        ``<ORD-id>/final`` once the order was frozen and every point it owes is signed;
+        ``<order-id>/final`` once the order was frozen and every point it owes is signed;
         None before then, and for an order never frozen, which owes none.
 
     """
@@ -367,7 +367,7 @@ def final_signed(ledger: Ledger, order: str) -> bool:
     tag-out row after it makes a new final owed (RP-12 ruling 281).
 
     Returns:
-        True once ``<ORD-id>/final`` is signed after the order's last tag-out row (rulings
+        True once ``<order-id>/final`` is signed after the order's last tag-out row (rulings
         271 and 281).
 
     """

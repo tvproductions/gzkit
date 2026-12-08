@@ -23,7 +23,6 @@ logged and revocable override) so a NO-GO is never an undiagnosable 2am wall.
 """
 
 import json
-import re
 from typing import TYPE_CHECKING
 
 from gzkit.airlock.enter import airlock_enter, build_refusal
@@ -32,7 +31,7 @@ from gzkit.airlock.model import Decision, Preflight
 from gzkit.commands.common import console, ensure_initialized, get_project_root
 from gzkit.hooks.obpi import collect_changed_files
 from gzkit.ledger import Ledger
-from gzkit.models.catalog import WORK_PACKAGE_ID_PATTERN, WorkPackage, load_catalog
+from gzkit.models.catalog import WorkPackage, is_package_id, load_catalog
 from gzkit.pipeline_markers import find_obpi_brief
 from gzkit.work_package_transit import enter_package, exit_package
 
@@ -89,7 +88,7 @@ def _held_package(project_root: Path, target: str) -> WorkPackage | None:
         SystemExit: 1 when the id is a package's and the store does not hold it.
 
     """
-    if not re.match(WORK_PACKAGE_ID_PATTERN, target):
+    if not is_package_id(target):
         return None
     held = next((wp for wp in load_catalog(project_root).work_packages if wp.id == target), None)
     if held is None:

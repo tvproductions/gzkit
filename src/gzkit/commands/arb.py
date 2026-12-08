@@ -169,7 +169,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
     ):
         fmt.emit_error(
             f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
-            "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it "
+            "<TAG-id>/red or <order-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it "
             "for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> "
             "--point TAG-0001-stamp-hook/red`."
         )

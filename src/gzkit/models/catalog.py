@@ -15,11 +15,13 @@ REQ has no proof (proof lives only in the ledger, decision 4). `extra="forbid"`
 is what keeps either from creeping back in as a field.
 """
 
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
+from gzkit.core.domain.identifiers import RoRecordId, RpRecordId, WoRecordId, WpRecordId
 from gzkit.core.models import CATALOG_REQ_ID_BODY
 from gzkit.registries import RegistryError, load_registry, registry_path
 
@@ -42,11 +44,40 @@ OUTCOME_CODE_PATTERN = r"^[A-Z][1-9][0-9]*(\.[1-9][0-9]*)*$"
 #: A catalog REQ id, its grammar held by the identity seam.
 REQ_ID_PATTERN = rf"^{CATALOG_REQ_ID_BODY}$"
 
-#: One id series for every work package, repair or delivery: `WP-<NN>-<slug>` (RO-5 ruling 6).
-WORK_PACKAGE_ID_PATTERN = r"^WP-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+#: A package's id, in the identifier module's forms: `WP-nnnn-<slug>` for a work package,
+#: `RP-nnnn-<slug>` for a repair package, each kind its own sequence (requirements model § 13.2,
+#: W29, W30; superseding RO-5 ruling 6's one series).
+WORK_PACKAGE_ID_PATTERN = rf"^(?:{WpRecordId.body()}|{RpRecordId.body()})$"
 
-#: One id series for every order, work or repair: `ORD-<NN>-<slug>` (RP-12 ruling 43).
-ORDER_ID_PATTERN = r"^ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+#: An order's id, in the identifier module's forms: `WO-nnnn-<slug>` in a work package,
+#: `RO-nnnn-<slug>` in a repair package (§ 13.2, § 13.3; superseding RP-12 ruling 43's `ORD-`).
+ORDER_ID_PATTERN = rf"^(?:{WoRecordId.body()}|{RoRecordId.body()})$"
+
+#: Each package kind's id class, then its order's (W29: the prefix agrees with the kind).
+PACKAGE_ID_KINDS: dict[str, type[WpRecordId | RpRecordId]] = {
+    "delivery": WpRecordId,
+    "repair": RpRecordId,
+}
+ORDER_ID_KINDS: dict[str, type[WoRecordId | RoRecordId]] = {
+    "delivery": WoRecordId,
+    "repair": RoRecordId,
+}
+
+#: The package ids the store holds from before the identifier module, which its reader alone
+#: admits until the minting re-identifies them: `WP-01-astral-toolchain` becomes
+#: `RP-0009-astral-toolchain` (requirements model § 13.3; contract § Rulings of 2026-12-07).
+HELD_LEGACY_PACKAGE_IDS = frozenset({"WP-01-astral-toolchain"})
+
+#: The validation-context key under which the store's reader passes the held ids.
+HELD_LEGACY_CONTEXT = "held_legacy_package_ids"
+
+#: The store file's id pattern, its committed schema's: either kind's form or a held id, since
+#: the schema reads the store as its reader does (`gz validate --catalog`).
+STORE_PACKAGE_ID_PATTERN = (
+    f"^(?:{WpRecordId.body()}|{RpRecordId.body()}|"
+    + "|".join(re.escape(held) for held in sorted(HELD_LEGACY_PACKAGE_IDS))
+    + ")$"
+)
 
 #: An order's alias: one word, a specification's short name such as `O2` (RP-12 ruling 43).
 ORDER_ALIAS_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
@@ -200,8 +231,12 @@ class WorkPackage(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    id: str = Field(..., pattern=WORK_PACKAGE_ID_PATTERN, description="`WP-<NN>-<slug>`.")
-    kind: Literal["delivery", "repair"] = Field(..., description="Never the id's spelling.")
+    id: str = Field(
+        ...,
+        json_schema_extra={"pattern": STORE_PACKAGE_ID_PATTERN},
+        description="`WP-nnnn-<slug>` or `RP-nnnn-<slug>`, by kind.",
+    )
+    kind: Literal["delivery", "repair"] = Field(..., description="Agrees with the id's prefix.")
     outcome: str | None = Field(
         ..., pattern=OUTCOME_CODE_PATTERN, description="The outcome a delivery package delivers."
     )
@@ -226,6 +261,50 @@ class WorkPackage(BaseModel):
     alterations: tuple[Alteration, ...] = Field(..., description="The planned remodels.")
     departures: tuple[Departure, ...] = Field(..., description="Departures from specification.")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _id_agrees_with_kind(cls, data: object, info: ValidationInfo) -> object:
+        """Hold a record's id to its kind's form, or to the store reader's held ids (W29; § 13.3).
+
+        Read on the raw record, so a package already validated passes through a catalog
+        that holds it.
+
+        Returns:
+            The record, unchanged.
+
+        Raises:
+            ValueError: The id is no form of its kind and not a held id the reader passed.
+
+        """
+        if not isinstance(data, dict):
+            return data
+        identifier, kind = data.get("id"), data.get("kind")
+        if not isinstance(identifier, str) or kind not in PACKAGE_ID_KINDS:
+            return data
+        if identifier in (info.context or {}).get(HELD_LEGACY_CONTEXT, frozenset()):
+            return data
+        id_kind = PACKAGE_ID_KINDS[kind]
+        if isinstance(id_kind.parse(identifier), id_kind):
+            return data
+        msg = (
+            f"{identifier} is not a {kind} package's id: a {kind} package is "
+            f"{id_kind.forms()[0]} (requirements model § 13.2, W29, W30)"
+        )
+        raise ValueError(msg)
+
+
+def is_package_id(identifier: str) -> bool:
+    """Say whether an id names a package: either kind's form, or a held id the store keeps.
+
+    Returns:
+        True for `WP-nnnn-<slug>`, `RP-nnnn-<slug>` or a held legacy id.
+
+    """
+    return (
+        re.fullmatch(WORK_PACKAGE_ID_PATTERN, identifier) is not None
+        or identifier in HELD_LEGACY_PACKAGE_IDS
+    )
+
 
 class Order(BaseModel):
     """One order: the unit Gate 5 sits at, inside its work package (RP-12 O2).
@@ -238,7 +317,7 @@ class Order(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    id: str = Field(..., pattern=ORDER_ID_PATTERN, description="`ORD-<NN>-<slug>`.")
+    id: str = Field(..., pattern=ORDER_ID_PATTERN, description="`WO-` or `RO-nnnn-<slug>`.")
     work_package: str = Field(
         ..., pattern=WORK_PACKAGE_ID_PATTERN, description="The package the order sits in."
     )
@@ -389,7 +468,8 @@ def load_catalog(project_root: Path) -> Catalog:
         load_registry(project_root, CATALOG_FILES["externals"])
     )
     work_packages = WorkPackagesFile.model_validate(
-        load_registry(project_root, CATALOG_FILES["work_packages"])
+        load_registry(project_root, CATALOG_FILES["work_packages"]),
+        context={HELD_LEGACY_CONTEXT: HELD_LEGACY_PACKAGE_IDS},
     )
     orders = OrdersFile.model_validate(load_registry(project_root, CATALOG_FILES["orders"]))
     return Catalog(

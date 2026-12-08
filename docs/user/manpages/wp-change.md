@@ -62,36 +62,36 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 ## Examples
 
 Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
-at revision 2, `WP-01-astral` initiated. Pen and ink with no MX session open is
+at revision 2, `RP-0016-astral` initiated. Pen and ink with no MX session open is
 refused, and booked once one is:
 
 ```console
-$ uv run gz wp change WP-01-astral --rung pen_and_ink --change "Resequence the cards" \
+$ uv run gz wp change RP-0016-astral --rung pen_and_ink --change "Resequence the cards" \
     --superseded "Cards 2, 1"
 A pen_and_ink change is the coordinator's, and no MX session is open to carry
 its mark (RP-12 rulings 3 and 226). Have the operator open one through the gz-mx
 skill (`uv run gz mx enter`), then record the change again.
 
-$ uv run gz wp change WP-01-astral --rung pen_and_ink --change "Resequence the cards" \
+$ uv run gz wp change RP-0016-astral --rung pen_and_ink --change "Resequence the cards" \
     --superseded "Cards 2, 1"
-WP-01-astral: pen_and_ink recorded (coordinator).
+RP-0016-astral: pen_and_ink recorded (coordinator).
 ```
 
 A departure without the operator's words is refused, and the store is left as
 it was; with them it is booked:
 
 ```console
-$ uv run gz wp change WP-01-astral --rung departure --change "No Windows runner" \
+$ uv run gz wp change RP-0016-astral --rung departure --change "No Windows runner" \
     --item DFS-1 --form waiver --duration temporary --clear-by "the runner lands"
 A departure change is the operator's act: it carries --attestor and the
 operator's words verbatim in --operator-text, both non-blank (RP-12 rulings 32
-and 225). Record it with `uv run gz wp change WP-01-astral --rung departure
+and 225). Record it with `uv run gz wp change RP-0016-astral --rung departure
 --attestor g0 --operator-text <words> --change <text>`.
 
-$ uv run gz wp change WP-01-astral --rung departure --attestor g0 \
+$ uv run gz wp change RP-0016-astral --rung departure --attestor g0 \
     --operator-text "waive it until the runner lands" --change "No Windows runner" \
     --item DFS-1 --form waiver --duration temporary --clear-by "the runner lands"
-WP-01-astral: departure recorded (operator).
+RP-0016-astral: departure recorded (operator).
 ```
 
 ## Exit codes

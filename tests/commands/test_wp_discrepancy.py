@@ -67,23 +67,23 @@ class RecordWiringTests(_DiscrepancyCase):
         # given an open MX session and the main session's call, carrying no stamp
         # when
         code, output = self.run_gz(
-            "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE
+            "record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE
         )
         # then the line is booked on the typed order, with no performer, under the session
-        self.assertEqual((code, output), (0, "Recorded DSC-0001-hook-left-off on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Recorded DSC-0001-hook-left-off on RO-0001-import."))
         self.assertEqual(
             [
                 (r["discrepancy_id"], r["order"], r.get("dispatch_id"), r["mx_session_id"])
                 for r in _rows("discrepancy_recorded")
             ],
-            [("DSC-0001-hook-left-off", "ORD-01-import", None, "test-session")],
+            [("DSC-0001-hook-left-off", "RO-0001-import", None, "test-session")],
         )
 
     def test_json_mode_prints_the_recorded_event(self) -> None:
         # given the coordinator's call
         # when
         code, output = self.run_gz(
-            "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE, "--json"
+            "record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE, "--json"
         )
         # then the event booked, never the human line
         self.assertEqual(code, 0, output)
@@ -102,7 +102,7 @@ class RecordWiringTests(_DiscrepancyCase):
         ((order, dispatch_id),) = [
             (r["order"], r["dispatch_id"]) for r in _rows("discrepancy_recorded")
         ]
-        self.assertEqual((order, dispatch_id), ("ORD-01-import", self.dispatch))
+        self.assertEqual((order, dispatch_id), ("RO-0001-import", self.dispatch))
 
     def test_a_subagents_call_with_no_dispatch_id_is_refused(self) -> None:
         # output-contract: the refusal names its cause (guardrail-feedback-prose)
@@ -111,7 +111,7 @@ class RecordWiringTests(_DiscrepancyCase):
         self.addCleanup(os.environ.pop, STAMP_ROOT_ENV, None)
         # when
         code, output = self.run_gz(
-            "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE
+            "record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE
         )
         # then neither the coordinator nor a performer made it: exit 3, nothing booked
         self.assertEqual(code, 3, output)
@@ -132,7 +132,7 @@ class RecordWiringTests(_DiscrepancyCase):
         _seat_malformed("tag_issued", "TAG-0001-size")
         # when the coordinator's line cites a tag, so the record reads the tag log
         code, output = self.run_gz(
-            *("record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE),
+            *("record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE),
             *("--tag", "TAG-0001-size"),
         )
         # then the reader's refusal is a policy breach naming its recovery, nothing booked
@@ -149,7 +149,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.assertEqual(self.book()[0], 0)
         self.unstamp()
         code, output = self.run_gz(
-            "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE
+            "record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE
         )
         self.assertEqual(code, 0, output)
 
@@ -161,7 +161,7 @@ class ClearWiringTests(_DiscrepancyCase):
             "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"
         )
         # then the clear is booked, citing the entry
-        self.assertEqual((code, output), (0, "Cleared DSC-0001-hook-left-off on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Cleared DSC-0001-hook-left-off on RO-0001-import."))
         self.assertEqual(
             [(r["discrepancy_id"], r["entry_id"]) for r in _rows("discrepancy_cleared")],
             [("DSC-0001-hook-left-off", "ENT-0001-stamp-import")],
@@ -334,7 +334,7 @@ class ShowWiringTests(_DiscrepancyCase):
         """Record a blocking line, book an entry and clear the line on it."""
         code, output = self.run_gz(
             "record",
-            *("--order", "ORD-01-import", "--source", "left-broken", "--slug", "hook-left-off"),
+            *("--order", "RO-0001-import", "--source", "left-broken", "--slug", "hook-left-off"),
             *("--grade", "blocks-return-to-service", "--description", "The hook is left off."),
         )
         self.assertEqual(code, 0, output)
@@ -361,7 +361,7 @@ class ShowWiringTests(_DiscrepancyCase):
         # output-contract: docs/user/manpages/wp-discrepancy-show.md, an open line's block
         # given a due-by line recorded by the coordinator
         code, output = self.run_gz(
-            "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE
+            "record", "--order", "RO-0001-import", "--source", "left-broken", *_LINE
         )
         self.assertEqual(code, 0, output)
         # when
@@ -369,7 +369,7 @@ class ShowWiringTests(_DiscrepancyCase):
         # then the line, its grade, event and recorder, and no clear
         lines = output.splitlines()
         self.assertEqual(code, 0, output)
-        self.assertEqual(lines[0], "DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "DSC-0001-hook-left-off on RO-0001-import (RP-0001-stamp)")
         self.assertIn("  Grade:       due-by-event", lines)
         self.assertIn("  Due by:      the restoration", lines)
         self.assertIn("  Cleared:     open", lines)
@@ -385,7 +385,7 @@ class ShowWiringTests(_DiscrepancyCase):
         self.assertEqual(default[1].strip(), "No discrepancy is open.")
         lines = every[1].splitlines()
         self.assertEqual(
-            lines[0], "DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)"
+            lines[0], "DSC-0001-hook-left-off on RO-0001-import (RP-0001-stamp) (cleared)"
         )
         self.assertTrue(any(line.endswith("on ENT-0001-stamp-import") for line in lines), every[1])
         self.assertIn("  Root cause:  Disabled for the repair.", lines)

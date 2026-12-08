@@ -375,7 +375,7 @@ class ArbPairCommandTests(unittest.TestCase):
         run of this repository from inside one: that recursion forked hundreds of test
         processes when `gz arb pair` swept this module's own commit (2026-12-02).
         """
-        for point in ("TAG-0001-stamp-hook/hang", "ORD-01-import/final", "not-a-point"):
+        for point in ("TAG-0001-stamp-hook/hang", "RO-0001-import/final", "not-a-point"):
             with (
                 self.subTest(point=point),
                 mock.patch("gzkit.commands.arb.run_commit_witness") as run,
@@ -453,7 +453,7 @@ class ArbPairCommandTests(unittest.TestCase):
 
     def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
         """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""
-        for point in ("ORD-01-import/red/rule:mx-mode", "ORD-01-import/red/skill:gz-wp"):
+        for point in ("RO-0001-import/red/rule:mx-mode", "RO-0001-import/red/skill:gz-wp"):
             with (
                 self.subTest(point=point),
                 mock.patch("gzkit.commands.arb.run_commit_witness") as run,

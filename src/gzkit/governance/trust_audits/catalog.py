@@ -311,23 +311,31 @@ def _record_breaches(package: WorkPackage, reqs: frozenset[str]) -> list[str]:
     return breaches
 
 
-def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]:
-    """Ruling 6 and ruling 2: one id series, each alias and each issue in one package only.
+def _series_key(identifier: str) -> str:
+    """Return an id's sequence and number, `RP-16`, compared by number within its prefix."""
+    prefix, number = identifier.split("-")[:2]
+    return f"{prefix}-{int(number)}"
 
-    A number is the id series' key, so two packages sharing one share an id or reuse it.
+
+def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]:
+    """Each kind's own id sequence (W29, W30), each alias and each issue in one package only.
+
+    A number is its kind's key, so two packages of a kind sharing one share an id or reuse it
+    (requirements model § 13.2, superseding RO-5 ruling 6's one series).
 
     Returns:
         One finding per repeated number, issue or alias family.
 
     """
-    numbers = [f"WP-{int(package.id.split('-')[1])}" for package in packages]
+    numbers = [_series_key(package.id) for package in packages]
     issues = [f"#{issue}" for package in packages for issue in package.issues]
     aliases = [alias for package in packages for alias in package.aliases]
     errors = _duplicates(
         "work_packages",
         "Work package numbers",
         numbers,
-        "One id series: a number names one package, never reused (RO-5 ruling 6).",
+        "Each kind is its own id sequence: a number names one package of its kind, never "
+        "reused (requirements model § 13.2, W30).",
     )
     errors += _duplicates(
         "work_packages",
@@ -415,10 +423,10 @@ def order_breaches(catalog: Catalog) -> list[str]:
         Each breach as a sentence naming its ruling, empty when the store holds.
 
     """
-    numbers = [str(int(order.id.split("-")[1])) for order in catalog.orders]
+    numbers = [_series_key(order.id) for order in catalog.orders]
     breaches = [
-        f"Order number {number} names more than one order; one id series, a number never "
-        "reused (RP-12 ruling 43)."
+        f"Order number {number} names more than one order; each kind is its own id sequence, "
+        "a number never reused (requirements model § 13.2, W30)."
         for number in _repeated(numbers)
     ]
     breaches += _alias_breaches(catalog)

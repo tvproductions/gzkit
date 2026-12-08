@@ -40,22 +40,22 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
 at revision 2:
 
 ```console
-$ uv run gz wp commence WP-02-resume --evidence tags-hung
-WP-02-resume: frozen -> commenced
+$ uv run gz wp commence WP-0002-resume --evidence tags-hung
+WP-0002-resume: frozen -> commenced
   airlock in: proceed
 
-$ uv run gz wp commence WP-01-astral --evidence early
-Work package WP-01-astral cannot move from nothing to 'commenced'; the lifecycle
+$ uv run gz wp commence RP-0016-astral --evidence early
+Work package RP-0016-astral cannot move from nothing to 'commenced'; the lifecycle
 allows initiated from here.
 ```
 
 On a repair package, in a scratch project at `/private/tmp/gz-act5` holding
-`WP-01-stamp` initiated:
+`RP-0001-stamp` initiated:
 
 ```console
-$ uv run gz wp commence WP-01-stamp --evidence E
-Repair package WP-01-stamp moves only initiated -> closed; its orders carry the
-run's states (RP-12 ruling 44). Run `uv run gz wp order commence <ORD-id>` on
+$ uv run gz wp commence RP-0001-stamp --evidence E
+Repair package RP-0001-stamp moves only initiated -> closed; its orders carry the
+run's states (RP-12 ruling 44). Run `uv run gz wp order commence <order-id>` on
 the order instead.
 ```
 

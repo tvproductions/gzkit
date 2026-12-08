@@ -3,7 +3,7 @@
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a control restored under a
 repair order counts as accepted only through its red-witness (I) review (ruling 18), and
 each row of § Mode Contract names the red point that accepts it,
-``<ORD-id>/red/<kind>:<name>`` on the dock-trial order once that order is opened, and
+``<order-id>/red/<kind>:<name>`` on the dock-trial order once that order is opened, and
 none before (ruling 275). This scope reads that table. A row naming a point reads
 ``accepted`` exactly when an accepted (I) review with no finding signs the point on the
 ledger, as `gzkit.mx.inspection_points.signed_points` reads it, and ``not yet``
@@ -273,7 +273,7 @@ def _point_finding(row: ContractRow, dock_order: str | None) -> tuple[str, str] 
         return (
             (
                 f"names {row.point!r} in its {POINT_COLUMN} column, which is neither "
-                f"`{NO_POINT}` nor a red point `<ORD-id>/red/<kind>:<name>`"
+                f"`{NO_POINT}` nor a red point `<order-id>/red/<kind>:<name>`"
             ),
             _POINT_RECOVERY,
         )

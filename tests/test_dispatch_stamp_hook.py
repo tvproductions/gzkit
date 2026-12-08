@@ -82,9 +82,9 @@ class _Session(unittest.TestCase):
         row = {
             "schema": "gzkit.ledger.v1",
             "event": "work_package_dispatched",
-            "id": "WP-01-loop",
+            "id": "RP-0001-loop",
             "ts": "2026-11-05T00:00:00+00:00",
-            "work_package": "WP-01-loop",
+            "work_package": "RP-0001-loop",
             "role": role,
             "model": "sonnet",
             "subject": "#1200",
@@ -94,7 +94,7 @@ class _Session(unittest.TestCase):
         with self.ledger.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row) + "\n")
 
-    def _move(self, to_state: str, work_package: str = "WP-01-loop") -> None:
+    def _move(self, to_state: str, work_package: str = "RP-0001-loop") -> None:
         row = {
             "schema": "gzkit.ledger.v1",
             "event": "work_package_transitioned",
@@ -150,7 +150,7 @@ class _Session(unittest.TestCase):
             "id": dispatch_id,
             "ts": "2026-11-05T00:00:00+00:00",
             "dispatch_id": dispatch_id,
-            "work_package": "WP-01-loop",
+            "work_package": "RP-0001-loop",
             "reason": "killed by TaskStop",
         }
         with self.ledger.open("a", encoding="utf-8") as handle:
@@ -249,7 +249,7 @@ class WhatIsStamped(_Session):
         named = (
             "gz status",
             "uv run gz check",
-            "cd /tmp && gz wp dispatch WP-01-x",
+            "cd /tmp && gz wp dispatch RP-0001-x",
             "python -m gzkit status",
             "uv run -m gzkit justify x",
             "(gz status)",

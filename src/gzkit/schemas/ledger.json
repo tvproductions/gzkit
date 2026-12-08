@@ -52,7 +52,7 @@
         "payload": {"type": "object"},
         "check_tier": {"type": ["string", "null"], "enum": ["second-person", "inspection", null]},
         "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"},
-        "point": {"type": ["string", "null"], "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"}
+        "point": {"type": ["string", "null"], "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|(?:WO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"}
       }
     },
     "project_init": {
@@ -2991,7 +2991,7 @@
               }
             }
           },
-          "because": "An order's acceptance books whether it read ready, the fact its Gate 5 reads, and the order writer refuses an accepted move that books none (RP-12 rulings 84 and 86, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; accept an order only through `uv run gz wp order accept <ORD-id> --evidence <text>`, which books it."
+          "because": "An order's acceptance books whether it read ready, the fact its Gate 5 reads, and the order writer refuses an accepted move that books none (RP-12 rulings 84 and 86, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; accept an order only through `uv run gz wp order accept <order-id> --evidence <text>`, which books it."
         },
         {
           "when": {
@@ -3026,7 +3026,7 @@
               }
             }
           },
-          "because": "An order closes only through Gate 5 at the order: a decision, an attestor and the operator's verbatim words (RP-12 rulings 30 and 73, docs/governance/harbor-ro12-contractor-kit.md; AGENTS.md § Attestation). The ledger is append-only -- do not edit the row; close an order only through `uv run gz wp order close <ORD-id> --decision <decision> --attestor g0 --attestation-text \"<the operator's words>\"`."
+          "because": "An order closes only through Gate 5 at the order: a decision, an attestor and the operator's verbatim words (RP-12 rulings 30 and 73, docs/governance/harbor-ro12-contractor-kit.md; AGENTS.md § Attestation). The ledger is append-only -- do not edit the row; close an order only through `uv run gz wp order close <order-id> --decision <decision> --attestor g0 --attestation-text \"<the operator's words>\"`."
         },
         {
           "when": {
@@ -3046,7 +3046,7 @@
               }
             }
           },
-          "because": "A proceed at Gate 5 carries its residual risk, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <ORD-id> --decision proceed --residual-risk <text>` with the Gate 5 fields."
+          "because": "A proceed at Gate 5 carries its residual risk, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision proceed --residual-risk <text>` with the Gate 5 fields."
         },
         {
           "when": {
@@ -3066,7 +3066,7 @@
               }
             }
           },
-          "because": "A redirect at Gate 5 carries the opened order it redirects to, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <ORD-id> --decision redirect --superseded-by <text>` with the Gate 5 fields."
+          "because": "A redirect at Gate 5 carries the opened order it redirects to, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision redirect --superseded-by <text>` with the Gate 5 fields."
         },
         {
           "when": {
@@ -3086,7 +3086,7 @@
               }
             }
           },
-          "because": "A pause at Gate 5 carries its revisit condition, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <ORD-id> --decision pause --revisit-condition <text>` with the Gate 5 fields."
+          "because": "A pause at Gate 5 carries its revisit condition, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/harbor-ro12-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision pause --revisit-condition <text>` with the Gate 5 fields."
         }
       ]
     },
@@ -3509,7 +3509,7 @@
             "string",
             "null"
           ],
-          "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"
+          "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|(?:WO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RO-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"
         },
         "review_id": {
           "type": [

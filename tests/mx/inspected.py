@@ -56,7 +56,7 @@ def inspection_receipt(
 def sign_final(ledger: Ledger, order: str) -> bool:
     """Book an accepted inspection on the order's final point, unless one already signs it.
 
-    Rulings 271 and 273 hold every Gate 5 but a pause until ``<ORD-id>/final`` is signed;
+    Rulings 271 and 273 hold every Gate 5 but a pause until ``<order-id>/final`` is signed;
     a test that closes an order but is not about inspection signs it here.
 
     Returns:

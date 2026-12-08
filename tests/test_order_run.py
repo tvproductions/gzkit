@@ -66,9 +66,9 @@ from tests.test_stop_record import decision_owed
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_PACKAGE = "WP-01-stamp"
-_ORDER = "ORD-01-import"
-_SECOND = "ORD-02-matcher"
+_PACKAGE = "RP-0001-stamp"
+_ORDER = "RO-0001-import"
+_SECOND = "RO-0002-matcher"
 _ROOT = "/elsewhere/project"
 
 
@@ -173,15 +173,15 @@ class DispatchOnAnOrder(_OrderRun):
         self.refused("not commenced", self.dispatch)
 
     def test_an_order_of_another_package_is_refused(self) -> None:
-        self.refused("ORD-03-other", lambda: self.dispatch(order="ORD-03-other"))
+        self.refused("RO-0003-other", lambda: self.dispatch(order="RO-0003-other"))
 
     def test_an_order_the_store_lacks_is_refused(self) -> None:
-        self.refused("ORD-09-ghost", lambda: self.dispatch(order="ORD-09-ghost"))
+        self.refused("RO-0009-ghost", lambda: self.dispatch(order="RO-0009-ghost"))
 
     def test_a_package_the_catalog_lacks_is_refused_not_crashed_on(self) -> None:
         """A dispatch naming no catalogued package is a refusal, never a crash on its absence."""
         request = DispatchRequest(
-            work_package="WP-99-ghost", order=_ORDER, role="Implementer", model="m",
+            work_package="RP-0099-ghost", order=_ORDER, role="Implementer", model="m",
             req="REQ-1", root=_ROOT,
         )  # fmt: skip
         before = _rows(self.path)
@@ -192,17 +192,17 @@ class DispatchOnAnOrder(_OrderRun):
         else:
             raised = None
         self.assertIsInstance(raised, WorkPackageLedgerError)
-        self.assertIn("WP-99-ghost", str(raised))
+        self.assertIn("RP-0099-ghost", str(raised))
         self.assertEqual(_rows(self.path), before)
 
     def test_another_packages_commenced_order_takes_no_dispatch(self) -> None:
         """Ruling 44: an order dispatches only as an order of the package the call names."""
         self.walk_to(
-            "commenced", order="ORD-03-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
         )
         self.refused(
-            "not one of WP-01-stamp's orders",
-            lambda: self.dispatch(order="ORD-03-other", req="REQ-3"),
+            "not one of RP-0001-stamp's orders",
+            lambda: self.dispatch(order="RO-0003-other", req="REQ-3"),
         )
 
     def test_the_fix_cycle_bound_counts_against_the_orders_subject(self) -> None:
@@ -389,12 +389,12 @@ class BlockOnAnOrder(_OrderRun):
     def test_another_packages_commenced_order_takes_no_block(self) -> None:
         """Ruling 59: a block on an order holds only an order of the package the call names."""
         self.walk_to(
-            "commenced", order="ORD-03-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
         )
-        self.refused("not one of WP-01-stamp's orders", lambda: self.block(order="ORD-03-other"))
+        self.refused("not one of RP-0001-stamp's orders", lambda: self.block(order="RO-0003-other"))
 
     def test_an_order_not_opened_or_of_another_package_takes_no_block(self) -> None:
-        for order in ("ORD-02-matcher", "ORD-03-other", "ORD-09-ghost"):
+        for order in ("RO-0002-matcher", "RO-0003-other", "RO-0009-ghost"):
             with self.subTest(order=order):
                 self.refused(order, lambda order=order: self.block(order=order))
 
@@ -413,7 +413,7 @@ class OrderOnADeliveryPackage(_OrderRun):
 
     def test_each_run_verb_refuses_an_order_on_a_delivery_package_in_three_parts(self) -> None:
         # output-contract: guardrail-feedback-prose's three parts, RP-12 rulings 44 and 103
-        delivery = _package("WP-05-feat", "delivery")
+        delivery = _package("WP-0005-feat", "delivery")
         self.catalog = self.catalog.model_copy(
             update={"work_packages": (*self.catalog.work_packages, delivery)}
         )
@@ -421,22 +421,22 @@ class OrderOnADeliveryPackage(_OrderRun):
             self.catalog,
             self.ledger,
             TransitionRequest(
-                work_package="WP-05-feat", to_state="initiated", evidence="e", operator_text="go"
+                work_package="WP-0005-feat", to_state="initiated", evidence="e", operator_text="go"
             ),
         )
         dispatch = DispatchRequest(
-            work_package="WP-05-feat", order=_ORDER, role="Implementer", model="m",
+            work_package="WP-0005-feat", order=_ORDER, role="Implementer", model="m",
             req="REQ-1", root=_ROOT,
         )  # fmt: skip
         block = BlockRequest(
             trigger="operator-decision",
-            work_package="WP-05-feat",
+            work_package="WP-0005-feat",
             order=_ORDER,
             reason="r",
             next_action="n",
         )
         unblock = UnblockRequest(
-            work_package="WP-05-feat", order=_ORDER, operator_text="a", attestor="g0"
+            work_package="WP-0005-feat", order=_ORDER, operator_text="a", attestor="g0"
         )
         calls = {
             "dispatch": lambda: record_work_package_dispatch(self.catalog, self.ledger, dispatch),
@@ -449,7 +449,7 @@ class OrderOnADeliveryPackage(_OrderRun):
             with self.subTest(verb=verb):
                 self.assertEqual(
                     self.refused("holds no orders", call),
-                    "Work package WP-05-feat is a delivery package and holds no orders; a "
+                    "Work package WP-0005-feat is a delivery package and holds no orders; a "
                     "delivery package keeps its five states until RP-14 moves construction onto "
                     f"the order (RP-12 ruling 44). Re-run the call without --order {_ORDER}.",
                 )
@@ -467,21 +467,23 @@ class UnblockOnAnOrder(_OrderRun):
 
     def test_another_packages_blocked_order_is_refused(self) -> None:
         self.walk_to(
-            "commenced", order="ORD-03-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
+            "commenced", order="RO-0003-other", baseline=(BaselinedReq(req="REQ-3", revision=1),)
         )
         record_work_package_block(
             self.catalog,
             self.ledger,
             BlockRequest(
                 trigger="operator-decision",
-                work_package="WP-03-other",
-                order="ORD-03-other",
+                work_package="RP-0003-other",
+                order="RO-0003-other",
                 reason="r",
                 next_action="n",
             ),
             refutations={},
         )
-        self.refused("not one of WP-01-stamp's orders", lambda: self.unblock(order="ORD-03-other"))
+        self.refused(
+            "not one of RP-0001-stamp's orders", lambda: self.unblock(order="RO-0003-other")
+        )
 
     def test_an_order_not_blocked_is_refused(self) -> None:
         self.refused("not blocked", self.unblock)
@@ -498,15 +500,15 @@ class UnblockOnAnOrder(_OrderRun):
         # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
         for order, where, step in (
             (
-                "ORD-03-other",
-                "an order of WP-03-other",
+                "RO-0003-other",
+                "an order of RP-0003-other",
                 (
-                    "Read its package with `uv run gz wp order show ORD-03-other`, and re-run "
+                    "Read its package with `uv run gz wp order show RO-0003-other`, and re-run "
                     f"with an order of {_PACKAGE}."
                 ),
             ),
             (
-                "ORD-09-ghost",
+                "RO-0009-ghost",
                 "not in data/catalog/orders.json",
                 (
                     f"Check the id; an order is written with `uv run gz wp order new {_PACKAGE} "
@@ -590,7 +592,7 @@ class UnblockOnAnOrder(_OrderRun):
     def test_a_stopped_orders_req_may_be_frozen_again(self) -> None:
         """Ruling 53: a stopped order's REQ is not stranded; a later order may freeze it."""
         self.move("opened", order=_SECOND, **_PAYLOADS["opened"])
-        self.refused("ORD-01-import", lambda: self.move("frozen", order=_SECOND, **_FREEZE))
+        self.refused("RO-0001-import", lambda: self.move("frozen", order=_SECOND, **_FREEZE))
         self.block()
         self.unblocked("terminate")
         self.assertEqual(
@@ -723,7 +725,7 @@ class FrozenOrderFence(_OrderRun):
             event="order_transitioned",
             id=_SECOND,
             order=_SECOND,
-            work_package="WP-03-other",
+            work_package="RP-0003-other",
             from_state="opened",
             to_state="frozen",
             evidence="seated",
@@ -751,7 +753,7 @@ class FrozenOrderFence(_OrderRun):
         """Refusal 2 and ruling 147: the why names the freeze, then the footprint or the tree."""
         self.freeze_second()
         footprint = self._write("src/stamp.py") or ""
-        self.seat_frozen("WP-03-other", ())
+        self.seat_frozen("RP-0003-other", ())
         tree = self._frozen("src/anything.py") or ""
         # output-contract: refusal 2 says why the write is held, before the recovery
         self.assertIn("frozen and not commenced", footprint)
@@ -774,7 +776,7 @@ class FrozenOrderFence(_OrderRun):
 
     def test_a_footprint_path_outside_src_stays_open_above_the_demotion(self) -> None:
         """Ruling 145: the pre-demotion check holds production writes alone, a footprint's too."""
-        self.seat_frozen("WP-03-other", ("tests/test_stamp.py",))
+        self.seat_frozen("RP-0003-other", ("tests/test_stamp.py",))
         self.assertIsNone(self._frozen("tests/test_stamp.py"))
         self.assertIsNone(self._write("tests/test_stamp.py"))
 

@@ -28,7 +28,7 @@ from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.mx import levels
 from tests.mx.inspected import inspection_receipt
 
-_DOCK = "ORD-01-dock"
+_DOCK = "RO-0001-dock"
 _POINT = f"{_DOCK}/red/validator:x"
 _NULL = object()
 
@@ -83,7 +83,7 @@ def _open(root: Path, order: str) -> None:
             "event": "order_transitioned",
             "id": order,
             "order": order,
-            "work_package": "WP-01-dock-trial",
+            "work_package": "RP-0001-dock-trial",
             "to_state": "opened",
             "evidence": "opened",
             "operator_text": "open it",
@@ -195,7 +195,9 @@ class ModeContractAcceptedTests(unittest.TestCase):
 
     def test_a_point_outside_the_red_point_grammar_is_refused(self) -> None:
         # given rows naming a tag's point and a final point, the dock-trial order opened
-        page = _page("| C | `TAG-0001-t/hang` | not yet |", "| D | `ORD-01-dock/final` | not yet |")
+        page = _page(
+            "| C | `TAG-0001-t/hang` | not yet |", "| D | `RO-0001-dock/final` | not yet |"
+        )
         # when the audit reads the page
         messages = self._messages(page, dock=_DOCK, opened=(_DOCK,))
         # then both rows are refused by the grammar, not by the dock-trial order
@@ -218,11 +220,11 @@ class ModeContractAcceptedTests(unittest.TestCase):
         page = _page(f"| C | `{_POINT}` | accepted |")
         # when the audit reads the page
         messages = self._messages(
-            page, signed=(_POINT,), dock="ORD-02-trial", opened=(_DOCK, "ORD-02-trial")
+            page, signed=(_POINT,), dock="RO-0002-trial", opened=(_DOCK, "RO-0002-trial")
         )
         # then the row is refused, the dock-trial order named
         self.assertEqual(len(messages), 1)
-        self.assertIn("ORD-02-trial", messages[0])
+        self.assertIn("RO-0002-trial", messages[0])
 
     def test_a_dock_trial_order_the_ledger_has_not_opened_is_refused(self) -> None:
         # given the data naming an order never opened, and a row naming a point on it
@@ -286,7 +288,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = _tree(Path(tmp), page, _DOCK)
             _open(root, _DOCK)
-            _sign(root, _POINT, order="ORD-02-other")
+            _sign(root, _POINT, order="RO-0002-other")
             # when the audit reads the page
             messages = [error.message for error in audit_mode_contract_accepted(root)]
         # then the cell is refused, the point unsigned on its own order

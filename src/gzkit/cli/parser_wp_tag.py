@@ -21,12 +21,12 @@ if TYPE_CHECKING:
 
 _ISSUE_EXAMPLES = [
     (
-        "gz wp tag issue ORD-01-import --slug stamp-hook --class Danger"
+        "gz wp tag issue RO-0001-import --slug stamp-hook --class Danger"
         " --surface hook:dispatch-stamp --position off --hazard 'Stamps no root.'"
         " --removal-procedure 'Re-register the hook.' --source order-work --check-level C"
     ),
     (
-        "gz wp tag issue ORD-01-import --slug hexagon --class Caution"
+        "gz wp tag issue RO-0001-import --slug hexagon --class Caution"
         " --surface validator:hexagon-tests --position advisory --hazard 'Map half built.'"
         " --removal-procedure 'Run the scope.' --source standard-disconnect --check-level D"
     ),
@@ -106,7 +106,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(_ISSUE_EXAMPLES),
     )
-    p_tag_issue.add_argument("order", help="The order's id, ORD-<NN>-<slug>")
+    p_tag_issue.add_argument("order", help="The order's id, RO-/WO-nnnn-<slug>")
     p_tag_issue.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
     p_tag_issue.add_argument(
         "--class",

@@ -16,9 +16,9 @@ from gzkit.validate_pkg.ledger_check import validate_ledger
 
 _BASE = {
     "event": "order_transitioned",
-    "id": "ORD-01-import",
-    "order": "ORD-01-import",
-    "work_package": "WP-01-stamp",
+    "id": "RO-0001-import",
+    "order": "RO-0001-import",
+    "work_package": "RP-0001-stamp",
     "evidence": "E",
 }
 

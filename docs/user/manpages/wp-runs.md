@@ -53,10 +53,10 @@ condition and at the hangar and drydock levels.
 
 ## Examples
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-02-loop`, a
-delivery package commenced and held at the bound, and repair package `WP-01-stamp`,
-whose order `ORD-01-import` is commenced and unblocked and whose order
-`ORD-02-matcher` was accepted after a `terminate` exit:
+Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
+delivery package commenced and held at the bound, and repair package `RP-0001-stamp`,
+whose order `RO-0001-import` is commenced and unblocked and whose order
+`RO-0002-matcher` was accepted after a `terminate` exit:
 
 A run with a stop standing on it prints `stop: <trigger>, booked at <ts>`, the booking
 `gz wp change --stop` names (RP-12 ruling 235), for example
@@ -64,17 +64,17 @@ A run with a stop standing on it prints `stop: <trigger>, booked at <ts>`, the b
 
 ```console
 $ uv run gz wp runs
-WP-02-loop (delivery), state: commenced
+WP-0002-loop (delivery), state: commenced
   last: unblocked hold
   at: 2026-11-07T12:48:17.684247+00:00
   subject: REQ-7@1
   blocked: no
-order ORD-01-import of WP-01-stamp (repair), state: commenced
+order RO-0001-import of RP-0001-stamp (repair), state: commenced
   last: unblocked cleared
   at: 2026-11-07T12:48:26.931538+00:00
   subject: REQ-8@1
   blocked: no
-order ORD-02-matcher of WP-01-stamp (repair), state: accepted
+order RO-0002-matcher of RP-0001-stamp (repair), state: accepted
   last: order_transitioned accepted
   at: 2026-11-07T12:49:59.038610+00:00
   subject: REQ-9@1
@@ -82,15 +82,15 @@ order ORD-02-matcher of WP-01-stamp (repair), state: accepted
 ```
 
 Observed 2026-11-17 in a temporary project set up as
-`tests/commands/test_wp_tag.py` sets one up, `ORD-01-import` frozen with a
+`tests/commands/test_wp_tag.py` sets one up, `RO-0001-import` frozen with a
 `Repair` dispatch booked on it:
 
 ```console
 $ uv run gz wp runs
-order ORD-01-import of WP-01-stamp (repair), state: frozen
-  last: dispatched Repair ORD-01-import
+order RO-0001-import of RP-0001-stamp (repair), state: frozen
+  last: dispatched Repair RO-0001-import
   at: 2026-11-18T00:45:22.183622+00:00
-  subject: ORD-01-import
+  subject: RO-0001-import
   blocked: no
 ```
 

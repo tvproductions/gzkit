@@ -1938,8 +1938,8 @@ def _build_mode_contract_accepted() -> Path:
     """Plant six refused rows in a § Mode Contract table, beside three decoys.
 
     The tree carries ``src/gzkit/__init__.py``, because the scope reads only gzkit's own
-    tree, ``data/dock_trial_order.json`` naming ``ORD-01-dock`` and a ledger opening it
-    and ``ORD-02-other``, signing no point. The plants are a hand-typed accepted on a row
+    tree, ``data/dock_trial_order.json`` naming ``RO-0001-dock`` and a ledger opening it
+    and ``RO-0002-other``, signing no point. The plants are a hand-typed accepted on a row
     naming no point (P1), an accepted on an unsigned red point (P2), a point outside the
     red-point grammar (P3), a point on an order that is not the dock-trial order (P4), a
     hand-typed accepted on a row written without its outer pipes (P5) and ``not yet`` on a
@@ -1960,20 +1960,20 @@ def _build_mode_contract_accepted() -> Path:
         "| Control | Self-test | Red point | Accepted |\n"
         "|---|---|---|---|\n"
         "| P1 | t | none | accepted: typed by hand |\n"
-        "| P2 | t | `ORD-01-dock/red/validator:x` | accepted |\n"
+        "| P2 | t | `RO-0001-dock/red/validator:x` | accepted |\n"
         "| P3 | t | `TAG-0001-t/hang` | not yet |\n"
-        "| P4 | t | `ORD-02-other/red/validator:z` | not yet |\n"
+        "| P4 | t | `RO-0002-other/red/validator:z` | not yet |\n"
         "P5 | t | none | accepted\n"
-        "| P6 | t | `ORD-01-dock/red/check:n` | not yet |\n"
+        "| P6 | t | `RO-0001-dock/red/check:n` | not yet |\n"
         "| D1 | t | none | not yet: on its pair |\n"
-        "| D2 | t | `ORD-01-dock/red/check:y` | not yet |\n"
-        "| D3 | t | `ORD-01-dock/red/check:s` | accepted: on its pair |\n"
+        "| D2 | t | `RO-0001-dock/red/check:y` | not yet |\n"
+        "| D3 | t | `RO-0001-dock/red/check:s` | accepted: on its pair |\n"
         "\n## Rulings\n"
     )
     _write(root / "docs" / "governance" / "harbor-ro12-contractor-kit.md", page)
     _write(
         root / "data" / "dock_trial_order.json",
-        json.dumps({"_doc": "the dock-trial order", "order": "ORD-01-dock"}),
+        json.dumps({"_doc": "the dock-trial order", "order": "RO-0001-dock"}),
     )
     _write_jsonl(
         root / ".gzkit" / "ledger.jsonl",
@@ -1983,19 +1983,19 @@ def _build_mode_contract_accepted() -> Path:
                 "id": order,
                 "ts": "2030-01-01T00:00:00+00:00",
                 "order": order,
-                "work_package": "WP-01-dock-trial",
+                "work_package": "RP-0001-dock-trial",
                 "to_state": "opened",
                 "evidence": "opened",
                 "operator_text": "open it",
             }
-            for order in ("ORD-01-dock", "ORD-02-other")
+            for order in ("RO-0001-dock", "RO-0002-other")
         ],
     )
     ledger = Ledger(root / ".gzkit" / "ledger.jsonl")
-    for at, point in enumerate(("ORD-01-dock/red/check:n", "ORD-01-dock/red/check:s")):
+    for at, point in enumerate(("RO-0001-dock/red/check:n", "RO-0001-dock/red/check:s")):
         ledger.append(
             acceptance_recorded_event(
-                "ORD-01-dock",
+                "RO-0001-dock",
                 "review",
                 _inspection_receipt(at),
                 check_tier="inspection",
@@ -2566,7 +2566,7 @@ def _nc_work_package(wp_id: str, issue: int) -> dict[str, object]:
 def _build_catalog_work_packages() -> Path:
     """Plant a delivery package naming a missing outcome and an issue in two packages (RO-5).
 
-    WP-04-ok is a valid repair package and H1 a held outcome, so a finding naming
+    RP-0004-ok is a valid repair package and H1 a held outcome, so a finding naming
     either is a decoy firing.
 
     Returns:
@@ -2575,7 +2575,7 @@ def _build_catalog_work_packages() -> Path:
     """
     root = _catalog_project("catalog-work-packages", [_nc_outcome("H1")], [])
     delivery = {
-        **_nc_work_package("WP-01-nc", 0),
+        **_nc_work_package("WP-0001-nc", 0),
         "kind": "delivery",
         "outcome": "H9",
         "issues": [],
@@ -2583,9 +2583,9 @@ def _build_catalog_work_packages() -> Path:
     }
     packages = [
         delivery,
-        _nc_work_package("WP-02-a", 7),
-        _nc_work_package("WP-03-b", 7),
-        _nc_work_package("WP-04-ok", 8),
+        _nc_work_package("RP-0002-a", 7),
+        _nc_work_package("RP-0003-b", 7),
+        _nc_work_package("RP-0004-ok", 8),
     ]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
     _write(root / "data" / "catalog" / "work_packages.json", payload)
@@ -2623,18 +2623,18 @@ def _build_catalog_repair_reqs() -> Path:
 
     """
     reqs = [
-        _nc_repair_req("REQ-1", "WP-01-d", 7),
-        _nc_repair_req("REQ-2", "WP-02-r", 99),
-        _nc_repair_req("REQ-3", "WP-02-r", 7),
-        _nc_repair_req("REQ-4", "WP-02-r", 7, aligns_to="REQ-9"),
-        _nc_repair_req("REQ-5", "WP-02-r", 7, supersedes="REQ-8"),
-        _nc_repair_req("REQ-6", "WP-02-r", 7, supersedes="REQ-10"),
+        _nc_repair_req("REQ-1", "WP-0001-d", 7),
+        _nc_repair_req("REQ-2", "RP-0002-r", 99),
+        _nc_repair_req("REQ-3", "RP-0002-r", 7),
+        _nc_repair_req("REQ-4", "RP-0002-r", 7, aligns_to="REQ-9"),
+        _nc_repair_req("REQ-5", "RP-0002-r", 7, supersedes="REQ-8"),
+        _nc_repair_req("REQ-6", "RP-0002-r", 7, supersedes="REQ-10"),
         _nc_req("REQ-10", "H1"),
     ]
     root = _catalog_project("catalog-repair-reqs", [_nc_outcome("H1")], reqs)
-    delivery = {**_nc_work_package("WP-01-d", 0), "kind": "delivery", "outcome": "H1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "delivery", "outcome": "H1"}
     delivery |= {"issues": [], "lane": None}
-    packages = [delivery, _nc_work_package("WP-02-r", 7)]
+    packages = [delivery, _nc_work_package("RP-0002-r", 7)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
     _write(root / "data" / "catalog" / "work_packages.json", payload)
     return root
@@ -2653,7 +2653,7 @@ def _nc_order(order_id: str, work_package: str, aliases: list[str]) -> dict[str,
 def _build_catalog_orders() -> Path:
     """Plant an order in a delivery package and two orders sharing an alias (RP-12 O2).
 
-    ORD-03-ok sits in a repair package and shares its alias with an order of another
+    RO-0003-ok sits in a repair package and shares its alias with an order of another
     package, which ruling 49 allows, so a finding naming it is a decoy firing.
 
     Returns:
@@ -2661,16 +2661,16 @@ def _build_catalog_orders() -> Path:
 
     """
     root = _catalog_project("catalog-orders", [_nc_outcome("H1")], [])
-    delivery = {**_nc_work_package("WP-01-d", 0), "kind": "delivery", "outcome": "H1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "delivery", "outcome": "H1"}
     delivery |= {"issues": [], "lane": None}
-    packages = [delivery, _nc_work_package("WP-02-r", 7), _nc_work_package("WP-03-s", 8)]
+    packages = [delivery, _nc_work_package("RP-0002-r", 7), _nc_work_package("RP-0003-s", 8)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
     _write(root / "data" / "catalog" / "work_packages.json", payload)
     orders = [
-        _nc_order("ORD-01-nc", "WP-01-d", []),
-        _nc_order("ORD-02-a", "WP-02-r", ["O1"]),
-        _nc_order("ORD-04-b", "WP-02-r", ["O1"]),
-        _nc_order("ORD-03-ok", "WP-03-s", ["O1"]),
+        _nc_order("RO-0001-nc", "WP-0001-d", []),
+        _nc_order("RO-0002-a", "RP-0002-r", ["O1"]),
+        _nc_order("RO-0004-b", "RP-0002-r", ["O1"]),
+        _nc_order("RO-0003-ok", "RP-0003-s", ["O1"]),
     ]
     _write(
         root / "data" / "catalog" / "orders.json",
@@ -3135,8 +3135,8 @@ def _build_handoff_turnover_replay() -> Path:
     item = {
         "id": _REPLAY_TAG,
         "tag_id": _REPLAY_TAG,
-        "order": "ORD-01-nc",
-        "work_package": "WP-01-nc",
+        "order": "RO-0001-nc",
+        "work_package": "RP-0001-nc",
         "tag_class": "Danger",
         "surface_kind": "path",
         "surface": "path:src/nc.py",
@@ -3597,19 +3597,19 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-work-packages",
         _build_catalog_work_packages,
         _ep_catalog_work_packages,
-        "Work package WP-01-nc (delivery) names outcome H9, which the catalog does not hold",
+        "Work package WP-0001-nc (delivery) names outcome H9, which the catalog does not hold",
     ),
     (
         "requirements-catalog-repair-reqs",
         _build_catalog_repair_reqs,
         _ep_catalog_repair_reqs,
-        "Repair REQ REQ-1 is held on WP-01-d, which is a delivery package",
+        "Repair REQ REQ-1 is held on WP-0001-d, which is a delivery package",
     ),
     (
         "requirements-catalog-orders",
         _build_catalog_orders,
         _ep_catalog_orders,
-        "Order ORD-01-nc sits in delivery package WP-01-d",
+        "Order RO-0001-nc sits in delivery package WP-0001-d",
     ),
     (
         "requirements-catalog-bdd",

@@ -65,7 +65,7 @@ with its evidence (RP-12 ruling 9). `docs/governance/harbor-ro12-contractor-kit.
   of its package; an entry beside the carried tag is admitted (ruling 185).
 - A line is cleared once.
 - An inspector's rejection is cleared by the buy-back alone while its order's
-  inspector's deficiency stands: `gz wp unblock <WP-id> --order <ORD-id> --answer
+  inspector's deficiency stands: `gz wp unblock <WP-id> --order <order-id> --answer
   buy-back --review <review-id>` books its clear, its evidence the buy-back review,
   and this verb refuses it (RP-12 rulings 251 and 252). Once the operator lifts the
   deficiency (ruling 261), or on an order that took none because it takes no block
@@ -107,7 +107,7 @@ With both written out, exit 0:
 $ uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import \
     --root-cause 'The hook was disabled for the repair.' \
     --corrective-action 'The order restores it before close.'
-Cleared DSC-0001-hook-left-off on ORD-01-import.
+Cleared DSC-0001-hook-left-off on RO-0001-import.
 ```
 
 A citation that names nothing, exit 3:

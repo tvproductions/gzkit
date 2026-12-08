@@ -64,7 +64,7 @@ def wp_entry_book_cmd(
     unstamped call, and the writer refuses unless it is the one named. The open
     MX session, read from the marker here, is recorded with the entry; the order
     and package are read from the dispatch record. Prints ``Booked <ENT-id> on
-    <ORD-id> by <D-id>.``, or with ``--json`` the `entry_booked` event booked.
+    <order-id> by <D-id>.``, or with ``--json`` the `entry_booked` event booked.
 
     Raises:
         PolicyBreachError: The marker is present but not on, or the writer refuses

@@ -35,16 +35,16 @@ The verb is the drydock RO-5 tranche 5 correction; the operator named it on
 
 ## Examples
 
-Observed in a scratch project holding `WP-01-astral`, initiated, and
-`WP-02-resume`, closed:
+Observed in a scratch project holding `RP-0016-astral`, initiated, and
+`WP-0002-resume`, closed:
 
 ```console
-$ uv run gz wp evidence WP-01-astral --oqe "commit abc1234" --oqe "arb-step-unittest-01"
-Recorded 2 OQE entries on WP-01-astral.
-$ uv run gz wp evidence WP-01-astral --oqe "commit abc1234"
+$ uv run gz wp evidence RP-0016-astral --oqe "commit abc1234" --oqe "arb-step-unittest-01"
+Recorded 2 OQE entries on RP-0016-astral.
+$ uv run gz wp evidence RP-0016-astral --oqe "commit abc1234"
 Each evidence entry is non-empty and recorded once; nothing was written.
-$ uv run gz wp evidence WP-02-resume --oqe "late"
-Work package WP-02-resume is closed; it takes no evidence.
+$ uv run gz wp evidence WP-0002-resume --oqe "late"
+Work package WP-0002-resume is closed; it takes no evidence.
 ```
 
 ## Exit codes

@@ -12,7 +12,7 @@ Feature: Work packages run through the gz wp verbs
     And the output contains "change"
 
   Scenario: closing without the Gate 5 attestor is a usage error
-    When I run the gz command "wp close WP-01-x --decision proceed --residual-risk none --evidence E"
+    When I run the gz command "wp close RP-0001-x --decision proceed --residual-risk none --evidence E"
     Then the command exits with code 2
 
   Scenario: a legacy withdrawal without its human witness is a usage error
@@ -27,32 +27,32 @@ Feature: Work packages run through the gz wp verbs
   Scenario: an order the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp order show ORD-99-nothing"
+    When I run the gz command "wp order show RO-0099-nothing"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/orders.json"
 
   Scenario: freezing an order the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp order freeze ORD-99-nothing --baseline REQ-1@1 --risk-note R --review-receipt V --evidence E"
+    When I run the gz command "wp order freeze RO-0099-nothing --baseline REQ-1@1 --risk-note R --review-receipt V --evidence E"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/orders.json"
 
   Scenario: commencing an order without its evidence is a usage error
-    When I run the gz command "wp order commence ORD-01-x"
+    When I run the gz command "wp order commence RO-0001-x"
     Then the command exits with code 2
 
   Scenario: a repair requirement on a package the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp req new WP-99-nothing --statement S. --criterion a|b|c --kind BEHAVIOR --problem-report 1"
+    When I run the gz command "wp req new RP-0099-nothing --statement S. --criterion a|b|c --kind BEHAVIOR --problem-report 1"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/work_packages.json"
 
   Scenario: issuing a tag with no MX session open is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp tag issue ORD-01-x --slug s --class Danger --surface path:README.md --position off --hazard H --removal-procedure R --source order-work --check-level C"
+    When I run the gz command "wp tag issue RO-0001-x --slug s --class Danger --surface path:README.md --position off --hazard H --removal-procedure R --source order-work --check-level C"
     Then the command exits with code 3
     And the output contains "No MX session is open"
 
@@ -112,48 +112,48 @@ Feature: Work packages run through the gz wp verbs
   Scenario: a package the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp show WP-99-nothing"
+    When I run the gz command "wp show RP-0099-nothing"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/work_packages.json"
 
   Scenario: recording an issue close without its reviewer is a usage error
-    When I run the gz command "wp resolve WP-01-x 1183 --commit abc1234"
+    When I run the gz command "wp resolve RP-0001-x 1183 --commit abc1234"
     Then the command exits with code 2
 
   Scenario: an issue close on a package the store does not hold is a user error
-    When I run the gz command "wp resolve WP-99-nothing 1183 --commit abc1234 --reviewer r"
+    When I run the gz command "wp resolve RP-0099-nothing 1183 --commit abc1234 --reviewer r"
     Then the command exits with code 1
 
   Scenario: recording evidence without an entry is a usage error
-    When I run the gz command "wp evidence WP-01-x"
+    When I run the gz command "wp evidence RP-0001-x"
     Then the command exits with code 2
 
   Scenario: acceptance on a package the store does not hold is blocked
-    When I run the gz command "wp acceptance WP-99-nothing status"
+    When I run the gz command "wp acceptance RP-0099-nothing status"
     Then the command exits with code 3
 
   Scenario: voiding a dispatch takes no order
-    When I run the gz command "wp dispatch WP-01-x --void D-0123456789abcdef --reason r --order ORD-01-y"
+    When I run the gz command "wp dispatch RP-0001-x --void D-0123456789abcdef --reason r --order RO-0001-y"
     Then the command exits with code 2
     And the output contains "it takes no --order"
 
   Scenario: accepting an order without its evidence is a usage error
-    When I run the gz command "wp order accept ORD-01-x"
+    When I run the gz command "wp order accept RO-0001-x"
     Then the command exits with code 2
 
   Scenario: closing an order without the operator's words is a usage error
-    When I run the gz command "wp order close ORD-01-x --decision proceed --attestor g0 --evidence E"
+    When I run the gz command "wp order close RO-0001-x --decision proceed --attestor g0 --evidence E"
     Then the command exits with code 2
     And the output contains "--attestation-text"
 
   Scenario: closing an order the store does not hold is a user error
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp order close ORD-99-nothing --decision terminate --attestor g0 --attestation-text withdraw --evidence E"
+    When I run the gz command "wp order close RO-0099-nothing --decision terminate --attestor g0 --attestation-text withdraw --evidence E"
     Then the command exits with code 1
     And the output contains "is not in data/catalog/orders.json"
 
   Scenario: an issue is no dispatch subject
-    When I run the gz command "wp dispatch WP-01-x --order ORD-01-y --role Implementer --model m --issue 1301"
+    When I run the gz command "wp dispatch RP-0001-x --order RO-0001-y --role Implementer --model m --issue 1301"
     Then the command exits with code 2
     And the output contains "--issue"

@@ -32,7 +32,7 @@ looked at none carries no such field. At the pipeline's Stage 5 seam the exit
 reads the changed files sealed on the completion receipt, because the working
 tree has been committed by then.
 
-A work package is a target too (RO-14 act 6): `--target WP-<NN>-<slug>` holds its
+A work package is a target too (RO-14 act 6): `--target RP-/WP-nnnn-<slug>` holds its
 declared `modules` against the commits whose `Task:` trailer starts with the
 lowercased package id and against the uncommitted tree, so a defect fix under its
 own trailer is not attributed to the package. The event also carries
@@ -43,8 +43,8 @@ one the ledger froze. `gz wp accept` crosses this edge itself and
 refuses on the same finding; this verb reports and never refuses.
 
 ```console
-$ uv run gz airlock out --target WP-01-loop --dry-run
-airlock out (dry-run) — WP-01-loop
+$ uv run gz airlock out --target WP-0001-loop --dry-run
+airlock out (dry-run) — WP-0001-loop
   verdict: surface
   decision menu: leave_it_be, modify, repair, adjust_maps
   finding (wrecked_something): src/app/other.py

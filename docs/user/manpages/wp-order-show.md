@@ -5,14 +5,14 @@ Show an order's record, the kind of the package it sits in, and its state, basel
 ## Usage
 
 ```bash
-gz wp order show <ORD-id> [OPTIONS]
+gz wp order show <order-id> [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `ORD-id` | The order's id, `ORD-<NN>-<slug>`. Required |
+| `order-id` | The order's id, `RO-/WO-nnnn-<slug>`. Required |
 | `--json` | Output as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -36,20 +36,20 @@ froze it, once it is closed as `proceed` through
 
 ## Examples
 
-Observed in a scratch project holding repair package `WP-01-stamp`, after
-`gz wp order new` wrote `ORD-01-import` and it was frozen on `REQ-1` and
+Observed in a scratch project holding repair package `RP-0001-stamp`, after
+`gz wp order new` wrote `RO-0001-import` and it was frozen on `REQ-1` and
 commenced:
 
 ```console
-$ uv run gz wp order show ORD-01-import
-ORD-01-import in WP-01-stamp (repair)
+$ uv run gz wp order show RO-0001-import
+RO-0001-import in RP-0001-stamp (repair)
   state: commenced
   baseline: REQ-1@1
   holds: none
   aliases: O2
   purpose: Restore the stamp generator's public import.
   procedure: NA
-$ uv run gz wp order show ORD-01-import --json
+$ uv run gz wp order show RO-0001-import --json
 {
   "baseline": {
     "REQ-1": 1
@@ -60,15 +60,15 @@ $ uv run gz wp order show ORD-01-import --json
     "aliases": [
       "O2"
     ],
-    "id": "ORD-01-import",
+    "id": "RO-0001-import",
     "procedure": "NA",
     "purpose": "Restore the stamp generator's public import.",
-    "work_package": "WP-01-stamp"
+    "work_package": "RP-0001-stamp"
   },
   "state": "commenced"
 }
-$ uv run gz wp order show ORD-09-ghost
-Order 'ORD-09-ghost' is not in data/catalog/orders.json. Write one with `uv run
+$ uv run gz wp order show RO-0009-ghost
+Order 'RO-0009-ghost' is not in data/catalog/orders.json. Write one with `uv run
 gz wp order new <WP-id> --slug <slug> --purpose <text> --operator-text <words>`.
 ```
 

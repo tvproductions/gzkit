@@ -17,7 +17,7 @@ The report carries the two-layer seam-map counts: `bodies` (the brief's declared
 (declared parent-ADR invariants), and `unaccounted` (real push/pull edges the
 brief text never names).
 
-A work package is a target too: `--target WP-<NN>-<slug>` reads its declared
+A work package is a target too: `--target RP-/WP-nnnn-<slug>` reads its declared
 `modules` for `bodies`, books the same `airlock_in`, and has no reach, because the
 ontology holds no work-package node. `gz wp commence` crosses this edge itself.
 

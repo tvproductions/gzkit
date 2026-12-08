@@ -35,10 +35,10 @@ from tests.mx.held import open_marker
 from tests.test_order_ledger import _raised
 from tests.test_stop_record import decision_owed
 
-_PACKAGE = "WP-01-loop"
+_PACKAGE = "WP-0001-loop"
 #: Today's block, the operator's decision owed (RP-12 ruling 206).
 _STOP = ("--trigger", "operator-decision")
-_OTHER = "WP-02-other"
+_OTHER = "WP-0002-other"
 _SOURCE = "src/gzkit/example.py"
 _TEST = "tests/test_example.py"
 _BOTH_STAGED = f"M\t{_SOURCE}\nM\t{_TEST}\n"
@@ -106,10 +106,10 @@ def _seat_frozen_order(modules: list[str]) -> None:
     row = {
         "schema": "gzkit.ledger.v1",
         "event": "order_transitioned",
-        "id": "ORD-01-fix",
+        "id": "RO-0001-fix",
         "ts": "2026-11-18T00:00:00+00:00",
-        "order": "ORD-01-fix",
-        "work_package": "WP-09-repair",
+        "order": "RO-0001-fix",
+        "work_package": "RP-0009-repair",
         "from_state": "opened",
         "to_state": "frozen",
         "evidence": "seated",
@@ -532,7 +532,7 @@ class TestTheGeneratedHook(_FenceCase):
         )
         # then the full-strength fence holds the footprint write and passes one outside it
         self.assertEqual((held.returncode, outside.returncode), (2, 0), msg=held.stderr)
-        self.assertIn("ORD-01-fix", held.stderr)
+        self.assertIn("RO-0001-fix", held.stderr)
 
     def test_a_crashing_check_still_leaves_tests_writable(self) -> None:
         # given the full fence check raising
@@ -564,7 +564,7 @@ class TestTheGeneratedHook(_FenceCase):
         held, outside = self._hook(_SOURCE), self._hook("src/gzkit/elsewhere.py")
         # then the footprint write is refused before the demotion; one outside passes
         self.assertEqual((held.returncode, outside.returncode), (2, 0), msg=held.stderr)
-        self.assertIn("ORD-01-fix", held.stderr)
+        self.assertIn("RO-0001-fix", held.stderr)
 
     def test_a_frozen_footprint_refuses_the_write_with_no_marker(self) -> None:
         # given no MX marker and an order frozen on the source path (ruling 116)
@@ -573,7 +573,7 @@ class TestTheGeneratedHook(_FenceCase):
         held, outside = self._hook(_SOURCE), self._hook("src/gzkit/elsewhere.py")
         # then the full fence check refuses the footprint write; one outside passes
         self.assertEqual((held.returncode, outside.returncode), (2, 0), msg=held.stderr)
-        self.assertIn("ORD-01-fix", held.stderr)
+        self.assertIn("RO-0001-fix", held.stderr)
 
     def test_a_stops_hold_refuses_the_write_under_the_marker(self) -> None:
         # given a stop holding the package and an open MX marker (RP-12 ruling 230)
@@ -628,7 +628,7 @@ class TestTheGeneratedHook(_FenceCase):
         result = self._hook(_SOURCE)
         # then the frozen order's refusal is the one printed (rulings 146 and 230)
         self.assertEqual(result.returncode, 2, msg=result.stderr)
-        self.assertIn("ORD-01-fix", result.stderr)
+        self.assertIn("RO-0001-fix", result.stderr)
         self.assertNotIn(f"{_PACKAGE} is blocked", result.stderr)
 
     def test_a_stopped_package_keeps_its_demotion_under_the_marker(self) -> None:

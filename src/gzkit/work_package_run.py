@@ -138,7 +138,7 @@ _UNBUILT_TRIGGERS: dict[str, str] = {
 #: inspector's deficiency, booked from the refuted (I) review's bound QAI dispatch.
 _IMPORTED_TRIGGERS: frozenset[StopTrigger] = frozenset({"inspector-deficiency"})
 #: The import of a refuted (I) review, the inspector's stops' one booking (rulings 252, 257).
-REVIEW_IMPORT = "uv run gz wp acceptance <ORD-id> review --receipt <arb-run-id>"
+REVIEW_IMPORT = "uv run gz wp acceptance <order-id> review --receipt <arb-run-id>"
 _IMPLEMENTING = frozenset({IMPLEMENTER, SINGLE_DRIVER})
 _REVIEWING = frozenset({"SpecReviewer", "QualityReviewer"})
 _CRAFTSMAN = frozenset({REPAIR, RESTORATION})
@@ -480,7 +480,7 @@ def _require_order(package: WorkPackage, order: str | None, verb: str) -> None:
     if package.kind == "repair" and order is None:
         _refuse(
             f"{package.id} is a repair package; its run is its orders' (RP-12 ruling 44). "
-            f"Name the order: `uv run gz wp {verb} {package.id} --order <ORD-id> ...`."
+            f"Name the order: `uv run gz wp {verb} {package.id} --order <order-id> ...`."
         )
 
 
@@ -611,7 +611,7 @@ def _check_role(package: WorkPackage, request: DispatchRequest) -> None:
         _refuse(
             "The coordinator dispatches no inspector (A5, refusal 3): `gz wp dispatch` takes "
             "no QAI role. A QAI dispatch is minted by the runtime only against an (I) point "
-            "the order's record owes: `uv run gz wp inspect <WP-id> --order <ORD-id> --point "
+            "the order's record owes: `uv run gz wp inspect <WP-id> --order <order-id> --point "
             "<TAG-id>/hang --model <tier>` (RP-12 rulings 236, 237 and 245)."
         )
     if request.role not in ROLES:
@@ -627,7 +627,7 @@ def _check_role(package: WorkPackage, request: DispatchRequest) -> None:
         _refuse(
             f"A {request.role} dispatch is taken only on a repair package's order; "
             f"{package.id} is a {package.kind} package (RP-12 ruling 109). Dispatch it on an "
-            "order of a repair package: `uv run gz wp dispatch <WP-id> --order <ORD-id> "
+            "order of a repair package: `uv run gz wp dispatch <WP-id> --order <order-id> "
             f"--role {request.role} --model <tier>`."
         )
 
@@ -1121,7 +1121,7 @@ def _stop_order(
     if trigger != "operator-decision" and request.order is None:
         _refuse(
             f"The {trigger} stop holds what it arose on, so it names its order: book it again "
-            "with --order <ORD-id> (RP-12 rulings 11, 207 and 209)."
+            "with --order <order-id> (RP-12 rulings 11, 207 and 209)."
         )
     return request.order
 

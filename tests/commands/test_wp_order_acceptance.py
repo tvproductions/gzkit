@@ -63,6 +63,25 @@ def _under(receipt: dict[str, object], *dispatch_ids: str) -> dict[str, object]:
     return {**receipt, "step": {**step, "command": [*step["command"], prompt]}}
 
 
+def _as_delivery() -> None:
+    """Re-identify the fixture's package as delivery, in its store, orders and ledger (W29)."""
+    delivery = _PACKAGE.replace("RP-", "WP-", 1)
+    catalog = Path("data") / "catalog"
+    store = catalog / "work_packages.json"
+    held = json.loads(store.read_text(encoding="utf-8"))
+    held["work_packages"][0].update(id=delivery, kind="delivery")
+    store.write_text(json.dumps(held), encoding="utf-8")
+    orders = catalog / "orders.json"
+    booked = json.loads(orders.read_text(encoding="utf-8"))
+    for order in booked["orders"]:
+        if order["work_package"] == _PACKAGE:
+            order["work_package"] = delivery
+    orders.write_text(json.dumps(booked), encoding="utf-8")
+    ledger = Path(".gzkit") / "ledger.jsonl"
+    rows = ledger.read_text(encoding="utf-8").replace(f'"{_PACKAGE}"', f'"{delivery}"')
+    ledger.write_text(rows, encoding="utf-8")
+
+
 class _OrderAcceptance(_CommencedOrder):
     @override
     def setUp(self) -> None:
@@ -184,10 +203,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
 
     def test_a_delivery_packages_order_reads_no_dispatch(self) -> None:
         """Ruling 239: only a repair package's order is bound; a delivery one is second person."""
-        store = Path("data") / "catalog" / "work_packages.json"
-        held = json.loads(store.read_text(encoding="utf-8"))
-        held["work_packages"][0]["kind"] = "delivery"
-        store.write_text(json.dumps(held), encoding="utf-8")
+        _as_delivery()
         receipt = _receipt(self.held, "spec", verdict="accepted")
         self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "second-person")
 
@@ -215,8 +231,8 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
     def test_another_orders_or_packages_dispatch_is_refused_and_books_nothing(self) -> None:
         """Ruling 241: a review is signed only by a dispatch on its own order and package."""
         elsewhere = (
-            ("D-00000000000000b1", _PACKAGE, "ORD-02-other"),
-            ("D-00000000000000b2", "WP-02-other", _ORDER),
+            ("D-00000000000000b1", _PACKAGE, "RO-0002-other"),
+            ("D-00000000000000b2", "RP-0002-other", _ORDER),
         )
         for dispatch_id, package, order in elsewhere:
             with self.subTest(package=package, order=order):
@@ -260,7 +276,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         signer = self.reviewer()
         store = Path("data") / "catalog" / "work_packages.json"
         held = json.loads(store.read_text(encoding="utf-8"))
-        held["work_packages"][0]["id"] = "WP-09-renamed"
+        held["work_packages"][0]["id"] = "RP-0009-renamed"
         store.write_text(json.dumps(held), encoding="utf-8")
         self.assertIsInstance(self.import_under(signer), ReviewOrderPackageUnknownError)
         self.assertEqual(
@@ -270,7 +286,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
     def test_an_order_with_no_package_on_the_ledger_is_refused(self) -> None:
         """Ruling 240: an order the ledger names no package for binds nothing."""
         receipt = _under(_receipt(self.held, "spec", verdict="accepted"), self.reviewer())
-        refusal = _raised(lambda: bind_review(self.root, "ORD-09-unopened", receipt))
+        refusal = _raised(lambda: bind_review(self.root, "RO-0009-unopened", receipt))
         self.assertIsInstance(refusal, ReviewOrderPackageUnknownError)
 
     def test_a_receipt_imported_twice_returns_the_held_review(self) -> None:
@@ -285,10 +301,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         """Ruling 240: replay reads the booked tier, never the catalog."""
         self.seat_dispatch("QAI", self._QAI_ID)
         self.assertIsNone(self.inspect_under(self._QAI_ID))
-        store = Path("data") / "catalog" / "work_packages.json"
-        held = json.loads(store.read_text(encoding="utf-8"))
-        held["work_packages"][0]["kind"] = "delivery"
-        store.write_text(json.dumps(held), encoding="utf-8")
+        _as_delivery()
         self.assertEqual(
             [review.check_tier for review in load_history(self.root, _ORDER).reviews],
             ["inspection"],
@@ -371,7 +384,7 @@ class TestTheOrdersContract(_OrderAcceptance):
 
     def test_acceptance_starts_only_on_a_commenced_order(self) -> None:
         self.new("matcher")
-        output = self.wp("acceptance", "ORD-02-matcher", "init", "--author", "a", code=3)
+        output = self.wp("acceptance", "RO-0002-matcher", "init", "--author", "a", code=3)
         self.assertIn("not commenced", output)
 
     def test_a_req_moved_past_its_frozen_revision_is_refused(self) -> None:
@@ -384,13 +397,13 @@ class TestTheOrdersContract(_OrderAcceptance):
 
     def test_a_repair_package_id_runs_no_acceptance_of_its_own(self) -> None:
         """RP-12 rulings 44 and 64: a repair package's acceptance runs on its orders."""
-        with self.assertRaisesRegex(ValueError, "gz wp acceptance <ORD-id>"):
+        with self.assertRaisesRegex(ValueError, "gz wp acceptance <order-id>"):
             resolve_brief(self.root, _PACKAGE)
 
     def test_an_order_the_store_lacks_is_refused(self) -> None:
-        raised = _raised(lambda: resolve_brief(self.root, "ORD-09-ghost"))
+        raised = _raised(lambda: resolve_brief(self.root, "RO-0009-ghost"))
         self.assertIsInstance(raised, ValueError)
-        self.assertIn("ORD-09-ghost", str(raised))
+        self.assertIn("RO-0009-ghost", str(raised))
 
     def test_an_unreadable_order_store_is_refused_as_the_store_never_as_a_brief(self) -> None:
         """An order id resolves against the catalog; it is never looked up as an OBPI brief."""
@@ -648,10 +661,10 @@ class TestTheOrdersDeparture(_OrderAcceptance):
             )  # fmt: skip
         self.new("matcher")
         self.gz(
-            "freeze", "ORD-02-matcher", "--baseline", "REQ-2@1", "--baseline", "REQ-3@1",
+            "freeze", "RO-0002-matcher", "--baseline", "REQ-2@1", "--baseline", "REQ-3@1",
             "--risk-note", "Touches the matcher.", "--review-receipt", "v", "--evidence", "E",
         )  # fmt: skip
-        self.gz("commence", "ORD-02-matcher", "--evidence", "tags", "--no-isolation", "None.")
+        self.gz("commence", "RO-0002-matcher", "--evidence", "tags", "--no-isolation", "None.")
 
     def depart(self, order: str, req: str, item: str) -> None:
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
@@ -676,7 +689,7 @@ class TestTheOrdersDeparture(_OrderAcceptance):
                 "g0", "--exit", "departure", "--req", req)  # fmt: skip
 
     def test_a_departed_req_leaves_the_orders_obligations_and_roster(self) -> None:
-        order = "ORD-02-matcher"
+        order = "RO-0002-matcher"
         self.wp("acceptance", order, "init", "--author", "implementing-session")
         source = resolve_brief(self.root, order)
         held = {item.id: item for item in canonical_obligations(self.root, source)}
@@ -702,7 +715,7 @@ class TestTheOrdersDeparture(_OrderAcceptance):
 
     def test_a_departure_leaves_the_orders_inspections_standing(self) -> None:
         """Ruling 247: an inspection names no obligation, so no departure moves it out."""
-        order, qai, point = "ORD-02-matcher", "D-00000000000000c1", "TAG-0001-stamp/hang"
+        order, qai, point = "RO-0002-matcher", "D-00000000000000c1", "TAG-0001-stamp/hang"
         self.wp("acceptance", order, "init", "--author", "implementing-session")
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
             ledger_row(
@@ -781,7 +794,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
             "n",
         )
         output = self.accept(code=3)
-        self.assertIn("re-run `uv run gz wp order accept <ORD-id> --evidence <text>`", output)
+        self.assertIn("re-run `uv run gz wp order accept <order-id> --evidence <text>`", output)
         self.assertEqual(self.state(), "commenced")
 
     def test_a_blank_evidence_is_refused_with_the_accept_to_rerun(self) -> None:
@@ -794,7 +807,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
         self.assertEqual(
             output,
             "A transition names what justifies it; evidence is empty. Nothing was written; "
-            "correct the call and re-run `uv run gz wp order accept <ORD-id> --evidence <text>`.",
+            "correct the call and re-run `uv run gz wp order accept <order-id> --evidence <text>`.",
         )
         self.assertEqual(self.state(), "commenced")
 
@@ -819,7 +832,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
 
     def test_an_order_not_commenced_is_refused_for_its_lifecycle_first(self) -> None:
         self.new("matcher")
-        output = self.wp("order", "accept", "ORD-02-matcher", "--evidence", "e", code=3)
+        output = self.wp("order", "accept", "RO-0002-matcher", "--evidence", "e", code=3)
         self.assertIn("cannot move from opened", output)
 
     def test_a_commenced_order_is_refused_a_freeze_for_its_lifecycle_first(self) -> None:
@@ -1014,7 +1027,7 @@ class TestTheOrdersGateFive(_OrderAcceptance):
     def test_a_refused_close_names_the_call_to_rerun(self) -> None:
         output = self.close("--decision", "proceed", code=3)
         self.assertIn("residual-risk (RP-12 ruling 73)", output)
-        self.assertIn("re-run `uv run gz wp order close <ORD-id>", output)
+        self.assertIn("re-run `uv run gz wp order close <order-id>", output)
         self.assertEqual(self.state(), "accepted")
 
 

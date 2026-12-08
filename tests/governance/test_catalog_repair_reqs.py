@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 _REQ = TypeAdapter(Req)
 
 
-def _repair_req(req_id: str, held_on: str = "WP-01-x", **fields: object) -> dict[str, object]:
+def _repair_req(req_id: str, held_on: str = "RP-0001-x", **fields: object) -> dict[str, object]:
     base: dict[str, object] = {
         "id": req_id,
         "specialization": "repair",
@@ -67,7 +67,7 @@ class TestSpecializations(unittest.TestCase):
                 _REQ.validate_python({**_repair_req("REQ-2"), field: value})
 
     def test_a_catalog_req_carries_no_repair_field(self):
-        for field, value in (("held_on", "WP-01-x"), ("problem_report", 1183)):
+        for field, value in (("held_on", "RP-0001-x"), ("problem_report", 1183)):
             with self.subTest(field=field), self.assertRaises(PydanticValidationError):
                 _REQ.validate_python({**_req("REQ-1"), field: value})
 
@@ -89,9 +89,9 @@ class TestRepairReqStore(_Tree):
     def setUp(self) -> None:
         super().setUp()
         packages: list[object] = [
-            _wp("WP-01-x"),
-            _wp("WP-02-d", "delivery"),
-            _wp("WP-03-y", issues=[7]),
+            _wp("RP-0001-x"),
+            _wp("WP-0002-d", "delivery"),
+            _wp("RP-0003-y", issues=[7]),
         ]
         self.write("work_packages", packages)
 
@@ -113,7 +113,7 @@ class TestRepairReqStore(_Tree):
         self.assertIn("never reused", caught.exception.breaches[0])
 
     def test_held_on_names_a_repair_package_the_catalog_holds(self):
-        for held_on in ("WP-09-gone", "WP-02-d"):
+        for held_on in ("RP-0009-gone", "WP-0002-d"):
             with self.subTest(held_on=held_on):
                 self.write("reqs", [_req("REQ-1"), _repair_req("REQ-2", held_on)])
                 self.assertEqual(self.fields(), ["reqs"])
@@ -121,8 +121,8 @@ class TestRepairReqStore(_Tree):
     def test_a_held_on_breach_names_why_the_package_is_refused(self):
         # output-contract: a breach's what-failed part, RP-12 ruling 101
         for held_on, why in (
-            ("WP-09-gone", "is not in the catalog"),
-            ("WP-02-d", "is a delivery package"),
+            ("RP-0009-gone", "is not in the catalog"),
+            ("WP-0002-d", "is a delivery package"),
         ):
             with self.subTest(held_on=held_on):
                 self.write("reqs", [_req("REQ-1"), _repair_req("REQ-2", held_on)])
@@ -217,12 +217,12 @@ class TestRepairReqStore(_Tree):
     def test_a_dispatch_and_an_unblock_each_book_the_req_they_name(self):
         """A REQ the run names only by a dispatch subject or an unblock is booked all the same."""
         dispatch = {
-            "event": "work_package_dispatched", "id": "WP-01-x",
-            "work_package": "WP-01-x", "subject": "REQ-7@1",
+            "event": "work_package_dispatched", "id": "RP-0001-x",
+            "work_package": "RP-0001-x", "subject": "REQ-7@1",
         }  # fmt: skip
         unblock = {
-            "event": "work_package_unblocked", "id": "WP-01-x",
-            "work_package": "WP-01-x", "req": "REQ-8",
+            "event": "work_package_unblocked", "id": "RP-0001-x",
+            "work_package": "RP-0001-x", "req": "REQ-8",
         }  # fmt: skip
         self.assertEqual(self._booked(dispatch), {"REQ-7"})
         self.assertEqual(self._booked(unblock), {"REQ-8"})

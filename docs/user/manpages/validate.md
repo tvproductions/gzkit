@@ -1597,7 +1597,7 @@ Maintenance Hangar never demotes it.
 
 A control restored under a repair order counts as accepted only through its
 red-witness (I) review (ruling 18). Each row names the red point that accepts
-it, `<ORD-id>/red/<kind>:<name>` on the dock-trial order once that order is
+it, `<order-id>/red/<kind>:<name>` on the dock-trial order once that order is
 opened, and `none` before; the Accepted column is then derived, never typed.
 `data/dock_trial_order.json` names the dock-trial order, `null` until the commit
 that opens it writes its id (ruling 276).
@@ -1615,7 +1615,7 @@ section, table or column, or a missing dock-trial record, is a finding.
   no finding signs its red point.
 - A cell starting with neither `accepted` nor `not yet`.
 - A Red point cell that is neither `none` nor a red point
-  `<ORD-id>/red/<kind>:<name>`.
+  `<order-id>/red/<kind>:<name>`.
 - A red point named while `data/dock_trial_order.json` names no opened
   dock-trial order, or a red point on any other order.
 - A `data/dock_trial_order.json` that is not an `_doc` and an `order` id or
@@ -3344,8 +3344,8 @@ Validates the requirements catalog under `data/catalog/`, the store
 | `reqs.json` | `REQ-<n>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
-| `work_packages.json` | `WP-<NN>-<slug>` work packages, delivery or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
-| `orders.json` | `ORD-<NN>-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/harbor-ro12-contractor-kit.md`, rulings 43 to 49) |
+| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, delivery or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
+| `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/harbor-ro12-contractor-kit.md`, rulings 43 to 49) |
 
 The structure checks:
 
@@ -3456,7 +3456,7 @@ issue #1183):
     Field: work_packages
 
    → [catalog] data/catalog/work_packages.json
-    Work package WP-01-resume (delivery) names outcome H9, which the catalog does not hold. RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape (docs/governance/harbor-ro5-work-packages.md). The catalog's shape is ruled in docs/governance/harbor-ro3-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
+    Work package WP-0001-resume (delivery) names outcome H9, which the catalog does not hold. RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape (docs/governance/harbor-ro5-work-packages.md). The catalog's shape is ruled in docs/governance/harbor-ro3-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
     Field: work_packages
 ```
 

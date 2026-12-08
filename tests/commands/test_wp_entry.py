@@ -101,23 +101,23 @@ class _EntryCase(unittest.TestCase):
         Path("src/stamp.py").write_text("STAMP = 1\n", encoding="utf-8")
         root = Path.cwd().resolve().as_posix()
         for args in (
-            ["wp", "initiate", "WP-01-stamp", "--operator-text", "open it"],
+            ["wp", "initiate", "RP-0001-stamp", "--operator-text", "open it"],
             [
-                *("wp", "order", "new", "WP-01-stamp", "--slug", "import"),
+                *("wp", "order", "new", "RP-0001-stamp", "--slug", "import"),
                 *("--purpose", "P.", "--operator-text", "open it"),
             ],
             [
-                *("wp", "req", "new", "WP-01-stamp", "--statement", "The stamp imports."),
+                *("wp", "req", "new", "RP-0001-stamp", "--statement", "The stamp imports."),
                 *("--criterion", "an import|ok|a test", "--kind", "BEHAVIOR"),
                 *("--problem-report", "1301"),
             ],
             [
-                *("wp", "order", "freeze", "ORD-01-import", "--baseline", "REQ-1@1"),
+                *("wp", "order", "freeze", "RO-0001-import", "--baseline", "REQ-1@1"),
                 *("--risk-note", "Touches the hook.", "--review-receipt", "review-01"),
                 *("--evidence", "E"),
             ],
             [
-                *("wp", "order", "commence", "ORD-01-import", "--evidence", "E"),
+                *("wp", "order", "commence", "RO-0001-import", "--evidence", "E"),
                 *("--no-isolation", "The repair touches no guard."),
             ],
         ):
@@ -126,7 +126,7 @@ class _EntryCase(unittest.TestCase):
         result = self.runner.invoke(
             main,
             [
-                *("wp", "dispatch", "WP-01-stamp", "--order", "ORD-01-import"),
+                *("wp", "dispatch", "RP-0001-stamp", "--order", "RO-0001-import"),
                 *("--role", "Restoration", "--model", "m", "--root", root, "--json"),
             ],
         )
@@ -158,7 +158,7 @@ class EntryBookWiringTests(_EntryCase):
         # then the entry is booked on the dispatch's own order, under the open session
         self.assertEqual(
             (code, output),
-            (0, f"Booked ENT-0001-stamp-import on ORD-01-import by {self.dispatch}."),
+            (0, f"Booked ENT-0001-stamp-import on RO-0001-import by {self.dispatch}."),
         )
         self.assertEqual(
             [
@@ -168,8 +168,8 @@ class EntryBookWiringTests(_EntryCase):
             [
                 (
                     "ENT-0001-stamp-import",
-                    "ORD-01-import",
-                    "WP-01-stamp",
+                    "RO-0001-import",
+                    "RP-0001-stamp",
                     self.dispatch,
                     "test-session",
                 )
@@ -255,7 +255,7 @@ class EntryShowWiringTests(_EntryCase):
         # then the whole entry reads, its signature not yet given (ruling 8)
         self.assertEqual(code, 0, output)
         lines = [line.strip() for line in output.splitlines()]
-        self.assertEqual(lines[0], "ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)")
         self.assertIn(f"Performer:   {self.dispatch}", lines)
         self.assertIn("Before:      tests.test_stamp fails: ImportError on the template", lines)
         self.assertIn("Witness:     uv run -m unittest tests.test_stamp", lines)

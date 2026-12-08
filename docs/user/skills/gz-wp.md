@@ -1,6 +1,6 @@
 # /gz-wp
 
-Create, attach issues to, move, change, add evidence to or record an issue close on a work package (`WP-<NN>-<slug>`) through `gz wp`.
+Create, attach issues to, move, change, add evidence to or record an issue close on a work package (`RP-/WP-nnnn-<slug>`) through `gz wp`.
 
 ---
 

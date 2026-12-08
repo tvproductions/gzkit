@@ -3,7 +3,7 @@
 The verbs the operator named on 2026-11-05 (RP-12 ruling 47, *"a"*): a nested
 group on the work-package surface. `accept` waits on the order's own acceptance
 (ruling 60), and `close` is Gate 5 at the order (rulings 73 to 77). `new`
-writes an order's record with the next `ORD-<NN>-<slug>` (ruling 43) through
+writes an order's record with the next `RO-/WO-nnnn-<slug>` (ruling 43) through
 `gzkit.order_store`, into a repair package that is initiated and not closed
 (rulings 2, 44); `show` reads it with the kind of the package it sits in. The
 record is thin (ruling 46). A refusal of the rulings exits 3 and writes nothing,
@@ -23,6 +23,7 @@ from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.tag_surfaces import ProjectSurfaces
 from gzkit.commands.validate_cmd import dispatch_validator_scope
+from gzkit.core.domain.identifiers import SLUG_BODY
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
 from gzkit.events import (
     DECLARED_CONTROL_PATTERN,
@@ -75,7 +76,7 @@ def _order(catalog: Catalog, order_id: str) -> Order:
     return held
 
 
-_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+_SLUG = re.compile(f"^{SLUG_BODY}$")
 _FLAGS = {
     "purpose": "--purpose",
     "procedure": "--procedure",
@@ -189,13 +190,13 @@ def wp_order_new_cmd(
     if not _SLUG.match(slug):
         _refuse(
             f"--slug {slug!r} is not lowercase words joined by hyphens.",
-            "It is the last part of the order's id, ORD-<NN>-<slug> (RP-12 ruling 43).",
+            "It is the last part of the order's id, RO-nnnn-<slug> (requirements model § 13.2).",
         )
     try:
         order = Order.model_validate(
             {
                 **{key: value for key, value in record.items() if key != "slug"},
-                "id": next_order_id(catalog, slug, booked_order_ids(ledger)),
+                "id": next_order_id(catalog, slug, booked_order_ids(ledger), package.kind),
                 "work_package": package.id,
             }
         )
@@ -230,18 +231,18 @@ def wp_order_new_cmd(
 
 _RERUN = {
     "frozen": (
-        "`uv run gz wp order freeze <ORD-id> --baseline REQ-<n>@<revision> --risk-note <text> "
+        "`uv run gz wp order freeze <order-id> --baseline REQ-<n>@<revision> --risk-note <text> "
         "--review-receipt <id> [--approve-alteration <id>] [--declare <kind>:<name>] "
         "--evidence <text>`"
     ),
     "commenced": (
-        "`uv run gz wp order commence <ORD-id> --evidence <text> [--no-isolation <why>]`"
+        "`uv run gz wp order commence <order-id> --evidence <text> [--no-isolation <why>]`"
     ),
-    "accepted": "`uv run gz wp order accept <ORD-id> --evidence <text>`",
+    "accepted": "`uv run gz wp order accept <order-id> --evidence <text>`",
     "closed": (
-        "`uv run gz wp order close <ORD-id> --decision <proceed|redirect|pause|terminate> "
+        "`uv run gz wp order close <order-id> --decision <proceed|redirect|pause|terminate> "
         "--attestor g0 --attestation-text <words> --evidence <text> [--residual-risk <text> | "
-        "--superseded-by <ORD-id> | --revisit-condition <text>]`"
+        "--superseded-by <order-id> | --revisit-condition <text>]`"
     ),
 }
 
@@ -285,7 +286,7 @@ def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredContro
             "frozen",
             f"--declare {written!r} names a {kind} whose name the point grammar does not "
             "admit: a name starts with a letter or digit and holds only letters, digits, "
-            "`.`, `_`, `:` and `-`, since it becomes <ORD-id>/red/<kind>:<name> (RP-12 "
+            "`.`, `_`, `:` and `-`, since it becomes <order-id>/red/<kind>:<name> (RP-12 "
             "ruling 268). Rename the control, or declare one whose name the grammar admits.",
         )
     resolved = surfaces.resolve(kind, name)

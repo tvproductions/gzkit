@@ -59,7 +59,7 @@ subagent's call: a read is no one's act.
 ## Examples
 
 Observed 2026-11-21 in a scratch project set up as
-`tests/commands/test_wp_entry.py` sets one up: `ORD-01-import` commenced and a
+`tests/commands/test_wp_entry.py` sets one up: `RO-0001-import` commenced and a
 `Restoration` dispatch booked on it, the project a git repository. Its MX marker
 was opened by the test helper, so the session id below is that fixture's.
 
@@ -76,7 +76,7 @@ order not yet closed:
 
 ```console
 $ uv run gz wp entry show
-ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)
+ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)
   Booked:      2026-11-21T08:57:53.030919+00:00
   Performer:   D-7b33cf373c3bfc9a
   Description: The stamp generator imports its template again.
@@ -111,11 +111,11 @@ $ uv run gz wp entry show --json
       }
     ],
     "mx_session_id": "test-session",
-    "order": "ORD-01-import",
+    "order": "RO-0001-import",
     "schema": "gzkit.ledger.v1",
     "ts": "2026-11-21T08:57:53.030919+00:00",
     "witness": "uv run -m unittest tests.test_stamp",
-    "work_package": "WP-01-stamp"
+    "work_package": "RP-0001-stamp"
   }
 ]
 ```

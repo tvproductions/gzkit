@@ -6,16 +6,16 @@ owes, and print the inspector's brief for the coordinator to relay unaltered.
 ## Usage
 
 ```bash
-gz wp inspect <WP-id> --order <ORD-id> --point <point> --model <tier> [--pair-receipt <path>] [--root <dir>] [OPTIONS]
+gz wp inspect <WP-id> --order <order-id> --point <point> --model <tier> [--pair-receipt <path>] [--root <dir>] [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `WP-id` | The repair package's id, `WP-<NN>-<slug>`. Required |
-| `--order` | The order that owes the point, `ORD-<NN>-<slug>`, one of the package's. Required |
-| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; `<ORD-id>/red/<kind>:<name>`, a declared control's; or `<ORD-id>/final`, the order's final inspection. Required |
+| `WP-id` | The repair package's id, `RP-/WP-nnnn-<slug>`. Required |
+| `--order` | The order that owes the point, `RO-/WO-nnnn-<slug>`, one of the package's. Required |
+| `--point` | The (I) point: `<TAG-id>/hang`, a tag's hanging; `<TAG-id>/clear`, its clearing; `<TAG-id>/red`, a control tag's red witness; `<order-id>/red/<kind>:<name>`, a declared control's; or `<order-id>/final`, the order's final inspection. Required |
 | `--model` | The model tier the inspector runs on. Required |
 | `--pair-receipt` | A red-witness point's pair receipt, written by [`gz arb pair`](arb-pair.md); required for a red point, refused for any other, and refused when its stated verdict is not the one its runs derive or the red and green receipts it names disagree with it |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
@@ -37,7 +37,7 @@ on its control's red-green pair, taken with `--pair-receipt` from [`gz arb pair`
 and quoted in the brief (rulings 267, 270, 272 and 274); a skill's or rule's red point is
 refused whatever receipt is passed, its pair being its declared self-test's receipt, which
 RP-13 builds, so its point waits. The order's final inspection,
-`<ORD-id>/final`, is owed once the order was frozen and every other point it owes is
+`<order-id>/final`, is owed once the order was frozen and every other point it owes is
 signed; it is inspected once the order is accepted, reads the order's whole record, and
 gates every Gate 5 decision but a pause (rulings 14, 271 and 273). A paused order's final
 is inspected on the pause once no tag its acceptance carried still hangs, and its repair
@@ -75,7 +75,7 @@ current acceptance input digest. Nothing in it is the coordinator's; the QAI per
 it at O8. A relayed prompt could still be edited, so this stops mistakes and shortcuts,
 not forgery (ruling 1's limit).
 
-The inspector's review is imported with `gz wp acceptance <ORD-id> review --receipt
+The inspector's review is imported with `gz wp acceptance <order-id> review --receipt
 <path>` once the order's acceptance is initialized, on a frozen order too: a frozen repair
 order's acceptance admits `init`, an inspection's review and `status` alone (ruling 248).
 The import binds the review to the dispatch its receipt names, sets its check tier
@@ -107,23 +107,23 @@ unsigned, and readiness, so `gz wp order accept`, while any owed point is (rulin
 ## Examples
 
 Observed in the fixture project of `tests/commands/test_wp_inspect.py`, at its temporary
-root `/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh`, holding `WP-01-stamp` initiated and `ORD-01-import` frozen with
+root `/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh`, holding `RP-0001-stamp` initiated and `RO-0001-import` frozen with
 `TAG-0001-stamp-hook` hung:
 
 ```console
-$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/hang --model sonnet
+$ uv run gz wp inspect RP-0001-stamp --order RO-0001-import --point TAG-0001-stamp-hook/hang --model sonnet
 Minted QAI dispatch D-ba582a847549052b on point TAG-0001-stamp-hook/hang of order
-ORD-01-import, for
+RO-0001-import, for
 /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
 Relay this brief to the inspector unaltered:
 GZKIT-DISPATCH: D-ba582a847549052b
 
-You are the inspector (QAI) the runtime dispatched on order ORD-01-import of repair package WP-01-stamp, for the project at /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
+You are the inspector (QAI) the runtime dispatched on order RO-0001-import of repair package RP-0001-stamp, for the project at /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
 Your subject is one (I) point: TAG-0001-stamp-hook/hang, a tag's hanging (RP-12 rulings 14, 236).
 
 The point's events, as the ledger booked them:
-tag_issued: {"check_level": "C", "event": "tag_issued", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.390485+00:00", "work_package": "WP-01-stamp"}
-tag_hung: {"check_level": "C", "dispatch_id": "D-3ab340ea2b687eb0", "event": "tag_hung", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "issued_by_session": "test-session", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.411958+00:00", "work_package": "WP-01-stamp"}
+tag_issued: {"check_level": "C", "event": "tag_issued", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "mx_session_id": "test-session", "order": "RO-0001-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.390485+00:00", "work_package": "RP-0001-stamp"}
+tag_hung: {"check_level": "C", "dispatch_id": "D-3ab340ea2b687eb0", "event": "tag_hung", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "issued_by_session": "test-session", "mx_session_id": "test-session", "order": "RO-0001-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.411958+00:00", "work_package": "RP-0001-stamp"}
 
 The check this point owes: Check that the surface validator:hexagon-tests is isolated in the position the tag declares, off, guarding against the hazard it names: The scope reads a half-built map.
 
@@ -135,20 +135,20 @@ A verdict of "accepted" with no finding signs the point. A verdict of "refuted" 
 A point the order does not owe yet, and the commencement the unsigned hanging point holds:
 
 ```console
-$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/clear --model sonnet
-Order ORD-01-import owes no point TAG-0001-stamp-hook/clear: it owes one at each
+$ uv run gz wp inspect RP-0001-stamp --order RO-0001-import --point TAG-0001-stamp-hook/clear --model sonnet
+Order RO-0001-import owes no point TAG-0001-stamp-hook/clear: it owes one at each
 tag it hung and each it cleared, and a red witness at each validator, check or
 hook tag it cleared and each control its freeze declared (RP-12 rulings 14, 242,
 266 and 268). Owed: TAG-0001-stamp-hook/hang.
-$ uv run gz wp order commence ORD-01-import --evidence E
-Order ORD-01-import has hung tag(s) no inspector has checked:
+$ uv run gz wp order commence RO-0001-import --evidence E
+Order RO-0001-import has hung tag(s) no inspector has checked:
 TAG-0001-stamp-hook/hang. It commences only once each tag hanging carries an
 accepted (I) review with no finding, so no work runs on an isolation unchecked
 (RP-12 rulings 14 and 243). Mint each point's QAI dispatch with `uv run gz wp
-inspect WP-01-stamp --order ORD-01-import --point <TAG-id>/hang --model <tier>`,
+inspect RP-0001-stamp --order RO-0001-import --point <TAG-id>/hang --model <tier>`,
 relay its brief, and import the review with `uv run gz wp acceptance
-ORD-01-import review --receipt <path>`, then commence. Nothing was written;
-correct the call and re-run `uv run gz wp order commence <ORD-id> --evidence
+RO-0001-import review --receipt <path>`, then commence. Nothing was written;
+correct the call and re-run `uv run gz wp order commence <order-id> --evidence
 <text> [--no-isolation <why>]`.
 ```
 

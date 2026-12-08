@@ -62,9 +62,9 @@ from gzkit.work_package_run import (
 if TYPE_CHECKING:
     from gzkit.mx.git_commits import CommitsUnreadableError
 
-_REPAIR = "WP-01-stamp"
-_DELIVERY = "WP-02-deliver"
-_ORDER = "ORD-01-import"
+_REPAIR = "RP-0001-stamp"
+_DELIVERY = "WP-0002-deliver"
+_ORDER = "RO-0001-import"
 #: Ruling 207's five, written out from its words: an unclear procedure, rework inside
 #: scope, a result outside its specification, a deletion, history-rewrite or force-push,
 #: and a change of scope.
@@ -741,7 +741,7 @@ class APerformerStopsItsOwnOrder(_StopCase):
 
     def test_a_dispatch_on_another_package_or_on_no_order_is_refused(self) -> None:
         for dispatch in (
-            self.seat_dispatch(work_package="WP-09-other", order="ORD-09-other"),
+            self.seat_dispatch(work_package="RP-0009-other", order="RO-0009-other"),
             self.seat_dispatch(order=None),
         ):
             with self.subTest(dispatch=dispatch):

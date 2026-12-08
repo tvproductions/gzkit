@@ -35,8 +35,8 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
 at revision 2:
 
 ```console
-$ uv run gz wp initiate WP-02-resume --operator-text "start the resume package"
-WP-02-resume: nothing -> initiated
+$ uv run gz wp initiate WP-0002-resume --operator-text "start the resume package"
+WP-0002-resume: nothing -> initiated
 ```
 
 ## Exit codes

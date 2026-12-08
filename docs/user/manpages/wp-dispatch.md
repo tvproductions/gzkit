@@ -8,8 +8,8 @@ one the coordinator abandoned.
 
 ```bash
 gz wp dispatch <WP-id> --role <role> --model <tier> --req <REQ> [--root <dir>] [OPTIONS]
-gz wp dispatch <WP-id> --order <ORD-id> --role <role> --model <tier> --req <REQ> [--root <dir>] [OPTIONS]
-gz wp dispatch <WP-id> --order <ORD-id> --role Repair|Restoration --model <tier> [--root <dir>] [OPTIONS]
+gz wp dispatch <WP-id> --order <order-id> --role <role> --model <tier> --req <REQ> [--root <dir>] [OPTIONS]
+gz wp dispatch <WP-id> --order <order-id> --role Repair|Restoration --model <tier> [--root <dir>] [OPTIONS]
 gz wp dispatch <WP-id> --void <D-id> --reason <why> [OPTIONS]
 ```
 
@@ -24,7 +24,7 @@ gz wp dispatch <WP-id> --void <D-id> --reason <why> [OPTIONS]
 | `--reason` | Why the run is single-driver: required with `SingleDriver`, refused otherwise. With `--void`, why the dispatch is abandoned, required |
 | `--void` | Abandon this booked dispatch, `D-` and 16 hex digits, instead of booking one; takes none of booking's flags |
 | `--root` | The project root the dispatch is for, an existing directory. Defaults to this project's root |
-| `--order` | The order dispatched on, `ORD-<NN>-<slug>`, one of the package's. Required on a repair package. It must be commenced, and `--req` must name a REQ its freeze holds; a `Repair` dispatch takes it frozen instead and a `Restoration` dispatch commenced, each naming no REQ. Taken by no `--void` |
+| `--order` | The order dispatched on, `RO-/WO-nnnn-<slug>`, one of the package's. Required on a repair package. It must be commenced, and `--req` must name a REQ its freeze holds; a `Repair` dispatch takes it frozen instead and a `Restoration` dispatch commenced, each naming no REQ. Taken by no `--void` |
 | `--json` | Output as JSON: the booked event, `dispatch_id`, `intended_root` and `order` included |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -125,17 +125,17 @@ booked, or booked on another package is refused with exit 3.
 
 ## Examples
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-02-loop`, a
+Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
 delivery package commenced on `REQ-7@1`:
 
 ```console
-$ uv run gz wp dispatch WP-02-loop --role Implementer --model sonnet --req REQ-7
-Recorded Implementer on REQ-7@1 of WP-02-loop as dispatch D-479347538505df73,
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7
+Recorded Implementer on REQ-7@1 of WP-0002-loop as dispatch D-479347538505df73,
 for /private/tmp/gz-act5.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-479347538505df73
-$ uv run gz wp dispatch WP-02-loop --role Implementer --model sonnet --req REQ-7 --root ../gz-act5-scratch
-Recorded Implementer on REQ-7@1 of WP-02-loop as dispatch D-1cb6a87eacd9ad34,
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7 --root ../gz-act5-scratch
+Recorded Implementer on REQ-7@1 of WP-0002-loop as dispatch D-1cb6a87eacd9ad34,
 for /private/tmp/gz-act5-scratch.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-1cb6a87eacd9ad34
@@ -144,48 +144,48 @@ GZKIT-DISPATCH: D-1cb6a87eacd9ad34
 Voiding an abandoned dispatch, then the refusals, in the same project:
 
 ```console
-$ uv run gz wp dispatch WP-02-loop --void D-1cb6a87eacd9ad34 --reason "never spawned"
-Voided dispatch D-1cb6a87eacd9ad34 on WP-02-loop: never spawned.
-$ uv run gz wp dispatch WP-02-loop --void D-1cb6a87eacd9ad34 --reason "again"
+$ uv run gz wp dispatch WP-0002-loop --void D-1cb6a87eacd9ad34 --reason "never spawned"
+Voided dispatch D-1cb6a87eacd9ad34 on WP-0002-loop: never spawned.
+$ uv run gz wp dispatch WP-0002-loop --void D-1cb6a87eacd9ad34 --reason "again"
 No live dispatch D-1cb6a87eacd9ad34 is booked; nothing to void.
-$ uv run gz wp dispatch WP-02-loop --void D-1cb6a87eacd9ad34
+$ uv run gz wp dispatch WP-0002-loop --void D-1cb6a87eacd9ad34
 --void needs --reason, why the dispatch is abandoned.
 ```
 
-On a repair package, in the same project, holding `WP-01-stamp` initiated and
-`ORD-01-import` commenced on `REQ-8@1`:
+On a repair package, in the same project, holding `RP-0001-stamp` initiated and
+`RO-0001-import` commenced on `REQ-8@1`:
 
 ```console
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --req REQ-8
-Recorded Implementer on REQ-8@1 of order ORD-01-import of WP-01-stamp as
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --req REQ-8
+Recorded Implementer on REQ-8@1 of order RO-0001-import of RP-0001-stamp as
 dispatch D-155d7b71611281cf, for /private/tmp/gz-act5.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-155d7b71611281cf
-$ uv run gz wp dispatch WP-01-stamp --role Implementer --model sonnet --req REQ-8
-WP-01-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
-the order: `uv run gz wp dispatch WP-01-stamp --order <ORD-id> ...`.
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Implementer --model sonnet --issue 1301
+$ uv run gz wp dispatch RP-0001-stamp --role Implementer --model sonnet --req REQ-8
+RP-0001-stamp is a repair package; its run is its orders' (RP-12 ruling 44). Name
+the order: `uv run gz wp dispatch RP-0001-stamp --order <order-id> ...`.
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Implementer --model sonnet --issue 1301
 BLOCKERS: gz: error: unrecognized arguments: --issue 1301
 ```
 
 On the same repair package's order, its craftsman's two roles (rulings 108, 109
 and 130 to 132), observed 2026-11-17 in a temporary project set up as
-`tests/commands/test_wp_tag.py` sets one up, `ORD-01-import` frozen. While the
+`tests/commands/test_wp_tag.py` sets one up, `RO-0001-import` frozen. While the
 order is frozen, Restoration is refused, Repair is booked, and a Repair naming a
 REQ is refused:
 
 ```console
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
-Order ORD-01-import is frozen; a Restoration dispatch takes a commenced order
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
+Order RO-0001-import is frozen; a Restoration dispatch takes a commenced order
 alone (RP-12 ruling 132). Commence the order first: `uv run gz wp order commence
-ORD-01-import --evidence <ref>`.
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model sonnet
-Recorded Repair on order ORD-01-import of WP-01-stamp as dispatch
+RO-0001-import --evidence <ref>`.
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet
+Recorded Repair on order RO-0001-import of RP-0001-stamp as dispatch
 D-4e0c7d9be3e770dd, for
 /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpo3_3j8qn.
 Put this line in the dispatched agent's prompt:
 GZKIT-DISPATCH: D-4e0c7d9be3e770dd
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model sonnet --req REQ-1
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet --req REQ-1
 A Repair dispatch is bound to its order and names no REQ (RP-12 ruling 130 and
 rulings 108 and 131). Re-run the call without --req REQ-1.
 ```
@@ -193,15 +193,15 @@ rulings 108 and 131). Re-run the call without --req REQ-1.
 Once the order is commenced, Repair is refused and Restoration is booked:
 
 ```console
-$ uv run gz wp order commence ORD-01-import --evidence E
-ORD-01-import: frozen -> commenced
+$ uv run gz wp order commence RO-0001-import --evidence E
+RO-0001-import: frozen -> commenced
   airlock in: proceed
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model sonnet
-Order ORD-01-import is commenced; a Repair dispatch takes a frozen order alone
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet
+Order RO-0001-import is commenced; a Repair dispatch takes a frozen order alone
 (RP-12 rulings 108 and 131). Read the order's state with `uv run gz wp order
-show ORD-01-import`.
-$ uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
-Recorded Restoration on order ORD-01-import of WP-01-stamp as dispatch
+show RO-0001-import`.
+$ uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
+Recorded Restoration on order RO-0001-import of RP-0001-stamp as dispatch
 D-3c727265288aded0, for
 /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpo3_3j8qn.
 Put this line in the dispatched agent's prompt:
@@ -211,7 +211,7 @@ GZKIT-DISPATCH: D-3c727265288aded0
 With `REQ-7@1` at the bound:
 
 ```console
-$ uv run gz wp dispatch WP-02-loop --role Implementer --model sonnet --req REQ-7
+$ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-7
 REQ-7@1 has used the bound of 2 fix cycles; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```

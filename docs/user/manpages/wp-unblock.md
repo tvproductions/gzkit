@@ -8,8 +8,8 @@ the operator's lift of any stop without a resolution (rulings 222 and 223).
 ## Usage
 
 ```bash
-gz wp unblock <WP-id> [--order <ORD-id>] [--answer <answer>] [--attestor <who> --operator-text <words>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--review <review-id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
-gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text <words>
+gz wp unblock <WP-id> [--order <order-id>] [--answer <answer>] [--attestor <who> --operator-text <words>] [--commit <sha>] [--entry <ENT-id>]... [--tag <TAG-id>]... [--departure <id>] [--review <review-id>] [--exit <exit>] [--req <REQ>] [OPTIONS]
+gz wp unblock <WP-id> [--order <order-id>] --lift --attestor <who> --operator-text <words>
 ```
 
 ## Options
@@ -28,7 +28,7 @@ gz wp unblock <WP-id> [--order <ORD-id>] --lift --attestor <who> --operator-text
 | `--review` | `buy-back`: the accepted (I) review that buys back, the re-inspection of the point the refuted review left unsigned, by its id (RP-12 rulings 253 and 254) |
 | `--exit` | `reopen`, `departure`, `hold` or `terminate`. The operator's ruling on the operator's decision owed alone; required at the bound |
 | `--req` | The REQ a `reopen` or `departure` exit names, from the frozen baseline |
-| `--order` | The order, `ORD-<NN>-<slug>`, one of the package's; its stop alone is answered |
+| `--order` | The order, `RO-/WO-nnnn-<slug>`, one of the package's; its stop alone is answered |
 | `--json` | Output as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -141,28 +141,28 @@ takes no further repair. The marker is never read for a lift.
 ## Examples
 
 Observed through the CLI on the unit tests' commenced-order fixture
-(`tests/commands/test_wp_order_run.py`), `ORD-01-import` of the repair package
-`WP-01-stamp`, with an MX session `mx-20261128-demo` open and an `Implementer`
+(`tests/commands/test_wp_order_run.py`), `RO-0001-import` of the repair package
+`RP-0001-stamp`, with an MX session `mx-20261128-demo` open and an `Implementer`
 dispatched on the order. A rework stop is authorized, then cleared on the entry the
 performer booked from its stamped call:
 
 ```console
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger rework --reason "The import regressed." --next-action "Authorize the rework."
-Blocked order ORD-01-import of WP-01-stamp on the coordinator: Authorize the
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger rework --reason "The import regressed." --next-action "Authorize the rework."
+Blocked order RO-0001-import of RP-0001-stamp on the coordinator: Authorize the
 rework.
   trigger: rework, holding the order
   ...
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "go on" --attestor g0
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --operator-text "go on" --attestor g0
 The rework stop is answered from the closed list: remedy-authorized (RP-12
-ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
-ORD-01-import --answer remedy-authorized`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
-Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the rework stop
+ruling 13). Name the answer: `uv run gz wp unblock RP-0001-stamp --order
+RO-0001-import --answer remedy-authorized`.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer remedy-authorized
+Answered order RO-0001-import of RP-0001-stamp: remedy-authorized; the rework stop
 still stands, its next answer rework-done.
 $ uv run gz wp entry book --dispatch D-1d0c92660d943f39 --slug stamp-import --description "The import is restored." --before fails --after passes --witness "uv run -m unittest tests.test_stamp"
-Booked ENT-0001-stamp-import on ORD-01-import by D-1d0c92660d943f39.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer rework-done --entry ENT-0001-stamp-import
-Unblocked order ORD-01-import of WP-01-stamp: rework-done.
+Booked ENT-0001-stamp-import on RO-0001-import by D-1d0c92660d943f39.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer rework-done --entry ENT-0001-stamp-import
+Unblocked order RO-0001-import of RP-0001-stamp: rework-done.
 ```
 
 In the same fixture made a git repository, its first commit made before the stop and
@@ -171,67 +171,67 @@ takes the commit that amends it. A second unclear procedure is escalated, and th
 operator's words then answer it:
 
 ```console
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 3 names no witness." --next-action "Amend the procedure."
-Blocked order ORD-01-import of WP-01-stamp on the coordinator: Amend the
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger unclear-procedure --reason "Step 3 names no witness." --next-action "Amend the procedure."
+Blocked order RO-0001-import of RP-0001-stamp on the coordinator: Amend the
 procedure.
   trigger: unclear-procedure, holding the order
   ...
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit d0e0fa312
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer pen-and-ink --commit d0e0fa312
 Commit d0e0fa312ef2525cb08b532e3c3554e3e79c0410 was committed at
 2026-11-28T18:26:04-06:00, not after the stop was booked at
 2026-11-29T00:26:04.275778+00:00, so it cannot be the amendment the stop asked
 for (RP-12 ruling 217). Commit the amendment, then cite it.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 7f16989c8
-Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
-$ uv run gz wp block WP-01-stamp --order ORD-01-import --trigger unclear-procedure --reason "Step 4 contradicts step 2." --next-action "Rule on the order of steps."
-Blocked order ORD-01-import of WP-01-stamp on the coordinator: Rule on the order
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer pen-and-ink --commit 7f16989c8
+Unblocked order RO-0001-import of RP-0001-stamp: pen-and-ink.
+$ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger unclear-procedure --reason "Step 4 contradicts step 2." --next-action "Rule on the order of steps."
+Blocked order RO-0001-import of RP-0001-stamp on the coordinator: Rule on the order
 of steps.
   trigger: unclear-procedure, holding the order
   ...
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer escalate
-Answered order ORD-01-import of WP-01-stamp: escalate; the unclear-procedure
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer escalate
+Answered order RO-0001-import of RP-0001-stamp: escalate; the unclear-procedure
 stop still stands, its next answer pen-and-ink, change-order.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 55b72e3d5
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer pen-and-ink --commit 55b72e3d5
 The pen-and-ink answer on the unclear-procedure stop is the operator's act: it
 carries --attestor and the operator's words verbatim in --operator-text, both
 non-blank (RP-12 rulings 32 and 225). It is escalated, so the coordinator no
-longer answers it (RP-12 ruling 216). Run `uv run gz wp unblock WP-01-stamp
---order ORD-01-import --answer pen-and-ink --commit <sha> --attestor g0
---operator-text <words>` or `uv run gz wp unblock WP-01-stamp --order
-ORD-01-import --answer change-order --attestor g0 --operator-text <words>`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit 55b72e3d5 --operator-text "step 4 follows step 2" --attestor g0
-Unblocked order ORD-01-import of WP-01-stamp: pen-and-ink.
+longer answers it (RP-12 ruling 216). Run `uv run gz wp unblock RP-0001-stamp
+--order RO-0001-import --answer pen-and-ink --commit <sha> --attestor g0
+--operator-text <words>` or `uv run gz wp unblock RP-0001-stamp --order
+RO-0001-import --answer change-order --attestor g0 --operator-text <words>`.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer pen-and-ink --commit 55b72e3d5 --operator-text "step 4 follows step 2" --attestor g0
+Unblocked order RO-0001-import of RP-0001-stamp: pen-and-ink.
 ```
 
 The operator's decision owed takes the operator's ruling with no `--answer`:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "go on" --attestor g0
-Unblocked order ORD-01-import of WP-01-stamp: operator-ruling.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --operator-text "go on" --attestor g0
+Unblocked order RO-0001-import of RP-0001-stamp: operator-ruling.
 ```
 
 The operator lifts a rework stop without a resolution; a lift beside an answer is
 refused:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --answer rework-done --attestor g0 --operator-text "lift it"
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --lift --answer rework-done --attestor g0 --operator-text "lift it"
 The operator's lift of the rework stop carries the operator's words alone, never
 --answer: a lift ends the stop without a resolution, so it takes no answer and
 cites no evidence (RP-12 rulings 222 and 223). Run `uv run gz wp unblock
-WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text <words>`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --lift --attestor g0 --operator-text "the rework is withdrawn; lift it"
-Lifted the stop on order ORD-01-import of WP-01-stamp, without a resolution.
+RP-0001-stamp --order RO-0001-import --lift --attestor g0 --operator-text <words>`.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --lift --attestor g0 --operator-text "the rework is withdrawn; lift it"
+Lifted the stop on order RO-0001-import of RP-0001-stamp, without a resolution.
 ```
 
 On the unit tests' delivery-package fixture (`tests/commands/test_wp_run.py`),
-`WP-01-loop` blocked with `REQ-7@2` at the bound:
+`WP-0001-loop` blocked with `REQ-7@2` at the bound:
 
 ```console
-$ uv run gz wp unblock WP-01-loop --operator-text again --attestor g0
+$ uv run gz wp unblock WP-0001-loop --operator-text again --attestor g0
 REQ-7@2 at the bound; name an exit: reopen, departure, hold, terminate.
-$ uv run gz wp unblock WP-01-loop --operator-text "hold it" --attestor g0 --exit hold
-Unblocked WP-01-loop: operator-ruling by exit hold.
-$ uv run gz wp dispatch WP-01-loop --role Implementer --model sonnet --req REQ-7
+$ uv run gz wp unblock WP-0001-loop --operator-text "hold it" --attestor g0 --exit hold
+Unblocked WP-0001-loop: operator-ruling by exit hold.
+$ uv run gz wp dispatch WP-0001-loop --role Implementer --model sonnet --req REQ-7
 REQ-7@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```
@@ -275,7 +275,7 @@ other points of the order still hold open inspector's lines, the unblock carries
 inspector's line resolves it (ruling 260).
 
 ```bash
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer buy-back --review 77844d1288af0cac6107eb42ca42f9af3c4c34ed19e667a59a17b6946c2bbc0a
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer buy-back --review 77844d1288af0cac6107eb42ca42f9af3c4c34ed19e667a59a17b6946c2bbc0a
 ```
 
 A refuted re-inspection carrying a typed `stop` (ruling 257) escalates the standing
@@ -289,6 +289,6 @@ the buy-back again, and the order's inspector's lines stay open until the buy-ba
 them. A later re-inspection's `stop` may escalate it again.
 
 ```bash
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer pen-and-ink --commit <sha> --attestor g0 --operator-text <words>
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer change-order --attestor g0 --operator-text <words>
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer pen-and-ink --commit <sha> --attestor g0 --operator-text <words>
+uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer change-order --attestor g0 --operator-text <words>
 ```

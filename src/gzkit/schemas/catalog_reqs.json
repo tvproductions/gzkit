@@ -192,7 +192,7 @@
         },
         "held_on": {
           "description": "The repair package it is held on.",
-          "pattern": "^WP-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$",
+          "pattern": "^(?:WP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$",
           "title": "Held On",
           "type": "string"
         },

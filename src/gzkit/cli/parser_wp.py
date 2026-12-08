@@ -67,7 +67,7 @@ def register_wp_parsers(commands: argparse._SubParsersAction[StableArgumentParse
             "and their ledger events. Lifecycle, one step at a time: initiated,\n"
             "frozen, commenced, accepted, closed."
         ),
-        epilog=build_epilog(["gz wp show WP-01-astral"]),
+        epilog=build_epilog(["gz wp show RP-0016-astral"]),
     )
     wp_commands = p_wp.add_subparsers(dest="wp_command")
     wp_commands.required = True
@@ -171,15 +171,18 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(
             [
-                "gz wp dispatch WP-01-x --role Implementer --model sonnet --req REQ-1",
-                "gz wp dispatch WP-01-x --order ORD-01-y --role Implementer --model m --req REQ-1",
-                "gz wp dispatch WP-01-x --order ORD-01-y --role Repair --model m",
-                "gz wp dispatch WP-01-x --role Implementer --model m --req REQ-1 --root ../tmp",
-                "gz wp dispatch WP-01-x --void D-0123456789abcdef --reason 'never spawned'",
+                "gz wp dispatch RP-0001-x --role Implementer --model sonnet --req REQ-1",
+                (
+                    "gz wp dispatch RP-0001-x --order RO-0001-y --role Implementer --model m"
+                    " --req REQ-1"
+                ),
+                "gz wp dispatch RP-0001-x --order RO-0001-y --role Repair --model m",
+                "gz wp dispatch RP-0001-x --role Implementer --model m --req REQ-1 --root ../tmp",
+                "gz wp dispatch RP-0001-x --void D-0123456789abcdef --reason 'never spawned'",
             ]
         ),
     )
-    p_dispatch.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_dispatch.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_dispatch.add_argument(
         "--role",
         default=None,
@@ -203,7 +206,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="The project root the dispatch is for; defaults to this project's",
     )
     p_dispatch.add_argument(
-        "--order", default=None, help="The order dispatched on, ORD-<NN>-<slug>"
+        "--order", default=None, help="The order dispatched on, RO-/WO-nnnn-<slug>"
     )
     add_json_flag(p_dispatch)
     p_dispatch.set_defaults(func=lambda a: _dispatch_or_void(p_dispatch, a))
@@ -214,8 +217,8 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         description=(
             "Mint the one QAI dispatch the runtime books, against an (I) point the\n"
             "order's record owes: a tag's hanging, <TAG-id>/hang, its clearing,\n"
-            "<TAG-id>/clear, a red witness, <TAG-id>/red or <ORD-id>/red/<kind>:<name>,\n"
-            "taken with its pair receipt, or the final inspection, <ORD-id>/final\n"
+            "<TAG-id>/clear, a red witness, <TAG-id>/red or <order-id>/red/<kind>:<name>,\n"
+            "taken with its pair receipt, or the final inspection, <order-id>/final\n"
             "(RP-12 rulings 14, 236, 242, 245, 268, 271 and 274). The coordinator\n"
             "dispatches no inspector, so `gz wp dispatch --role QAI` is refused. It\n"
             "refuses a point not owed, one signed or holding a live QAI dispatch, and an\n"
@@ -225,23 +228,26 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(
             [
-                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/hang --model sonnet",
-                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/clear --model m --json",
+                "gz wp inspect RP-0001-x --order RO-0001-y --point TAG-0001-z/hang --model sonnet",
                 (
-                    "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/red --model m"
+                    "gz wp inspect RP-0001-x --order RO-0001-y --point TAG-0001-z/clear --model"
+                    " m --json"
+                ),
+                (
+                    "gz wp inspect RP-0001-x --order RO-0001-y --point TAG-0001-z/red --model m"
                     " --pair-receipt artifacts/receipts/arb-pair-<id>.json"
                 ),
             ]
         ),
     )
-    p_inspect.add_argument("work_package", help="The repair package's id, WP-<NN>-<slug>")
+    p_inspect.add_argument("work_package", help="The repair package's id, RP-/WP-nnnn-<slug>")
     p_inspect.add_argument(
-        "--order", required=True, help="The order that owes the point, ORD-<NN>-<slug>"
+        "--order", required=True, help="The order that owes the point, RO-/WO-nnnn-<slug>"
     )
     p_inspect.add_argument(
         "--point",
         required=True,
-        help="The (I) point: <TAG-id>/<hang|clear|red>, <ORD-id>/red/<kind>:<name> or /final",
+        help="The (I) point: <TAG-id>/<hang|clear|red>, <order-id>/red/<kind>:<name> or /final",
     )
     p_inspect.add_argument("--model", required=True, help="The model tier the inspector runs on")
     p_inspect.add_argument(
@@ -285,23 +291,23 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         epilog=build_epilog(
             [
                 (
-                    "gz wp block WP-01-x --trigger operator-decision --reason R "
+                    "gz wp block RP-0001-x --trigger operator-decision --reason R "
                     '--next-action "rule on REQ-1"'
                 ),
                 (
-                    "gz wp block WP-01-x --order ORD-01-y --trigger unclear-procedure "
+                    "gz wp block RP-0001-x --order RO-0001-y --trigger unclear-procedure "
                     '--reason R --next-action "amend the procedure"'
                 ),
             ]
         ),
     )
-    p_block.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_block.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_block.add_argument(
         "--trigger", required=True, choices=STOP_TRIGGERS, help="The stop's trigger (ruling 206)"
     )
     p_block.add_argument("--reason", required=True, help="Why the package cannot proceed")
     p_block.add_argument("--next-action", required=True, help="The decision the resolver owes")
-    p_block.add_argument("--order", default=None, help="The order held alone, ORD-<NN>-<slug>")
+    p_block.add_argument("--order", default=None, help="The order held alone, RO-/WO-nnnn-<slug>")
     p_block.add_argument(
         "--dispatch",
         default=None,
@@ -339,15 +345,18 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(
             [
-                'gz wp unblock WP-01-x --attestor g0 --operator-text "hold" --exit hold',
-                "gz wp unblock WP-01-x --order ORD-01-y --answer remedy-authorized",
-                "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-0001-z",
-                'gz wp unblock WP-01-x --order ORD-01-y --lift --attestor g0 --operator-text "go"',
-                "gz wp unblock WP-01-x --order ORD-01-y --answer buy-back --review <review-id>",
+                'gz wp unblock RP-0001-x --attestor g0 --operator-text "hold" --exit hold',
+                "gz wp unblock RP-0001-x --order RO-0001-y --answer remedy-authorized",
+                "gz wp unblock RP-0001-x --order RO-0001-y --answer rework-done --entry ENT-0001-z",
+                (
+                    "gz wp unblock RP-0001-x --order RO-0001-y --lift --attestor g0"
+                    ' --operator-text "go"'
+                ),
+                "gz wp unblock RP-0001-x --order RO-0001-y --answer buy-back --review <review-id>",
             ]
         ),
     )
-    p_unblock.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_unblock.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_unblock.add_argument(
         "--answer",
         default=None,
@@ -372,7 +381,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="reopen, departure, hold or terminate; required at the bound",
     )
     p_unblock.add_argument("--req", default=None, help="The REQ a reopen or departure names")
-    p_unblock.add_argument("--order", default=None, help="The order unblocked, ORD-<NN>-<slug>")
+    p_unblock.add_argument("--order", default=None, help="The order unblocked, RO-/WO-nnnn-<slug>")
     p_unblock.add_argument("--commit", default=None, help="pen-and-ink: the amending commit")
     p_unblock.add_argument(
         "--entry",
@@ -479,9 +488,9 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "attach",
         help="Attach GitHub issues to a repair package",
         description="Attach GitHub issues to a repair package.",
-        epilog=build_epilog(["gz wp attach WP-01-astral --issue 1184"]),
+        epilog=build_epilog(["gz wp attach RP-0016-astral --issue 1184"]),
     )
-    p_attach.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_attach.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_attach.add_argument(
         "--issue", dest="issues", type=int, action="append", required=True, help="Repeatable"
     )
@@ -500,10 +509,10 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
             "The package itself closes only through Gate 5 (gz wp close)."
         ),
         epilog=build_epilog(
-            ["gz wp resolve WP-01-astral 1183 --commit abc1234 --reviewer spec-reviewer"]
+            ["gz wp resolve RP-0016-astral 1183 --commit abc1234 --reviewer spec-reviewer"]
         ),
     )
-    p_resolve.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_resolve.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_resolve.add_argument("issue", type=int, help="The GitHub issue number")
     p_resolve.add_argument("--commit", required=True, help="The fix's commit SHA")
     p_resolve.add_argument("--reviewer", required=True, help="Who confirmed the fix")
@@ -525,9 +534,9 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
             "Append objective quality evidence (receipts, commits, paths) to a live\n"
             "work package's record. Entries are never edited, removed or repeated."
         ),
-        epilog=build_epilog(['gz wp evidence WP-01-astral --oqe "commit abc1234"']),
+        epilog=build_epilog(['gz wp evidence RP-0016-astral --oqe "commit abc1234"']),
     )
-    p_evidence.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_evidence.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_evidence.add_argument(
         "--oqe", dest="items", action="append", required=True, help="One entry; repeatable"
     )
@@ -542,9 +551,9 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "show",
         help="Show a work package's record, state and ledger history",
         description="Show a work package's record, its lifecycle state and its ledger history.",
-        epilog=build_epilog(["gz wp show WP-01-astral --json"]),
+        epilog=build_epilog(["gz wp show RP-0016-astral --json"]),
     )
-    p_show.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_show.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     add_json_flag(p_show)
     p_show.set_defaults(
         func=lambda a: _lazy("wp_show_cmd")(work_package=a.work_package, as_json=a.as_json)
@@ -578,10 +587,10 @@ def _register_wp_acceptance(
         ),
         epilog=build_epilog(
             [
-                "gz wp acceptance WP-01-x init --author implementing-session",
-                "gz wp acceptance WP-01-x prove --spec controls.json",
-                "gz wp acceptance WP-01-x status --json",
-                "gz wp acceptance ORD-01-y init --author implementing-session",
+                "gz wp acceptance RP-0001-x init --author implementing-session",
+                "gz wp acceptance RP-0001-x prove --spec controls.json",
+                "gz wp acceptance RP-0001-x status --json",
+                "gz wp acceptance RO-0001-y init --author implementing-session",
             ]
         ),
     )
@@ -597,9 +606,9 @@ def _register_wp_lifecycle(
         "initiate",
         help="Initiate a work package on the operator's words",
         description="Initiate a work package on the operator's words.",
-        epilog=build_epilog(['gz wp initiate WP-01-astral --operator-text "start it"']),
+        epilog=build_epilog(['gz wp initiate RP-0016-astral --operator-text "start it"']),
     )
-    p_initiate.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_initiate.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_initiate.add_argument("--operator-text", required=True, help="The operator's words")
     p_initiate.add_argument("--evidence", default="operator initiation", help="Justification")
     add_json_flag(p_initiate)
@@ -623,9 +632,11 @@ def _register_wp_lifecycle(
             "check. A repair package moves only initiated -> closed; its orders\n"
             "carry this state (RP-12 ruling 44)."
         ),
-        epilog=build_epilog(["gz wp freeze WP-01-x --risk-note R --review-receipt V --evidence E"]),
+        epilog=build_epilog(
+            ["gz wp freeze RP-0001-x --risk-note R --review-receipt V --evidence E"]
+        ),
     )
-    p_freeze.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_freeze.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_freeze.add_argument("--baseline", action="append", default=[], help="REQ-<n>@<rev>")
     p_freeze.add_argument("--risk-note", required=True, help="The short risk note")
     p_freeze.add_argument("--review-receipt", required=True, help="The reviewer's receipt")
@@ -657,9 +668,9 @@ def _register_wp_lifecycle(
             "A repair package moves only initiated -> closed; its orders carry this\n"
             "state (RP-12 ruling 44)."
         ),
-        epilog=build_epilog(["gz wp commence WP-01-astral --evidence tags-hung"]),
+        epilog=build_epilog(["gz wp commence RP-0016-astral --evidence tags-hung"]),
     )
-    p_commence.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_commence.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_commence.add_argument("--evidence", required=True, help="What justifies the move")
     add_json_flag(p_commence)
     p_commence.set_defaults(
@@ -678,13 +689,13 @@ def _register_wp_lifecycle(
         help="Record a delivery package's own final inspection (C10)",
         description=(
             "Record a commenced delivery package's own final inspection (C10): the\n"
-            "accept itself, not a repair order's QAI point <ORD-id>/final.\n"
+            "accept itself, not a repair order's QAI point <order-id>/final.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
             "state (RP-12 ruling 44)."
         ),
-        epilog=build_epilog(["gz wp accept WP-01-astral --evidence final-inspection"]),
+        epilog=build_epilog(["gz wp accept RP-0016-astral --evidence final-inspection"]),
     )
-    p_accept.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_accept.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_accept.add_argument("--evidence", required=True, help="What justifies the move")
     add_json_flag(p_accept)
     p_accept.set_defaults(
@@ -711,17 +722,17 @@ def _register_wp_close_change(
         epilog=build_epilog(
             [
                 (
-                    "gz wp close WP-01-x --decision proceed --attestor g0 "
+                    "gz wp close RP-0001-x --decision proceed --attestor g0 "
                     "--residual-risk R --evidence E"
                 ),
                 (
-                    'gz wp close WP-02-repair --attestor g0 --operator-text "close it" '
+                    'gz wp close RP-0002-repair --attestor g0 --operator-text "close it" '
                     "--residual-risk R --evidence E"
                 ),
             ]
         ),
     )
-    p_close.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_close.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_close.add_argument(
         "--decision",
         choices=("proceed", "redirect", "pause", "terminate"),
@@ -772,15 +783,15 @@ def _register_wp_close_change(
         ),
         epilog=build_epilog(
             [
-                'gz wp change WP-01-x --rung pen_and_ink --change C --superseded "S"',
+                'gz wp change RP-0001-x --rung pen_and_ink --change C --superseded "S"',
                 (
-                    'gz wp change WP-01-x --rung attachment --attestor g0 --operator-text "add" '
+                    'gz wp change RP-0001-x --rung attachment --attestor g0 --operator-text "add" '
                     "--change C"
                 ),
             ]
         ),
     )
-    p_change.add_argument("work_package", help="The work package's id, WP-<NN>-<slug>")
+    p_change.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_change.add_argument(
         "--rung", required=True, choices=_RUNGS, metavar="RUNG", help=", ".join(_RUNGS)
     )

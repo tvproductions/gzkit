@@ -49,7 +49,7 @@ builds (ruling 270).
 | Option | Description |
 |--------|-------------|
 | `--commit` | The commit that restores the control. Required |
-| `--point` | The red-witness point: `<TAG-id>/red` or `<ORD-id>/red/<kind>:<name>`. Required |
+| `--point` | The red-witness point: `<TAG-id>/red` or `<order-id>/red/<kind>:<name>`. Required |
 | `--json` | Print the pair receipt as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -63,28 +63,28 @@ Observed in this repository on 2026-12-01 and 2026-12-02; the first refusal re-r
 
 ```console
 $ uv run gz arb pair --commit HEAD --point TAG-0001-stamp-hook/hang
-arb pair: --point 'TAG-0001-stamp-hook/hang' is no red-witness point; a pair is run for <TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> --point TAG-0001-stamp-hook/red`.
+arb pair: --point 'TAG-0001-stamp-hook/hang' is no red-witness point; a pair is run for <TAG-id>/red or <order-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> --point TAG-0001-stamp-hook/red`.
 ```
 
 A skill's or rule's red point is refused before any run: its pair is its declared
 self-test's receipt, which RP-13 builds (ruling 270):
 
 ```console
-$ uv run gz arb pair --commit HEAD --point ORD-01-import/red/rule:mx-mode
-arb pair: --point 'ORD-01-import/red/rule:mx-mode' is a rule's red witness, whose pair is its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook point, e.g. `uv run gz arb pair --commit HEAD --point TAG-0001-stamp-hook/red`.
+$ uv run gz arb pair --commit HEAD --point RO-0001-import/red/rule:mx-mode
+arb pair: --point 'RO-0001-import/red/rule:mx-mode' is a rule's red witness, whose pair is its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook point, e.g. `uv run gz arb pair --commit HEAD --point TAG-0001-stamp-hook/red`.
 ```
 
 A commit that changes no production file has nothing to revert, so its pair is not
 paired:
 
 ```console
-$ uv run gz arb pair --commit 10467e2a5 --point ORD-01-import/red/validator:catalog
-arb pair point=ORD-01-import/red/validator:catalog commit=10467e2a5f3a
+$ uv run gz arb pair --commit 10467e2a5 --point RO-0001-import/red/validator:catalog
+arb pair point=RO-0001-import/red/validator:catalog commit=10467e2a5f3a
 verdict=unpaired receipt=arb-pair-10467e2a5f3a-a1cf4f5cb699448fa0fc9dec546a7c54
   red   no-production-hunks
 arb-red-commit-10467e2a5f3a-c375910bea55453c99715660b7439e76
   green skipped      no test module to run
-PAIR NOT PAIRED: ORD-01-import/red/validator:catalog on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274). The commit changes no production code, so it restores no control: pair the commit that restores it. Then re-run `uv run gz arb pair --commit <sha> --point ORD-01-import/red/validator:catalog`.
+PAIR NOT PAIRED: RO-0001-import/red/validator:catalog on 10467e2a5f3a needs every hunk killed (red: no-production-hunks) and the commit's tests passing on its own tree (green: None), so no red-witness inspection can sign it (RP-12 rulings 267 and 274). The commit changes no production code, so it restores no control: pair the commit that restores it. Then re-run `uv run gz arb pair --commit <sha> --point RO-0001-import/red/validator:catalog`.
 ```
 
 A commit whose tests pass on its own tree but leave hunks undriven is not paired either:

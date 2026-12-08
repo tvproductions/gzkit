@@ -58,8 +58,8 @@ from gzkit.session_exit import book_exit_bookmark
 from tests.mx.held import open_marker
 
 _START = datetime(2026, 1, 1, tzinfo=UTC)
-_PACKAGE = "WP-01-stamp"
-_ORDER = "ORD-01-import"
+_PACKAGE = "RP-0001-stamp"
+_ORDER = "RO-0001-import"
 _REVIEW = "a" * 64
 _HANGER = "D-00000000000000aa"
 _ITEM = {
@@ -394,11 +394,11 @@ class TheOrdersView(_TurnoverCase):
     def test_a_commenced_and_an_accepted_order_are_turned_over_and_no_other(self) -> None:
         # given orders opened, frozen, commenced, accepted and closed
         states = {
-            "ORD-01-opened": ["opened"],
-            "ORD-02-frozen": ["opened", "frozen"],
-            "ORD-03-work": ["opened", "frozen", "commenced"],
-            "ORD-04-done": ["opened", "frozen", "commenced", "accepted"],
-            "ORD-05-closed": ["opened", "frozen", "commenced", "accepted", "closed"],
+            "RO-0001-opened": ["opened"],
+            "RO-0002-frozen": ["opened", "frozen"],
+            "RO-0003-work": ["opened", "frozen", "commenced"],
+            "RO-0004-done": ["opened", "frozen", "commenced", "accepted"],
+            "RO-0005-closed": ["opened", "frozen", "commenced", "accepted", "closed"],
         }
         minute = 0
         for order, moves in states.items():
@@ -410,22 +410,22 @@ class TheOrdersView(_TurnoverCase):
         # then the commenced and the accepted orders, each with its state
         self.assertEqual(
             [(o.order, o.state) for o in orders],
-            [("ORD-03-work", "commenced"), ("ORD-04-done", "accepted")],
+            [("RO-0003-work", "commenced"), ("RO-0004-done", "accepted")],
         )
 
     def test_a_stopped_order_carries_the_stop_holding_it(self) -> None:
         # given a commenced order its stop holds, and one no stop holds
-        self.commence(1, "ORD-01-held")
-        self.commence(4, "ORD-02-free")
-        self.block(7, "ORD-01-held")
+        self.commence(1, "RO-0001-held")
+        self.commence(4, "RO-0002-free")
+        self.block(7, "RO-0001-held")
         # when the turnover is read after them
         orders = {o.order: o for o in read_turnover(self.ledger, _at(10)).orders}
         # then the held order names its stop and the other names none
         self.assertEqual(
-            [(stop.order, stop.resolver) for stop in orders["ORD-01-held"].stops],
-            [("ORD-01-held", "operator")],
+            [(stop.order, stop.resolver) for stop in orders["RO-0001-held"].stops],
+            [("RO-0001-held", "operator")],
         )
-        self.assertEqual(orders["ORD-02-free"].stops, ())
+        self.assertEqual(orders["RO-0002-free"].stops, ())
 
     def test_a_stop_booked_after_the_instant_does_not_hold_the_order_at_it(self) -> None:
         # given an order commenced by minute 3 and blocked at minute 5
@@ -1114,10 +1114,10 @@ class TheResume(_HandoffCase):
         # bought back and a second order commenced
         self.open_session(0)
         self.inspector_line(1, "DSC-0001-found", "F-1")
-        self.commence(2, "ORD-01-first")
+        self.commence(2, "RO-0001-first")
         self.write(10)
         self.clear_line(11, "DSC-0001-found")
-        self.commence(12, "ORD-02-second")
+        self.commence(12, "RO-0002-second")
         # when the handoff is resumed at minute 20
         review = self.resume(20).turnover
         # then the line is gone since, the first order stands and the second is new
@@ -1125,7 +1125,7 @@ class TheResume(_HandoffCase):
         self.assertEqual([(e.id, e.status) for e in review.findings], [("DSC-0001-found", "gone")])
         self.assertEqual(
             [(e.id, e.status) for e in review.orders],
-            [("ORD-01-first", "standing"), ("ORD-02-second", "new")],
+            [("RO-0001-first", "standing"), ("RO-0002-second", "new")],
         )
 
 

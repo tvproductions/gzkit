@@ -75,7 +75,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-18 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import` for
+sets one up: `TAG-0001-stamp-hook` issued on `RO-0001-import` for
 `validator:hexagon-tests` in position `off`, the order frozen, the tag hung by its
 `Repair` dispatch, the order commenced, the hanging dispatch voided, the
 clearance authorized, and `Restoration` dispatch `D-e11ff2aa6a9dbeb7` booked on
@@ -98,18 +98,18 @@ blocked and the tag still hung:
 
 ```console
 $ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found on
-Blocked order ORD-01-import on the coordinator: Tag TAG-0001-stamp-hook was hung
+Blocked order RO-0001-import on the coordinator: Tag TAG-0001-stamp-hook was hung
 with validator:hexagon-tests off, and its clear found it on: out of position, so
 restoration stops and the discrepancy goes to the Authorizing Officer (RP-12
 ruling 137, TUM 1.8.5.b(2)). The tag stays hung.
 Tag TAG-0001-stamp-hook was found on, out of position, so it is not cleared: order
-ORD-01-import is blocked on the coordinator and the tag stays hung (RP-12
+RO-0001-import is blocked on the coordinator and the tag stays hung (RP-12
 rulings 137 and 207). The decision owed: Rule on how validator:hexagon-tests
 came to be on, not off, and what restores it; then authorize the remedy on
-ORD-01-import (`uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
+RO-0001-import (`uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer
 remedy-authorized`), have a Restoration dispatch clear TAG-0001-stamp-hook in
-position, and clear the stop on that clear (`uv run gz wp unblock WP-01-stamp
---order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook`) (RP-12
+position, and clear the stop on that clear (`uv run gz wp unblock RP-0001-stamp
+--order RO-0001-import --answer tag-corrected --tag TAG-0001-stamp-hook`) (RP-12
 ruling 215).
 ```
 
@@ -118,9 +118,9 @@ dispatch `D-c3327ebb1b64a04d` in that run):
 
 ```console
 $ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-c3327ebb1b64a04d --position-found off
-Order ORD-01-import is blocked on the coordinator, and a blocked order's acts
+Order RO-0001-import is blocked on the coordinator, and a blocked order's acts
 are held, its clears among them (RP-12 rulings 59 and 137). Run the clear again
-once `uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
+once `uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer
 remedy-authorized` records its resolution.
 ```
 
@@ -128,12 +128,12 @@ The coordinator authorizes the remedy from the main session; the operator's word
 are not its answer:
 
 ```console
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --operator-text "set it off" --attestor g0
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --operator-text "set it off" --attestor g0
 The tag-discrepancy stop is answered from the closed list: remedy-authorized
-(RP-12 ruling 13). Name the answer: `uv run gz wp unblock WP-01-stamp --order
-ORD-01-import --answer remedy-authorized`.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
-Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the
+(RP-12 ruling 13). Name the answer: `uv run gz wp unblock RP-0001-stamp --order
+RO-0001-import --answer remedy-authorized`.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer remedy-authorized
+Answered order RO-0001-import of RP-0001-stamp: remedy-authorized; the
 tag-discrepancy stop still stands, its next answer tag-corrected.
 ```
 
@@ -146,13 +146,13 @@ the surface (ruling 220; observed 2026-11-28 on the same fixture, its dispatch
 $ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-59614b72e4b0d970 --position-found on
 Tag TAG-0001-stamp-hook was hung off on validator:hexagon-tests, and this clear
 found it on: out of position again, under the remedy already authorized. The
-surface is still held by the tag-discrepancy stop on order ORD-01-import of
-WP-01-stamp, which holds validator:hexagon-tests across every order that touches
+surface is still held by the tag-discrepancy stop on order RO-0001-import of
+RP-0001-stamp, which holds validator:hexagon-tests across every order that touches
 it, its remedy authorized at 2026-11-29T00:27:07.807774+00:00, so the clear is
 refused, the tag stays hung and nothing is booked, one stop standing per run
 (RP-12 rulings 59, 215 and 220). Restore validator:hexagon-tests to off, clear
 TAG-0001-stamp-hook in position from the Restoration dispatch, then `uv run gz wp
-unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag <TAG-id>`
+unblock RP-0001-stamp --order RO-0001-import --answer tag-corrected --tag <TAG-id>`
 clears the stop.
 ```
 
@@ -162,8 +162,8 @@ coordinator clears the stop on that clear:
 ```console
 $ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found off
 Cleared TAG-0001-stamp-hook by D-d0f8cc1af71f1440, found off.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook
-Unblocked order ORD-01-import of WP-01-stamp: tag-corrected.
+$ uv run gz wp unblock RP-0001-stamp --order RO-0001-import --answer tag-corrected --tag TAG-0001-stamp-hook
+Unblocked order RO-0001-import of RP-0001-stamp: tag-corrected.
 ```
 
 The same tag again, exit 3:

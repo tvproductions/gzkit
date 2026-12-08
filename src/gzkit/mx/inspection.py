@@ -81,8 +81,8 @@ class InspectRequest(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    work_package: str = Field(..., description="The repair package, WP-<NN>-<slug>")
-    order: str = Field(..., description="The order that owes the point, ORD-<NN>-<slug>")
+    work_package: str = Field(..., description="The repair package, RP-/WP-nnnn-<slug>")
+    order: str = Field(..., description="The order that owes the point, RO-/WO-nnnn-<slug>")
     point: str = Field(..., description="The point, as `gz wp inspect --point` takes it")
     model: str = Field(..., description="The model tier the inspector runs on")
     root: str = Field(..., description="The absolute project root the dispatch is for")
@@ -267,7 +267,7 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     if not is_point_id(request.point):
         _refuse(
             f"--point {request.point!r} names no (I) point; a point is <TAG-id>/hang, "
-            "<TAG-id>/clear, <TAG-id>/red, <ORD-id>/red/<kind>:<name> or <ORD-id>/final "
+            "<TAG-id>/clear, <TAG-id>/red, <order-id>/red/<kind>:<name> or <order-id>/final "
             "(RP-12 rulings 245, 268 and 271)."
         )
     owed = {point.point_id: point for point in owed_points(ledger, request.order)}

@@ -119,7 +119,7 @@ def _repair_req() -> RepairReq:
     return RepairReq(
         id="REQ-3",
         specialization="repair",
-        held_on="WP-02-astral",
+        held_on="RP-0002-astral",
         problem_report=1183,
         statement="The toolchain pin holds again.",
         criteria=(Criterion(state_or_input="a sync", required_outcome="pinned", evidence="t"),),
@@ -129,12 +129,12 @@ def _repair_req() -> RepairReq:
 
 
 def _catalog() -> Catalog:
-    astral = _package("WP-02-astral", "repair").model_copy(update={"issues": (1183, 1184)})
+    astral = _package("RP-0002-astral", "repair").model_copy(update={"issues": (1183, 1184)})
     return Catalog(
         families=(),
         outcomes=(_outcome("H1"), _outcome("H2")),
         reqs=(_req(), _req("REQ-2", member_of="H2"), _repair_req()),
-        work_packages=(_package("WP-01-resume"), astral),
+        work_packages=(_package("WP-0001-resume"), astral),
     )
 
 
@@ -187,7 +187,7 @@ class _LedgerCase(unittest.TestCase):
 
     def move(self, to_state: str, **fields: object) -> WorkPackageTransitionedEvent:
         request = TransitionRequest.model_validate(
-            {"work_package": "WP-01-resume", "to_state": to_state, "evidence": "evt-1", **fields}
+            {"work_package": "WP-0001-resume", "to_state": to_state, "evidence": "evt-1", **fields}
         )
         return record_work_package_transition(_catalog(), self.ledger, request)
 
@@ -212,7 +212,7 @@ class _LedgerCase(unittest.TestCase):
         )
         request = ChangeRequest.model_validate(
             {
-                "work_package": "WP-01-resume",
+                "work_package": "WP-0001-resume",
                 "rung": rung,
                 "change": "Resequence cards.",
                 **words,
@@ -232,7 +232,7 @@ class _LedgerCase(unittest.TestCase):
 
 class TransitionTests(_LedgerCase):
     def test_a_package_with_no_event_is_not_initiated(self) -> None:
-        self.assertIsNone(work_package_state(self.ledger, "WP-01-resume"))
+        self.assertIsNone(work_package_state(self.ledger, "WP-0001-resume"))
 
     def test_initiation_is_booked_on_the_operators_words(self) -> None:
         event = self.move("initiated", operator_text="start the resume package")
@@ -241,7 +241,7 @@ class TransitionTests(_LedgerCase):
         self.assertIsInstance(persisted, WorkPackageTransitionedEvent)
         self.assertEqual(persisted, event)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(
-            (event.id, event.from_state, event.to_state), ("WP-01-resume", None, "initiated")
+            (event.id, event.from_state, event.to_state), ("WP-0001-resume", None, "initiated")
         )
         self.assertEqual(event.operator_text, "start the resume package")
 
@@ -257,7 +257,7 @@ class TransitionTests(_LedgerCase):
             [(e.from_state, e.to_state) for e in moves],
             list(zip((None, *_LIFECYCLE[:-1]), _LIFECYCLE, strict=True)),
         )
-        self.assertEqual(work_package_state(self.ledger, "WP-01-resume"), "closed")
+        self.assertEqual(work_package_state(self.ledger, "WP-0001-resume"), "closed")
 
     def test_a_skipped_or_backward_step_is_refused(self) -> None:
         self.assert_refused(self.move, to_state="frozen", **_FREEZE)
@@ -273,7 +273,7 @@ class TransitionTests(_LedgerCase):
 
     def test_a_package_the_store_lacks_is_refused(self) -> None:
         self.assert_refused(
-            self.move, to_state="initiated", work_package="WP-09-ghost", operator_text="x"
+            self.move, to_state="initiated", work_package="RP-0009-ghost", operator_text="x"
         )
 
     def test_a_field_the_target_state_does_not_carry_is_refused(self) -> None:
@@ -283,9 +283,9 @@ class TransitionTests(_LedgerCase):
 
     def test_each_package_keeps_its_own_state(self) -> None:
         self.walk_to("frozen")
-        self.move("initiated", work_package="WP-02-astral", operator_text="start the repair")
-        self.assertEqual(work_package_state(self.ledger, "WP-01-resume"), "frozen")
-        self.assertEqual(work_package_state(self.ledger, "WP-02-astral"), "initiated")
+        self.move("initiated", work_package="RP-0002-astral", operator_text="start the repair")
+        self.assertEqual(work_package_state(self.ledger, "WP-0001-resume"), "frozen")
+        self.assertEqual(work_package_state(self.ledger, "RP-0002-astral"), "initiated")
 
 
 class FreezeTests(_LedgerCase):
@@ -335,11 +335,11 @@ class _RepairCase(_LedgerCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.move("initiated", work_package="WP-02-astral", operator_text="start the repair")
+        self.move("initiated", work_package="RP-0002-astral", operator_text="start the repair")
 
     def book_order(self, order: str, to_state: str, **fields: object) -> None:
         """Book one order move on this test's own ledger, as the order writer would."""
-        package = fields.pop("package", "WP-02-astral")
+        package = fields.pop("package", "RP-0002-astral")
         event = OrderTransitionedEvent.model_validate(
             {"event": "order_transitioned", "id": order, "order": order,
              "work_package": package, "to_state": to_state, "evidence": "e", **fields}
@@ -347,9 +347,9 @@ class _RepairCase(_LedgerCase):
         self.ledger.append(ledger_row(event))
 
     def close(self) -> WorkPackageTransitionedEvent:
-        return self.move("closed", work_package="WP-02-astral", **_REPAIR_CLOSE)
+        return self.move("closed", work_package="RP-0002-astral", **_REPAIR_CLOSE)
 
-    def withdraw_an_order(self, order: str = "ORD-01-x") -> None:
+    def withdraw_an_order(self, order: str = "RO-0001-x") -> None:
         self.book_order(order, "opened", operator_text="open it")
         self.book_order(order, "closed", decision="terminate", attestor="g0",
                         attestation_text="withdraw it")  # fmt: skip
@@ -367,24 +367,24 @@ class RepairLifecycleTests(_RepairCase):
             with self.subTest(to_state=to_state):
                 before = _rows(self.path)
                 with self.assertRaisesRegex(WorkPackageLedgerError, f"gz wp order {verb}"):
-                    self.move(to_state, work_package="WP-02-astral", **payload)
+                    self.move(to_state, work_package="RP-0002-astral", **payload)
                 self.assertEqual(_rows(self.path), before)
-        self.assertEqual(work_package_state(self.ledger, "WP-02-astral"), "initiated")
+        self.assertEqual(work_package_state(self.ledger, "RP-0002-astral"), "initiated")
 
     def test_a_hung_tag_on_any_order_holds_the_close_and_is_named(self) -> None:
         """Refusal 6 and ruling 30: the package does not close over a tag still hung."""
         self.withdraw_an_order()
-        self.withdraw_an_order("ORD-02-y")
-        cleared = seat_issue(self.ledger, 1, order="ORD-01-x")
-        seat_hang(self.ledger, 1, order="ORD-01-x")
-        seat_clear(self.ledger, 1, order="ORD-01-x")
-        hung = seat_issue(self.ledger, 2, order="ORD-02-y")
-        seat_hang(self.ledger, 2, order="ORD-02-y")
+        self.withdraw_an_order("RO-0002-y")
+        cleared = seat_issue(self.ledger, 1, order="RO-0001-x")
+        seat_hang(self.ledger, 1, order="RO-0001-x")
+        seat_clear(self.ledger, 1, order="RO-0001-x")
+        hung = seat_issue(self.ledger, 2, order="RO-0002-y")
+        seat_hang(self.ledger, 2, order="RO-0002-y")
         before = _rows(self.path)
         raised = _raised(self.close)
         self.assertIsInstance(raised, WorkPackageLedgerError)
         # output-contract: the refusal names the hung tag and its order, not the cleared one
-        self.assertIn(f"{hung} (ORD-02-y)", str(raised))
+        self.assertIn(f"{hung} (RO-0002-y)", str(raised))
         self.assertNotIn(cleared, str(raised))
         self.assertEqual(_rows(self.path), before)
 
@@ -395,7 +395,7 @@ class RepairLifecycleTests(_RepairCase):
         line = DiscrepancyRecordedEvent.model_validate(
             {"event": "discrepancy_recorded", "id": "DSC-0001-hook",
              "discrepancy_id": "DSC-0001-hook",
-             "order": "ORD-01-x", "work_package": "WP-02-astral",
+             "order": "RO-0001-x", "work_package": "RP-0002-astral",
              "grade": "blocks-return-to-service", "source": "inspector-rejection",
              "description": "The hook still fires.", "mx_session_id": _SESSION,
              "dispatch_id": "D-00000000000000a1", "point": "TAG-0001-hook/clear",
@@ -407,21 +407,21 @@ class RepairLifecycleTests(_RepairCase):
         raised = _raised(self.close)
         # then the close is refused, names the line and its clear, and books nothing
         self.assertIsInstance(raised, WorkPackageLedgerError)
-        self.assertIn("DSC-0001-hook (ORD-01-x)", str(raised))
+        self.assertIn("DSC-0001-hook (RO-0001-x)", str(raised))
         self.assertIn("gz wp discrepancy clear", str(raised))
         self.assertEqual(_rows(self.path), before)
 
     def test_the_hung_tag_refusal_names_the_clear_as_its_recovery(self) -> None:
         """Rulings 30 and 171: a carry ends at the tag's clear, so the refusal names the clear."""
         self.withdraw_an_order()
-        seat_issue(self.ledger, 1, order="ORD-01-x")
-        seat_hang(self.ledger, 1, order="ORD-01-x")
+        seat_issue(self.ledger, 1, order="RO-0001-x")
+        seat_hang(self.ledger, 1, order="RO-0001-x")
         raised = _raised(self.close)
         self.assertIsInstance(raised, WorkPackageLedgerError)
         # output-contract: the recovery is the paused order's clear, each step runnable as named
         for step in (
             "gz wp tag authorize <TAG-id>",
-            "--order <ORD-id> --role Restoration",
+            "--order <order-id> --role Restoration",
             "gz wp tag clear <TAG-id> --dispatch D-<id> --position-found <position>",
             "ruling 187",
         ):
@@ -430,19 +430,19 @@ class RepairLifecycleTests(_RepairCase):
     def test_every_tag_cleared_lets_the_close_pass(self) -> None:
         """Refusal 6: with each hung tag cleared, the package closes."""
         self.withdraw_an_order()
-        seat_issue(self.ledger, 1, order="ORD-01-x")
-        seat_hang(self.ledger, 1, order="ORD-01-x")
-        seat_clear(self.ledger, 1, order="ORD-01-x")
-        sign_points(self.ledger, "ORD-01-x", None)
+        seat_issue(self.ledger, 1, order="RO-0001-x")
+        seat_hang(self.ledger, 1, order="RO-0001-x")
+        seat_clear(self.ledger, 1, order="RO-0001-x")
+        sign_points(self.ledger, "RO-0001-x", None)
         self.assertEqual(self.close().to_state, "closed")
 
     def test_an_unsigned_point_holds_the_close_and_is_named(self) -> None:
         """Ruling 249: nothing returns to service with an uninspected point."""
         self.withdraw_an_order()
-        tag = seat_issue(self.ledger, 1, order="ORD-01-x")
-        seat_hang(self.ledger, 1, order="ORD-01-x")
-        seat_clear(self.ledger, 1, order="ORD-01-x")
-        sign_points(self.ledger, "ORD-01-x", "hang")
+        tag = seat_issue(self.ledger, 1, order="RO-0001-x")
+        seat_hang(self.ledger, 1, order="RO-0001-x")
+        seat_clear(self.ledger, 1, order="RO-0001-x")
+        sign_points(self.ledger, "RO-0001-x", "hang")
         refusal = _raised(self.close)
         self.assertIsInstance(refusal, WorkPackageLedgerError)
         self.assertIn(f"{tag}/clear", str(refusal))
@@ -451,18 +451,18 @@ class RepairLifecycleTests(_RepairCase):
     def test_another_packages_hung_tag_does_not_hold_the_close(self) -> None:
         """Ruling 30: the close reads the tags its own orders hung."""
         self.withdraw_an_order()
-        self.book_order("ORD-09-y", "opened", package="WP-01-resume", operator_text="open it")
-        seat_issue(self.ledger, 1, order="ORD-09-y")
-        seat_hang(self.ledger, 1, order="ORD-09-y")
+        self.book_order("RO-0009-y", "opened", package="WP-0001-resume", operator_text="open it")
+        seat_issue(self.ledger, 1, order="RO-0009-y")
+        seat_hang(self.ledger, 1, order="RO-0009-y")
         self.assertEqual(self.close().to_state, "closed")
 
     def test_another_packages_open_order_does_not_hold_the_close(self) -> None:
         """Ruling 62: a repair package's close reads its own orders alone."""
         self.withdraw_an_order()
-        self.book_order("ORD-09-y", "opened", package="WP-01-resume", operator_text="open it")
+        self.book_order("RO-0009-y", "opened", package="WP-0001-resume", operator_text="open it")
         closed = []
         self.assertIsNone(_raised(lambda: closed.append(self.close())))
-        self.assertEqual(closed[0].order_decisions, {"ORD-01-x": "terminate"})
+        self.assertEqual(closed[0].order_decisions, {"RO-0001-x": "terminate"})
 
     def test_a_package_with_no_closed_order_does_not_close(self) -> None:
         """Ruling 79: Gate 5 is recorded somewhere, so at least one order has closed."""
@@ -489,7 +489,7 @@ class RepairLifecycleTests(_RepairCase):
     def test_the_close_stores_the_operators_words_stripped(self) -> None:
         self.withdraw_an_order()
         fields = {**_REPAIR_CLOSE, "attestor": " g0 ", "operator_text": "  close the repair "}
-        event = self.move("closed", work_package="WP-02-astral", **fields)
+        event = self.move("closed", work_package="RP-0002-astral", **fields)
         self.assertEqual((event.attestor, event.operator_text), ("g0", "close the repair"))
 
     def test_the_close_without_the_operators_words_is_refused(self) -> None:
@@ -498,7 +498,7 @@ class RepairLifecycleTests(_RepairCase):
             with self.subTest(words=words):
                 fields = {k: v for k, v in _REPAIR_CLOSE.items() if k != "operator_text"}
                 self.assert_refused(
-                    self.move, to_state="closed", work_package="WP-02-astral", **fields, **words
+                    self.move, to_state="closed", work_package="RP-0002-astral", **fields, **words
                 )
 
     def test_the_close_still_needs_its_attestor_and_every_alteration(self) -> None:
@@ -506,53 +506,53 @@ class RepairLifecycleTests(_RepairCase):
             with self.subTest(missing=missing):
                 fields = {k: v for k, v in _REPAIR_CLOSE.items() if k != missing}
                 self.assert_refused(
-                    self.move, to_state="closed", work_package="WP-02-astral", **fields
+                    self.move, to_state="closed", work_package="RP-0002-astral", **fields
                 )
 
     def test_a_repair_close_books_no_gate_5_decision_of_its_own(self) -> None:
         """Ruling 76: Gate 5 sits at the order (ruling 30)."""
         with self.assertRaisesRegex(WorkPackageLedgerError, "rulings 30 and 76"):
-            self.move("closed", work_package="WP-02-astral", **_CLOSE)
+            self.move("closed", work_package="RP-0002-astral", **_CLOSE)
 
     def test_the_close_waits_for_every_order_and_records_their_decisions(self) -> None:
         """Ruling 76: the package closes once each order is closed, reading its Gate 5."""
-        self.book_order("ORD-01-x", "opened", operator_text="open it")
-        self.book_order("ORD-02-y", "opened", operator_text="open it")
-        self.book_order("ORD-02-y", "closed", decision="terminate", attestor="g0",
+        self.book_order("RO-0001-x", "opened", operator_text="open it")
+        self.book_order("RO-0002-y", "opened", operator_text="open it")
+        self.book_order("RO-0002-y", "closed", decision="terminate", attestor="g0",
                         attestation_text="withdraw it")  # fmt: skip
         before = _rows(self.path)
         refused = _raised(self.close)
         self.assertIsInstance(refused, WorkPackageLedgerError)
-        self.assertIn("ORD-01-x", str(refused))
+        self.assertIn("RO-0001-x", str(refused))
         self.assertEqual(_rows(self.path), before)
-        self.book_order("ORD-01-x", "closed", decision="terminate", attestor="g0",
+        self.book_order("RO-0001-x", "closed", decision="terminate", attestor="g0",
                         attestation_text="withdraw it too")  # fmt: skip
         self.assertEqual(
-            self.close().order_decisions, {"ORD-01-x": "terminate", "ORD-02-y": "terminate"}
+            self.close().order_decisions, {"RO-0001-x": "terminate", "RO-0002-y": "terminate"}
         )
 
     def test_the_close_lists_the_reqs_a_proceed_holds(self) -> None:
         """Ruling 78: each REQ at the revision a proceed-closed order froze it."""
         frozen = {"baseline": [{"req": "REQ-3", "revision": 2}], "risk_note": "r",
                   "review_receipt": "v"}  # fmt: skip
-        self.book_order("ORD-01-x", "opened", operator_text="open it")
-        self.book_order("ORD-01-x", "frozen", **frozen)
-        self.book_order("ORD-01-x", "closed", decision="proceed", attestor="g0",
+        self.book_order("RO-0001-x", "opened", operator_text="open it")
+        self.book_order("RO-0001-x", "frozen", **frozen)
+        self.book_order("RO-0001-x", "closed", decision="proceed", attestor="g0",
                         attestation_text="it holds", residual_risk="none")  # fmt: skip
-        self.book_order("ORD-02-y", "opened", operator_text="open it")
-        self.book_order("ORD-02-y", "closed", decision="terminate", attestor="g0",
+        self.book_order("RO-0002-y", "opened", operator_text="open it")
+        self.book_order("RO-0002-y", "closed", decision="terminate", attestor="g0",
                         attestation_text="withdraw it")  # fmt: skip
         proceed = {"decision": "proceed", "attestor": "g0", "attestation_text": "it holds",
                    "residual_risk": "none"}  # fmt: skip
-        self.book_order("ORD-03-z", "opened", operator_text="open it")  # the same REQ again
-        self.book_order("ORD-03-z", "frozen", **frozen)
-        self.book_order("ORD-03-z", "closed", **proceed)
+        self.book_order("RO-0003-z", "opened", operator_text="open it")  # the same REQ again
+        self.book_order("RO-0003-z", "frozen", **frozen)
+        self.book_order("RO-0003-z", "closed", **proceed)
         elsewhere = {**frozen, "baseline": [{"req": "REQ-9", "revision": 1}]}
-        self.book_order("ORD-04-w", "opened", package="WP-01-resume", operator_text="open it")
-        self.book_order("ORD-04-w", "frozen", package="WP-01-resume", **elsewhere)
-        self.book_order("ORD-04-w", "closed", package="WP-01-resume", **proceed)
+        self.book_order("RO-0004-w", "opened", package="WP-0001-resume", operator_text="open it")
+        self.book_order("RO-0004-w", "frozen", package="WP-0001-resume", **elsewhere)
+        self.book_order("RO-0004-w", "closed", package="WP-0001-resume", **proceed)
         # a proceed closed each frozen order on its final inspection (rulings 267 and 273)
-        for order in ("ORD-01-x", "ORD-03-z"):
+        for order in ("RO-0001-x", "RO-0003-z"):
             sign_final(self.ledger, order)
         self.assertEqual(self.close().held_reqs, ("REQ-3@2",))
 
@@ -566,12 +566,12 @@ class SealedFootprintTests(_LedgerCase):
             "change_order", superseded="x", work_stopped=True,
             modules=("src/new.py",),
         )  # fmt: skip
-        self.assertEqual(declared_modules(self.ledger, _package("WP-01-resume")), ("src/new.py",))
+        self.assertEqual(declared_modules(self.ledger, _package("WP-0001-resume")), ("src/new.py",))
 
     def test_a_change_on_another_rung_adds_nothing_to_the_seal(self) -> None:
         self.walk_to("frozen")
         self.change("attachment", modules=("src/stray.py",))
-        self.assertEqual(declared_modules(self.ledger, _package("WP-01-resume")), ())
+        self.assertEqual(declared_modules(self.ledger, _package("WP-0001-resume")), ())
 
 
 class CloseTests(_LedgerCase):
@@ -607,7 +607,7 @@ class CloseTests(_LedgerCase):
         self.assertEqual(event.lane, "lite")
         with self.assertRaises(ValueError):  # the caller never supplies the lane
             TransitionRequest.model_validate(
-                {"work_package": "WP-01-resume", "to_state": "closed", "evidence": "e",
+                {"work_package": "WP-0001-resume", "to_state": "closed", "evidence": "e",
                  "lane": "heavy", **_CLOSE}
             )  # fmt: skip
 
@@ -620,14 +620,14 @@ class LaneTests(unittest.TestCase):
             with self.subTest(user_facing=user_facing):
                 outcome = _outcome("H1").model_copy(update={"user_facing": user_facing})
                 catalog = _catalog().model_copy(update={"outcomes": (outcome, _outcome("H2"))})
-                self.assertEqual(work_package_lane(catalog, "WP-01-resume"), lane)
+                self.assertEqual(work_package_lane(catalog, "WP-0001-resume"), lane)
 
     def test_a_repair_package_reads_its_stored_lane(self) -> None:
         heavy = _catalog().work_packages[1].model_copy(update={"lane": "heavy"})
         catalog = _catalog().model_copy(
             update={"work_packages": (_catalog().work_packages[0], heavy)}
         )
-        self.assertEqual(work_package_lane(catalog, "WP-02-astral"), "heavy")
+        self.assertEqual(work_package_lane(catalog, "RP-0002-astral"), "heavy")
 
 
 class ChangeTests(_LedgerCase):
@@ -659,7 +659,7 @@ class TheRungDecidesWhoApproves(_LedgerCase):
     _OPERATORS: tuple[tuple[str, dict[str, Any]], ...] = (
         ("change_order", {"superseded": "x", "work_stopped": True}),
         ("attachment", {}),
-        ("supplement", {"supplement": "WP-02-astral"}),
+        ("supplement", {"supplement": "RP-0002-astral"}),
         ("alteration", {"item": "ALT-1"}),
         ("departure", {"item": "DFS-1"}),
     )
@@ -717,7 +717,7 @@ class TheRungDecidesWhoApproves(_LedgerCase):
             {"rung": "attachment", "attestor": None, "operator_text": None},
             {"rung": "pen_and_ink"},
             {"rung": "engineering_order"},
-            {"rung": "attachment", "work_package": "WP-02-astral"},
+            {"rung": "attachment", "work_package": "RP-0002-astral"},
         )
         for fields in cases:
             with self.subTest(fields=fields):
@@ -733,7 +733,7 @@ class TheRungDecidesWhoApproves(_LedgerCase):
             reads.append(None)
             return _SESSION
 
-        refused = ChangeRequest(work_package="WP-01-resume", rung="pen_and_ink", change="c")
+        refused = ChangeRequest(work_package="WP-0001-resume", rung="pen_and_ink", change="c")
         raised = _raised(
             lambda: record_work_package_change(
                 _catalog(), self.ledger, refused, read_session=session
@@ -748,20 +748,20 @@ class TheRungDecidesWhoApproves(_LedgerCase):
     def test_the_request_takes_no_typed_approver(self) -> None:
         with self.assertRaises(ValueError):
             ChangeRequest.model_validate(
-                {"work_package": "WP-01-resume", "rung": "attachment", "change": "c",
+                {"work_package": "WP-0001-resume", "rung": "attachment", "change": "c",
                  "approver": "operator", **_WORDS}
             )  # fmt: skip
 
     def test_a_row_booked_before_task_4_carries_the_approver_alone_and_parses(self) -> None:
-        row = {"event": "work_package_changed", "id": "WP-01-resume",
-               "work_package": "WP-01-resume", "rung": "attachment", "approver": "operator",
+        row = {"event": "work_package_changed", "id": "WP-0001-resume",
+               "work_package": "WP-0001-resume", "rung": "attachment", "approver": "operator",
                "change": "c"}  # fmt: skip
         event = WorkPackageChangedEvent.model_validate(row)
         self.assertEqual((event.approver, event.attestor), ("operator", None))
 
     def test_a_stored_mark_its_approver_does_not_carry_is_refused(self) -> None:
-        row = {"event": "work_package_changed", "id": "WP-01-resume",
-               "work_package": "WP-01-resume", "change": "c"}  # fmt: skip
+        row = {"event": "work_package_changed", "id": "WP-0001-resume",
+               "work_package": "WP-0001-resume", "change": "c"}  # fmt: skip
         for fields in (
             {"rung": "attachment", "approver": "operator", "attestor": "g0"},
             {"rung": "pen_and_ink", "approver": "coordinator", **_WORDS},
@@ -784,11 +784,11 @@ class ChangeLadderTests(_LedgerCase):
         self.assertTrue(event.work_stopped)
 
     def test_a_supplement_names_another_package_the_store_holds(self) -> None:
-        for supplement in (None, "WP-01-resume", "WP-09-ghost"):
+        for supplement in (None, "WP-0001-resume", "RP-0009-ghost"):
             with self.subTest(supplement=supplement):
                 self.assert_refused(self.change, rung="supplement", supplement=supplement)
-        event = self.change("supplement", supplement="WP-02-astral")
-        self.assertEqual(event.supplement, "WP-02-astral")
+        event = self.change("supplement", supplement="RP-0002-astral")
+        self.assertEqual(event.supplement, "RP-0002-astral")
 
     def test_a_departure_copies_its_form_duration_and_clear_by_from_the_store(self) -> None:
         event = self.change("departure", item="DFS-1")
@@ -807,7 +807,7 @@ class ChangeLadderTests(_LedgerCase):
         self.assert_refused(self.change, rung="engineering_order")
 
     def test_no_change_before_initiation_or_after_close(self) -> None:
-        request = ChangeRequest(work_package="WP-02-astral", rung="attachment", change="Add.")
+        request = ChangeRequest(work_package="RP-0002-astral", rung="attachment", change="Add.")
         with self.assertRaises(WorkPackageLedgerError):
             record_work_package_change(_catalog(), self.ledger, request)
         for step in _LIFECYCLE[1:]:
@@ -822,13 +822,13 @@ class IssueClosedTests(_LedgerCase):
     def setUp(self) -> None:
         super().setUp()
         request = TransitionRequest(
-            work_package="WP-02-astral", to_state="initiated", evidence="e", operator_text="go"
+            work_package="RP-0002-astral", to_state="initiated", evidence="e", operator_text="go"
         )
         record_work_package_transition(_catalog(), self.ledger, request)
 
     def close_issue(self, **fields: object) -> WorkPackageIssueClosedEvent:
         closure = IssueClosure.model_validate(
-            {"work_package": "WP-02-astral", "issue": 1183, "commit": "abc1234",
+            {"work_package": "RP-0002-astral", "issue": 1183, "commit": "abc1234",
              "reviewer": "spec-reviewer", **fields}
         )  # fmt: skip
         return record_work_package_issue_closed(_catalog(), self.ledger, closure)
@@ -842,13 +842,13 @@ class IssueClosedTests(_LedgerCase):
         self.assertEqual(
             (event.issue, event.commit, event.reviewer), (1183, "abc1234", "spec-reviewer")
         )
-        self.assertEqual(open_issues(_catalog(), self.ledger, "WP-02-astral"), (1184,))
+        self.assertEqual(open_issues(_catalog(), self.ledger, "RP-0002-astral"), (1184,))
 
     def test_the_last_issue_closed_leaves_the_package_in_its_state(self) -> None:
         self.close_issue()
         self.close_issue(issue=1184)
-        self.assertEqual(open_issues(_catalog(), self.ledger, "WP-02-astral"), ())
-        self.assertEqual(work_package_state(self.ledger, "WP-02-astral"), "initiated")
+        self.assertEqual(open_issues(_catalog(), self.ledger, "RP-0002-astral"), ())
+        self.assertEqual(work_package_state(self.ledger, "RP-0002-astral"), "initiated")
 
     def test_an_issue_the_package_does_not_carry_is_refused(self) -> None:
         self.assert_refused(self.close_issue, issue=7)
@@ -863,14 +863,14 @@ class IssueClosedTests(_LedgerCase):
 
     def test_a_delivery_package_carries_no_issue(self) -> None:
         self.move("initiated", operator_text="go")
-        self.assert_refused(self.close_issue, work_package="WP-01-resume")
+        self.assert_refused(self.close_issue, work_package="WP-0001-resume")
 
     def test_a_package_not_live_takes_no_issue_close(self) -> None:
         fresh = TemporaryDirectory()
         self.addCleanup(fresh.cleanup)
         ledger = Ledger(Path(fresh.name) / "ledger.jsonl")
         closure = IssueClosure(
-            work_package="WP-02-astral", issue=1183, commit="abc1234", reviewer="r"
+            work_package="RP-0002-astral", issue=1183, commit="abc1234", reviewer="r"
         )
         with self.assertRaises(WorkPackageLedgerError):
             record_work_package_issue_closed(_catalog(), ledger, closure)

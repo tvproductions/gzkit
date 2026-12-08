@@ -16,12 +16,12 @@ from gzkit.ledger import Ledger
 from tests.commands.test_wp_order import _ledger_rows, _OrderCase
 from tests.mx.inspected import sign_final
 
-_PACKAGE = "WP-01-stamp"
-_ORDER = "ORD-01-import"
+_PACKAGE = "RP-0001-stamp"
+_ORDER = "RO-0001-import"
 
 
 class _CommencedOrder(_OrderCase):
-    """One repair REQ, frozen into ORD-01-import, which is commenced."""
+    """One repair REQ, frozen into RO-0001-import, which is commenced."""
 
     @override
     def setUp(self) -> None:

@@ -349,7 +349,7 @@ def _check_declared_controls(order: Order, move: OrderMove) -> None:
     if twice := sorted({control for control in written if written.count(control) > 1}):
         _refuse(
             f"Order {order.id}'s freeze declares {', '.join(twice)} more than once; a declared "
-            "control owes one red-witness point, <ORD-id>/red/<kind>:<name> (RP-12 rulings 266 "
+            "control owes one red-witness point, <order-id>/red/<kind>:<name> (RP-12 rulings 266 "
             "and 268). Declare each once."
         )
 

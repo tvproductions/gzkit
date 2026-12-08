@@ -47,18 +47,18 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
 at revision 2:
 
 ```console
-$ uv run gz wp freeze WP-02-resume --baseline REQ-1@2 --risk-note "touches the chain" \
+$ uv run gz wp freeze WP-0002-resume --baseline REQ-1@2 --risk-note "touches the chain" \
     --review-receipt review-01 --approve-alteration ALT-1 --evidence review-01
-WP-02-resume: initiated -> frozen
+WP-0002-resume: initiated -> frozen
 ```
 
 On a repair package, in a scratch project at `/private/tmp/gz-act5` holding
-`WP-01-stamp` initiated:
+`RP-0001-stamp` initiated:
 
 ```console
-$ uv run gz wp freeze WP-01-stamp --risk-note R --review-receipt V --evidence E
-Repair package WP-01-stamp moves only initiated -> closed; its orders carry the
-run's states (RP-12 ruling 44). Run `uv run gz wp order freeze <ORD-id>` on the
+$ uv run gz wp freeze RP-0001-stamp --risk-note R --review-receipt V --evidence E
+Repair package RP-0001-stamp moves only initiated -> closed; its orders carry the
+run's states (RP-12 ruling 44). Run `uv run gz wp order freeze <order-id>` on the
 order instead.
 ```
 

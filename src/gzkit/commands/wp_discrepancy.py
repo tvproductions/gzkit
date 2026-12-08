@@ -136,7 +136,7 @@ def wp_discrepancy_record_cmd(
     dispatch (a performer's find in the work). ``stamped_dispatch_id`` is the id the
     call was stamped with, None for an unstamped call; a subagent's call stamped with
     no id is refused, since neither the coordinator nor a dispatched performer makes
-    it. Prints ``Recorded <DSC-id> on <ORD-id>.``, or with ``--json`` the
+    it. Prints ``Recorded <DSC-id> on <order-id>.``, or with ``--json`` the
     `discrepancy_recorded` event booked.
 
     Raises:
@@ -182,7 +182,7 @@ def wp_discrepancy_clear_cmd(
     issue) and the root cause, corrective action and recurrence citations. A call
     stamped as a subagent's is refused before anything is read. Every check the
     ledger answers runs before `gh` is asked. Prints ``Cleared <DSC-id> on
-    <ORD-id>.``, or with ``--json`` the `discrepancy_cleared` event booked.
+    <order-id>.``, or with ``--json`` the `discrepancy_cleared` event booked.
 
     Raises:
         PolicyBreachError: A subagent's call, the marker present but not on, the

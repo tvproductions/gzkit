@@ -122,7 +122,7 @@ class TagIssue(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     slug: str = Field(..., description="The last part of the tag's id, TAG-nnnn-<slug>")
-    order: str = Field(..., description="The order the tag is issued on, ORD-<NN>-<slug>")
+    order: str = Field(..., description="The order the tag is issued on, RO-/WO-nnnn-<slug>")
     tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
     surface: str = Field(..., description="The surface, <kind>:<name> (ruling 112)")
     position: TagPosition = Field(..., description="The position it is to be hung in")
@@ -217,7 +217,7 @@ def _order(catalog: Catalog, order_id: str) -> Order:
         _refuse(
             f"Order {order_id!r} is not in data/catalog/orders.json, and a tag is issued on "
             "an order the store holds, opened or frozen (RP-12 rulings 47 and 121). Name an "
-            "order `uv run gz wp order show <ORD-id>` finds, or write one with `uv run gz wp "
+            "order `uv run gz wp order show <order-id>` finds, or write one with `uv run gz wp "
             "order new`."
         )
     return held
@@ -390,7 +390,7 @@ def _refuse_unstamped_hang(tag_id: str, dispatch_id: str, stamped_id: str | None
         step = (
             f"If {dispatch_id} is a live {REPAIR} dispatch, run the hang from its own subagent, "
             "its prompt carrying the dispatch line; with none booked for the tag's order, have "
-            "the coordinator book one: `uv run gz wp dispatch <WP-id> --order <ORD-id> --role "
+            "the coordinator book one: `uv run gz wp dispatch <WP-id> --order <order-id> --role "
             f"{REPAIR} --model <tier>`."
         )
     _refuse(

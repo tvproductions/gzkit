@@ -111,13 +111,13 @@
       "description": "One work package: its formal work package and its objective quality evidence.\n\nRO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the\noperator at tranche 1 (\"Accept as drafted (Recommended)\"). A delivery package\nnames its outcome and holds no lane, which the outcome derives; a repair\npackage names its issues and holds its lane. Lifecycle state lives only in\nthe ledger, so no field carries it.",
       "properties": {
         "id": {
-          "description": "`WP-<NN>-<slug>`.",
-          "pattern": "^WP-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "`WP-nnnn-<slug>` or `RP-nnnn-<slug>`, by kind.",
+          "pattern": "^(?:WP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|WP\\-01\\-astral\\-toolchain)$",
           "title": "Id",
           "type": "string"
         },
         "kind": {
-          "description": "Never the id's spelling.",
+          "description": "Agrees with the id's prefix.",
           "enum": [
             "delivery",
             "repair"

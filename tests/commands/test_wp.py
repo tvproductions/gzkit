@@ -97,7 +97,7 @@ class NewAndAttachTests(_WpCase):
     def test_new_numbers_the_series_and_the_store_passes_its_scope(self) -> None:
         self.new_repair()
         self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
-        self.assertEqual([wp["id"] for wp in _store()], ["WP-01-astral", "WP-02-resume"])
+        self.assertEqual([wp["id"] for wp in _store()], ["WP-0002-resume", "RP-0016-astral"])
         store_findings = [e for e in audit_catalog(Path.cwd()) if e.field == "work_packages"]
         self.assertEqual(store_findings, [])
 
@@ -117,13 +117,13 @@ class NewAndAttachTests(_WpCase):
     def test_attach_adds_an_issue_and_refuses_one_another_package_holds(self) -> None:
         self.new_repair()
         self.gz("new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite")
-        self.gz("attach", "WP-01-astral", "--issue", "1184")
+        self.gz("attach", "RP-0016-astral", "--issue", "1184")
         self.assertEqual(_store()[0]["issues"], [1183, 1184])
-        self.gz("attach", "WP-02-ruff", "--issue", "1183", code=3)
+        self.gz("attach", "RP-0017-ruff", "--issue", "1183", code=3)
         self.assertEqual(_store()[1]["issues"], [7])
 
     def test_an_unknown_package_exits_1(self) -> None:
-        self.gz("attach", "WP-09-ghost", "--issue", "1", code=1)
+        self.gz("attach", "RP-0009-ghost", "--issue", "1", code=1)
 
 
 class GithubTaggingTests(_WpCase):
@@ -134,10 +134,10 @@ class GithubTaggingTests(_WpCase):
             "new", "--kind", "repair", "--slug", "astral", "--issue", "1183",
             "--lane", "lite", "--alias", "RO-9",
         )  # fmt: skip
-        self.gz("attach", "WP-01-astral", "--issue", "1184")
+        self.gz("attach", "RP-0016-astral", "--issue", "1184")
         calls = [call.args for call in self.tag.call_args_list]
         self.assertEqual(
-            calls, [("WP-01-astral", ("RO-9",), (1183,)), ("WP-01-astral", ("RO-9",), (1184,))]
+            calls, [("RP-0016-astral", ("RO-9",), (1183,)), ("RP-0016-astral", ("RO-9",), (1184,))]
         )
 
     def test_a_delivery_package_reaches_no_github(self) -> None:
@@ -154,7 +154,7 @@ class GithubTaggingTests(_WpCase):
     def test_a_github_failure_writes_nothing_and_exits_2(self) -> None:
         self.new_repair()
         self.tag.side_effect = WorkPackageGithubError("gh failed")
-        self.gz("attach", "WP-01-astral", "--issue", "1184", code=2)
+        self.gz("attach", "RP-0016-astral", "--issue", "1184", code=2)
         self.gz(
             "new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite", code=2
         )
@@ -170,38 +170,38 @@ class EvidenceTests(_WpCase):
         self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
 
     def test_evidence_appends_to_the_record_in_order(self) -> None:
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
-        self.gz("evidence", "WP-01-resume", "--oqe", "commit abc1234")
-        self.gz("evidence", "WP-01-resume", "--oqe", "arb-step-1", "--oqe", "docs/x.md")
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
+        self.gz("evidence", "WP-0002-resume", "--oqe", "commit abc1234")
+        self.gz("evidence", "WP-0002-resume", "--oqe", "arb-step-1", "--oqe", "docs/x.md")
         self.assertEqual(_store()[0]["oqe"], ["commit abc1234", "arb-step-1", "docs/x.md"])
 
     def test_evidence_before_initiation_or_after_close_is_refused(self) -> None:
-        self.gz("evidence", "WP-01-resume", "--oqe", "early", code=3)
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
+        self.gz("evidence", "WP-0002-resume", "--oqe", "early", code=3)
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         self.gz(
-            "freeze", "WP-01-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
-        self.gz("commence", "WP-01-resume", "--evidence", "E")
-        self.gz("accept", "WP-01-resume", "--evidence", "E")
+        self.gz("commence", "WP-0002-resume", "--evidence", "E")
+        self.gz("accept", "WP-0002-resume", "--evidence", "E")
         # RP-12 rulings 76 and 225: a delivery close takes no --operator-text, refused.
         self.gz(
-            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "close", "WP-0002-resume", "--decision", "proceed", "--attestor", "g0",
             "--operator-text", "close it", "--residual-risk", "none", "--evidence", "E", code=3,
         )  # fmt: skip
         self.assertEqual(_ledger_rows("work_package_transitioned")[-1]["to_state"], "accepted")
         self.gz(
-            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "close", "WP-0002-resume", "--decision", "proceed", "--attestor", "g0",
             "--residual-risk", "none", "--evidence", "E",
         )  # fmt: skip
-        self.gz("evidence", "WP-01-resume", "--oqe", "late", code=3)
+        self.gz("evidence", "WP-0002-resume", "--oqe", "late", code=3)
         self.assertEqual(_store()[0]["oqe"], [])
 
     def test_a_repeated_or_empty_entry_is_refused(self) -> None:
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
-        self.gz("evidence", "WP-01-resume", "--oqe", "commit abc1234")
-        self.gz("evidence", "WP-01-resume", "--oqe", "commit abc1234", code=3)
-        self.gz("evidence", "WP-01-resume", "--oqe", " ", code=3)
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
+        self.gz("evidence", "WP-0002-resume", "--oqe", "commit abc1234")
+        self.gz("evidence", "WP-0002-resume", "--oqe", "commit abc1234", code=3)
+        self.gz("evidence", "WP-0002-resume", "--oqe", " ", code=3)
         self.assertEqual(_store()[0]["oqe"], ["commit abc1234"])
         self.tag.assert_not_called()
 
@@ -213,12 +213,12 @@ class ResolveTests(_WpCase):
     def setUp(self) -> None:
         super().setUp()
         self.new_repair()
-        self.gz("attach", "WP-01-astral", "--issue", "1184")
-        self.gz("initiate", "WP-01-astral", "--operator-text", "go")
+        self.gz("attach", "RP-0016-astral", "--issue", "1184")
+        self.gz("initiate", "RP-0016-astral", "--operator-text", "go")
 
     def resolve(self, issue: str, code: int = 0) -> str:
         return self.gz(
-            "resolve", "WP-01-astral", issue, "--commit", "abc1234",
+            "resolve", "RP-0016-astral", issue, "--commit", "abc1234",
             "--reviewer", "spec-reviewer", "--json", code=code,
         )  # fmt: skip
 
@@ -232,7 +232,7 @@ class ResolveTests(_WpCase):
         self.resolve("1183")
         reported = json.loads(self.resolve("1184"))
         self.assertEqual((reported["open_issues"], reported["state"]), ([], "initiated"))
-        shown = json.loads(self.gz("show", "WP-01-astral", "--json"))
+        shown = json.loads(self.gz("show", "RP-0016-astral", "--json"))
         self.assertEqual(shown["state"], "initiated")
         self.assertIn("work_package_issue_closed", [row["event"] for row in shown["history"]])
 
@@ -250,15 +250,15 @@ class LifecycleTests(_WpCase):
         self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
 
     def test_the_verbs_walk_the_whole_lifecycle(self) -> None:
-        self.gz("initiate", "WP-01-resume", "--operator-text", "start the resume package")
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "start the resume package")
         self.gz(
-            "freeze", "WP-01-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
-        self.gz("commence", "WP-01-resume", "--evidence", "E")
-        self.gz("accept", "WP-01-resume", "--evidence", "E")
+        self.gz("commence", "WP-0002-resume", "--evidence", "E")
+        self.gz("accept", "WP-0002-resume", "--evidence", "E")
         self.gz(
-            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "close", "WP-0002-resume", "--decision", "proceed", "--attestor", "g0",
             "--residual-risk", "none", "--evidence", "E",
         )  # fmt: skip
         moves = [row["to_state"] for row in _ledger_rows("work_package_transitioned")]
@@ -267,19 +267,19 @@ class LifecycleTests(_WpCase):
         self.assertEqual(frozen["baseline"], [{"req": "REQ-1", "revision": 2}])
 
     def test_a_skipped_step_exits_3_and_books_nothing(self) -> None:
-        self.gz("commence", "WP-01-resume", "--evidence", "E", code=3)
+        self.gz("commence", "WP-0002-resume", "--evidence", "E", code=3)
         self.assertEqual(_ledger_rows("work_package_transitioned"), [])
 
     def test_a_malformed_baseline_entry_exits_3(self) -> None:
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         self.gz(
-            "freeze", "WP-01-resume", "--baseline", "REQ-1", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-1", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E", code=3,
         )  # fmt: skip
 
     def test_show_reports_the_state_and_history(self) -> None:
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
-        shown = json.loads(self.gz("show", "WP-01-resume", "--json"))
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
+        shown = json.loads(self.gz("show", "WP-0002-resume", "--json"))
         self.assertEqual(shown["state"], "initiated")
         self.assertEqual(shown["record"]["outcome"], "H1")
         self.assertEqual(shown["lane"], "lite")
@@ -291,11 +291,11 @@ class ChangeTests(_WpCase):
     def setUp(self) -> None:
         super().setUp()
         self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
-        self.gz("initiate", "WP-01-resume", "--operator-text", "go")
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
 
     def test_a_departure_joins_the_record_with_the_event_that_records_it(self) -> None:
         self.gz(
-            "change", "WP-01-resume", "--rung", "departure", "--attestor", "g0",
+            "change", "WP-0002-resume", "--rung", "departure", "--attestor", "g0",
             "--operator-text", "change it",
             "--change", "No Windows runner yet.", "--item", "DFS-1", "--form", "waiver",
             "--duration", "temporary", "--clear-by", "the runner lands",
@@ -309,13 +309,13 @@ class ChangeTests(_WpCase):
         """RP-12 ruling 232: `--stop` names a standing stop's booking, on two rungs alone."""
         words = ("--attestor", "g0", "--operator-text", "change it")
         output = self.gz(
-            "change", "WP-01-resume", "--rung", "departure", *words, "--change", "No runner.",
+            "change", "WP-0002-resume", "--rung", "departure", *words, "--change", "No runner.",
             "--item", "DFS-1", "--form", "waiver", "--duration", "permanent",
             "--stop", "2000-01-01T00:00:00+00:00", code=3,
         )  # fmt: skip
-        self.assertIn("No standing stop on WP-01-resume was booked at", " ".join(output.split()))
+        self.assertIn("No standing stop on WP-0002-resume was booked at", " ".join(output.split()))
         output = self.gz(
-            "change", "WP-01-resume", "--rung", "attachment", *words, "--change", "C",
+            "change", "WP-0002-resume", "--rung", "attachment", *words, "--change", "C",
             "--stop", "2000-01-01T00:00:00+00:00", code=3,
         )  # fmt: skip
         self.assertIn("The attachment rung answers no stop", " ".join(output.split()))
@@ -324,7 +324,7 @@ class ChangeTests(_WpCase):
     def test_a_refused_change_leaves_the_record_and_the_ledger_as_they_were(self) -> None:
         # RP-12 ruling 221: a departure without the operator's words is refused.
         self.gz(
-            "change", "WP-01-resume", "--rung", "departure",
+            "change", "WP-0002-resume", "--rung", "departure",
             "--change", "No runner.", "--item", "DFS-1", "--form", "waiver",
             "--duration", "permanent", code=3,
         )  # fmt: skip
@@ -334,14 +334,14 @@ class ChangeTests(_WpCase):
     def test_the_typed_approver_is_gone(self) -> None:
         """RP-12 ruling 226: `--approver` leaves `gz wp change`, a usage error."""
         self.gz(
-            "change", "WP-01-resume", "--rung", "attachment", "--approver", "operator",
+            "change", "WP-0002-resume", "--rung", "attachment", "--approver", "operator",
             "--attestor", "g0", "--operator-text", "add it", "--change", "Add.", code=2,
         )  # fmt: skip
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
     def test_the_operators_rung_records_their_words(self) -> None:
         self.gz(
-            "change", "WP-01-resume", "--rung", "attachment", "--attestor", "g0",
+            "change", "WP-0002-resume", "--rung", "attachment", "--attestor", "g0",
             "--operator-text", "add the card", "--change", "Add.",
         )  # fmt: skip
         (event,) = _ledger_rows("work_package_changed")
@@ -354,7 +354,7 @@ class ChangeTests(_WpCase):
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
         with patch.dict(os.environ, stamp):
             self.gz(
-                "change", "WP-01-resume", "--rung", "attachment", "--attestor", "g0",
+                "change", "WP-0002-resume", "--rung", "attachment", "--attestor", "g0",
                 "--operator-text", "add the card", "--change", "Add.", code=3,
             )  # fmt: skip
         self.assertEqual(_ledger_rows("work_package_changed"), [])
@@ -362,7 +362,7 @@ class ChangeTests(_WpCase):
     def test_pen_and_ink_is_booked_for_the_coordinator_on_the_open_session(self) -> None:
         with patch("gzkit.commands.wp.open_session_id", return_value="mx-session-1"):
             self.gz(
-                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "change", "WP-0002-resume", "--rung", "pen_and_ink",
                 "--change", "Resequence", "--superseded", "Cards 2, 1",
             )  # fmt: skip
         (event,) = _ledger_rows("work_package_changed")
@@ -374,28 +374,28 @@ class ChangeTests(_WpCase):
     def test_a_closed_package_answers_before_an_unreadable_marker(self) -> None:
         """Ruling 226 on ruling 214's path: the writer's own refusals answer first."""
         self.gz(
-            "freeze", "WP-01-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
+            "freeze", "WP-0002-resume", "--baseline", "REQ-1@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",
         )  # fmt: skip
-        self.gz("commence", "WP-01-resume", "--evidence", "E")
-        self.gz("accept", "WP-01-resume", "--evidence", "E")
+        self.gz("commence", "WP-0002-resume", "--evidence", "E")
+        self.gz("accept", "WP-0002-resume", "--evidence", "E")
         self.gz(
-            "close", "WP-01-resume", "--decision", "proceed", "--attestor", "g0",
+            "close", "WP-0002-resume", "--decision", "proceed", "--attestor", "g0",
             "--residual-risk", "none", "--evidence", "E",
         )  # fmt: skip
         with patch("gzkit.mx.marker.condition", return_value=Condition(cause="unreadable")):
             output = self.gz(
-                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "change", "WP-0002-resume", "--rung", "pen_and_ink",
                 "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
             )  # fmt: skip
         said = " ".join(output.split())
-        self.assertIn("WP-01-resume is closed; it takes no change", said)
+        self.assertIn("WP-0002-resume is closed; it takes no change", said)
         self.assertNotIn("MX marker", said)
 
     def test_an_unreadable_marker_refuses_a_pen_and_ink_change_the_writer_admits(self) -> None:
         with patch("gzkit.mx.marker.condition", return_value=Condition(cause="unreadable")):
             output = self.gz(
-                "change", "WP-01-resume", "--rung", "pen_and_ink",
+                "change", "WP-0002-resume", "--rung", "pen_and_ink",
                 "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
             )  # fmt: skip
         self.assertIn("MX marker is present but unreadable", " ".join(output.split()))
@@ -411,14 +411,14 @@ class ChangeTests(_WpCase):
              "--duration", "permanent"),
         ):  # fmt: skip
             with self.subTest(args=args), patch.dict(os.environ, stamp):
-                output = self.gz("change", "WP-01-resume", *args, code=3)
+                output = self.gz("change", "WP-0002-resume", *args, code=3)
                 self.assertIn("stamped as a subagent's", " ".join(output.split()))
         self.assertEqual(_store()[0]["departures"], [])
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
     def test_pen_and_ink_with_no_session_open_is_refused(self) -> None:
         self.gz(
-            "change", "WP-01-resume", "--rung", "pen_and_ink",
+            "change", "WP-0002-resume", "--rung", "pen_and_ink",
             "--change", "Resequence", "--superseded", "Cards 2, 1", code=3,
         )  # fmt: skip
         self.assertEqual(_ledger_rows("work_package_changed"), [])

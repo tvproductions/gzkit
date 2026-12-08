@@ -35,9 +35,10 @@ if TYPE_CHECKING:
 
     from gzkit.airlock.model import TransitObservation
 
-_PACKAGE = "WP-01-loop"
-_ORDER = "ORD-01-fix"
-_TRAILER = "TASK-wp-01-loop-#1185"
+_PACKAGE = "RP-0001-loop"
+_DELIVERY = "WP-0001-loop"
+_ORDER = "RO-0001-fix"
+_TRAILER = "TASK-rp-0001-loop-#1185"
 _MODULE = "src/gzkit/inside/"
 _INSIDE = "src/gzkit/inside/fix.py"
 _OUTSIDE = "src/gzkit/outside.py"
@@ -231,12 +232,12 @@ class TestAttribution(_AirlockCase):
         self.assertNotIn(_OUTSIDE, changes.files)
 
     def test_a_longer_package_number_is_a_different_package(self) -> None:
-        _commit(_OUTSIDE, "TASK-wp-01-loopback")
-        _commit("src/gzkit/other.py", "TASK-wp-011-loop")
+        _commit(_OUTSIDE, "TASK-rp-0001-loopback")
+        _commit("src/gzkit/other.py", "TASK-rp-00011-loop")
         self.assertEqual(_changes().commits, 0)
 
     def test_a_bare_package_trailer_counts(self) -> None:
-        _commit(_INSIDE, "TASK-wp-01-loop")
+        _commit(_INSIDE, "TASK-rp-0001-loop")
         self.assertEqual(_changes().commits, 1)
 
     def test_an_uncommitted_change_is_read_with_the_packages_commits(self) -> None:
@@ -599,14 +600,14 @@ class TestDelivery(unittest.TestCase):
         self.runner = CliRunner()
         self.enterContext(self.runner.isolated_filesystem())
         _quick_init()
-        _seed([_delivery_record(_PACKAGE, kind="delivery")], [_req()])
+        _seed([_delivery_record(_DELIVERY, kind="delivery")], [_req()])
 
     def _commence(self) -> None:
         for args in (
-            ["initiate", _PACKAGE, "--operator-text", "go"],
+            ["initiate", _DELIVERY, "--operator-text", "go"],
             [
                 "freeze",
-                _PACKAGE,
+                _DELIVERY,
                 "--baseline",
                 "REQ-7@2",
                 "--risk-note",
@@ -615,7 +616,7 @@ class TestDelivery(unittest.TestCase):
                 "v",
                 *_EVIDENCE,
             ],
-            ["commence", _PACKAGE, "--evidence", "e"],
+            ["commence", _DELIVERY, "--evidence", "e"],
         ):
             result = self.runner.invoke(main, ["wp", *args])
             self.assertEqual(result.exit_code, 0, msg=result.output)
@@ -623,7 +624,7 @@ class TestDelivery(unittest.TestCase):
     def test_a_delivery_package_freezes_and_reads_undeclared_until_ro11(self) -> None:
         self._commence()
         result = self.runner.invoke(
-            main, ["airlock", "out", "--target", _PACKAGE, "--dry-run", "--json"]
+            main, ["airlock", "out", "--target", _DELIVERY, "--dry-run", "--json"]
         )
         self.assertEqual(json.loads(result.output)["verdict"], "undeclared")
 
@@ -634,7 +635,7 @@ class TestDelivery(unittest.TestCase):
         self._commence()
         _commit(_OUTSIDE, _TRAILER)
         with mock.patch("gzkit.commands.wp.acceptance_blockers", return_value=[]):
-            result = self.runner.invoke(main, ["wp", "accept", _PACKAGE, *_EVIDENCE])
+            result = self.runner.invoke(main, ["wp", "accept", _DELIVERY, *_EVIDENCE])
         self.assertEqual(result.exit_code, 0, msg=result.output)
         rows = Ledger(Path(".gzkit") / "ledger.jsonl").query(event_type="airlock_out")
         self.assertEqual([row.extra["verdict"] for row in rows], ["undeclared"])
@@ -785,7 +786,7 @@ class TestGzAirlockOut(_AirlockCase):
         self.assertEqual(self._rows("airlock_out"), [])
 
     def test_an_unknown_package_exits_1(self) -> None:
-        result = self.runner.invoke(main, ["airlock", "out", "--target", "WP-99-none"])
+        result = self.runner.invoke(main, ["airlock", "out", "--target", "RP-0099-none"])
         self.assertEqual(result.exit_code, 1, msg=result.output)
 
 

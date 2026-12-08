@@ -7,10 +7,11 @@ the file, so a verb can never leave the store in a state the scope refuses.
 """
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from gzkit.governance.trust_audits.catalog import work_package_findings
-from gzkit.models.catalog import CATALOG_FILES, Catalog, WorkPackage
+from gzkit.kernel import ValidationErrors
+from gzkit.models.catalog import CATALOG_FILES, PACKAGE_ID_KINDS, Catalog, WorkPackage
 from gzkit.registries import load_registry, registry_path
 
 if TYPE_CHECKING:
@@ -21,15 +22,37 @@ class WorkPackageStoreError(ValueError):
     """A store edit the RO-5 rulings refuse; nothing was written."""
 
 
-def next_id(catalog: Catalog, slug: str) -> str:
-    """Return the next id in the one series (ruling 6): the highest number plus one.
+#: The first number each kind mints before the minting: `RP-0000` to `RP-0015` are the
+#: drydock's packages and `WP-0001` is `RP-0009`'s alias, never reused (requirements model
+#: § 13.3; contract § Rulings of 2026-12-07, operator "A").
+MINT_FLOORS: dict[str, int] = {"delivery": 2, "repair": 16}
+
+
+def next_id(catalog: Catalog, slug: str, kind: Literal["delivery", "repair"]) -> str:
+    """Return the next id in ``kind``'s own sequence: its highest number plus one, at its floor.
+
+    Each kind is its own sequence in its own prefix, `WP-` or `RP-` (requirements model
+    § 13.2, W29, W30). A held legacy id holds no number of either sequence; the floors keep
+    every number § 13.3 holds.
 
     Returns:
-        `WP-<NN>-<slug>`, numbered past every package the store holds.
+        `WP-nnnn-<slug>` or `RP-nnnn-<slug>`, numbered past every package of its kind.
+
+    Raises:
+        ValueError: A slug the kind's form refuses; the verb checks the record first.
 
     """
-    numbers = [int(package.id.split("-")[1]) for package in catalog.work_packages]
-    return f"WP-{max(numbers, default=0) + 1:02d}-{slug}"
+    id_kind = PACKAGE_ID_KINDS[kind]
+    numbers = [
+        held.number
+        for package in catalog.work_packages
+        if isinstance(held := id_kind.parse(package.id), id_kind)
+    ]
+    number = max(MINT_FLOORS[kind], max(numbers, default=0) + 1)
+    record = id_kind.create(number=number, slug=slug)
+    if isinstance(record, ValidationErrors):
+        raise ValueError(record.message)  # noqa: TRY004 -- a refused slug, a value fault
+    return record.text
 
 
 def _replaced(catalog: Catalog, package: WorkPackage) -> Catalog:

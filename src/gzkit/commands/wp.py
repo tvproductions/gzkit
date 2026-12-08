@@ -22,6 +22,7 @@ footprint (GHI #1185).
 """
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -166,6 +167,16 @@ def _parse_alteration(spec: str) -> Alteration:
         raise PolicyBreachError(msg) from exc
 
 
+def _kind(record: dict[str, object]) -> Literal["delivery", "repair"]:
+    """Read the record's kind, which names its id's sequence (W29).
+
+    Returns:
+        The kind; a value outside the two is refused by the record's schema after.
+
+    """
+    return "repair" if record.get("kind") == "repair" else "delivery"
+
+
 def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bool) -> None:
     """Write a new work-package record with the next id in the one series (RO-5 ruling 6).
 
@@ -182,7 +193,7 @@ def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bo
         package = WorkPackage.model_validate(
             {
                 **{key: value for key, value in record.items() if key != "slug"},
-                "id": next_id(catalog, str(record["slug"])),
+                "id": next_id(catalog, str(record["slug"]), _kind(record)),
                 "oqe": [],
                 "alterations": [_parse_alteration(spec) for spec in alterations],
                 "departures": [],

@@ -6,7 +6,7 @@ Record a line on the list of discrepancies: the coordinator's on an order, or a 
 
 ```bash
 gz wp discrepancy record --slug <slug> --grade <grade> --source <source> \
-  --description <text> [--due-by <text>] (--order <ORD-id> | --dispatch <D-id>) \
+  --description <text> [--due-by <text>] (--order <order-id> | --dispatch <D-id>) \
   [--tag <TAG-id>] [OPTIONS]
 ```
 
@@ -44,7 +44,7 @@ here.
   (ruling 178). A line with no order waits on O9's carry.
 - The coordinator's unstamped call names `--order` and records any source but an
   inspector's rejection, which the import of a refuted (I) review alone books, one
-  line per finding (`gz wp acceptance <ORD-id> review --receipt`, rulings 251 and
+  line per finding (`gz wp acceptance <order-id> review --receipt`, rulings 251 and
   256); it may cite a
   `--tag` issued on that order, the carry ruling 171 reads (rulings 114 and 172).
 - A performer's stamped call records a find in the work: the call is stamped with
@@ -64,7 +64,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-20 in a scratch project set up as
-`tests/commands/test_wp_discrepancy.py` sets one up: `ORD-01-import` frozen on
+`tests/commands/test_wp_discrepancy.py` sets one up: `RO-0001-import` frozen on
 `REQ-1@1`, commenced with no isolation, a `Restoration` dispatch booked on it and
 an MX marker opened by the test helper. The performer's call was stamped as the
 stamp hook stamps that dispatch's subagent.
@@ -72,16 +72,16 @@ stamp hook stamps that dispatch's subagent.
 From the coordinator's call, exit 0:
 
 ```console
-$ uv run gz wp discrepancy record --order ORD-01-import --source left-broken \
+$ uv run gz wp discrepancy record --order RO-0001-import --source left-broken \
     --slug hook-left-off --grade blocks-return-to-service \
     --description 'The stamp hook is left off.'
-Recorded DSC-0001-hook-left-off on ORD-01-import.
+Recorded DSC-0001-hook-left-off on RO-0001-import.
 ```
 
 A `due-by-event` line with no `--due-by`, exit 3:
 
 ```console
-$ uv run gz wp discrepancy record --order ORD-01-import --source left-broken \
+$ uv run gz wp discrepancy record --order RO-0001-import --source left-broken \
     --slug size-gate --grade due-by-event --description 'The size gate stays advisory.'
 --due-by is required on a line graded due by a named event, and names the event
 in text, such as `O9's carry` (RP-12 ruling 179). Record it again with the
@@ -91,12 +91,12 @@ event.
 An inspector's rejection, exit 3:
 
 ```console
-$ uv run gz wp discrepancy record --source inspector-rejection --order ORD-01-import \
+$ uv run gz wp discrepancy record --source inspector-rejection --order RO-0001-import \
     --slug x --grade blocks-return-to-service --description d
 An inspector's rejection is booked by the import of the refuted (I) review
 alone, one line per finding, from its bound QAI dispatch; `gz wp discrepancy
 record` books it from no caller (RP-12 rulings 172 and 251). Import the
-inspector's review: `uv run gz wp acceptance <ORD-id> review --receipt
+inspector's review: `uv run gz wp acceptance <order-id> review --receipt
 <arb-run-id>`.
 ```
 
@@ -106,7 +106,7 @@ From the `Restoration` dispatch's stamped call, exit 0:
 $ uv run gz wp discrepancy record --dispatch D-1dfa45241f383cc1 --source found-in-work \
     --slug stale-cache --grade due-by-event --due-by 'the next order' \
     --description 'The cache is never invalidated.'
-Recorded DSC-0002-stale-cache on ORD-01-import.
+Recorded DSC-0002-stale-cache on RO-0001-import.
 ```
 
 ## Exit codes

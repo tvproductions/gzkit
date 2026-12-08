@@ -1326,7 +1326,7 @@ def _ep_catalog_work_packages(root: Path) -> list[ValidationError]:
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
 
     errors = audit_catalog(root)
-    planted = ("Work package WP-01-nc ", "Issues #7 ")
+    planted = ("Work package WP-0001-nc ", "Issues #7 ")
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
     on_store = all(error.field == "work_packages" for error in errors)
     return errors if caught == [1, 1] and on_store and len(errors) == len(planted) else []
@@ -1342,9 +1342,9 @@ def _ep_catalog_orders(root: Path) -> list[ValidationError]:
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
 
     errors = audit_catalog(root)
-    planted = ("Order ORD-01-nc sits in delivery package", "Aliases O1 name more than one")
+    planted = ("Order RO-0001-nc sits in delivery package", "Aliases O1 name more than one")
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
-    decoy = any("WP-03-s" in error.message or "ORD-03-ok" in error.message for error in errors)
+    decoy = any("RP-0003-s" in error.message or "RO-0003-ok" in error.message for error in errors)
     on_store = all(error.field == "orders" for error in errors)
     clean = on_store and not decoy and len(errors) == len(planted)
     return errors if caught == [1, 1] and clean else []
@@ -1361,7 +1361,7 @@ def _ep_catalog_repair_reqs(root: Path) -> list[ValidationError]:
 
     errors = audit_catalog(root)
     planted = (
-        "Repair REQ REQ-1 is held on WP-01-d",
+        "Repair REQ REQ-1 is held on WP-0001-d",
         "Repair REQ REQ-2 names problem report #99",
         "Repair REQ REQ-4 aligns to REQ-9",
         "REQ-5 supersedes REQ-8, which is no REQ",

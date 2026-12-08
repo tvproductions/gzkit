@@ -5,14 +5,14 @@ Issue a tag on an opened or frozen order, as the coordinator: book its whole lin
 ## Usage
 
 ```bash
-gz wp tag issue <ORD-id> --slug <slug> --class <Danger|Caution> --surface <kind>:<name> --position <off|advisory|recording> --hazard <text> --removal-procedure <text> --source <source> --check-level <C|D> [OPTIONS]
+gz wp tag issue <order-id> --slug <slug> --class <Danger|Caution> --surface <kind>:<name> --position <off|advisory|recording> --hazard <text> --removal-procedure <text> --source <source> --check-level <C|D> [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `ORD-id` | The order the tag is issued on. Required |
+| `order-id` | The order the tag is issued on. Required |
 | `--slug` | Lowercase words joined by hyphens, the id's last part. Required |
 | `--class` | `Danger` or `Caution`. Required |
 | `--surface` | The surface isolated, `<kind>:<name>`, kind `validator`, `check`, `hook` or `path`. Required |
@@ -66,12 +66,12 @@ A refusal names what failed, why and what to do, and books nothing.
 
 ## Examples
 
-Observed 2026-11-17 in a scratch project set up as `tests/commands/test_wp_tag.py` sets one up: `gz init`, the seeded catalog, `WP-01-stamp` initiated and `ORD-01-import` opened. Its MX marker was opened by the test helper, so the session id below is that fixture's.
+Observed 2026-11-17 in a scratch project set up as `tests/commands/test_wp_tag.py` sets one up: `gz init`, the seeded catalog, `RP-0001-stamp` initiated and `RO-0001-import` opened. Its MX marker was opened by the test helper, so the session id below is that fixture's.
 
 With no MX session open, exit 3:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
+$ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 No MX session is open, so the tag would have no holder. A tag is held by the
 open MX session, whose id is the coordinator's mark on the issue (RP-12 rulings
 3, 113 and 114). Have the operator open one through the gz-mx skill (`uv run gz
@@ -81,17 +81,17 @@ mx enter`), then issue the tag.
 With a session open, the issue books the tag, exit 0:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
-Issued TAG-0001-hexagon on ORD-01-import.
+$ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
+Issued TAG-0001-hexagon on RO-0001-import.
 ```
 
 A second tag on the same surface, exit 3:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug again --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
+$ uv run gz wp tag issue RO-0001-import --slug again --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 Surface 'validator:hexagon-tests' already carries open tag TAG-0001-hexagon,
-issued on ORD-01-import; a surface carries one tag-out at a time (RP-12 ruling
-122). The tag leaves the open log when ORD-01-import closes. Read the open log
+issued on RO-0001-import; a surface carries one tag-out at a time (RP-12 ruling
+122). The tag leaves the open log when RO-0001-import closes. Read the open log
 with `uv run gz wp tag show`, and issue this one once the surface is free or
 isolate another surface.
 ```
@@ -99,7 +99,7 @@ isolate another surface.
 A check level that does not disconnect, exit 3:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level B
+$ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level B
 Check level 'B' does not disconnect. Of the safe-mode doctrine's four levels
 only C and D disconnect, so a tag is issued under one of them (RP-12 ruling
 113). Issue it again with --check-level C or D.
@@ -108,7 +108,7 @@ only C and D disconnect, so a tag is issued under one of them (RP-12 ruling
 A surface its registry does not hold, exit 3:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-test --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
+$ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-test --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 Surface 'validator:hexagon-test' names no validator the registry holds, so the
 tag would isolate nothing and one tag-out per surface could not be compared
 (RP-12 rulings 112 and 123). Name a `gz validate` scope in its flag's spelling,
@@ -118,14 +118,14 @@ tag would isolate nothing and one tag-out per surface could not be compared
 With `--json`, the `tag_issued` event booked, exit 0:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug module --class Caution --surface check:module-size --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D --json
-{"schema":"gzkit.ledger.v1","event":"tag_issued","id":"TAG-0002-module","ts":"2026-11-17T07:22:53.775456+00:00","tag_id":"TAG-0002-module","order":"ORD-01-import","work_package":"WP-01-stamp","tag_class":"Caution","surface":"check:module-size","surface_kind":"check","surface_name":"Module size","position":"advisory","hazard":"The scope reads a half-built map.","removal_procedure":"Run the scope; it passes.","source":"order-work","check_level":"D","mx_session_id":"test-session"}
+$ uv run gz wp tag issue RO-0001-import --slug module --class Caution --surface check:module-size --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D --json
+{"schema":"gzkit.ledger.v1","event":"tag_issued","id":"TAG-0002-module","ts":"2026-11-17T07:22:53.775456+00:00","tag_id":"TAG-0002-module","order":"RO-0001-import","work_package":"RP-0001-stamp","tag_class":"Caution","surface":"check:module-size","surface_kind":"check","surface_name":"Module size","position":"advisory","hazard":"The scope reads a half-built map.","removal_procedure":"Run the scope; it passes.","source":"order-work","check_level":"D","mx_session_id":"test-session"}
 ```
 
 Observed from a subagent's call in the gzkit checkout, stamped with its root:
 
 ```console
-$ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard "The scope reads a half-built map." --removal-procedure "Run the scope; it passes." --source order-work --check-level D
+$ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard "The scope reads a half-built map." --removal-procedure "Run the scope; it passes." --source order-work --check-level D
 A tag is refused from a subagent's call: the issue is the coordinator's act as
 Authorizing Officer (RP-12 ruling 6), and the coordinator is the unstamped
 operator-facing session (RP-12 ruling 114). Run `uv run gz wp tag issue` from

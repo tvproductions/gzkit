@@ -112,10 +112,12 @@ class TestLegacyAndWorkPackage(unittest.TestCase):
     def test_legacy_and_a_held_work_package_are_not_unnamed(self):
         rows = [
             _row("task_started", _AFTER, obpi_id="OBPI-0.23.0-04"),
-            _row("task_started", _AFTER, work_package="WP-01-astral"),
-            _row("task_started", _AFTER, work_package="WP-09-ghost"),
+            _row("task_started", _AFTER, work_package="RP-0001-astral"),
+            _row("task_started", _AFTER, work_package="RP-0009-ghost"),
         ]
-        reading = forward_rule_reading(rows, _registry(), frozenset(), frozenset({"WP-01-astral"}))
+        reading = forward_rule_reading(
+            rows, _registry(), frozenset(), frozenset({"RP-0001-astral"})
+        )
         self.assertEqual(
             (reading.read, reading.legacy, reading.unnamed), (3, 1, {"task_started": 1})
         )

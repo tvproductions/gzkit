@@ -55,9 +55,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 _SESSION = "mx-20261120-probe"
-_REPAIR = "WP-01-stamp"
-_ORDER = "ORD-01-import"
-_OTHER = "ORD-02-other"
+_REPAIR = "RP-0001-stamp"
+_ORDER = "RO-0001-import"
+_OTHER = "RO-0002-other"
 #: A call stamped with the dispatch it names, as the stamp hook would (ruling 133's form).
 _AS_NAMED = "as-named"
 
@@ -665,7 +665,7 @@ class EntryBlockRendering(unittest.TestCase):
     def test_an_entry_no_commit_names_reads_not_landed(self) -> None:
         # output-contract: docs/user/manpages/wp-entry-show.md, ruling 167's reading
         lines = entry_block(RecordedEntry(entry=_entry()), []).splitlines()
-        self.assertEqual(lines[0], "ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)")
         self.assertIn("  Landed:      not landed", lines)
 
 

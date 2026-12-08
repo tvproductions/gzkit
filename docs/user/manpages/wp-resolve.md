@@ -40,19 +40,19 @@ The verb is drydock RO-5 tranche 3; the operator ruled its shape on 2026-10-28
 
 ## Examples
 
-Observed in a scratch project holding `WP-01-astral`, initiated, carrying
+Observed in a scratch project holding `RP-0016-astral`, initiated, carrying
 `#1183` and `#1184`:
 
 ```console
-$ uv run gz wp resolve WP-01-astral 1183 --commit abc1234 --reviewer spec-reviewer
-Recorded #1183 closed against WP-01-astral at abc1234.
+$ uv run gz wp resolve RP-0016-astral 1183 --commit abc1234 --reviewer spec-reviewer
+Recorded #1183 closed against RP-0016-astral at abc1234.
   still open: #1184
-$ uv run gz wp resolve WP-01-astral 1184 --commit def5678 --reviewer spec-reviewer
-Recorded #1184 closed against WP-01-astral at def5678.
-  every issue is closed; WP-01-astral stays initiated and closes only through
+$ uv run gz wp resolve RP-0016-astral 1184 --commit def5678 --reviewer spec-reviewer
+Recorded #1184 closed against RP-0016-astral at def5678.
+  every issue is closed; RP-0016-astral stays initiated and closes only through
 Gate 5 (gz wp close).
-$ uv run gz wp resolve WP-01-astral 1184 --commit def5678 --reviewer spec-reviewer
-Issue #1184 is already recorded closed against WP-01-astral.
+$ uv run gz wp resolve RP-0016-astral 1184 --commit def5678 --reviewer spec-reviewer
+Issue #1184 is already recorded closed against RP-0016-astral.
 ```
 
 ## Exit codes

@@ -59,42 +59,42 @@ corrected one written beside it (ruling 48's stated limit).
 
 ## Examples
 
-Observed in a scratch project holding repair package `WP-01-stamp` (initiated,
-carrying #1301), delivery package `WP-02-resume`, and, for the `--supersedes`
+Observed in a scratch project holding repair package `RP-0001-stamp` (initiated,
+carrying #1301), delivery package `WP-0002-resume`, and, for the `--supersedes`
 refusal, catalog REQ `REQ-3`:
 
 ```console
-$ uv run gz wp req new WP-01-stamp --statement "The stamp generator imports by its public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
-Wrote REQ-1, a repair REQ held on WP-01-stamp.
-$ uv run gz wp req new WP-01-stamp --statement "The generator and its test share one public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-1
-Wrote REQ-2, a repair REQ held on WP-01-stamp.
-$ uv run gz wp req new WP-01-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind SUPPORT --problem-report 7
-Repair REQ REQ-3 names problem report #7, which WP-01-stamp does not carry. The
+$ uv run gz wp req new RP-0001-stamp --statement "The stamp generator imports by its public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
+Wrote REQ-1, a repair REQ held on RP-0001-stamp.
+$ uv run gz wp req new RP-0001-stamp --statement "The generator and its test share one public name." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-1
+Wrote REQ-2, a repair REQ held on RP-0001-stamp.
+$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind SUPPORT --problem-report 7
+Repair REQ REQ-3 names problem report #7, which RP-0001-stamp does not carry. The
 rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing was
 written; correct the call and re-run `uv run gz wp req new <WP-id> --statement
 <text> --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
 <issue>`.
-$ uv run gz wp req new WP-02-resume --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
-Repair REQ REQ-3 is held on WP-02-resume, which is a delivery package. The
+$ uv run gz wp req new WP-0002-resume --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
+Repair REQ REQ-3 is held on WP-0002-resume, which is a delivery package. The
 rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing was
 written; correct the call and re-run `uv run gz wp req new <WP-id> --statement
 <text> --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
 <issue>`.
-$ uv run gz wp req new WP-01-stamp --statement "S." --criterion "only|two" --kind BEHAVIOR --problem-report 1301
+$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "only|two" --kind BEHAVIOR --problem-report 1301
 --criterion 'only|two' is not three non-empty parts joined by '|'. A criterion
 names its state or input, required outcome, evidence (requirements model § The
 records). Nothing was written; correct the call and re-run `uv run gz wp req new
 <WP-id> --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind
 <kind> --problem-report <issue>`.
-$ uv run gz wp req new WP-01-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-3
+$ uv run gz wp req new RP-0001-stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-3
 Repair REQ REQ-4 supersedes catalog REQ REQ-3; a remodel of a catalog REQ goes
 through the catalog's path, and a repair REQ supersedes only a repair REQ (RP-12
 ruling 50). The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
 Nothing was written; correct the call and re-run `uv run gz wp req new <WP-id>
 --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind <kind>
 --problem-report <issue>`.
-$ uv run gz wp req new WP-09-ghost --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1
-Work package 'WP-09-ghost' is not in data/catalog/work_packages.json. A repair
+$ uv run gz wp req new RP-0009-ghost --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1
+Work package 'RP-0009-ghost' is not in data/catalog/work_packages.json. A repair
 REQ is held on a package the catalog holds; create one with `gz wp new`.
 ```
 
@@ -115,7 +115,7 @@ The second REQ as written to `data/catalog/reqs.json`:
   "revision": 1,
   "supersedes": "REQ-1",
   "specialization": "repair",
-  "held_on": "WP-01-stamp",
+  "held_on": "RP-0001-stamp",
   "problem_report": 1301,
   "aligns_to": null
 }

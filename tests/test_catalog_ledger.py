@@ -217,7 +217,7 @@ class RepairReqProofTests(_LedgerCase):
         repair = RepairReq(
             id="REQ-2",
             specialization="repair",
-            held_on="WP-01-stamp",
+            held_on="RP-0001-stamp",
             problem_report=1301,
             statement="The stamp generator imports by its public name.",
             criteria=(Criterion(state_or_input="s", required_outcome="o", evidence="e"),),

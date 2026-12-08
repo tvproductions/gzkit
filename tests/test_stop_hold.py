@@ -60,13 +60,13 @@ from tests.test_stop_record import clear_stop
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_STAMP = "WP-01-stamp"
-_OTHER = "WP-03-other"
-_APART = "WP-04-apart"
-_IMPORT = "ORD-01-import"
-_SIBLING = "ORD-02-sibling"
-_ACROSS = "ORD-03-other"
-_DISTANT = "ORD-04-apart"
+_STAMP = "RP-0001-stamp"
+_OTHER = "RP-0003-other"
+_APART = "RP-0004-apart"
+_IMPORT = "RO-0001-import"
+_SIBLING = "RO-0002-sibling"
+_ACROSS = "RO-0003-other"
+_DISTANT = "RO-0004-apart"
 #: Each order, its package, its REQ and the package's footprint, which its freeze seals.
 _ORDERS = (
     (_IMPORT, _STAMP, "REQ-1", ("src/stamp.py",)),
@@ -134,8 +134,8 @@ def _rows(path: Path) -> list[dict[str, object]]:
 class _HoldCase(unittest.TestCase):
     """Three repair packages initiated, every order commenced with no isolation.
 
-    `WP-01-stamp` seals `src/stamp.py` and holds two orders, `WP-03-other` seals all of
-    `src/`, and `WP-04-apart` seals a document alone.
+    `RP-0001-stamp` seals `src/stamp.py` and holds two orders, `RP-0003-other` seals all of
+    `src/`, and `RP-0004-apart` seals a document alone.
     """
 
     @override
@@ -270,7 +270,7 @@ class _HoldCase(unittest.TestCase):
         )
 
     def discrepancy(self, surface: str) -> WorkPackageBlockedEvent:
-        """The tag clear's out-of-position stop on `ORD-01-import`'s tag (ruling 137)."""
+        """The tag clear's out-of-position stop on `RO-0001-import`'s tag (ruling 137)."""
         return self.stop("tag-discrepancy", surface=surface)
 
     def dispatch(self, order: str) -> str:
@@ -422,7 +422,7 @@ class DirectorySurfaceReach(_HoldCase):
         )
 
     def test_a_directory_surface_reaches_a_glob_whose_literal_prefix_meets_it(self) -> None:
-        # given a stop on `src/gzkit/sub` and WP-03-other's footprint one glob or path
+        # given a stop on `src/gzkit/sub` and RP-0003-other's footprint one glob or path
         # entry each time; a glob's literal prefix runs to its first wildcard segment
         for entry, reached in (
             ("src/**/*.py", True),  # prefix `src`, above the surface

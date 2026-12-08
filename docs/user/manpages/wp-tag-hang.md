@@ -35,7 +35,7 @@ the rulings cited here.
   forgery.
 - The dispatch is a live `Repair` dispatch, booked and not voided, on the tag's
   own order (rulings 1, 42, 109 and 130), booked with
-  `gz wp dispatch <WP-id> --order <ORD-id> --role Repair --model <tier>`.
+  `gz wp dispatch <WP-id> --order <order-id> --role Repair --model <tier>`.
 - The order is frozen and not held (rulings 59, 131 and 210): a tag is hung before
   the order commences, and a held order's acts are held, whether the stop stands on
   the order or reaches it from another order's surface or its package.
@@ -56,7 +56,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-17 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import`, the order frozen and two
+sets one up: `TAG-0001-stamp-hook` issued on `RO-0001-import`, the order frozen and two
 `Repair` dispatches booked on it. Its MX marker was opened by the test helper, and
 each stamped call was stamped as the stamp hook stamps that dispatch's subagent.
 
@@ -69,7 +69,7 @@ the Repair dispatch it names, D-ccaaffb54630afa2 (RP-12 ruling 133). If
 D-ccaaffb54630afa2 is a live Repair dispatch, run the hang from its own
 subagent, its prompt carrying the dispatch line; with none booked for the tag's
 order, have the coordinator book one: `uv run gz wp dispatch <WP-id> --order
-<ORD-id> --role Repair --model <tier>`.
+<order-id> --role Repair --model <tier>`.
 ```
 
 From a call stamped as the other `Repair` dispatch, `D-db80c08de7493108`, exit 3:

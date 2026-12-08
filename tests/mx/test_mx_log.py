@@ -80,7 +80,7 @@ def _book_entry(
     entry_id: str,
     session_id: str,
     *,
-    order: str = "ORD-01-import",
+    order: str = "RO-0001-import",
     ts: str | None = None,
 ) -> None:
     """Seat one maintenance-record entry, as the performer's writer books it (RP-12 ruling 8)."""
@@ -91,7 +91,7 @@ def _book_entry(
             **({"ts": ts} if ts not in {None, ""} else {}),
             "entry_id": entry_id,
             "order": order,
-            "work_package": "WP-01-stamp",
+            "work_package": "RP-0001-stamp",
             "dispatch_id": "D-0000000000000000",
             "description": "The stamp generator imports its template again.",
             "before": "tests.test_stamp fails",
@@ -512,9 +512,9 @@ class TestRecordViewRendering(unittest.TestCase):
             out = log.render(log.assemble_window(_record_window(tmp, [landing, stray]), "s"))
         after = out.split("Maintenance record (1 entry):", 1)[1]
         record, unrecorded = after.split("Unrecorded work", 1)
-        self.assertIn("  ORD-01-import (WP-01-stamp):", record.splitlines())
+        self.assertIn("  RO-0001-import (RP-0001-stamp):", record.splitlines())
         self.assertIn(
-            "    ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)", record.splitlines()
+            "    ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)", record.splitlines()
         )
         self.assertIn(landing, record)
         self.assertIn("names ENT-0007-ghost, which this session's record does not hold", unrecorded)
@@ -528,13 +528,13 @@ class TestRecordViewRendering(unittest.TestCase):
                 root, [_session_row("mx_session_opened", "1970-01-01T00:00:00+00:00", "s")]
             )
             _book_entry(root, "ENT-0001-first", "s")
-            _book_entry(root, "ENT-0002-second", "s", order="ORD-02-other")
+            _book_entry(root, "ENT-0002-second", "s", order="RO-0002-other")
             _book_entry(root, "ENT-0003-third", "s")
             lines = log.render(log.assemble_window(root, "s")).splitlines()
-        headers = [line for line in lines if line.startswith("  ORD-")]
+        headers = [line for line in lines if line.startswith("  RO-")]
         ids = [line.split()[0] for line in lines if line.startswith("    ENT-")]
         self.assertEqual(
-            headers, ["  ORD-01-import (WP-01-stamp):", "  ORD-02-other (WP-01-stamp):"]
+            headers, ["  RO-0001-import (RP-0001-stamp):", "  RO-0002-other (RP-0001-stamp):"]
         )
         self.assertEqual(ids, ["ENT-0001-first", "ENT-0003-third", "ENT-0002-second"])
 

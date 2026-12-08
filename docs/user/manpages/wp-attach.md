@@ -42,8 +42,8 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-1`
 at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
-$ uv run gz wp attach WP-01-astral --issue 1184
-Attached #1184 to WP-01-astral.
+$ uv run gz wp attach RP-0016-astral --issue 1184
+Attached #1184 to RP-0016-astral.
 ```
 
 With no `gh` on `PATH`, nothing is written:
@@ -58,8 +58,8 @@ Once the package is closed, in a scratch project at `/private/tmp/gz-act5` with
 the same stub `gh`:
 
 ```console
-$ uv run gz wp attach WP-01-stamp --issue 1302
-Work package WP-01-stamp is closed; it carries no further issue. Another issue
+$ uv run gz wp attach RP-0001-stamp --issue 1302
+Work package RP-0001-stamp is closed; it carries no further issue. Another issue
 is a new package.
 ```
 

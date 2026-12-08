@@ -6,14 +6,14 @@ or an order.
 ## Usage
 
 ```bash
-gz wp acceptance (<WP-id> | <ORD-id>) {init,prove,review,human-review,status} [OPTIONS]
+gz wp acceptance (<WP-id> | <order-id>) {init,prove,review,human-review,status} [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `WP-id` or `ORD-id` | The work package's or the order's id. Required |
+| `WP-id` or `order-id` | The work package's or the order's id. Required |
 | `action` | `init`, `prove`, `review`, `human-review` or `status`. Required |
 | `--author` | The implementing session's identity (`init`) |
 | `--spec` | JSON proof instructions, never execution results (`prove`) |
@@ -39,11 +39,11 @@ A package gets three adversarial rounds with a mapped finding: the first and two
 
 ## Examples
 
-Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-02-loop`, a
+Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
 delivery package commenced on `REQ-7@1`:
 
 ```console
-$ uv run gz wp acceptance WP-02-loop init --author implementing-session
+$ uv run gz wp acceptance WP-0002-loop init --author implementing-session
 {
   "author_id": "implementing-session",
   "obligations": [
@@ -51,15 +51,15 @@ $ uv run gz wp acceptance WP-02-loop init --author implementing-session
       "id": "REQ-7",
       "kind": "BEHAVIOR",
       "statement": "A resumed session names its predecessor.",
-      "authority": "data/catalog/work_packages.json#WP-02-loop",
+      "authority": "data/catalog/work_packages.json#WP-0002-loop",
 ```
 
-On an order, `ORD-01-import` commenced on `REQ-8@1` in repair package
-`WP-01-stamp`, the obligation is the order's frozen REQ, and the package itself
+On an order, `RO-0001-import` commenced on `REQ-8@1` in repair package
+`RP-0001-stamp`, the obligation is the order's frozen REQ, and the package itself
 runs no acceptance:
 
 ```console
-$ uv run gz wp acceptance ORD-01-import init --author implementing-session
+$ uv run gz wp acceptance RO-0001-import init --author implementing-session
 {
   "author_id": "implementing-session",
   "obligations": [
@@ -67,9 +67,9 @@ $ uv run gz wp acceptance ORD-01-import init --author implementing-session
       "id": "REQ-8",
       "kind": "BEHAVIOR",
       "statement": "The stamp imports again.",
-      "authority": "data/catalog/orders.json#ORD-01-import",
-$ uv run gz wp acceptance WP-01-stamp init --author implementing-session
-Acceptance blocked: WP-01-stamp is a repair package; acceptance runs on each of its orders, `uv run gz wp acceptance <ORD-id>` (RP-12 rulings 44, 60 and 64). GHI #985 and T1/T2/T3 require current, executed proof and receipt-bound independent closure. Use `gz wp acceptance WP-01-stamp status` to inspect the retained obligations; repair or record the named evidence through the existing pipeline.
+      "authority": "data/catalog/orders.json#RO-0001-import",
+$ uv run gz wp acceptance RP-0001-stamp init --author implementing-session
+Acceptance blocked: RP-0001-stamp is a repair package; acceptance runs on each of its orders, `uv run gz wp acceptance <order-id>` (RP-12 rulings 44, 60 and 64). GHI #985 and T1/T2/T3 require current, executed proof and receipt-bound independent closure. Use `gz wp acceptance RP-0001-stamp status` to inspect the retained obligations; repair or record the named evidence through the existing pipeline.
 ```
 
 ## Exit codes
