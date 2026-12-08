@@ -16,6 +16,7 @@ from gzkit.commands.common import (
     get_project_root,
 )
 from gzkit.commands.ledger import MERGE_DRIVER_NAME, ensure_jsonl_merge_driver
+from gzkit.core.models import ADR_POOL_PREFIX_BODY, ADR_SHORT_ID_BODY, OBPI_SHORT_ID_BODY
 from gzkit.git_sync import (
     _compute_git_sync_state,
     _git_status_lines,
@@ -70,10 +71,10 @@ _ANCHOR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     # visibly nothing (``8968434ac``; GHI #1081).
     (
         "ADR-semver",
-        re.compile(r"\bADR-\d+\.\d+\.\d+(?:-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)?(?![\w.-])"),
+        re.compile(rf"\b{ADR_SHORT_ID_BODY}(?:-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)?(?![\w.-])"),
     ),
-    ("ADR-pool", re.compile(r"\bADR-pool\.[a-z0-9][a-z0-9-]*\b")),
-    ("OBPI", re.compile(r"\bOBPI-\d+\.\d+\.\d+-\d{2}(?:-[a-z0-9][a-z0-9-]*)?\b")),
+    ("ADR-pool", re.compile(rf"\b{ADR_POOL_PREFIX_BODY}[a-z0-9][a-z0-9-]*\b")),
+    ("OBPI", re.compile(rf"\b{OBPI_SHORT_ID_BODY}(?:-[a-z0-9][a-z0-9-]*)?\b")),
     ("GHI", re.compile(r"\bGHI #\d+\b")),
 )
 

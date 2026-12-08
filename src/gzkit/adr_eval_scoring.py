@@ -12,7 +12,12 @@ from gzkit.adr_eval import (
     _passes_to_score,
     _word_count,
 )
-from gzkit.core.models import OBPI_ID_PARTS_BODY, OBPI_SHORT_ID_BODY
+from gzkit.core.models import (
+    ARTIFACT_PREFIX_BODY,
+    OBPI_ID_PARTS_BODY,
+    OBPI_SHORT_ID_BODY,
+    REQ_PREFIX_BODY,
+)
 from gzkit.hooks.obpi import TEMPLATE_SCAFFOLD_MARKERS, section_body
 from gzkit.qc_binding import register_advisory_qc_step
 
@@ -34,7 +39,7 @@ from gzkit.qc_binding import register_advisory_qc_step
 # Structural presence of concrete referents: code spans, file paths, governance
 # IDs. Presence is a completeness signal, NOT evidence the claims are sound.
 _CONCRETE_REF_RE = re.compile(
-    r"`[^`]+`|\bsrc/|\btests/|\bdocs/|\bGHI #\d|\bOBPI-|\bADR-|\bPRD-|\bREQ-"
+    rf"`[^`]+`|\bsrc/|\btests/|\bdocs/|\bGHI #\d|\b{ARTIFACT_PREFIX_BODY}|\b{REQ_PREFIX_BODY}"
 )
 
 # Structural presence of weighed-contrast language in an Alternatives section.

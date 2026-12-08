@@ -25,6 +25,7 @@ from typing import Self
 from jinja2 import Environment, FileSystemLoader, Template
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from gzkit.core.models import ADR_SHORT_ID_BODY, OBPI_ANY_WIDTH_SHORT_ID_BODY, SLUG_BODY
 from gzkit.justify.models import AnchorRef, EvidenceBundle
 
 _PLACEHOLDER = "_[To be filled]_"
@@ -74,8 +75,8 @@ SECTION_PROMPTS: dict[int, str] = {
 
 _ANCHOR_CITATION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bGHI-\d+\b"),
-    re.compile(r"\bOBPI-\d+\.\d+\.\d+-\d+(?:-[a-z0-9-]+)?\b"),
-    re.compile(r"\bADR-\d+\.\d+\.\d+\b"),
+    re.compile(rf"\b{OBPI_ANY_WIDTH_SHORT_ID_BODY}(?:-{SLUG_BODY})?\b"),
+    re.compile(rf"\b{ADR_SHORT_ID_BODY}\b"),
 )
 
 

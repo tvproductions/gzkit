@@ -47,6 +47,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
+from gzkit.core.domain.identifiers import DispatchId
 from gzkit.events import (
     ANSWER_EVIDENCE,
     DISPATCH_ID_PATTERN,
@@ -669,6 +670,25 @@ def _check_not_stopped(ledger: Ledger, work_package: str, order: str | None) -> 
             )
 
 
+def new_dispatch_id() -> str:
+    """Mint a dispatch id, `D-<16 hex>`, from a fresh nonce (W88).
+
+    The identifier module reads and checks the nonce and never makes one, since the
+    domain holds no randomness; the nonce is drawn here, outside it.
+
+    Returns:
+        The id's text.
+
+    Raises:
+        TypeError: The nonce failed the id's form, which sixteen hex digits never do: a fault.
+
+    """
+    dispatch = DispatchId.create(nonce=secrets.token_hex(8))
+    if not isinstance(dispatch, DispatchId):
+        raise TypeError(dispatch.message)  # sixteen hex digits always parse: a fault
+    return dispatch.text
+
+
 def normalized_root(root: str) -> str:
     """Read a dispatch's root as one absolute, normal, forward-slash path.
 
@@ -762,7 +782,7 @@ def record_work_package_dispatch(
             "model": request.model.strip(),
             "subject": subject,
             "reason": request.reason,
-            "dispatch_id": f"D-{secrets.token_hex(8)}",
+            "dispatch_id": new_dispatch_id(),
             "intended_root": intended_root,
             "order": request.order,
         }

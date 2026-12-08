@@ -1,14 +1,17 @@
-"""Identity seam scope: one grammar and one resolver, ratcheted to zero (drydock RO-2).
+r"""Identity seam scope: one grammar and one resolver, ratcheted to zero (drydock RO-2).
 
 `docs/governance/harbor-ro2-identity-seam.md` § The witness. Three checks:
 
 - **The scan.** An AST pass over ``src/gzkit/**/*.py`` finds every regex literal
-  handed to ``re`` or to a ``pattern=`` keyword that encodes an ADR, OBPI, REQ or
-  TASK grammar, every ``split``, slice or prefix rewrite of a value named as an
-  id (a ``parent`` site), and every f-string that composes an id from parts, a
+  handed to ``re`` or to a ``pattern=`` keyword that encodes the grammar of a record
+  kind of the requirements model § 13.2 or of the legacy OBPI, a kind read where an
+  id opens, after a regex escape such as ``\b`` too (RP-0002 task 3; finding 1),
+  every ``split``, slice or prefix rewrite of a value named as an id (a ``parent``
+  site), and every f-string that composes an id from parts, a
   parent recovered from parsed fields or a child-prefix scan (a ``compose``
   site; tranche 5 owns both). The seam modules are exempt. An embedded hook script
-  (a string handed to ``dedent``) is parsed and scanned as the Python it is.
+  (a string handed to ``dedent``) is parsed and scanned as the Python it is, its
+  ``@NAME@`` template markers read as names.
 - **The baseline.** ``data/id_seam_baseline.json`` holds today's sites keyed by
   file and enclosing symbol, never by line, with a site count. A site the baseline
   does not hold fails; so does a row whose sites are gone or fewer, so the
@@ -34,6 +37,7 @@ from typing import override
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.config import GzkitConfig
+from gzkit.core.domain.identifiers import IdentifierKind
 from gzkit.core.id_resolver import (
     IdentityContext,
     IdResolutionError,
@@ -77,9 +81,19 @@ _RE_FUNCTIONS = frozenset(
 _SPLITTERS = frozenset({"split", "rsplit", "partition", "rpartition"})
 _REWRITERS = frozenset({"replace", "removeprefix", "removesuffix"})
 _SEPARATORS = frozenset({"-", "."})
-_KINDS = tuple(kind.value for kind in IdKind)
-# Built from the kind names, never spelled: a literal here would be a site itself.
-_KIND_TOKEN = re.compile("(?<![A-Za-z])(" + "|".join(_KINDS) + ")(?![A-Za-z])")
+#: Every record kind of the requirements model § 13.2, as the identifier module declares them,
+#: and the seam's legacy kinds, `OBPI` among them (RP-0002 task 3).
+_KINDS = tuple(sorted({kind.value for kind in IdentifierKind} | {kind.value for kind in IdKind}))
+# Built from the kind names, never spelled: a literal here would be a site itself. A kind is
+# read where an id opens: no letter before it, and a hyphen, or the `|` or `)` of an alternation
+# that a hyphen follows, after it.
+_KIND_TOKEN = re.compile("(?<![A-Za-z])(" + "|".join(_KINDS) + r")(?=\\?-|[|)])")
+#: A regex escape (`\b`, `\d`) or an escaped backslash: its letter is the escape's, never the
+#: text before a kind, so `\bADR-` reads as `ADR-` (finding 1, contract § Rulings of 2026-12-06).
+_ESCAPE = re.compile(r"\\(?:\\|[A-Za-z])")
+#: A template marker a hook generator fills before writing the script (`@DENIAL@`): read as the
+#: name it stands for, so the template parses as the Python it renders to.
+_TEMPLATE_MARKER = re.compile(r"@([A-Z][A-Z0-9_]*)@")
 _ID_NAME = re.compile(r"(?i)(?:^|_)(adr|obpi|req|task)(?:_|$|id$|s$)")
 # A name ending in one of these holds prose about an artifact (a REQ's statement), never its id.
 _PROSE_NAME = re.compile(r"(?i)_(text|body|summary|title)$")
@@ -93,7 +107,7 @@ class SeamSite(BaseModel):
 
     file: str = Field(..., description="Repository-relative POSIX path")
     symbol: str = Field(..., description="Enclosing class/function path, or <module>")
-    kind: str = Field(..., description="ADR, OBPI, REQ, TASK, parent, compose, or hook")
+    kind: str = Field(..., description="A record kind, parent, compose, or hook")
     line: int = Field(..., description="Line of the site, for messages only")
 
 
@@ -140,7 +154,7 @@ def _literal_text(node: ast.expr, consts: dict[str, str]) -> str | None:
 def _grammar_kinds(text: str) -> list[str]:
     if "-" not in text:
         return []
-    return sorted(set(_KIND_TOKEN.findall(text)))
+    return sorted(set(_KIND_TOKEN.findall(_ESCAPE.sub(" ", text))))
 
 
 def _names_an_id(node: ast.expr) -> bool:
@@ -258,7 +272,7 @@ class _Scanner(ast.NodeVisitor):
     def _scan_embedded(self, node: ast.Constant, line: int) -> None:
         if not isinstance(node.value, str):
             return
-        text = textwrap.dedent(node.value)
+        text = _TEMPLATE_MARKER.sub(r"\1", textwrap.dedent(node.value))
         try:
             inner = ast.parse(text)
         except SyntaxError:

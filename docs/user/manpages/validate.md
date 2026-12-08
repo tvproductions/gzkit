@@ -3255,9 +3255,13 @@ Runs in the default `gz check` pipeline as **Complexity ceiling**.
 
 The witness of the identity seam (drydock RO-2,
 [`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md)). One grammar
-body per kind lives in `gzkit.core.models`, and one resolver and parent lookup in
-`gzkit.core.id_resolver`; nothing outside them spells an ADR, OBPI, REQ or TASK grammar
-or derives a parent from an id's spelling. The scope runs three checks:
+body per kind lives in the identifier module, `gzkit.core.domain.identifiers`, which
+`gzkit.core.models` re-exports, and one resolver and parent lookup in
+`gzkit.core.id_resolver`; nothing outside them spells the grammar of a record kind of the
+requirements model § 13.2 (`REQ`, `FIX`, `TASK`, `WP`, `RP`, `WO`, `RO`, `RTS`, `FP`, `GZ`,
+`ADR`, `TAG`, `ENT`, `DSC`, `D`) or of the legacy `OBPI`, or derives a parent from an id's
+spelling (RP-0002). A kind is read where an id opens, after a regex escape such as `\b` too,
+and never inside a word or a character class. The scope runs three checks:
 
 | Check | Finding | Disposition |
 |-------|---------|-------------|
@@ -3267,7 +3271,7 @@ or derives a parent from an id's spelling. The scope runs three checks:
 
 The baseline is a `shrink-ratchet` in `data/waiver_ratchet_registry.json`; RO-2 closes when
 it is empty. An embedded hook script (a string handed to `dedent`) is parsed and scanned
-as the Python it is.
+as the Python it is, a template's `@NAME@` markers read as the names they stand for.
 
 **Usage:**
 

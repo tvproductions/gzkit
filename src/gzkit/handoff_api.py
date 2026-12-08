@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NoReturn, Protocol, runtime_checkable
 import yaml
 from pydantic import BaseModel, ConfigDict, computed_field
 
+from gzkit.core.models import ADR_POOL_ID_BODY, ADR_SHORT_ID_BODY, OBPI_SHORT_ID_BODY
 from gzkit.handoff_errors import NoHandoffFoundError
 from gzkit.handoff_rulings import (
     RULINGS_FILENAME,
@@ -870,8 +871,8 @@ _REFERENCE_PATTERNS: tuple[tuple[ReferenceKind, re.Pattern[str]], ...] = (
     # an id stem (``-0{1,2,3}``, ``-1[5-9]``, ``-0N``) and emitted a citation the
     # ledger never recorded -- indistinguishable downstream from a real citation
     # to a missing artifact, where no match at all is visibly nothing.
-    (ReferenceKind.OBPI, re.compile(r"\bOBPI-\d+\.\d+\.\d+-\d{2}")),
-    (ReferenceKind.ADR, re.compile(r"\bADR-(?:pool\.[a-z0-9-]+|\d+\.\d+\.\d+)")),
+    (ReferenceKind.OBPI, re.compile(rf"\b{OBPI_SHORT_ID_BODY}")),
+    (ReferenceKind.ADR, re.compile(rf"\b(?:{ADR_POOL_ID_BODY}|{ADR_SHORT_ID_BODY})")),
     # Bare ``#123`` counts: handoff authors write "#696" far more often than
     # "GHI #696", and the bare form is the one that decayed unchecked.
     #

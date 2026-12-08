@@ -34,6 +34,7 @@ import json
 import re
 from pathlib import Path
 
+from gzkit.core.models import ADR_POOL_ID_BODY, ADR_SHORT_ID_BODY
 from gzkit.validate import ValidationError
 
 #: Registry of live surfaces, relative to the project root.
@@ -43,7 +44,7 @@ REGISTRY_PATH = Path("data") / "transcribed_count_surfaces.json"
 HISTORICAL_MARKER = "<!-- historical-count -->"
 
 #: An ADR identifier: ``ADR-0.35.0``, ``ADR-0.0.37``, ``ADR-pool.<slug>``.
-_ADR_ID_RE = re.compile(r"\bADR-(?:pool\.[a-z0-9-]+|\d+\.\d+\.\d+)")
+_ADR_ID_RE = re.compile(rf"\b(?:{ADR_POOL_ID_BODY}|{ADR_SHORT_ID_BODY})")
 
 #: An ``N/M`` progress figure.
 #:
@@ -66,7 +67,7 @@ _COUNT_RE = re.compile(r"(?<![-\w])\d+/\d+\b")
 #: features" is ordinary prose, and reading it as a count would be the blanket
 #: sweep the filed GHI forbids.
 _ADR_AT_COUNT_RE = re.compile(
-    r"\bADR-(?:pool\.[a-z0-9-]+|\d+\.\d+\.\d+)\b[^\n]{0,24}?\bat\s+\d+(?:\s*/\s*|\s+of\s+)\d+"
+    rf"\b(?:{ADR_POOL_ID_BODY}|{ADR_SHORT_ID_BODY})\b[^\n]{{0,24}}?\bat\s+\d+(?:\s*/\s*|\s+of\s+)\d+"
 )
 
 #: Words that make a nearby ``N/M`` an ADR-PROGRESS claim rather than any ratio.

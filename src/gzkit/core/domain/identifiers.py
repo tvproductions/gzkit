@@ -37,6 +37,7 @@ __all__ = [
     "ADR_SHORT_ID_BODY",
     "ARTIFACT_PREFIX_BODY",
     "ARTIFACT_REF_BODY",
+    "DRYDOCK_PACKAGE_ALIAS_BODY",
     "ITEM_BODY",
     "KINDS",
     "LEGACY_SLUG_BODY",
@@ -45,8 +46,10 @@ __all__ = [
     "OBPI_ID_BODY",
     "OBPI_ID_PARTS_BODY",
     "OBPI_SHORT_ID_BODY",
+    "REQ_ANY_WIDTH_ID_BODY",
     "REQ_ID_BODY",
     "REQ_ID_BODY_PLAIN",
+    "REQ_PREFIX_BODY",
     "REQ_SHORT_ID_BODY",
     "SEMVER_BODY",
     "SLUG_BODY",
@@ -108,9 +111,9 @@ ARTIFACT_REF_BODY = (
     rf"(?P<kind>OBPI|ADR)-(?P<ver>{SEMVER_BODY})"
     r"(?:-(?P<seq>\d+)(?:-(?P<slug>[a-z0-9][a-z0-9-]*))?)?"
 )
-#: The whole item number whatever its width, for the one reader that attested REQ-0.35.0-15-02
-#: binds to it: a run's short form ends where the item number does, so item 7 and item 100
-#: each have one.
+#: The whole item number whatever its width, for the reader that attested REQ-0.35.0-15-02 binds
+#: to it and the justify walkthrough's citations: a run's short form ends where the item number
+#: does, so item 7 and item 100 each have one.
 OBPI_ANY_WIDTH_SHORT_ID_BODY = rf"OBPI-{SEMVER_BODY}-\d+"
 #: The kind prefixes a link or header may open with, read loosely: a parent link may name
 #: any PRD, ADR or OBPI, well-formed or not.
@@ -130,6 +133,12 @@ REQ_ID_BODY = (
 )
 #: The REQ grammar with no capture groups, for readers that embed it.
 REQ_ID_BODY_PLAIN = rf"REQ-{SEMVER_BODY}-{ITEM_BODY}-{ITEM_BODY}"
+#: The REQ form with its item and criterion read at any width, for the brief reader that must see
+#: a malformed criterion index (``-1``) to report it, as ``OBPI_ANY_WIDTH_SHORT_ID_BODY`` does.
+REQ_ANY_WIDTH_ID_BODY = rf"REQ-{SEMVER_BODY}-\d+-\d+"
+#: The ``REQ-`` opener, for a reader that marks a REQ's presence in prose and cannot demand a
+#: whole id, as ``ADR_PREFIX_BODY`` does for an ADR.
+REQ_PREFIX_BODY = r"REQ-"
 #: The item-criterion form (``REQ-NN-MM``) a commit message cites, relative to its ADR.
 REQ_SHORT_ID_BODY = rf"REQ-{ITEM_BODY}-{ITEM_BODY}"
 TASK_ID_BODY = (
@@ -140,6 +149,11 @@ TASK_ID_BODY = (
 TASK_ID_BODY_PLAIN = rf"TASK-{SEMVER_BODY}-{ITEM_BODY}-{ITEM_BODY}-{ITEM_BODY}"
 #: The direct-fix TASK form, a kebab slug with an optional GHI anchor (GHI #552).
 TASK_SLUG_ID_BODY = r"TASK-[a-z][a-z0-9-]*(?:-#\d+)?"
+
+#: The drydock's packages by their old names, `RP-n` and its older alias `RO-n`, at any width, so
+#: a reader of commit subjects still sees them beside the § 13.2 forms they open (requirements
+#: model § 13.3).
+DRYDOCK_PACKAGE_ALIAS_BODY = r"(?:RP|RO)-\d+"
 
 #: The frontmatter ``id`` patterns the JSON schemas carry byte for byte.
 ADR_FRONTMATTER_ID_PATTERN = rf"^(?:{ADR_POOL_ID_BODY}|{ADR_ID_BODY})$"

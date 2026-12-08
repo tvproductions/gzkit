@@ -282,6 +282,23 @@ class TestTheScanReadsEveryLiteralForm(unittest.TestCase):
         )
         self.assertEqual(found, [("_doc", "hook")])
 
+    def test_a_hook_template_is_scanned_as_the_python_it_renders_to(self) -> None:
+        """A `@NAME@` marker reads as its name, so the template's prose is no site."""
+        found = _kinds(
+            '''
+            from textwrap import dedent
+
+            def _hook():
+                return dedent("""\\
+                    \\"\\"\\"A hook (RP-12 rulings 17 and 34).\\"\\"\\"
+                    import re
+                    @DENIAL@
+                    _A = re.compile(r"\\\\bADR-\\\\d+")
+                    """)
+            '''
+        )
+        self.assertEqual(found, [("_hook:<module>", "ADR")])
+
     def test_slicing_prose_named_for_an_artifact_is_no_site_and_slicing_its_id_is(self) -> None:
         found = _kinds(
             """
@@ -290,6 +307,57 @@ class TestTheScanReadsEveryLiteralForm(unittest.TestCase):
             """
         )
         self.assertEqual(found, [("statement_tail", "parent")])
+
+    def test_a_kind_after_a_regex_escape_is_a_site(self) -> None:
+        """Finding 1 (contract § Rulings of 2026-12-06): `\\bADR-` read as no site at all."""
+        found = _kinds(
+            r"""
+            import re
+            _A = re.compile(r"\bADR-\d+\.\d+\.\d+")
+
+            def f(text):
+                return re.search(r"\b(?:OBPI|TASK)-\d+", text) or re.match(r"\\bREQ-\d", text)
+            """
+        )
+        self.assertEqual(found, [("<module>", "ADR"), ("f", "OBPI"), ("f", "TASK")])
+
+    def test_every_kind_of_the_identifier_module_is_read(self) -> None:
+        """RP-0002 task 3: the scan widens to the requirements model § 13.2's kinds."""
+        found = _kinds(
+            r"""
+            import re
+            from pydantic import Field
+            _O = re.compile(r"(?:WO|RO)-\d{4}-[a-z]+")
+
+            class E:
+                tag: str = Field(..., pattern=r"^TAG-\d{2,}-[a-z]+$")
+                dispatch: str = Field(..., pattern=r"^D-[0-9a-f]{16}$")
+
+            def g(n, slug, text):
+                return f"RP-{n:04d}-{slug}", re.match(r"\bFIX-\d{4}", text)
+            """
+        )
+        self.assertEqual(
+            found,
+            [
+                ("<module>", "RO"),
+                ("<module>", "WO"),
+                ("E", "D"),
+                ("E", "TAG"),
+                ("g", "FIX"),
+                ("g", "compose"),
+            ],
+        )
+
+    def test_a_short_kind_inside_a_class_range_or_a_word_is_no_site(self) -> None:
+        found = _kinds(
+            r"""
+            import re
+            _R = re.compile(r"[A-D]-\d+")
+            _E = re.compile(r"ERROR-\d+|ENTRY-[a-z]+|GZIP-\d")
+            """
+        )
+        self.assertEqual(found, [])
 
     def test_a_split_on_a_non_separator_or_a_rewrite_of_prose_is_no_site(self) -> None:
         found = _kinds(

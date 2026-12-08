@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from gzkit.acceptance import REVIEW_SCHEMA
-from gzkit.core.domain.identifiers import kind_table
+from gzkit.core.domain.identifiers import DispatchId, kind_table
 from gzkit.enforcement import create_fixture_tempdir, enforces, get_enforcement_registry
 from gzkit.events import TagHungEvent, TagIssuedEvent
 from gzkit.executables import resolve_executable
@@ -2000,7 +2000,7 @@ def _build_mode_contract_accepted() -> Path:
                 "review",
                 _inspection_receipt(at),
                 check_tier="inspection",
-                dispatch_id=f"D-{at:016x}",
+                dispatch_id=DispatchId(nonce=f"{at:016x}").text,
                 point=point,
             )
         )

@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.core.models import DRYDOCK_PACKAGE_ALIAS_BODY
 from gzkit.ledger import Ledger
 from gzkit.mx.contract import contract_section
 from gzkit.mx.marker import condition
@@ -45,7 +46,7 @@ _PASSAGE_LOG_HEADING = "## Passage log"
 _OPEN_LINE = re.compile(r"^- `open` ", re.MULTILINE)
 _BLOCKING_LINE = re.compile(r"^- `open` \*\*blocks return to service\*\*", re.MULTILINE)
 _LOG_ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2}) \|", re.MULTILINE)
-_ORDER_SUBJECT = re.compile(r"\b(?:RP|RO)-\d+\b|\bdrydock\b", re.IGNORECASE)
+_ORDER_SUBJECT = re.compile(rf"\b{DRYDOCK_PACKAGE_ALIAS_BODY}\b|\bdrydock\b", re.IGNORECASE)
 _BLOCKING_GRADE = "blocks-return-to-service"
 
 

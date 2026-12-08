@@ -23,6 +23,7 @@ from gzkit.core.models import (
     ARTIFACT_REF_BODY,
     OBPI_ID_PARTS_BODY,
     OBPI_SHORT_ID_BODY,
+    REQ_ANY_WIDTH_ID_BODY,
     REQ_ID_BODY_PLAIN,
     SLUG_BODY,
 )
@@ -30,7 +31,7 @@ from gzkit.decomposition import extract_markdown_section
 from gzkit.governance.brief_structure import is_terminal_brief_status
 from gzkit.validate import ValidationError
 
-_REQ_ID_IN_BRIEF = re.compile(r"\bREQ-\d+\.\d+\.\d+-\d+-\d+\b")
+_REQ_ID_IN_BRIEF = re.compile(rf"\b{REQ_ANY_WIDTH_ID_BODY}\b")
 _SCENARIO_REQ_TAG = re.compile(rf"^\s*@({REQ_ID_BODY_PLAIN})\b", re.MULTILINE)
 
 # ADR-0.0.59 three-kind taxonomy tag on a REQ line, e.g. `REQ-... [behavior]:`.

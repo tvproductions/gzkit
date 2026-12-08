@@ -15,7 +15,6 @@ rule 4). A refusal writes nothing.
 """
 
 import json
-import secrets
 from functools import cache
 from typing import TYPE_CHECKING, NoReturn
 
@@ -44,7 +43,13 @@ from gzkit.order_ledger import (
     paused_carried_tags,
 )
 from gzkit.work_package_ledger import hold_refusal, work_package_state
-from gzkit.work_package_run import QAI, dispatch_line, dispatch_over, normalized_root
+from gzkit.work_package_run import (
+    QAI,
+    dispatch_line,
+    dispatch_over,
+    new_dispatch_id,
+    normalized_root,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -563,7 +568,7 @@ def record_inspection_dispatch(
         _refuse("A dispatch names its model tier; it is empty.")
     point = _owed_point(ledger, request)
     digest = input_digest()
-    dispatch_id, root = f"D-{secrets.token_hex(8)}", normalized_root(request.root)
+    dispatch_id, root = new_dispatch_id(), normalized_root(request.root)
     event = WorkPackageDispatchedEvent.model_validate(
         {
             "event": "work_package_dispatched",
