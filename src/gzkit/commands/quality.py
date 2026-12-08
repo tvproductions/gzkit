@@ -19,8 +19,9 @@ from rich.markup import escape
 from gzkit import ruff_baseline
 from gzkit.commands.common import console, get_project_root
 from gzkit.commands.quality_errors import MalformedObpiIdError
-from gzkit.core.models import obpi_parts
+from gzkit.core.models import obpi_short_id
 from gzkit.executables import resolve_executable
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.quality import (
     DriftAdvisoryResult,
     QualityResult,
@@ -31,6 +32,7 @@ from gzkit.quality import (
     run_tests,
     run_typecheck,
 )
+from gzkit.traceability import req_rollup_keys
 
 if TYPE_CHECKING:
     from gzkit.validate import ValidationError
@@ -304,17 +306,13 @@ def _resolve_obpi_req_ids(project_root, obpi: str) -> set[str]:
     """Return the set of REQ IDs belonging to the given OBPI."""
     from gzkit.triangle import scan_briefs  # noqa: PLC0415
 
-    parts = obpi_parts(obpi.upper())
-    if parts is None:
+    owner = obpi_short_id(obpi.upper())
+    if owner is None:
         raise MalformedObpiIdError(obpi)
-    semver, item = parts
-
+    # A REQ belongs to the OBPI by its stored owner, read through the seam (RP-0002 task 4).
+    context = project_identity_context(project_root)
     briefs = scan_briefs(project_root / "docs" / "design" / "adr")
-    return {
-        str(b.entity.id)
-        for b in briefs
-        if b.entity.id.semver == semver and b.entity.id.obpi_item == item
-    }
+    return {req for b in briefs if req_rollup_keys(req := str(b.entity.id), context)[0] == owner}
 
 
 def _test_name_from_record(record, project_root: pathlib.Path) -> str | None:

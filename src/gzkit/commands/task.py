@@ -24,7 +24,6 @@ from gzkit.core.id_resolver import (
 from gzkit.core.models import (
     OBPI_SHORT_ID_BODY,
     REQ_ID_BODY,
-    TASK_ID_BODY,
     IdKind,
     id_kind,
     spelled_chain,
@@ -691,28 +690,6 @@ def _stamp_brief_task_declaration(project_root: Path, obpi_id: str, task_id: str
     except OSError:
         return None
     return brief
-
-
-def _collect_ledger_task_ids_for_obpi_prefix(ledger_path: Path, obpi_prefix: str) -> set[str]:
-    import json as _json  # noqa: PLC0415
-
-    result: set[str] = set()
-    if not (ledger_path.exists() and obpi_prefix):
-        return result
-    for line in ledger_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            ev = _json.loads(line)
-        except _json.JSONDecodeError:
-            continue
-        tid = ev.get("task_id")
-        if tid and isinstance(tid, str):
-            tm = re.match(rf"^{TASK_ID_BODY}$", tid)
-            if tm and f"{tm['semver']}-{tm['obpi_item']}" == obpi_prefix:
-                result.add(tid)
-    return result
 
 
 def _render_envelope_diagnose_table(

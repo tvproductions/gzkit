@@ -4833,11 +4833,6 @@
     },
     {
       "file": "src/gzkit/commands/task.py",
-      "rule": "PLW2901",
-      "count": 1
-    },
-    {
-      "file": "src/gzkit/commands/task.py",
       "rule": "T201",
       "count": 11
     },

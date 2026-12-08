@@ -17,14 +17,16 @@ from typing import Any, TypeVar, override
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.core.id_resolver import IdentityContext, ancestor_id
 from gzkit.core.models import (
-    ADR_ID_PARTS_BODY,
-    OBPI_ID_PARTS_BODY,
     REQ_ID_BODY,
     TASK_ID_BODY,
     TASK_ID_BODY_PLAIN,
     TASK_SLUG_ID_BODY,
+    IdKind,
+    adr_short_id,
     compose_task_id,
+    obpi_short_id,
     spelled_chain,
     spelled_parent,
     task_prefix,
@@ -302,9 +304,6 @@ def active_task_trailers(ledger_path: pathlib.Path, staged_paths: Iterable[str])
 
 # Scope keys: an artifact id's semver and optional OBPI number, and the same two
 # parts of an OBPI-scoped TASK id. A slug TASK (direct fix) has neither.
-_ADR_SCOPE_RE = re.compile(rf"^{ADR_ID_PARTS_BODY}")
-_OBPI_SCOPE_RE = re.compile(rf"^{OBPI_ID_PARTS_BODY}(?=-|$)")
-_SCOPED_TASK_RE = re.compile(rf"^{TASK_ID_BODY}$")
 
 
 def in_scope_task_id(ledger_path: pathlib.Path, scope_id: str | None) -> str | None:
@@ -316,25 +315,74 @@ def in_scope_task_id(ledger_path: pathlib.Path, scope_id: str | None) -> str | N
     of ``gz validate --task-envelope-coherence`` to report (operator ruling
     2026-09-28, "Infer in scope; unset if ambiguous").
 
+    A TASK is in scope when its stored OBPI (its ``task_started`` ``obpi_id``), or that
+    OBPI's recorded ADR, is the scope, read through the identity seam from stored fields
+    first (RP-0002 task 4); both sides are compared in short form, since a scope arrives
+    full or short.
+
     Returns:
         The one in-progress TASK ID inside the scope; None when scope_id is empty or is neither an
         ADR nor an OBPI id, or when zero or several TASKs match.
 
     """
-    scope = None
-    if scope_id not in {None, ""}:
-        scope = _OBPI_SCOPE_RE.match(scope_id) or _ADR_SCOPE_RE.match(scope_id)
+    scope = _short_scope(scope_id)
     if scope is None:
         return None
-    semver, obpi_number = scope["semver"], scope.groupdict().get("item")
-    matches: list[str] = []
-    for task_id in in_progress_task_ids(ledger_path):
-        task = _SCOPED_TASK_RE.match(task_id)
-        if task is None or task.group(1) != semver:
-            continue
-        if obpi_number is None or int(task.group(2)) == int(obpi_number):
-            matches.append(task_id)
+    kind = scope[0]
+    rows = _ledger_rows(ledger_path)
+    context = _started_task_context(rows)
+    matches = [
+        task_id
+        for task_id in _in_progress(rows)
+        if _short_scope(ancestor_id(task_id, kind, context)) == scope
+    ]
     return matches[0] if len(matches) == 1 else None
+
+
+def _started_task_context(rows: list[dict[str, Any]]) -> IdentityContext:
+    """Return the seam's context the ``task_started`` rows give: each task's stored OBPI and ADR.
+
+    Read from the same tolerant rows as `in_progress_task_ids`, never through the strict
+    ledger reader, so a malformed line cannot raise inside a commit hook.
+
+    Returns:
+        A context whose graph records each started task's OBPI under its stored ADR.
+
+    """
+    graph: dict[str, dict[str, Any]] = {}
+    task_obpis: dict[str, str] = {}
+    for event in live_events(rows):
+        started = _started_lineage(event)
+        if started is None:
+            continue
+        task_id, obpi_id, adr_id = started
+        task_obpis[task_id] = obpi_id
+        graph.setdefault(obpi_id, {"type": "obpi"})
+        if adr_id:
+            graph[obpi_id]["parent"] = adr_id
+            graph.setdefault(adr_id, {"type": "adr"})
+    return IdentityContext(graph=graph, task_obpis=task_obpis)
+
+
+def _started_lineage(event: dict[str, Any]) -> tuple[str, str, str] | None:
+    """Return a task_started row's task, stored OBPI and stored ADR, or None for any other row."""
+    if event.get("event") != "task_started":
+        return None
+    task_id, obpi_id, adr_id = (event.get(key) for key in ("task_id", "obpi_id", "adr_id"))
+    if not (isinstance(task_id, str) and task_id and isinstance(obpi_id, str) and obpi_id):
+        return None
+    return task_id, obpi_id, adr_id if isinstance(adr_id, str) else ""
+
+
+def _short_scope(identifier: str | None) -> tuple[IdKind, str] | None:
+    """Return an OBPI's or a semver ADR's kind and short form, or None for any other id."""
+    if identifier is None:
+        return None
+    if (obpi := obpi_short_id(identifier)) is not None:
+        return IdKind.OBPI, obpi
+    if (adr := adr_short_id(identifier)) is not None:
+        return IdKind.ADR, adr
+    return None
 
 
 def in_progress_task_ids(ledger_path: pathlib.Path) -> list[str]:
@@ -348,11 +396,20 @@ def in_progress_task_ids(ledger_path: pathlib.Path) -> list[str]:
         order; an empty list when the ledger cannot be read.
 
     """
+    return _in_progress(_ledger_rows(ledger_path))
+
+
+def _ledger_rows(ledger_path: pathlib.Path) -> list[dict[str, Any]]:
+    """Read the ledger's rows tolerantly: none for an absent ledger, malformed lines skipped.
+
+    Returns:
+        Each line that parses to a JSON object, in order.
+
+    """
     try:
         raw = ledger_path.read_text(encoding="utf-8")
     except OSError:
         return []
-
     rows: list[dict[str, Any]] = []
     for line in raw.splitlines():
         if not line.strip():
@@ -363,7 +420,16 @@ def in_progress_task_ids(ledger_path: pathlib.Path) -> list[str]:
             continue
         if isinstance(event, dict):
             rows.append(event)
+    return rows
 
+
+def _in_progress(rows: list[dict[str, Any]]) -> list[str]:
+    """Return every TASK started and not yet closed in *rows*, in start order.
+
+    Returns:
+        IDs of TASKs with a task_started event and no closing event, first-start order.
+
+    """
     # This reader parses the JSONL itself rather than going through
     # ``Ledger.read_all`` (it runs inside a commit hook, where an exception
     # blocks all work), so it must apply the corrections explicitly or it

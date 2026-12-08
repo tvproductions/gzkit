@@ -279,6 +279,12 @@ class TestAncestorOf(unittest.TestCase):
         link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.ADR, context)
         self.assertEqual((link.parent_id, link.source), (_POOL, "ledger"))
 
+    def test_a_stored_hop_the_ledger_never_recorded_climbs_on_by_its_spelling(self) -> None:
+        # The task's stored OBPI has no record, so it has no stored parent: its ADR is spelled.
+        context = _context(task_obpis={"TASK-0.7.0-01-01-01": "OBPI-0.7.0-01-ghost"})
+        link = ancestor_of("TASK-0.7.0-01-01-01", IdKind.ADR, context)
+        self.assertEqual((link.parent_id, link.source), ("ADR-0.7.0", "spelling"))
+
     def test_an_ambiguous_id_whose_candidates_share_an_ancestor_names_it(self) -> None:
         # left and right share the short form OBPI-0.2.0-01, and both record ADR-0.2.0-y.
         link = ancestor_of("OBPI-0.2.0-01", IdKind.ADR, _context())

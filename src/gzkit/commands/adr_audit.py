@@ -40,12 +40,10 @@ from gzkit.commands.common import (
 )
 from gzkit.commands.status import _collect_obpi_files_for_adr, _inspect_obpi_brief
 from gzkit.core.models import (
+    compose_adr_id,
     is_foundation_adr,
     normalize_adr_input,
-    obpi_item,
-    obpi_prefix,
-    req_obpi_item,
-    req_prefix,
+    obpi_short_id,
 )
 from gzkit.event_evidence import EventAnchor
 from gzkit.governance.req_coverage import parse_brief_req_kinds
@@ -58,8 +56,9 @@ from gzkit.ledger import (
     parse_frontmatter_value,
 )
 from gzkit.ledger_corrections import parse_ledger_ts
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.tasks import in_scope_task_id
-from gzkit.traceability import find_covers_in_source
+from gzkit.traceability import find_covers_in_source, req_rollup_keys
 from gzkit.utils import capture_validation_anchor
 
 # Re-export coverage symbols so existing imports keep working.
@@ -265,8 +264,9 @@ def _collect_covers_locations_for_adr(
     ``REQ-0.0.23-`` for ``ADR-0.0.23``). Line numbers are 1-indexed.
 
     The semver is extracted via the canonical ``_extract_adr_semver`` helper
-    so ``ADR-0.1.0-f`` resolves to ``0.1.0`` (not ``0.1.0-f``) and the
-    REQ-prefix filter correctly accepts ``REQ-0.1.0-NN-MM`` decorators.
+    so ``ADR-0.1.0-f`` resolves to ``0.1.0`` (not ``0.1.0-f``). A REQ belongs to the
+    ADR, and to an OBPI, by its stored owner and that owner's recorded ADR, read
+    through the identity seam (RP-0002 task 4), compared in short form.
 
     REQs whose owning OBPI is absent from *active_obpi_ids* are dropped (GHI #695):
     a withdrawn OBPI is excluded from the ADR's audit scope, so the covers-backfill
@@ -284,23 +284,22 @@ def _collect_covers_locations_for_adr(
     semver = _extract_adr_semver(adr_id)
     if semver is None:
         return []
-    covers_prefix = req_prefix(semver)
-    active_obpi_numbers = {
-        item
-        for oid in active_obpi_ids
-        if oid.startswith(obpi_prefix(semver)) and (item := obpi_item(oid)) is not None
-    }
     tests_dir = project_root / "tests"
     if not tests_dir.exists():
         return []
+    adr_key = compose_adr_id(semver)
+    active = {short for oid in active_obpi_ids if (short := obpi_short_id(oid)) is not None}
+    context = project_identity_context(project_root)
+    owners: dict[str, tuple[str, str]] = {}
     locations: list[tuple[str, str, int]] = []
     for test_file in sorted(tests_dir.rglob("*.py")):
         content = test_file.read_text(encoding="utf-8")
         rel_path = test_file.relative_to(project_root).as_posix()
         for req_id, line_no in find_covers_in_source(content):
-            if not req_id.startswith(covers_prefix):
-                continue
-            if active_obpi_numbers and req_obpi_item(req_id) not in active_obpi_numbers:
+            if req_id not in owners:
+                owners[req_id] = req_rollup_keys(req_id, context)
+            obpi_key, req_adr = owners[req_id]
+            if req_adr != adr_key or (active and obpi_key not in active):
                 continue
             locations.append((req_id, rel_path, line_no))
     return locations

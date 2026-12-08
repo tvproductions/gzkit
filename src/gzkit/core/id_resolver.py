@@ -379,15 +379,12 @@ def _climb(
     """Walk up from a resolved id, one stored-first hop at a time, to the ancestor of *kind*.
 
     A hop the chain passes through must name one artifact, or several sharing one
-    ancestor; the ancestor itself is kept as its link names it when the ledger cannot
-    name it once.
+    ancestor, else the step that reads it refuses with ``IdResolutionError``; a hop the
+    ledger never recorded climbs on by spelling; the ancestor itself is kept as its link
+    names it when the ledger cannot name it once.
 
     Returns:
         The ancestor; ``spelling`` when any hop was read by spelling.
-
-    Raises:
-        IdResolutionError: The chain ends short of *kind*, or a hop names several
-            artifacts that do not share one ancestor.
 
     """
     current, current_kind, spelled = resolution.canonical_id, resolution.kind, False
@@ -399,10 +396,11 @@ def _climb(
         try:
             current = resolve(link.parent_id, context).canonical_id
         except IdResolutionError as exc:
-            if not exc.candidates:
-                raise
-            shared = _shared_ancestor(exc, kind, context, canonical=canonical)
-            return _marked(shared, spelled=spelled)
+            if exc.candidates:
+                shared = _shared_ancestor(exc, kind, context, canonical=canonical)
+                return _marked(shared, spelled=spelled)
+            # A hop the ledger never recorded has no stored parent: it climbs on by spelling.
+            return _spelled_ancestor(link.parent_id, kind, context, canonical=canonical)
         current_kind = next_kind
 
 

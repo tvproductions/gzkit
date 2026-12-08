@@ -1162,11 +1162,6 @@
       "score": 33
     },
     {
-      "file": "src/gzkit/tasks.py",
-      "function": "in_progress_task_ids",
-      "score": 16
-    },
-    {
       "file": "src/gzkit/tautological_tests.py",
       "function": "_has_filesystem_op",
       "score": 19

@@ -7,7 +7,6 @@ fails when the reader's pattern is put back.
 """
 
 import ast
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -134,22 +133,6 @@ class TestTaskReaders(unittest.TestCase):
             ["TASK-0.1.0-01-02-03"],
         )
         self.assertEqual(parse_task_trailers("fix\n\nTask: TASK-0.1.0-1-2-3"), [])
-
-    def test_ledger_prefix_scan_takes_the_seam_width_only(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            ledger = Path(tmp) / "ledger.jsonl"
-            ids = ["TASK-0.1.0-01-02-03", "TASK-0.1.0-1-2-3", "TASK-0.1-01-02-03"]
-            ledger.write_text(
-                "\n".join(json.dumps({"event": "task_started", "task_id": t}) for t in ids),
-                encoding="utf-8",
-            )
-            self.assertEqual(
-                task_cmd._collect_ledger_task_ids_for_obpi_prefix(ledger, "0.1.0-01"),
-                {"TASK-0.1.0-01-02-03"},
-            )
-            self.assertEqual(
-                task_cmd._collect_ledger_task_ids_for_obpi_prefix(ledger, "0.1-01"), set()
-            )
 
     def test_envelope_maps_a_task_to_its_obpi_by_the_seam_id_only(self) -> None:
         self.assertEqual(_obpi_id_for_task("TASK-0.1.0-01-02-03"), "OBPI-0.1.0-01")
