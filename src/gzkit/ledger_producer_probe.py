@@ -876,7 +876,7 @@ def _probe_tag_issue(root: Path) -> ProducerObservation:
         msg = "Writer persisted the wrong event type"
         raise TypeError(msg)
     observed = (event.id, event.order, event.work_package, event.surface_name)
-    if observed != ("TAG-01-producer-probe", _ORDER, _REPAIR_PACKAGE, _TAG_SURFACE_PATH):
+    if observed != ("TAG-0001-producer-probe", _ORDER, _REPAIR_PACKAGE, _TAG_SURFACE_PATH):
         msg = "Tag record disagrees with the issue"
         raise ValueError(msg)
     return ProducerObservation(
@@ -1629,7 +1629,7 @@ def _probe_entry_book(root: Path) -> ProducerObservation:
         msg = "Writer persisted the wrong event type"
         raise TypeError(msg)
     observed = (event.id, event.order, event.work_package, event.dispatch_id)
-    if observed != ("ENT-01-producer-probe", _ORDER, _REPAIR_PACKAGE, dispatch_id):
+    if observed != ("ENT-0001-producer-probe", _ORDER, _REPAIR_PACKAGE, dispatch_id):
         msg = "Entry record disagrees with the dispatch it names"
         raise ValueError(msg)
     return ProducerObservation(
@@ -1671,12 +1671,12 @@ def _check_discrepancy_identity(
     """
     if isinstance(event, DiscrepancyClearedEvent):
         detail: object = event.entry_id
-        expected: object = "ENT-01-producer-probe"
+        expected: object = "ENT-0001-producer-probe"
     else:
         detail = (event.source, event.description)
         expected = (getattr(line, "source", None), getattr(line, "description", None))
     if (event.id, event.order, event.work_package, detail) != (
-        "DSC-01-producer-probe",
+        "DSC-0001-producer-probe",
         _ORDER,
         _REPAIR_PACKAGE,
         expected,
@@ -1740,7 +1740,7 @@ def _probe_discrepancy(root: Path, event_type: str = "discrepancy_recorded") -> 
         return discrepancies.record_discrepancy_clear(
             ledger,
             discrepancies.DiscrepancyClear(
-                discrepancy="DSC-01-producer-probe", entry="ENT-01-producer-probe"
+                discrepancy="DSC-0001-producer-probe", entry="ENT-0001-producer-probe"
             ),
             stamped_id=stamped,
             mx_session_id=_AUTHOR,

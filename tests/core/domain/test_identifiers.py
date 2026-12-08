@@ -7,6 +7,7 @@ six for `TASK`) that grows and never wraps, a slug that starts with a letter, th
 `GZ` keyed by its version, the ADR's edition reference, and the dispatch id a nonce.
 """
 
+import re
 import unittest
 
 from gzkit.core.domain.identifiers import (
@@ -18,6 +19,7 @@ from gzkit.core.domain.identifiers import (
     IdentifierKind,
     ReqRecordId,
     RpRecordId,
+    TagRecordId,
     TaskRecordId,
     kind_table,
 )
@@ -158,6 +160,42 @@ class TestTheSpecialKinds(unittest.TestCase):
         # then only the nonce form is admitted
         self.assertIsInstance(DispatchId.parse("D-0123456789abcdef"), DispatchId)
         self.assertIsInstance(DispatchId.parse("D-0001-dispatch"), ValidationErrors)
+
+
+class TestTheGrammarBody(unittest.TestCase):
+    """Each kind's grammar is the module's, admitting the canonical full form alone (W34)."""
+
+    def test_a_kinds_body_admits_only_its_canonical_full_form(self) -> None:
+        # given the tag kind's grammar, written for embedding in a reader's pattern
+        body = TagRecordId.body()
+        # when ids of each spelling are matched against it
+
+        def admitted(text: str) -> bool:
+            return re.fullmatch(body, text) is not None
+
+        # then only the padded number and a letter-led slug are admitted
+        self.assertTrue(admitted("TAG-0001-stamp-hook"))
+        self.assertTrue(admitted("TAG-12345-stamp-hook"))
+        self.assertFalse(admitted("TAG-01-stamp-hook"))
+        self.assertFalse(admitted("TAG-00001-stamp-hook"))
+        self.assertFalse(admitted("TAG-0001-9lives"))
+        self.assertFalse(admitted("ENT-0001-stamp-hook"))
+
+    def test_the_task_body_holds_six_digits(self) -> None:
+        # given the task kind's grammar
+        body = TaskRecordId.body()
+        # when a four-digit and a six-digit task are matched
+        # then the six-digit minimum holds
+        self.assertIsNone(re.fullmatch(body, "TASK-0042-module"))
+        self.assertIsNotNone(re.fullmatch(body, "TASK-000042-module"))
+
+    def test_the_dispatch_body_is_the_nonce(self) -> None:
+        # given the dispatch id's grammar
+        body = DispatchId.body()
+        # when a nonce and a sequential look-alike are matched
+        # then only the nonce is admitted
+        self.assertIsNotNone(re.fullmatch(body, "D-0123456789abcdef"))
+        self.assertIsNone(re.fullmatch(body, "D-0001-dispatch"))
 
 
 class TestTheTableOfKinds(unittest.TestCase):

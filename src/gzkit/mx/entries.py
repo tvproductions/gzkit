@@ -10,7 +10,7 @@ commenced, where its performers are dispatched (rulings 57 and 132; refusal 2), 
 not blocked (ruling 59). The entry
 carries what was done and the measurement before and after with the witness that
 measured it, none blank (ruling 173), and the open MX session (ruling 8). Its id is
-`ENT-<NN>-<slug>` (ruling 169); the commit that lands the work names it in its
+`ENT-nnnn-<slug>` (ruling 169); the commit that lands the work names it in its
 subject (ruling 170), so the event cites no commit.
 
 The writer sits beside the tag-out log and the MX log that renders the record at
@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from gzkit.core.domain.identifiers import EntRecordId
 from gzkit.events import (
     ENTRY_ID_PATTERN,
     SLUG_PATTERN,
@@ -66,7 +67,7 @@ class EntryBook(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    slug: str = Field(..., description="The last part of the entry's id, ENT-<NN>-<slug>")
+    slug: str = Field(..., description="The last part of the entry's id, ENT-nnnn-<slug>")
     dispatch: str = Field(..., description="The performer's dispatch, D-<id>")
     description: str = Field(..., description="What was done (14 CFR 43.9(a)(1))")
     before: str = Field(..., description="The measurement before (ruling 173)")
@@ -157,7 +158,7 @@ def entries_cited(subject: str) -> list[str]:
     """Read the entry ids a commit subject names, each once, in the order named (ruling 170).
 
     Returns:
-        Each whole `ENT-<NN>-<slug>` in *subject*; a longer token's part is none.
+        Each whole `ENT-nnnn-<slug>` in *subject*; a longer token's part is none.
 
     """
     return list(dict.fromkeys(match.group(1) for match in _CITED.finditer(subject)))
@@ -250,10 +251,10 @@ def next_entry_id(ledger: Ledger, slug: str) -> str:
     so a number never returns (ruling 176).
 
     Returns:
-        `ENT-<NN>-<slug>`, numbered past every entry the ledger's history names.
+        `ENT-nnnn-<slug>`, numbered past every entry the ledger's history names.
 
     """
-    return next_series_id(ledger, "entry_booked", "ENT", slug)
+    return next_series_id(ledger, "entry_booked", EntRecordId, slug)
 
 
 def _refuse_unstamped(dispatch_id: str, stamped_id: str | None) -> NoReturn:
@@ -293,7 +294,7 @@ def _check_request(request: EntryBook, stamped_id: str | None, mx_session_id: st
     if not _SLUG.match(request.slug):
         _refuse(
             f"--slug {request.slug!r} is not lowercase words joined by hyphens. It is the "
-            "last part of the entry's id, ENT-<NN>-<slug>, the grammar of orders and tags "
+            "last part of the entry's id, ENT-nnnn-<slug>, the grammar of orders and tags "
             "(RP-12 ruling 169). Book it again with a slug such as `stamp-import`."
         )
     if blank := [field for field in _REQUIRED_TEXT if not getattr(request, field).strip()]:

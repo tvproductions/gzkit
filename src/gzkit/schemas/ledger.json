@@ -52,7 +52,7 @@
         "payload": {"type": "object"},
         "check_tier": {"type": ["string", "null"], "enum": ["second-person", "inspection", null]},
         "dispatch_id": {"type": ["string", "null"], "pattern": "^D-[0-9a-f]{16}$"},
-        "point": {"type": ["string", "null"], "pattern": "^(?:TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"}
+        "point": {"type": ["string", "null"], "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"}
       }
     },
     "project_init": {
@@ -3109,7 +3109,7 @@
       "properties": {
         "tag_id": {
           "type": "string",
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3202,7 +3202,7 @@
       "properties": {
         "tag_id": {
           "type": "string",
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "dispatch_id": {
           "type": "string",
@@ -3295,7 +3295,7 @@
       "properties": {
         "tag_id": {
           "type": "string",
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3342,7 +3342,7 @@
       "properties": {
         "tag_id": {
           "type": "string",
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3394,7 +3394,7 @@
       "properties": {
         "entry_id": {
           "type": "string",
-          "pattern": "^ENT-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^ENT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3432,7 +3432,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^DSC-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+            "pattern": "^DSC-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
           }
         }
       }
@@ -3450,7 +3450,7 @@
       "properties": {
         "discrepancy_id": {
           "type": "string",
-          "pattern": "^DSC-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^DSC-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3491,7 +3491,7 @@
             "string",
             "null"
           ],
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "dispatch_id": {
           "type": [
@@ -3509,7 +3509,7 @@
             "string",
             "null"
           ],
-          "pattern": "^(?:TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"
+          "pattern": "^(?:TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:hang|clear|red)|ORD-[0-9]{2,}-[a-z][a-z0-9]*(?:-[a-z0-9]+)*/(?:final|red/(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*))$"
         },
         "review_id": {
           "type": [
@@ -3537,7 +3537,7 @@
       "properties": {
         "discrepancy_id": {
           "type": "string",
-          "pattern": "^DSC-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^DSC-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "order": {
           "type": "string",
@@ -3552,14 +3552,14 @@
             "string",
             "null"
           ],
-          "pattern": "^ENT-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^ENT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "tag_id": {
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+          "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "ghi": {
           "type": [
@@ -3706,14 +3706,14 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^ENT-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+            "pattern": "^ENT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
           }
         },
         "tags": {
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^TAG-[0-9]{2,}-[a-z0-9]+(-[a-z0-9]+)*$"
+            "pattern": "^TAG-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
           }
         },
         "departure": {

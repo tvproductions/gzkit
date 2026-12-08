@@ -195,7 +195,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
 
     def test_a_point_outside_the_red_point_grammar_is_refused(self) -> None:
         # given rows naming a tag's point and a final point, the dock-trial order opened
-        page = _page("| C | `TAG-01-t/hang` | not yet |", "| D | `ORD-01-dock/final` | not yet |")
+        page = _page("| C | `TAG-0001-t/hang` | not yet |", "| D | `ORD-01-dock/final` | not yet |")
         # when the audit reads the page
         messages = self._messages(page, dock=_DOCK, opened=(_DOCK,))
         # then both rows are refused by the grammar, not by the dock-trial order

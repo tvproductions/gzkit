@@ -9,7 +9,7 @@ but an inspector's rejection, and a live `Implementer`, `SingleDriver` or
 (rulings 172 and 175). The coordinator alone clears a line, on evidence the ledger
 resolves, an entry, a cleared tag, or an open GitHub issue confirmed through `gh`
 (rulings 172 and 180), with root cause and corrective action on a blocking or
-recurring line (ruling 181). Each id is `DSC-<NN>-<slug>` (rulings 169 and 176). A
+recurring line (ruling 181). Each id is `DSC-nnnn-<slug>` (rulings 169 and 176). A
 refusal writes nothing.
 """
 
@@ -394,7 +394,7 @@ class RecordTests(_DiscrepancyCase):
         self.assertEqual(len(rows), before + 1)
         assert_returns_the_committed_ts(self, self.ledger, line)
         self.assertEqual(rows[-1]["event"], "discrepancy_recorded")
-        self.assertEqual(line.discrepancy_id, "DSC-01-hook-left-off")
+        self.assertEqual(line.discrepancy_id, "DSC-0001-hook-left-off")
         self.assertEqual(line.id, line.discrepancy_id)
         self.assertEqual((line.order, line.work_package), (_ORDER, _REPAIR))
         self.assertEqual(line.grade, "blocks-return-to-service")
@@ -427,7 +427,7 @@ class RecordTests(_DiscrepancyCase):
         """Rulings 169 and 176: DSC-01, DSC-02, then past a voided number."""
         first = self.recorded()
         second = self.recorded(slug="second")
-        self.assertEqual(second.discrepancy_id, "DSC-02-second")
+        self.assertEqual(second.discrepancy_id, "DSC-0002-second")
         self.seat(
             {
                 "event": "ledger_event_corrected",
@@ -443,7 +443,7 @@ class RecordTests(_DiscrepancyCase):
             }
         )
         self.assertEqual([d.record.id for d in discrepancy_list(self.ledger)], [first.id])
-        self.assertEqual(self.recorded(slug="third").discrepancy_id, "DSC-03-third")
+        self.assertEqual(self.recorded(slug="third").discrepancy_id, "DSC-0003-third")
 
     def test_a_performer_records_a_find_in_the_work_on_its_own_order(self) -> None:
         """Rulings 172, 175 and 178: the order read from the dispatch, never typed."""
@@ -495,9 +495,9 @@ class RecordTests(_DiscrepancyCase):
 
     def test_the_coordinator_cites_a_tag_issued_on_the_order(self) -> None:
         """Ruling 171: a carry's line cites the tag and its order."""
-        self.seat_tag("TAG-01-size")
-        line = self.recorded(grade="due-by-event", due_by="O9's carry", tag="TAG-01-size")
-        self.assertEqual(line.tag_id, "TAG-01-size")
+        self.seat_tag("TAG-0001-size")
+        line = self.recorded(grade="due-by-event", due_by="O9's carry", tag="TAG-0001-size")
+        self.assertEqual(line.tag_id, "TAG-0001-size")
 
 
 class RecordRefusalTests(_DiscrepancyCase):
@@ -564,9 +564,9 @@ class RecordRefusalTests(_DiscrepancyCase):
         coordinator's."""
         found = {"stamped": self.dispatch, "dispatch": self.dispatch, "source": "found-in-work"}
         self.assert_refused("--order is read from", lambda: self.record(order=_ORDER, **found))
-        self.seat_tag("TAG-01-size")
+        self.seat_tag("TAG-0001-size")
         self.assert_refused(
-            "--tag is the coordinator's", lambda: self.record(tag="TAG-01-size", **found)
+            "--tag is the coordinator's", lambda: self.record(tag="TAG-0001-size", **found)
         )
 
     def test_a_dispatch_not_live_or_not_a_performer_is_refused(self) -> None:
@@ -666,42 +666,42 @@ class RecordRefusalTests(_DiscrepancyCase):
 
     def test_a_tag_not_issued_on_the_order_is_refused(self) -> None:
         """Ruling 171: the line cites a tag on its own order."""
-        self.assert_refused("TAG-07-none", lambda: self.record(tag="TAG-07-none"))
+        self.assert_refused("TAG-0007-none", lambda: self.record(tag="TAG-0007-none"))
         self.seat_state(_OTHER, "frozen")
-        self.seat_tag("TAG-01-size", order=_OTHER)
-        self.assert_refused(f"issued on {_OTHER}", lambda: self.record(tag="TAG-01-size"))
+        self.seat_tag("TAG-0001-size", order=_OTHER)
+        self.assert_refused(f"issued on {_OTHER}", lambda: self.record(tag="TAG-0001-size"))
 
     def test_an_unissued_tag_beside_an_issued_one_is_refused(self) -> None:
         """Ruling 171: the tag cited is the one the ledger issued, not another on the order."""
-        self.seat_tag("TAG-01-size")
+        self.seat_tag("TAG-0001-size")
         refusal = self.assert_refused(
-            "is not issued in the ledger", lambda: self.record(tag="TAG-07-none")
+            "is not issued in the ledger", lambda: self.record(tag="TAG-0007-none")
         )
-        self.assertIn("TAG-07-none", refusal)
+        self.assertIn("TAG-0007-none", refusal)
 
 
 class ClearTests(_DiscrepancyCase):
     def test_a_line_cleared_on_an_entry_reads_closed(self) -> None:
         """Rulings 9 and 172: the clear cites an entry of the line's package."""
         line = self.recorded(grade="due-by-event", due_by="the fix")
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
         self.assertEqual([d.record.id for d in open_discrepancies(self.ledger)], [line.id])
-        clear = self.cleared(line.id, entry="ENT-01-fixed")
+        clear = self.cleared(line.id, entry="ENT-0001-fixed")
         self.assertEqual(
-            (clear.entry_id, clear.order, clear.mx_session_id), ("ENT-01-fixed", _ORDER, _SESSION)
+            (clear.entry_id, clear.order, clear.mx_session_id), ("ENT-0001-fixed", _ORDER, _SESSION)
         )
         assert_returns_the_committed_ts(self, self.ledger, clear)
         self.assertEqual(open_discrepancies(self.ledger), [])
         (listed,) = discrepancy_list(self.ledger)
         self.assertFalse(listed.is_open)
         self.assertIsNotNone(listed.clear)
-        self.assertEqual(listed.clear.entry_id if listed.clear else None, "ENT-01-fixed")
+        self.assertEqual(listed.clear.entry_id if listed.clear else None, "ENT-0001-fixed")
 
     def test_a_line_cleared_on_a_cleared_tag(self) -> None:
         """Ruling 172: a cleared tag is evidence."""
         line = self.recorded(grade="due-by-event", due_by="the restoration")
-        self.seat_tag("TAG-01-size", cleared=True)
-        self.assertEqual(self.cleared(line.id, tag="TAG-01-size").tag_id, "TAG-01-size")
+        self.seat_tag("TAG-0001-size", cleared=True)
+        self.assertEqual(self.cleared(line.id, tag="TAG-0001-size").tag_id, "TAG-0001-size")
 
     def test_a_line_filed_as_an_open_issue_is_cleared_citing_it(self) -> None:
         """Ruling 180: the issue confirmed open through gh, the clear citing it."""
@@ -713,36 +713,36 @@ class ClearTests(_DiscrepancyCase):
     def test_a_blocking_line_carries_root_cause_and_corrective_action(self) -> None:
         """Rulings 9 and 181: required on a blocking line's clear."""
         line = self.recorded()
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
         refusal = self.assert_refused(
             "--root-cause and --corrective-action",
-            lambda: self.clear(line.id, entry="ENT-01-fixed"),
+            lambda: self.clear(line.id, entry="ENT-0001-fixed"),
         )
         # output-contract: ruling 181, the refusal names the grade that requires the fields
         self.assertIn("the line blocks return to service", refusal)
         self.assert_refused(
             "--corrective-action",
             lambda: self.clear(
-                line.id, entry="ENT-01-fixed", root_cause="a typo", corrective_action=" "
+                line.id, entry="ENT-0001-fixed", root_cause="a typo", corrective_action=" "
             ),
         )
         clear = self.cleared(
-            line.id, entry="ENT-01-fixed", root_cause="a typo", corrective_action="a test"
+            line.id, entry="ENT-0001-fixed", root_cause="a typo", corrective_action="a test"
         )
         self.assertEqual((clear.root_cause, clear.corrective_action), ("a typo", "a test"))
 
     def test_a_recurring_due_by_line_carries_both_fields(self) -> None:
         """Ruling 181: --recurs read by the threshold, both fields then required."""
         line = self.recorded(grade="due-by-event", due_by="the fix")
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
         cites = ["#1", "#2", "#3"]
         self.witnesses.times = {c: _NOW + timedelta(days=i) for i, c in enumerate(cites)}
         self.assert_refused(
-            "recurs", lambda: self.clear(line.id, entry="ENT-01-fixed", recurs=cites)
+            "recurs", lambda: self.clear(line.id, entry="ENT-0001-fixed", recurs=cites)
         )
         clear = self.cleared(
             line.id,
-            entry="ENT-01-fixed",
+            entry="ENT-0001-fixed",
             recurs=cites,
             root_cause="a typo",
             corrective_action="a test",
@@ -753,16 +753,16 @@ class ClearTests(_DiscrepancyCase):
         """Ruling 181: the clear reads `gz insights recurrence`'s check, which keys a GHI by
         its label, so `1412` and `#1412` are one record, counted and stored once."""
         line = self.recorded(grade="due-by-event", due_by="the fix")
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
         self.witnesses.times = {c: _NOW + timedelta(days=i) for i, c in enumerate(["#1", "#2"])}
         self.assert_refused(
             "2 cited of 3 required",
-            lambda: self.clear(line.id, entry="ENT-01-fixed", recurs=["1", "#1", "#2"]),
+            lambda: self.clear(line.id, entry="ENT-0001-fixed", recurs=["1", "#1", "#2"]),
         )
         self.witnesses.times["#3"] = _NOW + timedelta(days=2)
         clear = self.cleared(
             line.id,
-            entry="ENT-01-fixed",
+            entry="ENT-0001-fixed",
             recurs=["1", "#1", "#2", "3"],
             root_cause="a typo",
             corrective_action="a test",
@@ -772,8 +772,8 @@ class ClearTests(_DiscrepancyCase):
     def test_a_due_by_line_takes_the_fields_optionally_without_recurrence(self) -> None:
         """Ruling 181: otherwise the two fields are optional."""
         line = self.recorded(grade="due-by-event", due_by="the fix")
-        self.seat_entry("ENT-01-fixed")
-        self.assertIsNone(self.cleared(line.id, entry="ENT-01-fixed").root_cause)
+        self.seat_entry("ENT-0001-fixed")
+        self.assertIsNone(self.cleared(line.id, entry="ENT-0001-fixed").root_cause)
 
 
 class ClearRefusalTests(_DiscrepancyCase):
@@ -781,27 +781,30 @@ class ClearRefusalTests(_DiscrepancyCase):
     def setUp(self) -> None:
         super().setUp()
         self.line = self.recorded(grade="due-by-event", due_by="the fix")
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
 
     def test_a_stamped_call_is_refused(self) -> None:
         """Ruling 172: the coordinator's unstamped call alone clears a line."""
         self.assert_refused(
-            "stamped", lambda: self.clear(self.line.id, stamped=self.dispatch, entry="ENT-01-fixed")
+            "stamped",
+            lambda: self.clear(self.line.id, stamped=self.dispatch, entry="ENT-0001-fixed"),
         )
 
     def test_no_open_mx_session_is_refused(self) -> None:
         """Ruling 114: the coordinator's mark is the open MX session."""
         self.assert_refused(
             "No MX session is open",
-            lambda: self.clear(self.line.id, session=None, entry="ENT-01-fixed"),
+            lambda: self.clear(self.line.id, session=None, entry="ENT-0001-fixed"),
         )
 
     def test_a_line_unknown_or_already_cleared_is_refused(self) -> None:
         """Ruling 9: a later event clears the line, once."""
-        self.assert_refused("DSC-09-none", lambda: self.clear("DSC-09-none", entry="ENT-01-fixed"))
-        self.cleared(self.line.id, entry="ENT-01-fixed")
         self.assert_refused(
-            "already cleared", lambda: self.clear(self.line.id, entry="ENT-01-fixed")
+            "DSC-0009-none", lambda: self.clear("DSC-0009-none", entry="ENT-0001-fixed")
+        )
+        self.cleared(self.line.id, entry="ENT-0001-fixed")
+        self.assert_refused(
+            "already cleared", lambda: self.clear(self.line.id, entry="ENT-0001-fixed")
         )
 
     def test_a_clear_with_no_evidence_is_refused(self) -> None:
@@ -810,24 +813,26 @@ class ClearRefusalTests(_DiscrepancyCase):
 
     def test_an_entry_not_in_the_record_or_of_another_package_is_refused(self) -> None:
         """Ruling 172: the evidence resolves in the ledger, within the line's package."""
-        self.assert_refused("ENT-07-none", lambda: self.clear(self.line.id, entry="ENT-07-none"))
-        self.seat_entry("ENT-02-elsewhere", _IDLE)
         self.assert_refused(
-            f"entry of {_IDLE}", lambda: self.clear(self.line.id, entry="ENT-02-elsewhere")
+            "ENT-0007-none", lambda: self.clear(self.line.id, entry="ENT-0007-none")
+        )
+        self.seat_entry("ENT-0002-elsewhere", _IDLE)
+        self.assert_refused(
+            f"entry of {_IDLE}", lambda: self.clear(self.line.id, entry="ENT-0002-elsewhere")
         )
 
     def test_a_tag_not_cleared_is_refused(self) -> None:
         """Ruling 172: the evidence is a cleared tag."""
-        self.assert_refused("TAG-07-none", lambda: self.clear(self.line.id, tag="TAG-07-none"))
-        self.seat_tag("TAG-01-size")
-        self.assert_refused("not cleared", lambda: self.clear(self.line.id, tag="TAG-01-size"))
+        self.assert_refused("TAG-0007-none", lambda: self.clear(self.line.id, tag="TAG-0007-none"))
+        self.seat_tag("TAG-0001-size")
+        self.assert_refused("not cleared", lambda: self.clear(self.line.id, tag="TAG-0001-size"))
 
     def test_a_cleared_tag_of_another_package_is_refused(self) -> None:
         """Rulings 9 and 172: a line is cleared by work in its own package."""
-        self.seat_tag("TAG-02-elsewhere", order=_IDLE_ORDER, cleared=True, package=_IDLE)
+        self.seat_tag("TAG-0002-elsewhere", order=_IDLE_ORDER, cleared=True, package=_IDLE)
         self.assert_refused(
             f"is not issued in {_REPAIR}",
-            lambda: self.clear(self.line.id, tag="TAG-02-elsewhere"),
+            lambda: self.clear(self.line.id, tag="TAG-0002-elsewhere"),
         )
 
     def test_gh_is_asked_only_after_the_cause_check(self) -> None:
@@ -861,7 +866,7 @@ class ClearRefusalTests(_DiscrepancyCase):
         refused as naming nothing; nothing is written."""
         self.witnesses.unanswered.add("#1412")
         before = _rows(self.path)
-        raised = _raised(lambda: self.clear(self.line.id, entry="ENT-01-fixed", recurs=["#1412"]))
+        raised = _raised(lambda: self.clear(self.line.id, entry="ENT-0001-fixed", recurs=["#1412"]))
         self.assertIsInstance(raised, DiscrepancyUnavailableError)
         self.assertNotIn("names no", str(raised))
         self.assertEqual(_rows(self.path), before)
@@ -887,7 +892,7 @@ class ClearRefusalTests(_DiscrepancyCase):
     def test_an_offline_refusal_never_asks_gh(self) -> None:
         """Ruling 180: the ledger's checks run first, so a refused clear calls no network."""
         self.assert_refused(
-            "ENT-07-none", lambda: self.clear(self.line.id, entry="ENT-07-none", ghi=1400)
+            "ENT-0007-none", lambda: self.clear(self.line.id, entry="ENT-0007-none", ghi=1400)
         )
         self.assertEqual(self.witnesses.asked, [])
 
@@ -896,7 +901,7 @@ class ClearRefusalTests(_DiscrepancyCase):
         self.witnesses.times = {"#1": _NOW, "#2": _NOW + timedelta(days=1)}
         refusal = self.assert_refused(
             "2 cited of 3 required",
-            lambda: self.clear(self.line.id, entry="ENT-01-fixed", recurs=["#1", "#2"]),
+            lambda: self.clear(self.line.id, entry="ENT-0001-fixed", recurs=["#1", "#2"]),
         )
         self.assertIn("recurrence", refusal)
         self.witnesses.times = {
@@ -904,13 +909,13 @@ class ClearRefusalTests(_DiscrepancyCase):
         }
         self.assert_refused(
             "closer than",
-            lambda: self.clear(self.line.id, entry="ENT-01-fixed", recurs=["#1", "#2", "#3"]),
+            lambda: self.clear(self.line.id, entry="ENT-0001-fixed", recurs=["#1", "#2", "#3"]),
         )
 
     def test_a_citation_that_names_nothing_is_refused(self) -> None:
         """Ruling 181: each citation resolves to an insight record or a GHI."""
         self.assert_refused(
-            "#9 names no", lambda: self.clear(self.line.id, entry="ENT-01-fixed", recurs=["#9"])
+            "#9 names no", lambda: self.clear(self.line.id, entry="ENT-0001-fixed", recurs=["#9"])
         )
 
     def test_recurs_on_a_blocking_line_is_refused(self) -> None:
@@ -920,7 +925,7 @@ class ClearRefusalTests(_DiscrepancyCase):
             "--recurs is read on a line graded due by",
             lambda: self.clear(
                 blocking.id,
-                entry="ENT-01-fixed",
+                entry="ENT-0001-fixed",
                 recurs=["#1"],
                 root_cause="a",
                 corrective_action="b",
@@ -931,7 +936,7 @@ class ClearRefusalTests(_DiscrepancyCase):
         """Ruling 181: a field given is written out."""
         self.assert_refused(
             "--root-cause is blank",
-            lambda: self.clear(self.line.id, entry="ENT-01-fixed", root_cause=" "),
+            lambda: self.clear(self.line.id, entry="ENT-0001-fixed", root_cause=" "),
         )
 
 
@@ -941,18 +946,18 @@ class CarryClearTests(_DiscrepancyCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.seat_tag("TAG-01-size")
+        self.seat_tag("TAG-0001-size")
         self.line = self.recorded(
-            grade="due-by-event", due_by="O9's carry", tag="TAG-01-size", slug="carry"
+            grade="due-by-event", due_by="O9's carry", tag="TAG-0001-size", slug="carry"
         )
         self.move(_ORDER, "accepted", acceptance_ready=True)
-        self.seat_entry("ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
 
     def clear_the_tag(self) -> None:
         clear = {
             "event": "tag_cleared",
-            "id": "TAG-01-size",
-            "tag_id": "TAG-01-size",
+            "id": "TAG-0001-size",
+            "tag_id": "TAG-0001-size",
             "order": _ORDER,
             "work_package": _REPAIR,
             "dispatch_id": "D-00000000000000bb",
@@ -965,35 +970,35 @@ class CarryClearTests(_DiscrepancyCase):
 
     def test_other_evidence_is_refused_while_the_tag_hangs(self) -> None:
         """Ruling 185: an entry or a filed GHI does not take a carrying line off the list."""
-        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, entry="ENT-01-fixed"))
+        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, entry="ENT-0001-fixed"))
         self.assert_refused("ruling 185", lambda: self.clear(self.line.id, ghi=1400))
 
     def test_another_cleared_tag_is_refused(self) -> None:
         """Ruling 185: the evidence is the carried tag's own clear."""
-        self.seat_tag("TAG-02-other", cleared=True)
-        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, tag="TAG-02-other"))
+        self.seat_tag("TAG-0002-other", cleared=True)
+        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, tag="TAG-0002-other"))
 
     def test_the_carried_tags_clear_clears_the_line(self) -> None:
         """Ruling 185: once its tag is cleared, the line clears citing that tag."""
         self.clear_the_tag()
-        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, entry="ENT-01-fixed"))
+        self.assert_refused("ruling 185", lambda: self.clear(self.line.id, entry="ENT-0001-fixed"))
         # Ruling 185 refused option C: the carried tag beside a filed GHI is still refused.
         self.assert_refused(
-            "ruling 185", lambda: self.clear(self.line.id, tag="TAG-01-size", ghi=1400)
+            "ruling 185", lambda: self.clear(self.line.id, tag="TAG-0001-size", ghi=1400)
         )
-        self.assertEqual(self.cleared(self.line.id, tag="TAG-01-size").tag_id, "TAG-01-size")
+        self.assertEqual(self.cleared(self.line.id, tag="TAG-0001-size").tag_id, "TAG-0001-size")
 
     def test_the_carried_tags_clear_with_an_entry_beside_it_is_admitted(self) -> None:
         """Ruling 185: the carried tag is the evidence; an entry of the package may stand beside
         it, while a filed GHI may not, since that moves the line out of the package."""
         self.clear_the_tag()
-        cleared = self.cleared(self.line.id, tag="TAG-01-size", entry="ENT-01-fixed")
-        self.assertEqual((cleared.tag_id, cleared.entry_id), ("TAG-01-size", "ENT-01-fixed"))
+        cleared = self.cleared(self.line.id, tag="TAG-0001-size", entry="ENT-0001-fixed")
+        self.assertEqual((cleared.tag_id, cleared.entry_id), ("TAG-0001-size", "ENT-0001-fixed"))
 
     def test_a_line_no_acceptance_carried_clears_as_before(self) -> None:
         """Ruling 185 binds only a carrying line; another line clears on any evidence."""
         other = self.recorded(grade="due-by-event", due_by="the fix", slug="other")
-        self.assertEqual(self.cleared(other.id, entry="ENT-01-fixed").entry_id, "ENT-01-fixed")
+        self.assertEqual(self.cleared(other.id, entry="ENT-0001-fixed").entry_id, "ENT-0001-fixed")
 
 
 class ListTests(_DiscrepancyCase):
@@ -1001,8 +1006,8 @@ class ListTests(_DiscrepancyCase):
         """Ruling 9: the list is a view over the events."""
         first = self.recorded(grade="due-by-event", due_by="the fix")
         second = self.recorded(slug="second")
-        self.seat_entry("ENT-01-fixed")
-        self.cleared(first.id, entry="ENT-01-fixed")
+        self.seat_entry("ENT-0001-fixed")
+        self.cleared(first.id, entry="ENT-0001-fixed")
         listed = discrepancy_list(self.ledger)
         self.assertEqual([d.record.id for d in listed], [first.id, second.id])
         self.assertEqual([d.is_open for d in listed], [False, True])
@@ -1011,7 +1016,11 @@ class ListTests(_DiscrepancyCase):
     def test_a_malformed_row_is_refused_with_its_void(self) -> None:
         """Ruling 9: the ledger is append-only, so a malformed row is voided."""
         self.seat(
-            {"event": "discrepancy_recorded", "id": "DSC-01-bad", "ts": "2026-11-20T00:00:00+00:00"}
+            {
+                "event": "discrepancy_recorded",
+                "id": "DSC-0001-bad",
+                "ts": "2026-11-20T00:00:00+00:00",
+            }
         )
         raised = _raised(lambda: discrepancy_list(self.ledger))
         self.assertIsInstance(raised, DiscrepancyError)

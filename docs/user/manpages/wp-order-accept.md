@@ -110,28 +110,28 @@ ORD-02-matcher: commenced -> accepted
 
 Captured in-process from the acceptance wiring fixture
 (`tests/commands/test_wp_order_acceptance.py`), `ORD-01-import` stopped by a
-`terminate` exit with `TAG-01-stamp` hung on it and not cleared, then with an
-open `due-by-event` line, `DSC-01-carry`, citing the tag (line breaks added to
+`terminate` exit with `TAG-0001-stamp` hung on it and not cleared, then with an
+open `due-by-event` line, `DSC-0001-carry`, citing the tag (line breaks added to
 the refusal):
 
 ```console
 $ uv run gz wp order accept ORD-01-import --evidence final-inspection
-Order ORD-01-import has tag(s) hung, not cleared and not carried: TAG-01-stamp.
+Order ORD-01-import has tag(s) hung, not cleared and not carried: TAG-0001-stamp.
 It is accepted only once every tag it hung is cleared or carried, so no surface
 is left isolated past acceptance unrecorded (refusal 6; RP-12 rulings 129, 142
 and 171). To clear one, the coordinator authorizes the clearance (`uv run gz wp
-tag authorize TAG-01-stamp`), books a Restoration dispatch (`uv run gz wp
+tag authorize TAG-0001-stamp`), books a Restoration dispatch (`uv run gz wp
 dispatch WP-01-stamp --order ORD-01-import --role Restoration --model <tier>`),
-and its subagent runs `uv run gz wp tag clear TAG-01-stamp --dispatch D-<id>
+and its subagent runs `uv run gz wp tag clear TAG-0001-stamp --dispatch D-<id>
 --position-found <position>`. To carry one, the coordinator records a line
 graded due by a named event that cites it (`uv run gz wp discrepancy record
---order ORD-01-import --tag TAG-01-stamp --grade due-by-event --due-by "<event>"
+--order ORD-01-import --tag TAG-0001-stamp --grade due-by-event --due-by "<event>"
 --source left-broken --slug <slug> --description "<what>"`); its Gate 5 then
 takes a pause alone, and the paused order's Restoration dispatch clears the tag
 (ruling 187). Then accept.
 $ uv run gz wp order accept ORD-01-import --evidence final-inspection
 ORD-01-import: commenced -> accepted
-  carried: TAG-01-stamp on DSC-01-carry (Gate 5: pause alone)
+  carried: TAG-0001-stamp on DSC-0001-carry (Gate 5: pause alone)
   airlock out: unobserved
 ```
 

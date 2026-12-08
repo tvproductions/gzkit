@@ -76,12 +76,12 @@ Order 'ORD-09-ghost' is not in data/catalog/orders.json. Write one with `uv run
 gz wp order new <WP-id> --slug <slug> --purpose <text> --operator-text <words>`.
 ```
 
-In the second, `TAG-01-stamp-hook` is issued on the frozen order and a Repair
+In the second, `TAG-0001-stamp-hook` is issued on the frozen order and a Repair
 dispatch booked on it. Before the hang, and after it:
 
 ```console
 $ uv run gz wp order commence ORD-01-import --evidence tags-hung
-Order ORD-01-import has tag(s) issued and not hung: TAG-01-stamp-hook. It
+Order ORD-01-import has tag(s) issued and not hung: TAG-0001-stamp-hook. It
 commences only once every tag issued on it is hung, so no work runs on a surface
 not yet isolated (RP-12 ruling 108). Book a Repair dispatch on the frozen order
 (`uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model

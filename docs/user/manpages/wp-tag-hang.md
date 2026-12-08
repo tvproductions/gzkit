@@ -12,7 +12,7 @@ gz wp tag hang <TAG-id> --dispatch <D-id> [OPTIONS]
 
 | Flag | Description |
 |------|-------------|
-| `TAG-id` | The issued tag hung, `TAG-<NN>-<slug>`. Required |
+| `TAG-id` | The issued tag hung, `TAG-nnnn-<slug>`. Required |
 | `--dispatch` | The live `Repair` dispatch hanging it, the one this call is stamped with. Required |
 | `--json` | Output the booked `tag_hung` event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
@@ -56,14 +56,14 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-17 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-01-stamp-hook` issued on `ORD-01-import`, the order frozen and two
+sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import`, the order frozen and two
 `Repair` dispatches booked on it. Its MX marker was opened by the test helper, and
 each stamped call was stamped as the stamp hook stamps that dispatch's subagent.
 
 From an unstamped call, exit 3 (its wording re-captured 2026-11-20):
 
 ```console
-$ uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-ccaaffb54630afa2
+$ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
 This call is not stamped with a dispatch id, and a hang is the stamped call of
 the Repair dispatch it names, D-ccaaffb54630afa2 (RP-12 ruling 133). If
 D-ccaaffb54630afa2 is a live Repair dispatch, run the hang from its own
@@ -75,26 +75,26 @@ order, have the coordinator book one: `uv run gz wp dispatch <WP-id> --order
 From a call stamped as the other `Repair` dispatch, `D-db80c08de7493108`, exit 3:
 
 ```console
-$ uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-ccaaffb54630afa2
+$ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
 This call is stamped with D-db80c08de7493108, and a hang is the stamped call of
 the Repair dispatch it names, D-ccaaffb54630afa2 (RP-12 ruling 133). If
 D-db80c08de7493108 is the Repair dispatch meant, name it: `uv run gz wp tag hang
-TAG-01-stamp-hook --dispatch D-db80c08de7493108`; otherwise the hang belongs to
+TAG-0001-stamp-hook --dispatch D-db80c08de7493108`; otherwise the hang belongs to
 D-ccaaffb54630afa2's own subagent.
 ```
 
 From the named dispatch's stamped call, exit 0:
 
 ```console
-$ uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-ccaaffb54630afa2
-Hung TAG-01-stamp-hook by D-ccaaffb54630afa2.
+$ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
+Hung TAG-0001-stamp-hook by D-ccaaffb54630afa2.
 ```
 
 The same tag again, from the same dispatch's stamped call, exit 3:
 
 ```console
-$ uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-ccaaffb54630afa2
-Tag TAG-01-stamp-hook is already hung, by dispatch D-ccaaffb54630afa2; a tag is
+$ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
+Tag TAG-0001-stamp-hook is already hung, by dispatch D-ccaaffb54630afa2; a tag is
 hung once (RP-12 ruling 6). Read it with `uv run gz wp tag show --all`; nothing
 remains to hang.
 ```

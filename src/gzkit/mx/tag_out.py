@@ -8,7 +8,7 @@ whole line item (rulings 5 and 120): Danger or Caution, the surface as a typed
 (rulings 112 and 123), the position it is to be hung in, the hazard, the removal
 procedure, the source (ruling 124), the check level (ruling 113) and the open MX
 session, which holds the tag and is the coordinator's mark (rulings 3 and 114).
-Its id is `TAG-<NN>-<slug>` (ruling 111).
+Its id is `TAG-nnnn-<slug>` (ruling 111).
 
 The writer sits beside the marker and the lease, since the MX session holds the
 tag (ruling 119). It takes the catalog, the ledger, the open session's id and the
@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, NoReturn, Protocol, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.core.domain.identifiers import TagRecordId
 from gzkit.events import (
     SLUG_PATTERN,
     TagCheckLevel,
@@ -120,7 +121,7 @@ class TagIssue(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    slug: str = Field(..., description="The last part of the tag's id, TAG-<NN>-<slug>")
+    slug: str = Field(..., description="The last part of the tag's id, TAG-nnnn-<slug>")
     order: str = Field(..., description="The order the tag is issued on, ORD-<NN>-<slug>")
     tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
     surface: str = Field(..., description="The surface, <kind>:<name> (ruling 112)")
@@ -163,10 +164,10 @@ def next_tag_id(ledger: Ledger, slug: str) -> str:
     history, a voided issue's number included, so a number never returns (ruling 176).
 
     Returns:
-        `TAG-<NN>-<slug>`, numbered past every tag the ledger's history names.
+        `TAG-nnnn-<slug>`, numbered past every tag the ledger's history names.
 
     """
-    return next_series_id(ledger, "tag_issued", "TAG", slug)
+    return next_series_id(ledger, "tag_issued", TagRecordId, slug)
 
 
 def tag_log(ledger: Ledger) -> list[Tag]:
@@ -305,7 +306,7 @@ def record_tag_issue(
     if not _SLUG.match(request.slug):
         _refuse(
             f"--slug {request.slug!r} is not lowercase words joined by hyphens. It is the "
-            "last part of the tag's id, TAG-<NN>-<slug>, the grammar of orders and packages "
+            "last part of the tag's id, TAG-nnnn-<slug>, the grammar of orders and packages "
             "(RP-12 ruling 111). Issue it again with a slug such as `stamp-hook`."
         )
     if blank := [f for f in ("hazard", "removal_procedure") if not getattr(request, f).strip()]:

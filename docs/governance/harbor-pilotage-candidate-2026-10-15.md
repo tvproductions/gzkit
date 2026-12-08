@@ -1472,6 +1472,25 @@ by `RP-0002`'s identifier line until they name its FIXes (recommended); B, the m
 untested until the FIXes exist; C, the tests covering a legacy REQ that does not fit. Operator,
 verbatim: *"A"*. No line is added.
 
+**What the stores mint before the minting.** Found opening `RP-0002`'s second task: the work
+package store and the order store mint the next id as the highest stored number plus one
+(`work_package_store.py`, `order_store.py`). Once they mint § 13.2's forms, the store's one
+package, `WP-01-astral-toolchain`, would make the next repair package `RP-0002`, the drydock's own
+package, against § 13.3's numbers kept for `RP-0000` to `RP-0015` and its `WP-0001` held as
+`RP-0009`'s alias. Three options were put: A, the stores mint § 13.2's forms, each kind's sequence
+starting above every number § 13.3 holds, `RP-` from `0016`, `WP-` from `0002`, `WO-` and `RO-`
+from `0001`, so nothing minted before the minting can collide, minting from the store and the
+ledger together staying #1351's (recommended); B, the stores refuse to mint until the minting
+lands; C, the stores keep minting the two-digit forms and the readers accept both. Operator,
+verbatim: *"A"*. No line is added; `RP-0002`'s identifier line carries it.
+
+**The second task in three slices.** Measured at the same opening: the old forms stand in about
+150 files of code, tests and operator documentation, the catalog REQ's `REQ-<n>` the widest. Three
+options were put: A, three ordered slices, each green and committed on its own: the legacy bodies
+into the module with `events.py`'s tag, entry, discrepancy, dispatch and slug grammars; the
+packages and orders with the minting floors above; the catalog REQ (recommended); B, one commit;
+C, the first two now and the REQ with task 4's readers. Operator, verbatim: *"A"*.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

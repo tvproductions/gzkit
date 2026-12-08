@@ -34,7 +34,7 @@ hangs it (ruling 6), and the verb books one `tag_issued` event carrying the whol
 line item (rulings 5 and 120). `docs/governance/harbor-ro12-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
-- The id is `TAG-<NN>-<slug>`, numbered past every tag the ledger's history names,
+- The id is `TAG-nnnn-<slug>`, numbered past every tag the ledger's history names,
   a voided issue included, so a number never returns (rulings 111 and 176).
 - The surface is `<kind>:<name>`, resolved against the registry that holds that
   kind today (rulings 112 and 123): `validator:` a `gz validate` scope in its
@@ -82,14 +82,14 @@ With a session open, the issue books the tag, exit 0:
 
 ```console
 $ uv run gz wp tag issue ORD-01-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
-Issued TAG-01-hexagon on ORD-01-import.
+Issued TAG-0001-hexagon on ORD-01-import.
 ```
 
 A second tag on the same surface, exit 3:
 
 ```console
 $ uv run gz wp tag issue ORD-01-import --slug again --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
-Surface 'validator:hexagon-tests' already carries open tag TAG-01-hexagon,
+Surface 'validator:hexagon-tests' already carries open tag TAG-0001-hexagon,
 issued on ORD-01-import; a surface carries one tag-out at a time (RP-12 ruling
 122). The tag leaves the open log when ORD-01-import closes. Read the open log
 with `uv run gz wp tag show`, and issue this one once the surface is free or
@@ -119,7 +119,7 @@ With `--json`, the `tag_issued` event booked, exit 0:
 
 ```console
 $ uv run gz wp tag issue ORD-01-import --slug module --class Caution --surface check:module-size --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D --json
-{"schema":"gzkit.ledger.v1","event":"tag_issued","id":"TAG-02-module","ts":"2026-11-17T07:22:53.775456+00:00","tag_id":"TAG-02-module","order":"ORD-01-import","work_package":"WP-01-stamp","tag_class":"Caution","surface":"check:module-size","surface_kind":"check","surface_name":"Module size","position":"advisory","hazard":"The scope reads a half-built map.","removal_procedure":"Run the scope; it passes.","source":"order-work","check_level":"D","mx_session_id":"test-session"}
+{"schema":"gzkit.ledger.v1","event":"tag_issued","id":"TAG-0002-module","ts":"2026-11-17T07:22:53.775456+00:00","tag_id":"TAG-0002-module","order":"ORD-01-import","work_package":"WP-01-stamp","tag_class":"Caution","surface":"check:module-size","surface_kind":"check","surface_name":"Module size","position":"advisory","hazard":"The scope reads a half-built map.","removal_procedure":"Run the scope; it passes.","source":"order-work","check_level":"D","mx_session_id":"test-session"}
 ```
 
 Observed from a subagent's call in the gzkit checkout, stamped with its root:

@@ -32,7 +32,7 @@ rulings cited here.
   the record's one block: the MX log that [`gz mx exit`](mx-exit.md) renders
   writes each entry with it too (ruling 191).
 - The Landed line names each commit in HEAD's ancestry whose subject names the
-  entry, `(ENT-<NN>-<slug>)` (ruling 170), as `<sha12> <subject>`, newest first,
+  entry, `(ENT-nnnn-<slug>)` (ruling 170), as `<sha12> <subject>`, newest first,
   a second commit on the line under the first. The subject is read as git reads
   it, the message's first paragraph with its lines joined; an id in the body
   alone lands nothing. An entry no commit names reads `not landed` (rulings 167
@@ -70,13 +70,13 @@ $ uv run gz wp entry show
 No entry has been booked.
 ```
 
-After the `Restoration` dispatch booked `ENT-01-stamp-import` and the commit
-`fix(stamp): the template imports again (ENT-01-stamp-import)` landed it, the
+After the `Restoration` dispatch booked `ENT-0001-stamp-import` and the commit
+`fix(stamp): the template imports again (ENT-0001-stamp-import)` landed it, the
 order not yet closed:
 
 ```console
 $ uv run gz wp entry show
-ENT-01-stamp-import on ORD-01-import (WP-01-stamp)
+ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)
   Booked:      2026-11-21T08:57:53.030919+00:00
   Performer:   D-7b33cf373c3bfc9a
   Description: The stamp generator imports its template again.
@@ -84,7 +84,7 @@ ENT-01-stamp-import on ORD-01-import (WP-01-stamp)
   After:       tests.test_stamp passes, 12 tests
   Witness:     uv run -m unittest tests.test_stamp
   MX session:  test-session
-  Landed:      bc048dec67af fix(stamp): the template imports again (ENT-01-stamp-import)
+  Landed:      bc048dec67af fix(stamp): the template imports again (ENT-0001-stamp-import)
   Gate 5:      not signed
 ```
 
@@ -100,14 +100,14 @@ $ uv run gz wp entry show --json
     "before": "tests.test_stamp fails: ImportError on the template",
     "description": "The stamp generator imports its template again.",
     "dispatch_id": "D-7b33cf373c3bfc9a",
-    "entry_id": "ENT-01-stamp-import",
+    "entry_id": "ENT-0001-stamp-import",
     "event": "entry_booked",
     "gate5": null,
-    "id": "ENT-01-stamp-import",
+    "id": "ENT-0001-stamp-import",
     "landed": [
       {
         "commit_sha": "bc048dec67af1b14bd0e06e28c32c662354e941c",
-        "subject": "fix(stamp): the template imports again (ENT-01-stamp-import)"
+        "subject": "fix(stamp): the template imports again (ENT-0001-stamp-import)"
       }
     ],
     "mx_session_id": "test-session",

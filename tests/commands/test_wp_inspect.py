@@ -22,7 +22,7 @@ from tests.commands.test_wp_tag import _HungTagCase
 from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _raised
 
-_PACKAGE, _ORDER, _TAG = "WP-01-stamp", "ORD-01-import", "TAG-01-stamp-hook"
+_PACKAGE, _ORDER, _TAG = "WP-01-stamp", "ORD-01-import", "TAG-0001-stamp-hook"
 _POINT = f"{_TAG}/hang"
 
 

@@ -225,10 +225,10 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(
             [
-                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/hang --model sonnet",
-                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/clear --model m --json",
+                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/hang --model sonnet",
+                "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/clear --model m --json",
                 (
-                    "gz wp inspect WP-01-x --order ORD-01-y --point TAG-01-z/red --model m"
+                    "gz wp inspect WP-01-x --order ORD-01-y --point TAG-0001-z/red --model m"
                     " --pair-receipt artifacts/receipts/arb-pair-<id>.json"
                 ),
             ]
@@ -341,7 +341,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             [
                 'gz wp unblock WP-01-x --attestor g0 --operator-text "hold" --exit hold',
                 "gz wp unblock WP-01-x --order ORD-01-y --answer remedy-authorized",
-                "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-01-z",
+                "gz wp unblock WP-01-x --order ORD-01-y --answer rework-done --entry ENT-0001-z",
                 'gz wp unblock WP-01-x --order ORD-01-y --lift --attestor g0 --operator-text "go"',
                 "gz wp unblock WP-01-x --order ORD-01-y --answer buy-back --review <review-id>",
             ]

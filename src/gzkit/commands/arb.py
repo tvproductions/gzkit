@@ -171,7 +171,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
             f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
             "<TAG-id>/red or <ORD-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it "
             "for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> "
-            "--point TAG-01-stamp-hook/red`."
+            "--point TAG-0001-stamp-hook/red`."
         )
         return 1
     declared_kind = point.partition(_DECLARED_RED_INFIX)[2].partition(":")[0]
@@ -180,7 +180,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
             f"arb pair: --point {point!r} is a {declared_kind}'s red witness, whose pair is "
             "its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code "
             "control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook "
-            "point, e.g. `uv run gz arb pair --commit HEAD --point TAG-01-stamp-hook/red`."
+            "point, e.g. `uv run gz arb pair --commit HEAD --point TAG-0001-stamp-hook/red`."
         )
         return 1
     project_root = get_project_root()

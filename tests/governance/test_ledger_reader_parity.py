@@ -621,9 +621,9 @@ class PatternVerdictParity(unittest.TestCase):
     BASE: ClassVar[dict[str, Any]] = {
         "schema": "gzkit.ledger.v1",
         "event": "discrepancy_recorded",
-        "id": "DSC-01-hook",
+        "id": "DSC-0001-hook",
         "ts": "2026-11-20T00:00:00+00:00",
-        "discrepancy_id": "DSC-01-hook",
+        "discrepancy_id": "DSC-0001-hook",
         "order": "ORD-01-import",
         "work_package": "WP-01-stamp",
         "grade": "due-by-event",

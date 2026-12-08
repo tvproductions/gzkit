@@ -366,7 +366,7 @@ class TheInspectorsStopOnAReview(_FindingsCase):
     def test_a_buy_back_on_a_refuted_inspection_is_refused(self) -> None:
         """Ruling 255: a buy-back is an accepted inspection's field alone."""
         self.seat_dispatch("QAI", self._QAI_ID)
-        buy_back = [_bought("DSC-01-x")]
+        buy_back = [_bought("DSC-0001-x")]
         receipt = self.receipt(self._QAI_ID, "refuted", (_FINDING,), buy_back=buy_back)
         self.refusal(lambda: self.import_review(receipt), "a buy-back is an accepted inspection")
 
@@ -388,7 +388,7 @@ class TheInspectorsStopOnAReview(_FindingsCase):
     def test_an_inspectors_line_without_its_provenance_or_blocking_grade_is_refused(self) -> None:
         """Rulings 251 and 256: the event carries the provenance and the blocking grade."""
         line = {
-            "event": "discrepancy_recorded", "id": "DSC-01-x", "discrepancy_id": "DSC-01-x",
+            "event": "discrepancy_recorded", "id": "DSC-0001-x", "discrepancy_id": "DSC-0001-x",
             "order": _ORDER, "work_package": _PACKAGE, "grade": "blocks-return-to-service",
             "source": "inspector-rejection", "description": "d", "mx_session_id": _SESSION,
             "dispatch_id": self._QAI_ID, "point": self._POINT, "review_id": "a" * 64,
@@ -748,7 +748,7 @@ class EntriesCiteTheirLines(_FindingsCase):
         self.refute()
         performer = self.performer()
         before = self.ledger_rows("entry_booked")
-        for cited in ("DSC-99-absent", "DSC-01-other"):
+        for cited in ("DSC-0099-absent", "DSC-0001-other"):
             with self.subTest(cited=cited):
                 raised = _raised(lambda cited=cited: self.book_entry(performer, cited))
                 self.assertIsInstance(raised, EntryError)
@@ -896,7 +896,7 @@ class TheBuyBack(_FindingsCase):
     def test_a_line_not_open_on_the_order_is_refused(self) -> None:
         line, entry = self.ready()
         self.refused_at_import(
-            "not an open inspector's line", _bought(line, entry), _bought("DSC-99-absent", entry)
+            "not an open inspector's line", _bought(line, entry), _bought("DSC-0099-absent", entry)
         )
 
     def test_an_open_line_of_its_point_left_out_is_refused(self) -> None:
@@ -916,7 +916,7 @@ class TheBuyBack(_FindingsCase):
     def test_entries_not_exactly_those_citing_the_line_are_refused(self) -> None:
         line, entry = self.ready()
         second = self.book_entry(self.performer(), line)
-        for named in ([entry], [entry, second, "ENT-99-absent"]):
+        for named in ([entry], [entry, second, "ENT-0099-absent"]):
             with self.subTest(named=named):
                 self.refused_at_import(
                     "names each entry that cites its line", _bought(line, *named)
@@ -963,7 +963,7 @@ class TheBuyBack(_FindingsCase):
 class TheBuyBackIsPerPoint(_FindingsCase):
     """Ruling 260: a buy-back names its point's open lines; the last resolves the stop."""
 
-    _OTHER = "TAG-01-stamp/clear"
+    _OTHER = "TAG-0001-stamp/clear"
     _OTHER_QAI = "D-00000000000000a2"
 
     def two_points(self) -> tuple[tuple[str, str], tuple[str, str]]:
@@ -1589,11 +1589,11 @@ class TheRepairDispatchBooksTheHangingRework(test_inspection._RefutedHangCase):
     def test_an_entry_citing_a_line_not_an_open_inspectors_line_is_refused(self) -> None:
         self.refuted()
         line = self.lines()[0]
-        self.refused(lambda: self.entry(line, "DSC-99-absent"), "DSC-99-absent")
+        self.refused(lambda: self.entry(line, "DSC-0099-absent"), "DSC-0099-absent")
 
     def test_with_no_deficiency_standing_the_entry_is_refused(self) -> None:
         self.hang()
-        self.refused(lambda: self.entry("DSC-01-absent"), "no inspector's deficiency stands")
+        self.refused(lambda: self.entry("DSC-0001-absent"), "no inspector's deficiency stands")
 
     def test_a_dispatch_other_than_the_repair_dispatch_is_refused(self) -> None:
         self.refuted()
@@ -1759,7 +1759,7 @@ class TheBuyBacksLinesAreInIdOrder(_FindingsCase):
         read = work_package_run.BuyBackRead(
             review_id="r",
             dispatch_id="d",
-            items=(item("DSC-02-b"), item("DSC-01-a")),
+            items=(item("DSC-0002-b"), item("DSC-0001-a")),
             stop_stands=False,
         )
-        self.assertEqual(read.lines, ("DSC-01-a", "DSC-02-b"))
+        self.assertEqual(read.lines, ("DSC-0001-a", "DSC-0002-b"))

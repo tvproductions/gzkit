@@ -186,6 +186,7 @@ runtime-evaluated-base-classes = [
     "gzkit.acceptance.Review",
     "gzkit.acceptance.ReviewJudgment",
     "gzkit.content.models.base.BaseContentModel",
+    "gzkit.core.domain.identifiers.SequentialRecordId",
     "gzkit.events._EventBase",
     "gzkit.events._TaskEventBase",
     "gzkit.models.catalog.ReqBase",
@@ -194,6 +195,7 @@ runtime-evaluated-base-classes = [
     # `gzkit.kernel` path every hexagon imports them through (RP-15 tranche 6).
     "gzkit.kernel.bases._Frozen",
     "gzkit.kernel.bases._Created",
+    "gzkit.kernel.bases.ValueObject",
     "gzkit.kernel.errors.ErrorValue",
     "gzkit.kernel.Command",
     "gzkit.kernel.DomainEvent",

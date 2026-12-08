@@ -108,22 +108,22 @@ unsigned, and readiness, so `gz wp order accept`, while any owed point is (rulin
 
 Observed in the fixture project of `tests/commands/test_wp_inspect.py`, at its temporary
 root `/private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh`, holding `WP-01-stamp` initiated and `ORD-01-import` frozen with
-`TAG-01-stamp-hook` hung:
+`TAG-0001-stamp-hook` hung:
 
 ```console
-$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/hang --model sonnet
-Minted QAI dispatch D-ba582a847549052b on point TAG-01-stamp-hook/hang of order
+$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/hang --model sonnet
+Minted QAI dispatch D-ba582a847549052b on point TAG-0001-stamp-hook/hang of order
 ORD-01-import, for
 /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
 Relay this brief to the inspector unaltered:
 GZKIT-DISPATCH: D-ba582a847549052b
 
 You are the inspector (QAI) the runtime dispatched on order ORD-01-import of repair package WP-01-stamp, for the project at /private/var/folders/7y/cvcpqqnj2_52yy4wl780kmqc0000gn/T/tmpmdvu86bh.
-Your subject is one (I) point: TAG-01-stamp-hook/hang, a tag's hanging (RP-12 rulings 14, 236).
+Your subject is one (I) point: TAG-0001-stamp-hook/hang, a tag's hanging (RP-12 rulings 14, 236).
 
 The point's events, as the ledger booked them:
-tag_issued: {"check_level": "C", "event": "tag_issued", "hazard": "The scope reads a half-built map.", "id": "TAG-01-stamp-hook", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-01-stamp-hook", "ts": "2026-11-29T15:39:44.390485+00:00", "work_package": "WP-01-stamp"}
-tag_hung: {"check_level": "C", "dispatch_id": "D-3ab340ea2b687eb0", "event": "tag_hung", "hazard": "The scope reads a half-built map.", "id": "TAG-01-stamp-hook", "issued_by_session": "test-session", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-01-stamp-hook", "ts": "2026-11-29T15:39:44.411958+00:00", "work_package": "WP-01-stamp"}
+tag_issued: {"check_level": "C", "event": "tag_issued", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.390485+00:00", "work_package": "WP-01-stamp"}
+tag_hung: {"check_level": "C", "dispatch_id": "D-3ab340ea2b687eb0", "event": "tag_hung", "hazard": "The scope reads a half-built map.", "id": "TAG-0001-stamp-hook", "issued_by_session": "test-session", "mx_session_id": "test-session", "order": "ORD-01-import", "position": "off", "removal_procedure": "Run the scope; it passes.", "schema": "gzkit.ledger.v1", "source": "order-work", "surface": "validator:hexagon-tests", "surface_kind": "validator", "surface_name": "hexagon_tests", "tag_class": "Danger", "tag_id": "TAG-0001-stamp-hook", "ts": "2026-11-29T15:39:44.411958+00:00", "work_package": "WP-01-stamp"}
 
 The check this point owes: Check that the surface validator:hexagon-tests is isolated in the position the tag declares, off, guarding against the hazard it names: The scope reads a half-built map.
 
@@ -135,14 +135,14 @@ A verdict of "accepted" with no finding signs the point. A verdict of "refuted" 
 A point the order does not owe yet, and the commencement the unsigned hanging point holds:
 
 ```console
-$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/clear --model sonnet
-Order ORD-01-import owes no point TAG-01-stamp-hook/clear: it owes one at each
+$ uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/clear --model sonnet
+Order ORD-01-import owes no point TAG-0001-stamp-hook/clear: it owes one at each
 tag it hung and each it cleared, and a red witness at each validator, check or
 hook tag it cleared and each control its freeze declared (RP-12 rulings 14, 242,
-266 and 268). Owed: TAG-01-stamp-hook/hang.
+266 and 268). Owed: TAG-0001-stamp-hook/hang.
 $ uv run gz wp order commence ORD-01-import --evidence E
 Order ORD-01-import has hung tag(s) no inspector has checked:
-TAG-01-stamp-hook/hang. It commences only once each tag hanging carries an
+TAG-0001-stamp-hook/hang. It commences only once each tag hanging carries an
 accepted (I) review with no finding, so no work runs on an isolation unchecked
 (RP-12 rulings 14 and 243). Mint each point's QAI dispatch with `uv run gz wp
 inspect WP-01-stamp --order ORD-01-import --point <TAG-id>/hang --model <tier>`,

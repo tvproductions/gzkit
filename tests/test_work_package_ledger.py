@@ -393,11 +393,12 @@ class RepairLifecycleTests(_RepairCase):
         # given every order closed and an inspector's line left open on one of them
         self.withdraw_an_order()
         line = DiscrepancyRecordedEvent.model_validate(
-            {"event": "discrepancy_recorded", "id": "DSC-01-hook", "discrepancy_id": "DSC-01-hook",
+            {"event": "discrepancy_recorded", "id": "DSC-0001-hook",
+             "discrepancy_id": "DSC-0001-hook",
              "order": "ORD-01-x", "work_package": "WP-02-astral",
              "grade": "blocks-return-to-service", "source": "inspector-rejection",
              "description": "The hook still fires.", "mx_session_id": _SESSION,
-             "dispatch_id": "D-00000000000000a1", "point": "TAG-01-hook/clear",
+             "dispatch_id": "D-00000000000000a1", "point": "TAG-0001-hook/clear",
              "review_id": "a" * 64, "finding_id": "F-1"}
         )  # fmt: skip
         self.ledger.append(ledger_row(line))
@@ -406,7 +407,7 @@ class RepairLifecycleTests(_RepairCase):
         raised = _raised(self.close)
         # then the close is refused, names the line and its clear, and books nothing
         self.assertIsInstance(raised, WorkPackageLedgerError)
-        self.assertIn("DSC-01-hook (ORD-01-x)", str(raised))
+        self.assertIn("DSC-0001-hook (ORD-01-x)", str(raised))
         self.assertIn("gz wp discrepancy clear", str(raised))
         self.assertEqual(_rows(self.path), before)
 

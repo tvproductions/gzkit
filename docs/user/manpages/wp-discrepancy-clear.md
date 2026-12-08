@@ -14,7 +14,7 @@ gz wp discrepancy clear <DSC-id> [--entry <ENT-id>] [--tag <TAG-id>] [--ghi <n>]
 
 | Flag | Description |
 |------|-------------|
-| `DSC-id` | The line's id, `DSC-<NN>-<slug>`. Required |
+| `DSC-id` | The line's id, `DSC-nnnn-<slug>`. Required |
 | `--entry` | An entry of the line's package |
 | `--tag` | A cleared tag of the line's package |
 | `--ghi` | The open issue the line was filed as |
@@ -80,13 +80,13 @@ A refusal names what failed, why and what to do, and books nothing.
 
 Observed 2026-11-20 in the scratch project of
 [`gz wp discrepancy record`](wp-discrepancy-record.md), with
-`DSC-01-hook-left-off` recorded blocking and `DSC-02-stale-cache` due by an event,
-and `ENT-01-stamp-import` booked on the order by its `Restoration` dispatch.
+`DSC-0001-hook-left-off` recorded blocking and `DSC-0002-stale-cache` due by an event,
+and `ENT-0001-stamp-import` booked on the order by its `Restoration` dispatch.
 
 From the dispatch's stamped call, exit 3:
 
 ```console
-$ uv run gz wp discrepancy clear DSC-01-hook-left-off --entry ENT-01-stamp-import
+$ uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import
 A discrepancy is cleared by the coordinator's unstamped call alone, and this
 call is a subagent's (RP-12 rulings 114 and 172). Report the evidence in the
 handback; the coordinator clears the line from the main session.
@@ -95,7 +95,7 @@ handback; the coordinator clears the line from the main session.
 A blocking line with no root cause, exit 3:
 
 ```console
-$ uv run gz wp discrepancy clear DSC-01-hook-left-off --entry ENT-01-stamp-import
+$ uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import
 --root-cause and --corrective-action are required: the line blocks return to
 service, and such a line carries the fuller record (RP-12 rulings 9 and 181;
 JFMM I-9.3.1.a). Clear it again with both written out.
@@ -104,16 +104,16 @@ JFMM I-9.3.1.a). Clear it again with both written out.
 With both written out, exit 0:
 
 ```console
-$ uv run gz wp discrepancy clear DSC-01-hook-left-off --entry ENT-01-stamp-import \
+$ uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import \
     --root-cause 'The hook was disabled for the repair.' \
     --corrective-action 'The order restores it before close.'
-Cleared DSC-01-hook-left-off on ORD-01-import.
+Cleared DSC-0001-hook-left-off on ORD-01-import.
 ```
 
 A citation that names nothing, exit 3:
 
 ```console
-$ uv run gz wp discrepancy clear DSC-02-stale-cache --entry ENT-01-stamp-import --recurs '#999999999'
+$ uv run gz wp discrepancy clear DSC-0002-stale-cache --entry ENT-0001-stamp-import --recurs '#999999999'
 --recurs #999999999 names no insight record or resolvable GHI, so the recurrence
 check cannot read it (RP-12 ruling 181; `gz insights recurrence`).
 ```
@@ -121,7 +121,7 @@ check cannot read it (RP-12 ruling 181; `gz insights recurrence`).
 With no `gh` on the path, exit 2:
 
 ```console
-$ uv run gz wp discrepancy clear DSC-02-stale-cache --ghi 1412
+$ uv run gz wp discrepancy clear DSC-0002-stale-cache --ghi 1412
 Issue #1412 could not be read through `gh`, so the clear cannot confirm the line
 was filed as it (RP-12 ruling 180). Check `gh auth status` and the network, then
 clear it again; nothing was written.

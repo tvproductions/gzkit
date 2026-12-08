@@ -1495,9 +1495,9 @@ class TestDiscrepancySchemaHoldsTheModelsBounds(unittest.TestCase):
     _RECORDED: ClassVar[dict[str, object]] = {
         "schema": "gzkit.ledger.v1",
         "event": "discrepancy_recorded",
-        "id": "DSC-01-hook",
+        "id": "DSC-0001-hook",
         "ts": "2026-11-20T00:00:00+00:00",
-        "discrepancy_id": "DSC-01-hook",
+        "discrepancy_id": "DSC-0001-hook",
         "order": "ORD-01-import",
         "work_package": "WP-01-stamp",
         "grade": "due-by-event",
@@ -1511,9 +1511,9 @@ class TestDiscrepancySchemaHoldsTheModelsBounds(unittest.TestCase):
     _CLEARED: ClassVar[dict[str, object]] = {
         "schema": "gzkit.ledger.v1",
         "event": "discrepancy_cleared",
-        "id": "DSC-01-hook",
+        "id": "DSC-0001-hook",
         "ts": "2026-11-20T01:00:00+00:00",
-        "discrepancy_id": "DSC-01-hook",
+        "discrepancy_id": "DSC-0001-hook",
         "order": "ORD-01-import",
         "work_package": "WP-01-stamp",
         "entry_id": None,
@@ -1548,7 +1548,7 @@ class TestDiscrepancySchemaHoldsTheModelsBounds(unittest.TestCase):
             ("tag_id", self._RECORDED | {"tag_id": "TAG-01-Hook"}),
             ("dispatch_id", self._RECORDED | {"dispatch_id": "D-xyz"}),
             ("entry_id", self._CLEARED | {"entry_id": "bogus"}),
-            ("tag_id", self._CLEARED | {"tag_id": "TAG-01-hook\n"}),
+            ("tag_id", self._CLEARED | {"tag_id": "TAG-0001-hook\n"}),
         ]
         for field, row in table:
             with self.subTest(field=field):

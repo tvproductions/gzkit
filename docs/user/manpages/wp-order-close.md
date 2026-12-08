@@ -145,14 +145,14 @@ ledger:
 
 Captured in-process from the acceptance wiring fixture
 (`tests/commands/test_wp_order_acceptance.py`), `ORD-01-import` stopped by a
-`terminate` exit and accepted with `TAG-01-stamp` hung and carried on the open
-`due-by-event` line `DSC-01-carry` ([`gz wp order accept`](wp-order-accept.md)),
+`terminate` exit and accepted with `TAG-0001-stamp` hung and carried on the open
+`due-by-event` line `DSC-0001-carry` ([`gz wp order accept`](wp-order-accept.md)),
 the tag still hung (line breaks added to the refusal):
 
 ```console
 $ uv run gz wp order close ORD-01-import --decision terminate --attestor g0 --attestation-text ruled --evidence e
-Order ORD-01-import's acceptance carried tag(s) that still hang: TAG-01-stamp
-(carried by DSC-01-carry). While a carried tag hangs, Gate 5 takes a pause
+Order ORD-01-import's acceptance carried tag(s) that still hang: TAG-0001-stamp
+(carried by DSC-0001-carry). While a carried tag hangs, Gate 5 takes a pause
 alone, since the surface is still isolated (RP-12 ruling 171, on ruling 30's
 pause). Close it as `pause` with --revisit-condition; the paused order's
 Restoration dispatch then clears the tag (ruling 187). Nothing was written;

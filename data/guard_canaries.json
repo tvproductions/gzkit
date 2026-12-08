@@ -855,6 +855,19 @@
       "authority": "RP-12 ruling 295 (operator, by selection: \"A: Pin it, fatal in hangar (Rec.)\", 2026-12-05)",
       "proposed_by": "claude-code session 2026-12-05",
       "reviewed_by": "g0"
+    },
+    {
+      "claim_id": "identifier-kinds",
+      "guard": "gzkit.governance.trust_audits.identifier_kinds:check_kind_rows",
+      "failing_test": "tests.governance.test_identifier_kinds_audit.TestDriftFails.test_a_changed_width_fails",
+      "mutation": {
+        "find": "        if widths != row.widths:\n",
+        "replace": "        if False:\n",
+        "label": "no width drift is ever reported"
+      },
+      "binding_sha256": "fd9ec8062ba9ebd3385f2af7c3ceba2e9ccad82e60b8eb0d3b922ada30597125",
+      "authority": "RP-0002's identifier line; the table's witness a gz validate scope (operator, verbatim: \"A\", 2026-12-07)",
+      "proposed_by": "claude-code session 2026-12-07"
     }
   ]
 }

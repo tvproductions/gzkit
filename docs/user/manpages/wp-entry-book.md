@@ -14,7 +14,7 @@ gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
 | Flag | Description |
 |------|-------------|
 | `--dispatch` | The live dispatch that did the work, the one this call is stamped with. Required |
-| `--slug` | Lowercase words joined by hyphens, the last part of `ENT-<NN>-<slug>`. Required |
+| `--slug` | Lowercase words joined by hyphens, the last part of `ENT-nnnn-<slug>`. Required |
 | `--description` | What was done. Required |
 | `--before` | The measurement before. Required |
 | `--after` | The measurement after. Required |
@@ -54,7 +54,7 @@ holds the rulings cited here.
   dispatch is refused too.
 - The entry says what was done and the measurement before and after, with the
   witness that measured them, none blank (ruling 173). Its id is the next
-  `ENT-<NN>-<slug>`, numbered past every entry the ledger's history names, a
+  `ENT-nnnn-<slug>`, numbered past every entry the ledger's history names, a
   voided one included, so a number never returns (rulings 169 and 176), and the
   commit that lands the work names it in its subject (ruling 170), so the event
   cites no commit.
@@ -91,7 +91,7 @@ From the `Restoration` dispatch's stamped call, exit 0:
 
 ```console
 $ uv run gz wp entry book --dispatch D-8e6d349499f21f8f ...
-Booked ENT-01-stamp-import on ORD-01-import by D-8e6d349499f21f8f.
+Booked ENT-0001-stamp-import on ORD-01-import by D-8e6d349499f21f8f.
 ```
 
 The same call with `--before ' '`, exit 3:

@@ -79,8 +79,8 @@ still stands open. Close each through Gate 5 with `uv run gz wp order close
 
 Captured in-process from the acceptance wiring fixture
 (`tests/commands/test_wp_order_acceptance.py`), `ORD-01-import` stopped by a
-`terminate` exit, accepted with `TAG-01-stamp` hung and carried on the open
-`due-by-event` line `DSC-01-carry`, and closed through Gate 5 as a `pause`
+`terminate` exit, accepted with `TAG-0001-stamp` hung and carried on the open
+`due-by-event` line `DSC-0001-carry`, and closed through Gate 5 as a `pause`
 ([`gz wp order close`](wp-order-close.md)), the tag still hung (line breaks
 added). It was captured before RP-12 O5 task 4 gave the close `--operator-text`; the
 hung-tag refusal is read before the words, so the command refuses the same with them:
@@ -88,7 +88,7 @@ hung-tag refusal is read before the words, so the command refuses the same with 
 ```console
 $ uv run gz wp close WP-01-stamp --attestor g0 --residual-risk none --evidence closeout
 Repair package WP-01-stamp closes only once every tag its orders hung is
-cleared; TAG-01-stamp (ORD-01-import) still hangs (refusal 6, RP-12 rulings 30,
+cleared; TAG-0001-stamp (ORD-01-import) still hangs (refusal 6, RP-12 rulings 30,
 142 and 171). A closed order holds one when its acceptance carried the tag on an
 open due-by line and its Gate 5 paused it: the paused order clears it (ruling
 187). The coordinator authorizes the clearance (`uv run gz wp tag authorize

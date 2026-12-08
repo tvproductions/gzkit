@@ -14,7 +14,7 @@ gz wp discrepancy record --slug <slug> --grade <grade> --source <source> \
 
 | Flag | Description |
 |------|-------------|
-| `--slug` | Lowercase words joined by hyphens, the last part of `DSC-<NN>-<slug>`. Required |
+| `--slug` | Lowercase words joined by hyphens, the last part of `DSC-nnnn-<slug>`. Required |
 | `--grade` | `blocks-return-to-service` or `due-by-event`. Required |
 | `--source` | `left-broken`, `inspector-rejection` or `found-in-work`. Required |
 | `--description` | What is wrong. Required |
@@ -53,7 +53,7 @@ here.
   172 and 175). It names no `--order` and cites no `--tag`.
 - A subagent's call stamped with no dispatch id is refused: neither the
   coordinator nor a dispatched performer makes it (rulings 1 and 172).
-- The line's id is the next `DSC-<NN>-<slug>`, numbered past every line the
+- The line's id is the next `DSC-nnnn-<slug>`, numbered past every line the
   ledger's history names, a voided one included (rulings 169 and 176). The open MX
   session is recorded with it; with no session open the line is refused, and a
   marker present but unreadable, unbound or exiting is refused with the repair its
@@ -75,7 +75,7 @@ From the coordinator's call, exit 0:
 $ uv run gz wp discrepancy record --order ORD-01-import --source left-broken \
     --slug hook-left-off --grade blocks-return-to-service \
     --description 'The stamp hook is left off.'
-Recorded DSC-01-hook-left-off on ORD-01-import.
+Recorded DSC-0001-hook-left-off on ORD-01-import.
 ```
 
 A `due-by-event` line with no `--due-by`, exit 3:
@@ -106,7 +106,7 @@ From the `Restoration` dispatch's stamped call, exit 0:
 $ uv run gz wp discrepancy record --dispatch D-1dfa45241f383cc1 --source found-in-work \
     --slug stale-cache --grade due-by-event --due-by 'the next order' \
     --description 'The cache is never invalidated.'
-Recorded DSC-02-stale-cache on ORD-01-import.
+Recorded DSC-0002-stale-cache on ORD-01-import.
 ```
 
 ## Exit codes

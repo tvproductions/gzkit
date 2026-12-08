@@ -12,7 +12,7 @@ gz wp tag clear <TAG-id> --dispatch <D-id> --position-found <position> [OPTIONS]
 
 | Flag | Description |
 |------|-------------|
-| `TAG-id` | The hung tag to clear, `TAG-<NN>-<slug>`. Required |
+| `TAG-id` | The hung tag to clear, `TAG-nnnn-<slug>`. Required |
 | `--dispatch` | The live `Restoration` dispatch clearing it, `D-<id>`, the one this call is stamped with. Required |
 | `--position-found` | The position the surface was found in: `off`, `advisory`, `recording` or `on`. Required |
 | `--json` | Output the booked event as JSON: `tag_cleared`, or `work_package_blocked` when found out of position |
@@ -75,7 +75,7 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-18 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-01-stamp-hook` issued on `ORD-01-import` for
+sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import` for
 `validator:hexagon-tests` in position `off`, the order frozen, the tag hung by its
 `Repair` dispatch, the order commenced, the hanging dispatch voided, the
 clearance authorized, and `Restoration` dispatch `D-e11ff2aa6a9dbeb7` booked on
@@ -84,7 +84,7 @@ the order. Its MX marker was opened by the test helper.
 From the main session, unstamped, exit 3 (its wording re-captured 2026-11-20):
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off
 This call is not stamped with a dispatch id, and a clear is the stamped call of
 the Restoration dispatch it names, D-e11ff2aa6a9dbeb7 (RP-12 rulings 6 and 133).
 Run the clear from D-e11ff2aa6a9dbeb7's own subagent, its prompt carrying the
@@ -97,19 +97,19 @@ From the dispatch's stamped call, the surface found back `on`, exit 3 with the o
 blocked and the tag still hung:
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found on
-Blocked order ORD-01-import on the coordinator: Tag TAG-01-stamp-hook was hung
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found on
+Blocked order ORD-01-import on the coordinator: Tag TAG-0001-stamp-hook was hung
 with validator:hexagon-tests off, and its clear found it on: out of position, so
 restoration stops and the discrepancy goes to the Authorizing Officer (RP-12
 ruling 137, TUM 1.8.5.b(2)). The tag stays hung.
-Tag TAG-01-stamp-hook was found on, out of position, so it is not cleared: order
+Tag TAG-0001-stamp-hook was found on, out of position, so it is not cleared: order
 ORD-01-import is blocked on the coordinator and the tag stays hung (RP-12
 rulings 137 and 207). The decision owed: Rule on how validator:hexagon-tests
 came to be on, not off, and what restores it; then authorize the remedy on
 ORD-01-import (`uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
-remedy-authorized`), have a Restoration dispatch clear TAG-01-stamp-hook in
+remedy-authorized`), have a Restoration dispatch clear TAG-0001-stamp-hook in
 position, and clear the stop on that clear (`uv run gz wp unblock WP-01-stamp
---order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook`) (RP-12
+--order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook`) (RP-12
 ruling 215).
 ```
 
@@ -117,7 +117,7 @@ Again while the order is blocked and no remedy is authorized, exit 3 (its
 dispatch `D-c3327ebb1b64a04d` in that run):
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-c3327ebb1b64a04d --position-found off
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-c3327ebb1b64a04d --position-found off
 Order ORD-01-import is blocked on the coordinator, and a blocked order's acts
 are held, its clears among them (RP-12 rulings 59 and 137). Run the clear again
 once `uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer
@@ -143,15 +143,15 @@ the surface (ruling 220; observed 2026-11-28 on the same fixture, its dispatch
 `D-59614b72e4b0d970` in that run):
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-59614b72e4b0d970 --position-found on
-Tag TAG-01-stamp-hook was hung off on validator:hexagon-tests, and this clear
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-59614b72e4b0d970 --position-found on
+Tag TAG-0001-stamp-hook was hung off on validator:hexagon-tests, and this clear
 found it on: out of position again, under the remedy already authorized. The
 surface is still held by the tag-discrepancy stop on order ORD-01-import of
 WP-01-stamp, which holds validator:hexagon-tests across every order that touches
 it, its remedy authorized at 2026-11-29T00:27:07.807774+00:00, so the clear is
 refused, the tag stays hung and nothing is booked, one stop standing per run
 (RP-12 rulings 59, 215 and 220). Restore validator:hexagon-tests to off, clear
-TAG-01-stamp-hook in position from the Restoration dispatch, then `uv run gz wp
+TAG-0001-stamp-hook in position from the Restoration dispatch, then `uv run gz wp
 unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag <TAG-id>`
 clears the stop.
 ```
@@ -160,17 +160,17 @@ From the stamped call, the surface found `off` as it was hung, exit 0, and the
 coordinator clears the stop on that clear:
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found off
-Cleared TAG-01-stamp-hook by D-d0f8cc1af71f1440, found off.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-d0f8cc1af71f1440 --position-found off
+Cleared TAG-0001-stamp-hook by D-d0f8cc1af71f1440, found off.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook
 Unblocked order ORD-01-import of WP-01-stamp: tag-corrected.
 ```
 
 The same tag again, exit 3:
 
 ```console
-$ uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off --json
-Tag TAG-01-stamp-hook is already cleared, by dispatch D-e11ff2aa6a9dbeb7; a tag
+$ uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-e11ff2aa6a9dbeb7 --position-found off --json
+Tag TAG-0001-stamp-hook is already cleared, by dispatch D-e11ff2aa6a9dbeb7; a tag
 is cleared once (RP-12 ruling 6). `uv run gz wp tag show --all` reads it.
 ```
 

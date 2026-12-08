@@ -20,6 +20,13 @@ from pydantic import (
     model_validator,
 )
 
+from gzkit.core.domain.identifiers import (
+    SLUG_BODY,
+    DispatchId,
+    DscRecordId,
+    EntRecordId,
+    TagRecordId,
+)
 from gzkit.event_evidence import EventAnchor
 from gzkit.ledger import LEDGER_SCHEMA
 
@@ -443,12 +450,14 @@ class ObpiUnblockedEvent(_EventBase):
     operator: str = Field(..., min_length=1, description="Who ruled")
 
 
-#: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits.
-DISPATCH_ID_PATTERN = "D-[0-9a-f]{16}"
-#: A slug, the last part of a tag's or an entry's id: lowercase words joined by hyphens.
-SLUG_PATTERN = "[a-z0-9]+(-[a-z0-9]+)*"
-#: A tag's id, in the grammar of orders and packages (RP-12 ruling 111): ``TAG-<NN>-<slug>``.
-TAG_ID_PATTERN = f"TAG-[0-9]{{2,}}-{SLUG_PATTERN}"
+#: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits, the
+#: identifier module's one named exception to W17.
+DISPATCH_ID_PATTERN = DispatchId.body()
+#: A slug, the last part of a record id: lowercase words joined by hyphens, opening with a
+#: letter (W17), the identifier module's.
+SLUG_PATTERN = SLUG_BODY
+#: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
+TAG_ID_PATTERN = TagRecordId.body()
 #: An order's id inside another id, as `gzkit.models.catalog` writes it: ``ORD-<NN>-<slug>``.
 ORDER_ID_IN_ID_PATTERN = f"ORD-[0-9]{{2,}}-{SLUG_PATTERN}"
 #: The kinds of (I) point a repair order carries (RP-12 rulings 14 and 242), a closed set:
@@ -1997,10 +2006,11 @@ class WorkPackageIssueClosedEvent(_EventBase):
     reviewer: str = Field(..., min_length=1, description="The reviewer who confirmed the fix")
 
 
-#: A maintenance-record entry's id, in the same grammar (RP-12 ruling 169): ``ENT-<NN>-<slug>``.
-ENTRY_ID_PATTERN = f"ENT-[0-9]{{2,}}-{SLUG_PATTERN}"
-#: A discrepancy's id, in the same grammar (RP-12 ruling 169): ``DSC-<NN>-<slug>``.
-DISCREPANCY_ID_PATTERN = f"DSC-[0-9]{{2,}}-{SLUG_PATTERN}"
+#: A maintenance-record entry's id (RP-12 ruling 169), in the identifier module's form:
+#: ``ENT-nnnn-<slug>``.
+ENTRY_ID_PATTERN = EntRecordId.body()
+#: A discrepancy's id (RP-12 ruling 169), in the identifier module's form: ``DSC-nnnn-<slug>``.
+DISCREPANCY_ID_PATTERN = DscRecordId.body()
 
 
 class WorkPackageDispatchedEvent(_EventBase):
@@ -2707,7 +2717,7 @@ class TagIssuedEvent(_EventBase):
     """
 
     event: Literal["tag_issued"]
-    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-<NN>-<slug>")
+    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-nnnn-<slug>")
     order: str = Field(..., min_length=1, description="The order the tag is issued on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
@@ -2741,7 +2751,7 @@ class TagHungEvent(_EventBase):
     """
 
     event: Literal["tag_hung"]
-    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-<NN>-<slug>")
+    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-nnnn-<slug>")
     dispatch_id: str = Field(
         ..., pattern=f"^{DISPATCH_ID_PATTERN}$", description="The Repair dispatch that hung it"
     )
@@ -2782,7 +2792,7 @@ class TagClearanceAuthorizedEvent(_EventBase):
     """
 
     event: Literal["tag_clearance_authorized"]
-    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-<NN>-<slug>")
+    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-nnnn-<slug>")
     order: str = Field(..., min_length=1, description="The order the tag is issued on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     hanging_dispatch_id: str = Field(
@@ -2817,7 +2827,7 @@ class TagClearedEvent(_EventBase):
     """
 
     event: Literal["tag_cleared"]
-    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-<NN>-<slug>")
+    tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-nnnn-<slug>")
     order: str = Field(..., min_length=1, description="The order the tag is issued on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     dispatch_id: str = Field(
@@ -2854,7 +2864,7 @@ class EntryBookedEvent(_EventBase):
     """
 
     event: Literal["entry_booked"]
-    entry_id: str = Field(..., pattern=f"^{ENTRY_ID_PATTERN}$", description="ENT-<NN>-<slug>")
+    entry_id: str = Field(..., pattern=f"^{ENTRY_ID_PATTERN}$", description="ENT-nnnn-<slug>")
     order: str = Field(..., min_length=1, description="The order worked, read from the dispatch")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     dispatch_id: str = Field(
@@ -2888,7 +2898,7 @@ class DiscrepancyRecordedEvent(_EventBase):
 
     event: Literal["discrepancy_recorded"]
     discrepancy_id: str = Field(
-        ..., pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="DSC-<NN>-<slug>"
+        ..., pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="DSC-nnnn-<slug>"
     )
     order: str = Field(..., min_length=1, description="The order the line is on (ruling 178)")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
@@ -2970,7 +2980,7 @@ class DiscrepancyClearedEvent(_EventBase):
 
     event: Literal["discrepancy_cleared"]
     discrepancy_id: str = Field(
-        ..., pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="DSC-<NN>-<slug>"
+        ..., pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="DSC-nnnn-<slug>"
     )
     order: str = Field(..., min_length=1, description="The line's order")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")

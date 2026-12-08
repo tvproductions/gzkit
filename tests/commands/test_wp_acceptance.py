@@ -451,7 +451,7 @@ class TestTheRoundBound(_PackageCase):
                 "work_package": _PACKAGE,
                 "answer": "rework-done",
                 "mx_session_id": "mx-session-1",
-                "entries": ["ENT-01-rework"],
+                "entries": ["ENT-0001-rework"],
                 "covered": [],
             }
         )

@@ -285,8 +285,8 @@ class InspectTests(_InspectCase):
     def test_a_point_not_owed_is_refused(self) -> None:
         """Rulings 245 and 268: an unhung tag owes no point, and a malformed id names none."""
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
-        self.assert_inspect_refused("TAG-01-x/red", "owes no point")
-        for point in ("TAG-01-x/final", "ORD-01-import"):
+        self.assert_inspect_refused("TAG-0001-x/red", "owes no point")
+        for point in ("TAG-0001-x/final", "ORD-01-import"):
             with self.subTest(point=point):
                 self.assert_inspect_refused(point, "names no (I) point")
 
@@ -511,7 +511,7 @@ class RedWitnessPointTests(_ClearCase):
 
     def test_a_pair_for_another_point_is_refused(self) -> None:
         self.clear()
-        self.assert_red_refused(self.pair(point="TAG-09-other/red"), "not TAG-")
+        self.assert_red_refused(self.pair(point="TAG-0009-other/red"), "not TAG-")
 
     def test_an_unpaired_receipt_is_refused(self) -> None:
         self.clear()
@@ -789,9 +789,9 @@ class PointGrammarTests(unittest.TestCase):
 
     def test_each_ruled_shape_is_a_point(self) -> None:
         for point in (
-            "TAG-01-stamp/hang",
-            "TAG-01-stamp/clear",
-            "TAG-01-stamp/red",
+            "TAG-0001-stamp/hang",
+            "TAG-0001-stamp/clear",
+            "TAG-0001-stamp/red",
             "ORD-01-import/red/validator:hexagon-tests",
             "ORD-01-import/red/hook:settings:dispatch-stamp.py",
             "ORD-01-import/red/rule:mx-mode",
@@ -802,12 +802,12 @@ class PointGrammarTests(unittest.TestCase):
 
     def test_a_shape_no_ruling_admits_is_not_a_point(self) -> None:
         for point in (
-            "TAG-01-stamp/final",
+            "TAG-0001-stamp/final",
             "ORD-01-import/hang",
             "ORD-01-import/red",
             "ORD-01-import/red/path:src/stamp.py",
             "ORD-01-import/red/persona:qai",
-            "TAG-01-stamp/red/rule:mx-mode",
+            "TAG-0001-stamp/red/rule:mx-mode",
             "ORD-01-import/final/extra",
         ):
             with self.subTest(point=point):

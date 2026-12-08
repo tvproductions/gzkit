@@ -60,7 +60,7 @@ Feature: Work packages run through the gz wp verbs
     Given the workspace is initialized
     And the requirements catalog is seeded
     When I run the gz command "mx enter --reason repair --attestor g0"
-    And I run the gz command "wp tag hang TAG-01-x --dispatch D-0000000000000000"
+    And I run the gz command "wp tag hang TAG-0001-x --dispatch D-0000000000000000"
     Then the command exits with code 3
     And the output contains "This call is not stamped"
 
@@ -90,14 +90,14 @@ Feature: Work packages run through the gz wp verbs
     Given the workspace is initialized
     And the requirements catalog is seeded
     When I run the gz command "mx enter --reason repair --attestor g0"
-    And I run the gz command "wp discrepancy clear DSC-01-x --entry ENT-01-x"
+    And I run the gz command "wp discrepancy clear DSC-0001-x --entry ENT-0001-x"
     Then the command exits with code 3
     And the output contains "is not recorded in the ledger"
 
   Scenario: authorizing a clearance with no MX session open is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "wp tag authorize TAG-01-x"
+    When I run the gz command "wp tag authorize TAG-0001-x"
     Then the command exits with code 3
     And the output contains "No MX session is open"
 
@@ -105,7 +105,7 @@ Feature: Work packages run through the gz wp verbs
     Given the workspace is initialized
     And the requirements catalog is seeded
     When I run the gz command "mx enter --reason repair --attestor g0"
-    And I run the gz command "wp tag clear TAG-01-x --dispatch D-0000000000000000 --position-found off"
+    And I run the gz command "wp tag clear TAG-0001-x --dispatch D-0000000000000000 --position-found off"
     Then the command exits with code 3
     And the output contains "This call is not stamped"
 

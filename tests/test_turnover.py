@@ -83,7 +83,7 @@ def _ts(minute: int) -> str:
 
 
 def _tag_id(n: int) -> str:
-    return f"TAG-{n:02d}-stamp"
+    return f"TAG-{n:04d}-stamp"
 
 
 def _handed(body: str) -> HandedOver:
@@ -218,7 +218,7 @@ class _TurnoverCase(unittest.TestCase):
                 "discrepancy_id": discrepancy_id,
                 "order": _ORDER,
                 "work_package": _PACKAGE,
-                "entry_id": "ENT-01-rework",
+                "entry_id": "ENT-0001-rework",
                 "mx_session_id": "mx-1",
             },
         )
@@ -365,14 +365,14 @@ class TheFindingsView(_TurnoverCase):
 
     def test_an_open_inspectors_line_is_turned_over_and_no_other(self) -> None:
         # given an open inspector's line, a bought-back one, and an open line from the work
-        self.inspector_line(1, "DSC-01-found", "F-1")
-        self.inspector_line(2, "DSC-02-bought", "F-2")
-        self.clear_line(3, "DSC-02-bought")
-        self.line(4, "DSC-03-work", "found-in-work", dispatch_id="D-00000000000000bb")
+        self.inspector_line(1, "DSC-0001-found", "F-1")
+        self.inspector_line(2, "DSC-0002-bought", "F-2")
+        self.clear_line(3, "DSC-0002-bought")
+        self.line(4, "DSC-0003-work", "found-in-work", dispatch_id="D-00000000000000bb")
         # when the turnover is read after them
         findings = read_turnover(self.ledger, _at(10)).findings
         # then the open inspector's line alone, with its order, point and finding
-        self.assertEqual([f.discrepancy_id for f in findings], ["DSC-01-found"])
+        self.assertEqual([f.discrepancy_id for f in findings], ["DSC-0001-found"])
         self.assertEqual(
             (findings[0].order, findings[0].point, findings[0].finding_id),
             (_ORDER, f"{_ORDER}/final", "F-1"),
@@ -380,12 +380,12 @@ class TheFindingsView(_TurnoverCase):
 
     def test_a_line_bought_back_after_the_instant_still_awaits_buy_back_at_it(self) -> None:
         # given an inspector's line recorded at minute 1 and cleared at minute 3
-        self.inspector_line(1, "DSC-01-found", "F-1")
-        self.clear_line(3, "DSC-01-found")
+        self.inspector_line(1, "DSC-0001-found", "F-1")
+        self.clear_line(3, "DSC-0001-found")
         # when the turnover is read at minute 2
         findings = read_turnover(self.ledger, _at(2)).findings
         # then the line still awaits its buy-back
-        self.assertEqual([f.discrepancy_id for f in findings], ["DSC-01-found"])
+        self.assertEqual([f.discrepancy_id for f in findings], ["DSC-0001-found"])
 
 
 class TheOrdersView(_TurnoverCase):
@@ -462,7 +462,7 @@ class AViewThatCannotBeRead(_TurnoverCase):
 
     def test_a_malformed_line_refuses_the_findings_view(self) -> None:
         # given a discrepancy_recorded row its event's shape does not admit
-        self.raw(1, {"event": "discrepancy_recorded", "id": "DSC-01-bad", "order": _ORDER})
+        self.raw(1, {"event": "discrepancy_recorded", "id": "DSC-0001-bad", "order": _ORDER})
         # when the turnover is read
         with self.assertRaises(TurnoverError) as caught:
             read_turnover(self.ledger, _at(2))
@@ -598,7 +598,7 @@ class TheSectionAsWritten(_TurnoverCase):
     def seat_everything(self) -> None:
         self.issue(1, 1)
         self.hang(2, 1)
-        self.inspector_line(3, "DSC-01-found", "F-1")
+        self.inspector_line(3, "DSC-0001-found", "F-1")
         self.commence(4, _ORDER)
         self.block(7, _ORDER)
 
@@ -610,7 +610,7 @@ class TheSectionAsWritten(_TurnoverCase):
         handed = _handed(render_turnover(turnover))
         # then each view's ids come back, each in its own view
         self.assertEqual(handed.tags, (_tag_id(1),))
-        self.assertEqual(handed.findings, ("DSC-01-found",))
+        self.assertEqual(handed.findings, ("DSC-0001-found",))
         self.assertEqual(handed.orders, (_ORDER,))
 
     def test_an_empty_view_is_written_as_none_and_reads_back_empty(self) -> None:
@@ -648,21 +648,21 @@ class TheSectionAsWritten(_TurnoverCase):
     def test_a_section_with_no_view_heading_reads_as_no_turnover(self) -> None:
         # given text that is not a composed turnover
         # when it is read
-        handed = parse_turnover("- `TAG-01-stamp` hangs.")
+        handed = parse_turnover("- `TAG-0001-stamp` hangs.")
         # then it is no turnover at all, never one handing over nothing
         self.assertIsNone(handed)
 
     def test_free_text_cannot_write_structure_the_reader_takes(self) -> None:
         # given a finding whose description, and a note, carry newlines that spell a
         # heading, a section break and an entry
-        hostile = "bad\nNotes:\n## Broken\nTags hung and not cleared:\n- `TAG-99-fake` hangs"
-        self.inspector_line(1, "DSC-01-found", "F-1")
-        self.inspector_line(2, "DSC-02-found", "F-2")
+        hostile = "bad\nNotes:\n## Broken\nTags hung and not cleared:\n- `TAG-0099-fake` hangs"
+        self.inspector_line(1, "DSC-0001-found", "F-1")
+        self.inspector_line(2, "DSC-0002-found", "F-2")
         lines = self.ledger.read_history()
         self.ledger.path.write_text("", encoding="utf-8")
         for row in lines:
             fields = row.model_dump()
-            if fields.get("discrepancy_id") == "DSC-01-found":
+            if fields.get("discrepancy_id") == "DSC-0001-found":
                 fields["description"] = hostile
             self.ledger.append(LedgerEvent.model_validate(fields))
         self.commence(3, _ORDER)
@@ -671,7 +671,7 @@ class TheSectionAsWritten(_TurnoverCase):
         body = render_turnover(turnover, notes=[hostile])
         handed = _handed(body)
         # then exactly the entries written come back, and no free text starts a line
-        self.assertEqual(handed.findings, ("DSC-01-found", "DSC-02-found"))
+        self.assertEqual(handed.findings, ("DSC-0001-found", "DSC-0002-found"))
         self.assertEqual(handed.tags, ())
         self.assertEqual(handed.orders, (_ORDER,))
         self.assertFalse(any(line.startswith("## ") for line in body.splitlines()))
@@ -1113,16 +1113,16 @@ class TheResume(_HandoffCase):
         # given an open hangar, a line and an order handed over at minute 10, then the line
         # bought back and a second order commenced
         self.open_session(0)
-        self.inspector_line(1, "DSC-01-found", "F-1")
+        self.inspector_line(1, "DSC-0001-found", "F-1")
         self.commence(2, "ORD-01-first")
         self.write(10)
-        self.clear_line(11, "DSC-01-found")
+        self.clear_line(11, "DSC-0001-found")
         self.commence(12, "ORD-02-second")
         # when the handoff is resumed at minute 20
         review = self.resume(20).turnover
         # then the line is gone since, the first order stands and the second is new
         self.assertIsNotNone(review)
-        self.assertEqual([(e.id, e.status) for e in review.findings], [("DSC-01-found", "gone")])
+        self.assertEqual([(e.id, e.status) for e in review.findings], [("DSC-0001-found", "gone")])
         self.assertEqual(
             [(e.id, e.status) for e in review.orders],
             [("ORD-01-first", "standing"), ("ORD-02-second", "new")],

@@ -62,7 +62,13 @@ __all__ = [
 #: Read through :func:`gzkit.registries.load_registry`, the one config read seam.
 BASELINE_NAME = "id_seam_baseline.json"
 BASELINE_RELPATH = f"data/{BASELINE_NAME}"
-SEAM_MODULES = frozenset({"src/gzkit/core/models.py", "src/gzkit/core/id_resolver.py"})
+SEAM_MODULES = frozenset(
+    {
+        "src/gzkit/core/models.py",
+        "src/gzkit/core/id_resolver.py",
+        "src/gzkit/core/domain/identifiers.py",
+    }
+)
 
 _SPEC = "docs/governance/harbor-ro2-identity-seam.md"
 _RE_FUNCTIONS = frozenset(

@@ -50,7 +50,7 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
     - **Maintenance record**: the entries booked under this session within its window
       ([`gz wp entry book`](wp-entry-book.md)), grouped by order, each in the block
       [`gz wp entry show`](wp-entry-show.md) writes, its Landed line naming the window commits
-      whose subjects name it, `(ENT-<NN>-<slug>)`, or `not landed`. A subject is read as git
+      whose subjects name it, `(ENT-nnnn-<slug>)`, or `not landed`. A subject is read as git
       reads it, the first paragraph with its lines joined; an id in the body alone lands nothing.
     - **Unrecorded work**: every window commit whose subject names no entry this session's
       record holds, and every one naming an entry it does not hold (a mistyped id, a voided
@@ -110,7 +110,7 @@ Attestor at enter:
 
 Maintenance record (1 entry):
   ORD-01-import (WP-01-stamp):
-    ENT-01-stamp-import on ORD-01-import (WP-01-stamp)
+    ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)
       Booked:      2026-11-21T08:57:53.030919+00:00
       Performer:   D-7b33cf373c3bfc9a
       Description: The stamp generator imports its template again.
@@ -118,14 +118,14 @@ Maintenance record (1 entry):
       After:       tests.test_stamp passes, 12 tests
       Witness:     uv run -m unittest tests.test_stamp
       MX session:  test-session
-      Landed:      bc048dec67af fix(stamp): the template imports again (ENT-01-stamp-import)
+      Landed:      bc048dec67af fix(stamp): the template imports again (ENT-0001-stamp-import)
       Gate 5:      not signed
 
 Unrecorded work (0):
   (none)
 
 Fixes (1):
-  - bc048dec67af fix(stamp): the template imports again (ENT-01-stamp-import) [(no artifacts named)]
+  - bc048dec67af fix(stamp): the template imports again (ENT-0001-stamp-import) [(no artifacts named)]
 
 Artifacts touched:
   ADRs:  (none)

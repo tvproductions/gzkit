@@ -12,7 +12,7 @@ gz wp tag authorize <TAG-id> [OPTIONS]
 
 | Flag | Description |
 |------|-------------|
-| `TAG-id` | The hung tag whose clearance is authorized, `TAG-<NN>-<slug>`. Required |
+| `TAG-id` | The hung tag whose clearance is authorized, `TAG-nnnn-<slug>`. Required |
 | `--json` | Output the booked `tag_clearance_authorized` event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -57,15 +57,15 @@ A refusal names what failed, why and what to do, and books nothing.
 ## Examples
 
 Observed 2026-11-18 in a scratch project set up as `tests/commands/test_wp_tag.py`
-sets one up: `TAG-01-stamp-hook` issued on `ORD-01-import`, the order frozen, the
+sets one up: `TAG-0001-stamp-hook` issued on `ORD-01-import`, the order frozen, the
 tag hung by its `Repair` dispatch's stamped call, then the order commenced. Its MX
 marker was opened by the test helper, so the session id below is that fixture's.
 
 With the hanging dispatch still live, exit 3:
 
 ```console
-$ uv run gz wp tag authorize TAG-01-stamp-hook
-Dispatch D-317e698b50648627, which hung TAG-01-stamp-hook, is still live: it has
+$ uv run gz wp tag authorize TAG-0001-stamp-hook
+Dispatch D-317e698b50648627, which hung TAG-0001-stamp-hook, is still live: it has
 neither ended nor been voided, and its concurrence is not recorded, so the
 clearance is refused (RP-12 rulings 7 and 138). Let its subagent finish, which
 books its end, or, if it was killed or abandoned, have the coordinator void it:
@@ -82,7 +82,7 @@ Voided dispatch D-317e698b50648627 on WP-01-stamp: killed by TaskStop.
 From a call stamped as a subagent's, exit 3:
 
 ```console
-$ uv run gz wp tag authorize TAG-01-stamp-hook
+$ uv run gz wp tag authorize TAG-0001-stamp-hook
 A clearance is refused from a subagent's call: clearance authorized is the
 coordinator's act as Authorizing Officer (RP-12 ruling 6), and the coordinator
 is the unstamped operator-facing session (RP-12 ruling 114). Run `uv run gz wp
@@ -92,16 +92,16 @@ tag authorize` from the main session.
 From the main session, exit 0:
 
 ```console
-$ uv run gz wp tag authorize TAG-01-stamp-hook
-Clearance of TAG-01-stamp-hook authorized; D-317e698b50648627 voided, repair
+$ uv run gz wp tag authorize TAG-0001-stamp-hook
+Clearance of TAG-0001-stamp-hook authorized; D-317e698b50648627 voided, repair
 activity not available.
 ```
 
 The same tag again, exit 3:
 
 ```console
-$ uv run gz wp tag authorize TAG-01-stamp-hook
-Tag TAG-01-stamp-hook's clearance is already authorized, by MX session
+$ uv run gz wp tag authorize TAG-0001-stamp-hook
+Tag TAG-0001-stamp-hook's clearance is already authorized, by MX session
 test-session; it is authorized once (RP-12 ruling 6). The Restoration dispatch
 clears it next.
 ```

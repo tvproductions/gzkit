@@ -33,8 +33,8 @@ _ISSUE_EXAMPLES = [
 ]
 _SHOW_EXAMPLES = ["gz wp tag show", "gz wp tag show --all --json"]
 _HANG_EXAMPLES = [
-    "gz wp tag hang TAG-01-stamp-hook --dispatch D-717d53816678475f",
-    "gz wp tag hang TAG-02-hexagon --dispatch D-717d53816678475f --json",
+    "gz wp tag hang TAG-0001-stamp-hook --dispatch D-717d53816678475f",
+    "gz wp tag hang TAG-0002-hexagon --dispatch D-717d53816678475f --json",
 ]
 #: Every refusal of the hang is the writer's, a policy breach that books nothing.
 _HANG_EXIT_CODES = """Exit codes
@@ -46,8 +46,8 @@ _HANG_EXIT_CODES = """Exit codes
         order, or the order not frozen, or blocked; nothing is booked
 """
 _AUTHORIZE_EXAMPLES = [
-    "gz wp tag authorize TAG-01-stamp-hook",
-    "gz wp tag authorize TAG-02-hexagon --json",
+    "gz wp tag authorize TAG-0001-stamp-hook",
+    "gz wp tag authorize TAG-0002-hexagon --json",
 ]
 #: Every refusal of the clearance is the writer's or the stamp's, and books nothing.
 _AUTHORIZE_EXIT_CODES = """Exit codes
@@ -59,8 +59,8 @@ _AUTHORIZE_EXIT_CODES = """Exit codes
         hanging dispatch still live; nothing is booked
 """
 _CLEAR_EXAMPLES = [
-    "gz wp tag clear TAG-01-stamp-hook --dispatch D-9c41f0e2a7b35d18 --position-found off",
-    "gz wp tag clear TAG-02-hexagon --dispatch D-9c41f0e2a7b35d18 --position-found on --json",
+    "gz wp tag clear TAG-0001-stamp-hook --dispatch D-9c41f0e2a7b35d18 --position-found off",
+    "gz wp tag clear TAG-0002-hexagon --dispatch D-9c41f0e2a7b35d18 --position-found on --json",
 ]
 #: A refusal books nothing; an out-of-position find books the order's block (ruling 137).
 _CLEAR_EXIT_CODES = """Exit codes
@@ -89,7 +89,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="The tag-out log: tags isolating surfaces for a repair",
         description=(
             "Commands over the tag-out log, ledger events whose open tags are a\n"
-            "derived view. A tag is TAG-<NN>-<slug> (RP-12 rulings 4, 110, 111)."
+            "derived view. A tag is TAG-nnnn-<slug> (RP-12 rulings 4, 110, 111)."
         ),
         epilog=build_epilog([*_ISSUE_EXAMPLES[:1], _SHOW_EXAMPLES[0]]),
     )
@@ -101,7 +101,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Issue a tag on an opened or frozen order, as the coordinator",
         description=(
             "Book the coordinator's issue of one tag, its whole line item, with the\n"
-            "next TAG-<NN>-<slug>, held by the open MX session. A subagent's call is\n"
+            "next TAG-nnnn-<slug>, held by the open MX session. A subagent's call is\n"
             "refused (RP-12 rulings 6, 113, 114, 120 to 124)."
         ),
         epilog=build_epilog(_ISSUE_EXAMPLES),
@@ -185,7 +185,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(_HANG_EXAMPLES, exit_codes=_HANG_EXIT_CODES),
     )
-    p_tag_hang.add_argument("tag", help="The tag's id, TAG-<NN>-<slug>")
+    p_tag_hang.add_argument("tag", help="The tag's id, TAG-nnnn-<slug>")
     p_tag_hang.add_argument(
         "--dispatch",
         required=True,
@@ -213,7 +213,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(_AUTHORIZE_EXAMPLES, exit_codes=_AUTHORIZE_EXIT_CODES),
     )
-    p_tag_authorize.add_argument("tag", help="The hung tag's id, TAG-<NN>-<slug>")
+    p_tag_authorize.add_argument("tag", help="The hung tag's id, TAG-nnnn-<slug>")
     add_json_flag(p_tag_authorize)
     p_tag_authorize.set_defaults(
         func=lambda a: _lazy("wp_tag_authorize_cmd")(
@@ -234,7 +234,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         ),
         epilog=build_epilog(_CLEAR_EXAMPLES, exit_codes=_CLEAR_EXIT_CODES),
     )
-    p_tag_clear.add_argument("tag", help="The hung tag's id, TAG-<NN>-<slug>")
+    p_tag_clear.add_argument("tag", help="The hung tag's id, TAG-nnnn-<slug>")
     p_tag_clear.add_argument(
         "--dispatch",
         required=True,

@@ -160,8 +160,8 @@ $ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authori
 Answered order ORD-01-import of WP-01-stamp: remedy-authorized; the rework stop
 still stands, its next answer rework-done.
 $ uv run gz wp entry book --dispatch D-1d0c92660d943f39 --slug stamp-import --description "The import is restored." --before fails --after passes --witness "uv run -m unittest tests.test_stamp"
-Booked ENT-01-stamp-import on ORD-01-import by D-1d0c92660d943f39.
-$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer rework-done --entry ENT-01-stamp-import
+Booked ENT-0001-stamp-import on ORD-01-import by D-1d0c92660d943f39.
+$ uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer rework-done --entry ENT-0001-stamp-import
 Unblocked order ORD-01-import of WP-01-stamp: rework-done.
 ```
 

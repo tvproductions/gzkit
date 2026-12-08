@@ -226,7 +226,7 @@ uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found <off|advisory
 
 Each act of maintenance on a commenced order is booked from the stamped call of the live
 `Implementer`, `SingleDriver` or `Restoration` that did it; the landing commit names it in its
-subject, `(ENT-<NN>-<slug>)`, and `show` reads one no commit names as not landed (rulings 8, 167 to 192):
+subject, `(ENT-nnnn-<slug>)`, and `show` reads one no commit names as not landed (rulings 8, 167 to 192):
 
 ```bash
 uv run gz wp entry book --dispatch D-<id> --slug <slug> --description "<what was done>" --before "<m>" \

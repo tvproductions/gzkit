@@ -157,7 +157,8 @@ class EntryBookWiringTests(_EntryCase):
         code, output = self.book()
         # then the entry is booked on the dispatch's own order, under the open session
         self.assertEqual(
-            (code, output), (0, f"Booked ENT-01-stamp-import on ORD-01-import by {self.dispatch}.")
+            (code, output),
+            (0, f"Booked ENT-0001-stamp-import on ORD-01-import by {self.dispatch}."),
         )
         self.assertEqual(
             [
@@ -166,7 +167,7 @@ class EntryBookWiringTests(_EntryCase):
             ],
             [
                 (
-                    "ENT-01-stamp-import",
+                    "ENT-0001-stamp-import",
                     "ORD-01-import",
                     "WP-01-stamp",
                     self.dispatch,
@@ -254,7 +255,7 @@ class EntryShowWiringTests(_EntryCase):
         # then the whole entry reads, its signature not yet given (ruling 8)
         self.assertEqual(code, 0, output)
         lines = [line.strip() for line in output.splitlines()]
-        self.assertEqual(lines[0], "ENT-01-stamp-import on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)")
         self.assertIn(f"Performer:   {self.dispatch}", lines)
         self.assertIn("Before:      tests.test_stamp fails: ImportError on the template", lines)
         self.assertIn("Witness:     uv run -m unittest tests.test_stamp", lines)
@@ -266,7 +267,7 @@ class EntryShowWiringTests(_EntryCase):
         # output-contract: docs/user/manpages/wp-entry-show.md, the Landed line (ruling 192)
         # given an entry booked, then the coordinator's commit naming it in its subject
         self.booked()
-        subject = "fix(stamp): the template imports again (ENT-01-stamp-import)"
+        subject = "fix(stamp): the template imports again (ENT-0001-stamp-import)"
         sha = _land(subject)
         # when
         code, output = self.show()
@@ -292,7 +293,7 @@ class EntryShowWiringTests(_EntryCase):
         # output-contract: docs/user/manpages/wp-entry-show.md, the subject alone (ruling 170)
         # given an entry booked and a commit naming it in its body, not its subject
         self.booked()
-        _land("fix(stamp): the template imports again\n\nLands ENT-01-stamp-import.")
+        _land("fix(stamp): the template imports again\n\nLands ENT-0001-stamp-import.")
         # when
         code, output = self.show()
         # then the view reads it not landed
@@ -319,7 +320,7 @@ class EntryShowWiringTests(_EntryCase):
     def test_json_mode_lists_each_landing_commit(self) -> None:
         # given an entry booked and a commit naming it
         self.booked()
-        subject = "fix(stamp): the template imports again (ENT-01-stamp-import)"
+        subject = "fix(stamp): the template imports again (ENT-0001-stamp-import)"
         sha = _land(subject)
         # when
         code, output = self.show("--json")
@@ -375,7 +376,7 @@ class EntryShowWiringTests(_EntryCase):
         flat = " ".join(output.split())
         self.assertEqual(code, 3, output)
         # output-contract: the refusal names its row and recovery (guardrail-feedback-prose)
-        self.assertIn("ENT-03-x", flat)
+        self.assertIn("ENT-0003-x", flat)
         self.assertIn("gz ledger correct", flat)
 
 

@@ -66,35 +66,35 @@ class ProducerProbeTests(unittest.TestCase):
         observation = probe_producer("tag_issued")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_issue")
-        self.assertEqual(observation.subject, "TAG-01-producer-probe")
+        self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_entry_writer_is_verified_and_refuses_an_unstamped_entry(self) -> None:
         """RP-12 rulings 8, 167 and 169: one entry booked by its performer, unstamped refused."""
         observation = probe_producer("entry_booked")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.entries.record_entry_book")
-        self.assertEqual(observation.subject, "ENT-01-producer-probe")
+        self.assertEqual(observation.subject, "ENT-0001-producer-probe")
 
     def test_the_tag_hang_writer_is_verified_and_refuses_a_second_hang(self) -> None:
         """RP-12 rulings 6, 120 and 133: one hang booked, a second refused."""
         observation = probe_producer("tag_hung")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_hang")
-        self.assertEqual(observation.subject, "TAG-01-producer-probe")
+        self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_clearance_writer_is_verified_and_refuses_a_second_clearance(self) -> None:
         """RP-12 rulings 7 and 138: one clearance, not available from the end, a second refused."""
         observation = probe_producer("tag_clearance_authorized")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_clearance")
-        self.assertEqual(observation.subject, "TAG-01-producer-probe")
+        self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_clear_writer_is_verified_and_refuses_a_second_clear(self) -> None:
         """RP-12 rulings 6 and 129: one clear by a Restoration dispatch, a second refused."""
         observation = probe_producer("tag_cleared")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_clear")
-        self.assertEqual(observation.subject, "TAG-01-producer-probe")
+        self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_claim_writer_is_verified_and_books_each_pair_once(self) -> None:
         """RP-12 ruling 40: one claim per dispatch and agent, none for no dispatch."""
@@ -290,14 +290,14 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
         observation = probe_producer("discrepancy_recorded")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.discrepancies.record_discrepancy")
-        self.assertEqual(observation.subject, "DSC-01-producer-probe")
+        self.assertEqual(observation.subject, "DSC-0001-producer-probe")
 
     def test_the_discrepancy_clear_is_verified_and_refuses_a_stamped_clear(self) -> None:
         """RP-12 rulings 172 and 181: one clear on an entry, a stamped clear refused."""
         observation = probe_producer("discrepancy_cleared")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.discrepancies.record_discrepancy_clear")
-        self.assertEqual(observation.subject, "DSC-01-producer-probe")
+        self.assertEqual(observation.subject, "DSC-0001-producer-probe")
 
     #: Each probe's writer, where it sits among the call's arguments, and its refusal's words.
     _WRITERS: ClassVar[dict[str, tuple[str, int, str]]] = {
@@ -346,15 +346,15 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
         from gzkit.events import DiscrepancyClearedEvent, DiscrepancyRecordedEvent  # noqa: PLC0415
 
         common = {
-            "id": "DSC-01-producer-probe",
-            "discrepancy_id": "DSC-01-producer-probe",
+            "id": "DSC-0001-producer-probe",
+            "discrepancy_id": "DSC-0001-producer-probe",
             "order": order,
             "work_package": "WP-02-producer-probe",
             "mx_session_id": "isolated-producer-probe",
         }
         if event_type == "discrepancy_cleared":
             return DiscrepancyClearedEvent.model_validate(
-                {"event": event_type, **common, "entry_id": "ENT-01-producer-probe"}
+                {"event": event_type, **common, "entry_id": "ENT-0001-producer-probe"}
             )
         return DiscrepancyRecordedEvent.model_validate(
             {
@@ -440,7 +440,7 @@ class DiscrepancyProducerProbeTests(unittest.TestCase):
 
         wrong = {
             "discrepancy_recorded": {"source": "found-in-work"},
-            "discrepancy_cleared": {"entry_id": "ENT-09-elsewhere"},
+            "discrepancy_cleared": {"entry_id": "ENT-0009-elsewhere"},
         }
         for event_type in self._WRITERS:
             with self.subTest(event_type=event_type):
@@ -789,8 +789,8 @@ class TagIssueProducerProbeTests(unittest.TestCase):
 
         return TagIssuedEvent(
             event="tag_issued",
-            id="TAG-01-producer-probe",
-            tag_id="TAG-01-producer-probe",
+            id="TAG-0001-producer-probe",
+            tag_id="TAG-0001-producer-probe",
             order=order,
             work_package="WP-02-producer-probe",
             tag_class="Danger",
@@ -880,8 +880,8 @@ class EntryProducerProbeTests(unittest.TestCase):
 
         return EntryBookedEvent(
             event="entry_booked",
-            id="ENT-01-producer-probe",
-            entry_id="ENT-01-producer-probe",
+            id="ENT-0001-producer-probe",
+            entry_id="ENT-0001-producer-probe",
             order=order,
             work_package="WP-02-producer-probe",
             dispatch_id="D-0000000000000000",
@@ -967,8 +967,8 @@ class TagHangProducerProbeTests(unittest.TestCase):
 
         return TagHungEvent(
             event="tag_hung",
-            id="TAG-01-producer-probe",
-            tag_id="TAG-01-producer-probe",
+            id="TAG-0001-producer-probe",
+            tag_id="TAG-0001-producer-probe",
             dispatch_id="D-00000000000000aa",
             order=order,
             work_package="WP-02-producer-probe",

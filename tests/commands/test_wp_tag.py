@@ -99,10 +99,10 @@ class TagIssueWiringTests(_TagCase):
         # when
         code, output = self.issue(*_ISSUE)
         # then
-        self.assertEqual((code, output), (0, "Issued TAG-01-stamp-hook on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Issued TAG-0001-stamp-hook on ORD-01-import."))
         self.assertEqual(
             [(row["tag_id"], row["surface_name"], row["mx_session_id"]) for row in _tag_rows()],
-            [("TAG-01-stamp-hook", "hexagon_tests", "test-session")],
+            [("TAG-0001-stamp-hook", "hexagon_tests", "test-session")],
         )
 
     def test_json_mode_prints_the_booked_event(self) -> None:
@@ -204,8 +204,8 @@ class TagShowWiringTests(_TagCase):
         self.assertEqual(
             (before, after),
             (
-                "TAG-01-stamp-hook on ORD-01-import (open)",
-                "TAG-01-stamp-hook on ORD-01-import (closed)",
+                "TAG-0001-stamp-hook on ORD-01-import (open)",
+                "TAG-0001-stamp-hook on ORD-01-import (closed)",
             ),
         )
 
@@ -217,7 +217,7 @@ class TagShowWiringTests(_TagCase):
         code, output = self.show()
         # then
         self.assertEqual(code, 0, output)
-        self.assertIn("TAG-01-stamp-hook", output)
+        self.assertIn("TAG-0001-stamp-hook", output)
         self.assertIn("ORD-01-import", output)
 
     def test_show_writes_each_tag_as_its_whole_line_item(self) -> None:
@@ -230,7 +230,7 @@ class TagShowWiringTests(_TagCase):
         # then each field of the line item is on its own labelled line
         lines = [line.strip() for line in output.splitlines()]
         self.assertEqual(code, 0, output)
-        self.assertEqual(lines[0], "TAG-01-stamp-hook on ORD-01-import")
+        self.assertEqual(lines[0], "TAG-0001-stamp-hook on ORD-01-import")
         self.assertEqual(
             [line.split(":", 1)[0] for line in lines[1:]],
             [
@@ -272,12 +272,12 @@ class TagShowWiringTests(_TagCase):
         # then the default omits it, and --all lists it, read closed
         self.assertEqual(default, (0, "No tag is open.\n"))
         self.assertEqual((every[0], every_json[0]), (0, 0), every[1] + every_json[1])
-        self.assertIn("TAG-01-stamp-hook", every[1])
+        self.assertIn("TAG-0001-stamp-hook", every[1])
         listed = json.loads(every_json[1])
         self.assertEqual([type(tag) for tag in listed], [dict])
         self.assertEqual(
             [(tag["tag_id"], tag["is_open"]) for tag in listed],
-            [("TAG-01-stamp-hook", False)],
+            [("TAG-0001-stamp-hook", False)],
         )
 
     def test_json_mode_prints_each_tag_with_whether_it_is_open(self) -> None:
@@ -303,7 +303,7 @@ class TagShowWiringTests(_TagCase):
                 )
                 for tag in printed
             ],
-            [("TAG-01-stamp-hook", "ORD-01-import", True, "issued", None, None, None)],
+            [("TAG-0001-stamp-hook", "ORD-01-import", True, "issued", None, None, None)],
         )
         added = {"is_open", "state", "hang", "clearance", "clear"}
         self.assertEqual({k: v for k, v in printed[0].items() if k not in added}, _tag_rows()[0])
@@ -369,7 +369,7 @@ class TagHangWiringTests(_HungTagCase):
         # output-contract: ruling 129 names the hang's dispatch in the view's block and JSON
         # given the tag hung by the Repair dispatch's stamped call
         self.stamp_as(self.dispatch)
-        self.assertEqual(self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)[0], 0)
+        self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         for name in (STAMP_ROOT_ENV, STAMP_ID_ENV):
             os.environ.pop(name, None)
         # when
@@ -386,12 +386,12 @@ class TagHangWiringTests(_HungTagCase):
         # given the call stamped with the Repair dispatch it names
         self.stamp_as(self.dispatch)
         # when
-        code, output = self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)
+        code, output = self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)
         # then
-        self.assertEqual((code, output), (0, f"Hung TAG-01-stamp-hook by {self.dispatch}."))
+        self.assertEqual((code, output), (0, f"Hung TAG-0001-stamp-hook by {self.dispatch}."))
         self.assertEqual(
             [(r["tag_id"], r["dispatch_id"], r["mx_session_id"]) for r in _tag_rows("tag_hung")],
-            [("TAG-01-stamp-hook", self.dispatch, "test-session")],
+            [("TAG-0001-stamp-hook", self.dispatch, "test-session")],
         )
 
     def test_json_mode_prints_the_booked_hang(self) -> None:
@@ -399,7 +399,8 @@ class TagHangWiringTests(_HungTagCase):
         self.stamp_as(self.dispatch)
         # when
         result = self.runner.invoke(
-            main, ["wp", "tag", "hang", "TAG-01-stamp-hook", "--dispatch", self.dispatch, "--json"]
+            main,
+            ["wp", "tag", "hang", "TAG-0001-stamp-hook", "--dispatch", self.dispatch, "--json"],
         )
         # then the event booked, never the human line
         self.assertEqual(result.exit_code, 0, result.output)
@@ -410,7 +411,7 @@ class TagHangWiringTests(_HungTagCase):
     def test_an_unstamped_hang_is_refused_and_books_nothing(self) -> None:
         # given the main session's call, carrying no stamp
         # when
-        code, output = self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)
+        code, output = self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)
         # then refused for its own reason, not an earlier check's
         self.assertEqual(code, 3, output)
         self.assertIn("This call is not stamped", output)
@@ -421,7 +422,7 @@ class TagHangWiringTests(_HungTagCase):
         os.environ[STAMP_ID_ENV] = self.dispatch
         self.addCleanup(os.environ.pop, STAMP_ID_ENV, None)
         # when
-        code, output = self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)
+        code, output = self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)
         # then gz's entry keeps no id, so the call reads unstamped
         self.assertEqual(code, 3, output)
         self.assertIn("This call is not stamped", output)
@@ -431,7 +432,7 @@ class TagHangWiringTests(_HungTagCase):
         # given a stamped root and a dispatch id of whitespace alone
         self.stamp_as("  ")
         # when
-        code, output = self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)
+        code, output = self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)
         # then the blank id is no id, never a stamp of blanks
         self.assertEqual(code, 3, output)
         self.assertIn("This call is not stamped", output)
@@ -445,7 +446,7 @@ class TagAuthorizeWiringTests(_HungTagCase):
     def setUp(self) -> None:
         super().setUp()
         self.stamp_as(self.dispatch)
-        self.assertEqual(self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)[0], 0)
+        self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
         # Ruling 243: the hanging point is inspected before the order commences.
         sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
@@ -463,11 +464,11 @@ class TagAuthorizeWiringTests(_HungTagCase):
     def test_the_coordinators_call_authorizes_the_clearance_and_show_reads_it(self) -> None:
         # given the main session's call and the hanging dispatch voided
         # when
-        code, output = self.authorize("TAG-01-stamp-hook")
+        code, output = self.authorize("TAG-0001-stamp-hook")
         printed = self.runner.invoke(main, ["wp", "tag", "show", "--json"])
         # then the clearance is booked not available, read over by the void
         expected = (
-            f"Clearance of TAG-01-stamp-hook authorized; {self.dispatch} voided, "
+            f"Clearance of TAG-0001-stamp-hook authorized; {self.dispatch} voided, "
             "repair activity not available."
         )
         self.assertEqual((code, output), (0, expected))
@@ -482,7 +483,9 @@ class TagAuthorizeWiringTests(_HungTagCase):
     def test_json_mode_prints_the_booked_clearance(self) -> None:
         # given the main session's call
         # when
-        result = self.runner.invoke(main, ["wp", "tag", "authorize", "TAG-01-stamp-hook", "--json"])
+        result = self.runner.invoke(
+            main, ["wp", "tag", "authorize", "TAG-0001-stamp-hook", "--json"]
+        )
         # then the event booked, never the human line
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertTrue(result.output.startswith("{"), result.output)
@@ -492,28 +495,28 @@ class TagAuthorizeWiringTests(_HungTagCase):
     def test_show_reads_the_clearance_in_its_block_and_json(self) -> None:
         # output-contract: docs/user/manpages/wp-tag-show.md, the Clearance line
         # given the clearance authorized
-        self.assertEqual(self.authorize("TAG-01-stamp-hook")[0], 0)
+        self.assertEqual(self.authorize("TAG-0001-stamp-hook")[0], 0)
         # when
         block = self.runner.invoke(main, ["wp", "tag", "show"]).output
         record = json.loads(self.runner.invoke(main, ["wp", "tag", "show", "--json"]).output)[0]
         # then
         self.assertIn("Clearance:   authorized", block)
-        self.assertEqual((record.get("clearance") or {}).get("tag_id"), "TAG-01-stamp-hook")
+        self.assertEqual((record.get("clearance") or {}).get("tag_id"), "TAG-0001-stamp-hook")
 
     def test_a_writer_refusal_exits_3_with_its_prose_and_books_nothing(self) -> None:
         # given a tag the ledger does not hold
         # when
-        code, output = self.authorize("TAG-99-none")
+        code, output = self.authorize("TAG-0099-none")
         # then the writer's refusal is the verb's, exit 3 (cli.md § Exit Codes)
         self.assertEqual(code, 3, output)
-        self.assertIn("Tag 'TAG-99-none' is not issued in the ledger", output)
+        self.assertIn("Tag 'TAG-0099-none' is not issued in the ledger", output)
         self.assertEqual(_tag_rows("tag_clearance_authorized"), [])
 
     def test_a_stamped_authorize_is_refused_and_books_nothing(self) -> None:
         # given a call stamped as a subagent's (ruling 114)
         self.stamp_as(self.dispatch)
         # when
-        code, output = self.authorize("TAG-01-stamp-hook")
+        code, output = self.authorize("TAG-0001-stamp-hook")
         # then refused for its own reason, not the writer's
         self.assertEqual(code, 3, output)
         self.assertIn("A clearance is refused from a subagent's call", output)
@@ -527,7 +530,7 @@ class TagClearWiringTests(_HungTagCase):
     def setUp(self) -> None:
         super().setUp()
         self.stamp_as(self.dispatch)
-        self.assertEqual(self.hang("TAG-01-stamp-hook", "--dispatch", self.dispatch)[0], 0)
+        self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
         # Ruling 243: the hanging point is inspected before the order commences.
         sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "ORD-01-import")
@@ -535,7 +538,7 @@ class TagClearWiringTests(_HungTagCase):
         for args in (
             ["wp", "order", "commence", "ORD-01-import", "--evidence", "E"],
             [*("wp", "dispatch", "WP-01-stamp", "--void", self.dispatch), "--reason", "killed"],
-            ["wp", "tag", "authorize", "TAG-01-stamp-hook"],
+            ["wp", "tag", "authorize", "TAG-0001-stamp-hook"],
         ):
             result = self.runner.invoke(main, args)
             self.assertEqual(result.exit_code, 0, result.output)
@@ -551,7 +554,7 @@ class TagClearWiringTests(_HungTagCase):
         self.stamp_as(self.restorer)
 
     def clear(self, found: str) -> tuple[int, str]:
-        args = ["TAG-01-stamp-hook", "--dispatch", self.restorer, "--position-found", found]
+        args = ["TAG-0001-stamp-hook", "--dispatch", self.restorer, "--position-found", found]
         result = self.runner.invoke(main, ["wp", "tag", "clear", *args])
         return result.exit_code, " ".join(result.output.split())
 
@@ -562,7 +565,7 @@ class TagClearWiringTests(_HungTagCase):
         self.unstamp()
         printed = self.runner.invoke(main, ["wp", "tag", "show", "--all", "--json"])
         # then the clear is booked and the tag reads closed (ruling 129)
-        expected = f"Cleared TAG-01-stamp-hook by {self.restorer}, found off."
+        expected = f"Cleared TAG-0001-stamp-hook by {self.restorer}, found off."
         self.assertEqual((code, output), (0, expected))
         (row,) = _tag_rows("tag_cleared")
         self.assertEqual(
@@ -578,7 +581,7 @@ class TagClearWiringTests(_HungTagCase):
         result = self.runner.invoke(
             main,
             [
-                *("wp", "tag", "clear", "TAG-01-stamp-hook", "--dispatch", self.restorer),
+                *("wp", "tag", "clear", "TAG-0001-stamp-hook", "--dispatch", self.restorer),
                 *("--position-found", "off", "--json"),
             ],
         )
@@ -604,11 +607,11 @@ class TagClearWiringTests(_HungTagCase):
     def test_a_writer_refusal_exits_3_with_its_prose_and_books_nothing(self) -> None:
         # given a tag the ledger does not hold
         # when
-        args = ["TAG-99-none", "--dispatch", self.restorer, "--position-found", "off"]
+        args = ["TAG-0099-none", "--dispatch", self.restorer, "--position-found", "off"]
         result = self.runner.invoke(main, ["wp", "tag", "clear", *args])
         # then the writer's refusal is the verb's, exit 3 (cli.md § Exit Codes)
         self.assertEqual(result.exit_code, 3, result.output)
-        self.assertIn("TAG-99-none", result.output)
+        self.assertIn("TAG-0099-none", result.output)
         self.assertEqual(_tag_rows("tag_cleared"), [])
 
     def test_an_out_of_position_block_prints_its_order_and_reads_its_counts(self) -> None:
@@ -629,7 +632,7 @@ class TagClearWiringTests(_HungTagCase):
         result = self.runner.invoke(
             main,
             [
-                *("wp", "tag", "clear", "TAG-01-stamp-hook", "--dispatch", self.restorer),
+                *("wp", "tag", "clear", "TAG-0001-stamp-hook", "--dispatch", self.restorer),
                 *("--position-found", "on", "--json"),
             ],
         )

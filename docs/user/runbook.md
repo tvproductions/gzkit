@@ -1058,7 +1058,7 @@ dispatch it names, so the main session cannot hang (RP-12 rulings 6, 131 and 133
 
 ```bash
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Repair --model sonnet
-uv run gz wp tag hang TAG-01-stamp-hook --dispatch D-<id>
+uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-<id>
 ```
 
 Each hung tag owes an (I) point at its hanging, and each cleared tag one at its
@@ -1069,7 +1069,7 @@ commences only once each hanging point carries an accepted inspection with no fi
 and reads ready only once every point does (RP-12 rulings 14, 236 and 242 to 248):
 
 ```bash
-uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-01-stamp-hook/hang --model sonnet
+uv run gz wp inspect WP-01-stamp --order ORD-01-import --point TAG-0001-stamp-hook/hang --model sonnet
 uv run gz wp acceptance ORD-01-import init --author <implementer-id>
 uv run gz wp acceptance ORD-01-import review --receipt <path>
 ```
@@ -1081,7 +1081,7 @@ voided first. Every clearance records the repair activity not available (RP-12
 rulings 7, 114, 118 and 138):
 
 ```bash
-uv run gz wp tag authorize TAG-01-stamp-hook
+uv run gz wp tag authorize TAG-0001-stamp-hook
 ```
 
 Then book a `Restoration` dispatch on the commenced order; its subagent clears each
@@ -1095,15 +1095,15 @@ in position answers `tag-corrected` citing it (rulings 215 and 218):
 
 ```bash
 uv run gz wp dispatch WP-01-stamp --order ORD-01-import --role Restoration --model sonnet
-uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-<id> --position-found off
+uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-<id> --position-found off
 ```
 
 On such a stop, once the surface is restored:
 
 ```bash
 uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer remedy-authorized
-uv run gz wp tag clear TAG-01-stamp-hook --dispatch D-<id> --position-found off
-uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-01-stamp-hook
+uv run gz wp tag clear TAG-0001-stamp-hook --dispatch D-<id> --position-found off
+uv run gz wp unblock WP-01-stamp --order ORD-01-import --answer tag-corrected --tag TAG-0001-stamp-hook
 ```
 
 Each act of maintenance on a commenced order is booked in the maintenance record by
@@ -1139,7 +1139,7 @@ corrective action on a blocking or recurring line (RP-12 rulings 9, 172 and 178 
 ```bash
 uv run gz wp discrepancy record --order ORD-01-import --slug hook-left-off \
   --grade blocks-return-to-service --source left-broken --description "<what is wrong>"
-uv run gz wp discrepancy clear DSC-01-hook-left-off --entry ENT-01-stamp-import \
+uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-import \
   --root-cause "<cause>" --corrective-action "<action>"
 ```
 

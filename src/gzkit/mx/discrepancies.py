@@ -11,7 +11,7 @@ issued on the order (ruling 171); a live `Implementer`, `SingleDriver` or
 read from its dispatch record (rulings 1, 130, 172 and 175). The coordinator alone
 clears a line, citing an entry or a cleared tag of its package, or an open GitHub
 issue the line was filed as (rulings 172 and 180), with root cause and corrective
-action on a blocking or recurring line (ruling 181). Each id is `DSC-<NN>-<slug>` in
+action on a blocking or recurring line (ruling 181). Each id is `DSC-nnnn-<slug>` in
 one series that never reissues a number (rulings 169 and 176).
 
 The writers take the ledger, the catalog, the stamped dispatch id, the open MX
@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, NoReturn, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark
+from gzkit.core.domain.identifiers import DscRecordId
 from gzkit.events import (
     SLUG_PATTERN,
     DiscrepancyClearedEvent,
@@ -94,7 +95,7 @@ class DiscrepancyRecord(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    slug: str = Field(..., description="The last part of the line's id, DSC-<NN>-<slug>")
+    slug: str = Field(..., description="The last part of the line's id, DSC-nnnn-<slug>")
     grade: DiscrepancyGrade = Field(..., description="Blocks return to service, or due by")
     source: DiscrepancySource = Field(..., description="Where the line comes from (ruling 9)")
     description: str = Field(..., description="What is wrong")
@@ -131,7 +132,7 @@ class DiscrepancyClear(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    discrepancy: str = Field(..., description="The line cleared, DSC-<NN>-<slug>")
+    discrepancy: str = Field(..., description="The line cleared, DSC-nnnn-<slug>")
     entry: str | None = Field(None, description="An entry of the line's package")
     tag: str | None = Field(None, description="A cleared tag of the line's package")
     ghi: int | None = Field(None, description="The open issue the line was filed as")
@@ -150,10 +151,10 @@ def next_discrepancy_id(ledger: Ledger, slug: str) -> str:
     """Return the next id in the one series (ruling 169), past every number (ruling 176).
 
     Returns:
-        `DSC-<NN>-<slug>`, numbered past every line the ledger's history names.
+        `DSC-nnnn-<slug>`, numbered past every line the ledger's history names.
 
     """
-    return next_series_id(ledger, "discrepancy_recorded", "DSC", slug)
+    return next_series_id(ledger, "discrepancy_recorded", DscRecordId, slug)
 
 
 def _check_session(mx_session_id: str | None, act: str) -> None:
@@ -170,7 +171,7 @@ def _check_line(request: DiscrepancyRecord) -> None:
     if not _SLUG.match(request.slug):
         _refuse(
             f"--slug {request.slug!r} is not lowercase words joined by hyphens. It is the "
-            "last part of the line's id, DSC-<NN>-<slug>, the grammar of orders, tags and "
+            "last part of the line's id, DSC-nnnn-<slug>, the grammar of orders, tags and "
             "entries (RP-12 ruling 169). Record it again with a slug such as `hook-left-off`."
         )
     if not request.description.strip():
@@ -406,7 +407,7 @@ def inspector_rejection_lines(
     """
     _check_session(mx_session_id, "record")
     slugs = tuple(_finding_slug(finding.finding_id) for finding in rejection.findings)
-    ids = next_series_ids(ledger, "discrepancy_recorded", "DSC", slugs)
+    ids = next_series_ids(ledger, "discrepancy_recorded", DscRecordId, slugs)
     return [
         DiscrepancyRecordedEvent.model_validate(
             {

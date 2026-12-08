@@ -36,7 +36,7 @@ _ITEM = {
 
 
 def _tag_id(n: int) -> str:
-    return f"TAG-{n:02d}-stamp"
+    return f"TAG-{n:04d}-stamp"
 
 
 def seat_issue(ledger: Ledger, n: int, order: str = _ORDER) -> str:

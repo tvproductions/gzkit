@@ -1961,7 +1961,7 @@ def _build_mode_contract_accepted() -> Path:
         "|---|---|---|---|\n"
         "| P1 | t | none | accepted: typed by hand |\n"
         "| P2 | t | `ORD-01-dock/red/validator:x` | accepted |\n"
-        "| P3 | t | `TAG-01-t/hang` | not yet |\n"
+        "| P3 | t | `TAG-0001-t/hang` | not yet |\n"
         "| P4 | t | `ORD-02-other/red/validator:z` | not yet |\n"
         "P5 | t | none | accepted\n"
         "| P6 | t | `ORD-01-dock/red/check:n` | not yet |\n"
@@ -3086,7 +3086,7 @@ def _build_handoff_documents() -> Path:
 
 #: The replay control's tag and the hangar's session; the plant's slug comes from the
 #: entrypoint, so the builder and the entrypoint cannot drift apart.
-_REPLAY_TAG = "TAG-01-nc"
+_REPLAY_TAG = "TAG-0001-nc"
 _REPLAY_SESSION = "mx-nc"
 
 
@@ -3120,7 +3120,7 @@ def _replay_handoff(root: Path, minute: int, turnover: str | None, slug: str = "
 def _build_handoff_turnover_replay() -> Path:
     """Build a ledger with a tag hung inside an open hangar, and four handoffs about it.
 
-    The hangar opens at minute 2 and ``TAG-01-nc`` hangs at minute 4. The plant is a
+    The hangar opens at minute 2 and ``TAG-0001-nc`` hangs at minute 4. The plant is a
     hangar handoff at minute 10 whose turnover omits the hung tag (P1); the decoys are a
     handoff at minute 1, before the hangar opened (D1), one at minute 3, in the hangar
     before the tag hung (D2), and one at minute 11 naming the tag (D3), and must stay

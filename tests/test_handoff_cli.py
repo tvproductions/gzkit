@@ -1010,16 +1010,17 @@ class TurnoverReviewRendering(unittest.TestCase):
             handed_over=True,
             instant=datetime(2026, 1, 1, tzinfo=UTC),
             tags=(
-                ReviewEntry(id="TAG-02-b", status="standing"),
-                ReviewEntry(id="TAG-03-c", status="new"),
-                ReviewEntry(id="TAG-01-a", status="gone"),
+                ReviewEntry(id="TAG-0002-b", status="standing"),
+                ReviewEntry(id="TAG-0003-c", status="new"),
+                ReviewEntry(id="TAG-0001-a", status="gone"),
             ),
         )
         # when it is rendered
         lines = turnover_review_lines(review)
         # then
         self.assertIn(
-            "    tags: TAG-02-b handed over, standing; TAG-03-c new since; TAG-01-a gone since",
+            "    tags: TAG-0002-b handed over, standing; TAG-0003-c new since;"
+            " TAG-0001-a gone since",
             lines,
         )
         self.assertIn("    findings: none", lines)
@@ -1030,7 +1031,7 @@ class TurnoverReviewRendering(unittest.TestCase):
         review = TurnoverReview(
             handed_over=False,
             instant=datetime(2026, 1, 1, tzinfo=UTC),
-            tags=(ReviewEntry(id="TAG-01-a", status="new"),),
+            tags=(ReviewEntry(id="TAG-0001-a", status="new"),),
         )
         # when it is rendered
         lines = turnover_review_lines(review)
@@ -1063,13 +1064,13 @@ class TurnoverReviewRendering(unittest.TestCase):
         # given a review
         review = TurnoverReview(
             handed_over=True,
-            handed=HandedOver(tags=("TAG-01-a",), findings=(), orders=()),
+            handed=HandedOver(tags=("TAG-0001-a",), findings=(), orders=()),
             refusal="The tags view cannot be read.",
         )
         # when it is rendered
         lines = turnover_review_lines(review)
         # then
-        self.assertIn("    handed over, not compared, tags: TAG-01-a", lines)
+        self.assertIn("    handed over, not compared, tags: TAG-0001-a", lines)
         self.assertIn("    handed over, not compared, findings: none", lines)
 
 

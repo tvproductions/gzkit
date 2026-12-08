@@ -7,7 +7,7 @@ open MX session (rulings 3, 113 and 114), under check level C or D (113), on a
 surface written `<kind>:<name>` and resolved against today's registries (112,
 123), from one of ruling 124's four sources, on an opened or frozen order of an
 initiated repair package (121), one open tag per surface (122). Its id is
-`TAG-<NN>-<slug>` (111). The repair dispatch hangs it (ruling 6), a stamped call
+`TAG-nnnn-<slug>` (111). The repair dispatch hangs it (ruling 6), a stamped call
 of a live `Repair` dispatch on the tag's frozen, unblocked order (rulings 109, 130,
 131 and 133), copying the issue's line item (120); a hung tag reads open whatever
 its order's state (129). The coordinator authorizes its clearance on a commenced,
@@ -294,7 +294,7 @@ class IssueTests(_TagCase):
         self.assertEqual(returned, event)
         self.assertEqual(
             (event.id, event.tag_id, event.order, event.work_package),
-            ("TAG-01-stamp-hook", "TAG-01-stamp-hook", _ORDER, _REPAIR),
+            ("TAG-0001-stamp-hook", "TAG-0001-stamp-hook", _ORDER, _REPAIR),
         )
         self.assertEqual(
             (event.tag_class, event.position, event.source, event.check_level),
@@ -322,7 +322,7 @@ class IssueRefusalTests(_TagCase):
                 self.assert_refused(check_level=level)
 
     def test_a_slug_that_is_not_lowercase_words_joined_by_hyphens_is_refused(self) -> None:
-        """Ruling 111: the slug ends the id TAG-<NN>-<slug>, as an order's ends ORD-<NN>-<slug>."""
+        """Ruling 111: the slug ends the id TAG-nnnn-<slug>, as an order's ends ORD-<NN>-<slug>."""
         for slug in ("Stamp", "stamp_hook", "", "-stamp", "stamp--hook", "stamp hook"):
             with self.subTest(slug=slug):
                 self.assert_refused(slug=slug)
@@ -412,7 +412,7 @@ class IssueRefusalTests(_TagCase):
         )
         self.assertEqual(
             [tag.issue.tag_id for tag in open_tags(self.ledger)],
-            ["TAG-01-stamp-hook", held[0].tag_id],
+            ["TAG-0001-stamp-hook", held[0].tag_id],
         )
 
 
@@ -435,7 +435,7 @@ class TagLogTests(_TagCase):
         second = self.issue(slug="again")
         log = {tag.issue.tag_id: tag.is_open for tag in tag_log(self.ledger)}
         self.assertEqual(log, {first.tag_id: False, second.tag_id: True})
-        self.assertEqual(second.tag_id, "TAG-02-again")
+        self.assertEqual(second.tag_id, "TAG-0002-again")
 
     def test_the_next_id_is_numbered_past_every_tag_the_ledger_books(self) -> None:
         """Ruling 111: one series read from the ledger, by number, never reused past a gap.
@@ -448,7 +448,7 @@ class TagLogTests(_TagCase):
         for number in ("99", "100"):
             tag_id = f"TAG-{number}-far"
             self.ledger.append(ledger_row(far.model_copy(update={"id": tag_id, "tag_id": tag_id})))
-        self.assertEqual(next_tag_id(self.ledger, "next"), "TAG-101-next")
+        self.assertEqual(next_tag_id(self.ledger, "next"), "TAG-0101-next")
 
     def test_a_voided_tags_number_is_never_reissued(self) -> None:
         """Ruling 176: the series reads past every number the history names, a void included."""
@@ -465,7 +465,7 @@ class TagLogTests(_TagCase):
             stream.write(json.dumps(void) + "\n")
         self.ledger = Ledger(self.path)
         self.assertEqual(tag_log(self.ledger), [])
-        self.assertEqual(self.issue(slug="again").tag_id, "TAG-02-again")
+        self.assertEqual(self.issue(slug="again").tag_id, "TAG-0002-again")
 
     def test_a_malformed_issue_row_is_refused_with_its_void_not_a_crash(self) -> None:
         """Ruling 4: the log is ledger events; a row it cannot read stops it, named."""
@@ -506,7 +506,7 @@ class RefusalProseOutputContract(_TagCase):
         # output-contract: the refusal's next step is its contract (guardrail-feedback-prose)
         self.issue()
         text = self.assert_refused(slug="second")
-        self.assertIn("already carries open tag TAG-01-stamp-hook", text)
+        self.assertIn("already carries open tag TAG-0001-stamp-hook", text)
         self.assertIn("RP-12 ruling 122", text)
         self.assertIn("`uv run gz wp tag show`", text)
 
@@ -668,7 +668,7 @@ class HangRefusalTests(_HangCase):
     def test_a_tag_the_ledger_does_not_hold_is_refused(self) -> None:
         """Rulings 6 and 120: a hang cites an issue; with none there is nothing to copy."""
         self.assert_hang_refused(
-            "is not issued in the ledger", lambda: self.hang(tag_id="TAG-09-absent")
+            "is not issued in the ledger", lambda: self.hang(tag_id="TAG-0009-absent")
         )
 
     def test_a_tag_already_hung_is_refused(self) -> None:
@@ -943,7 +943,7 @@ class ClearanceRefusalTests(_ClearanceCase):
 
     def test_a_tag_the_ledger_does_not_hold_is_refused(self) -> None:
         self.assert_clearance_refused(
-            "is not issued in the ledger", lambda: self.authorize("TAG-09-absent")
+            "is not issued in the ledger", lambda: self.authorize("TAG-0009-absent")
         )
 
     def test_a_clearance_already_authorized_is_refused(self) -> None:
@@ -1035,7 +1035,7 @@ class PausedCarryTests(_ClearanceCase):
         # then the carrying line clears by that clear (ruling 185), and the package closes
         line = record_discrepancy_clear(
             self.ledger,
-            DiscrepancyClear(discrepancy="DSC-01-carry", tag=self.tag.tag_id),
+            DiscrepancyClear(discrepancy="DSC-0001-carry", tag=self.tag.tag_id),
             stamped_id=None,
             mx_session_id=_SESSION,
             witnesses=_NoWitnesses(),
@@ -1295,7 +1295,7 @@ class PausedCarryTests(_ClearanceCase):
     def test_a_carry_closed_other_than_as_a_pause_clears_nothing(self) -> None:
         """Ruling 187 admits a paused order alone; a carry seated as closed otherwise is not."""
         _ClearanceCase.setUp(self)
-        carried = ({"tag_id": self.tag.tag_id, "discrepancy_id": "DSC-01-carry"},)
+        carried = ({"tag_id": self.tag.tag_id, "discrepancy_id": "DSC-0001-carry"},)
         self.seat_move("commenced", "accepted", acceptance_ready=True, carried=carried)
         self.seat_move("accepted", "closed", decision="terminate", attestor="g0",
                        attestation_text="stop")  # fmt: skip
@@ -1536,7 +1536,7 @@ class ClearRefusalTests(_ClearCase):
 
     def test_a_tag_the_ledger_does_not_hold_is_refused(self) -> None:
         self.assert_clear_refused(
-            "is not issued in the ledger", lambda: self.clear(tag_id="TAG-09-absent")
+            "is not issued in the ledger", lambda: self.clear(tag_id="TAG-0009-absent")
         )
 
     def test_a_tag_already_cleared_is_refused(self) -> None:

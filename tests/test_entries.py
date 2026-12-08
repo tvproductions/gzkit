@@ -7,7 +7,7 @@ is ledger events, rendered as a view (ruling 8). The performer books its own ent
 (rulings 133's form, 160 and 175), the order commenced and not blocked. The entry
 carries what was done, the measurement before and after and the witness that
 measured it, none blank (ruling 173), with the open MX session (ruling 8); its id
-is `ENT-<NN>-<slug>` (ruling 169). The order and the package are read from the
+is `ENT-nnnn-<slug>` (ruling 169). The order and the package are read from the
 dispatch record, never typed (rulings 1 and 130). A refusal writes nothing.
 """
 
@@ -266,7 +266,7 @@ class EntryTests(_EntryCase):
         returned = self.booked()
         rows = _rows(self.path)
         self.assertEqual(len(rows), before + 1)
-        self.assertEqual(returned.entry_id, "ENT-01-stamp-import")
+        self.assertEqual(returned.entry_id, "ENT-0001-stamp-import")
         self.assertEqual((returned.order, returned.work_package), (_ORDER, _REPAIR))
         self.assertEqual(returned.dispatch_id, self.dispatch)
         self.assertEqual(returned.mx_session_id, _SESSION)
@@ -279,14 +279,14 @@ class EntryTests(_EntryCase):
             ),
         )
         self.assertEqual(rows[-1]["event"], "entry_booked")
-        self.assertEqual(rows[-1]["id"], "ENT-01-stamp-import")
+        self.assertEqual(rows[-1]["id"], "ENT-0001-stamp-import")
         assert_returns_the_committed_ts(self, self.ledger, returned)
 
     def test_entries_number_in_one_series_past_every_entry(self) -> None:
         """Ruling 169: the next id is the highest number the ledger names plus one."""
         self.booked()
         second = self.booked(slug="stamp-docs")
-        self.assertEqual(second.entry_id, "ENT-02-stamp-docs")
+        self.assertEqual(second.entry_id, "ENT-0002-stamp-docs")
 
     def test_the_series_is_numbered_not_spelled_past_99(self) -> None:
         """Ruling 169: past ENT-100 comes ENT-101, a number compared, never a string.
@@ -302,18 +302,20 @@ class EntryTests(_EntryCase):
             }
             row.pop("schema")
             self.seat(row)
-        self.assertEqual(self.booked(slug="late").entry_id, "ENT-101-late")
+        self.assertEqual(self.booked(slug="late").entry_id, "ENT-0101-late")
 
     def test_a_row_the_event_no_longer_admits_still_holds_its_number(self) -> None:
         """Ruling 176: the series reads each row's id by its shape, a malformed row included.
 
-        A row whose id has no ``ENT-<NN>-`` shape holds no number and bars no booking: the
+        A row whose id has no ``ENT-nnnn-`` shape holds no number and bars no booking: the
         number is "read from each row's id by its shape" (`gzkit.mx.series`).
         """
         self.booked()
-        self.seat({"event": "entry_booked", "id": "ENT-05-bad", "ts": "2026-11-20T00:00:00+00:00"})
+        self.seat(
+            {"event": "entry_booked", "id": "ENT-0005-bad", "ts": "2026-11-20T00:00:00+00:00"}
+        )
         self.seat({"event": "entry_booked", "id": "stray-row", "ts": "2026-11-20T00:00:01+00:00"})
-        self.assertEqual(self.booked(slug="after").entry_id, "ENT-06-after")
+        self.assertEqual(self.booked(slug="after").entry_id, "ENT-0006-after")
 
     def test_a_voided_entrys_number_is_never_reissued(self) -> None:
         """Ruling 176: the series reads past every number the history names, a void included."""
@@ -335,7 +337,7 @@ class EntryTests(_EntryCase):
             }
         )
         self.assertEqual(maintenance_record(self.ledger), [])
-        self.assertEqual(self.booked(slug="again").entry_id, "ENT-02-again")
+        self.assertEqual(self.booked(slug="again").entry_id, "ENT-0002-again")
 
     def test_each_performing_role_books_its_entry(self) -> None:
         """Ruling 175: Implementer, SingleDriver and Restoration each perform maintenance."""
@@ -359,7 +361,7 @@ class EntryRefusalTests(_EntryCase):
         self.assertIn(f"--dispatch {other}", refusal)
 
     def test_a_slug_outside_the_grammar_is_refused(self) -> None:
-        """Ruling 169: ENT-<NN>-<slug>, lowercase words joined by hyphens."""
+        """Ruling 169: ENT-nnnn-<slug>, lowercase words joined by hyphens."""
         self.assert_refused("is not lowercase words", lambda: self.entry(slug="Stamp Import"))
 
     def test_a_blank_description_or_measurement_or_witness_is_refused(self) -> None:
@@ -553,7 +555,7 @@ class RecordViewTests(_EntryCase):
         self.assertIn("gz ledger correct", str(raised))
 
 
-def _entry(entry_id: str = "ENT-01-stamp-import") -> EntryBookedEvent:
+def _entry(entry_id: str = "ENT-0001-stamp-import") -> EntryBookedEvent:
     """An entry as the writer books it, for the reads that take the record as given."""
     return EntryBookedEvent.model_validate(
         {
@@ -582,14 +584,14 @@ class EntryCitationTests(unittest.TestCase):
 
     def test_a_subject_cites_each_whole_entry_id_it_names_once(self) -> None:
         cases = {
-            "fix(stamp): imports again (ENT-01-stamp-import)": ["ENT-01-stamp-import"],
-            "fix(x): two acts (ENT-01-a, ENT-12-b-c)": ["ENT-01-a", "ENT-12-b-c"],
-            "fix(x): (ENT-01-a) and again ENT-01-a": ["ENT-01-a"],
+            "fix(stamp): imports again (ENT-0001-stamp-import)": ["ENT-0001-stamp-import"],
+            "fix(x): two acts (ENT-0001-a, ENT-0012-b-c)": ["ENT-0001-a", "ENT-0012-b-c"],
+            "fix(x): (ENT-0001-a) and again ENT-0001-a": ["ENT-0001-a"],
             "fix(x): one digit ENT-1-a": [],
             "fix(x): glued XENT-01-a": [],
-            "fix(x): a dangling hyphen ENT-01-a-": [],
-            "fix(x): an upper-case tail ENT-01-fooX": [],
-            "fix(x): an underscore tail ENT-01-foo_bar": [],
+            "fix(x): a dangling hyphen ENT-0001-a-": [],
+            "fix(x): an upper-case tail ENT-0001-fooX": [],
+            "fix(x): an underscore tail ENT-0001-foo_bar": [],
             "fix(x): an underscore head _ENT-01-a": [],
             "fix(x): no entry (GHI #1301)": [],
         }
@@ -599,27 +601,27 @@ class EntryCitationTests(unittest.TestCase):
 
     def test_each_entry_is_joined_to_the_commits_naming_it_and_no_other(self) -> None:
         first, other, stray = (
-            _commit("a", "fix(stamp): imports again (ENT-01-stamp-import)"),
-            _commit("b", "fix(stamp): the second act (ENT-02-second)"),
-            _commit("c", "fix(x): an entry no one booked (ENT-09-ghost)"),
+            _commit("a", "fix(stamp): imports again (ENT-0001-stamp-import)"),
+            _commit("b", "fix(stamp): the second act (ENT-0002-second)"),
+            _commit("c", "fix(x): an entry no one booked (ENT-0009-ghost)"),
         )
         held: list[dict[str, list[LandingCommit]]] = []
         raised = _raised(
             lambda: held.append(
-                landings(["ENT-01-stamp-import", "ENT-03-unlanded"], [first, other, stray])
+                landings(["ENT-0001-stamp-import", "ENT-0003-unlanded"], [first, other, stray])
             )
         )
         # Ruling 189: a commit naming an id not asked for is no crash; the join answers.
         self.assertIsNone(raised)
-        self.assertEqual(held[0], {"ENT-01-stamp-import": [first], "ENT-03-unlanded": []})
+        self.assertEqual(held[0], {"ENT-0001-stamp-import": [first], "ENT-0003-unlanded": []})
 
     def test_an_entry_landed_by_two_commits_keeps_both_in_the_order_given(self) -> None:
         newer, older = (
-            _commit("a", "test(stamp): the import is witnessed (ENT-01-stamp-import)"),
-            _commit("b", "fix(stamp): imports again (ENT-01-stamp-import)"),
+            _commit("a", "test(stamp): the import is witnessed (ENT-0001-stamp-import)"),
+            _commit("b", "fix(stamp): imports again (ENT-0001-stamp-import)"),
         )
-        joined = landings(["ENT-01-stamp-import"], [newer, older])
-        self.assertEqual(joined, {"ENT-01-stamp-import": [newer, older]})
+        joined = landings(["ENT-0001-stamp-import"], [newer, older])
+        self.assertEqual(joined, {"ENT-0001-stamp-import": [newer, older]})
 
 
 class EntryBlockRendering(unittest.TestCase):
@@ -628,14 +630,14 @@ class EntryBlockRendering(unittest.TestCase):
     def test_a_landed_entry_names_each_commit_that_landed_it(self) -> None:
         # output-contract: docs/user/manpages/wp-entry-show.md, the Landed line
         landed = [
-            _commit("a", "fix(stamp): imports again (ENT-01-stamp-import)"),
-            _commit("b", "test(stamp): the import is witnessed (ENT-01-stamp-import)"),
+            _commit("a", "fix(stamp): imports again (ENT-0001-stamp-import)"),
+            _commit("b", "test(stamp): the import is witnessed (ENT-0001-stamp-import)"),
         ]
         lines = entry_block(RecordedEntry(entry=_entry()), landed).splitlines()
         at = lines.index(
-            "  Landed:      aaaaaaaaaaaa fix(stamp): imports again (ENT-01-stamp-import)"
+            "  Landed:      aaaaaaaaaaaa fix(stamp): imports again (ENT-0001-stamp-import)"
         )
-        continued = "bbbbbbbbbbbb test(stamp): the import is witnessed (ENT-01-stamp-import)"
+        continued = "bbbbbbbbbbbb test(stamp): the import is witnessed (ENT-0001-stamp-import)"
         self.assertEqual(lines[at + 1], f"{'':15}{continued}")
         self.assertEqual(lines[at + 2], "  Gate 5:      not signed")
 
@@ -663,7 +665,7 @@ class EntryBlockRendering(unittest.TestCase):
     def test_an_entry_no_commit_names_reads_not_landed(self) -> None:
         # output-contract: docs/user/manpages/wp-entry-show.md, ruling 167's reading
         lines = entry_block(RecordedEntry(entry=_entry()), []).splitlines()
-        self.assertEqual(lines[0], "ENT-01-stamp-import on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)")
         self.assertIn("  Landed:      not landed", lines)
 
 

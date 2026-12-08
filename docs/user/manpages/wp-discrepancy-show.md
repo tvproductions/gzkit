@@ -44,8 +44,8 @@ The list of discrepancies is ledger events, rendered as a view (RP-12 rulings 9 
 
 Observed 2026-11-20 in the scratch project of
 [`gz wp discrepancy record`](wp-discrepancy-record.md), with
-`DSC-01-hook-left-off` recorded blocking and cleared on `ENT-01-stamp-import`, and
-`DSC-02-size-gate` recorded due by an event and open.
+`DSC-0001-hook-left-off` recorded blocking and cleared on `ENT-0001-stamp-import`, and
+`DSC-0002-size-gate` recorded due by an event and open.
 
 With no line recorded, exit 0:
 
@@ -58,17 +58,17 @@ Every line, exit 0:
 
 ```console
 $ uv run gz wp discrepancy show --all
-DSC-01-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)
+DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)
   Grade:       blocks-return-to-service
   Source:      left-broken
   Description: The hook is left off.
   Recorded:    2026-11-20T11:05:53.717783+00:00 by the coordinator
   MX session:  test-session
-  Cleared:     2026-11-20T11:05:53.719007+00:00 on ENT-01-stamp-import
+  Cleared:     2026-11-20T11:05:53.719007+00:00 on ENT-0001-stamp-import
   Root cause:  Disabled for the repair.
   Corrective:  Restored.
 
-DSC-02-size-gate on ORD-01-import (WP-01-stamp) (open)
+DSC-0002-size-gate on ORD-01-import (WP-01-stamp) (open)
   Grade:       due-by-event
   Due by:      O9's carry
   Source:      left-broken

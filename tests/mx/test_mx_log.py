@@ -390,8 +390,8 @@ def _record_window(tmp: str, subjects: list[str]) -> Path:
     root = _mk_root(tmp)
     _init_git_repo(root)
     _write_ledger(root, [_session_row("mx_session_opened", "1970-01-01T00:00:00+00:00", "s")])
-    _book_entry(root, "ENT-01-stamp-import", "s")
-    _book_entry(root, "ENT-02-other-session", "elsewhere")
+    _book_entry(root, "ENT-0001-stamp-import", "s")
+    _book_entry(root, "ENT-0002-other-session", "elsewhere")
     for n, subject in enumerate(subjects):
         _commit(root, f"f{n}.txt", subject)
     return root
@@ -399,7 +399,7 @@ def _record_window(tmp: str, subjects: list[str]) -> Path:
 
 def _seat_unreadable_entry(root: Path) -> None:
     """Seat an `entry_booked` row its event's shape does not admit (ruling 190)."""
-    row = _session_row("entry_booked", "2026-11-21T00:00:00+00:00", "ENT-03-x")
+    row = _session_row("entry_booked", "2026-11-21T00:00:00+00:00", "ENT-0003-x")
     with (root / ".gzkit" / "ledger.jsonl").open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row) + "\n")
 
@@ -409,13 +409,15 @@ class TestTheLogIsTheRecordsView(unittest.TestCase):
     def test_each_session_entry_is_joined_to_its_commits_and_the_rest_named_unrecorded(
         self,
     ) -> None:
-        landing, sync = "fix(stamp): imports again (ENT-01-stamp-import)", "chore: sync"
+        landing, sync = "fix(stamp): imports again (ENT-0001-stamp-import)", "chore: sync"
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [landing, sync]), "s")
-        self.assertEqual([view.entry.entry_id for view in window.entries], ["ENT-01-stamp-import"])
+        self.assertEqual(
+            [view.entry.entry_id for view in window.entries], ["ENT-0001-stamp-import"]
+        )
         self.assertEqual(
             {k: [c.subject for c in v] for k, v in window.landed.items()},
-            {"ENT-01-stamp-import": [landing]},
+            {"ENT-0001-stamp-import": [landing]},
         )
         self.assertEqual([(u.commit.subject, u.unheld) for u in window.unrecorded], [(sync, [])])
         self.assertEqual(len(window.fixes), 2)
@@ -424,23 +426,23 @@ class TestTheLogIsTheRecordsView(unittest.TestCase):
     def test_a_commit_naming_an_entry_the_record_does_not_hold_is_unrecorded_named(
         self,
     ) -> None:
-        stray = "fix(x): a mistyped id (ENT-07-ghost)"
-        other = "fix(x): another session's entry (ENT-02-other-session)"
+        stray = "fix(x): a mistyped id (ENT-0007-ghost)"
+        other = "fix(x): another session's entry (ENT-0002-other-session)"
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [stray, other]), "s")
         self.assertCountEqual(
             [(u.commit.subject, u.unheld) for u in window.unrecorded],
-            [(stray, ["ENT-07-ghost"]), (other, ["ENT-02-other-session"])],
+            [(stray, ["ENT-0007-ghost"]), (other, ["ENT-0002-other-session"])],
         )
-        self.assertEqual(window.landed, {"ENT-01-stamp-import": []})
+        self.assertEqual(window.landed, {"ENT-0001-stamp-import": []})
 
     def test_a_commit_naming_a_held_and_an_unheld_entry_shows_in_both_places(self) -> None:
-        mixed = "fix(stamp): two acts (ENT-01-stamp-import, ENT-09-typo)"
+        mixed = "fix(stamp): two acts (ENT-0001-stamp-import, ENT-0009-typo)"
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [mixed]), "s")
-        self.assertEqual([c.subject for c in window.landed["ENT-01-stamp-import"]], [mixed])
+        self.assertEqual([c.subject for c in window.landed["ENT-0001-stamp-import"]], [mixed])
         self.assertEqual(
-            [(u.commit.subject, u.unheld) for u in window.unrecorded], [(mixed, ["ENT-09-typo"])]
+            [(u.commit.subject, u.unheld) for u in window.unrecorded], [(mixed, ["ENT-0009-typo"])]
         )
 
     def test_an_unreadable_record_is_refused_with_its_void(self) -> None:
@@ -450,7 +452,7 @@ class TestTheLogIsTheRecordsView(unittest.TestCase):
             with self.assertRaises(EntryError) as raised:
                 log.assemble_window(root, "s")
         self.assertIn("gz ledger correct", str(raised.exception))
-        self.assertIn("ENT-03-x", str(raised.exception))
+        self.assertIn("ENT-0003-x", str(raised.exception))
         self.assertIn("2026-11-21T00:00:00+00:00", str(raised.exception))
 
     @covers("REQ-0.0.74-06-01")
@@ -465,28 +467,33 @@ class TestTheLogIsTheRecordsView(unittest.TestCase):
                     _session_row("mx_session_opened", "2026-10-03T00:00:00+00:00", "s"),
                 ],
             )
-            _book_entry(root, "ENT-01-earlier", "s", ts="2026-10-01T12:00:00+00:00")
-            _book_entry(root, "ENT-02-current", "s", ts="2026-10-03T12:00:00+00:00")
+            _book_entry(root, "ENT-0001-earlier", "s", ts="2026-10-01T12:00:00+00:00")
+            _book_entry(root, "ENT-0002-current", "s", ts="2026-10-03T12:00:00+00:00")
             window = log.assemble_window(root, "s")
-        self.assertEqual([view.entry.entry_id for view in window.entries], ["ENT-02-current"])
+        self.assertEqual([view.entry.entry_id for view in window.entries], ["ENT-0002-current"])
 
     def test_a_wrapped_subject_names_its_entry_as_git_reads_the_subject(self) -> None:
         wrapped = (
-            "fix(stamp): the template generator imports its template\nagain (ENT-01-stamp-import)"
+            "fix(stamp): the template generator imports its template\nagain (ENT-0001-stamp-import)"
         )
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [wrapped]), "s")
         self.assertEqual(
-            [c.subject for c in window.landed["ENT-01-stamp-import"]],
-            ["fix(stamp): the template generator imports its template again (ENT-01-stamp-import)"],
+            [c.subject for c in window.landed["ENT-0001-stamp-import"]],
+            [
+                (
+                    "fix(stamp): the template generator imports its template again"
+                    " (ENT-0001-stamp-import)"
+                )
+            ],
         )
         self.assertEqual(window.unrecorded, [])
 
     def test_an_entry_named_in_the_body_alone_is_not_landed(self) -> None:
-        in_body = "fix(stamp): imports again\n\nLands ENT-01-stamp-import."
+        in_body = "fix(stamp): imports again\n\nLands ENT-0001-stamp-import."
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [in_body]), "s")
-        self.assertEqual(window.landed, {"ENT-01-stamp-import": []})
+        self.assertEqual(window.landed, {"ENT-0001-stamp-import": []})
         self.assertEqual(
             [u.commit.subject for u in window.unrecorded], ["fix(stamp): imports again"]
         )
@@ -497,15 +504,20 @@ class TestRecordViewRendering(unittest.TestCase):
 
     def test_entries_render_by_order_and_unrecorded_work_names_what_it_cites(self) -> None:
         # output-contract: docs/user/manpages/mx-exit.md, the record's view before the signature
-        landing, stray = "fix(stamp): imports again (ENT-01-stamp-import)", "fix(x): (ENT-07-ghost)"
+        landing, stray = (
+            "fix(stamp): imports again (ENT-0001-stamp-import)",
+            "fix(x): (ENT-0007-ghost)",
+        )
         with TemporaryDirectory() as tmp:
             out = log.render(log.assemble_window(_record_window(tmp, [landing, stray]), "s"))
         after = out.split("Maintenance record (1 entry):", 1)[1]
         record, unrecorded = after.split("Unrecorded work", 1)
         self.assertIn("  ORD-01-import (WP-01-stamp):", record.splitlines())
-        self.assertIn("    ENT-01-stamp-import on ORD-01-import (WP-01-stamp)", record.splitlines())
+        self.assertIn(
+            "    ENT-0001-stamp-import on ORD-01-import (WP-01-stamp)", record.splitlines()
+        )
         self.assertIn(landing, record)
-        self.assertIn("names ENT-07-ghost, which this session's record does not hold", unrecorded)
+        self.assertIn("names ENT-0007-ghost, which this session's record does not hold", unrecorded)
         self.assertIn("Fixes (2):", unrecorded)
 
     def test_entries_of_two_orders_render_under_each_order_once(self) -> None:
@@ -515,16 +527,16 @@ class TestRecordViewRendering(unittest.TestCase):
             _write_ledger(
                 root, [_session_row("mx_session_opened", "1970-01-01T00:00:00+00:00", "s")]
             )
-            _book_entry(root, "ENT-01-first", "s")
-            _book_entry(root, "ENT-02-second", "s", order="ORD-02-other")
-            _book_entry(root, "ENT-03-third", "s")
+            _book_entry(root, "ENT-0001-first", "s")
+            _book_entry(root, "ENT-0002-second", "s", order="ORD-02-other")
+            _book_entry(root, "ENT-0003-third", "s")
             lines = log.render(log.assemble_window(root, "s")).splitlines()
         headers = [line for line in lines if line.startswith("  ORD-")]
         ids = [line.split()[0] for line in lines if line.startswith("    ENT-")]
         self.assertEqual(
             headers, ["  ORD-01-import (WP-01-stamp):", "  ORD-02-other (WP-01-stamp):"]
         )
-        self.assertEqual(ids, ["ENT-01-first", "ENT-03-third", "ENT-02-second"])
+        self.assertEqual(ids, ["ENT-0001-first", "ENT-0003-third", "ENT-0002-second"])
 
 
 class TestUnreadableGit(unittest.TestCase):
@@ -536,7 +548,7 @@ class TestUnreadableGit(unittest.TestCase):
             _write_ledger(
                 root, [_session_row("mx_session_opened", "1970-01-01T00:00:00+00:00", "s")]
             )
-            _book_entry(root, "ENT-01-stamp-import", "s")
+            _book_entry(root, "ENT-0001-stamp-import", "s")
             with _no_repository_above(tmp):
                 window = log.assemble_window(root, "s")
                 with self.assertRaises(CommitsUnreadableError) as raised:
@@ -587,7 +599,7 @@ class TestGitReader(unittest.TestCase):
             _init_git_repo(root)
             _commit(root, "f.txt", "fix: a commit outside any window")
             _write_ledger(root, [])
-            _book_entry(root, "ENT-01-stamp-import", "never-opened")
+            _book_entry(root, "ENT-0001-stamp-import", "never-opened")
             window = log.assemble_window(root, "never-opened")
         self.assertEqual((window.fixes, window.commits_unread, window.entries), ([], None, []))
 
@@ -662,7 +674,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
             code, printed = self._exit(root)
             self._assert_held_open(root)
         self.assertEqual(code, 3)
-        self.assertIn("ENT-03-x", printed)
+        self.assertIn("ENT-0003-x", printed)
         self.assertIn("gz ledger correct", printed)
         self.assertIn("2026-11-21T00:00:00+00:00", printed)
         # output-contract: docs/user/manpages/mx-exit.md, the refusal names its cause, the
@@ -900,7 +912,7 @@ class TestRecordViewLinesRendering(unittest.TestCase):
     def test_a_record_with_an_entry_and_one_unrecorded_commit_reads_each_line(self) -> None:
         # output-contract: docs/user/manpages/mx-exit.md, Maintenance record, Unrecorded work
         # and Fixes; "names <id>, ..." only for an unheld id (ruling 189).
-        landing, sync = "fix(stamp): imports again (ENT-01-stamp-import)", "chore: sync"
+        landing, sync = "fix(stamp): imports again (ENT-0001-stamp-import)", "chore: sync"
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [landing, sync]), "s")
         lines = log.render(window).splitlines()

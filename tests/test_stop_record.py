@@ -212,7 +212,7 @@ def _seat_entry(ledger: Ledger, work_package: str, order: str) -> str:
         The entry's id.
 
     """
-    entry_id = f"ENT-{90 + _seated(ledger, 'entry_booked')}-rework"
+    entry_id = f"ENT-{90 + _seated(ledger, 'entry_booked'):04d}-rework"
     row = {
         "event": "entry_booked",
         "id": entry_id,
@@ -237,7 +237,7 @@ def _seat_tag(ledger: Ledger, work_package: str, order: str, surface: str) -> st
         The tag's id.
 
     """
-    tag_id = f"TAG-{90 + _seated(ledger, 'tag_issued')}-fix"
+    tag_id = f"TAG-{90 + _seated(ledger, 'tag_issued'):04d}-fix"
     kind, _, name = surface.partition(":")
     row = {
         "event": "tag_issued",

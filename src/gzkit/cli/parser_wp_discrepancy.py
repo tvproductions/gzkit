@@ -34,7 +34,7 @@ _RECORD_EXAMPLES = [
     (
         "gz wp discrepancy record --order ORD-01-import --slug size-gate"
         ' --grade due-by-event --due-by "O9\'s carry" --source left-broken'
-        " --description 'The size gate stays advisory.' --tag TAG-01-size"
+        " --description 'The size gate stays advisory.' --tag TAG-0001-size"
     ),
     (
         "gz wp discrepancy record --dispatch D-717d53816678475f --slug stale-cache"
@@ -51,13 +51,13 @@ _SHOW_EXIT_CODES = """Exit codes
     3   Policy breach: a discrepancy row does not parse; void it
 """
 _CLEAR_EXAMPLES = [
-    "gz wp discrepancy clear DSC-02-size-gate --entry ENT-03-size-restored",
+    "gz wp discrepancy clear DSC-0002-size-gate --entry ENT-0003-size-restored",
     (
-        "gz wp discrepancy clear DSC-01-hook-left-off --tag TAG-02-hook"
+        "gz wp discrepancy clear DSC-0001-hook-left-off --tag TAG-0002-hook"
         " --root-cause 'The hook was disabled for the repair.'"
         " --corrective-action 'The order restores it before close.'"
     ),
-    "gz wp discrepancy clear DSC-03-stale-cache --ghi 1412 --json",
+    "gz wp discrepancy clear DSC-0003-stale-cache --ghi 1412 --json",
 ]
 #: Every refusal of a record is the writer's, the marker's or the stamp's, and books nothing.
 _RECORD_EXIT_CODES = """Exit codes
@@ -103,7 +103,7 @@ def _register_wp_discrepancy(
         help="The list of discrepancies: one line per discrepancy, cleared with evidence",
         description=(
             "Commands over the list of discrepancies, ledger events rendered as a\n"
-            "view. A line is DSC-<NN>-<slug> (RP-12 rulings 9, 168, 169)."
+            "view. A line is DSC-nnnn-<slug> (RP-12 rulings 9, 168, 169)."
         ),
         epilog=build_epilog([_RECORD_EXAMPLES[0], _CLEAR_EXAMPLES[0], _SHOW_EXAMPLES[0]]),
     )
@@ -176,7 +176,7 @@ def _register_wp_discrepancy(
         ),
         epilog=build_epilog(_CLEAR_EXAMPLES, exit_codes=_CLEAR_EXIT_CODES),
     )
-    p_discrepancy_clear.add_argument("discrepancy", help="The line's id, DSC-<NN>-<slug>")
+    p_discrepancy_clear.add_argument("discrepancy", help="The line's id, DSC-nnnn-<slug>")
     p_discrepancy_clear.add_argument(
         "--entry", metavar="ENT-ID", help="An entry of the line's package"
     )

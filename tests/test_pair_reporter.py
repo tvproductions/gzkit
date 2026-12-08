@@ -34,7 +34,7 @@ from gzkit.commit_witness import CommitWitness
 from gzkit.events import INSPECTION_POINT_PATTERN
 
 _COMMIT = "a" * 40
-_POINT = "TAG-01-stamp-hook/red"
+_POINT = "TAG-0001-stamp-hook/red"
 _RED = "arb-red-commit-" + "a" * 12 + "-" + "0" * 32
 _SCHEMA = json.loads(
     (
@@ -270,7 +270,7 @@ class PairReceiptTrustTests(_ReceiptsCase):
             "exit as text": ({**ran, "green_exit_status": "0"}, False),
             "exit as bool": ({**ran, "green_exit_status": False}, False),
             "empty red receipt": ({**ran, "red_receipt": ""}, False),
-            "point outside grammar": ({**ran, "point": "TAG-01-x/hung"}, False),
+            "point outside grammar": ({**ran, "point": "TAG-0001-x/hung"}, False),
             "paired on undriven": ({**ran, "red_verdict": "undriven"}, False),
             "unpaired on a pair": ({**ran, "verdict": "unpaired"}, False),
             "paired on a failing green": ({**ran, "green_exit_status": 1}, False),
@@ -375,7 +375,7 @@ class ArbPairCommandTests(unittest.TestCase):
         run of this repository from inside one: that recursion forked hundreds of test
         processes when `gz arb pair` swept this module's own commit (2026-12-02).
         """
-        for point in ("TAG-01-stamp-hook/hang", "ORD-01-import/final", "not-a-point"):
+        for point in ("TAG-0001-stamp-hook/hang", "ORD-01-import/final", "not-a-point"):
             with (
                 self.subTest(point=point),
                 mock.patch("gzkit.commands.arb.run_commit_witness") as run,
@@ -428,7 +428,7 @@ class ArbPairCommandTests(unittest.TestCase):
                 mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
             ):
                 # when each runs
-                arb_pair_cmd(commit="HEAD", point="TAG-01-stamp-hook/hang", quiet=True)
+                arb_pair_cmd(commit="HEAD", point="TAG-0001-stamp-hook/hang", quiet=True)
                 arb_pair_cmd(commit="HEAD", point=_POINT, quiet=True)
         # then each refusal ends on the call to re-run
         refusals = [line for line in stderr.getvalue().splitlines() if line.strip()]

@@ -233,7 +233,7 @@ class _HoldCase(unittest.TestCase):
 
     def pause_with_a_carried_tag(self, order: str) -> None:
         """Gate 5 pauses the order while a tag its acceptance carried still hangs (187)."""
-        issue = self.seat_tag("TAG-09-carry", order, "path:docs/carry.md")
+        issue = self.seat_tag("TAG-0009-carry", order, "path:docs/carry.md")
         hang = {
             **{field: getattr(issue, field) for field in LINE_ITEM},
             "event": "tag_hung",
@@ -244,7 +244,7 @@ class _HoldCase(unittest.TestCase):
             "mx_session_id": _SESSION,
         }
         self.ledger.append(ledger_row(TagHungEvent.model_validate(hang)))
-        carried = [{"tag_id": issue.tag_id, "discrepancy_id": "DSC-01-carry"}]
+        carried = [{"tag_id": issue.tag_id, "discrepancy_id": "DSC-0001-carry"}]
         self.seat_move(order, "accepted", acceptance_ready=True, carried=carried)
         self.seat_move(order, "closed", decision="pause", attestor="g0")
 
@@ -313,7 +313,7 @@ class PathSurfaceReach(_HoldCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.discrepancy(_PATH)
 
     def test_it_holds_every_order_whose_footprint_covers_the_path(self) -> None:
@@ -401,7 +401,7 @@ class DirectorySurfaceReach(_HoldCase):
     path or holds an entry at or under it, so a directory reaches the files inside it."""
 
     def stop_on(self, surface: str) -> None:
-        self.seat_tag("TAG-01-dir", _IMPORT, surface)
+        self.seat_tag("TAG-0001-dir", _IMPORT, surface)
         self.discrepancy(surface)
 
     def test_a_directory_surface_holds_the_orders_working_inside_it(self) -> None:
@@ -464,10 +464,10 @@ class ControlSurfaceReach(_HoldCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.seat_tag("TAG-01-hook", _IMPORT, _HOOK)
+        self.seat_tag("TAG-0001-hook", _IMPORT, _HOOK)
         # Another spelling of the same surface: tags compare on the registry's name
         # (rulings 122 and 123), so the sibling's tag is on the stopped surface too.
-        self.seat_tag("TAG-02-hook", _SIBLING, "hook:Stamp-Hook", name="stamp-hook")
+        self.seat_tag("TAG-0002-hook", _SIBLING, "hook:Stamp-Hook", name="stamp-hook")
         self.discrepancy(_HOOK)
 
     def test_it_holds_the_orders_tagged_on_it_and_no_footprint(self) -> None:
@@ -519,7 +519,7 @@ class OrderReach(_HoldCase):
     """Rulings 11 and 59: a stop whose reach is its order holds that order alone."""
 
     def test_it_holds_its_order_and_nothing_else(self) -> None:
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.stop("rework")
         self.assertFalse(is_held(self.ledger, _STAMP))
         self.assertEqual(
@@ -556,7 +556,7 @@ class ReachedRunRecovery(_HoldCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.discrepancy(_PATH)
 
     def fence_message(self, work_package: str, order: str | None) -> str:
@@ -606,7 +606,7 @@ class UnparsableRow(_HoldCase):
     names the read's own repair, the void that recovers the row."""
 
     def test_the_fence_holds_the_tree_and_names_the_void(self) -> None:
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.discrepancy(_PATH)
         row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
@@ -626,14 +626,14 @@ class LiveOrders(_HoldCase):
     def test_a_paused_order_still_clearing_its_carried_tag_is_held(self) -> None:
         self.pause_with_a_carried_tag(_ACROSS)
         self.assertTrue(holds_paused_carry(self.ledger, _ACROSS), "the fixture pauses it")
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.discrepancy(_PATH)
         self.assertTrue(is_held(self.ledger, _OTHER, _ACROSS))
 
     def test_an_order_closed_otherwise_is_not_held(self) -> None:
         self.seat_move(_ACROSS, "accepted", acceptance_ready=True)
         self.seat_move(_ACROSS, "closed", decision="proceed", attestor="g0")
-        self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         self.discrepancy(_PATH)
         self.assertFalse(is_held(self.ledger, _OTHER, _ACROSS))
         self.assertTrue(is_held(self.ledger, _STAMP, _SIBLING), "a live order is still held")

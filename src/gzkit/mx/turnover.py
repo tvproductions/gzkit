@@ -192,7 +192,7 @@ class TurnoverTag(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    tag_id: str = Field(..., description="TAG-<NN>-<slug>")
+    tag_id: str = Field(..., description="TAG-nnnn-<slug>")
     order: str = Field(..., description="The order the tag is issued on")
     work_package: str = Field(..., description="The repair package of the order")
     surface: str = Field(..., description="The surface as written, <kind>:<name>")

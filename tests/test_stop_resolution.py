@@ -177,7 +177,7 @@ class TheStoredResolution(unittest.TestCase):
     def test_evidence_off_its_answer_or_missing_from_it_is_refused(self) -> None:
         coordinator = {"mx_session_id": SESSION}
         for fields in (
-            {"answer": "remedy-authorized", "entries": ["ENT-01-rework"]},
+            {"answer": "remedy-authorized", "entries": ["ENT-0001-rework"]},
             {"answer": "rework-done"},
             {"answer": "remedy-authorized", "exit_taken": "terminate"},
         ):
@@ -495,8 +495,8 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
             {"exit_taken": "terminate"},
             {"req": "REQ-1"},
             {"commit": "ab" * 20},
-            {"entries": ("ENT-01-rework",)},
-            {"tags": ("TAG-01-check",)},
+            {"entries": ("ENT-0001-rework",)},
+            {"tags": ("TAG-0001-check",)},
             {"departure": "DEP-1"},
         ):
             with self.subTest(fields=fields):
@@ -525,7 +525,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
         for fields in (
             {**STORED_WORDS, "answer": "operator-ruling"},
             {**STORED_WORDS, "exit_taken": "terminate"},
-            {**STORED_WORDS, "entries": ["ENT-01-rework"]},
+            {**STORED_WORDS, "entries": ["ENT-0001-rework"]},
             {"mx_session_id": SESSION},
         ):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
@@ -708,7 +708,7 @@ class ReworkIsAuthorizedThenDone(_ResolveCase):
         self.answer("remedy-authorized")
         elsewhere = _seat_entry(self.ledger, _REPAIR, "ORD-09-else")
         for entry, pins in (
-            ("ENT-80-none", "is not booked"),
+            ("ENT-0080-none", "is not booked"),
             (elsewhere, "is booked on ORD-09-else"),
             (early, "before the remedy was authorized"),
         ):
@@ -742,7 +742,7 @@ class ATagDiscrepancyIsAuthorizedThenCorrected(_ResolveCase):
 
     def test_a_tag_never_issued_is_refused(self) -> None:
         self.answer("remedy-authorized")
-        self.refused_answer("tag-corrected", pins="is not issued", tags=("TAG-80-none",))
+        self.refused_answer("tag-corrected", pins="is not issued", tags=("TAG-0080-none",))
 
     def test_a_tag_with_no_tag_out_event_since_the_remedy_is_refused(self) -> None:
         tag = _seat_tag(self.ledger, _REPAIR, _ORDER, _SURFACE)
@@ -1210,7 +1210,7 @@ class _TagRemedyCase(_RemedyCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.issue = self.seat_tag("TAG-01-stamp", _IMPORT, _PATH)
+        self.issue = self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
         hang = {
             **{field: getattr(self.issue, field) for field in LINE_ITEM},
             "event": "tag_hung",

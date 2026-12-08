@@ -11,6 +11,35 @@ from typing import Any, Literal, get_args, get_origin, override
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic import ValidationError as PydanticValidationError
 
+from gzkit.core.domain.identifiers import (
+    ADR_FRONTMATTER_ID_PATTERN,
+    ADR_ID_BODY,
+    ADR_ID_PARTS_BODY,
+    ADR_POOL_ID_BODY,
+    ADR_POOL_PREFIX_BODY,
+    ADR_PRD_PREFIX_BODY,
+    ADR_PREFIX_BODY,
+    ADR_SEMVER_COMPONENTS_BODY,
+    ADR_SHORT_ID_BODY,
+    ARTIFACT_PREFIX_BODY,
+    ARTIFACT_REF_BODY,
+    CATALOG_REQ_ID_BODY,
+    OBPI_ANY_WIDTH_SHORT_ID_BODY,
+    OBPI_FRONTMATTER_ID_PATTERN,
+    OBPI_ID_BODY,
+    OBPI_ID_PARTS_BODY,
+    OBPI_SHORT_ID_BODY,
+    REQ_ID_BODY,
+    REQ_ID_BODY_PLAIN,
+    REQ_SHORT_ID_BODY,
+    SEMVER_BODY,
+    TASK_ID_BODY,
+    TASK_ID_BODY_PLAIN,
+    TASK_SLUG_ID_BODY,
+)
+from gzkit.core.domain.identifiers import (
+    LEGACY_SLUG_BODY as SLUG_BODY,
+)
 from gzkit.skill_contract import SKILL_DESCRIPTION_MAX_CHARS
 
 # ---------------------------------------------------------------------------
@@ -19,68 +48,28 @@ from gzkit.skill_contract import SKILL_DESCRIPTION_MAX_CHARS
 #
 # Nothing outside the seam spells an ADR, OBPI, REQ or TASK grammar
 # (`docs/governance/harbor-ro2-identity-seam.md` § The seam, item 1); readers embed
-# these bodies, and `gz validate --id-seam` ratchets the copies that remain.
-# Widths are settled here, at the two digits the JSON schemas and the REQ grammar
-# already pinned (GHI #615). Measured 2026-10-18 before the TASK and identity-surface
-# tightening: no live id in the ledger, the briefs, the commit trailers, the
-# `@covers` bindings or the scenario tags uses another width.
+# the bodies, and `gz validate --id-seam` ratchets the copies that remain. The bodies
+# live in the identifier module, `gzkit.core.domain.identifiers`, the one home of every
+# record-id grammar (requirements model § 13.2, W34); this module re-exports them for
+# its readers (RP-0002's second task).
 
-SEMVER_BODY = r"\d+\.\d+\.\d+"
-SLUG_BODY = r"[a-z0-9-]+"
-ITEM_BODY = r"\d{2}"
 
-ADR_SHORT_ID_BODY = rf"ADR-{SEMVER_BODY}"
-ADR_ID_BODY = rf"{ADR_SHORT_ID_BODY}-{SLUG_BODY}"
-ADR_POOL_ID_BODY = rf"ADR-pool\.{SLUG_BODY}"
-OBPI_SHORT_ID_BODY = rf"OBPI-{SEMVER_BODY}-{ITEM_BODY}"
-OBPI_ID_BODY = rf"{OBPI_SHORT_ID_BODY}-{SLUG_BODY}"
-#: The OBPI short form with its semver and item captured, for readers that need the parts.
-OBPI_ID_PARTS_BODY = rf"OBPI-(?P<semver>{SEMVER_BODY})-(?P<item>{ITEM_BODY})"
-#: An OBPI or ADR reference read loosely on purpose: a malformed item index (``-2``) is
-#: still a reference, so the brief cross-reference audit can report it as drift.
-ARTIFACT_REF_BODY = (
-    rf"(?P<kind>OBPI|ADR)-(?P<ver>{SEMVER_BODY})"
-    r"(?:-(?P<seq>\d+)(?:-(?P<slug>[a-z0-9][a-z0-9-]*))?)?"
-)
-#: The whole item number whatever its width, for the one reader that attested REQ-0.35.0-15-02
-#: binds to it: a run's short form ends where the item number does, so item 7 and item 100
-#: each have one.
-OBPI_ANY_WIDTH_SHORT_ID_BODY = rf"OBPI-{SEMVER_BODY}-\d+"
-#: The kind prefixes a link or header may open with, read loosely: a parent link may name
-#: any PRD, ADR or OBPI, well-formed or not.
-ARTIFACT_PREFIX_BODY = r"(?:PRD|ADR|OBPI)-"
-#: The ADR short form with its semver captured.
-ADR_ID_PARTS_BODY = rf"ADR-(?P<semver>{SEMVER_BODY})"
-#: The ADR short form with its semver split into numeric parts, for ordering readers.
-ADR_SEMVER_COMPONENTS_BODY = r"ADR-(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
-#: The ``ADR-`` and ``ADR-pool.`` openers, for readers that scan a loose token after them
-#: (a directory name, an H1, a parent line) and so cannot demand a whole id.
-ADR_PREFIX_BODY = r"ADR-"
-ADR_POOL_PREFIX_BODY = r"ADR-pool\."
-#: The ADR or PRD opener a document header may start with.
-ADR_PRD_PREFIX_BODY = r"(?:ADR|PRD)-"
-REQ_ID_BODY = (
-    rf"REQ-(?P<semver>{SEMVER_BODY})-(?P<obpi_item>{ITEM_BODY})-(?P<criterion>{ITEM_BODY})"
-)
-#: The REQ grammar with no capture groups, for readers that embed it.
-REQ_ID_BODY_PLAIN = rf"REQ-{SEMVER_BODY}-{ITEM_BODY}-{ITEM_BODY}"
-#: The item-criterion form (``REQ-NN-MM``) a commit message cites, relative to its ADR.
-REQ_SHORT_ID_BODY = rf"REQ-{ITEM_BODY}-{ITEM_BODY}"
-#: The catalog REQ form (``REQ-<n>``): sequential, area-free, never reused. It carries
-#: no dots, so it never reads as the legacy form (drydock RO-3).
-CATALOG_REQ_ID_BODY = r"REQ-[1-9][0-9]*"
-TASK_ID_BODY = (
-    rf"TASK-(?P<semver>{SEMVER_BODY})-(?P<obpi_item>{ITEM_BODY})"
-    rf"-(?P<req_index>{ITEM_BODY})-(?P<seq>{ITEM_BODY})"
-)
-#: The numeric TASK grammar with no capture groups.
-TASK_ID_BODY_PLAIN = rf"TASK-{SEMVER_BODY}-{ITEM_BODY}-{ITEM_BODY}-{ITEM_BODY}"
-#: The direct-fix TASK form, a kebab slug with an optional GHI anchor (GHI #552).
-TASK_SLUG_ID_BODY = r"TASK-[a-z][a-z0-9-]*(?:-#\d+)?"
-
-#: The frontmatter ``id`` patterns the JSON schemas carry byte for byte.
-ADR_FRONTMATTER_ID_PATTERN = rf"^(?:{ADR_POOL_ID_BODY}|{ADR_ID_BODY})$"
-OBPI_FRONTMATTER_ID_PATTERN = rf"^{OBPI_SHORT_ID_BODY}(-{SLUG_BODY})?$"
+#: The legacy bodies this module re-exports for its readers and does not use itself; their
+#: home is the identifier module.
+__all__ = [
+    "ADR_ID_BODY",
+    "ADR_POOL_ID_BODY",
+    "ADR_PRD_PREFIX_BODY",
+    "ADR_PREFIX_BODY",
+    "ADR_SEMVER_COMPONENTS_BODY",
+    "ARTIFACT_PREFIX_BODY",
+    "ARTIFACT_REF_BODY",
+    "OBPI_ANY_WIDTH_SHORT_ID_BODY",
+    "OBPI_ID_BODY",
+    "REQ_SHORT_ID_BODY",
+    "SEMVER_BODY",
+    "TASK_SLUG_ID_BODY",
+]
 
 
 class IdKind(enum.StrEnum):

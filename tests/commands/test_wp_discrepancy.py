@@ -70,13 +70,13 @@ class RecordWiringTests(_DiscrepancyCase):
             "record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE
         )
         # then the line is booked on the typed order, with no performer, under the session
-        self.assertEqual((code, output), (0, "Recorded DSC-01-hook-left-off on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Recorded DSC-0001-hook-left-off on ORD-01-import."))
         self.assertEqual(
             [
                 (r["discrepancy_id"], r["order"], r.get("dispatch_id"), r["mx_session_id"])
                 for r in _rows("discrepancy_recorded")
             ],
-            [("DSC-01-hook-left-off", "ORD-01-import", None, "test-session")],
+            [("DSC-0001-hook-left-off", "ORD-01-import", None, "test-session")],
         )
 
     def test_json_mode_prints_the_recorded_event(self) -> None:
@@ -129,11 +129,11 @@ class RecordWiringTests(_DiscrepancyCase):
 
     def test_a_malformed_tag_row_refuses_the_record_naming_its_void(self) -> None:
         # given a tag_issued row the tag log cannot read
-        _seat_malformed("tag_issued", "TAG-01-size")
+        _seat_malformed("tag_issued", "TAG-0001-size")
         # when the coordinator's line cites a tag, so the record reads the tag log
         code, output = self.run_gz(
             *("record", "--order", "ORD-01-import", "--source", "left-broken", *_LINE),
-            *("--tag", "TAG-01-size"),
+            *("--tag", "TAG-0001-size"),
         )
         # then the reader's refusal is a policy breach naming its recovery, nothing booked
         self.assertEqual(code, 3, output)
@@ -158,20 +158,20 @@ class ClearWiringTests(_DiscrepancyCase):
         # given the line and an entry of its package
         # when
         code, output = self.run_gz(
-            "clear", "DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import"
+            "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"
         )
         # then the clear is booked, citing the entry
-        self.assertEqual((code, output), (0, "Cleared DSC-01-hook-left-off on ORD-01-import."))
+        self.assertEqual((code, output), (0, "Cleared DSC-0001-hook-left-off on ORD-01-import."))
         self.assertEqual(
             [(r["discrepancy_id"], r["entry_id"]) for r in _rows("discrepancy_cleared")],
-            [("DSC-01-hook-left-off", "ENT-01-stamp-import")],
+            [("DSC-0001-hook-left-off", "ENT-0001-stamp-import")],
         )
 
     def test_json_mode_prints_the_cleared_event_under_its_session(self) -> None:
         # given the line and an entry of its package
         # when the clear asks for JSON
         code, output = self.run_gz(
-            "clear", "DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import", "--json"
+            "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import", "--json"
         )
         # then the event booked, never the human line, under the open MX session (ruling 9)
         self.assertEqual(code, 0, output)
@@ -182,10 +182,10 @@ class ClearWiringTests(_DiscrepancyCase):
 
     def test_a_malformed_entry_row_refuses_the_clear_naming_its_void(self) -> None:
         # given an entry_booked row the maintenance record cannot read
-        _seat_malformed("entry_booked", "ENT-02-broken")
+        _seat_malformed("entry_booked", "ENT-0002-broken")
         # when the clear cites an entry, so it reads the maintenance record
         code, output = self.run_gz(
-            "clear", "DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import"
+            "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"
         )
         # then the reader's refusal is a policy breach naming its recovery, nothing booked
         self.assertEqual(code, 3, output)
@@ -197,7 +197,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.stamp_as(self.dispatch)
         # when
         code, output = self.run_gz(
-            "clear", "DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import"
+            "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"
         )
         # then the coordinator alone clears: exit 3, nothing booked
         self.assertEqual(code, 3, output)
@@ -211,7 +211,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
         os.environ["PATH"] = empty.resolve().as_posix()
         # when
-        code, output = self.run_gz("clear", "DSC-01-hook-left-off", "--ghi", "1412")
+        code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
         # then a System/IO error, never a policy breach (ruling 180; cli.md § Exit Codes)
         self.assertEqual(code, 2, output)
         self.assertIn("could not be read through `gh`", output)
@@ -222,9 +222,9 @@ class ClearWiringTests(_DiscrepancyCase):
         # when
         code, output = self.run_gz(
             "clear",
-            "DSC-01-hook-left-off",
+            "DSC-0001-hook-left-off",
             "--entry",
-            "ENT-01-stamp-import",
+            "ENT-0001-stamp-import",
             *("--recurs", "2026-01-01T00:00:00+00:00", "--recurs", "#999999999"),
         )
         # then the first citation is read and refused by name, so the flag repeats onto the clear
@@ -242,9 +242,9 @@ class ClearWiringTests(_DiscrepancyCase):
         # when
         code, output = self.run_gz(
             "clear",
-            "DSC-01-hook-left-off",
+            "DSC-0001-hook-left-off",
             "--entry",
-            "ENT-01-stamp-import",
+            "ENT-0001-stamp-import",
             *(arg for cite in cites for arg in ("--recurs", cite)),
         )
         # then a config error names the registry, and nothing is booked (cli.md § Exit Codes)
@@ -281,7 +281,7 @@ class ClearWiringTests(_DiscrepancyCase):
         # given a stand-in gh that answers issue 1412 open
         self.install_gh("200 OK", '{"number": 1412, "state": "open"}', 0)
         # when
-        code, output = self.run_gz("clear", "DSC-01-hook-left-off", "--ghi", "1412")
+        code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
         # then the line leaves the list as the open issue it was filed as (ruling 180)
         self.assertEqual(code, 0, output)
         self.assertEqual([r["ghi"] for r in _rows("discrepancy_cleared")], [1412])
@@ -291,7 +291,7 @@ class ClearWiringTests(_DiscrepancyCase):
         # given a stand-in gh that answers issue 1412 closed
         self.install_gh("200 OK", '{"number": 1412, "state": "closed"}', 0)
         # when
-        code, output = self.run_gz("clear", "DSC-01-hook-left-off", "--ghi", "1412")
+        code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
         # then a policy breach: a filed line leaves as an open problem report (ruling 180)
         self.assertEqual(code, 3, output)
         self.assertIn("#1412 is closed", output)
@@ -302,7 +302,7 @@ class ClearWiringTests(_DiscrepancyCase):
         # given a stand-in gh whose API answers issue 1412 404 Not Found
         self.install_gh("404 Not Found", '{"message": "Not Found"}', 1)
         # when
-        code, output = self.run_gz("clear", "DSC-01-hook-left-off", "--ghi", "1412")
+        code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
         # then bad evidence, exit 3, never an outage to retry (ruling 182)
         self.assertEqual(code, 3, output)
         self.assertIn("#1412 does not exist", output)
@@ -316,7 +316,7 @@ class ClearWiringTests(_DiscrepancyCase):
         os.environ["PATH"] = empty.resolve().as_posix()
         # when the clear cites a GHI under --recurs
         code, output = self.run_gz(
-            *("clear", "DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import"),
+            *("clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"),
             *("--recurs", "#1412"),
         )
         # then an outage, exit 2, never "names nothing" at 3 (ruling 182)
@@ -343,7 +343,7 @@ class ShowWiringTests(_DiscrepancyCase):
         self.unstamp()
         code, output = self.run_gz(
             "clear",
-            *("DSC-01-hook-left-off", "--entry", "ENT-01-stamp-import"),
+            *("DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"),
             *("--root-cause", "Disabled for the repair.", "--corrective-action", "Restored."),
         )
         self.assertEqual(code, 0, output)
@@ -369,7 +369,7 @@ class ShowWiringTests(_DiscrepancyCase):
         # then the line, its grade, event and recorder, and no clear
         lines = output.splitlines()
         self.assertEqual(code, 0, output)
-        self.assertEqual(lines[0], "DSC-01-hook-left-off on ORD-01-import (WP-01-stamp)")
+        self.assertEqual(lines[0], "DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp)")
         self.assertIn("  Grade:       due-by-event", lines)
         self.assertIn("  Due by:      the restoration", lines)
         self.assertIn("  Cleared:     open", lines)
@@ -384,8 +384,10 @@ class ShowWiringTests(_DiscrepancyCase):
         # then the open view is empty, and --all marks the line cleared with its evidence
         self.assertEqual(default[1].strip(), "No discrepancy is open.")
         lines = every[1].splitlines()
-        self.assertEqual(lines[0], "DSC-01-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)")
-        self.assertTrue(any(line.endswith("on ENT-01-stamp-import") for line in lines), every[1])
+        self.assertEqual(
+            lines[0], "DSC-0001-hook-left-off on ORD-01-import (WP-01-stamp) (cleared)"
+        )
+        self.assertTrue(any(line.endswith("on ENT-0001-stamp-import") for line in lines), every[1])
         self.assertIn("  Root cause:  Disabled for the repair.", lines)
         self.assertIn("  Corrective:  Restored.", lines)
 
@@ -405,7 +407,7 @@ class ShowWiringTests(_DiscrepancyCase):
 class ShowRefusalWiringTests(_DiscrepancyCase):
     def test_a_malformed_discrepancy_row_exits_3_naming_its_void(self) -> None:
         # given a discrepancy_recorded row the list cannot read
-        _seat_malformed("discrepancy_recorded", "DSC-01-broken")
+        _seat_malformed("discrepancy_recorded", "DSC-0001-broken")
         # when the list is shown
         result = self.runner.invoke(main, ["wp", "discrepancy", "show"])
         # then a policy breach naming the void that recovers the row (ruling 9)

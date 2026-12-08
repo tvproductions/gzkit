@@ -61,11 +61,11 @@ $ uv run gz wp tag show
 No tag is open.
 ```
 
-After `gz wp tag issue` booked `TAG-01-hexagon`, not yet hung:
+After `gz wp tag issue` booked `TAG-0001-hexagon`, not yet hung:
 
 ```console
 $ uv run gz wp tag show
-TAG-01-hexagon on ORD-01-import
+TAG-0001-hexagon on ORD-01-import
   Hung by:     not hung
   Clearance:   not authorized
   Cleared by:  not cleared
@@ -82,7 +82,7 @@ With `--all`:
 
 ```console
 $ uv run gz wp tag show --all
-TAG-01-hexagon on ORD-01-import (open)
+TAG-0001-hexagon on ORD-01-import (open)
   Hung by:     not hung
   Clearance:   not authorized
   Cleared by:  not cleared
@@ -107,7 +107,7 @@ $ uv run gz wp tag show --all --json
     "event": "tag_issued",
     "hang": null,
     "hazard": "The scope reads a half-built map.",
-    "id": "TAG-01-hexagon",
+    "id": "TAG-0001-hexagon",
     "is_open": true,
     "mx_session_id": "test-session",
     "order": "ORD-01-import",
@@ -120,18 +120,18 @@ $ uv run gz wp tag show --all --json
     "surface_kind": "validator",
     "surface_name": "hexagon_tests",
     "tag_class": "Caution",
-    "tag_id": "TAG-01-hexagon",
+    "tag_id": "TAG-0001-hexagon",
     "ts": "2026-11-18T08:46:25.478839+00:00",
     "work_package": "WP-01-stamp"
   }
 ]
 ```
 
-In a second project, after the `Repair` dispatch hung `TAG-01-stamp-hook` (ruling 129):
+In a second project, after the `Repair` dispatch hung `TAG-0001-stamp-hook` (ruling 129):
 
 ```console
 $ uv run gz wp tag show
-TAG-01-stamp-hook on ORD-01-import
+TAG-0001-stamp-hook on ORD-01-import
   Hung by:     D-c978f7bbe77ca6ac
   Clearance:   not authorized
   Cleared by:  not cleared
@@ -159,7 +159,7 @@ $ uv run gz wp tag show --all --json
       "dispatch_id": "D-c978f7bbe77ca6ac",
       "event": "tag_hung",
       "hazard": "The scope reads a half-built map.",
-      "id": "TAG-01-stamp-hook",
+      "id": "TAG-0001-stamp-hook",
       "issued_by_session": "test-session",
       "mx_session_id": "test-session",
       "order": "ORD-01-import",
@@ -171,12 +171,12 @@ $ uv run gz wp tag show --all --json
       "surface_kind": "validator",
       "surface_name": "hexagon_tests",
       "tag_class": "Danger",
-      "tag_id": "TAG-01-stamp-hook",
+      "tag_id": "TAG-0001-stamp-hook",
       "ts": "2026-11-18T08:46:25.503186+00:00",
       "work_package": "WP-01-stamp"
     },
     "hazard": "The scope reads a half-built map.",
-    "id": "TAG-01-stamp-hook",
+    "id": "TAG-0001-stamp-hook",
     "is_open": true,
     "mx_session_id": "test-session",
     "order": "ORD-01-import",
@@ -189,7 +189,7 @@ $ uv run gz wp tag show --all --json
     "surface_kind": "validator",
     "surface_name": "hexagon_tests",
     "tag_class": "Danger",
-    "tag_id": "TAG-01-stamp-hook",
+    "tag_id": "TAG-0001-stamp-hook",
     "ts": "2026-11-18T08:46:25.485440+00:00",
     "work_package": "WP-01-stamp"
   }
@@ -202,7 +202,7 @@ until its clear:
 
 ```console
 $ uv run gz wp tag show
-TAG-01-stamp-hook on ORD-01-import
+TAG-0001-stamp-hook on ORD-01-import
   Hung by:     D-c978f7bbe77ca6ac
   Clearance:   authorized
   Cleared by:  not cleared
@@ -227,7 +227,7 @@ and `--all` names the clear's dispatch and the position found:
 
 ```console
 $ uv run gz wp tag show --all
-TAG-01-stamp-hook on ORD-01-import (closed)
+TAG-0001-stamp-hook on ORD-01-import (closed)
   Hung by:     D-c978f7bbe77ca6ac
   Clearance:   authorized
   Cleared by:  D-7b45765599187c69, found off

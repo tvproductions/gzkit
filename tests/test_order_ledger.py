@@ -1074,8 +1074,8 @@ class CarryTests(_OrderCase):
         line = DiscrepancyRecordedEvent.model_validate(
             {
                 "event": "discrepancy_recorded",
-                "id": "DSC-01-seated",
-                "discrepancy_id": "DSC-01-seated",
+                "id": "DSC-0001-seated",
+                "discrepancy_id": "DSC-0001-seated",
                 "order": "ORD-01-import",
                 "work_package": "WP-01-stamp",
                 "grade": "due-by-event",

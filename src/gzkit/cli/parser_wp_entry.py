@@ -60,7 +60,7 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
         help="The maintenance record: one entry per act of maintenance",
         description=(
             "Commands over the maintenance record, ledger events rendered as a\n"
-            "view. An entry is ENT-<NN>-<slug> (RP-12 rulings 8, 168, 169)."
+            "view. An entry is ENT-nnnn-<slug> (RP-12 rulings 8, 168, 169)."
         ),
         epilog=build_epilog([*_BOOK_EXAMPLES[:1], _SHOW_EXAMPLES[0]]),
     )

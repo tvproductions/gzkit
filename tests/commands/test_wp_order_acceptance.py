@@ -119,7 +119,7 @@ class _ReviewTierCase(_OrderAcceptance):
 
     _QAI_ID = "D-00000000000000a1"
     #: The point a seated QAI dispatch names, its subject (rulings 244 and 245).
-    _POINT = "TAG-01-stamp/hang"
+    _POINT = "TAG-0001-stamp/hang"
 
     @override
     def setUp(self) -> None:
@@ -532,8 +532,8 @@ class TestTheOrdersGate(_OrderAcceptance):
         line = DiscrepancyRecordedEvent.model_validate(
             {
                 "event": "discrepancy_recorded",
-                "id": "DSC-01-carry",
-                "discrepancy_id": "DSC-01-carry",
+                "id": "DSC-0001-carry",
+                "discrepancy_id": "DSC-0001-carry",
                 "order": _ORDER,
                 "work_package": _PACKAGE,
                 "grade": "due-by-event",
@@ -702,7 +702,7 @@ class TestTheOrdersDeparture(_OrderAcceptance):
 
     def test_a_departure_leaves_the_orders_inspections_standing(self) -> None:
         """Ruling 247: an inspection names no obligation, so no departure moves it out."""
-        order, qai, point = "ORD-02-matcher", "D-00000000000000c1", "TAG-01-stamp/hang"
+        order, qai, point = "ORD-02-matcher", "D-00000000000000c1", "TAG-0001-stamp/hang"
         self.wp("acceptance", order, "init", "--author", "implementing-session")
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
             ledger_row(
