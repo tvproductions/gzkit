@@ -36,6 +36,7 @@ from gzkit.core.domain.identifiers import (
 )
 from gzkit.models.catalog import load_catalog
 from gzkit.pipeline_runtime import RunCrossing, record_run_position
+from gzkit.registries import RegistryError
 
 
 class InitRequiresAuthorError(ValueError):
@@ -136,11 +137,10 @@ def obpi_acceptance_cmd(
 
     """
     root = get_project_root()
-    obpi_id = _stored_run_id(root, obpi_id)
     try:
         result, successful = _execute(
             root,
-            obpi_id,
+            _stored_run_id(root, obpi_id),
             action,
             author=author,
             specification=specification,
@@ -192,10 +192,18 @@ def _stored_run_id(root: Path, name: str) -> str:
     Returns:
         The stored id, or the name as typed.
 
+    Raises:
+        ValueError: The catalog is unreadable; acceptance is blocked on the store, as
+            :func:`resolve_brief` refuses it.
+
     """
     if not _names_a_run(name):
         return name
-    resolved = load_catalog(root).stored_ids({"work_package": name, "order": name})
+    try:
+        catalog = load_catalog(root)
+    except RegistryError as exc:
+        raise ValueError(str(exc)) from exc
+    resolved = catalog.stored_ids({"work_package": name, "order": name})
     package, order = resolved["work_package"], resolved["order"]
     return package if package != name else order
 

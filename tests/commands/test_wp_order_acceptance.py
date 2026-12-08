@@ -417,6 +417,16 @@ class TestTheOrdersContract(_OrderAcceptance):
         self.assertIsInstance(raised, ValueError)
         self.assertIn("RO-0009-ghost", str(raised))
 
+    def test_the_verb_refuses_an_unreadable_store_as_blocked_by_any_name(self) -> None:
+        """#1302's third review: reading a name must not lift a broken store out of exit 3."""
+        store = Path("data") / "catalog" / "orders.json"
+        store.write_text("{not json", encoding="utf-8")
+        for name in (_ORDER, "RO-0001", "ORD-01-import"):
+            with self.subTest(name=name):
+                output = " ".join(self.wp("acceptance", name, "status", code=3).split())
+                self.assertIn("Acceptance blocked", output)
+                self.assertIn("orders.json", output)
+
     def test_an_unreadable_order_store_is_refused_as_the_store_never_as_a_brief(self) -> None:
         """An order id resolves against the catalog; it is never looked up as an OBPI brief."""
         store = Path("data") / "catalog" / "orders.json"
