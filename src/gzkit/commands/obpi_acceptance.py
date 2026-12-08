@@ -28,6 +28,13 @@ from gzkit.commands.obpi_precomplete import ObpiEntryError, resolve_obpi_at_entr
 from gzkit.commands.open_session import open_session_id
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.config import GzkitConfig
+from gzkit.core.domain.identifiers import (
+    RoRecordId,
+    WoRecordId,
+    legacy_order_key,
+    package_short,
+)
+from gzkit.models.catalog import load_catalog
 from gzkit.pipeline_runtime import RunCrossing, record_run_position
 
 
@@ -129,6 +136,7 @@ def obpi_acceptance_cmd(
 
     """
     root = get_project_root()
+    obpi_id = _stored_run_id(root, obpi_id)
     try:
         result, successful = _execute(
             root,
@@ -158,6 +166,40 @@ def obpi_acceptance_cmd(
     return 0 if successful else 3
 
 
+def _names_a_run(name: str) -> bool:
+    """Say whether the identifier module reads a name as a package's or an order's.
+
+    Returns:
+        True for a package's or order's id or short form, an old drydock name or an `ORD-`
+        id; False for an OBPI id and anything else.
+
+    """
+    if package_short(name) is not None or legacy_order_key(name) is not None:
+        return True
+    return any(
+        isinstance(kind.parse(name), kind) or isinstance(kind.parse_short(name), int)
+        for kind in (WoRecordId, RoRecordId)
+    )
+
+
+def _stored_run_id(root: Path, name: str) -> str:
+    """Read a package's or order's name to the id the store holds it under (GHI #1302).
+
+    An old name or short form reaches its record, so the acceptance rows are kept under
+    the stored id (requirements model § 13.3). An OBPI id never reaches the catalog: it
+    stays keyed as typed (OBPI-0.35.0-15), and so does a name no record answers.
+
+    Returns:
+        The stored id, or the name as typed.
+
+    """
+    if not _names_a_run(name):
+        return name
+    resolved = load_catalog(root).stored_ids({"work_package": name, "order": name})
+    package, order = resolved["work_package"], resolved["order"]
+    return package if package != name else order
+
+
 def _execute(
     root: Path,
     obpi_id: str,
@@ -177,9 +219,11 @@ def _execute(
     ``human-review`` name the OBPI once, here, by the launcher's resolver
     before anything is read or imported (:func:`resolve_obpi_at_entry`). The
     boundary is recorded under the id it returns. The acceptance records stay
-    keyed by ``obpi_id`` as typed, and ``init``, ``prove`` and ``status``
-    resolve nothing. A work package has no launch, so it marks no boundary:
-    its position is replayed from its own rows (ruling 18).
+    keyed by an OBPI's ``obpi_id`` as typed, and ``init``, ``prove`` and
+    ``status`` resolve nothing; a package's or order's name was already read to
+    its stored id at the verb's entry (:func:`_stored_run_id`). A work package has
+    no launch, so it marks no boundary: its position is replayed from its own rows
+    (ruling 18).
 
     Returns:
         Tuple of (result payload dict, whether the action succeeded).

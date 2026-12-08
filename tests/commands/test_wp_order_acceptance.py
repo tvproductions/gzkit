@@ -385,6 +385,15 @@ class TestTheOrdersContract(_OrderAcceptance):
         self.assertIsNotNone(load_history(self.root, _ORDER).contract)
         self.assertEqual({row["id"] for row in self.rows("acceptance_recorded")}, {_ORDER})
 
+    def test_an_order_reached_by_an_old_name_keeps_its_records_under_its_id(self) -> None:
+        """GHI #1302's review (F2): acceptance takes an order by any of its names (§ 13.3)."""
+        self.wp("acceptance", "ORD-01-import", "init", "--author", "implementing-session")
+        self.assertIsNotNone(load_history(self.root, _ORDER).contract)
+        self.assertEqual({row["id"] for row in self.rows("acceptance_recorded")}, {_ORDER})
+        by_short_form = json.loads(self.wp("acceptance", "RO-0001", "status", code=3))
+        by_id = json.loads(self.wp("acceptance", _ORDER, "status", code=3))
+        self.assertEqual(by_short_form, by_id)
+
     def test_acceptance_starts_only_on_a_commenced_order(self) -> None:
         self.new("matcher")
         output = self.wp("acceptance", "RO-0002-matcher", "init", "--author", "a", code=3)
