@@ -166,7 +166,9 @@ Foundation ADR IDs (`0.0.x`) are nominal integers — unique identifiers, not se
 
 ### Imports edited with their usage
 
-When adding imports in an Edit call, always include the code that uses them in the same edit. The post-edit ruff hook removes unused imports immediately — splitting import addition and usage across separate edits causes the import to be deleted before it's referenced.
+When adding imports in an Edit call, always include the code that uses them in the same edit.
+
+*Corrected 2026-12-08 (GHI #1280):* the lifted text went on: "The post-edit ruff hook removes unused imports immediately — splitting import addition and usage across separate edits causes the import to be deleted before it's referenced." That is no longer true: `.claude/hooks/post-edit-ruff.py` has reported lint findings without modifying files since GHI #239, so nothing deletes the import. The `AGENTS.md` binding dropped the same clause on the same date.
 
 ### Version bump → release ceremony
 
