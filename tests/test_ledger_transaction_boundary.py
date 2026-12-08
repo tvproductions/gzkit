@@ -30,7 +30,7 @@ import tempfile
 import threading
 import time
 import unittest
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -619,8 +619,8 @@ class TestTsIsFixedUnderTheWriteLock(unittest.TestCase):
             built_second = LedgerEvent(event="adr_created", id="BUILT-SECOND")
 
             self.assertLess(
-                datetime.fromisoformat(built_first.ts),
-                datetime.fromisoformat(built_second.ts),
+                datetime.fromisoformat(built_first.ts).astimezone(UTC),
+                datetime.fromisoformat(built_second.ts).astimezone(UTC),
                 "precondition: the two builds must differ, or this test proves nothing",
             )
 
@@ -759,12 +759,12 @@ class TestAppendManyIsOneTransaction(unittest.TestCase):
             rows = _appended_rows(path)
         self.assertEqual([r["id"] for r in rows], ["BUILT-SECOND", "STATED", "BUILT-FIRST"])
         self.assertEqual(rows[1]["ts"], "2026-01-02T03:04:05+00:00")
-        stamps = [datetime.fromisoformat(str(rows[i]["ts"])) for i in (0, 2)]
+        stamps = [datetime.fromisoformat(str(rows[i]["ts"])).astimezone(UTC) for i in (0, 2)]
         self.assertEqual(
             stamps, sorted(stamps), "the row written second must not precede the first"
         )
         self.assertLess(
-            datetime.fromisoformat(built_first_at),
+            datetime.fromisoformat(built_first_at).astimezone(UTC),
             stamps[0],
             "an unstated ts is fixed at the write, not at construction",
         )
@@ -870,8 +870,14 @@ class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
             time.sleep(0.002)
             rebooked = ledger.book(booked)
             stored = [r["ts"] for r in _appended_rows(Path(tmp) / "ledger.jsonl")]
-        self.assertLess(datetime.fromisoformat(first), datetime.fromisoformat(second))
-        self.assertLess(datetime.fromisoformat(booked.ts), datetime.fromisoformat(rebooked.ts))
+        self.assertLess(
+            datetime.fromisoformat(first).astimezone(UTC),
+            datetime.fromisoformat(second).astimezone(UTC),
+        )
+        self.assertLess(
+            datetime.fromisoformat(booked.ts).astimezone(UTC),
+            datetime.fromisoformat(rebooked.ts).astimezone(UTC),
+        )
         self.assertEqual(stored, [first, second, booked.ts, rebooked.ts])
 
     def test_book_keeps_a_typed_events_stated_ts(self) -> None:

@@ -254,8 +254,8 @@ def step_reads_stage_reached(context, stage: str) -> None:
 def step_updated_after_start(context) -> None:
     for marker_path in context.run_markers:
         marker = _read(marker_path)
-        started_at = datetime.fromisoformat(marker["started_at"].replace("Z", "+00:00"))
-        updated_at = datetime.fromisoformat(marker["updated_at"].replace("Z", "+00:00"))
+        started_at = datetime.fromisoformat(marker["started_at"]).astimezone(UTC)
+        updated_at = datetime.fromisoformat(marker["updated_at"]).astimezone(UTC)
         assert updated_at > started_at, f"{marker_path.name}: {updated_at} <= {started_at}"
 
 

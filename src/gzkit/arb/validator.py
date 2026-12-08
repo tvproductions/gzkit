@@ -6,7 +6,6 @@ code and schema, and surfaces unknown schema IDs early.
 
 import json
 import shlex
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +21,7 @@ from gzkit.arb.ruff_reporter import SCHEMA_ID as LINT_SCHEMA_ID
 from gzkit.arb.step_reporter import SCHEMA_ID as STEP_SCHEMA_ID
 from gzkit.canonical_steps import CANONICAL_STEP_COMMANDS
 from gzkit.commands.common import get_project_root
+from gzkit.ledger_corrections import parse_ledger_ts
 
 
 class ArbReceiptValidationResult(BaseModel):
@@ -255,18 +255,24 @@ def _matches_retired_canon(name: str, observed: Any, timestamp: Any) -> bool:
         True when ``observed`` matches a retired command for ``name`` and the timestamp predates its
         retirement; False otherwise, including for a missing or unparseable timestamp.
 
+    Raises:
+        ValueError: A retirement instant in ``RETIRED_STEP_COMMANDS`` is not ISO-8601, a defect
+            in the table rather than in the receipt.
+
     """
     retired = RETIRED_STEP_COMMANDS.get(name)
     if retired is None or len(retired) == 0 or not isinstance(timestamp, str):
         return False
-    try:
-        emitted_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-    except ValueError:
+    emitted_at = parse_ledger_ts(timestamp)
+    if emitted_at is None:
         return False
     for retired_at_text, command in retired:
         if observed != command:
             continue
-        retired_at = datetime.fromisoformat(retired_at_text.replace("Z", "+00:00"))
+        retired_at = parse_ledger_ts(retired_at_text)
+        if retired_at is None:
+            msg = f"retirement instant is not ISO-8601: {retired_at_text!r}"
+            raise ValueError(msg)
         if emitted_at < retired_at:
             return True
     return False

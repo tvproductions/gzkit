@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 if TYPE_CHECKING:
     from gzkit.ledger import Ledger
 
+from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.lock_manager import list_locks, resolve_agent
 from gzkit.models.persona import load_persona
 from gzkit.obpi_lifecycle import operator_block_state
@@ -612,10 +613,8 @@ def check_reconcile_receipt_gate(
             continue
         if event.get("brief_id") != obpi_id:
             continue
-        ts_str = event.get("ts", "")
-        try:
-            ts = datetime.fromisoformat(str(ts_str).replace("Z", "+00:00"))
-        except ValueError:
+        ts = parse_ledger_ts(event.get("ts"))
+        if ts is None:
             continue
         if latest_ts is None or ts > latest_ts:
             latest_ts = ts

@@ -8,7 +8,6 @@ future steps.
 GHI #110: Step-by-step redesign from walkthrough analysis.
 """
 
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +63,7 @@ from gzkit.commands.status import (
 from gzkit.commands.validate_cmd import dispatch_validator_scope
 from gzkit.core.models import is_foundation_adr, normalize_adr_input
 from gzkit.ledger import Ledger, resolve_adr_lane
+from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.tasks import in_scope_task_id
 
 # ---------------------------------------------------------------------------
@@ -268,12 +268,21 @@ def _has_fresh_attestation_receipt(project_root: Path, state: CeremonyState) -> 
         True when any ``attested`` event for the ADR has a timestamp at or after the run's start,
         otherwise False.
 
+    Raises:
+        ValueError: The run's ``started_at`` is not ISO-8601.
+
     """
     config = ensure_initialized()
     ledger = Ledger(project_root / config.paths.ledger)
-    run_start = datetime.fromisoformat(state.started_at)
+    run_start = parse_ledger_ts(state.started_at)
+    if run_start is None:
+        msg = f"run started_at is not ISO-8601: {state.started_at!r}"
+        raise ValueError(msg)
     events = ledger.query(event_type="attested", artifact_id=state.adr_id)
-    return any(datetime.fromisoformat(event.ts) >= run_start for event in events)
+    return any(
+        (attested_at := parse_ledger_ts(event.ts)) is not None and attested_at >= run_start
+        for event in events
+    )
 
 
 def _gate_closeout_proof(project_root: Path, state: CeremonyState) -> None:

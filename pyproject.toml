@@ -50,7 +50,7 @@ dependencies = [
     # (operator, 2026-11-21, verbatim: "they need to migrate as libraries").
     # gz-mutation-witness is gzkit's former gzkit.mutation_witness; gz-mindload
     # is its former gzkit.complexity.cognitive. Both are stdlib plus Pydantic.
-    "gz-mindload>=0.1.0",
+    "gz-mindload>=0.1.1",
     "gz-mutation-witness>=0.6.0",
 ]
 
@@ -376,14 +376,17 @@ unused-ignore-comment = "ignore"
 # the reason). ty 0.0.92 refuses `sorted(rows, key=lambda r: r["comp"])` over the
 # untyped dict rows in docs/governance/completion-cost-2026-10-02-evidence, and
 # ty 0.0.109's redundant-condition-strict an always-true `isinstance` in its
-# gate_population_snapshot.py; editing the script would rewrite the record, so
-# both rules are exempted for these files.
+# gate_population_snapshot.py, and ty 1.3.0's unsupported-operator the
+# datetime arithmetic in context-phase-review-2026-10-04-evidence (datetime became
+# generic over its tzinfo); editing the script would rewrite the record, so each
+# rule is exempted for these files.
 [[tool.ty.overrides]]
 include = ["docs/governance/*-evidence/*.py"]
 
 [tool.ty.overrides.rules]
 no-matching-overload = "ignore"
 redundant-condition-strict = "ignore"
+unsupported-operator = "ignore"
 
 [dependency-groups]
 dev = [
@@ -404,7 +407,7 @@ dev = [
     # up, do not avoid hard work by clinging to older version of Ty." The 88
     # diagnostics 0.0.69 surfaced were latent defects the older release could not
     # see, so the checker moving is the signal to fix the code (GHI #789).
-    "ty>=1.2.0",
+    "ty>=1.3.0",
     # Pinned here rather than fetched via `uv run --with` (operator ruling
     # 2026-08-27, GHI #856). It backs the canonical "Tests pass" attestation
     # (`CANONICAL_STEP_COMMANDS["unittest"]`), and an ARB receipt is durable

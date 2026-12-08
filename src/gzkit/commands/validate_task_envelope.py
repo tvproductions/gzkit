@@ -25,6 +25,7 @@ from gzkit.core.models import (
 from gzkit.doc_coverage.manifest import MANPAGE_DIR
 from gzkit.executables import resolve_executable
 from gzkit.ledger import extract_bare_obpi_id
+from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.triangle import ReqId
 from gzkit.validate import ValidationError
 
@@ -444,11 +445,8 @@ def _sig_a_is_grandfathered_demotion(
     raw_ts = ev.get("ts")
     if not isinstance(raw_ts, str):
         return False
-    try:
-        emitted = datetime.fromisoformat(raw_ts)
-    except ValueError:
-        return False
-    return emitted <= _POOL_DEMOTION_ATTRIBUTION_CUTOVER
+    emitted = parse_ledger_ts(raw_ts)
+    return emitted is not None and emitted <= _POOL_DEMOTION_ATTRIBUTION_CUTOVER
 
 
 def _sig_a_attribution_drift(

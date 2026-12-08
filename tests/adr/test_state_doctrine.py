@@ -561,7 +561,7 @@ class TestRepairRebuildsADeletedMarker(_RepairableRun):
         rebuilt = self._rebuilt()
         self.assertEqual(rebuilt["updated_at"], crossed_at)
         self.assertEqual(rebuilt["started_at"], launched_at)
-        self.assertLess(datetime.fromisoformat(rebuilt["updated_at"]), repair_began)
+        self.assertLess(datetime.fromisoformat(rebuilt["updated_at"]).astimezone(UTC), repair_began)
 
     @covers("REQ-0.35.0-15-03")
     def test_a_launch_with_nothing_after_it_rebuilds_to_its_launch_values(self) -> None:

@@ -57,6 +57,7 @@ from gzkit.ledger import (
     normalize_req_proof_inputs,
     parse_frontmatter_value,
 )
+from gzkit.ledger_corrections import parse_ledger_ts
 from gzkit.tasks import in_scope_task_id
 from gzkit.traceability import find_covers_in_source
 from gzkit.utils import capture_validation_anchor
@@ -587,9 +588,8 @@ def _check_marker_freshness(payload: dict[str, Any]) -> tuple[bool, str]:
     started_at = payload.get("started_at")
     if not isinstance(started_at, str):
         return False, "marker started_at field is missing"
-    try:
-        ts = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
-    except ValueError:
+    ts = parse_ledger_ts(started_at)
+    if ts is None:
         return False, f"marker started_at is not parseable: {started_at!r}"
     age = datetime.now(UTC) - ts
     if age > timedelta(hours=_PIPELINE_MARKER_STALE_HOURS):

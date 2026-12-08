@@ -64,6 +64,7 @@ from gzkit.ledger import (
     read_corrected_rows,
     resolve_adr_lane,
 )
+from gzkit.ledger_corrections import parse_ledger_ts
 
 # section_body is used in _has_human_attestation_content for H2 section extraction
 from gzkit.ledger_events import (
@@ -797,9 +798,8 @@ def _latest_reconcile_receipt(
     for event in read_corrected_rows(ledger_path, stream="evidence"):
         if event.get("event") != "brief_reconciled" or event.get("brief_id") != obpi_id:
             continue
-        try:
-            ts = datetime.fromisoformat(str(event.get("ts", "")).replace("Z", "+00:00"))
-        except ValueError:
+        ts = parse_ledger_ts(event.get("ts"))
+        if ts is None:
             continue
         if latest_ts is None or ts > latest_ts:
             latest_ts = ts
