@@ -22,6 +22,9 @@ from gzkit.core.domain.identifiers import (
     TagRecordId,
     TaskRecordId,
     kind_table,
+    legacy_order_key,
+    package_aliases,
+    package_short,
 )
 from gzkit.kernel import ValidationErrors
 
@@ -217,6 +220,77 @@ class TestTheTableOfKinds(unittest.TestCase):
         self.assertEqual(rows[IdentifierKind.TASK].widths, (6,))
         self.assertEqual(rows[IdentifierKind.ADR].widths, (4, 3))
         self.assertEqual(rows[IdentifierKind.D].widths, ())
+
+
+class TestOldNamesResolve(unittest.TestCase):
+    """An old name resolves to its record as an alias, its number kept (§ 13.3; W17, W29, W30)."""
+
+    def test_every_name_of_the_astral_package_keys_rp_0009(self) -> None:
+        # given each name § 13.3 gives the package that was WP-01-astral-toolchain
+        names = (
+            "RP-9", "RO-9", "RP-0009", "RP-0009-astral-toolchain",
+            "WP-01", "WP-0001", "WP-01-astral-toolchain",
+        )  # fmt: skip
+        # when each is read as a package name
+        keys = {name: package_short(name) for name in names}
+        # then every one keys the repair package numbered 9
+        self.assertEqual(set(keys.values()), {"RP-0009"}, keys)
+
+    def test_a_drydock_name_keeps_its_number(self) -> None:
+        # given the drydock's packages by their old names, RP-0 to RP-15 and their RO- aliases
+        # when they are read
+        # then each keys the repair package of the same number
+        self.assertEqual(package_short("RP-2"), "RP-0002")
+        self.assertEqual(package_short("RO-0"), "RP-0000")
+        self.assertEqual(package_short("RO-15"), "RP-0015")
+
+    def test_a_name_past_the_drydocks_packages_keys_nothing(self) -> None:
+        # given bare names no drydock package ever held
+        # when they are read
+        # then neither keys a package, so no new number is reached by an old spelling
+        self.assertIsNone(package_short("RP-16"))
+        self.assertIsNone(package_short("RO-16"))
+
+    def test_a_padded_ro_is_an_orders_short_form_never_a_package(self) -> None:
+        # given a padded RO- short form, a repair order's (W30)
+        # when it is read as a package name
+        # then it keys no package
+        self.assertIsNone(package_short("RO-0009"))
+
+    def test_a_current_id_keys_itself(self) -> None:
+        # given a work package and a repair package minted in § 13.2's forms
+        # when each is read by its id or short form
+        # then each keys its own kind and number
+        self.assertEqual(package_short("WP-0002-resume"), "WP-0002")
+        self.assertEqual(package_short("WP-0002"), "WP-0002")
+        self.assertEqual(package_short("RP-0016-astral"), "RP-0016")
+
+    def test_a_package_lists_the_old_names_that_reach_it(self) -> None:
+        # given the drydock package 9, a drydock package 2 and a package minted after them
+        # when their old names are asked for
+        # then 9 has its drydock names and the retired WP- names, 2 its drydock names, 16 none
+        self.assertEqual(package_aliases("RP-0009"), ("RP-9", "RO-9", "WP-01", "WP-0001"))
+        self.assertEqual(package_aliases("RP-0002"), ("RP-2", "RO-2"))
+        self.assertEqual(package_aliases("RP-0016"), ())
+        self.assertEqual(package_aliases("WP-0002"), ())
+
+    def test_every_listed_old_name_resolves_back(self) -> None:
+        # given every drydock package's listed old names
+        for number in range(16):
+            short = f"RP-{number:04d}"
+            # when each is read as a package name
+            # then it keys the package that lists it
+            for name in package_aliases(short):
+                self.assertEqual(package_short(name), short, name)
+
+    def test_a_legacy_order_id_reads_to_its_number_and_slug(self) -> None:
+        # given an order id of the retired one series, ORD-<NN>-<slug>, and its short form
+        # when each is read
+        # then its number and slug carry over, for the WO- or RO- id its package's kind gives
+        self.assertEqual(legacy_order_key("ORD-03-fix-the-seam"), (3, "fix-the-seam"))
+        self.assertEqual(legacy_order_key("ORD-03"), (3, None))
+        self.assertIsNone(legacy_order_key("ORD-3"))
+        self.assertIsNone(legacy_order_key("RO-0003"))
 
 
 if __name__ == "__main__":

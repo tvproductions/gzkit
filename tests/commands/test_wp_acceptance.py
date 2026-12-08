@@ -58,7 +58,6 @@ def _record(package: str, *, kind: str = "delivery") -> dict[str, object]:
         "outcome": "H1.1" if delivery else None,
         "issues": [] if delivery else [1206],
         "lane": None if delivery else "lite",
-        "aliases": [],
         "modules": [] if delivery else ["data/catalog/"],
         "initial_conditions": "NA",
         "procedure": "NA",

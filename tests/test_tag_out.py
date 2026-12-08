@@ -143,7 +143,6 @@ def _package(wp_id: str, kind: str = "repair") -> WorkPackage:
         outcome=None if repair else "H1",
         issues=(1301,) if repair else (),
         lane="lite" if repair else None,
-        aliases=(),
         modules=("src/stamp.py",) if repair else (),
         initial_conditions="NA",
         procedure="NA",

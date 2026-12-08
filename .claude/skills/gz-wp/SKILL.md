@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-08
 metadata:
-  skill-version: "0.39.5"
+  skill-version: "0.40.0"
 model: sonnet
 ---
 
@@ -18,21 +18,20 @@ Run a work package through its record, lifecycle and change ladder with `gz wp`
 
 ## The record
 
-A work package is `delivery` (it names one outcome) or `repair` (it names one or
-more GitHub issues and stores its lane). Its record in
-`data/catalog/work_packages.json` holds the formal work package (initial
-conditions, procedure, test and inspection, system restoration, each text or
-`NA`), its objective quality evidence, its planned alterations and its
-departures from specification. Never edit the file by hand (ruling 3):
+A work package is `delivery` (one outcome) or `repair` (GitHub issues, its lane stored).
+Its record in `data/catalog/work_packages.json` holds the formal work package (its four
+sections, each text or `NA`), its OQE, alterations and departures. Never edit it by hand (ruling 3):
 
 ```bash
-uv run gz wp new --kind repair --slug <slug> --issue <n> --lane lite [--alias RO-<n>]
+uv run gz wp new --kind repair --slug <slug> --issue <n> --lane lite
 uv run gz wp new --kind delivery --slug <slug> --outcome <code> [--alteration ID:replaced:<text>]
 uv run gz wp attach <WP-id> --issue <n>
 ```
 
 Attaching an issue labels it `repair` and comments the package id on it (ruling 7);
-if `gh` fails, the verb exits 2 and writes nothing: fix `gh` and re-run.
+if `gh` fails, the verb exits 2 and writes nothing: fix `gh` and re-run. Every verb names
+a package by id, short form or old name (`RO-9`, `WP-01`; none for a package minted now)
+and an order by id, short form or retired `ORD-` id; the ledger books the stored id (§ 13.3).
 
 ## Objective quality evidence
 

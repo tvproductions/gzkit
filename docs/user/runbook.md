@@ -1003,7 +1003,7 @@ rulings 30, 76 and 79; refusal 6). So the package runs at
 least one order, below, before it closes:
 
 ```bash
-uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite --alias RO-9
+uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite
 uv run gz wp attach RP-0016-astral --issue 1184
 uv run gz wp initiate RP-0016-astral --operator-text "<your exact words>"
 uv run gz wp order new RP-0016-astral --slug import --purpose "<purpose>" --operator-text "<your exact words>"

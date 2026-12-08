@@ -17,7 +17,6 @@ gz wp new --kind {delivery,repair} --slug <slug> [--outcome <code>] [--issue <n>
 | `--outcome` | The outcome code a delivery package delivers |
 | `--issue` | A GitHub issue a repair package carries. Repeatable |
 | `--lane` | `lite` or `heavy`; stored on a repair package only, since a delivery package derives its lane from its outcome |
-| `--alias` | A drydock name such as `RO-9`. Repeatable |
 | `--module` | A path in a repair package's footprint: a file, a glob, or a directory ending `/`. Repeatable. It takes the check Allowed Paths take: it must exist and not be a vendor mirror, a directory ends `/`, and a module must start from a literal path, so a glob in its first segment is refused. `gz wp freeze` refuses a repair package with none. A delivery package reads its outcome's and takes none |
 | `--initial-conditions`, `--procedure`, `--test-and-inspection`, `--system-restoration` | The formal work package's four sections. Each defaults to `NA` |
 | `--alteration` | A planned remodel as `ID:reconnected\|replaced\|retired:description`. Repeatable |
@@ -34,7 +33,10 @@ and `RP-nnnn-<slug>` for a repair package, numbered past every package of that
 kind the store holds, so an id is never reused (requirements model § 13.2). Until
 the minting re-identifies the drydock's packages, the first repair package is
 `RP-0016` and the first delivery package `WP-0002`, above every number § 13.3
-holds (contract § Rulings of 2026-12-07). The record is checked against the rules `gz validate --catalog` reads
+holds (contract § Rulings of 2026-12-07). A package minted now has no old name:
+the drydock's `RP-n` and `RO-n`, and `WP-01` and `WP-0001` for `RP-0009`, are
+derived from the package's number by the identifier module and resolve in every
+`gz wp` verb, so the record stores none (requirements model § 13.3; GHI #1302). The record is checked against the rules `gz validate --catalog` reads
 before it is written: a delivery package names an outcome the catalog holds and
 no issue or lane; a repair package names at least one issue, stores its lane and
 names no outcome; an issue belongs to one package. A record the rules refuse
@@ -54,7 +56,7 @@ Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001
 at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
-$ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite --alias RO-9
+$ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite
 Wrote RP-0016-astral (repair).
 ```
 

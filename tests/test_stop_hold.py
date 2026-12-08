@@ -86,7 +86,6 @@ def _package(wp_id: str, modules: tuple[str, ...]) -> WorkPackage:
         outcome=None,
         issues=(1301,),
         lane="lite",
-        aliases=(),
         modules=modules,
         initial_conditions="NA",
         procedure="NA",

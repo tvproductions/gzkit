@@ -22,7 +22,7 @@ footprint (GHI #1185).
 """
 
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -98,6 +98,9 @@ from gzkit.work_package_transit import (
     package_changes,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
 
 def _context() -> tuple[Path, Catalog, Ledger]:
     config = ensure_initialized()
@@ -106,7 +109,16 @@ def _context() -> tuple[Path, Catalog, Ledger]:
 
 
 def _held(catalog: Catalog, work_package: str) -> WorkPackage:
-    held = next((wp for wp in catalog.work_packages if wp.id == work_package), None)
+    """Find the package a name keys, its id or an old name (requirements model § 13.3).
+
+    Returns:
+        The record; a caller books under its stored id, never the name it was given.
+
+    Raises:
+        ResourceNotFoundError: No record answers to the name.
+
+    """
+    held = catalog.package_named(work_package)
     if held is None:
         msg = (
             f"Work package {work_package!r} is not in data/catalog/work_packages.json. "
@@ -114,6 +126,21 @@ def _held(catalog: Catalog, work_package: str) -> WorkPackage:
         )
         raise ResourceNotFoundError(msg)
     return held
+
+
+def _resolved[V](catalog: Catalog, fields: Mapping[str, V]) -> dict[str, V | str]:
+    """Read the package and order a call names to the ids the store holds them under.
+
+    An old name, `RO-9` or an `ORD-` id among them, resolves to its record (requirements
+    model § 13.3; GHI #1302), so the ledger books the stored id. An order no record answers
+    is left as named, for the writer's own refusal.
+
+    Returns:
+        The fields, the package's and the order's names replaced by their stored ids.
+
+    """
+    _held(catalog, str(fields["work_package"]))
+    return catalog.stored_ids(fields)
 
 
 def _store(
@@ -135,7 +162,7 @@ def _store(
         raise PolicyBreachError(str(exc)) from exc
     try:
         if added:
-            tag_issues(package.id, package.aliases, added)
+            tag_issues(package.id, added)
     except WorkPackageGithubError as exc:
         msg = f"{exc} Nothing was written; re-run once gh works."
         raise TransientError(msg) from exc
@@ -219,6 +246,7 @@ def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> Non
     """
     root, catalog, ledger = _context()
     held = _held(catalog, work_package)
+    work_package = held.id
     if (state := work_package_state(ledger, work_package)) not in {None, "initiated"}:
         msg = (
             f"Work package {work_package} is {state}; it carries no further issue. Another "
@@ -273,6 +301,7 @@ def wp_transition_cmd(
     """
     _refuse_subagent_gate_5(fields, called_by_subagent=called_by_subagent)
     root, catalog, ledger = _context()
+    fields = _resolved(catalog, fields)
     held = _held(catalog, str(fields["work_package"]))
     current = work_package_state(ledger, held.id)
     if (refusal := lifecycle_refusal(held, current, str(fields["to_state"]))) not in {None, ""}:
@@ -460,6 +489,7 @@ def wp_change_cmd(
     if called_by_subagent:
         raise PolicyBreachError(stamped_change_refusal(str(fields["rung"])))
     root, catalog, ledger = _context()
+    fields = _resolved(catalog, fields)
     held = _held(catalog, str(fields["work_package"]))
     staged = catalog
     new_item = _new_item(fields, item_fields)
@@ -587,6 +617,7 @@ def wp_show_cmd(*, work_package: str, as_json: bool) -> None:
     """Show a package's record, its lifecycle state and its ledger history."""
     _, catalog, ledger = _context()
     package = _held(catalog, work_package)
+    work_package = package.id
     history = package_history(ledger, work_package)
     position = run_position(catalog, ledger, work_package)
     state = work_package_state(ledger, work_package)
@@ -660,7 +691,7 @@ def wp_resolve_cmd(
 
     """
     _, catalog, ledger = _context()
-    _held(catalog, work_package)
+    work_package = _held(catalog, work_package).id
     closure = IssueClosure(work_package=work_package, issue=issue, commit=commit, reviewer=reviewer)
     try:
         event = record_work_package_issue_closed(catalog, ledger, closure)
@@ -700,6 +731,7 @@ def wp_evidence_cmd(*, work_package: str, items: list[str], as_json: bool) -> No
     """
     root, catalog, ledger = _context()
     held = _held(catalog, work_package)
+    work_package = held.id
     state = work_package_state(ledger, work_package)
     if state in {None, "closed"}:
         msg = f"Work package {work_package} is {state or 'not initiated'}; it takes no evidence."
@@ -732,7 +764,7 @@ def wp_dispatch_cmd(*, fields: dict[str, object], as_json: bool) -> None:
 
     """
     root, catalog, ledger = _context()
-    _held(catalog, str(fields["work_package"]))
+    fields = _resolved(catalog, fields)
     named = fields.get("root")
     if named is not None and not str(named).strip():
         msg = "--root names a directory; it is empty. Omit it to dispatch for this project."
@@ -794,7 +826,7 @@ def wp_dispatch_void_cmd(
         msg = "--void needs --reason, why the dispatch is abandoned."
         raise ValidationError(msg)
     _root, catalog, ledger = _context()
-    _held(catalog, work_package)
+    work_package = _held(catalog, work_package).id
     try:
         event = record_dispatch_void(ledger, work_package, dispatch_id, reason.strip())
     except ValueError as exc:
@@ -860,8 +892,8 @@ def wp_block_cmd(
         )
         raise PolicyBreachError(msg)
     root, catalog, ledger = _context()
+    request = _resolved(catalog, request)
     work_package = str(request["work_package"])
-    _held(catalog, work_package)
     refutations, reason = _read_refutations(
         root, _stop_holder(ledger, request, work_package), str(request["reason"])
     )
@@ -877,8 +909,10 @@ def wp_block_cmd(
         fmt.emit(event)
         return
     order = event.order
-    held = f"order {order} of {work_package}" if order not in {None, ""} else work_package
-    fmt.emit(f"Blocked {held} on the {event.resolver}: {event.next_operator_action}")
+    fmt.emit(
+        f"Blocked {f'order {order} of ' if order not in {None, ''} else ''}{work_package} "
+        f"on the {event.resolver}: {event.next_operator_action}"
+    )
     fmt.emit(f"  trigger: {event.trigger}, holding the {event.reach}")
     # The ledger's own stamp is the booking (RP-12 ruling 235); the event carries it (GHI #1420).
     hold = standing_stop(ledger, work_package, order)
@@ -949,8 +983,8 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
 
     """
     root, catalog, ledger = _context()
+    fields = _resolved(catalog, fields)
     work_package = str(fields["work_package"])
-    _held(catalog, work_package)
     try:
         request = UnblockRequest.model_validate(fields)
         event = record_work_package_unblock(

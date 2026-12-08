@@ -95,11 +95,13 @@ def wp_tag_issue_cmd(*, line_item: dict[str, str], called_by_subagent: bool, as_
     config = ensure_initialized()
     root = get_project_root()
     ledger_path = root / config.paths.ledger
+    catalog = load_catalog(root)
     try:
         event = record_tag_issue(
-            load_catalog(root),
+            catalog,
             Ledger(ledger_path),
-            TagIssue.model_validate(line_item),
+            # The order by its id, short form or retired `ORD-` id (§ 13.3; GHI #1302).
+            TagIssue.model_validate(catalog.stored_ids(line_item)),
             mx_session_id=_open_session_id(root, ledger_path),
             registry=ProjectSurfaces(root),
         )

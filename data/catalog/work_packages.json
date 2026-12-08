@@ -10,9 +10,7 @@
         1184
       ],
       "lane": "heavy",
-      "aliases": [
-        "RO-9"
-      ],
+      "modules": [],
       "initial_conditions": "NA: RO-9 hangs no tag-out line item; the tag-out log is RO-12's and does not exist yet, and the contract's § List of discrepancies held no RO-9 isolation (read 2026-10-28).",
       "procedure": "Task cards: RO-9 tranches 1 to 7 (docs/governance/harbor-ro9-astral-toolchain.md § Tranches). Tranches 1 to 3 landed 2026-10-19 to 2026-10-22; tranche 4 closed against its specification at 559eb82d7; tranches 5 to 7 open.",
       "test_and_inspection": "No REQ baseline (a repair package). Closing test: RO-9's close condition (§ The witness), gz validate --astral-discipline with data/astral_discipline_baseline.json empty, the exception register naming every non-Astral tool with its reason, and gz check --full passing on Python 3.14 on every CI platform. Dock trial: a fresh gz init project passing gz validate --astral-discipline and uv lock --check (tranche 7).",

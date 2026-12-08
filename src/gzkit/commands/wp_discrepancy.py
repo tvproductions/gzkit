@@ -156,11 +156,13 @@ def wp_discrepancy_record_cmd(
     config = ensure_initialized()
     root = get_project_root()
     ledger_path = root / config.paths.ledger
+    catalog = load_catalog(root)
     try:
         event = record_discrepancy(
-            load_catalog(root),
+            catalog,
             Ledger(ledger_path),
-            DiscrepancyRecord.model_validate(request),
+            # The order by its id, short form or retired `ORD-` id (§ 13.3; GHI #1302).
+            DiscrepancyRecord.model_validate(catalog.stored_ids(request)),
             stamped_id=stamped_dispatch_id,
             mx_session_id=_open_session_id(root, ledger_path, "record"),
         )

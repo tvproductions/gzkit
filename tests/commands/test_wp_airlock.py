@@ -74,7 +74,6 @@ def _record(modules: list[str], kind: str = "repair") -> dict[str, object]:
         "outcome": None if repair else "H1",
         "issues": [1185] if repair else [],
         "lane": "lite" if repair else None,
-        "aliases": [],
         "modules": modules,
         "initial_conditions": "NA",
         "procedure": "NA",

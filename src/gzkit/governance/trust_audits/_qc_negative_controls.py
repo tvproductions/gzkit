@@ -2557,7 +2557,6 @@ def _nc_work_package(wp_id: str, issue: int) -> dict[str, object]:
         "outcome": None,
         "issues": [issue],
         "lane": "lite",
-        "aliases": [],
         "initial_conditions": "NA",
         "procedure": "Negative control.",
         "test_and_inspection": "NA",

@@ -21,7 +21,12 @@ gz wp show <WP-id> [OPTIONS]
 ## Description
 
 Reads the record from the store and its lifecycle, change, issue-close, dispatch,
-block and unblock events from the ledger, in ledger order.
+block and unblock events from the ledger, in ledger order. Every `gz wp` verb names
+a package by its id, its short form (`RP-0016`) or an old name: `RP-n` or `RO-n` for
+a drydock package, and `WP-01` or `WP-0001` for `RP-0009-astral-toolchain`, which the
+store holds as `WP-01-astral-toolchain` until the minting re-identifies it. An order
+is named by its id, its short form or a retired `ORD-<NN>-<slug>` id. The ledger
+always books the stored id (requirements model § 13.3; GHI #1302).
 The state is the last move's target; a package with no move is `not initiated`.
 The lane is held once (ruling 4): a repair package's stored lane, or for a
 delivery package `heavy` exactly when its outcome is user-facing (requirements

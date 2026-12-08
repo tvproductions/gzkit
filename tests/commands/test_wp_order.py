@@ -32,7 +32,6 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
         "outcome": "H1" if kind == "delivery" else None,
         "issues": issues,
         "lane": None if kind == "delivery" else "lite",
-        "aliases": [],
         "initial_conditions": "NA",
         "procedure": "NA",
         "test_and_inspection": "NA",

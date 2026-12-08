@@ -162,14 +162,6 @@
           "description": "Stored on a repair package only.",
           "title": "Lane"
         },
-        "aliases": {
-          "description": "Drydock names such as `RO-9`.",
-          "items": {
-            "type": "string"
-          },
-          "title": "Aliases",
-          "type": "array"
-        },
         "modules": {
           "default": [],
           "description": "A repair package's footprint; a delivery package reads its outcome's.",
@@ -234,7 +226,6 @@
         "outcome",
         "issues",
         "lane",
-        "aliases",
         "initial_conditions",
         "procedure",
         "test_and_inspection",

@@ -106,7 +106,7 @@ def wp_req_new_cmd(
             f"--slug {slug!r} is not lowercase words joined by hyphens, opening with a letter.",
             "It is the last part of the REQ's id, REQ-nnnn-<slug> (requirements model § 13.2).",
         )
-    package = next((wp for wp in catalog.work_packages if wp.id == work_package), None)
+    package = catalog.package_named(work_package)
     if package is None:
         msg = (
             f"Work package {work_package!r} is not in data/catalog/work_packages.json. "

@@ -447,7 +447,6 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "--issue", dest="issues", type=int, action="append", default=[], help="Repeatable"
     )
     p_new.add_argument("--lane", choices=("lite", "heavy"), default=None, help="Repair only")
-    p_new.add_argument("--alias", dest="aliases", action="append", default=[], help="RO-<n>")
     p_new.add_argument(
         "--module",
         dest="modules",
@@ -475,7 +474,6 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
                 "outcome": a.outcome,
                 "issues": a.issues,
                 "lane": a.lane,
-                "aliases": a.aliases,
                 "modules": a.modules,
                 "initial_conditions": a.initial_conditions,
                 "procedure": a.procedure,

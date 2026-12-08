@@ -69,7 +69,6 @@ def _package(wp_id: str) -> WorkPackage:
         outcome=None,
         issues=(1301,),
         lane="lite",
-        aliases=(),
         modules=("src/stamp.py",),
         initial_conditions="NA",
         procedure="NA",

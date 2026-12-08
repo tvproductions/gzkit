@@ -28,6 +28,7 @@ from jsonschema import Draft202012Validator
 
 from gzkit.advisory import emit_advisory
 from gzkit.config import GzkitConfig
+from gzkit.core.domain.identifiers import package_short
 from gzkit.core.id_resolver import IdResolutionError, load_identity_context, resolve
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
@@ -318,18 +319,19 @@ def _series_key(identifier: str) -> str:
 
 
 def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]:
-    """Each kind's own id sequence (W29, W30), each alias and each issue in one package only.
+    """Each kind's own id sequence (W29, W30), and each issue in one package only.
 
     A number is its kind's key, so two packages of a kind sharing one share an id or reuse it
-    (requirements model § 13.2, superseding RO-5 ruling 6's one series).
+    (requirements model § 13.2, superseding RO-5 ruling 6's one series). The key is the
+    identifier module's, so a held legacy id keys the number it becomes: the old names it
+    derives from that number resolve to one package (§ 13.3; GHI #1302).
 
     Returns:
-        One finding per repeated number, issue or alias family.
+        One finding per repeated number or issue.
 
     """
-    numbers = [_series_key(package.id) for package in packages]
+    numbers = [package_short(package.id) or package.id for package in packages]
     issues = [f"#{issue}" for package in packages for issue in package.issues]
-    aliases = [alias for package in packages for alias in package.aliases]
     errors = _duplicates(
         "work_packages",
         "Work package numbers",
@@ -337,14 +339,11 @@ def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]
         "Each kind is its own id sequence: a number names one package of its kind, never "
         "reused (requirements model § 13.2, W30).",
     )
-    errors += _duplicates(
+    return errors + _duplicates(
         "work_packages",
         "Issues",
         issues,
         "Each issue belongs to exactly one repair package (RO-5 ruling 2).",
-    )
-    return errors + _duplicates(
-        "work_packages", "Aliases", aliases, "An alias resolves to one package (RO-5 ruling 6)."
     )
 
 

@@ -130,15 +130,18 @@ class GithubTaggingTests(_WpCase):
     """Ruling 7 with the 2026-10-28 rulings: check the edit, tag on GitHub, then write."""
 
     def test_new_and_attach_tag_only_the_issues_they_add(self) -> None:
-        self.gz(
-            "new", "--kind", "repair", "--slug", "astral", "--issue", "1183",
-            "--lane", "lite", "--alias", "RO-9",
-        )  # fmt: skip
+        self.new_repair()
         self.gz("attach", "RP-0016-astral", "--issue", "1184")
         calls = [call.args for call in self.tag.call_args_list]
-        self.assertEqual(
-            calls, [("RP-0016-astral", ("RO-9",), (1183,)), ("RP-0016-astral", ("RO-9",), (1184,))]
-        )
+        self.assertEqual(calls, [("RP-0016-astral", (1183,)), ("RP-0016-astral", (1184,))])
+
+    def test_new_takes_no_alias_a_package_minted_now_has_no_old_name(self) -> None:
+        # § 13.3: old names belong to the drydock's packages alone; the module derives them.
+        self.gz(
+            "new", "--kind", "repair", "--slug", "astral", "--issue", "1183",
+            "--lane", "lite", "--alias", "RO-9", code=2,
+        )  # fmt: skip
+        self.assertEqual(_store(), [])
 
     def test_a_delivery_package_reaches_no_github(self) -> None:
         self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
@@ -159,6 +162,67 @@ class GithubTaggingTests(_WpCase):
             "new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite", code=2
         )
         self.assertEqual([wp["issues"] for wp in _store()], [[1183]])
+
+
+_HELD = "WP-01-astral-toolchain"
+
+
+def _seed_held_package() -> None:
+    """Seed the store's held package as it stands before the minting re-identifies it."""
+    record = {
+        "id": _HELD,
+        "kind": "repair",
+        "outcome": None,
+        "issues": [1183],
+        "lane": "heavy",
+        "modules": [],
+        "initial_conditions": "NA",
+        "procedure": "NA",
+        "test_and_inspection": "NA",
+        "system_restoration": "NA",
+        "oqe": [],
+        "alterations": [],
+        "departures": [],
+    }
+    path = Path("data") / "catalog" / "work_packages.json"
+    path.write_text(
+        json.dumps({"_doc": "Fixture catalog.", "work_packages": [record]}), encoding="utf-8"
+    )
+
+
+class OldNameTests(_WpCase):
+    """An old name reaches its package's record, and the ledger books the stored id (GHI #1302).
+
+    The requirements model § 13.3: `RP-n` and `RO-n` resolve to their `RP-nnnn` package, and
+    `WP-01` and `WP-0001` to `RP-0009-astral-toolchain`, which the store holds as
+    `WP-01-astral-toolchain` until the minting re-identifies it (operator, 2026-12-08, "A:
+    Resolve now, rename later").
+    """
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        _seed_held_package()
+
+    def test_show_finds_the_held_record_by_every_old_name(self) -> None:
+        for name in ("RO-9", "RP-9", "RP-0009", "WP-01", "WP-0001", "RP-0009-astral-toolchain"):
+            with self.subTest(name=name):
+                shown = json.loads(self.gz("show", name, "--json"))
+                self.assertEqual(shown["record"]["id"], _HELD)
+
+    def test_a_write_by_an_old_name_books_the_stored_id(self) -> None:
+        self.gz("attach", "RO-9", "--issue", "1184")
+        self.gz("initiate", "RP-9", "--operator-text", "go")
+        self.gz("resolve", "WP-0001", "1183", "--commit", "abc1234", "--reviewer", "spec-reviewer")
+        self.assertEqual(_store()[0]["issues"], [1183, 1184])
+        self.assertEqual(self.tag.call_args.args, (_HELD, (1184,)))
+        (initiated,) = _ledger_rows("work_package_transitioned")
+        (closed,) = _ledger_rows("work_package_issue_closed")
+        self.assertEqual((initiated["work_package"], closed["work_package"]), (_HELD, _HELD))
+
+    def test_a_name_no_package_holds_exits_1(self) -> None:
+        self.gz("show", "RP-2", code=1)
+        self.gz("show", "RO-0009", code=1)
 
 
 class EvidenceTests(_WpCase):

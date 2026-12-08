@@ -86,7 +86,6 @@ def _wp(wp_id: str, kind: str = "repair", **fields: object) -> dict[str, object]
         "outcome": "H1" if kind == "delivery" else None,
         "issues": [] if kind == "delivery" else [1183],
         "lane": None if kind == "delivery" else "lite",
-        "aliases": [],
         "initial_conditions": "NA",
         "procedure": "Task cards one and two.",
         "test_and_inspection": "NA",
@@ -287,7 +286,7 @@ class TestWorkPackages(_Tree):
     def test_a_repair_and_a_delivery_package_pass(self):
         self.write(
             "work_packages",
-            [_wp("RP-0001-astral", aliases=["RO-9"]), _wp("WP-0002-resume", "delivery")],
+            [_wp("RP-0001-astral"), _wp("WP-0002-resume", "delivery")],
         )
         self.assertEqual(audit_catalog(self.root), [])
         catalog = load_catalog(self.root)
@@ -334,10 +333,16 @@ class TestWorkPackages(_Tree):
         self.assertIn("#1183", errors[0].message)
         self.assertIn("RO-5 ruling 2", errors[0].message)
 
-    def test_an_alias_names_one_package(self):
+    def test_an_old_name_resolves_to_one_package(self):
+        """The held package keys RP-0009, so a record minted there would share its old names.
+
+        § 13.3: `WP-01-astral-toolchain` becomes `RP-0009-astral-toolchain`, and `RO-9`,
+        `WP-01` and `WP-0001` resolve to it; a second record keying `RP-0009` would make each
+        of them name two packages (GHI #1302).
+        """
         self.write(
             "work_packages",
-            [_wp("RP-0001-a", aliases=["RO-9"]), _wp("RP-0002-b", issues=[7], aliases=["RO-9"])],
+            [_wp("WP-01-astral-toolchain"), _wp("RP-0009-other", issues=[7])],
         )
         self.assertEqual(self.fields(), ["work_packages"])
 

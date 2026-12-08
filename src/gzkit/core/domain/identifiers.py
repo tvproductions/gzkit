@@ -38,8 +38,10 @@ __all__ = [
     "ARTIFACT_PREFIX_BODY",
     "ARTIFACT_REF_BODY",
     "DRYDOCK_PACKAGE_ALIAS_BODY",
+    "DRYDOCK_PACKAGE_NUMBERS",
     "ITEM_BODY",
     "KINDS",
+    "LEGACY_ORDER_ID_BODY",
     "LEGACY_SLUG_BODY",
     "OBPI_ANY_WIDTH_SHORT_ID_BODY",
     "OBPI_FRONTMATTER_ID_PATTERN",
@@ -51,6 +53,7 @@ __all__ = [
     "REQ_ID_BODY_PLAIN",
     "REQ_PREFIX_BODY",
     "REQ_SHORT_ID_BODY",
+    "RETIRED_WORK_PACKAGE_IDS",
     "SEMVER_BODY",
     "SLUG_BODY",
     "TASK_ID_BODY",
@@ -76,6 +79,9 @@ __all__ = [
     "WoRecordId",
     "WpRecordId",
     "kind_table",
+    "legacy_order_key",
+    "package_aliases",
+    "package_short",
 ]
 
 #: A slug: lower-case words joined by single hyphens, opening with a letter (W17).
@@ -154,6 +160,10 @@ TASK_SLUG_ID_BODY = r"TASK-[a-z][a-z0-9-]*(?:-#\d+)?"
 #: a reader of commit subjects still sees them beside the § 13.2 forms they open (requirements
 #: model § 13.3).
 DRYDOCK_PACKAGE_ALIAS_BODY = r"(?:RP|RO)-\d+"
+
+#: An order's id in the retired one series, `ORD-<NN>-<slug>`, both kinds sharing it (RP-12
+#: ruling 43); § 13.3 maps it to a `WO-` or `RO-` id of the same number by its package's kind.
+LEGACY_ORDER_ID_BODY = rf"ORD-(?P<number>\d{{2,}})(?:-(?P<slug>{LEGACY_SLUG_BODY}))?"
 
 #: The frontmatter ``id`` patterns the JSON schemas carry byte for byte.
 ADR_FRONTMATTER_ID_PATTERN = rf"^(?:{ADR_POOL_ID_BODY}|{ADR_ID_BODY})$"
@@ -270,10 +280,15 @@ class SequentialRecordId(ValueObject):
         """Return the minimum widths § 13.2 states for this kind."""
         return (cls.MIN_WIDTH,)
 
+    @classmethod
+    def short_of(cls, number: int) -> str:
+        """Return the short form, `PREFIX-<n>`, that a number keys in this kind."""
+        return f"{cls.KIND}-{number:0{cls.MIN_WIDTH}d}"
+
     @property
     def short(self) -> str:
         """The short form, `PREFIX-<n>`, which always resolves."""
-        return f"{self.KIND}-{self.number:0{self.MIN_WIDTH}d}"
+        return self.short_of(self.number)
 
     @property
     def text(self) -> str:
@@ -552,3 +567,82 @@ def kind_table() -> tuple[KindRow, ...]:
 
     """
     return tuple(KindRow(kind=cls.KIND, forms=cls.forms(), widths=cls.widths()) for cls in KINDS)
+
+
+# ---------------------------------------------------------------------------
+# Old names (requirements model § 13.3), resolving as aliases
+# ---------------------------------------------------------------------------
+#
+# An old name resolves to its record, keeping its number; no record is minted in one. The old
+# names are derived here from the number, never stored beside the record (operator, 2026-12-08,
+# "A: Derive, retire field"). Finding the record a name keys is the store reader's.
+
+#: The numbers the drydock's packages keep as repair packages: `RP-0000` to `RP-0015` (W29,
+#: W30, W32).
+DRYDOCK_PACKAGE_NUMBERS = range(16)
+
+#: The work package the drydock flew as `WP-01-astral-toolchain`: the record it becomes, and its
+#: short names, each an alias of `RP-0009` and never reused (W29, W30).
+RETIRED_WORK_PACKAGE_IDS: dict[str, str] = {"WP-01-astral-toolchain": "RP-0009-astral-toolchain"}
+_RETIRED_WORK_PACKAGE_SHORTS = ("WP-01", "WP-0001")
+_ASTRAL_NUMBER = 9
+
+#: A drydock package's old name as written: unpadded, so a padded `RO-` short form, a repair
+#: order's, never matches one (W30).
+_DRYDOCK_NAME = re.compile(r"(?:RP|RO)-(?P<number>0|[1-9]\d?)")
+
+
+def package_short(name: str) -> str | None:
+    """Return the short form of the package a name keys, `RP-nnnn` or `WP-nnnn`.
+
+    A package's id and short form key it, and so do the old names § 13.3 keeps: `RP-n` and
+    `RO-n` for the drydock's packages, and `WP-01`, `WP-0001` and `WP-01-astral-toolchain` for
+    `RP-0009`.
+
+    Returns:
+        The short form, or None when the name keys no package.
+
+    """
+    name = RETIRED_WORK_PACKAGE_IDS.get(name, name)
+    if name in _RETIRED_WORK_PACKAGE_SHORTS:
+        return RpRecordId.short_of(_ASTRAL_NUMBER)
+    drydock = _DRYDOCK_NAME.fullmatch(name)
+    if drydock is not None:
+        number = int(drydock["number"])
+        return RpRecordId.short_of(number) if number in DRYDOCK_PACKAGE_NUMBERS else None
+    for kind in (WpRecordId, RpRecordId):
+        full = kind.parse(name)
+        if isinstance(full, kind):
+            return full.short
+        short = kind.parse_short(name)
+        if isinstance(short, int):
+            return kind.short_of(short)
+    return None
+
+
+def package_aliases(short: str) -> tuple[str, ...]:
+    """Return the old names that resolve to the package a short form keys.
+
+    Returns:
+        `RP-n` and `RO-n` for a drydock package, then `WP-01` and `WP-0001` for `RP-0009`;
+        none for a package minted after them.
+
+    """
+    number = RpRecordId.parse_short(short)
+    if isinstance(number, ValidationErrors) or number not in DRYDOCK_PACKAGE_NUMBERS:
+        return ()
+    names = (f"RP-{number}", f"RO-{number}")
+    return names + _RETIRED_WORK_PACKAGE_SHORTS if number == _ASTRAL_NUMBER else names
+
+
+def legacy_order_key(name: str) -> tuple[int, str | None] | None:
+    """Read an order's id of the retired one series, `ORD-<NN>-<slug>` or `ORD-<NN>`.
+
+    Returns:
+        Its number and slug, which its `WO-` or `RO-` id keeps; None when it is no such id.
+
+    """
+    match = re.fullmatch(LEGACY_ORDER_ID_BODY, name)
+    if match is None:
+        return None
+    return int(match["number"]), match["slug"]

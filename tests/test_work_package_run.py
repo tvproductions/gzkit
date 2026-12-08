@@ -90,7 +90,6 @@ def _package(wp_id: str, kind: str = "delivery") -> WorkPackage:
         outcome="H1" if delivery else None,
         issues=() if delivery else (1183, 1184),
         lane=None if delivery else "lite",
-        aliases=(),
         initial_conditions="NA",
         procedure="NA",
         test_and_inspection="NA",

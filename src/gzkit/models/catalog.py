@@ -17,18 +17,24 @@ is what keeps either from creeping back in as a field.
 
 import re
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
 from gzkit.core.domain.identifiers import (
+    RETIRED_WORK_PACKAGE_IDS,
     ReqRecordId,
     RoRecordId,
     RpRecordId,
     WoRecordId,
     WpRecordId,
+    legacy_order_key,
+    package_short,
 )
 from gzkit.registries import RegistryError, load_registry, registry_path
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 #: The catalog files, by kind, and the seam name each is read under.
 CATALOG_FILES: dict[str, str] = {
@@ -71,8 +77,9 @@ ORDER_ID_KINDS: dict[str, type[WoRecordId | RoRecordId]] = {
 
 #: The package ids the store holds from before the identifier module, which its reader alone
 #: admits until the minting re-identifies them: `WP-01-astral-toolchain` becomes
-#: `RP-0009-astral-toolchain` (requirements model § 13.3; contract § Rulings of 2026-12-07).
-HELD_LEGACY_PACKAGE_IDS = frozenset({"WP-01-astral-toolchain"})
+#: `RP-0009-astral-toolchain` (requirements model § 13.3; contract § Rulings of 2026-12-07). The
+#: identifier module's table is the one home of the mapping.
+HELD_LEGACY_PACKAGE_IDS = frozenset(RETIRED_WORK_PACKAGE_IDS)
 
 #: The validation-context key under which the store's reader passes the held ids.
 HELD_LEGACY_CONTEXT = "held_legacy_package_ids"
@@ -250,7 +257,6 @@ class WorkPackage(BaseModel):
     lane: Literal["lite", "heavy"] | None = Field(
         ..., description="Stored on a repair package only."
     )
-    aliases: tuple[str, ...] = Field(..., description="Drydock names such as `RO-9`.")
     modules: tuple[str, ...] = Field(
         default=(),
         description="A repair package's footprint; a delivery package reads its outcome's.",
@@ -427,6 +433,71 @@ class Catalog(BaseModel):
 
         """
         return tuple(req for req in self.reqs if isinstance(req, RepairReq))
+
+    def package_named(self, name: str) -> WorkPackage | None:
+        """Find the package a name keys: its id, its short form or an old name (§ 13.3).
+
+        The identifier module reads the name to the package's short form, and the record
+        that keys the same is found, a held legacy id through the record it becomes.
+
+        Returns:
+            The package, or None when no record answers to the name.
+
+        """
+        key = package_short(name)
+        if key is None:
+            return None
+        return next((wp for wp in self.work_packages if package_short(wp.id) == key), None)
+
+    def order_named(self, name: str) -> Order | None:
+        """Find the order a name keys: its id, its short form or a retired `ORD-` id (§ 13.3).
+
+        An `ORD-` id keeps its number in the `WO-` or `RO-` sequence its package's kind gives,
+        and its slug; an `ORD-` short form two orders share keys neither.
+
+        Returns:
+            The order, or None when no one record answers to the name.
+
+        """
+        legacy = legacy_order_key(name)
+        matches = [order for order in self.orders if _order_answers(order, name, legacy)]
+        return matches[0] if len(matches) == 1 else None
+
+    def stored_ids[V](self, fields: Mapping[str, V]) -> dict[str, V | str]:
+        """Read a call's `work_package` and `order` names to the ids the store holds them under.
+
+        An old name resolves to its record (§ 13.3; GHI #1302), so a writer books the stored
+        id. A name no record answers is left as given, for the writer's own refusal.
+
+        Returns:
+            The fields, each name a record answers replaced by that record's id.
+
+        """
+        resolved: dict[str, V | str] = dict(fields)
+        package, order = fields.get("work_package"), fields.get("order")
+        if isinstance(package, str) and (found := self.package_named(package)) is not None:
+            resolved["work_package"] = found.id
+        if isinstance(order, str) and (held := self.order_named(order)) is not None:
+            resolved["order"] = held.id
+        return resolved
+
+
+def _order_answers(order: Order, name: str, legacy: tuple[int, str | None] | None) -> bool:
+    """Say whether an order answers to a name: its id, its short form or its `ORD-` id."""
+    parsed = next(
+        (
+            parsed
+            for parsed in (WoRecordId.parse(order.id), RoRecordId.parse(order.id))
+            if isinstance(parsed, WoRecordId | RoRecordId)
+        ),
+        None,
+    )
+    if parsed is None:
+        return False
+    if legacy is None:
+        return name in {parsed.text, parsed.short}
+    number, slug = legacy
+    return parsed.number == number and slug in {None, parsed.slug}
 
 
 def catalog_json_schemas() -> dict[str, dict[str, Any]]:

@@ -2,15 +2,18 @@
 
 `docs/governance/harbor-ro5-work-packages.md` ruling 7: every issue attached to a
 repair package carries the one `repair` label, and the attaching verb comments the
-package id on it, aliases in parentheses (`RP-0016-astral (RO-9)`). The
-label is created when the repository lacks it (operator, 2026-10-28: "Verb ensures
-it (Recommended)"). This module is the one adapter over `gh`; the store and the
-ledger writers never name it.
+package id on it, the old names that resolve to it in parentheses
+(`WP-01-astral-toolchain (RP-9, RO-9, WP-01, WP-0001)`), which the identifier module derives
+from the package's number (requirements model § 13.3; operator, 2026-12-08, "A: Derive,
+retire field"). The label is created when the repository lacks it (operator,
+2026-10-28: "Verb ensures it (Recommended)"). This module is the one adapter over
+`gh`; the store and the ledger writers never name it.
 """
 
 import json
 import subprocess
 
+from gzkit.core.domain.identifiers import package_aliases, package_short
 from gzkit.executables import resolve_executable
 
 REPAIR_LABEL = "repair"
@@ -22,13 +25,15 @@ class WorkPackageGithubError(RuntimeError):
     """A `gh` call failed; the caller writes nothing on it."""
 
 
-def package_mark(work_package: str, aliases: tuple[str, ...]) -> str:
-    """Return the package id with its aliases, as ruling 7 spells it.
+def package_mark(work_package: str) -> str:
+    """Return the package id with the old names that resolve to it, as ruling 7 spells it.
 
     Returns:
-        `RP-/WP-nnnn-<slug>`, followed by `(RO-n, ...)` when the package has aliases.
+        The id, followed by its old names in parentheses when it is a drydock package.
 
     """
+    short = package_short(work_package)
+    aliases = package_aliases(short) if short is not None else ()
     return f"{work_package} ({', '.join(aliases)})" if aliases else work_package
 
 
@@ -69,7 +74,7 @@ def _ensure_repair_label() -> None:
         )  # fmt: skip
 
 
-def tag_issues(work_package: str, aliases: tuple[str, ...], issues: tuple[int, ...]) -> None:
+def tag_issues(work_package: str, issues: tuple[int, ...]) -> None:
     """Label each issue `repair` and comment the package's mark on it.
 
     A failed `gh` call, or `gh` missing, stops the run with `WorkPackageGithubError`.
@@ -77,7 +82,7 @@ def tag_issues(work_package: str, aliases: tuple[str, ...], issues: tuple[int, .
     if not issues:
         return
     _ensure_repair_label()
-    body = f"Attached to repair work package {package_mark(work_package, aliases)}."
+    body = f"Attached to repair work package {package_mark(work_package)}."
     for issue in issues:
         _gh("issue", "edit", str(issue), "--add-label", REPAIR_LABEL)
         _gh("issue", "comment", str(issue), "--body", body)

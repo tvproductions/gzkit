@@ -32,7 +32,6 @@ def _wp(wp_id: str, kind: str = "repair") -> dict[str, object]:
         "outcome": "H1" if kind == "delivery" else None,
         "issues": [] if kind == "delivery" else [1183],
         "lane": None if kind == "delivery" else "lite",
-        "aliases": [],
         "initial_conditions": "NA",
         "procedure": "NA",
         "test_and_inspection": "NA",
@@ -129,6 +128,59 @@ class TestAnOrdersIdIsTheModules(unittest.TestCase):
         pattern = events.INSPECTION_POINT_PATTERN
         self.assertIsNotNone(re.fullmatch(pattern, "RO-0001-import/final"))
         self.assertIsNone(re.fullmatch(pattern, "ORD-01-import/final"))
+
+
+class TestTheStoreFindsARecordByAnyOfItsNames(unittest.TestCase):
+    """Old names resolve to their record through the identifier module (§ 13.3; GHI #1302)."""
+
+    def test_every_name_of_the_astral_package_finds_the_held_record(self) -> None:
+        catalog = _catalog(_wp(_HELD), _wp("RP-0016-astral"))
+        for name in ("RO-9", "RP-9", "RP-0009", "RP-0009-astral-toolchain", "WP-01", "WP-0001"):
+            with self.subTest(name=name):
+                found = catalog.package_named(name)
+                self.assertIsNotNone(found)
+                assert found is not None
+                self.assertEqual(found.id, _HELD)
+
+    def test_a_package_is_found_by_its_id_and_short_form(self) -> None:
+        catalog = _catalog(_wp(_HELD), _wp("RP-0016-astral"))
+        for name in ("RP-0016-astral", "RP-0016"):
+            with self.subTest(name=name):
+                found = catalog.package_named(name)
+                assert found is not None
+                self.assertEqual(found.id, "RP-0016-astral")
+
+    def test_a_name_no_record_answers_finds_nothing(self) -> None:
+        catalog = _catalog(_wp(_HELD))
+        for name in ("RP-2", "RP-16", "RO-0009", "WP-0002", "no-such"):
+            with self.subTest(name=name):
+                self.assertIsNone(catalog.package_named(name))
+
+    def test_a_legacy_order_id_finds_its_order_in_either_kind(self) -> None:
+        orders = (
+            _order("RO-0003-seam", "RP-0016-a"),
+            _order("WO-0004-resume", "WP-0002-b"),
+        )
+        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="delivery"), orders=orders)
+        for name, expected in (
+            ("ORD-03-seam", "RO-0003-seam"),
+            ("ORD-04-resume", "WO-0004-resume"),
+            ("ORD-04", "WO-0004-resume"),
+            ("RO-0003", "RO-0003-seam"),
+            ("WO-0004-resume", "WO-0004-resume"),
+        ):
+            with self.subTest(name=name):
+                found = catalog.order_named(name)
+                assert found is not None
+                self.assertEqual(found.id, expected)
+
+    def test_a_legacy_order_short_form_two_orders_share_finds_neither(self) -> None:
+        orders = (_order("RO-0003-seam", "RP-0016-a"), _order("WO-0003-resume", "WP-0002-b"))
+        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="delivery"), orders=orders)
+        self.assertIsNone(catalog.order_named("ORD-03"))
+        found = catalog.order_named("ORD-03-resume")
+        assert found is not None
+        self.assertEqual(found.id, "WO-0003-resume")
 
 
 if __name__ == "__main__":

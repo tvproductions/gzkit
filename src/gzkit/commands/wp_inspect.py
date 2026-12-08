@@ -70,6 +70,7 @@ def wp_inspect_cmd(
     config = ensure_initialized()
     root = get_project_root()
     catalog, ledger = load_catalog(root), Ledger(root / config.paths.ledger)
+    fields = catalog.stored_ids(fields)
     named = fields.get("root")
     if named is not None and not str(named).strip():
         msg = "--root names a directory; it is empty. Omit it to inspect for this project."

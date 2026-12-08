@@ -28,8 +28,9 @@ A repair package never freezes, since its orders carry the run (RP-12 ruling 44)
 so it takes issues while it is initiated; a closed package takes no new issue, and
 another issue is a new package. An issue is never a run's subject or obligation
 (ruling 64): an order's REQ cites it as its problem report. Each issue
-attached is labeled `repair` and commented with the package id,
-aliases in parentheses (ruling 7); the label is created when the repository
+attached is labeled `repair` and commented with the package id, and
+for a drydock package the old names that resolve to it in parentheses (ruling 7;
+requirements model § 13.3); the label is created when the repository
 lacks it. The edit is checked first, then GitHub is tagged, then the record is
 written, so a failed `gh` call exits 2 and writes nothing (RO-5 tranche 3,
 operator rulings of 2026-10-28).
@@ -49,7 +50,7 @@ Attached #1184 to RP-0016-astral.
 With no `gh` on `PATH`, nothing is written:
 
 ```console
-$ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite --alias RO-9
+$ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite
 gh is not on PATH; install the GitHub CLI and run `gh auth login`. Nothing was
 written; re-run once gh works.
 ```

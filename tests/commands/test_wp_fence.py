@@ -74,7 +74,6 @@ def _record(package: str) -> dict[str, object]:
         "outcome": "H1.1",
         "issues": [],
         "lane": None,
-        "aliases": [],
         "modules": [],
         "initial_conditions": "NA",
         "procedure": "NA",

@@ -54,7 +54,8 @@ from gzkit.work_package_transit import cross_airlock, footprint_refusal, freeze_
 
 
 def _package(catalog: Catalog, work_package: str) -> WorkPackage:
-    held = next((wp for wp in catalog.work_packages if wp.id == work_package), None)
+    # Its id or an old name (requirements model § 13.3; GHI #1302).
+    held = catalog.package_named(work_package)
     if held is None:
         msg = (
             f"Work package {work_package!r} is not in data/catalog/work_packages.json. "
@@ -65,7 +66,8 @@ def _package(catalog: Catalog, work_package: str) -> WorkPackage:
 
 
 def _order(catalog: Catalog, order_id: str) -> Order:
-    held = next((order for order in catalog.orders if order.id == order_id), None)
+    # Its id, its short form or a retired `ORD-` id (requirements model § 13.3).
+    held = catalog.order_named(order_id)
     if held is None:
         msg = (
             f"Order {order_id!r} is not in data/catalog/orders.json. "
@@ -340,6 +342,7 @@ def wp_order_transition_cmd(
     ledger = Ledger(root / config.paths.ledger)
     _booked_lost(catalog, ledger)
     order = _order(catalog, str(fields["order"]))
+    fields = {**fields, "order": order.id}
     package = _package(catalog, order.work_package)
     if (refusal := order_move_refusal(ledger, order, to_state)) not in {None, ""}:
         _refuse_move(to_state, refusal)
@@ -502,6 +505,7 @@ def wp_order_close_cmd(
     ledger = Ledger(root / config.paths.ledger)
     _booked_lost(catalog, ledger)
     order = _order(catalog, str(fields["order"]))
+    fields = {**fields, "order": order.id}
     if (refusal := order_move_refusal(ledger, order, "closed")) not in {None, ""}:
         _refuse_move("closed", refusal)
     move = OrderMove.model_validate({**fields, "to_state": "closed"})
