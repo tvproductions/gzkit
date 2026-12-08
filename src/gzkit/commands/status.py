@@ -55,7 +55,7 @@ from gzkit.core.models import (
     ADR_SEMVER_COMPONENTS_BODY,
     normalize_adr_input,
     pool_slug,
-    task_req_id,
+    spelled_parent,
 )
 from gzkit.core.validation_rules import parse_frontmatter as _parse_md_frontmatter
 from gzkit.ledger import (
@@ -177,11 +177,14 @@ def _req_prefix_from_task_id(task_id: str) -> str | None:
 
     TASK-semver-obpi_item-req_index-seq → REQ-semver-obpi_item-req_index
 
+    A task_started event stores the OBPI and ADR, never the REQ, so the TASK's REQ
+    has no stored field: the spelling is the seam's marked fallback (RP-0002 task 4).
+
     Returns:
         The ``REQ-...`` id derived from the TASK id, or None when it does not parse.
 
     """
-    return task_req_id(task_id)
+    return spelled_parent(task_id)
 
 
 ADR_SEMVER_STATUS_ID_RE = re.compile(

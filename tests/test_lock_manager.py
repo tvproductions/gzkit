@@ -458,14 +458,29 @@ class TestListLocks(unittest.TestCase):
             self.assertEqual(len(locks), 1)
             self.assertEqual(locks[0].obpi_id, "OBPI-0.0.72-02-handoff-frontmatter-reconcile")
 
-    def test_the_parent_rule_is_public_and_anchored_on_the_semver(self):
-        # Promoted from a private name 2026-10-18 so obpi_audit_cmd shares it
-        # without a private cross-package import.
-        from gzkit.lock_manager import adr_id_from_obpi
-
-        self.assertEqual(adr_id_from_obpi("OBPI-0.28.0-01-context-core"), "ADR-0.28.0")
-        self.assertEqual(adr_id_from_obpi("OBPI-0.28.0-01"), "ADR-0.28.0")
-        self.assertIsNone(adr_id_from_obpi("ADR-0.28.0"))
+    def test_the_filter_matches_the_adr_the_ledger_records_not_the_spelled_one(self):
+        """RP-0002 task 4: a lock's ADR is its OBPI's stored parent, read through the seam."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = [
+                {"event": "adr_created", "id": "ADR-0.9.0-home", "parent": "PRD-X"},
+                {"event": "obpi_created", "id": "OBPI-0.28.0-01-moved", "parent": "ADR-0.9.0-home"},
+            ]
+            ledger = root / ".gzkit" / "ledger.jsonl"
+            ledger.parent.mkdir(parents=True)
+            ledger.write_text(
+                "".join(
+                    json.dumps(
+                        {"schema": "gzkit.ledger.v1", "ts": "2026-12-08T00:00:00+00:00", **r}
+                    )
+                    + "\n"
+                    for r in rows
+                ),
+                encoding="utf-8",
+            )
+            write_lock(root, _make_lock("OBPI-0.28.0-01-moved"))
+            self.assertEqual(len(list_locks(root, adr_filter="ADR-0.9.0")), 1)
+            self.assertEqual(list_locks(root, adr_filter="ADR-0.28.0"), [])
 
     @covers("REQ-0.0.14-01-06")
     def test_adr_filter_excludes_all(self):

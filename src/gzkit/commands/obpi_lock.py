@@ -12,7 +12,8 @@ from pathlib import Path
 from rich.markup import escape
 
 from gzkit.commands.common import console, ensure_initialized, get_project_root
-from gzkit.core.models import obpi_adr_id
+from gzkit.core.id_resolver import ancestor_id
+from gzkit.core.models import IdKind
 from gzkit.exchange_records import (
     ABANDON_CATEGORIES,
     AbandonSpec,
@@ -35,6 +36,7 @@ from gzkit.lock_manager import (
     resolve_session_id,
     write_lock,
 )
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.pipeline_markers import find_obpi_brief
 
 
@@ -228,7 +230,7 @@ def obpi_lock_release_cmd(
     # lock claim (normal-release path). Absence of both is fail-closed (exit 3).
     handoff_path_str: str | None = None
     if abandon_spec is not None:
-        adr_id = _adr_id_from_obpi(obpi_id)
+        adr_id = _adr_id_from_obpi(project_root, obpi_id)
         handoff_path = write_degenerate_exchange(
             project_root,
             obpi_id=obpi_id,
@@ -400,17 +402,19 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
-def _adr_id_from_obpi(obpi_id: str) -> str:
-    """Derive `ADR-X.Y.Z` from an `OBPI-X.Y.Z-NN[-slug]` identifier.
+def _adr_id_from_obpi(project_root: Path, obpi_id: str) -> str | None:
+    """Read an OBPI's ADR through the identity seam, its stored parent first.
 
     Used by the degenerate-handoff writer so the handoff frontmatter carries the
-    parent ADR ID without the caller needing to thread it through.
+    parent ADR ID without the caller needing to thread it through (RP-0002 task 4).
+    Absence is recorded as absence: the stand-in ``ADR-unknown`` it once returned is
+    an id the exchange record's validator refuses (GHI #709).
 
     Returns:
-        The parent ``ADR-X.Y.Z`` id, or ``"ADR-unknown"`` when it cannot be derived.
+        The ADR's canonical id, or None when the OBPI names none.
 
     """
-    return obpi_adr_id(obpi_id) or "ADR-unknown"
+    return ancestor_id(obpi_id, IdKind.ADR, project_identity_context(project_root))
 
 
 def _current_commit_sha() -> str:

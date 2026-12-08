@@ -21,36 +21,50 @@ from gzkit.commands.plan_audit_cmd import (
     _scan_sibling_adr_collisions,
     plan_audit_cmd,
 )
+from gzkit.core.id_resolver import IdentityContext
 from tests.commands.common import SilencedConsoleTestCase
+
+#: A context holding no stored parent, so the seam's marked fallback reads the spelling.
+_NO_STORE = IdentityContext(graph={})
 
 
 class TestDeriveAdrId(unittest.TestCase):
     """Test OBPI-to-ADR derivation."""
 
+    def test_the_stored_parent_wins_over_the_spelling(self) -> None:
+        """RP-0002 task 4: the ADR the ledger records, not the one the semver spells."""
+        context = IdentityContext(
+            graph={
+                "OBPI-0.1.0-01-moved": {"type": "obpi", "parent": "ADR-0.9.0-home"},
+                "ADR-0.9.0-home": {"type": "adr"},
+            }
+        )
+        self.assertEqual(_derive_adr_id("OBPI-0.1.0-01", context), "ADR-0.9.0-home")
+
     def test_standard_obpi(self) -> None:
-        self.assertEqual(_derive_adr_id("OBPI-0.1.0-01"), "ADR-0.1.0")
+        self.assertEqual(_derive_adr_id("OBPI-0.1.0-01", _NO_STORE), "ADR-0.1.0")
 
     def test_obpi_with_suffix(self) -> None:
-        self.assertEqual(_derive_adr_id("OBPI-0.10.0-05"), "ADR-0.10.0")
+        self.assertEqual(_derive_adr_id("OBPI-0.10.0-05", _NO_STORE), "ADR-0.10.0")
 
     def test_invalid_prefix(self) -> None:
-        self.assertIsNone(_derive_adr_id("ADR-0.1.0"))
+        self.assertIsNone(_derive_adr_id("ADR-0.1.0", _NO_STORE))
 
     def test_no_item_number(self) -> None:
         # "OBPI-0.1.0" has no trailing -NN, derivation should fail cleanly
-        self.assertIsNone(_derive_adr_id("OBPI-0.1.0"))
+        self.assertIsNone(_derive_adr_id("OBPI-0.1.0", _NO_STORE))
 
     def test_full_slug_obpi(self) -> None:
         """@covers GHI #187 — full slug must still resolve to the same ADR."""
         self.assertEqual(
-            _derive_adr_id("OBPI-0.0.16-05-status-vocab-mapping"),
+            _derive_adr_id("OBPI-0.0.16-05-status-vocab-mapping", _NO_STORE),
             "ADR-0.0.16",
         )
 
     def test_full_slug_with_multi_segment_tail(self) -> None:
         """@covers GHI #187 — multi-hyphen slug tails do not leak into the ADR ID."""
         self.assertEqual(
-            _derive_adr_id("OBPI-0.14.0-03-implementer-agent-persona"),
+            _derive_adr_id("OBPI-0.14.0-03-implementer-agent-persona", _NO_STORE),
             "ADR-0.14.0",
         )
 

@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 from gzkit.commands.common import console
-from gzkit.core.models import ADR_SHORT_ID_BODY, obpi_adr_id
+from gzkit.core.id_resolver import IdentityContext, ancestor_id
+from gzkit.core.models import ADR_SHORT_ID_BODY, IdKind, adr_short_id
 from gzkit.governance.brief_path_validity import (
     allowed_path_resolves as _allowed_path_resolves,  # noqa: F401  (test import)
 )
@@ -27,6 +28,7 @@ from gzkit.governance.brief_path_validity import (
 from gzkit.governance.brief_path_validity import (
     vendor_mirror_canonical as _vendor_mirror_canonical,  # noqa: F401  (test import)
 )
+from gzkit.obpi_dispatch_channel import project_identity_context
 
 
 def _canonicalize_obpi_id(project_root: Path, obpi_id: str) -> str:
@@ -83,8 +85,8 @@ def plan_audit_cmd(obpi_id: str, as_json: bool) -> None:
 
     gaps: list[str] = []
 
-    # 1. Resolve OBPI -> ADR
-    adr_id = _derive_adr_id(obpi_id)
+    # 1. Resolve OBPI -> ADR, stored fields first (RP-0002 task 4)
+    adr_id = _derive_adr_id(obpi_id, project_identity_context(project_root))
     if adr_id in {None, ""}:
         gaps.append(f"Cannot derive ADR ID from {obpi_id}")
 
@@ -117,7 +119,7 @@ def plan_audit_cmd(obpi_id: str, as_json: bool) -> None:
     if brief_path and adr_id not in {None, ""} and target_allowed not in (None, []):
         collisions = _scan_sibling_adr_collisions(
             project_root=project_root,
-            target_adr_id=adr_id,
+            target_adr_id=adr_short_id(adr_id) or adr_id,
             target_obpi_id=obpi_id,
             target_allowed=target_allowed,
         )
@@ -179,19 +181,18 @@ def _emit_result(
         sys.exit(1)
 
 
-def _derive_adr_id(obpi_id: str) -> str | None:
-    """Derive ADR-X.Y.Z from OBPI-X.Y.Z-NN or OBPI-X.Y.Z-NN-<slug> (GHI #187).
+def _derive_adr_id(obpi_id: str, context: IdentityContext) -> str | None:
+    """Read an OBPI's ADR through the identity seam, its stored parent first.
 
-    Both the short form and the full slug map to the same ADR — the semver
-    triple after the ``OBPI-`` prefix. A prior ``rsplit("-", 1)`` variant
-    broke on full slugs like ``OBPI-0.0.16-05-status-vocab-mapping`` because
-    the last segment was the slug tail, not the item number.
+    The short form and the full slug name the same OBPI, so both reach the same ADR
+    (GHI #187); the ADR is the one the ledger or the brief records, and the id's
+    spelling only where neither does (RP-0002 task 4, finding 2).
 
     Returns:
-        The parent ``ADR-X.Y.Z`` id, or None when the id does not parse.
+        The ADR's canonical id, or None when the OBPI names none.
 
     """
-    return obpi_adr_id(obpi_id)
+    return ancestor_id(obpi_id, IdKind.ADR, context)
 
 
 def _find_adr_dir(project_root: Path, adr_id: str) -> Path | None:

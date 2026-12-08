@@ -9,11 +9,13 @@ from rich.markup import escape
 
 from gzkit.commands.common import console
 from gzkit.core.models import OBPI_ID_PARTS_BODY, SLUG_BODY, adr_semver, req_prefix
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.quality import check_product_proof
 from gzkit.traceability import (
     CoverageEntry,
     compute_coverage,
     find_covers_in_source,
+    req_rollup_keys,
     scan_feature_tree,
     scan_test_tree,
 )
@@ -22,7 +24,6 @@ from gzkit.triangle import (
     DiscoveredReq,
     EdgeType,
     LinkageRecord,
-    ReqId,
     ReqTestability,
     VertexRef,
     VertexType,
@@ -140,7 +141,8 @@ def _compute_adr_coverage(
     if features_dir.is_dir():
         linkage_records.extend(scan_feature_tree(features_dir))
     linkage_records.extend(_synthesize_doc_proof_linkage(discovered, project_root))
-    report = compute_coverage(discovered, linkage_records, include_doc=True)
+    context = project_identity_context(project_root)
+    report = compute_coverage(discovered, linkage_records, include_doc=True, context=context)
 
     prefix = req_prefix(semver)
     adr_entries = [e for e in report.entries if e.req_id.startswith(prefix)]
@@ -152,8 +154,7 @@ def _compute_adr_coverage(
 
     obpi_groups: dict[str, list[CoverageEntry]] = {}
     for entry in adr_entries:
-        parsed = ReqId.parse(entry.req_id)
-        obpi_key = parsed.obpi_id
+        obpi_key = req_rollup_keys(entry.req_id, context)[0]
         obpi_groups.setdefault(obpi_key, []).append(entry)
 
     by_obpi = []

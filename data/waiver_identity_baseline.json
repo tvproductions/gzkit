@@ -13449,6 +13449,76 @@
       "reason": "A rename, not new debt: the RO-9 tranche 3 and 4 amendments in place of REQ-0.0.21-03-06 renamed this covering test, and its baseline row was re-keyed to the new name (2026-10-23). The same test proves the same amended REQ.",
       "authorized_by": "g0",
       "ruling": "Authorize re-key (Rec.)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/status.py::_req_prefix_from_task_id::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): A TASK's REQ has no stored field: task_started stores the OBPI and ADR, never the REQ.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/task.py::_lineage::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): Two live briefs own the REQ or OBPI (a reused numeric slot), so the stored fields disagree and the spelling decides, then the launch slug (GHI #653).",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/task.py::_record_task_position::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): The OBPI the TASK id carries is read by its spelling on purpose (operator ruling 2026-10-11, Open Design Question 12).",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/validate_task_envelope.py::_group_tasks_by_req::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): A TASK's REQ has no stored field: task_started stores the OBPI and ADR, never the REQ.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/validate_task_envelope.py::_spelled_obpi::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): Signature (c) compares the @advances and commit-trailer channels' spelling against the ledger's stored obpi_id; a stored read would agree by construction.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/commands/validate_task_envelope.py::_sig_e_unresolvable_task_declaration::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): A declared TASK may never have started, and no event stores a TASK's REQ.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/tasks.py::resolve_task_chain::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): Attested REQ-0.22.0-03-04 asserts the chain derived purely from the identifier components.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/tasks.py::advances::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): Read at import, for a TASK that may never have started and with no ledger to hand.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/traceability.py::req_rollup_keys::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): A REQ two live briefs list names no single owner, so it rolls up under its spelling.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/id_seam_baseline.json",
+      "identity": "src/gzkit/hooks/scripts/validation.py::_obpi_completion_validator_script:main::spelling",
+      "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): the stdlib-only completion hook spells an OBPI's ADR, by the seam's rendered template, only where the brief stores no parent.",
+      "authorized_by": "g0",
+      "ruling": "A: Stored-first, one fallback (Recommended)"
     }
   ]
 }

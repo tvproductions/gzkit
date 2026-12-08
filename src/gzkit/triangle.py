@@ -14,8 +14,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from gzkit.core.models import (
     OBPI_SHORT_ID_BODY,
-    compose_adr_id,
-    compose_obpi_id,
     compose_req_id,
     task_prefix,
 )
@@ -79,16 +77,6 @@ class ReqId(BaseModel):
     def __str__(self) -> str:
         """Return the canonical REQ identifier string."""
         return compose_req_id(self.semver, self.obpi_item, self.criterion_index)
-
-    @property
-    def obpi_id(self) -> str:
-        """The OBPI short form this REQ's spelling names."""
-        return compose_obpi_id(self.semver, self.obpi_item)
-
-    @property
-    def adr_id(self) -> str:
-        """The ADR short form this REQ's spelling names."""
-        return compose_adr_id(self.semver)
 
     @property
     def task_prefix(self) -> str:

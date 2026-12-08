@@ -3265,7 +3265,7 @@ and never inside a word or a character class. The scope runs three checks:
 
 | Check | Finding | Disposition |
 |-------|---------|-------------|
-| Scan | A regex literal or `pattern=` keyword encoding an id grammar, a split, slice or prefix rewrite of an id (`parent`), or an id-shaped f-string composing one (`compose`), under `src/gzkit` outside the seam | Exit 3 unless `data/id_seam_baseline.json` holds the site, keyed by file, enclosing symbol and kind |
+| Scan | A regex literal or `pattern=` keyword encoding an id grammar, a split, slice or prefix rewrite of an id (`parent`), an id-shaped f-string composing one (`compose`), or a call to the seam's marked spelling fallback, `spelled_parent` or `spelled_chain` (`spelling`), under `src/gzkit` outside the seam | Exit 3 unless `data/id_seam_baseline.json` holds the site, keyed by file, enclosing symbol and kind |
 | Baseline | A baseline row whose sites are gone or fewer | Exit 3: the baseline only shrinks and carries no dead rows |
 | Resolution | A `@covers` REQ, a scenario `@REQ-…` tag, or a brief frontmatter OBPI or ADR id that names no single artifact | Exit 3 |
 

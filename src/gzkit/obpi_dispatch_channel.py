@@ -46,6 +46,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.config import GzkitConfig
+from gzkit.core.id_resolver import IdentityContext, load_identity_context
 from gzkit.ledger import Ledger
 
 #: The Stage-2 roster the pipeline skill mandates. Partial dispatch is still
@@ -117,14 +119,35 @@ def project_ledger(project_root: Path) -> Ledger:
         config cannot be read.
 
     """
-    rel = ".gzkit/ledger.jsonl"
-    try:
-        from gzkit.config import GzkitConfig
+    return Ledger(project_root / _project_config(project_root).paths.ledger)
 
-        rel = GzkitConfig.load(project_root / ".gzkit.json").paths.ledger
+
+def _project_config(project_root: Path) -> GzkitConfig:
+    """Read ``.gzkit.json``, or its defaults when it cannot be read (see `project_ledger`)."""
+    try:
+        return GzkitConfig.load(project_root / ".gzkit.json")
     except OSError, ValueError:
-        pass
-    return Ledger(project_root / rel)
+        return GzkitConfig()
+
+
+def project_identity_context(
+    project_root: Path, *, ledger: Ledger | None = None
+) -> IdentityContext:
+    """Return the identity seam's context for the project: its ledger, briefs and catalog.
+
+    The one loader for a reader that holds only the project root and needs an id's
+    stored parent through `gzkit.core.id_resolver.ancestor_of` (RP-0002 task 4,
+    finding 2). Read once per command and passed down, never once per id. A caller
+    holding its own ledger passes it, so the context reads the ledger it writes.
+
+    Returns:
+        The context the seam's resolver and parent lookup read.
+
+    """
+    config = _project_config(project_root)
+    if ledger is None:
+        ledger = Ledger(project_root / config.paths.ledger)
+    return load_identity_context(ledger, project_root, config.paths.design_root)
 
 
 def _obpi_events(project_root: Path, obpi_id: str, event_type: str) -> list[dict[str, Any]]:

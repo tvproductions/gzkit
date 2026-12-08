@@ -218,30 +218,24 @@ def normalize_pool_adr_input(text: str) -> str:
     return text if text.startswith("ADR-pool.") else f"ADR-pool.{text}"
 
 
-def obpi_adr_id(identifier: str) -> str | None:
+def _obpi_adr_id(identifier: str) -> str | None:
     """Return the ADR an OBPI id's spelling names, or None when it is not an OBPI id."""
     match = _OBPI_PARTS.match(identifier)
     return compose_adr_id(match["semver"]) if match else None
 
 
-def req_obpi_id(identifier: str) -> str | None:
+def _req_obpi_id(identifier: str) -> str | None:
     """Return the OBPI short form a REQ id's spelling names, or None for any other id."""
     match = _REQ_PARTS.match(identifier)
     return compose_obpi_id(match["semver"], match["obpi_item"]) if match else None
 
 
-def task_req_id(identifier: str) -> str | None:
+def _task_req_id(identifier: str) -> str | None:
     """Return the REQ a numeric TASK id's spelling names, or None for any other id."""
     match = _TASK_PARTS.match(identifier)
     if match is None:
         return None
     return compose_req_id(match["semver"], match["obpi_item"], match["req_index"])
-
-
-def task_obpi_id(identifier: str) -> str | None:
-    """Return the OBPI short form a numeric TASK id's spelling names, or None."""
-    match = _TASK_PARTS.match(identifier)
-    return compose_obpi_id(match["semver"], match["obpi_item"]) if match else None
 
 
 def spelled_parent(identifier: str) -> str | None:
@@ -257,7 +251,7 @@ def spelled_parent(identifier: str) -> str | None:
         The parent id the spelling names; None when it names none or is malformed.
 
     """
-    return obpi_adr_id(identifier) or req_obpi_id(identifier) or task_req_id(identifier)
+    return _obpi_adr_id(identifier) or _req_obpi_id(identifier) or _task_req_id(identifier)
 
 
 def spelled_chain(identifier: str) -> tuple[str, ...]:
@@ -280,6 +274,12 @@ def obpi_item(identifier: str) -> str | None:
     """Return the item number of an OBPI id, or None when it is not one."""
     match = _OBPI_PARTS.match(identifier)
     return match["item"] if match else None
+
+
+def adr_short_id(identifier: str) -> str | None:
+    """Return the short form of an ADR id, or None when it carries no semver (a pool ADR)."""
+    semver = adr_semver(identifier)
+    return compose_adr_id(semver) if semver is not None else None
 
 
 def obpi_short_id(identifier: str) -> str | None:

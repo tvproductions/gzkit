@@ -349,6 +349,25 @@ class TestTheScanReadsEveryLiteralForm(unittest.TestCase):
             ],
         )
 
+    def test_a_call_to_the_marked_spelling_fallback_is_a_spelling_site(self) -> None:
+        """Finding 2 (RP-0002 task 4): spelling outside the seam is counted where it is called."""
+        found = _kinds(
+            """
+            from gzkit.core import models
+            from gzkit.core.models import spelled_chain, spelled_parent
+
+            def owner(task_id):
+                return spelled_chain(task_id)[1], models.spelled_parent(task_id)
+
+            class R:
+                def req(self, task_id):
+                    return spelled_parent(task_id)
+            """
+        )
+        self.assertEqual(
+            found, [("R.req", "spelling"), ("owner", "spelling"), ("owner", "spelling")]
+        )
+
     def test_a_short_kind_inside_a_class_range_or_a_word_is_no_site(self) -> None:
         found = _kinds(
             r"""

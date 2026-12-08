@@ -30,13 +30,18 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from gzkit.commands.common import GzCliError
-from gzkit.core.models import REQ_ID_BODY, req_obpi_id
+from gzkit.core.models import REQ_ID_BODY
 from gzkit.executables import resolve_executable
+from gzkit.obpi_dispatch_channel import project_identity_context
+from gzkit.traceability import req_rollup_keys
+
+if TYPE_CHECKING:
+    from gzkit.core.id_resolver import IdentityContext
 
 # --------------------------------------------------------------------------- #
 # Mock boundary type                                                           #
@@ -282,11 +287,20 @@ _REQ_ID_RE = re.compile(rf"^{REQ_ID_BODY}$")
 _RECEIPT_EVENTS = {"completed", "attested_completed"}
 
 
-def _parent_obpi_id(req_id: str) -> str | None:
+def _parent_obpi_id(req_id: str, context: IdentityContext) -> str | None:
+    """Return the short form of a REQ's stored owner, read through the identity seam.
+
+    The receipt events name an OBPI bare or slugged, so the owner is matched by its
+    short form (RP-0002 task 4).
+
+    Returns:
+        The owner's short form, or None for an id outside the REQ grammar.
+
+    """
     match = _REQ_ID_RE.match(req_id)
     if match is None:
         return None
-    return req_obpi_id(req_id)
+    return req_rollup_keys(req_id, context)[0]
 
 
 def _iso_to_utc_date(ts: str) -> date | None:
@@ -439,8 +453,9 @@ def resolve_req_closing_receipts(
 ) -> dict[str, ReqClosingReceipt]:
     """Map each REQ id to the closing receipt of its parent OBPI."""
     receipts: dict[str, ReqClosingReceipt] = {}
+    context = project_identity_context(project_root)
     for req_id in req_ids:
-        obpi_id = _parent_obpi_id(req_id)
+        obpi_id = _parent_obpi_id(req_id, context)
         if obpi_id is None:
             continue
         event = _latest_receipt_event(obpi_id, obpi_completion_events)

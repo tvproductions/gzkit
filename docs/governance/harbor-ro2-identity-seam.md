@@ -273,6 +273,18 @@ blind scanner repaired and widened to the new kinds; finding 2's readers moved o
 with the spelling fallback counted; old names resolving (#1302), the half that needs minted
 records landing with the minting; the term half of the one-home witness.
 
+**Parents read from stored fields (task 4, 2026-12-08).** Finding 2's repair under the
+operator's ruling of that day (*"A: Stored-first, one fallback (Recommended)"*; the contract's
+§ Rulings of 2026-12-08). The seam gained `ancestor_of` and `ancestor_id`: the OBPI or ADR an id
+belongs to, read from stored fields first at each hop (a task's `task_started` `obpi_id`, a REQ's
+owning brief, an OBPI's recorded parent), an ambiguous id naming the ancestor its candidates
+share, and an id the ledger never recorded reading its spelling, marked. `ledger_identity_context`
+gives the ledger's half of the context and `obpi_dispatch_channel.project_identity_context` the
+whole of it for a reader holding the project root. The per-hop spelling helpers became the seam's
+own and the `ReqId` and `TaskId` parent properties left; spelling outside the seam is a call to
+`spelled_parent` or `spelled_chain` by name, which `gz validate --id-seam` counts as a `spelling`
+site against its shrink-only baseline, each row authorized in `data/waiver_identity_baseline.json`.
+
 **Ruled.** How the table's witness runs. Put: A, a `gz validate` scope in the per-change
 `gz check`, so a drift on either side is caught, its mode contract on at the operational condition
 and advisory while the vessel is out of service like the other scopes (recommended); B, a unit

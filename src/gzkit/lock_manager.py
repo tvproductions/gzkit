@@ -14,10 +14,12 @@ from typing import TYPE_CHECKING, Protocol
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from gzkit.core.models import obpi_adr_id
+from gzkit.core.id_resolver import IdentityContext, IdResolutionError, ancestor_id, resolve
+from gzkit.core.models import IdKind
 from gzkit.exchange_records import exchange_dir
 from gzkit.executables import resolve_executable
 from gzkit.mx import marker as mx_marker
+from gzkit.obpi_dispatch_channel import project_identity_context
 
 if TYPE_CHECKING:
     from gzkit.ledger import LedgerEvent
@@ -254,25 +256,12 @@ def delete_lock(project_root: Path, obpi_id: str) -> bool:
     return True
 
 
-def adr_id_from_obpi(obpi_id: str) -> str | None:
-    """Derive ``ADR-X.Y.Z`` from an ``OBPI-X.Y.Z-NN[-slug]`` identifier.
-
-    Anchored on the semver triplet — never ``rsplit("-", 1)``, which mis-parses
-    slug-bearing ids by stripping only the final slug segment (GHI #622). Returns
-    ``None`` when *obpi_id* is not a recognizable OBPI id.
-
-    Returns:
-        The parent ``ADR-X.Y.Z`` id; None when *obpi_id* is not a recognizable OBPI id.
-
-    """
-    return obpi_adr_id(obpi_id)
-
-
 def list_locks(project_root: Path, adr_filter: str | None = None) -> list[LockData]:
     """Return all parseable locks, optionally filtered by ADR prefix.
 
-    *adr_filter* should be an ADR identifier such as ``"ADR-0.0.14"``.
-    Matching converts OBPI-X.Y.Z-NN[-slug] → ADR-X.Y.Z and compares.
+    *adr_filter* is an ADR identifier, short (``"ADR-0.0.14"``) or full. A lock
+    matches when its OBPI's ADR, read through the identity seam from stored
+    fields first (RP-0002 task 4), is the ADR the filter names.
 
     Returns:
         Parseable locks in lock-file name order, only those whose parent ADR equals *adr_filter*
@@ -281,6 +270,12 @@ def list_locks(project_root: Path, adr_filter: str | None = None) -> list[LockDa
     """
     d = lock_dir(project_root)
     locks: list[LockData] = []
+    context = project_identity_context(project_root) if adr_filter is not None else None
+    wanted = (
+        _canonical_adr(adr_filter, context)
+        if adr_filter is not None and context is not None
+        else None
+    )
     for lock_file in sorted(d.glob("*.lock.json")):
         try:
             raw = lock_file.read_text(encoding="utf-8")
@@ -289,11 +284,19 @@ def list_locks(project_root: Path, adr_filter: str | None = None) -> list[LockDa
         except json.JSONDecodeError, OSError, TypeError, ValueError, RecursionError:
             continue
 
-        if adr_filter is not None and adr_id_from_obpi(lock.obpi_id) != adr_filter:
+        if context is not None and ancestor_id(lock.obpi_id, IdKind.ADR, context) != wanted:
             continue
 
         locks.append(lock)
     return locks
+
+
+def _canonical_adr(adr_id: str, context: IdentityContext) -> str:
+    """Read an ADR id to the id the ledger records it under, or keep it as given."""
+    try:
+        return resolve(adr_id, context).canonical_id
+    except IdResolutionError:
+        return adr_id
 
 
 def _head_commit_sha() -> str:
@@ -334,12 +337,12 @@ def _write_reaping_exchange(project_root: Path, lock: LockData, reaper_agent: st
     filename = f"{timestamp_token}-{lock.obpi_id}-reaped.md"
     path = handoff_dir / filename
 
-    # Derive the parent ADR id from the OBPI semver triplet (GHI #622 helper).
+    # The OBPI's ADR through the identity seam, stored fields first (RP-0002 task 4).
     # On failure record absence, never a stand-in: the previous fallback wrote the
     # OBPI id into `adr_id`, a value `_ADR_ID_RE` rejects outright, so the reaping
     # register entry this function exists to guarantee could not itself validate.
     # `adr_id` is optional (GHI #709), so absence is now representable.
-    adr_id = adr_id_from_obpi(lock.obpi_id)
+    adr_id = ancestor_id(lock.obpi_id, IdKind.ADR, project_identity_context(project_root))
     frontmatter = {
         "mode": "CREATE",
         "adr_id": adr_id,

@@ -47,8 +47,10 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
-from gzkit.core.models import obpi_adr_id
+from gzkit.core.id_resolver import ancestor_id
+from gzkit.core.models import IdKind
 from gzkit.handoff_validation import HandoffValidationError, parse_frontmatter
+from gzkit.obpi_dispatch_channel import project_identity_context
 
 __all__ = [
     "ABANDON_CATEGORIES",
@@ -364,6 +366,7 @@ def write_completion_exchange(
     residual: str | None = None,
     open_loops: str | None = None,
     artifacts: str | None = None,
+    adr_id: str | None = None,
 ) -> Path:
     r"""Write a full exchange record as the register entry for OBPI completion.
 
@@ -405,11 +408,13 @@ def write_completion_exchange(
     now = datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     path = target_dir / f"{_filesystem_safe_timestamp(now)}-{obpi_id}-complete.md"
 
-    # An OBPI always has a parent ADR, so derivation normally succeeds. When the
-    # id is not semver-shaped the parent is genuinely unknown — record that as
-    # absent rather than synthesizing `ADR-0.0.0`, an id naming no real artifact
-    # (GHI #709).
-    adr_id = obpi_adr_id(obpi_id)
+    # An OBPI always has a parent ADR. Completion hands in the one the ledger records;
+    # any other caller's is read through the identity seam from its stored field first
+    # (RP-0002 task 4). When neither the ledger nor the id's spelling names one the
+    # parent is genuinely unknown — record that as absent rather than synthesizing
+    # `ADR-0.0.0`, an id naming no real artifact (GHI #709).
+    if adr_id is None:
+        adr_id = ancestor_id(obpi_id, IdKind.ADR, project_identity_context(project_root))
     parent_phrase = f" under {adr_id}" if adr_id not in {None, ""} else ""
     next_step = (
         f"1. Continue the parent {adr_id} checklist, or open the next OBPI.\n\n"

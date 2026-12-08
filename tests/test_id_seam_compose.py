@@ -92,14 +92,17 @@ class TestSpellingFallback(unittest.TestCase):
 
 
 class TestHopsAndTerms(unittest.TestCase):
-    def test_each_hop_names_only_its_own_parent_kind(self) -> None:
-        self.assertEqual(models.obpi_adr_id("OBPI-0.3.1-04-bar"), "ADR-0.3.1")
-        self.assertIsNone(models.obpi_adr_id("REQ-0.3.1-04-02"))
-        self.assertEqual(models.req_obpi_id("REQ-0.3.1-04-02"), "OBPI-0.3.1-04")
-        self.assertIsNone(models.req_obpi_id("OBPI-0.3.1-04"))
-        self.assertEqual(models.task_req_id("TASK-0.3.1-04-02-01"), "REQ-0.3.1-04-02")
-        self.assertEqual(models.task_obpi_id("TASK-0.3.1-04-02-01"), "OBPI-0.3.1-04")
-        self.assertIsNone(models.task_obpi_id("TASK-fix-a-thing"))
+    def test_each_hop_of_the_marked_fallback_names_only_its_own_parent_kind(self) -> None:
+        """The per-hop helpers are the seam's own; outside it, spelling is one named call."""
+        self.assertEqual(models.spelled_parent("OBPI-0.3.1-04-bar"), "ADR-0.3.1")
+        self.assertEqual(models.spelled_parent("REQ-0.3.1-04-02"), "OBPI-0.3.1-04")
+        self.assertEqual(models.spelled_parent("TASK-0.3.1-04-02-01"), "REQ-0.3.1-04-02")
+        self.assertEqual(
+            models.spelled_chain("TASK-0.3.1-04-02-01"),
+            ("REQ-0.3.1-04-02", "OBPI-0.3.1-04", "ADR-0.3.1"),
+        )
+        self.assertIsNone(models.spelled_parent("ADR-0.3.1"))
+        self.assertIsNone(models.spelled_parent("TASK-fix-a-thing"))
 
     def test_obpi_parts_give_semver_and_item_whatever_the_slug_case(self) -> None:
         self.assertEqual(models.obpi_parts("OBPI-0.3.1-04-Bar"), ("0.3.1", "04"))

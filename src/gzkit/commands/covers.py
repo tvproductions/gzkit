@@ -17,27 +17,42 @@ from typing import TYPE_CHECKING
 
 from gzkit.commands.common import GzCliError, console, get_project_root
 from gzkit.commands.validate_cmd import dispatch_validator_scope
-from gzkit.core.models import adr_semver, obpi_short_id, req_obpi_id, req_prefix
+from gzkit.core.models import adr_semver, obpi_short_id, req_prefix
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.traceability import (
     CoverageReport,
     compute_coverage,
+    req_rollup_keys,
     scan_feature_tree,
     scan_test_tree,
 )
 from gzkit.triangle import scan_briefs
 
 if TYPE_CHECKING:
+    from gzkit.core.id_resolver import IdentityContext
     from gzkit.traceability import CoverageEntry
 
 
-def _filter_report(report: CoverageReport, target: str) -> CoverageReport:
-    """Return a new CoverageReport filtered to a single ADR or OBPI scope."""
+def _filter_report(
+    report: CoverageReport, target: str, context: IdentityContext | None = None
+) -> CoverageReport:
+    """Return a new CoverageReport filtered to a single ADR or OBPI scope.
+
+    A REQ belongs to an OBPI, and rolls up under an OBPI and an ADR, by its stored
+    owner, read through the identity seam (RP-0002 task 4).
+
+    Returns:
+        The report holding only the scope's REQs, its rollups recomputed.
+
+    """
     target_upper = target.upper()
 
     if target_upper.startswith("OBPI-"):
         # Filter entries whose REQ belongs to this OBPI
         # OBPI-X.Y.Z-NN → match REQ-X.Y.Z-NN-*
-        filtered = [e for e in report.entries if _req_belongs_to_obpi(e.req_id, target_upper)]
+        filtered = [
+            e for e in report.entries if _req_belongs_to_obpi(e.req_id, target_upper, context)
+        ]
     elif target_upper.startswith("ADR-"):
         # Filter entries whose REQ belongs to this ADR
         # ADR-X.Y.Z → match REQ-X.Y.Z-*
@@ -69,14 +84,11 @@ def _filter_report(report: CoverageReport, target: str) -> CoverageReport:
 
     # Recompute rollups from filtered entries
     from gzkit.traceability import _obpi_sort_key, _rollup, adr_sort_key
-    from gzkit.triangle import ReqId
 
     obpi_groups: dict[str, list[CoverageEntry]] = {}
     adr_groups: dict[str, list[CoverageEntry]] = {}
     for entry in filtered:
-        parsed = ReqId.parse(entry.req_id)
-        obpi_key = parsed.obpi_id
-        adr_key = parsed.adr_id
+        obpi_key, adr_key = req_rollup_keys(entry.req_id, context)
         obpi_groups.setdefault(obpi_key, []).append(entry)
         adr_groups.setdefault(adr_key, []).append(entry)
 
@@ -89,10 +101,10 @@ def _filter_report(report: CoverageReport, target: str) -> CoverageReport:
     return CoverageReport(by_adr=by_adr, by_obpi=by_obpi, entries=filtered, summary=summary)
 
 
-def _req_belongs_to_obpi(req_id: str, obpi_id: str) -> bool:
-    """Check if REQ-X.Y.Z-NN-MM belongs to the OBPI X.Y.Z-NN[-slug] names."""
+def _req_belongs_to_obpi(req_id: str, obpi_id: str, context: IdentityContext | None = None) -> bool:
+    """Check if a REQ's stored owner is the OBPI X.Y.Z-NN[-slug] names (RP-0002 task 4)."""
     owner = obpi_short_id(obpi_id)
-    return owner is not None and req_obpi_id(req_id) == owner
+    return owner is not None and req_rollup_keys(req_id, context)[0] == owner
 
 
 def _format_human(report: CoverageReport) -> str:
@@ -204,10 +216,11 @@ def covers_cmd(
 
     discovered = scan_briefs(briefs_dir)
     linkage_records = scan_test_tree(tests_dir) + scan_feature_tree(feat_dir)
-    report = compute_coverage(discovered, linkage_records, include_doc=include_doc)
+    context = project_identity_context(project_root)
+    report = compute_coverage(discovered, linkage_records, include_doc=include_doc, context=context)
 
     if target not in {None, ""}:
-        report = _filter_report(report, target)
+        report = _filter_report(report, target, context)
 
     # Three-channel enrichment for OBPI-scoped targets
     if target not in {None, ""} and target.upper().startswith("OBPI-"):
@@ -226,6 +239,7 @@ def covers_cmd(
                 grandfathering_cache=cache,
                 project_root=project_root,
                 dispatch_scope=dispatch_validator_scope,
+                context=context,
             )
         except ValidationError as exc:
             msg = f"data/*_grandfather*.json: invalid grandfathering cache ({exc})"

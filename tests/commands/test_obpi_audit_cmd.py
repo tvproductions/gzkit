@@ -241,24 +241,19 @@ class TestCoverageFloorReadFromManifest(unittest.TestCase):
 
 
 class TestDeriveAdrIdFromSlugBearingObpi(unittest.TestCase):
-    """The parent ADR is read from the semver triplet, never the last dash (GHI #622 class)."""
+    """The audit's ADR is the OBPI's, read through the seam; never the last dash (GHI #622)."""
 
-    def test_full_and_short_obpi_ids_derive_the_same_adr(self) -> None:
-        from gzkit.commands.obpi_audit_cmd import _derive_adr_id
+    def test_full_and_short_obpi_ids_reach_the_same_stored_adr(self) -> None:
+        from gzkit.core.id_resolver import IdentityContext, ancestor_id
+        from gzkit.core.models import IdKind
 
-        self.assertEqual(_derive_adr_id("OBPI-0.28.0-01-context-core"), "ADR-0.28.0")
-        self.assertEqual(_derive_adr_id("OBPI-0.28.0-01"), "ADR-0.28.0")
-        self.assertIsNone(_derive_adr_id("ADR-0.28.0"))
-
-    def test_the_derivation_is_the_lock_managers_public_rule(self) -> None:
-        """One anchored rule, public in lock_manager, no private cross-package import."""
-        import importlib
-
-        try:
-            lock_manager = importlib.import_module("gzkit.lock_manager")
-            audit = importlib.import_module("gzkit.commands.obpi_audit_cmd")
-            derived = audit._derive_adr_id("OBPI-0.9.0-02-compatibility-adaptation-blocking-hooks")
-        except (ImportError, NameError, AttributeError) as exc:
-            self.fail(f"the shared derivation is not reachable: {exc!r}")
-        self.assertTrue(callable(getattr(lock_manager, "adr_id_from_obpi", None)))
-        self.assertEqual(derived, "ADR-0.9.0")
+        context = IdentityContext(
+            graph={
+                "OBPI-0.28.0-01-context-core": {"type": "obpi", "parent": "ADR-0.28.0-loader"},
+                "ADR-0.28.0-loader": {"type": "adr"},
+            }
+        )
+        for obpi in ("OBPI-0.28.0-01-context-core", "OBPI-0.28.0-01"):
+            with self.subTest(obpi=obpi):
+                self.assertEqual(ancestor_id(obpi, IdKind.ADR, context), "ADR-0.28.0-loader")
+        self.assertIsNone(ancestor_id("ADR-0.28.0", IdKind.ADR, context))

@@ -19,8 +19,8 @@ from gzkit.core.models import (
     ADR_SHORT_ID_BODY,
     OBPI_SHORT_ID_BODY,
     TASK_ID_BODY,
-    task_obpi_id,
-    task_req_id,
+    spelled_chain,
+    spelled_parent,
 )
 from gzkit.doc_coverage.manifest import MANPAGE_DIR
 from gzkit.executables import resolve_executable
@@ -581,7 +581,9 @@ def _group_tasks_by_req(tasks: set[str]) -> dict[str, set[str]]:
         m = _SIG_B_TASK_ID_RE.match(tid)
         if not m:
             continue
-        req_id = task_req_id(tid)
+        # A task_started event stores the OBPI and ADR, never the REQ, so a TASK's REQ
+        # has no stored field: the spelling is the seam's marked fallback (RP-0002 task 4).
+        req_id = spelled_parent(tid)
         if req_id is None:
             continue
         seqs_by_req.setdefault(req_id, set()).add(m["seq"])
@@ -711,8 +713,23 @@ def pending_obpi_task_envelope_errors(
     return errors
 
 
+def _spelled_obpi(task_id: str) -> str | None:
+    """Return the OBPI a TASK id's spelling names, the seam's marked fallback.
+
+    The `@advances` and commit-trailer channels are read by their spelling on purpose:
+    signature (c) compares them against the ledger's stored `obpi_id`, and a channel
+    read from the store would agree with it by construction (RP-0002 task 4).
+
+    Returns:
+        The OBPI short form, or None for a slug-form TASK id.
+
+    """
+    chain = spelled_chain(task_id)
+    return chain[1] if len(chain) > 1 else None
+
+
 def _task_matches_obpi(task_id: str, obpi_id: str) -> bool:
-    owner = task_obpi_id(task_id)
+    owner = _spelled_obpi(task_id)
     return owner is not None and owner == obpi_id
 
 
@@ -838,7 +855,7 @@ def _obpi_id_for_task(task_id: str) -> str | None:
         The parent OBPI id, or None for a slug-form id.
 
     """
-    return task_obpi_id(task_id)
+    return _spelled_obpi(task_id)
 
 
 def _advances_channel_map() -> dict[str, set[str]]:
@@ -1203,7 +1220,9 @@ def _sig_e_unresolvable_task_declaration(project_root: Path) -> list[ValidationE
                 # not that every declaration is unknown. Flagging here would
                 # fail the whole corpus on a parse failure elsewhere.
                 continue
-            parent_req = parsed.req_id
+            # A declared TASK may never have started, and no event stores a TASK's REQ:
+            # the spelling is the seam's marked fallback (RP-0002 task 4).
+            parent_req = spelled_parent(str(parsed))
             if parent_req not in known_reqs:
                 errors.append(
                     ValidationError(

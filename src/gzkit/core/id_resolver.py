@@ -28,13 +28,14 @@ either (`hexagonal-architecture.md` rule 4).
 
 import re
 from collections.abc import Iterable, Mapping
+from contextlib import suppress
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.artifact_prefix import active_prefix_matches
-from gzkit.core.models import IdKind, id_kind, spelled_parent
+from gzkit.core.models import IdKind, id_kind, spelled_chain, spelled_parent
 from gzkit.frontmatter import read_frontmatter
 from gzkit.models.catalog import CATALOG_FILES, REQ_ID_PATTERN, load_catalog
 from gzkit.obpi_lifecycle import fold_renames
@@ -47,7 +48,10 @@ __all__ = [
     "LedgerReader",
     "ParentLink",
     "Resolution",
+    "ancestor_id",
+    "ancestor_of",
     "brief_files",
+    "ledger_identity_context",
     "load_identity_context",
     "parent_of",
     "resolve",
@@ -315,16 +319,222 @@ def parent_of(identifier: str, context: IdentityContext) -> ParentLink | None:
     return _parent_by_spelling(canonical, resolution.kind)
 
 
+def _hop(canonical: str, kind: IdKind, context: IdentityContext) -> ParentLink | None:
+    """Return the next link up from a resolved id, a task's stored OBPI before its spelling."""
+    stored = context.task_obpis.get(canonical) if kind is IdKind.TASK else None
+    if stored is not None and stored:
+        return ParentLink(parent_id=stored, source="ledger")
+    return parent_of(canonical, context)
+
+
+def _id_kind_of(identifier: str) -> IdKind | None:
+    try:
+        return id_kind(identifier)
+    except ValueError:
+        return None
+
+
+def ancestor_of(
+    identifier: str, kind: IdKind, context: IdentityContext, *, canonical: bool = True
+) -> ParentLink:
+    """Return the OBPI or ADR an artifact belongs to, from stored fields first at each hop.
+
+    A task's OBPI is its ``task_started`` ``obpi_id``; a REQ's is the brief listing it;
+    an OBPI's ADR is its recorded parent. A hop with no stored field falls back to the
+    id's spelling, the seam's one marked fallback, and the whole link then says
+    ``spelling``; otherwise it names the source of its last hop (RP-0002 task 4).
+
+    With ``canonical`` false the ancestor is returned as its link names it, the stored
+    value as recorded or the spelled short form, for a reader that matches events by the
+    very id they carry.
+
+    Returns:
+        The ancestor, under its canonical id when the ledger knows it and *canonical* holds.
+
+    Raises:
+        IdResolutionError: *identifier* is ambiguous, or its chain reaches no ancestor of
+            *kind* (a catalog REQ belongs to an outcome, never an ADR).
+
+    """
+    try:
+        resolution = resolve(identifier, context)
+    except IdResolutionError as exc:
+        if exc.candidates:
+            return _shared_ancestor(exc, kind, context, canonical=canonical)
+        return _spelled_ancestor(identifier, kind, context, canonical=canonical)
+    if resolution.kind is kind:
+        msg = f"{identifier} is a {kind.value} itself, not one's descendant"
+        raise IdResolutionError(identifier, msg)
+    return _climb(identifier, resolution, kind, context, canonical=canonical)
+
+
+def _climb(
+    identifier: str,
+    resolution: Resolution,
+    kind: IdKind,
+    context: IdentityContext,
+    *,
+    canonical: bool,
+) -> ParentLink:
+    """Walk up from a resolved id, one stored-first hop at a time, to the ancestor of *kind*.
+
+    A hop the chain passes through must name one artifact, or several sharing one
+    ancestor; the ancestor itself is kept as its link names it when the ledger cannot
+    name it once.
+
+    Returns:
+        The ancestor; ``spelling`` when any hop was read by spelling.
+
+    Raises:
+        IdResolutionError: The chain ends short of *kind*, or a hop names several
+            artifacts that do not share one ancestor.
+
+    """
+    current, current_kind, spelled = resolution.canonical_id, resolution.kind, False
+    while True:
+        link, next_kind = _next_link(identifier, current, current_kind, kind, context)
+        spelled = spelled or link.source == "spelling"
+        if next_kind is kind:
+            return _arrive(link, context, spelled=spelled, canonical=canonical)
+        try:
+            current = resolve(link.parent_id, context).canonical_id
+        except IdResolutionError as exc:
+            if not exc.candidates:
+                raise
+            shared = _shared_ancestor(exc, kind, context, canonical=canonical)
+            return _marked(shared, spelled=spelled)
+        current_kind = next_kind
+
+
+def _next_link(
+    identifier: str, current: str, current_kind: IdKind, kind: IdKind, context: IdentityContext
+) -> tuple[ParentLink, IdKind]:
+    """Return the next link up from *current* and the kind it reaches.
+
+    Returns:
+        ``(link, next_kind)``.
+
+    Raises:
+        IdResolutionError: The chain ends at *current*, short of *kind*.
+
+    """
+    link = _hop(current, current_kind, context)
+    next_kind = _id_kind_of(link.parent_id) if link is not None else None
+    if link is None or next_kind is None:
+        msg = f"{identifier} belongs to no {kind.value}: its chain ends at {current}"
+        raise IdResolutionError(identifier, msg)
+    return link, next_kind
+
+
+def _arrive(
+    link: ParentLink, context: IdentityContext, *, spelled: bool, canonical: bool
+) -> ParentLink:
+    """Return the ancestor a final link names, canonical when the ledger names it once."""
+    parent = link.parent_id
+    if canonical:
+        with suppress(IdResolutionError):
+            parent = resolve(parent, context).canonical_id
+    return _marked(ParentLink(parent_id=parent, source=link.source), spelled=spelled)
+
+
+def _marked(link: ParentLink, *, spelled: bool) -> ParentLink:
+    """Return *link*, its source ``spelling`` when an earlier hop was read by spelling."""
+    return link if not spelled else ParentLink(parent_id=link.parent_id, source="spelling")
+
+
+def _shared_ancestor(
+    ambiguity: IdResolutionError, kind: IdKind, context: IdentityContext, *, canonical: bool
+) -> ParentLink:
+    """Return the one ancestor every candidate of an ambiguous id shares.
+
+    A short form two live briefs share (a reused numeric prefix) names no single
+    artifact, but when every candidate records the same ancestor of *kind* that
+    ancestor is not in doubt. When the candidates disagree, nothing is guessed.
+
+    Returns:
+        The shared ancestor; ``spelling`` when any candidate reached it by spelling.
+
+    Raises:
+        IdResolutionError: The candidates do not share one ancestor of *kind*.
+
+    """
+    # A candidate of the wanted kind is its own ancestor: a REQ two briefs list names
+    # two owners, which disagree unless they are one OBPI.
+    source = "brief" if _id_kind_of(ambiguity.identifier) is IdKind.REQ else "ledger"
+    links = [
+        ParentLink(parent_id=candidate, source=source)
+        if _id_kind_of(candidate) is kind
+        else ancestor_of(candidate, kind, context, canonical=canonical)
+        for candidate in ambiguity.candidates
+    ]
+    if len({link.parent_id for link in links}) != 1:
+        raise IdResolutionError(ambiguity.identifier, str(ambiguity), ambiguity.candidates)
+    spelled = any(link.source == "spelling" for link in links)
+    return ParentLink(
+        parent_id=links[0].parent_id, source="spelling" if spelled else links[0].source
+    )
+
+
+def _spelled_ancestor(
+    identifier: str, kind: IdKind, context: IdentityContext, *, canonical: bool = True
+) -> ParentLink:
+    """Return the ancestor an unrecorded id names by its spelling, marked as such.
+
+    An id with no stored field at all reads its spelled chain (the seam's one marked
+    fallback); the ancestor it names is read to its canonical id when the ledger knows it.
+
+    Returns:
+        The spelled ancestor, with a ``spelling`` source.
+
+    Raises:
+        IdResolutionError: The spelling names no ancestor of *kind*.
+
+    """
+    spelled = next((p for p in spelled_chain(identifier) if _id_kind_of(p) is kind), None)
+    if spelled is None:
+        msg = (
+            f"{identifier} names no {kind.value}: the ledger never recorded it and its "
+            "spelling names none"
+        )
+        raise IdResolutionError(identifier, msg)
+    if canonical:
+        with suppress(IdResolutionError):
+            spelled = resolve(spelled, context).canonical_id
+    return ParentLink(parent_id=spelled, source="spelling")
+
+
+def ancestor_id(identifier: str, kind: IdKind, context: IdentityContext) -> str | None:
+    """Return the canonical OBPI or ADR an id belongs to, or None when it names none.
+
+    `ancestor_of` for a reader that records absence rather than failing: an id the
+    ledger does not know, or whose chain reaches no ancestor of *kind*, names none.
+
+    Returns:
+        The ancestor's id, or None.
+
+    """
+    try:
+        return ancestor_of(identifier, kind, context).parent_id
+    except IdResolutionError:
+        return None
+
+
 def brief_files(project_root: Path, design_root: str) -> list[Path]:
     """Return every OBPI brief under the design root, sorted."""
     base = project_root / design_root / "adr"
     return sorted({*base.glob("**/obpis/*.md"), *base.glob("**/briefs/*.md")})
 
 
-def load_identity_context(
-    ledger: LedgerReader, project_root: Path, design_root: str
-) -> IdentityContext:
-    """Gather the graph, renames, brief index, started TASKs and catalog REQs it reads."""
+def ledger_identity_context(ledger: LedgerReader) -> IdentityContext:
+    """Gather what the ledger alone gives: the graph, the renames and the started TASKs.
+
+    The context for a reader that holds a ledger and no project root; it has no brief
+    index and no catalog, so a REQ resolves only by its spelling's marked fallback.
+
+    Returns:
+        The context, its brief and catalog fields empty.
+
+    """
     events = ledger.read_all()
     renames = fold_renames(
         (event.id, new_id)
@@ -337,6 +547,17 @@ def load_identity_context(
         for event in events
         if event.event == "task_started" and isinstance(obpi := event.extra.get("obpi_id"), str)
     }
+    return IdentityContext(
+        graph={key: dict(info) for key, info in ledger.get_artifact_graph().items()},
+        renames=renames,
+        task_obpis=task_obpis,
+    )
+
+
+def load_identity_context(
+    ledger: LedgerReader, project_root: Path, design_root: str
+) -> IdentityContext:
+    """Gather the graph, renames, brief index, started TASKs and catalog REQs it reads."""
     brief_parents: dict[str, str] = {}
     req_owners: dict[str, list[str]] = {}
     for path in brief_files(project_root, design_root):
@@ -349,13 +570,12 @@ def load_identity_context(
             brief_parents[brief_id] = fields["parent"]
         for req in extract_reqs_from_brief(content, brief_id):
             req_owners.setdefault(str(req.id), []).append(brief_id)
-    return IdentityContext(
-        graph={key: dict(info) for key, info in ledger.get_artifact_graph().items()},
-        renames=renames,
-        brief_parents=brief_parents,
-        req_owners={req: tuple(owners) for req, owners in req_owners.items()},
-        task_obpis=task_obpis,
-        catalog_members=_catalog_members(project_root),
+    return ledger_identity_context(ledger).model_copy(
+        update={
+            "brief_parents": brief_parents,
+            "req_owners": {req: tuple(owners) for req, owners in req_owners.items()},
+            "catalog_members": _catalog_members(project_root),
+        }
     )
 
 

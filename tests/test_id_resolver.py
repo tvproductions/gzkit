@@ -18,6 +18,8 @@ from gzkit.core.id_resolver import (
     IdentityContext,
     IdResolutionError,
     ParentLink,
+    ancestor_of,
+    ledger_identity_context,
     load_identity_context,
     parent_of,
     resolve,
@@ -214,6 +216,87 @@ class TestParentOf(unittest.TestCase):
         link = parent_of(_LIVE_ADR, _context())
         assert link is not None
         self.assertEqual((link.parent_id, link.source), ("PRD-GZKIT-1.0.0", "ledger"))
+
+
+class TestAncestorOf(unittest.TestCase):
+    """RP-0002 task 4, finding 2: an ancestor is read from stored fields first, at each hop."""
+
+    def test_a_tasks_obpi_is_its_stored_task_started_field_not_its_spelling(self) -> None:
+        # The spelling names REQ-0.28.0-01-01, whose live brief is context-core; the ledger
+        # recorded the task under the parked sibling, and the stored field wins.
+        context = _context(task_obpis={"TASK-0.28.0-01-01-01": _PARKED})
+        link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.OBPI, context)
+        self.assertEqual((link.parent_id, link.source), (_PARKED, "ledger"))
+
+    def test_a_short_stored_obpi_is_read_to_its_canonical_id(self) -> None:
+        link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.OBPI, _context())
+        self.assertEqual((link.parent_id, link.source), (_LIVE, "ledger"))
+
+    def test_a_tasks_adr_walks_its_stored_fields(self) -> None:
+        context = _context(task_obpis={"TASK-0.28.0-01-01-01": _PARKED})
+        link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.ADR, context)
+        self.assertEqual((link.parent_id, link.source), (_POOL, "ledger"))
+
+    def test_a_reqs_adr_is_its_owning_briefs_recorded_parent(self) -> None:
+        link = ancestor_of("REQ-0.28.0-01-01", IdKind.ADR, _context())
+        self.assertEqual((link.parent_id, link.source), (_LIVE_ADR, "ledger"))
+
+    def test_a_hop_by_spelling_marks_the_whole_link(self) -> None:
+        context = _context(brief_parents={})
+        context.graph["OBPI-0.5.0-01-bare"] = {"type": "obpi"}
+        link = ancestor_of("OBPI-0.5.0-01-bare", IdKind.ADR, context)
+        self.assertEqual((link.parent_id, link.source), ("ADR-0.5.0", "spelling"))
+
+    def test_an_id_the_ledger_never_recorded_falls_back_to_its_spelling_marked(self) -> None:
+        # No stored field exists for a task never started, so its spelling is the fallback,
+        # and the spelled OBPI is still read to its live canonical id.
+        link = ancestor_of("TASK-0.28.0-01-01-02", IdKind.OBPI, _context())
+        self.assertEqual((link.parent_id, link.source), (_LIVE, "spelling"))
+
+    def test_an_id_with_neither_a_stored_field_nor_a_spelled_parent_names_nothing(self) -> None:
+        with self.assertRaises(IdResolutionError):
+            ancestor_of("TASK-fix-a-thing", IdKind.OBPI, _context())
+
+    def test_a_stored_ancestor_the_ledger_cannot_name_once_is_kept_as_stored(self) -> None:
+        context = _context(task_obpis={"TASK-0.2.0-01-01-01": "OBPI-0.2.0-01"})
+        link = ancestor_of("TASK-0.2.0-01-01-01", IdKind.OBPI, context)
+        self.assertEqual((link.parent_id, link.source), ("OBPI-0.2.0-01", "ledger"))
+
+    def test_an_ancestor_read_as_recorded_keeps_its_stored_spelling(self) -> None:
+        # A reader that matches events by the id they carry asks for it as recorded.
+        link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.OBPI, _context(), canonical=False)
+        self.assertEqual((link.parent_id, link.source), ("OBPI-0.28.0-01", "ledger"))
+        spelled = ancestor_of("TASK-0.28.0-01-01-02", IdKind.OBPI, _context(), canonical=False)
+        self.assertEqual((spelled.parent_id, spelled.source), ("OBPI-0.28.0-01", "spelling"))
+
+    def test_the_ledger_alone_gives_the_graph_renames_and_started_tasks(self) -> None:
+        started = SimpleNamespace(
+            event="task_started", id="TASK-0.28.0-01-01-01", extra={"obpi_id": _PARKED}
+        )
+        context = ledger_identity_context(_MemoryLedger(_graph(), [started]))
+        self.assertEqual(context.task_obpis, {"TASK-0.28.0-01-01-01": _PARKED})
+        self.assertEqual((context.brief_parents, context.req_owners), ({}, {}))
+        link = ancestor_of("TASK-0.28.0-01-01-01", IdKind.ADR, context)
+        self.assertEqual((link.parent_id, link.source), (_POOL, "ledger"))
+
+    def test_an_ambiguous_id_whose_candidates_share_an_ancestor_names_it(self) -> None:
+        # left and right share the short form OBPI-0.2.0-01, and both record ADR-0.2.0-y.
+        link = ancestor_of("OBPI-0.2.0-01", IdKind.ADR, _context())
+        self.assertEqual((link.parent_id, link.source), ("ADR-0.2.0-y", "ledger"))
+        context = _context(task_obpis={"TASK-0.2.0-01-01-01": "OBPI-0.2.0-01"})
+        through = ancestor_of("TASK-0.2.0-01-01-01", IdKind.ADR, context)
+        self.assertEqual(through.parent_id, "ADR-0.2.0-y")
+
+    def test_an_ambiguous_id_whose_candidates_disagree_is_refused_never_spelled(self) -> None:
+        context = _context()
+        context.graph["OBPI-0.2.0-01-stray"] = {"type": "obpi", "parent": "ADR-0.3.0-z"}
+        with self.assertRaises(IdResolutionError):
+            ancestor_of("OBPI-0.2.0-01", IdKind.ADR, context)
+
+    def test_an_ancestor_of_another_kind_than_the_chain_reaches_is_refused(self) -> None:
+        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
+        with self.assertRaises(IdResolutionError):
+            ancestor_of("REQ-0007-carry", IdKind.ADR, context)
 
 
 class TestLoadIdentityContext(unittest.TestCase):

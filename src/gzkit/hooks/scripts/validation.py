@@ -108,10 +108,37 @@ def _obpi_completion_validator_script() -> str:
                 return match.group(1) if match else None
 
 
-            def extract_adr_id(obpi_id: str) -> str | None:
-                \"\"\"Extract parent ADR ID from OBPI ID.
+            def read_brief_parent(brief: Path) -> str | None:
+                \"\"\"Return the ``parent:`` the brief's frontmatter stores, or None.
 
-                e.g. OBPI-0.14.0-04 -> ADR-0.14.0
+                The stored field comes first (RP-0002 task 4, finding 2); the hook is
+                stdlib-only, so it reads the frontmatter line itself.
+
+                Returns:
+                    The parent id as the brief records it, or None when it records none.
+
+                \"\"\"
+                try:
+                    lines = brief.read_text(encoding="utf-8").splitlines()
+                except OSError:
+                    return None
+                if not lines or lines[0].strip() != "---":
+                    return None
+                for line in lines[1:]:
+                    if line.strip() == "---":
+                        return None
+                    key, _, value = line.partition(":")
+                    if key.strip() == "parent" and value.strip():
+                        return value.strip().strip("\\\"'")
+                return None
+
+
+            def spelled_parent(obpi_id: str) -> str | None:
+                \"\"\"Spell an OBPI's ADR from its id, the fallback where no brief stores one.
+
+                The seam's marked fallback by its name, rendered from the seam's template
+                for a stdlib-only hook, so `gz validate --id-seam` counts the call (RP-0002
+                task 4). e.g. OBPI-0.14.0-04 -> ADR-0.14.0
 
                 Returns:
                     The parent ``ADR-X.Y.Z`` id, or None when the id is not an OBPI id.
@@ -329,7 +356,7 @@ def _obpi_completion_validator_script() -> str:
                 if obpi_id in {None, ""}:
                     sys.exit(0)
 
-                adr_id = extract_adr_id(obpi_id)
+                adr_id = read_brief_parent(abs_path) or spelled_parent(obpi_id)
                 if adr_id in {None, ""}:
                     sys.exit(0)
 

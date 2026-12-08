@@ -1476,6 +1476,7 @@ def obpi_complete_cmd(
         project_root=project_root,
         ledger=ledger,
         obpi_id=obpi_id,
+        adr_id=resolved_parent,
         attestor=attestor,
         attestation_text=attestation_text,
         implementation_summary=effective_summary,
@@ -1497,6 +1498,7 @@ def _surrender_lock_at_completion(
     project_root: Path,
     ledger: Ledger,
     obpi_id: str,
+    adr_id: str | None = None,
     attestor: str,
     attestation_text: str,
     implementation_summary: str,
@@ -1550,6 +1552,7 @@ def _surrender_lock_at_completion(
             brief_rel_path=brief_rel_path,
             observation=observation,
             open_loops=open_loops,
+            adr_id=adr_id,
         )
     except OSError:
         return

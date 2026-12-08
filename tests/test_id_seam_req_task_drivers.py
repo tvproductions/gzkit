@@ -24,6 +24,7 @@ from gzkit.commands.validate_task_envelope import (
     _obpi_id_for_task,
     _task_matches_obpi,
 )
+from gzkit.core.id_resolver import IdentityContext
 from gzkit.foundation.sunset_migrate import _REQ_ID_RE as SUNSET_REQ_RE
 from gzkit.governance.trust_audits.briefs import _COVERS_REQ_TAG, _SCENARIO_REQ_TAG
 from gzkit.governance.trust_audits.closeout_proof import _REQ_LINE_RE
@@ -37,8 +38,9 @@ LOOSE_REQ = "REQ-0.1.0-1-2"
 
 class TestReqReaders(unittest.TestCase):
     def test_backfill_parent_obpi_from_the_seam_width_only(self) -> None:
-        self.assertEqual(_parent_obpi_id(STRICT_REQ), "OBPI-0.1.0-01")
-        self.assertIsNone(_parent_obpi_id(LOOSE_REQ))
+        no_store = IdentityContext(graph={})
+        self.assertEqual(_parent_obpi_id(STRICT_REQ, no_store), "OBPI-0.1.0-01")
+        self.assertIsNone(_parent_obpi_id(LOOSE_REQ, no_store))
 
     def test_demote_collects_only_seam_width_covers_of_the_semver(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

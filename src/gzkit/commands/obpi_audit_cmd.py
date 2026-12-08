@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from gzkit.commands.common import GzCliError, console, load_manifest
-from gzkit.core.models import OBPI_SHORT_ID_BODY
+from gzkit.core.id_resolver import IdentityContext, ancestor_id
+from gzkit.core.models import OBPI_SHORT_ID_BODY, IdKind, adr_short_id
 from gzkit.executables import resolve_argv, resolve_executable
 from gzkit.governance.brief_path_validity import extract_allowed_paths
-from gzkit.lock_manager import adr_id_from_obpi
+from gzkit.obpi_dispatch_channel import project_identity_context
 
 
 def obpi_audit_cmd(obpi_id: str | None, adr_id: str | None, as_json: bool) -> None:
@@ -22,9 +23,10 @@ def obpi_audit_cmd(obpi_id: str | None, adr_id: str | None, as_json: bool) -> No
     ensure_initialized()
     project_root = get_project_root()
     coverage_floor = _coverage_floor(project_root)
+    context = project_identity_context(project_root)
 
     if adr_id not in {None, ""} and obpi_id in {None, ""}:
-        _audit_all_for_adr(project_root, adr_id, as_json, coverage_floor)
+        _audit_all_for_adr(project_root, adr_id, as_json, coverage_floor, context)
         return
 
     if obpi_id in {None, ""}:
@@ -32,7 +34,7 @@ def obpi_audit_cmd(obpi_id: str | None, adr_id: str | None, as_json: bool) -> No
         sys.exit(1)
 
     if not as_json:
-        derived_adr = _derive_adr_id(obpi_id)
+        derived_adr = ancestor_id(obpi_id, IdKind.ADR, context)
         if derived_adr not in {None, ""}:
             adr_dir = _find_adr_dir(project_root, derived_adr)
             if adr_dir:
@@ -40,7 +42,7 @@ def obpi_audit_cmd(obpi_id: str | None, adr_id: str | None, as_json: bool) -> No
                 if obpi_id in prior:
                     _print_prior_state({obpi_id: prior[obpi_id]}, project_root)
 
-    result = _audit_single(project_root, obpi_id, coverage_floor)
+    result = _audit_single(project_root, obpi_id, coverage_floor, context)
 
     if as_json:
         print(json.dumps(result, indent=2))
@@ -74,7 +76,11 @@ def _coverage_floor(project_root: Path) -> float:
 
 
 def _audit_all_for_adr(
-    project_root: Path, adr_id: str, as_json: bool, coverage_floor: float
+    project_root: Path,
+    adr_id: str,
+    as_json: bool,
+    coverage_floor: float,
+    context: IdentityContext,
 ) -> None:
     """Audit all OBPI briefs for an ADR."""
     adr_dir = _find_adr_dir(project_root, adr_id)
@@ -95,7 +101,7 @@ def _audit_all_for_adr(
     for brief in sorted(obpis_dir.glob("OBPI-*.md")):
         oid = _extract_obpi_id(brief)
         if oid not in {None, ""}:
-            results.append(_audit_single(project_root, oid, coverage_floor))
+            results.append(_audit_single(project_root, oid, coverage_floor, context))
 
     if as_json:
         print(json.dumps({"adr_id": adr_id, "audits": results}, indent=2))
@@ -105,10 +111,21 @@ def _audit_all_for_adr(
             console.print("")
 
 
-def _audit_single(project_root: Path, obpi_id: str, coverage_floor: float) -> dict[str, Any]:
-    """Audit a single OBPI and append ledger entry."""
-    adr_id = _derive_adr_id(obpi_id)
+def _audit_single(
+    project_root: Path, obpi_id: str, coverage_floor: float, context: IdentityContext
+) -> dict[str, Any]:
+    """Audit a single OBPI and append ledger entry.
+
+    Its ADR is read through the identity seam, stored fields first (RP-0002 task 4); the
+    test and ``@covers`` scans search for that ADR's short form, as the text cites it.
+
+    Returns:
+        The audit record.
+
+    """
+    adr_id = ancestor_id(obpi_id, IdKind.ADR, context)
     adr_dir = _find_adr_dir(project_root, adr_id) if adr_id not in {None, ""} else None
+    adr_needle = (adr_short_id(adr_id) or adr_id) if adr_id is not None else None
 
     brief_path = _find_brief(adr_dir, obpi_id) if adr_dir else None
     brief_status = "unknown"
@@ -116,10 +133,10 @@ def _audit_single(project_root: Path, obpi_id: str, coverage_floor: float) -> di
     if brief_path:
         brief_status, lane = _read_brief_meta(brief_path)
 
-    tests_found = _find_tests(project_root, adr_id or "", obpi_id)
+    tests_found = _find_tests(project_root, adr_needle or "", obpi_id)
     tests_passed, test_count = _run_tests(project_root, tests_found)
     coverage_pct = _measure_coverage(project_root, tests_found, _brief_src_paths(brief_path))
-    covers_tags = _find_covers_tags(project_root, adr_id or "")
+    covers_tags = _find_covers_tags(project_root, adr_needle or "")
 
     criteria = _build_criteria(tests_found, tests_passed, test_count, coverage_pct, coverage_floor)
 
@@ -226,11 +243,6 @@ def _print_result(result: dict[str, Any]) -> None:
     for c in criteria:
         icon = "[green]PASS[/green]" if c["result"] == "PASS" else "[red]FAIL[/red]"
         console.print(f"    {icon} {c['criterion']}: {c['evidence']}")
-
-
-def _derive_adr_id(obpi_id: str) -> str | None:
-    """Derive ADR-X.Y.Z from OBPI-X.Y.Z-NN[-slug], anchored on the semver (GHI #622)."""
-    return adr_id_from_obpi(obpi_id)
 
 
 def _find_adr_dir(project_root: Path, adr_id: str) -> Path | None:

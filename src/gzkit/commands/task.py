@@ -12,8 +12,23 @@ from rich.markup import escape
 
 from gzkit.commands.closeout_form import _append_frontmatter_list_value
 from gzkit.commands.common import GzCliError, console, ensure_initialized, get_project_root
-from gzkit.core.id_resolver import IdentityContext, IdResolutionError, resolve_full
-from gzkit.core.models import OBPI_SHORT_ID_BODY, REQ_ID_BODY, TASK_ID_BODY
+from gzkit.core.id_resolver import (
+    IdentityContext,
+    IdResolutionError,
+    ParentLink,
+    ancestor_id,
+    ancestor_of,
+    ledger_identity_context,
+    resolve_full,
+)
+from gzkit.core.models import (
+    OBPI_SHORT_ID_BODY,
+    REQ_ID_BODY,
+    TASK_ID_BODY,
+    IdKind,
+    id_kind,
+    spelled_chain,
+)
 from gzkit.events import (
     TaskBlockedEvent,
     TaskCompletedEvent,
@@ -21,9 +36,11 @@ from gzkit.events import (
     TaskStartedEvent,
 )
 from gzkit.ledger import LEDGER_SCHEMA, Ledger, ledger_row
+from gzkit.obpi_dispatch_channel import project_identity_context
 from gzkit.pipeline_markers import pipeline_plans_dir
 from gzkit.pipeline_position import RunCrossing, record_position
 from gzkit.tasks import TaskId, TaskStatus, derive_req_task_id, get_task_registry, next_seq_for_req
+from gzkit.traceability import req_rollup_keys
 from gzkit.triangle import ReqId, extract_reqs_from_brief
 
 _REQ_PARTS_RE = re.compile(rf"^{REQ_ID_BODY}$")
@@ -71,28 +88,47 @@ def _load_tasks_for_obpi(ledger: Ledger, obpi_id: str) -> dict[str, dict[str, st
     return tasks
 
 
-def _ledger_obpi_for_task(ledger: Ledger, task_id_str: str) -> str:
-    """Return the OBPI id recorded on the task's ``task_started`` event.
+def _identity_context(ledger: Ledger, project_root: Path | None) -> IdentityContext:
+    """Return the identity seam's context: the project's, or the ledger's alone with no root."""
+    if project_root is None:
+        return ledger_identity_context(ledger)
+    return project_identity_context(project_root, ledger=ledger)
 
-    ``gz obpi pipeline`` records the *full* OBPI slug (e.g.
-    ``OBPI-0.0.37-17-agents-md-density-classification``); the short
-    ``OBPI-<semver>-<item>`` form derived from the TASK id alone does not equal
-    it, so status resolution must read the slug the ledger actually carries.
-    Returns ``""`` when no ``task_started`` event names the task.
+
+def _lineage(ledger: Ledger, identifier: str, *, project_root: Path | None) -> tuple[str, str]:
+    """Return the OBPI and ADR a TASK or REQ belongs to, stored fields first (RP-0002 task 4).
+
+    The OBPI comes back as recorded: a task's ``task_started`` ``obpi_id`` exactly as the
+    ledger carries it, since ``_current_task_status`` matches events by that very id, or
+    a REQ's owning brief. With no stored field the spelling is the seam's marked fallback,
+    canonicalized to the slug the pipeline records, by brief when a phantom shares the
+    prefix (GHI #653). The ADR is the OBPI's recorded parent, under its canonical id.
 
     Returns:
-        The OBPI id from the latest ``task_started`` event naming the task, or an empty string when
-        none does.
+        ``(obpi_id, adr_id)``.
+
+    Raises:
+        GzCliError: The id names no single OBPI or ADR.
 
     """
-    obpi_id = ""
-    for event in ledger.read_all():
-        extra = event.extra
-        if extra.get("task_id") == task_id_str and event.event == "task_started":
-            recorded = extra.get("obpi_id", "")
-            if recorded:
-                obpi_id = recorded
-    return obpi_id
+    context = _identity_context(ledger, project_root)
+    try:
+        link = ancestor_of(identifier, IdKind.OBPI, context, canonical=False)
+    except IdResolutionError as exc:
+        # Two live briefs own it (a reused numeric slot): the stored fields disagree, so
+        # the spelling decides, then the slug the launch carries (GHI #653).
+        spelled = next((p for p in spelled_chain(identifier) if id_kind(p) is IdKind.OBPI), None)
+        if not exc.candidates or spelled is None:
+            raise GzCliError(str(exc)) from exc
+        link = ParentLink(parent_id=spelled, source="spelling")
+    obpi_id = link.parent_id
+    if link.source == "spelling":
+        obpi_id = _resolve_obpi_id(ledger, obpi_id, project_root=project_root)
+    adr_id = ancestor_id(obpi_id, IdKind.ADR, context)
+    if adr_id is None:
+        msg = f"{obpi_id} names no single ADR, so {identifier} belongs to none."
+        raise GzCliError(msg)
+    return obpi_id, adr_id
 
 
 def _resolve_obpi_id(ledger: Ledger, short_obpi: str, *, project_root: Path | None = None) -> str:
@@ -168,11 +204,7 @@ def _resolve_task_context(
 
     """
     task_id = TaskId.parse(task_id_str)
-    adr_id = task_id.adr_id
-    derived = task_id.obpi_id
-    obpi_id = _ledger_obpi_for_task(ledger, task_id_str) or _resolve_obpi_id(
-        ledger, derived, project_root=project_root
-    )
+    obpi_id, adr_id = _lineage(ledger, task_id_str, project_root=project_root)
     return task_id, obpi_id, adr_id
 
 
@@ -223,10 +255,12 @@ def _record_task_position(
     inside the stage the run has reached (operator ruling 2026-10-11, Open
     Design Question 9).
     """
+    # The OBPI the TASK id itself carries, read by its spelling on purpose (operator ruling
+    # 2026-10-11, Open Design Question 12): the seam's marked fallback (RP-0002 task 4).
     record_position(
         ledger,
         pipeline_plans_dir(project_root),
-        task_id.obpi_id,
+        spelled_chain(str(task_id))[1],
         RunCrossing(boundary=f"task-{verb}", task=str(task_id)),
     )
 
@@ -533,13 +567,9 @@ def task_start_by_req_cmd(req_id: str, seq_arg: str, *, as_json: bool = False) -
     m = _REQ_PARTS_RE.match(req_id)
     if not m:
         raise GzCliError(f"Invalid REQ identifier: {req_id!r}")  # noqa: TRY003
-    parsed_req = ReqId.parse(req_id)
-    short_obpi_id = parsed_req.obpi_id
-    obpi_id = _resolve_obpi_id(ledger, short_obpi_id, project_root=project_root)
-    # Same canonicalization for the ADR: `gz obpi complete` records the full
-    # slug, so emitting the bare `ADR-<semver>` here writes the same class of
-    # spelling divergence this producer was repaired for (GHI #653).
-    adr_id = ledger.resolve_artifact_id(parsed_req.adr_id)
+    # The REQ's owning OBPI and that OBPI's ADR, stored fields first; both carry the
+    # slug `gz obpi complete` records, never the bare short form (GHI #653).
+    obpi_id, adr_id = _lineage(ledger, req_id, project_root=project_root)
 
     existing_ids = _all_started_task_ids(ledger)
 
@@ -772,7 +802,7 @@ class FanoutRow(TypedDict):
     attribution_check: str
 
 
-def _build_fanout_rows(ledger: Ledger, req_id: str) -> list[FanoutRow]:
+def _build_fanout_rows(ledger: Ledger, req_id: str, context: IdentityContext) -> list[FanoutRow]:
     """Build per-TASK fan-out rows for a REQ-ID from ledger events.
 
     Returns a list of :class:`FanoutRow` sorted by seq, each with:
@@ -786,7 +816,8 @@ def _build_fanout_rows(ledger: Ledger, req_id: str) -> list[FanoutRow]:
     if not m:
         raise GzCliError(f"Invalid REQ identifier: {req_id!r}")  # noqa: TRY003
     parsed_req = ReqId.parse(req_id)
-    obpi_id = parsed_req.obpi_id
+    # The REQ's stored owner, as a short form like the events' lineage (RP-0002 task 4).
+    obpi_id = req_rollup_keys(req_id, context)[0]
     task_prefix = parsed_req.task_prefix
 
     # Scan ledger events once and accumulate per-task data.
@@ -851,7 +882,7 @@ def task_fanout_cmd(req_id: str, *, detail: bool = False, as_json: bool = False)
     if not m:
         raise GzCliError(f"Invalid REQ identifier: {req_id!r}")  # noqa: TRY003
 
-    rows = _build_fanout_rows(ledger, req_id)
+    rows = _build_fanout_rows(ledger, req_id, _identity_context(ledger, project_root))
 
     if not rows:
         console.print(f"No tasks found for {req_id}.")

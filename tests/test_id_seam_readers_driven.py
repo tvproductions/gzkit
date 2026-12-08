@@ -41,34 +41,38 @@ from gzkit.commands import (
 )
 from gzkit.commands import quality as quality_cmd
 from gzkit.commands.common import console as cli_console
+from gzkit.core.id_resolver import IdentityContext
 from gzkit.foundation import sunset_migrate
 from gzkit.governance.trust_audits import taxonomy
 from gzkit.hooks.scripts import validation as hook_validation
 from gzkit.ledger import Ledger, _extract_bare_adr_semver
-from gzkit.lock_manager import adr_id_from_obpi
 from gzkit.quality import _extract_obpi_slug
 from gzkit.req_kind import compute_three_channel_coverage
 from gzkit.req_kind_fence import _fence_obpi_anchored, _find_parent_adr_file
-from gzkit.tasks import TaskId, derive_req_task_id, next_seq_for_req
+from gzkit.tasks import TaskId, derive_req_task_id, next_seq_for_req, resolve_task_chain
 from gzkit.traceability import CoverageEntry, CoverageReport, CoverageRollup
 
 
 class TestParentsReadFromTheSeam(unittest.TestCase):
     """An id's parent: OBPI-<semver>-<NN> → ADR-<semver>; REQ → OBPI; TASK → REQ."""
 
-    def test_an_obpi_names_its_adr(self) -> None:
-        for reader in (
-            obpi_lock._adr_id_from_obpi,
-            adr_id_from_obpi,
-            plan_audit_cmd._derive_adr_id,
-        ):
-            with self.subTest(reader=reader.__qualname__):
-                self.assertEqual(reader("OBPI-0.1.0-02-some-slug"), "ADR-0.1.0")
-                self.assertEqual(reader("OBPI-0.0.16-05"), "ADR-0.0.16")
+    def test_an_obpi_with_no_stored_parent_names_its_spelled_adr(self) -> None:
+        # No ledger records these OBPIs, so the seam's marked fallback reads the spelling.
+        with tempfile.TemporaryDirectory() as tmp:
+            for obpi, adr in (
+                ("OBPI-0.1.0-02-some-slug", "ADR-0.1.0"),
+                ("OBPI-0.0.16-05", "ADR-0.0.16"),
+            ):
+                with self.subTest(obpi=obpi):
+                    self.assertEqual(obpi_lock._adr_id_from_obpi(Path(tmp), obpi), adr)
+                    self.assertEqual(
+                        plan_audit_cmd._derive_adr_id(obpi, IdentityContext(graph={})), adr
+                    )
 
     def test_a_req_names_its_obpi(self) -> None:
         self.assertEqual(
-            adr_audit_covers_backfill._parent_obpi_id("REQ-0.1.0-02-03"), "OBPI-0.1.0-02"
+            adr_audit_covers_backfill._parent_obpi_id("REQ-0.1.0-02-03", IdentityContext(graph={})),
+            "OBPI-0.1.0-02",
         )
         self.assertEqual(adr_coverage._req_prefix_for_obpi("OBPI-0.1.0-02-slug"), "REQ-0.1.0-02-")
         self.assertTrue(covers._req_belongs_to_obpi("REQ-0.1.0-02-01", "OBPI-0.1.0-02-slug"))
@@ -329,14 +333,29 @@ class TestTheCompletionExchangeNamesTheParentAdr(unittest.TestCase):
         self.assertIn("adr_id: ADR-0.1.0", text)
 
 
+def _hook_namespace() -> dict[str, object]:
+    """Execute the generated completion hook's source and return its names."""
+    namespace: dict[str, object] = {"__name__": "generated_hook"}
+    exec(compile(hook_validation._obpi_completion_validator_script(), "hook", "exec"), namespace)
+    return namespace
+
+
 class TestTheGeneratedCompletionHookDerivesTheAdr(unittest.TestCase):
     def test_the_script_maps_an_obpi_to_its_adr(self) -> None:
-        namespace: dict[str, object] = {"__name__": "generated_hook"}
-        exec(
-            compile(hook_validation._obpi_completion_validator_script(), "hook", "exec"), namespace
-        )
-        extract = namespace["extract_adr_id"]
+        extract = _hook_namespace()["spelled_parent"]
         self.assertEqual(extract("OBPI-0.14.0-04"), "ADR-0.14.0")  # ty: ignore[not-callable]
+
+    def test_the_script_reads_the_briefs_stored_parent_first(self) -> None:
+        """RP-0002 task 4: the brief's ``parent:`` frontmatter, before the id's spelling."""
+        read = _hook_namespace()["read_brief_parent"]
+        with tempfile.TemporaryDirectory() as tmp:
+            brief = Path(tmp) / "OBPI-0.14.0-04-x.md"
+            brief.write_text(
+                "---\nid: OBPI-0.14.0-04-x\nparent: ADR-0.9.0-home\n---\n# B\n", "utf-8"
+            )
+            self.assertEqual(read(brief), "ADR-0.9.0-home")  # ty: ignore[not-callable]
+            brief.write_text("# no frontmatter\n", encoding="utf-8")
+            self.assertIsNone(read(brief))  # ty: ignore[not-callable]
 
 
 class TestCoverageRollsUpAdrsInSemverOrder(unittest.TestCase):
@@ -357,9 +376,15 @@ class TestTheTaskModelComposesItsLineage(unittest.TestCase):
     def test_a_task_names_its_req_obpi_and_adr(self) -> None:
         task = TaskId.parse("TASK-0.1.0-02-03-04")
         self.assertEqual(str(task), "TASK-0.1.0-02-03-04")
-        self.assertEqual(task.req_id, "REQ-0.1.0-02-03")
-        self.assertEqual(task.obpi_id, "OBPI-0.1.0-02")
-        self.assertEqual(task.adr_id, "ADR-0.1.0")
+        self.assertEqual(
+            resolve_task_chain(task),
+            {
+                "task": "TASK-0.1.0-02-03-04",
+                "req": "REQ-0.1.0-02-03",
+                "obpi": "OBPI-0.1.0-02",
+                "adr": "ADR-0.1.0",
+            },
+        )
 
     def test_the_next_seq_counts_only_the_reqs_own_tasks(self) -> None:
         existing = ["TASK-0.1.0-02-03-01", "TASK-0.1.0-02-03-02", "TASK-0.1.0-02-04-07"]

@@ -81,6 +81,10 @@ _RE_FUNCTIONS = frozenset(
 _SPLITTERS = frozenset({"split", "rsplit", "partition", "rpartition"})
 _REWRITERS = frozenset({"replace", "removeprefix", "removesuffix"})
 _SEPARATORS = frozenset({"-", "."})
+#: The seam's one marked spelling fallback: a parent read from an id's spelling where no stored
+#: field serves. A call outside the seam is a `spelling` site, held by the baseline, so a new one
+#: fails (finding 2; RP-0002 task 4).
+_SPELLING_FALLBACKS = frozenset({"spelled_parent", "spelled_chain"})
 #: Every record kind of the requirements model § 13.2, as the identifier module declares them,
 #: and the seam's legacy kinds, `OBPI` among them (RP-0002 task 3).
 _KINDS = tuple(sorted({kind.value for kind in IdentifierKind} | {kind.value for kind in IdKind}))
@@ -107,7 +111,7 @@ class SeamSite(BaseModel):
 
     file: str = Field(..., description="Repository-relative POSIX path")
     symbol: str = Field(..., description="Enclosing class/function path, or <module>")
-    kind: str = Field(..., description="A record kind, parent, compose, or hook")
+    kind: str = Field(..., description="A record kind, parent, compose, spelling, or hook")
     line: int = Field(..., description="Line of the site, for messages only")
 
 
@@ -173,6 +177,12 @@ def _is_re_call(func: ast.expr) -> bool:
         and isinstance(func.value, ast.Name)
         and func.value.id == "re"
     )
+
+
+def _called_name(func: ast.expr) -> str | None:
+    if isinstance(func, ast.Name):
+        return func.id
+    return func.attr if isinstance(func, ast.Attribute) else None
 
 
 def _is_dedent(func: ast.expr) -> bool:
@@ -253,6 +263,8 @@ class _Scanner(ast.NodeVisitor):
                 self._add_grammar(keyword.value, node.lineno)
         if _is_parent_call(node):
             self._add("parent", node.lineno)
+        if _called_name(node.func) in _SPELLING_FALLBACKS:
+            self._add("spelling", node.lineno)
         if _is_dedent(node.func) and node.args and isinstance(node.args[0], ast.Constant):
             self._scan_embedded(node.args[0], node.lineno)
         self.generic_visit(node)

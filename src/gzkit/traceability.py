@@ -25,7 +25,16 @@ from typing import TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gzkit.core.models import REQ_ID_BODY_PLAIN, adr_semver, obpi_parts
+from gzkit.core.id_resolver import IdentityContext, ancestor_id
+from gzkit.core.models import (
+    REQ_ID_BODY_PLAIN,
+    IdKind,
+    adr_semver,
+    adr_short_id,
+    obpi_parts,
+    obpi_short_id,
+    spelled_chain,
+)
 from gzkit.models.catalog import CATALOG_FILES, REQ_ID_PATTERN, load_catalog
 from gzkit.registries import registry_path
 from gzkit.triangle import (
@@ -746,15 +755,41 @@ def _semver_sort_key(semver: str) -> tuple[int, ...]:
         return (999, 999, 999)
 
 
+def req_rollup_keys(req_id: str, context: IdentityContext | None) -> tuple[str, str]:
+    """Return the OBPI and ADR a REQ rolls up under, read from stored fields first.
+
+    The owner is the brief that lists the REQ, and the ADR that owner's recorded
+    parent, each through the identity seam (RP-0002 task 4, finding 2); the keys are
+    their short forms, as a coverage report names them. A REQ two live briefs list
+    names no single owner, so it rolls up under its spelling, the marked fallback; with
+    no context the seam reads every REQ's spelling, marked as such.
+
+    Returns:
+        ``(obpi_key, adr_key)``.
+
+    """
+    seam = context if context is not None else IdentityContext(graph={})
+    obpi = ancestor_id(req_id, IdKind.OBPI, seam)
+    adr = ancestor_id(req_id, IdKind.ADR, seam)
+    if obpi is None or adr is None:
+        chain = spelled_chain(req_id) or (req_id,)
+        obpi, adr = obpi or chain[0], adr or chain[-1]
+    return obpi_short_id(obpi) or obpi, adr_short_id(adr) or adr
+
+
 def compute_coverage(
     known_reqs: list[DiscoveredReq],
     linkage_records: list[LinkageRecord],
     include_doc: bool = False,
+    context: IdentityContext | None = None,
 ) -> CoverageReport:
     """Compute coverage rollup from known REQs and observed linkage records.
 
     Pure computation — no I/O. Deterministic: same inputs always produce same
-    outputs. Results sorted by identifier (semantic version ordering).
+    outputs. Results sorted by identifier (semantic version ordering). Each REQ
+    rolls up under its stored owner and that owner's ADR, read from *context*
+    (`req_rollup_keys`); with no context the seam reads the REQ's spelling,
+    marked as the fallback it is.
 
     By default, doc-kind REQs (tagged ``[doc]`` in briefs) are excluded —
     tests are for code, and a doc-only ADR has no test surface. Set
@@ -788,21 +823,15 @@ def compute_coverage(
 
     entries.sort(key=lambda e: _req_sort_tuple(e.req_id))
 
-    # Group by OBPI
+    # Group by OBPI and by ADR, each REQ under its stored owner
     obpi_groups: dict[str, list[CoverageEntry]] = {}
-    for entry in entries:
-        parsed = ReqId.parse(entry.req_id)
-        obpi_key = parsed.obpi_id
-        obpi_groups.setdefault(obpi_key, []).append(entry)
-
-    by_obpi = list(starmap(_rollup, sorted(obpi_groups.items(), key=_obpi_group_key)))
-
-    # Group by ADR
     adr_groups: dict[str, list[CoverageEntry]] = {}
     for entry in entries:
-        parsed = ReqId.parse(entry.req_id)
-        adr_key = parsed.adr_id
+        obpi_key, adr_key = req_rollup_keys(entry.req_id, context)
+        obpi_groups.setdefault(obpi_key, []).append(entry)
         adr_groups.setdefault(adr_key, []).append(entry)
+
+    by_obpi = list(starmap(_rollup, sorted(obpi_groups.items(), key=_obpi_group_key)))
 
     by_adr = list(starmap(_rollup, sorted(adr_groups.items(), key=_adr_group_key)))
 

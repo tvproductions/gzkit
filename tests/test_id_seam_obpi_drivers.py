@@ -25,6 +25,7 @@ from gzkit.commands.obpi_audit_cmd import _extract_obpi_id
 from gzkit.commands.plan_audit_cmd import _derive_adr_id
 from gzkit.commands.specify_cmd import _normalized_objective_from_checklist_item
 from gzkit.commands.validate_task_envelope import _obpi_lineage_id
+from gzkit.core.id_resolver import IdentityContext
 from gzkit.core.models import OBPI_SHORT_ID_BODY
 from gzkit.governance import brief_structure
 from gzkit.governance.frontmatter_coherence import _resolve_artifact_id
@@ -36,7 +37,6 @@ from gzkit.hooks.scripts.quality import _stop_turn_feedback_script
 from gzkit.hooks.scripts.validation import _obpi_completion_validator_script
 from gzkit.justify.anchors import _OBPI_PATTERN as _ANCHOR_OBPI_PATTERN
 from gzkit.ledger import extract_bare_obpi_id
-from gzkit.lock_manager import adr_id_from_obpi
 from gzkit.obpi_completion_fence import obpi_id_from_path
 from gzkit.pipeline_markers import _obpi_short_form
 from gzkit.pipeline_position import _short_form
@@ -101,11 +101,11 @@ def _resolve_artifact_id_from_stem(value: str) -> str:
 class TestParentOfAnObpi(unittest.TestCase):
     """The ADR an OBPI names is read from the seam's semver part."""
 
-    def test_adr_is_derived_from_the_semver_part(self) -> None:
-        for derive in (adr_id_from_obpi, _derive_adr_id):
-            with self.subTest(derive=derive.__module__):
-                self.assertEqual(derive(_FULL), "ADR-0.28.0")
-                self.assertIsNone(derive("OBPI-x"))
+    def test_adr_with_no_stored_parent_is_the_spelled_semver_part(self) -> None:
+        # An empty context holds no stored parent, so the seam's marked fallback reads it.
+        context = IdentityContext(graph={})
+        self.assertEqual(_derive_adr_id(_FULL, context), "ADR-0.28.0")
+        self.assertIsNone(_derive_adr_id("OBPI-x", context))
 
     def test_req_prefix_names_the_item(self) -> None:
         self.assertEqual(_req_prefix_for_obpi(_FULL), "REQ-0.28.0-01-")

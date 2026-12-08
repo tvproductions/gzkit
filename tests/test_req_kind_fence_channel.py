@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from gzkit.commands.validate_cmd import dispatch_validator_scope
+from gzkit.core.id_resolver import IdentityContext
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase
 
@@ -234,10 +235,17 @@ class TestCoversCmdPassesProjectRoot(SilencedConsoleTestCase):
         captured: dict[str, object] = {}
 
         def _spy(
-            report, known_reqs, grandfathering_cache=None, project_root=None, *, dispatch_scope=None
+            report,
+            known_reqs,
+            grandfathering_cache=None,
+            project_root=None,
+            *,
+            dispatch_scope=None,
+            context=None,
         ):
             captured["project_root"] = project_root
             captured["dispatch_scope"] = dispatch_scope
+            captured["context"] = context
             return report
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -261,6 +269,8 @@ class TestCoversCmdPassesProjectRoot(SilencedConsoleTestCase):
                 )
 
         self.assertIn("project_root", captured)
+        # RP-0002 task 4: the rollups read each REQ's stored owner from the project's context.
+        self.assertIsInstance(captured["context"], IdentityContext)
         self.assertEqual(
             captured["project_root"],
             project_root,

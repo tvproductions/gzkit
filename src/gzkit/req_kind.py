@@ -24,6 +24,7 @@ from gzkit.req_kind_support import resolve_support_proof
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from gzkit.core.id_resolver import IdentityContext
     from gzkit.req_kind_support import ScopeDispatcher
     from gzkit.traceability import CoverageReport
     from gzkit.triangle import DiscoveredReq
@@ -215,8 +216,13 @@ def compute_three_channel_coverage(
     project_root: Path | None = None,
     *,
     dispatch_scope: ScopeDispatcher | None = None,
+    context: IdentityContext | None = None,
 ) -> CoverageReport:
     """Enrich a CoverageReport with per-REQ taxonomy kind and proof-channel status.
+
+    The rollups are recomputed with each REQ under its stored owner, read from
+    *context* through the identity seam (RP-0002 task 4); with no context the seam
+    reads the REQ's spelling, marked as the fallback it is.
 
     A SUPPORT REQ resolved against *project_root* runs its cited validator scope
     through *dispatch_scope*, which the command layer supplies; resolving one with a
@@ -334,18 +340,17 @@ def compute_three_channel_coverage(
         )
 
     # Recompute rollups from enriched entries
-    from gzkit.traceability import _obpi_sort_key, adr_sort_key
+    from gzkit.traceability import _obpi_sort_key, adr_sort_key, req_rollup_keys
     from gzkit.triangle import ReqId as _ReqId
 
     obpi_groups: dict[str, list[CoverageEntry]] = {}
     adr_groups: dict[str, list[CoverageEntry]] = {}
     for entry in enriched_entries:
         try:
-            parsed = _ReqId.parse(entry.req_id)
-            obpi_key = parsed.obpi_id
-            adr_key = parsed.adr_id
+            _ReqId.parse(entry.req_id)
         except ValueError:
             continue
+        obpi_key, adr_key = req_rollup_keys(entry.req_id, context)
         obpi_groups.setdefault(obpi_key, []).append(entry)
         adr_groups.setdefault(adr_key, []).append(entry)
 

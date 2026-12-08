@@ -1505,6 +1505,21 @@ takes a required `--slug`, as `gz wp order new` does, the FIX line moving the re
 derives the slug from the statement. Operator, by selection: *"A: One form, --slug
 (Recommended)"*. No line is added; `RP-0002`'s identifier line carries it.
 
+**The shape of finding 2's repair.** Found opening `RP-0002`'s fourth task: 31 production sites
+derive a parent from an id's spelling through the seam's per-hop helpers and the `ReqId` and
+`TaskId` parent properties; 24 can read a stored field, and 7 keep spelling on purpose (the task
+position recorder under the ruling of 2026-10-11, Open Design Question 12; the layer-drift
+witness's channels, which compare spelling against the ledger; `@advances` on a task never
+started; the standard-library validation hook). `parent_of` had no production caller and fell to
+spelling for every task. Three options were put: A, the seam reads the task's stored
+`task_started` `obpi_id` and gains an ancestor lookup, stored field first at each hop, the 24
+readers move onto it, the 7 call the one marked fallback by name, the per-hop helpers and the
+parent properties leave production code, and `gz validate --id-seam` holds every marked-fallback
+call outside the seam in its shrink-only baseline (recommended); B, the 24 move and the 7 keep
+their helpers, a runtime count of spelling links the witness; C, A in three slices. Operator, by
+selection: *"A: Stored-first, one fallback (Recommended)"*. No line is added; finding 2's line
+carries it.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

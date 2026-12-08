@@ -24,10 +24,9 @@ from gzkit.core.models import (
     TASK_ID_BODY,
     TASK_ID_BODY_PLAIN,
     TASK_SLUG_ID_BODY,
-    compose_adr_id,
-    compose_obpi_id,
-    compose_req_id,
     compose_task_id,
+    spelled_chain,
+    spelled_parent,
     task_prefix,
 )
 from gzkit.ledger_corrections import live_events
@@ -78,21 +77,6 @@ class TaskId(BaseModel):
     def __str__(self) -> str:
         """Return the canonical TASK identifier string."""
         return compose_task_id(self.semver, self.obpi_item, self.req_index, self.seq)
-
-    @property
-    def req_id(self) -> str:
-        """The REQ this TASK's spelling names."""
-        return compose_req_id(self.semver, self.obpi_item, self.req_index)
-
-    @property
-    def obpi_id(self) -> str:
-        """The OBPI short form this TASK's spelling names."""
-        return compose_obpi_id(self.semver, self.obpi_item)
-
-    @property
-    def adr_id(self) -> str:
-        """The ADR short form this TASK's spelling names."""
-        return compose_adr_id(self.semver)
 
 
 # ---------------------------------------------------------------------------
@@ -538,20 +522,17 @@ def parse_eval_feedback_source_trailers(commit_message: str) -> list[str]:
 def resolve_task_chain(task_id: TaskId) -> dict[str, str]:
     """Resolve the four-tier traceability chain from a TASK identifier.
 
-    Returns a dict with keys ``task``, ``req``, ``obpi``, ``adr``
-    derived purely from the identifier components.
+    Returns a dict with keys ``task``, ``req``, ``obpi``, ``adr`` derived purely
+    from the identifier components (REQ-0.22.0-03-04): the spelled chain, the
+    identity seam's marked fallback, called here by name (RP-0002 task 4).
 
     Returns:
         Dict with keys task, req, obpi and adr, each the identifier at that tier derived from
         task_id.
 
     """
-    return {
-        "task": str(task_id),
-        "req": task_id.req_id,
-        "obpi": task_id.obpi_id,
-        "adr": task_id.adr_id,
-    }
+    req, obpi, adr = spelled_chain(str(task_id))
+    return {"task": str(task_id), "req": req, "obpi": obpi, "adr": adr}
 
 
 # ---------------------------------------------------------------------------
@@ -654,7 +635,9 @@ def advances(task_id_str: str) -> Callable[[_AF], _AF]:
 
     """
     task_id = TaskId.parse(task_id_str)
-    parent_req = task_id.req_id
+    # Read at import, for a TASK that may never have started and with no ledger to hand:
+    # the spelling is the seam's marked fallback (RP-0002 task 4).
+    parent_req = spelled_parent(str(task_id))
 
     known = _load_known_task_reqs()
     if parent_req not in known:
