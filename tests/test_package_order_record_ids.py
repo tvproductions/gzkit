@@ -174,6 +174,41 @@ class TestTheStoreFindsARecordByAnyOfItsNames(unittest.TestCase):
                 assert found is not None
                 self.assertEqual(found.id, expected)
 
+    def test_every_field_that_names_a_package_or_order_reads_to_its_stored_id(self) -> None:
+        """A redirect's successor, a supplement and an inspection point name records too.
+
+        GHI #1302's review (2026-12-08) found `--superseded-by` matched by exact id; the class
+        is every field a `gz wp` verb carries that names a package or an order.
+        """
+        orders = (_order("RO-0003-seam", "RP-0016-a"), _order("RO-0004-next", "RP-0016-a"))
+        catalog = _catalog(_wp(_HELD), _wp("RP-0016-a"), orders=orders)
+        resolved = catalog.stored_ids(
+            {
+                "work_package": "RO-9",
+                "order": "ORD-03-seam",
+                "superseded_by": "RO-0004",
+                "supplement": "RP-0016",
+                "point": "ORD-03-seam/final",
+            }
+        )
+        self.assertEqual(
+            resolved,
+            {
+                "work_package": _HELD,
+                "order": "RO-0003-seam",
+                "superseded_by": "RO-0004-next",
+                "supplement": "RP-0016-a",
+                "point": "RO-0003-seam/final",
+            },
+        )
+
+    def test_a_point_on_a_tag_or_a_name_no_record_answers_is_left_as_given(self) -> None:
+        catalog = _catalog(_wp("RP-0016-a"), orders=(_order("RO-0003-seam", "RP-0016-a"),))
+        fields = {"point": "TAG-0001-hook/clear", "superseded_by": "RO-0099", "order": None}
+        self.assertEqual(catalog.stored_ids(fields), fields)
+        red = catalog.stored_ids({"point": "RO-0003/red/unit:tests.test_x"})
+        self.assertEqual(red["point"], "RO-0003-seam/red/unit:tests.test_x")
+
     def test_a_legacy_order_short_form_two_orders_share_finds_neither(self) -> None:
         orders = (_order("RO-0003-seam", "RP-0016-a"), _order("WO-0003-resume", "WP-0002-b"))
         catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="delivery"), orders=orders)

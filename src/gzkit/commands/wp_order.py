@@ -342,7 +342,7 @@ def wp_order_transition_cmd(
     ledger = Ledger(root / config.paths.ledger)
     _booked_lost(catalog, ledger)
     order = _order(catalog, str(fields["order"]))
-    fields = {**fields, "order": order.id}
+    fields = catalog.stored_ids({**fields, "order": order.id})
     package = _package(catalog, order.work_package)
     if (refusal := order_move_refusal(ledger, order, to_state)) not in {None, ""}:
         _refuse_move(to_state, refusal)
@@ -505,7 +505,7 @@ def wp_order_close_cmd(
     ledger = Ledger(root / config.paths.ledger)
     _booked_lost(catalog, ledger)
     order = _order(catalog, str(fields["order"]))
-    fields = {**fields, "order": order.id}
+    fields = catalog.stored_ids({**fields, "order": order.id})
     if (refusal := order_move_refusal(ledger, order, "closed")) not in {None, ""}:
         _refuse_move("closed", refusal)
     move = OrderMove.model_validate({**fields, "to_state": "closed"})

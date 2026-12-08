@@ -21,6 +21,7 @@ from gzkit.cli import main
 from gzkit.cli.main import _build_parser
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.governance.trust_audits.catalog import audit_catalog
+from gzkit.order_ledger import OrderLedgerError
 from tests.commands.common import CliRunner, _quick_init
 from tests.test_order_ledger import _raised
 
@@ -606,6 +607,31 @@ class OrderLifecycleTests(_LifecycleCase):
         shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
         self.assertEqual(shown["state"], "frozen")
         self.assertEqual(shown["baseline"], {"REQ-0001-stamp": 1})
+
+
+class OrderRedirectNamesTests(_LifecycleCase):
+    """A redirect names its successor by any of its names (§ 13.3; GHI #1302's review)."""
+
+    def test_a_redirect_hands_the_writer_its_successors_stored_id(self) -> None:
+        """GHI #1302's review: `--superseded-by` names an order by any of its names (§ 13.3)."""
+        self.new("matcher")
+        handed: list[Any] = []
+
+        def record(_catalog: object, _ledger: object, move: Any) -> None:
+            handed.append(move)
+            msg = "captured"
+            raise OrderLedgerError(msg)
+
+        with (
+            patch("gzkit.commands.wp_order.order_move_refusal", return_value=None),
+            patch("gzkit.commands.wp_order.record_order_transition", side_effect=record),
+        ):
+            self.gz(
+                "close", "RO-0001", "--decision", "redirect", "--superseded-by", "RO-0002",
+                "--attestor", "g0", "--attestation-text", "rework", "--evidence", "e", code=3,
+            )  # fmt: skip
+        (move,) = handed
+        self.assertEqual((move.order, move.superseded_by), ("RO-0001-import", "RO-0002-matcher"))
 
 
 class OrderDeclareTests(_LifecycleCase):

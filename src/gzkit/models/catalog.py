@@ -464,22 +464,35 @@ class Catalog(BaseModel):
         return matches[0] if len(matches) == 1 else None
 
     def stored_ids[V](self, fields: Mapping[str, V]) -> dict[str, V | str]:
-        """Read a call's `work_package` and `order` names to the ids the store holds them under.
+        """Read every package and order a call names to the ids the store holds them under.
 
-        An old name resolves to its record (§ 13.3; GHI #1302), so a writer books the stored
-        id. A name no record answers is left as given, for the writer's own refusal.
+        The fields that name a package (`work_package`, `supplement`), an order (`order`,
+        `superseded_by`) or an order's inspection point (`point`, `<order>/...`) each resolve
+        an old name to its record (§ 13.3; GHI #1302), so a writer books the stored id. A name
+        no record answers is left as given, for the writer's own refusal.
 
         Returns:
             The fields, each name a record answers replaced by that record's id.
 
         """
         resolved: dict[str, V | str] = dict(fields)
-        package, order = fields.get("work_package"), fields.get("order")
-        if isinstance(package, str) and (found := self.package_named(package)) is not None:
-            resolved["work_package"] = found.id
-        if isinstance(order, str) and (held := self.order_named(order)) is not None:
-            resolved["order"] = held.id
+        for key, value in fields.items():
+            if not isinstance(value, str):
+                continue
+            if key in _PACKAGE_FIELDS and (package := self.package_named(value)) is not None:
+                resolved[key] = package.id
+            elif key in _ORDER_FIELDS and (order := self.order_named(value)) is not None:
+                resolved[key] = order.id
+            elif key == "point" and "/" in value:
+                named, rest = value.split("/", 1)
+                if (order := self.order_named(named)) is not None:
+                    resolved[key] = f"{order.id}/{rest}"
         return resolved
+
+
+#: The fields a `gz wp` call carries that name a package, and those that name an order.
+_PACKAGE_FIELDS = frozenset({"work_package", "supplement"})
+_ORDER_FIELDS = frozenset({"order", "superseded_by"})
 
 
 def _order_answers(order: Order, name: str, legacy: tuple[int, str | None] | None) -> bool:
