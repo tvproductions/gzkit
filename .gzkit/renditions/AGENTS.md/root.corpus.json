@@ -1,10 +1,10 @@
 {
   "algorithm": "sha256",
-  "corpus_fingerprint": "012777f56ec900a8778866ff29abf63850c2f975c38a3264f12bdd78c82703af",
-  "corpus_entry_count": 540,
-  "rendition_fingerprint": "e1b49d38b8d9f16b64f7360ee159ba6943e51e5a088a8b186c5203b46d64cb89",
-  "committed_ts": "2026-12-03T06:10:39.823107+00:00",
+  "corpus_fingerprint": "02d51a6164af718047ed69e6c644273d5619ff8c3ab3fbb774071c5221be0129",
+  "corpus_entry_count": 542,
+  "rendition_fingerprint": "0d2fb4b717ded19a52b7ac0cbd93af4695b65399897227b2b1b0c73806668eea",
+  "committed_ts": "2026-12-08T05:39:58.764656+00:00",
   "attestor": "g0",
-  "attestation_text": "document the ruleset step beside the PII recovery rule",
-  "landing_id": "landing-20261203T061039Z-64bf323a"
+  "attestation_text": "fix finding 1 through gz-content-remember — evidence: retention map drops C2 (the false claim that the post-edit ruff hook strips unused imports, GHI #1280) and keeps C1",
+  "landing_id": "landing-20261208T053958Z-056f477c"
 }

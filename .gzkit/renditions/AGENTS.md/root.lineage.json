@@ -196,13 +196,13 @@
       "corpus-execution-rules-2026-09-17T11:39:35.497185+00:00",
       "corpus-execution-rules-2026-09-17T11:39:35.670048+00:00",
       "corpus-execution-rules-2026-10-05T21:33:07.026263+00:00",
-      "corpus-execution-rules-2026-10-05T21:33:07.346566+00:00",
       "corpus-execution-rules-2026-10-11T11:16:46.636331+00:00",
-      "corpus-execution-rules-2026-12-03T06:08:51.306191+00:00"
+      "corpus-execution-rules-2026-12-03T06:08:51.306191+00:00",
+      "corpus-execution-rules-2026-12-08T05:38:58.977461+00:00"
     ],
     "byte_span": [
       13331,
-      15168
+      15109
     ]
   },
   "attestation": {
@@ -213,8 +213,8 @@
       "corpus-attestation-2026-10-05T21:33:07.666420+00:00"
     ],
     "byte_span": [
-      15168,
-      16175
+      15109,
+      16116
     ]
   },
   "defect-fix-routing": {
@@ -226,8 +226,8 @@
       "corpus-defect-fix-routing-2026-10-28T06:00:57.728064+00:00"
     ],
     "byte_span": [
-      16175,
-      17184
+      16116,
+      17125
     ]
   },
   "control-surfaces": {
@@ -236,16 +236,16 @@
       "corpus-control-surfaces-2026-09-17T11:39:37.113322+00:00"
     ],
     "byte_span": [
-      17184,
-      17450
+      17125,
+      17391
     ]
   },
   "local-agent-rules": {
     "owned": false,
     "entry_ids": [],
     "byte_span": [
-      17450,
-      17470
+      17391,
+      17411
     ]
   },
   "operator-doctrine-verbatim-canon": {
@@ -260,8 +260,8 @@
       "corpus-operator-doctrine-verbatim-canon-2026-09-27T20:35:02.678914+00:00"
     ],
     "byte_span": [
-      17470,
-      20144
+      17411,
+      20085
     ]
   },
   "governance-doctrine-surfaces": {
@@ -286,8 +286,8 @@
       "corpus-governance-doctrine-surfaces-2026-10-18T07:45:29.432603+00:00"
     ],
     "byte_span": [
-      20144,
-      24131
+      20085,
+      24072
     ]
   },
   "architectural-boundaries": {
@@ -299,8 +299,8 @@
       "corpus-architectural-boundaries-2026-10-10T13:36:48.462663+00:00"
     ],
     "byte_span": [
-      24131,
-      25015
+      24072,
+      24956
     ]
   }
 }
