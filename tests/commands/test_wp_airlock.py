@@ -146,6 +146,19 @@ def _stopped() -> Generator[None]:
         yield
 
 
+def _flat(output: str) -> str:
+    """Return *output* with whitespace collapsed: Rich wraps at the console's width.
+
+    The width differs by platform (Windows CI wraps a column short of macOS), so a
+    phrase asserted on raw output passes or fails by where a line happened to break.
+
+    Returns:
+        The output's words joined by single spaces.
+
+    """
+    return " ".join(output.split())
+
+
 class _AirlockCase(unittest.TestCase):
     modules: tuple[str, ...] = (_MODULE,)
 
@@ -168,7 +181,7 @@ class _AirlockCase(unittest.TestCase):
     def _wp(self, *args: str) -> str:
         result = self.runner.invoke(main, ["wp", *args])
         self.assertEqual(result.exit_code, 0, msg=result.output)
-        return result.output
+        return _flat(result.output)
 
     def _open_order(self) -> None:
         """Initiate the repair package and open one order on one repair REQ."""
@@ -308,8 +321,8 @@ class TestAccept(_AirlockCase):
         _commit(_OUTSIDE, _TRAILER)
         result = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn(_OUTSIDE, result.output)
-        self.assertIn("gz wp change", result.output)
+        self.assertIn(_OUTSIDE, _flat(result.output))
+        self.assertIn("gz wp change", _flat(result.output))
         self.assertEqual(self._rows("airlock_out"), [])
         self.assertNotIn("accepted", self._wp("order", "show", _ORDER))
 
@@ -357,7 +370,7 @@ class TestAccept(_AirlockCase):
         _git("commit", "--no-verify", "-m", f"move\n\nTask: {_TRAILER}\n")
         refused = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(refused.exit_code, 3, msg=refused.output)
-        self.assertIn(_OUTSIDE, refused.output)
+        self.assertIn(_OUTSIDE, _flat(refused.output))
         order = self.runner.invoke(main, [*_CHANGE_ORDER, "--module", _OUTSIDE])
         self.assertEqual(order.exit_code, 0, msg=order.output)
         self._accept()
@@ -368,7 +381,7 @@ class TestAccept(_AirlockCase):
         _git("revert", "--no-edit", "HEAD")
         result = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("a revert does not remove it", " ".join(result.output.split()))
+        self.assertIn("a revert does not remove it", _flat(result.output))
 
     def test_a_stopped_package_is_excused_and_the_exit_still_names_the_file(self) -> None:
         self._commence()
@@ -384,7 +397,7 @@ class TestAccept(_AirlockCase):
         with mock.patch("gzkit.work_package_transit.package_changes", return_value=None):
             result = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("git", result.output)
+        self.assertIn("git", _flat(result.output))
 
     def test_a_declared_footprint_refuses_when_git_cannot_read_the_tree(self) -> None:
         self._commence()
@@ -405,7 +418,7 @@ class TestAccept(_AirlockCase):
         )
         result = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn(_OUTSIDE, result.output)
+        self.assertIn(_OUTSIDE, _flat(result.output))
 
     def test_an_exit_that_cannot_read_changes_is_not_clean(self) -> None:
         self._commence()
@@ -429,7 +442,7 @@ class TestUndeclared(_AirlockCase):
             _ORDER_FREEZE,
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("gz wp change", result.output)
+        self.assertIn("gz wp change", _flat(result.output))
         states = [row["to_state"] for row in self._rows("order_transitioned", _ORDER)]
         self.assertNotIn("frozen", states)
 
@@ -456,7 +469,7 @@ class TestUndeclared(_AirlockCase):
             ["wp", "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", *_EVIDENCE],
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("gz wp order freeze", " ".join(result.output.split()))
+        self.assertIn("gz wp order freeze", _flat(result.output))
 
     def test_a_package_slice_with_no_modules_is_marked_undeclared(self) -> None:
         package = load_catalog(Path.cwd()).work_packages[0]
@@ -473,7 +486,7 @@ class TestFreeze(_AirlockCase):
             _ORDER_FREEZE,
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        return result.output
+        return _flat(result.output)
 
     def test_a_module_that_does_not_exist_cannot_freeze(self) -> None:
         self.assertIn("src/gzkit/absent.py", self._refused_freeze())
@@ -508,7 +521,7 @@ class TestFreeze(_AirlockCase):
 
     def test_a_store_edit_before_freeze_is_not_sealed(self) -> None:
         _seed_store(_record(["**"]))
-        self.assertIn("names no literal path", " ".join(self._refused_freeze().split()))
+        self.assertIn("names no literal path", self._refused_freeze())
 
 
 class TestConfiguredLedger(_AirlockCase):
@@ -549,7 +562,7 @@ class TestFootprintOrders(_AirlockCase):
     def test_a_drop_before_initiation_names_the_state(self) -> None:
         result = self.runner.invoke(main, [*_CHANGE_ORDER, "--drop-module", _MODULE])
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("not initiated", " ".join(result.output.split()))
+        self.assertIn("not initiated", _flat(result.output))
 
     def _order(self, *args: str) -> None:
         result = self.runner.invoke(main, [*_CHANGE_ORDER, *args])
@@ -577,7 +590,7 @@ class TestMirrors(_AirlockCase):
         _commit(mirror, _TRAILER)
         result = self.runner.invoke(main, _ORDER_ACCEPT)
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn(mirror, " ".join(result.output.split()))
+        self.assertIn(mirror, _flat(result.output))
 
 
 class TestVendorMirror(_AirlockCase):
@@ -675,7 +688,7 @@ class TestRecord(_AirlockCase):
             main, ["wp", "new", "--kind", "delivery", "--slug", "d", "--module", "src/a.py"]
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("reads from its outcome", result.output)
+        self.assertIn("reads from its outcome", _flat(result.output))
 
     def test_only_a_change_order_moves_the_footprint(self) -> None:
         self._commence()
@@ -699,7 +712,7 @@ class TestRecord(_AirlockCase):
             ],
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("does not move a footprint", result.output)
+        self.assertIn("does not move a footprint", _flat(result.output))
         self.assertNotIn(_OUTSIDE, load_catalog(Path.cwd()).work_packages[0].modules)
 
     def test_a_change_order_the_ladder_refuses_writes_neither_store_nor_ledger(self) -> None:
@@ -735,7 +748,7 @@ class TestRecord(_AirlockCase):
             with self.subTest(module=module):
                 result = self.runner.invoke(main, [*_CHANGE_ORDER, f"--module={module}"])
                 self.assertEqual(result.exit_code, 3, msg=result.output)
-                self.assertIn("names no literal path", " ".join(result.output.split()))
+                self.assertIn("names no literal path", _flat(result.output))
 
     def test_a_narrow_glob_is_a_path(self) -> None:
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
