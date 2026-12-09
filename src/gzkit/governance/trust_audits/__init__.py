@@ -166,6 +166,7 @@ from gzkit.governance.trust_audits.mx_hardening import (
     audit_mx_hardening,
 )
 from gzkit.governance.trust_audits.okf_conformance import audit_okf_conformance
+from gzkit.governance.trust_audits.one_home_terms import audit_one_home_terms
 from gzkit.governance.trust_audits.orientation import audit_orientation_freshness
 from gzkit.governance.trust_audits.orphaned_implementation import (
     audit_orphaned_implementation,
@@ -304,6 +305,7 @@ __all__ = [
     "audit_mx_hardening",
     "audit_obpi_lifecycle_coherence",
     "audit_okf_conformance",
+    "audit_one_home_terms",
     "audit_orientation_freshness",
     "audit_orphaned_implementation",
     "audit_persona_witness",

@@ -432,6 +432,20 @@
       "identity": {
         "kind": "strings"
       }
+    },
+    {
+      "data_file": "data/one_home_terms_baseline.json",
+      "gates_step": "One-home terms (gz validate --one-home-terms)",
+      "mechanism": "shrink-ratchet",
+      "entries_path": "sites",
+      "baseline_count": 15,
+      "identity": {
+        "kind": "fields",
+        "fields": [
+          "file",
+          "term"
+        ]
+      }
     }
   ],
   "excluded": [

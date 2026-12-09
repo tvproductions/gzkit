@@ -968,6 +968,12 @@ def _register_quality_parsers(
         help="Requirements model § 13.2's kinds disagree with the identifier module: exit 3.",
     )
     p_validate.add_argument(
+        "--one-home-terms",
+        dest="check_one_home_terms",
+        action="store_true",
+        help="A units-of-work term or id grammar defined outside requirements model § 13: exit 3.",
+    )
+    p_validate.add_argument(
         "--astral-discipline",
         dest="check_astral_discipline",
         action="store_true",
@@ -1316,6 +1322,7 @@ def _register_quality_parsers(
             check_mx_hardening=a.check_mx_hardening,
             check_id_seam=a.check_id_seam,
             check_identifier_kinds=a.check_identifier_kinds,
+            check_one_home_terms=a.check_one_home_terms,
             check_astral_discipline=a.check_astral_discipline,
             check_complexity_ceiling=a.check_complexity_ceiling,
             check_router_tables=a.check_router_tables,

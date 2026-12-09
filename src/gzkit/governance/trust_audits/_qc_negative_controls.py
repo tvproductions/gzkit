@@ -43,6 +43,7 @@ from . import _qc_nc_entrypoints as _ep
 from . import _qc_nc_evaluation as _ev
 from . import _qc_nc_gate_enrollment as _ge
 from . import _qc_nc_hooks as _hk
+from . import _qc_nc_one_home as _oh
 from . import _qc_nc_population as _pc
 from ._qc_claim_delegations import QC_CLAIM_DELEGATIONS
 from ._qc_claim_exemptions import QC_CLAIM_EXEMPTS
@@ -3547,6 +3548,20 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_identifier_kinds,
         _ep._ep_identifier_kinds,  # noqa: SLF001 - the sibling entrypoint module, as every row
         "minimum widths",
+    ),
+    # A definition of every § 13.1 level and record and every § 13.2 form, each planted in a
+    # live page the baseline does not hold (RP-0002, the one-home witness's term half).
+    (
+        "one-home-terms",
+        _oh.build_defined_member,
+        _ep._ep_one_home_terms,  # noqa: SLF001 - the sibling entrypoint module, as every row
+        "does not hold",
+    ),
+    # Admit half: a definition the baseline holds, which the shrink-ratchet admits.
+    (
+        "one-home-terms-baselined",
+        _oh.build_baselined_definition,
+        _ep._ep_one_home_terms_admits_baselined,  # noqa: SLF001 - the sibling entrypoint module
     ),
     (
         "complexity-ceiling",

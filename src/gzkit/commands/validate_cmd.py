@@ -583,6 +583,12 @@ VALIDATOR_REGISTRY: tuple[_ScopeEntry, ...] = (
         run=lambda r, _f: _ta().audit_identifier_kinds(r),
     ),
     _ScopeEntry(
+        "one_home_terms",
+        "explicit",
+        in_other_scopes=True,
+        run=lambda r, _f: _ta().audit_one_home_terms(r),
+    ),
+    _ScopeEntry(
         "astral_discipline", "explicit", True, lambda r, _f: _ta().audit_astral_discipline(r)
     ),
     _ScopeEntry(  # CRITICAL: fast static, never demoted in the hangar (operator 2026-10-27)
@@ -1384,6 +1390,7 @@ _POLICY_BREACH_ERROR_TYPES: frozenset[str] = frozenset(
         "mx_hardening",
         "id_seam",
         "identifier_kinds",
+        "one_home_terms",
         "astral_discipline",
         "complexity_ceiling",
         "router_tables",
@@ -1786,6 +1793,7 @@ def validate(
     check_mx_hardening: bool = False,
     check_id_seam: bool = False,
     check_identifier_kinds: bool = False,
+    check_one_home_terms: bool = False,
     check_astral_discipline: bool = False,
     check_complexity_ceiling: bool = False,
     check_router_tables: bool = False,
@@ -1961,6 +1969,7 @@ def validate(
         "mx_hardening": check_mx_hardening,
         "id_seam": check_id_seam,
         "identifier_kinds": check_identifier_kinds,
+        "one_home_terms": check_one_home_terms,
         "astral_discipline": check_astral_discipline,
         "complexity_ceiling": check_complexity_ceiling,
         "router_tables": check_router_tables,

@@ -26,7 +26,7 @@ gz validate [--manifest] [--documents] [--surfaces] [--ledger]
             [--rendition-floor-coherence] [--rendition-lineage]
             [--corpus-retirement-witness]
             [--invariant-coherence] [--invariant-witness] [--brief-reconcile] [--brief-structure]
-            [--brief-size] [--mx-hardening] [--id-seam] [--identifier-kinds]
+            [--brief-size] [--mx-hardening] [--id-seam] [--identifier-kinds] [--one-home-terms]
             [--astral-discipline]
             [--complexity-ceiling]
             [--catalog]
@@ -3329,10 +3329,64 @@ Validated: identifier_kinds
 | 0 | § 13.2's table and the module's classes agree | — |
 | 3 | A kind, form or minimum width disagrees, or § 13.2's table is missing | Correct the side that is wrong, by ruling where the canon changes; restore a missing table from git |
 
-Runs in the default `gz check` pipeline as **Identity seam**.
+Runs in the default `gz check` pipeline as **Identifier kinds**.
 
 **Related:** [`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md),
 ADR-0.0.10 (the identity layer the seam extends).
+
+### `--one-home-terms`
+
+The term half of the one-home witness (`RP-0002`; the contract's line under `RP-0002` on
+§ List of discrepancies). The requirements model's
+[§ 13](../../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) is the one
+home of the work, repair and catalog taxonomy, and a units-of-work term or identifier grammar
+defined anywhere else is a defect. `--identifier-kinds` holds the grammar's code half to § 13.2;
+this scope refuses a second home in the live text.
+
+The vocabulary is read from § 13 on every run: each level and record of § 13.1's level table,
+each retired name of § 13.5 whose successor is one of those records, and each kind of § 13.2.
+A definition is one of three Markdown shapes: a table row whose first cell is the term (the
+header row excepted), a bold lead (the bold term followed by a colon, a dash, *is*, *are* or
+*means*, or the bold term ending in a period), or a heading that is the term followed by a
+paragraph. A plural reads as its term; a backticked subject is a grammar when it is a § 13.2
+kind's form with placeholders, never a record's own id. A row, line or paragraph that links
+§ 13 (`requirements-model.md#13…`) points at the home and passes, and code fences are not read.
+
+It reads every Markdown file under `docs/` and the canonical `.gzkit` skills, rules, personas,
+agents, templates and chores, and the root `AGENTS.md`, `CLAUDE.md` and `README.md`. It does not
+read the requirements model itself, dated records (a path part carrying an ISO date, a
+`harbor-` record, the pages that close themselves as dated records, `proofs`, `archive`,
+`sources` and `raw`), or the record stores `docs/rnd`, `docs/design/adr` and `docs/releases`.
+Today's definitions sit in the shrink-only `data/one_home_terms_baseline.json`, keyed by file
+and term; a definition it does not hold fails, and so does a row whose definitions are gone or
+fewer.
+
+**Usage:**
+
+```bash
+gz validate --one-home-terms
+```
+
+**Observed output:**
+
+```console
+$ uv run gz validate --one-home-terms
+Validated: one_home_terms
+
+✓ All validations passed (1 scopes).
+```
+
+**Exit codes:**
+
+| Code | Meaning | Recovery |
+|------|---------|----------|
+| 0 | Every definition outside § 13 is one the baseline holds, and no row is dead | — |
+| 3 | A definition the baseline does not hold, a dead or doubled row, or § 13 missing | Link the definition to § 13, reword it, or move it into § 13 by ruling; lower or delete a dead row and the registry's `baseline_count`; restore § 13 from git |
+
+Runs in the default `gz check` pipeline as **One-home terms**.
+
+**Related:** `--identifier-kinds` above,
+[`requirements-model.md` § 13](../../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14).
 
 ### `--catalog`
 
@@ -4018,6 +4072,7 @@ part of `gz validate --audits` / `gz check` aggregate passes.
 | `--mx-hardening` | opt-in | No MX session is dangling or over max-open; a session past its lease and its advisory debt are announced (GHI #1257) |
 | `--id-seam` | opt-in | No id grammar or spelling-derived parent outside the identity seam beyond its shrink-only baseline, and every cited id resolves (drydock RO-2) |
 | `--identifier-kinds` | opt-in | The requirements model § 13.2's table of kinds agrees with the identifier module's classes: kinds, forms and minimum widths (RP-0002) |
+| `--one-home-terms` | opt-in | No units-of-work term or identifier grammar is defined outside the requirements model § 13 beyond the shrink-only baseline (RP-0002) |
 | `--astral-discipline` | opt-in | Each fact declared once where uv, Ruff and ty read it: no restated Python version, unchecked lock, tool outside the lock or unregistered non-Astral tool beyond the shrink-only baseline (drydock RO-9) |
 | `--complexity-ceiling` | opt-in | The shipped code's largest function, each module mean and the weighted overall mean are at or under Ruff's `max-complexity`, measured by Lizard with no function unmeasured (RO-9 tranche 4, GHI #1183) |
 | `--catalog` | opt-in | The requirements catalog under `data/catalog/` matches its schemas, structure, edge and BDD alignment checks (drydock RO-3) |

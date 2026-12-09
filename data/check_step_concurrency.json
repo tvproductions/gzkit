@@ -183,6 +183,10 @@
       "class": "read_only",
       "measured_seconds": 0.55
     },
+    "One-home terms": {
+      "class": "read_only",
+      "measured_seconds": 0.77
+    },
     "Tautological debt": {
       "class": "read_only",
       "measured_seconds": 2.74

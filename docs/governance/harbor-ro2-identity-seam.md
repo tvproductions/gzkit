@@ -289,3 +289,13 @@ site against its shrink-only baseline, each row authorized in `data/waiver_ident
 `gz check`, so a drift on either side is caught, its mode contract on at the operational condition
 and advisory while the vessel is out of service like the other scopes (recommended); B, a unit
 test, run only when a change touches its module. Operator, 2026-12-07, verbatim: *"A"*.
+
+**The term half of the one-home witness (2026-12-08).** Under the operator's ruling of that day
+(*"A"*; the contract's § Rulings of 2026-12-08), `gz validate --one-home-terms` reads § 13's
+vocabulary from the requirements model on every run and refuses a definition of a units-of-work
+term or a § 13.2 kind's grammar outside it, by table row, bold lead or glossary heading, a
+definition linking § 13 passing as a pointer. It reads the live text by the prose fences'
+convention, never the model itself, dated records or the record stores; today's 17 definitions
+sit in the shrink-only `data/one_home_terms_baseline.json`. The project glossary's half joins it
+when RP-12 builds `data/glossary.json`, tracked by an `open` line under RP-12 (operator, by
+selection: *"Open line, blocks (Recommended)"*).

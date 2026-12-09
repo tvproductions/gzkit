@@ -13426,6 +13426,23 @@
       "mock tests/unit/test_runtime_presentation.py -> gzkit.commands.validate_cmd.get_project_root",
       "mock tests/unit/test_runtime_presentation.py -> gzkit.flags.registry.load_registry",
       "mock tests/unit/test_runtime_presentation.py -> gzkit.quality.run_drift_advisory"
+    ],
+    "data/one_home_terms_baseline.json": [
+      ".gzkit/chores/instructions-files-diet/CHORE.md::action",
+      ".gzkit/skills/gz-governance/SKILL.md::work package",
+      ".gzkit/templates/safe_mode_contract.md::repair order",
+      "docs/design/ARCHITECTURE-PLANNING-MEMO.md::task",
+      "docs/design/lodestar/architectural-identity.md::task",
+      "docs/examples/index.md::task",
+      "docs/examples/presentations/complete-series-script.md::task",
+      "docs/examples/presentations/part1-script.md::task",
+      "docs/governance/GovZero/command-doctrine.md::order",
+      "docs/governance/GovZero/governance-registry-design.md::action",
+      "docs/governance/chore-class-system.md::work order",
+      "docs/governance/ieee/OPEN-QUESTIONS.md::work package",
+      "docs/governance/ieee/design-candidates.md::work package",
+      "docs/governance/storage-tiers.md::task",
+      "docs/user/runbook.md::work package"
     ]
   },
   "authorizations": [

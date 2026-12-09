@@ -245,6 +245,10 @@ _POST_SNAPSHOT_EXPLICIT_ADDITIONS: frozenset[str] = frozenset(
         # (RP-0002). Explicit tier: its subject is one canon table and one module.
         # `in_check` from the outset, as a drift on either side binds on every change.
         "identifier_kinds",
+        # The term half of the one-home witness (RP-0002): a units-of-work term or id
+        # grammar defined outside the requirements model § 13. Explicit tier: its subject
+        # is the live text. `in_check` from the outset, as RP-0002's line binds every change.
+        "one_home_terms",
         # The RO-9 witness (Astral discipline). Explicit tier: its subject is the
         # project facts uv, Ruff and ty read. `in_check` from the outset.
         "astral_discipline",

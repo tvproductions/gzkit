@@ -19,6 +19,7 @@ from gzkit.enforcement import POPULATION_NONE
 
 from . import _qc_nc_gate_enrollment as _ge
 from . import _qc_nc_hooks as _hk
+from . import _qc_nc_one_home as _oh
 from . import _qc_nc_population as _pc
 
 QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
@@ -113,6 +114,11 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     # One table held to one tuple: a row the reader dropped already fails the kind-list
     # comparison, so the claim ranges over no set declared elsewhere (RP-0002).
     "identifier-kinds": POPULATION_NONE,
+    # Every level and record of § 13.1's level table and every kind's form of § 13.2, read
+    # from the live requirements model by the control's own parser (RP-0002).
+    "one-home-terms": _oh.one_home_population,
+    # One planted definition the baseline holds; the refuse claim carries the members.
+    "one-home-terms-baselined": POPULATION_NONE,
     "identity-seam-baselined": POPULATION_NONE,
     # Reads the project's own manifest, workflows and sources; the members are
     # whatever the tree declares, never a set another surface declares (RO-9).

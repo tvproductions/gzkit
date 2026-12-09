@@ -1475,6 +1475,30 @@ def _ep_identifier_kinds(root: Path) -> list[ValidationError]:
     return errors
 
 
+def _ep_one_home_terms(root: Path) -> list[ValidationError]:
+    """Return the finding against the planted page, and nothing when any other site fired."""
+    from gzkit.governance.trust_audits._qc_nc_one_home import (  # noqa: PLC0415
+        PLANTED_RELPATH,
+    )
+    from gzkit.governance.trust_audits.one_home_terms import (  # noqa: PLC0415
+        audit_one_home_terms,
+    )
+
+    errors = audit_one_home_terms(root)
+    if any(not error.artifact.startswith(f"{PLANTED_RELPATH}::") for error in errors):
+        return []
+    return errors
+
+
+def _ep_one_home_terms_admits_baselined(root: Path) -> int:
+    """Truthy only when the gate ADMITS a definition the baseline holds."""
+    from gzkit.governance.trust_audits.one_home_terms import (  # noqa: PLC0415
+        audit_one_home_terms,
+    )
+
+    return 0 if audit_one_home_terms(root) else 1
+
+
 def _ep_id_seam_admits_baselined(root: Path) -> int:
     """Truthy only when the gate ADMITS a site the baseline holds."""
     from gzkit.governance.trust_audits.id_seam import audit_id_seam  # noqa: PLC0415

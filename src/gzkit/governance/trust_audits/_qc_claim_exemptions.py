@@ -201,6 +201,11 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # No input makes the gate admit a drift between § 13.2 and the module: a row the
     # model or the classes change alone always fails (RP-0002).
     "identifier-kinds": EXEMPTS_NONE,
+    # The shrink-only baseline admits each definition it holds; the admit half proves the
+    # admission rather than declaring it away (RP-0002).
+    "one-home-terms": "one-home-terms-baselined",
+    # The admit half reads the same gate and admits nothing of its own.
+    "one-home-terms-baselined": EXEMPTS_NONE,
     # The admit half reads the same gate and admits nothing of its own.
     "identity-seam-baselined": EXEMPTS_NONE,
     # The baseline `data/astral_discipline_baseline.json` admits each violation it

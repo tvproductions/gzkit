@@ -1527,6 +1527,22 @@ def run_identifier_kinds_audit(project_root: Path) -> QualityResult:
     return run_command("uv run gz validate --identifier-kinds", cwd=project_root)
 
 
+def run_one_home_terms_audit(project_root: Path) -> QualityResult:
+    """Refuse a units-of-work term or id grammar defined outside the requirements model (RP-0002).
+
+    Fails closed when live text defines a term of the requirements model § 13 or a § 13.2 kind's
+    grammar, by table row, bold lead or glossary heading, beyond the shrink-only
+    `data/one_home_terms_baseline.json`, or when the baseline carries a dead row. Recovery: link
+    the definition to § 13, reword it, or move it into § 13 by ruling, then
+    `uv run gz validate --one-home-terms`.
+
+    Returns:
+        QualityResult of running ``uv run gz validate --one-home-terms``.
+
+    """
+    return run_command("uv run gz validate --one-home-terms", cwd=project_root)
+
+
 def run_astral_discipline_audit(project_root: Path) -> QualityResult:
     """Run the RO-9 witness: each fact declared once, where Astral's tools read it.
 
