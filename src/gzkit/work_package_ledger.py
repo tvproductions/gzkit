@@ -19,7 +19,7 @@ rather than the caller, and refuse a move or a change the ruled grammar does not
 allow, writing nothing.
 """
 
-from typing import TYPE_CHECKING, NoReturn, TypeGuard, get_args
+from typing import TYPE_CHECKING, Literal, NoReturn, TypeGuard, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -678,6 +678,39 @@ class ChangeRequest(BaseModel):
     stop: str | None = Field(
         None, description="The booking of the stop it answers, on two rungs (RP-12 ruling 232)"
     )
+
+
+#: The events that name a package: a package any of them names is booked (RO-5 ruling 6).
+BOOKING_EVENTS = (
+    "work_package_transitioned",
+    "work_package_changed",
+    "work_package_issue_closed",
+    "work_package_dispatched",
+    "work_package_blocked",
+    "work_package_unblocked",
+    "order_transitioned",
+)
+
+
+def booked_work_package_ids(
+    ledger: Ledger, *, stream: Literal["live", "history"] = "live"
+) -> set[str]:
+    """Read every package the ledger names, so none is dropped from the store or reused.
+
+    The store keeps every package the live stream names (`gz validate --catalog`); the minter
+    reads ``history``, a voided row included, so a number never returns (GHI #1351; RO-5
+    ruling 6; RP-12 ruling 176).
+
+    Returns:
+        The package ids.
+
+    """
+    return {
+        str(row.extra.get("work_package"))
+        for event_type in BOOKING_EVENTS
+        for row in ledger.query(event_type=event_type, stream=stream)
+        if row.extra.get("work_package")
+    }
 
 
 def _refuse(message: str) -> NoReturn:

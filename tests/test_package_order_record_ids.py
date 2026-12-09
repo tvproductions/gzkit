@@ -96,15 +96,15 @@ class TestTheStoresMintAboveTheHeldNumbers(unittest.TestCase):
     """Each kind's sequence starts above every number § 13.3 holds (operator, "A")."""
 
     def test_a_repair_package_starts_at_sixteen_past_the_held_package(self) -> None:
-        self.assertEqual(next_id(_catalog(_wp(_HELD)), "stamp", "repair"), "RP-0016-stamp")
+        self.assertEqual(next_id(_catalog(_wp(_HELD)), "stamp", "repair", ()), "RP-0016-stamp")
 
     def test_a_work_package_starts_at_two(self) -> None:
-        self.assertEqual(next_id(_catalog(), "stamp", "delivery"), "WP-0002-stamp")
+        self.assertEqual(next_id(_catalog(), "stamp", "delivery", ()), "WP-0002-stamp")
 
     def test_each_kind_numbers_on_from_its_own_highest(self) -> None:
         catalog = _catalog(_wp("RP-0016-a"), _wp("RP-0017-b"), _wp("WP-0002-c", kind="delivery"))
-        self.assertEqual(next_id(catalog, "next", "repair"), "RP-0018-next")
-        self.assertEqual(next_id(catalog, "next", "delivery"), "WP-0003-next")
+        self.assertEqual(next_id(catalog, "next", "repair", ()), "RP-0018-next")
+        self.assertEqual(next_id(catalog, "next", "delivery", ()), "WP-0003-next")
 
     def test_a_repair_order_is_an_ro_numbered_past_the_store_and_the_ledger(self) -> None:
         catalog = _catalog(_wp("RP-0016-a"), orders=(_order("RO-0001-x", "RP-0016-a"),))

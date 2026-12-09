@@ -30,7 +30,8 @@ gz wp new --kind {delivery,repair} --slug <slug> [--outcome <code>] [--issue <n>
 The store is edited only through `gz` verbs (RO-5 ruling 3, `docs/governance/harbor-ro5-work-packages.md`). `new`
 mints the id in its kind's own sequence, `WP-nnnn-<slug>` for a delivery package
 and `RP-nnnn-<slug>` for a repair package, numbered past every package of that
-kind the store holds, so an id is never reused (requirements model § 13.2). Until
+kind the store holds or any ledger row names, a voided row included, so an id is never
+reused even when the store has lost its record (requirements model § 13.2; GHI #1351). Until
 the minting re-identifies the drydock's packages, the first repair package is
 `RP-0016` and the first delivery package `WP-0002`, above every number § 13.3
 holds (contract § Rulings of 2026-12-07). A package minted now has no old name:

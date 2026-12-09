@@ -198,7 +198,9 @@ def wp_order_new_cmd(
         order = Order.model_validate(
             {
                 **{key: value for key, value in record.items() if key != "slug"},
-                "id": next_order_id(catalog, slug, booked_order_ids(ledger), package.kind),
+                "id": next_order_id(
+                    catalog, slug, booked_order_ids(ledger, stream="history"), package.kind
+                ),
                 "work_package": package.id,
             }
         )

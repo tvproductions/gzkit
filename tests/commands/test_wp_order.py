@@ -86,6 +86,19 @@ def _ledger_rows() -> list[dict[str, Any]]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
+def _void(subject: dict[str, Any]) -> None:
+    """Append the correction voiding ``subject``, as `gz ledger correct` books it."""
+    void = {
+        "schema": "gzkit.ledger.v1", "event": "ledger_event_corrected",
+        "id": subject["id"], "ts": "2099-01-01T00:00:00+00:00",
+        "subject_event": subject["event"], "subject_id": subject["id"],
+        "subject_ts": subject["ts"], "disposition": "void", "cause": "agent-error",
+        "attestor": "g0", "reason": "booked in error",
+    }  # fmt: skip
+    with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(void) + "\n")
+
+
 class _OrderCase(unittest.TestCase):
     @override
     def setUp(self) -> None:
@@ -210,6 +223,16 @@ class OrderNewTests(_OrderCase):
         output = self.new("next", code=3)
         self.assertIn("RO-0001-import", output)
         self.assertIn("gz validate --catalog", output)
+
+    def test_new_numbers_past_an_order_whose_opening_was_voided(self) -> None:
+        """GHI #1351: a voided booking keeps its number (RP-12 ruling 176)."""
+        self.new("import")
+        (opened,) = [r for r in _ledger_rows() if r["event"] == "order_transitioned"]
+        _void(opened)
+        catalog = Path("data") / "catalog" / "orders.json"
+        catalog.write_text(json.dumps({"_doc": "Fixture.", "orders": []}), encoding="utf-8")
+        self.new("next")
+        self.assertEqual([order["id"] for order in _orders()], ["RO-0002-next"])
 
     def test_a_failed_store_write_leaves_the_opening_booked_and_refuses_later_writes(
         self,

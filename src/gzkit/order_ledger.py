@@ -31,7 +31,7 @@ current state from the ledger rather than the caller, and refuses a move the
 ruled grammar does not allow, writing nothing.
 """
 
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Literal, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -196,14 +196,21 @@ def order_holds(ledger: Ledger, order: str) -> dict[str, int]:
     return order_baseline(ledger, order)
 
 
-def booked_order_ids(ledger: Ledger) -> set[str]:
+def booked_order_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live") -> set[str]:
     """Read every order the ledger names, so none is dropped from the store or reused.
+
+    The store keeps every order the live stream names (ruling 52); the minter reads
+    ``history``, a voided row included, so a number never returns (GHI #1351; ruling 176).
 
     Returns:
         The order ids.
 
     """
-    return {str(move["order"]) for move in _moves(ledger)}
+    return {
+        str(row.extra["order"])
+        for row in ledger.query(event_type="order_transitioned", stream=stream)
+        if row.extra.get("order")
+    }
 
 
 def order_work_package(ledger: Ledger, order: str) -> str | None:

@@ -118,7 +118,7 @@ def wp_req_new_cmd(
             {
                 **record,
                 "criteria": [_criterion(spec) for spec in criteria],
-                "id": next_req_id(catalog, booked_req_ids(ledger), slug),
+                "id": next_req_id(catalog, booked_req_ids(ledger, stream="history"), slug),
                 "specialization": "repair",
                 "held_on": package.id,
                 "revision": 1,

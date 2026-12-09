@@ -23,6 +23,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 from jsonschema import Draft202012Validator
 
@@ -57,6 +58,7 @@ from gzkit.order_ledger import booked_order_ids
 from gzkit.registries import RegistryError, load_registry, registry_path
 from gzkit.schemas import load_schema
 from gzkit.traceability import scan_catalog_bindings
+from gzkit.work_package_ledger import booked_work_package_ids
 
 _TYPE = "catalog"
 _RECOVER = (
@@ -502,20 +504,7 @@ def _booked_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
 
     """
     held = {package.id for package in catalog.work_packages}
-    booked = {
-        str(row.extra.get("work_package"))
-        for event_type in (
-            "work_package_transitioned",
-            "work_package_changed",
-            "work_package_issue_closed",
-            "work_package_dispatched",
-            "work_package_blocked",
-            "work_package_unblocked",
-            "order_transitioned",
-        )
-        for row in ledger.query(event_type=event_type)
-    }
-    if missing := sorted(booked - held):
+    if missing := sorted(booked_work_package_ids(ledger) - held):
         return [
             _err(
                 "work_packages",
@@ -527,8 +516,11 @@ def _booked_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
     return []
 
 
-def booked_req_ids(ledger: Ledger) -> set[str]:
+def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live") -> set[str]:
     """Read every catalog-grammar REQ id the ledger names, so none is ever minted again.
+
+    The minter reads ``history``, a voided row included, so a number never returns
+    (GHI #1351; RP-12 ruling 176).
 
     A REQ is named by its proof (`req_proof_recorded`), by a package's or an order's
     freeze baseline, by a
@@ -540,7 +532,7 @@ def booked_req_ids(ledger: Ledger) -> set[str]:
 
     """
     named: set[str] = set()
-    for row in ledger.query():
+    for row in ledger.query(stream=stream):
         held = row.extra
         if row.event == "req_proof_recorded":
             named.add(str(held.get("req")))

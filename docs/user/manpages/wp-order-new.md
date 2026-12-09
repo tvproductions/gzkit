@@ -48,7 +48,8 @@ is touched, so a refusal writes nothing.
   a package's `initiated` carries the operator's words (ruling 52). The ledger
   then holds the order's lifecycle (ruling 44), and `gz validate --catalog`
   refuses a store missing an order the ledger names. The next id numbers past
-  every order the ledger names as well as the store's, so an id is never reused.
+  every order any ledger row names, a voided row included, as well as the store's,
+  so an id is never reused (GHI #1351).
 - It sits in a repair package that is initiated and not closed: the package stays
   open while its orders are found, and its close reads every order's Gate 5
   (rulings 2, 44). A delivery package keeps its five states until RP-14 moves

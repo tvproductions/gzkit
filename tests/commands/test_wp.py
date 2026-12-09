@@ -126,6 +126,49 @@ class NewAndAttachTests(_WpCase):
         self.gz("attach", "RP-0009-ghost", "--issue", "1", code=1)
 
 
+def _book(event: str, package: str, ts: str = "2026-12-09T00:00:00+00:00") -> dict[str, Any]:
+    row: dict[str, Any] = {"schema": "gzkit.ledger.v1", "event": event, "id": package, "ts": ts}
+    row |= {"work_package": package, "from_state": None, "to_state": "initiated"}
+    with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row) + "\n")
+    return row
+
+
+def _void(subject: dict[str, Any]) -> None:
+    void = {
+        "schema": "gzkit.ledger.v1", "event": "ledger_event_corrected",
+        "id": subject["id"], "ts": "2099-01-01T00:00:00+00:00",
+        "subject_event": subject["event"], "subject_id": subject["id"],
+        "subject_ts": subject["ts"], "disposition": "void", "cause": "agent-error",
+        "attestor": "g0", "reason": "booked in error",
+    }  # fmt: skip
+    with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(void) + "\n")
+
+
+class NumberNeverReusedTests(_WpCase):
+    """GHI #1351: a number any ledger row names is never minted again (RO-5 ruling 6)."""
+
+    def test_a_booked_package_the_store_lost_keeps_its_number(self) -> None:
+        _book("work_package_transitioned", "RP-0016-astral")
+        self.gz("new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite")
+        self.assertEqual([wp["id"] for wp in _store()], ["RP-0017-ruff"])
+
+    def test_a_voided_booking_keeps_its_number(self) -> None:
+        _void(_book("work_package_transitioned", "RP-0016-astral"))
+        self.gz("new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite")
+        self.assertEqual([wp["id"] for wp in _store()], ["RP-0017-ruff"])
+
+    def test_each_kind_numbers_past_its_own_booked_ids_only(self) -> None:
+        self.gz("new", "--kind", "delivery", "--slug", "resume", "--outcome", "H1")
+        _book("work_package_dispatched", "WP-0004-lost")
+        self.gz("new", "--kind", "delivery", "--slug", "again", "--outcome", "H1")
+        self.new_repair()
+        self.assertEqual(
+            [wp["id"] for wp in _store()], ["WP-0002-resume", "WP-0005-again", "RP-0016-astral"]
+        )
+
+
 class GithubTaggingTests(_WpCase):
     """Ruling 7 with the 2026-10-28 rulings: check the edit, tag on GitHub, then write."""
 

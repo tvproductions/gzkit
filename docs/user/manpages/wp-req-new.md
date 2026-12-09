@@ -35,8 +35,8 @@ checking the edit against the rules `gz validate --catalog` reads before the
 file is touched, so a refusal writes nothing.
 
 - The id is the next `REQ-nnnn-<slug>` past every REQ of either specialization and
-  every REQ id the ledger names, at revision 1, so an id removed from the file is
-  never minted again (requirements model § 2). The number is padded to four digits
+  every REQ id any ledger row names, a voided row included, at revision 1, so an id
+  removed from the file is never minted again (requirements model § 2; GHI #1351). The number is padded to four digits
   and the slug is the caller's `--slug`, frozen at minting (§ 13.2, W17); a slug
   that opens with a digit or carries capitals is refused.
 - It is held on a repair package that is initiated and not closed, since the

@@ -58,6 +58,7 @@ from gzkit.work_package_ledger import (
     TransitionRequest,
     WorkPackageLedgerError,
     block_refusal,
+    booked_work_package_ids,
     declared_modules,
     footprint_sealed,
     is_held,
@@ -215,12 +216,13 @@ def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bo
             reads; nothing is written.
 
     """
-    root, catalog, _ = _context()
+    root, catalog, ledger = _context()
+    booked = booked_work_package_ids(ledger, stream="history")
     try:
         package = WorkPackage.model_validate(
             {
                 **{key: value for key, value in record.items() if key != "slug"},
-                "id": next_id(catalog, str(record["slug"]), _kind(record)),
+                "id": next_id(catalog, str(record["slug"]), _kind(record), booked),
                 "oqe": [],
                 "alterations": [_parse_alteration(spec) for spec in alterations],
                 "departures": [],

@@ -62,6 +62,19 @@ def _reqs() -> list[dict[str, Any]]:
     return json.loads(text)["reqs"]
 
 
+def _void(subject: dict[str, Any]) -> None:
+    """Append the correction voiding ``subject``, as `gz ledger correct` books it."""
+    void = {
+        "schema": "gzkit.ledger.v1", "event": "ledger_event_corrected",
+        "id": subject["id"], "ts": "2099-01-01T00:00:00+00:00",
+        "subject_event": subject["event"], "subject_id": subject["id"],
+        "subject_ts": subject["ts"], "disposition": "void", "cause": "agent-error",
+        "attestor": "g0", "reason": "booked in error",
+    }  # fmt: skip
+    with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(void) + "\n")
+
+
 class _ReqCase(unittest.TestCase):
     @override
     def setUp(self) -> None:
@@ -189,6 +202,25 @@ class ReqNewTests(_ReqCase):
         }
         with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as ledger:
             ledger.write(json.dumps(proof) + "\n")
+        self.new()
+        self.assertEqual([req["id"] for req in _reqs()], ["REQ-0004-resume", "REQ-0006-import"])
+
+    def test_an_id_only_a_voided_row_names_is_never_minted_again(self) -> None:
+        """GHI #1351: a voided row still names its id (RP-12 ruling 176)."""
+        proof = {
+            "schema": "gzkit.ledger.v1",
+            "event": "req_proof_recorded",
+            "id": "REQ-0005-import",
+            "ts": "2026-11-05T08:00:00+00:00",
+            "req": "REQ-0005-import",
+            "revision": 1,
+            "commit": "abc1234",
+            "verdict": "SATISFIED",
+            "evidence": "e",
+        }
+        with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as ledger:
+            ledger.write(json.dumps(proof) + "\n")
+        _void(proof)
         self.new()
         self.assertEqual([req["id"] for req in _reqs()], ["REQ-0004-resume", "REQ-0006-import"])
 

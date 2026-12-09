@@ -15,6 +15,7 @@ from gzkit.models.catalog import CATALOG_FILES, PACKAGE_ID_KINDS, Catalog, WorkP
 from gzkit.registries import load_registry, registry_path
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
 
 
@@ -28,15 +29,20 @@ class WorkPackageStoreError(ValueError):
 MINT_FLOORS: dict[str, int] = {"delivery": 2, "repair": 16}
 
 
-def next_id(catalog: Catalog, slug: str, kind: Literal["delivery", "repair"]) -> str:
+def next_id(
+    catalog: Catalog, slug: str, kind: Literal["delivery", "repair"], booked: Iterable[str]
+) -> str:
     """Return the next id in ``kind``'s own sequence: its highest number plus one, at its floor.
 
     Each kind is its own sequence in its own prefix, `WP-` or `RP-` (requirements model
     § 13.2, W29, W30). A held legacy id holds no number of either sequence; the floors keep
-    every number § 13.3 holds.
+    every number § 13.3 holds. ``booked`` is every package id the ledger's history names
+    (`booked_work_package_ids`), so a number is never reused even if the store has lost its
+    record or the row naming it was voided (GHI #1351; RO-5 ruling 6).
 
     Returns:
-        `WP-nnnn-<slug>` or `RP-nnnn-<slug>`, numbered past every package of its kind.
+        `WP-nnnn-<slug>` or `RP-nnnn-<slug>`, numbered past every package of its kind the
+        store holds or the ledger names.
 
     Raises:
         ValueError: A slug the kind's form refuses; the verb checks the record first.
@@ -45,8 +51,8 @@ def next_id(catalog: Catalog, slug: str, kind: Literal["delivery", "repair"]) ->
     id_kind = PACKAGE_ID_KINDS[kind]
     numbers = [
         held.number
-        for package in catalog.work_packages
-        if isinstance(held := id_kind.parse(package.id), id_kind)
+        for package_id in {*(package.id for package in catalog.work_packages), *booked}
+        if isinstance(held := id_kind.parse(package_id), id_kind)
     ]
     number = max(MINT_FLOORS[kind], max(numbers, default=0) + 1)
     record = id_kind.create(number=number, slug=slug)
