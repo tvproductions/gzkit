@@ -154,6 +154,16 @@ class NumberNeverReusedTests(_WpCase):
         self.gz("new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite")
         self.assertEqual([wp["id"] for wp in _store()], ["RP-0017-ruff"])
 
+    def test_the_validator_still_names_a_booked_package_the_store_lost(self) -> None:
+        """The validator reads the same booked population the minter does, live."""
+        _book("work_package_transitioned", "RP-0016-astral")
+        lost = [
+            e.message
+            for e in audit_catalog(Path.cwd())
+            if e.field == "work_packages" and "RP-0016-astral" in e.message
+        ]
+        self.assertEqual(len(lost), 1, lost)
+
     def test_a_voided_booking_keeps_its_number(self) -> None:
         _void(_book("work_package_transitioned", "RP-0016-astral"))
         self.gz("new", "--kind", "repair", "--slug", "ruff", "--issue", "7", "--lane", "lite")
