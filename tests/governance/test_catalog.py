@@ -320,6 +320,37 @@ class TestWorkPackages(_Tree):
                 self.write("work_packages", [{**_wp("RP-0001-x"), **fields}])
                 self.assertEqual(self.fields(), ["work_packages"])
 
+    def hold_without_issues(self, *ids: str) -> None:
+        payload = {"_doc": "Fixture baseline.", "packages": list(ids)}
+        path = self.root / "data" / "held_package_issue_baseline.json"
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_a_held_package_the_baseline_lists_may_carry_no_issue_yet(self):
+        """The minting's act 3 (operator, 2026-12-09, "A"): issues arrive at act 5."""
+        self.hold_without_issues("RP-0000-drydock")
+        self.write("work_packages", [_wp("RP-0000-drydock", issues=[])])
+        self.assertEqual(self.fields(), [])
+
+    def test_a_held_package_the_baseline_does_not_list_still_names_an_issue(self):
+        self.hold_without_issues("RP-0001-cut-measurement")
+        self.write("work_packages", [_wp("RP-0000-drydock", issues=[])])
+        errors = self.audit()
+        self.assertEqual([e.field for e in errors], ["work_packages"])
+        self.assertIn("names no issue", errors[0].message)
+
+    def test_the_baseline_lists_held_numbers_only(self):
+        self.hold_without_issues("RP-0016-later")
+        self.write("work_packages", [_wp("RP-0016-later", issues=[])])
+        messages = [e.message for e in self.audit() if e.field == "work_packages"]
+        self.assertTrue(any("RP-0016-later" in m and "held" in m for m in messages), messages)
+        self.assertTrue(any("names no issue" in m for m in messages), messages)
+
+    def test_a_listed_package_that_carries_an_issue_is_a_dead_row(self):
+        self.hold_without_issues("RP-0000-drydock")
+        self.write("work_packages", [_wp("RP-0000-drydock", issues=[7])])
+        messages = [e.message for e in self.audit() if e.field == "work_packages"]
+        self.assertTrue(any("RP-0000-drydock" in m and "carries" in m for m in messages), messages)
+
     def test_a_delivery_package_names_an_outcome_the_catalog_holds(self):
         self.write("work_packages", [_wp("WP-0001-x", "work", outcome="H9")])
         errors = audit_catalog(self.root)

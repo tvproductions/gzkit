@@ -1,0 +1,20 @@
+{
+  "_doc": "The drydock's held repair packages, RP-0000 to RP-0015 (requirements model \u00a7 13.3), that may stand in the work-package store with no GitHub issue until the minting's act 5 converts their list-of-discrepancies lines into GHIs, their problem reports (\u00a7 13.1, W39). Operator, 2026-12-09, verbatim \"A\" (docs/governance/harbor-pilotage-candidate-2026-10-15.md \u00a7 Rulings of 2026-12-09, act 3's design). A shrink-ratchet: a row leaves when its package carries an issue, and `gz validate --catalog` refuses a listed id at no held number and a listed package that carries an issue. RP-0009-astral-toolchain is not listed: it carries #1183 and #1184. Whole when 'packages' is empty.",
+  "packages": [
+    "RP-0000-drydock",
+    "RP-0001-cut-measurement",
+    "RP-0002-identity-seam",
+    "RP-0003-requirements-store",
+    "RP-0004-release",
+    "RP-0005-work-packages",
+    "RP-0006-canon-retirement",
+    "RP-0007-context-cut",
+    "RP-0008-in-flight-work",
+    "RP-0010-safe-mode-classification",
+    "RP-0011-intake",
+    "RP-0012-contractor-kit",
+    "RP-0013-mode-contract",
+    "RP-0014-obpi-forward-migration",
+    "RP-0015-project-structure"
+  ]
+}

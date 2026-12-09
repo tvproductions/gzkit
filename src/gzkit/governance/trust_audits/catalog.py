@@ -46,6 +46,7 @@ from gzkit.models.catalog import (
     CATALOG_FILES,
     DELIVERY_EVENTS_FILE,
     ORDER_ID_PATTERN,
+    PACKAGE_ID_KINDS,
     REQ_ID_PATTERN,
     WORK_PACKAGE_ID_PATTERN,
     Catalog,
@@ -116,7 +117,9 @@ def _duplicates(
     ]
 
 
-def _structure_findings(catalog: Catalog) -> list[ValidationError]:
+def _structure_findings(
+    catalog: Catalog, issueless: frozenset[str] = frozenset()
+) -> list[ValidationError]:
     errors = _duplicates("families", "Family codes", [f.code for f in catalog.families])
     errors += _duplicates("outcomes", "Outcome codes", [o.code for o in catalog.outcomes])
     errors += _duplicates("reqs", "REQ ids", [r.id for r in catalog.reqs])
@@ -131,7 +134,7 @@ def _structure_findings(catalog: Catalog) -> list[ValidationError]:
             )
         )
     errors += [_err("reqs", f"{breach} {_REQ_RULINGS}") for breach in req_breaches(catalog)]
-    return errors + work_package_findings(catalog) + order_findings(catalog)
+    return errors + work_package_findings(catalog, issueless) + order_findings(catalog)
 
 
 _REQ_RULINGS = (
@@ -223,8 +226,105 @@ def _supersession_cycles(catalog: Catalog) -> list[str]:
     ]
 
 
-def _kind_breaches(package: WorkPackage, outcomes: frozenset[str]) -> list[str]:
+#: The drydock's held packages that may stand with no issue until the minting's act 5 gives
+#: each its problem reports (operator, 2026-12-09, "A"); a shrink-only baseline under `data/`.
+HELD_ISSUELESS_NAME = "held_package_issue_baseline.json"
+#: The numbers the requirements model § 13.3 holds for the drydock's packages.
+HELD_NUMBERS = range(16)
+
+
+def is_held_package(package_id: str) -> bool:
+    """Read whether an id is a repair package at a number § 13.3 holds, `RP-0000` to `RP-0015`.
+
+    Returns:
+        True for a held repair package's id.
+
+    """
+    kind = PACKAGE_ID_KINDS["repair"]
+    held = kind.parse(package_id)
+    return isinstance(held, kind) and held.number in HELD_NUMBERS
+
+
+def held_issueless(project_root: Path) -> frozenset[str]:
+    """Read the held packages the baseline lets stand with no issue yet.
+
+    Returns:
+        The listed ids; none when the baseline is absent or unreadable, so the exception
+        fails closed and `audit_catalog` names an unreadable baseline.
+
+    """
+    if not registry_path(project_root, HELD_ISSUELESS_NAME).is_file():
+        return frozenset()
+    try:
+        return frozenset(
+            str(entry) for entry in load_registry(project_root, HELD_ISSUELESS_NAME)["packages"]
+        )
+    except RegistryError, KeyError, TypeError:
+        return frozenset()
+
+
+def _issueless_findings(catalog: Catalog, issueless: frozenset[str]) -> list[ValidationError]:
+    """Read the held-package exception's rules: held numbers only, and a row leaves once it holds.
+
+    Returns:
+        One finding per listed id at no held number and per listed package carrying an issue.
+
+    """
+    errors = [
+        _err(
+            "work_packages",
+            f"data/{HELD_ISSUELESS_NAME} lists {listed}, which is not a held package: only "
+            "RP-0000 to RP-0015, the numbers the requirements model § 13.3 holds, may stand "
+            "with no issue until the minting gives each its problem reports. Remove the row.",
+        )
+        for listed in sorted(issueless)
+        if not is_held_package(listed)
+    ]
+    errors += [
+        _err(
+            "work_packages",
+            f"data/{HELD_ISSUELESS_NAME} lists {package.id}, which now carries issues "
+            f"{', '.join(f'#{issue}' for issue in package.issues)}; the baseline only shrinks, "
+            "so remove the row.",
+        )
+        for package in catalog.work_packages
+        if package.id in issueless and package.issues
+    ]
+    return errors
+
+
+def _unreadable_issueless(project_root: Path) -> list[ValidationError]:
+    """Name a held-package baseline that cannot be read, so its fail-closed reading is visible.
+
+    Returns:
+        One finding when the file exists and its `packages` list cannot be read, else none.
+
+    """
+    try:
+        entries = load_registry(project_root, HELD_ISSUELESS_NAME)["packages"]
+    except (RegistryError, KeyError, TypeError) as exc:
+        return [
+            _err(
+                "work_packages",
+                f"data/{HELD_ISSUELESS_NAME} cannot be read ({exc}), so every held package is "
+                "held to name an issue. Restore it from git and re-run "
+                "`uv run gz validate --catalog`.",
+            )
+        ]
+    return (
+        []
+        if isinstance(entries, list)
+        else [_err("work_packages", f"data/{HELD_ISSUELESS_NAME}'s packages is not a list.")]
+    )
+
+
+def _kind_breaches(
+    package: WorkPackage, outcomes: frozenset[str], issueless: frozenset[str] = frozenset()
+) -> list[str]:
     """Rulings 1 and 4: a work package names its outcome, a repair its issues and lane.
+
+    A held package the baseline lists may stand with no issue until the minting's act 5
+    (operator, 2026-12-09, "A").
 
     Returns:
         Each breach, as a clause completing "Work package <id> ...".
@@ -237,7 +337,8 @@ def _kind_breaches(package: WorkPackage, outcomes: frozenset[str]) -> list[str]:
         if package.issues or package.lane:
             breaches.append("holds an issue or a lane, which a work package derives")
         return breaches
-    breaches = [] if package.issues else ["names no issue"]
+    excepted = package.id in issueless and is_held_package(package.id)
+    breaches = [] if package.issues or excepted else ["names no issue"]
     if package.lane is None:
         breaches.append("stores no lane")
     if package.outcome is not None:
@@ -349,10 +450,13 @@ def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]
     )
 
 
-def work_package_findings(catalog: Catalog) -> list[ValidationError]:
+def work_package_findings(
+    catalog: Catalog, issueless: frozenset[str] = frozenset()
+) -> list[ValidationError]:
     """Read the work-package store against RO-5's rulings.
 
-    The rulings are `docs/governance/harbor-ro5-work-packages.md`'s.
+    The rulings are `docs/governance/harbor-ro5-work-packages.md`'s; ``issueless`` is the
+    held packages `held_issueless` reads.
 
     Returns:
         The store's findings, empty when it holds.
@@ -360,10 +464,10 @@ def work_package_findings(catalog: Catalog) -> list[ValidationError]:
     """
     outcomes = frozenset(outcome.code for outcome in catalog.outcomes)
     reqs = frozenset(req.id for req in catalog.reqs)
-    errors = _series_findings(catalog.work_packages)
+    errors = _series_findings(catalog.work_packages) + _issueless_findings(catalog, issueless)
     for package in catalog.work_packages:
         breaches = (
-            _kind_breaches(package, outcomes)
+            _kind_breaches(package, outcomes, issueless)
             + footprint_breaches(package)
             + _record_breaches(package, reqs)
         )
@@ -601,7 +705,12 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     if errors:
         return errors
     catalog = load_catalog(project_root)
-    errors = _structure_findings(catalog)
+    errors = (
+        _unreadable_issueless(project_root)
+        if registry_path(project_root, HELD_ISSUELESS_NAME).is_file()
+        else []
+    )
+    errors += _structure_findings(catalog, held_issueless(project_root))
     if errors:
         return errors
     config = GzkitConfig.load(project_root / ".gzkit.json")

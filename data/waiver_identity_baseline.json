@@ -13443,6 +13443,23 @@
       "docs/governance/ieee/design-candidates.md::work package",
       "docs/governance/storage-tiers.md::task",
       "docs/user/runbook.md::work package"
+    ],
+    "data/held_package_issue_baseline.json": [
+      "RP-0000-drydock",
+      "RP-0001-cut-measurement",
+      "RP-0002-identity-seam",
+      "RP-0003-requirements-store",
+      "RP-0004-release",
+      "RP-0005-work-packages",
+      "RP-0006-canon-retirement",
+      "RP-0007-context-cut",
+      "RP-0008-in-flight-work",
+      "RP-0010-safe-mode-classification",
+      "RP-0011-intake",
+      "RP-0012-contractor-kit",
+      "RP-0013-mode-contract",
+      "RP-0014-obpi-forward-migration",
+      "RP-0015-project-structure"
     ]
   },
   "authorizations": [

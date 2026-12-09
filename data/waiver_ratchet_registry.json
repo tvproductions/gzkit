@@ -446,6 +446,16 @@
           "term"
         ]
       }
+    },
+    {
+      "data_file": "data/held_package_issue_baseline.json",
+      "gates_step": "Requirements catalog (gz validate --catalog)",
+      "mechanism": "shrink-ratchet",
+      "entries_path": "packages",
+      "baseline_count": 15,
+      "identity": {
+        "kind": "strings"
+      }
     }
   ],
   "excluded": [

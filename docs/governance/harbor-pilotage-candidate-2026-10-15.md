@@ -1661,6 +1661,34 @@ entry: the kind `work` in the model, the schema, the minters' floors and kind ma
 --kind work`, the messages and help, the `gz-wp` skill, the runbook, which now names both kinds
 from § 13, and the manpages. No line is added.
 
+**Act 3's design: the held packages.** Four points put at act 3's opening, each read from the code:
+
+- *Their issues.* § 13.1: a repair package's *"GHIs it carries are its problem reports (W39)"*, and
+  `gz validate --catalog` refuses a repair record naming no issue; but the drydock's packages,
+  `WP-01-astral-toolchain` aside, carry none, their findings being list-of-discrepancies lines
+  that § 13.3 makes GHIs at act 5. Put: A, mint them now under a tracked exception, the validator
+  admitting an empty issue list for a held number a shrink-only baseline lists, a line graded
+  blocking until act 5 gives each its issues (recommended); B, the lines converted to GHIs first,
+  before any record; C, only packages already carrying an issue minted. Operator: *"A"*.
+- *The mechanism.* Put: A, `gz wp new --kind repair --number N`, accepting only a number § 13.3
+  holds that no stored record or ledger row names, the store keeping its one writer and every
+  check (recommended); B, a one-time script, a second writer RO-5 ruling 3 forbids; C, a new verb.
+  Operator: *"A"*.
+- *The slugs.* Drafted from each page's name (`harbor-roN-<slug>.md`): `drydock`,
+  `cut-measurement`, `identity-seam`, `requirements-store`, `release`, `work-packages`,
+  `canon-retirement`, `context-cut`, `in-flight-work`, `astral-toolchain` (§ 13.3),
+  `safe-mode-classification`, `intake`, `contractor-kit`, `mode-contract`,
+  `obpi-forward-migration`, `project-structure`. Put: A, that table (recommended); B, each prefixed
+  `harbor-`; C, fresh slugs. Operator: *"A"*.
+- *`WP-01-astral-toolchain`.* No verb books a package rename, and the identifier module already
+  reads `WP-01`, `WP-0001` and the held id to `RP-0009` (§ Rulings of 2026-12-08, *"A: Derive,
+  retire field"*). Put: A, one rewrite through the store's one writer, its id
+  `RP-0009-astral-toolchain` and its live fields reworded, clearing RP-0005's retired-terms line,
+  the ledger unrewritten (recommended); B, through `gz wp new --number 9`; C, a new verb. Operator:
+  *"A"*.
+
+One line is added under RP-0000.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2175,6 +2203,8 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — the package pages are still `harbor-roN-*.md`, two pairs sharing a prefix (`ro7`, `ro9`); no path-alias map exists under `data/`; RP-0 has no page of its own. Cleared when every RP page is `RP-nnnn-<slug>.md`, every live citation points at its new path, a path-alias map under `data/` resolves every old path with a check holding it complete, RP-0's page is carved, and the contract keeps its path until the flag closes. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W51.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — `gz mx exit` writes `mx_session_closed` and removes the marker at once (the `gz-mx` skill, step 5: *"The verb has not caught up"*). Cleared when the exit runs the full-strength re-run and holds the marker, the session drafts the handback, and the operator's ratification, the return-to-service words, closes the flag. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W48.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — `AGENTS.md:237` (through `.gzkit/corpus/AGENTS.md.jsonl`) still reads *"one exceptional period through harbor, drydock and sea trial"*. Cleared when the corpus entry reads as the doctrine's correction does (`safe-mode-doctrine.md:104`), changed through the content skills and the rendition re-synced. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by U8.
+
+- `open` **blocks return to service** (added 2026-12-09, § Rulings of 2026-12-09, act 3's design) — the drydock's held packages stand in the work-package store with no issue: `data/held_package_issue_baseline.json`, a registered shrink-ratchet, lists the 15 held packages other than `RP-0009-astral-toolchain` that `gz validate --catalog` admits with an empty issue list, against § 13.1's *"The GHIs it carries are its problem reports"* (W39). Cleared when the baseline is empty, every held package carrying the GHIs act 5 converts from its list-of-discrepancies lines. Authority: operator, 2026-12-09, verbatim *"A"*.
 
 ### RP-0001 (RP-1) — measuring the cut {#rp-1-measuring-the-cut}
 
