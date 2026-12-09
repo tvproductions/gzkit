@@ -16,11 +16,21 @@ from gzkit.core.domain.identifiers import same_package
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.governance.trust_audits.catalog_forward import forward_rule_reading
 from gzkit.ledger import Ledger
-from gzkit.models.catalog import DeliveryEventsFile
-from gzkit.work_package_ledger import package_rows, work_package_state
+from gzkit.models.catalog import Catalog, DeliveryEventsFile, WorkPackage
+from gzkit.order_ledger import approved_alterations
+from gzkit.work_package_ledger import (
+    footprint_sealed,
+    open_issues,
+    package_held_reqs,
+    package_order_moves,
+    package_rows,
+    work_package_state,
+)
+from gzkit.work_package_run import package_history
 
 _HELD = "WP-01-astral-toolchain"
 _RECORD = "RP-0009-astral-toolchain"
+_ORDER = "RO-0001-held"
 
 
 def _rows(path: Path) -> None:
@@ -37,10 +47,27 @@ def _rows(path: Path) -> None:
         {"event": "work_package_issue_closed", "issue": issue, "ts": f"2026-10-3{n}T00:00:00+00:00"}
         for n, issue in enumerate((1183, 1184))
     ]
+    order: dict[str, object] = {"id": _ORDER, "order": _ORDER}
+    rows += [
+        {**order, "event": "order_transitioned", "to_state": "frozen",
+         "ts": "2026-11-01T00:00:00+00:00", "baseline": [{"req": "REQ-0001-a", "revision": 1}],
+         "approved_alterations": ["ALT-1"]},
+        {**order, "event": "order_transitioned", "to_state": "closed", "decision": "proceed",
+         "ts": "2026-11-02T00:00:00+00:00"},
+    ]  # fmt: skip
     with path.open("w", encoding="utf-8") as stream:
         for row in rows:
             full = {"schema": "gzkit.ledger.v1", "id": _HELD, "work_package": _HELD, **row}
             stream.write(json.dumps(full) + "\n")
+
+
+def _record() -> dict[str, object]:
+    return {
+        "id": _RECORD, "kind": "repair", "outcome": None, "issues": [1183, 1184],
+        "lane": "heavy", "initial_conditions": "NA", "procedure": "NA",
+        "test_and_inspection": "NA", "system_restoration": "NA", "oqe": [],
+        "alterations": [], "departures": [],
+    }  # fmt: skip
 
 
 class TestTheKeyIsThePackagesNumber(unittest.TestCase):
@@ -73,6 +100,27 @@ class TestTheRecordReadsItsHeldRows(unittest.TestCase):
         closes = package_rows(self.ledger, "work_package_issue_closed", _RECORD)
         self.assertEqual([row.extra["issue"] for row in closes], [1183, 1184])
 
+    def test_its_open_issues_count_the_held_ids_closes(self) -> None:
+        record = WorkPackage.model_validate({**_record(), "issues": [1183, 1184, 1185]})
+        catalog = Catalog(families=(), outcomes=(), reqs=(), work_packages=(record,), orders=())
+        self.assertEqual(open_issues(catalog, self.ledger, _RECORD), (1185,))
+
+    def test_its_footprint_is_sealed_by_the_held_ids_freeze(self) -> None:
+        self.assertTrue(footprint_sealed(self.ledger, _RECORD))
+
+    def test_its_orders_and_what_they_hold_are_its_own(self) -> None:
+        self.assertEqual(list(package_order_moves(self.ledger, _RECORD)), [_ORDER])
+        self.assertEqual(package_held_reqs(self.ledger, _RECORD), ("REQ-0001-a@1",))
+        self.assertEqual(approved_alterations(self.ledger, _RECORD), {"ALT-1"})
+
+    def test_its_run_history_is_the_held_ids(self) -> None:
+        moves = [
+            r
+            for r in package_history(self.ledger, _RECORD)
+            if r.event == "work_package_transitioned"
+        ]
+        self.assertEqual(len(moves), 5)
+
 
 class TestTheStoreKeepsTheBookedPackage(unittest.TestCase):
     def test_rows_naming_the_held_id_are_not_a_lost_record(self) -> None:
@@ -80,12 +128,7 @@ class TestTheStoreKeepsTheBookedPackage(unittest.TestCase):
             root = Path(tmp)
             catalog = root / "data" / "catalog"
             catalog.mkdir(parents=True)
-            record = {
-                "id": _RECORD, "kind": "repair", "outcome": None, "issues": [1183, 1184],
-                "lane": "heavy", "initial_conditions": "NA", "procedure": "NA",
-                "test_and_inspection": "NA", "system_restoration": "NA", "oqe": [],
-                "alterations": [], "departures": [],
-            }  # fmt: skip
+            record = _record()
             for kind, entries in (
                 ("families", []), ("outcomes", []), ("reqs", []), ("externals", []),
                 ("work_packages", [record]), ("orders", []),
@@ -94,7 +137,7 @@ class TestTheStoreKeepsTheBookedPackage(unittest.TestCase):
                 (catalog / f"{kind}.json").write_text(text, encoding="utf-8")
             (root / ".gzkit").mkdir()
             _rows(root / ".gzkit" / "ledger.jsonl")
-            lost = [e.message for e in audit_catalog(root) if "no record" in e.message]
+            lost = [e.message for e in audit_catalog(root) if e.message.startswith("Work packages")]
         self.assertEqual(lost, [])
 
 
