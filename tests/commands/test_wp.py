@@ -183,6 +183,12 @@ class HeldNumberTests(_WpCase):
         self.held("3", "requirements-store", "--issue", "9", code=3)
         self.assertEqual([wp["id"] for wp in _store()], ["RP-0002-identity-seam"])
 
+    def test_a_slug_the_id_form_refuses_is_refused_at_a_held_number(self) -> None:
+        """§ 13.2: the slug starts with a letter, at a held number as anywhere."""
+        output = self.held("4", "4-release", "--issue", "7", code=3)
+        self.assertIn("does not match its schema", output)
+        self.assertEqual(_store(), [])
+
     def test_a_work_package_takes_no_held_number(self) -> None:
         args = ("new", "--kind", "work", "--slug", "x", "--outcome", "H1", "--number", "4")
         self.gz(*args, code=3)
