@@ -19,22 +19,24 @@ scope refuses, with no edit here.
 - a bold lead, `**Term**` followed by a colon, a dash, *is*, *are* or *means*, or `**Term.**`;
 - a heading that is the term, a trailing parenthetical aside, followed by a paragraph.
 
-A plural reads as its term. A backticked subject is a grammar when it is a § 13.2 kind's form
-written with placeholders (`RP-nnnn-<slug>`, `TASK-<n>`, a bare `WO-`); a record's own id
-(`RO-9`) names a record and is not one. Text inside a code fence is not read. A shape that links
-§ 13 (`requirements-model.md#13…`) in the same row, line or paragraph points at the home and
-passes. A term used in a sentence is not a definition: what is refused is a second home.
+A plural reads as its term, and a linked term as its text. A backticked subject is a grammar when
+it is a § 13.2 kind's form written with placeholders (`RP-nnnn-<slug>`, `TASK-<n>`, a bare `WO-`);
+a record's own id (`RO-9`) names a record and is not one. Text inside a code fence is not read. A
+shape that links § 13 (`requirements-model.md#13…`) in the same row, line or paragraph points at
+the home and passes. A term used in a sentence is not a definition: what is refused is a second
+home.
 
 **The files it reads** are the live text, by the prose fences' own convention
 (`prose_fence.live_files`): every Markdown file under `docs/` and the canonical `.gzkit` skills,
 rules, personas, agents, templates and chores, and the root `AGENTS.md`, `CLAUDE.md` and
-`README.md`. Not read: the home itself (the whole requirements model, since § 13 adopts § 12's
-level table and governs the model's other sections, W14); dated records, by the family's marker
-(a path part with an ISO date, a `harbor-` record), the pages that close themselves as dated
-records, the records of rulings § 13 later superseded, and `proofs`, `archive`, `sources` and
-`raw` captures; and the record stores, the R&D
-runs under `docs/rnd`, the ADR and OBPI records under `docs/design/adr` (frozen for past work,
-§ 13.3), and the release notes under `docs/releases`.
+`README.md`, and the requirements model outside its home, where a link to § 13 is an in-document
+anchor (`](#13…`; operator, 2026-12-09, verbatim *"A"*). Not read: the home itself, § 13 and the
+level table of § 12 that § 13 adopts as the canon form of the model (W14); dated records, by the
+family's marker (a path part with an ISO date, a `harbor-` record), the pages that close themselves
+as dated records, the records of rulings § 13 later superseded, and `proofs`, `archive`, `sources`
+and `raw` captures; and the record stores, the R&D runs under `docs/rnd`, the ADR and OBPI records
+under `docs/design/adr` (frozen for past work, § 13.3), and the release notes under
+`docs/releases`.
 
 **The baseline.** `data/one_home_terms_baseline.json` holds the sites found when the scope was
 seeded, keyed by file and term with a site count, never by line. A site it does not hold fails,
@@ -115,6 +117,10 @@ _HOME = "the requirements model § 13 (docs/governance/ieee/requirements-model.m
 _POINTER = "requirements-model.md#13"
 
 _SECTION_13 = "### 13. "
+_SECTION_12 = "### 12. "
+#: Inside the model, a link to § 13 is an in-document anchor.
+_IN_DOCUMENT_POINTER = "](#13"
+_SECTION_HEADING = re.compile(r"^#{1,3} ")
 _LEVELS = "#### 13.1 "
 _LEVEL_HEADER = re.compile(r"^\|\s*Level\s*\|\s*Construction\s*\|\s*Repair\s*\|")
 _TERMS = "#### 13.5 "
@@ -132,6 +138,8 @@ _BOLD_DOT = re.compile(_LEAD + r"\*\*([^*]+?)\.\*\*")
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
 _NOT_PROSE = re.compile(r"^\s*(?:#|\||[-*+]\s|\d+\.\s|```|~~~)")
 _ASIDE = re.compile(r"\s*\([^)]*\)$")
+#: A Markdown link, read as its text: a linked term is still the term it names.
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 
 
 class DefinitionSite(BaseModel):
@@ -195,7 +203,7 @@ def read_home_vocabulary(text: str) -> tuple[frozenset[str], tuple[str, ...]] | 
 
 def _subject(raw: str, terms: frozenset[str], grammar: re.Pattern[str]) -> str | None:
     """Return the term or grammar *raw* names as a definition's subject, or None."""
-    text = re.sub(r"[*_]", "", raw).strip().rstrip(".:").strip()
+    text = re.sub(r"[*_]", "", _LINK.sub(r"\1", raw)).strip().rstrip(".:").strip()
     if len(text) > 1 and text.startswith("`") and text.endswith("`"):
         form = text.strip("`")
         return form if grammar.match(form) else None
@@ -264,7 +272,11 @@ def _shape(
 
 
 def definition_sites(
-    text: str, file: str, terms: frozenset[str], kinds: Iterable[str]
+    text: str,
+    file: str,
+    terms: frozenset[str],
+    kinds: Iterable[str],
+    pointers: tuple[str, ...] = (_POINTER,),
 ) -> list[DefinitionSite]:
     """Return each definition of a term or a kind's grammar in *text* that does not point home.
 
@@ -287,11 +299,37 @@ def definition_sites(
         if fenced:
             continue
         found = _shape(lines, index, subject)
-        if found and _POINTER not in found[1]:
+        if found and not any(pointer in found[1] for pointer in pointers):
             sites.append(
                 DefinitionSite(file=file, line=index + 1, term=found[0], text=line.strip()[:160])
             )
     return sites
+
+
+def model_outside_home(text: str) -> str:
+    """Return the requirements model's text with its home blanked, its line numbers kept.
+
+    The home is § 13 and the level table of § 12, which § 13 adopts as the canon form of the
+    model; the rest of the model is read like any live page (operator, 2026-12-09: "A").
+
+    Returns:
+        The text, each line of § 13 and of § 12's level table empty.
+
+    """
+    out: list[str] = []
+    section = ""
+    fenced = False
+    in_levels = False
+    for line in text.splitlines():
+        if _FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and _SECTION_HEADING.match(line):
+            section = line
+        if section.startswith(_SECTION_12) and _LEVEL_HEADER.match(line):
+            in_levels = True
+        in_levels = in_levels and line.startswith("|")
+        out.append("" if section.startswith(_SECTION_13) or in_levels else line)
+    return "\n".join(out)
 
 
 def _err(artifact: str, message: str) -> ValidationError:
@@ -379,6 +417,11 @@ def scan_definition_sites(
         rel = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
         sites.extend(definition_sites(text, rel, terms, kinds))
+    model = root / MODEL_RELPATH
+    if model.is_file():
+        text = model_outside_home(model.read_text(encoding="utf-8", errors="replace"))
+        pointers = (_POINTER, _IN_DOCUMENT_POINTER)
+        sites.extend(definition_sites(text, MODEL_RELPATH, terms, kinds, pointers))
     return sites
 
 

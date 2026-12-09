@@ -73,6 +73,10 @@ class TestTheThreeShapesAreDefinitions(unittest.TestCase):
         sites = _sites("| Term | Meaning |\n|---|---|\n| Work package | a bundle of tasks |\n")
         self.assertEqual([(s.term, s.line) for s in sites], [("work package", 3)])
 
+    def test_a_term_linked_elsewhere_is_still_a_definition(self) -> None:
+        self.assertEqual([s.term for s in _sites("| [Task](glossary.md) | a step |\n")], ["task"])
+        self.assertEqual([s.term for s in _sites("- **[Task](glossary.md)**: a step\n")], ["task"])
+
     def test_a_header_row_is_not_a_definition(self) -> None:
         sites = _sites("| Task | Owner |\n|---|---|\n| lint | crew |\n")
         self.assertEqual(sites, [])
@@ -184,6 +188,27 @@ class TestTheFilesItReads(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             errors = audit_one_home_terms(self._project(tmp, files))
+        self.assertEqual(errors, [])
+
+    def test_a_definition_in_the_model_outside_section_13_fails(self) -> None:
+        model = (_ROOT / MODEL_RELPATH).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(tmp, {MODEL_RELPATH: model + "\n## Notes\n\n| Task | a step |\n"})
+            errors = audit_one_home_terms(root)
+        self.assertEqual([e.artifact for e in errors], [f"{MODEL_RELPATH}::task"])
+
+    def test_the_model_points_at_section_13_within_itself(self) -> None:
+        model = (_ROOT / MODEL_RELPATH).read_text(encoding="utf-8")
+        row = "| Task | a step, [§ 13](#13-the-taxonomy-the-one-home-w14) |\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._project(tmp, {MODEL_RELPATH: model + "\n## Notes\n\n" + row})
+            errors = audit_one_home_terms(root)
+        self.assertEqual(errors, [])
+
+    def test_section_13_and_section_12s_level_table_are_the_home(self) -> None:
+        model = (_ROOT / MODEL_RELPATH).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            errors = audit_one_home_terms(self._project(tmp, {MODEL_RELPATH: model}))
         self.assertEqual(errors, [])
 
     def test_every_dated_record_it_skips_is_on_disk(self) -> None:

@@ -3348,15 +3348,17 @@ each retired name of § 13.5 whose successor is one of those records, and each k
 A definition is one of three Markdown shapes: a table row whose first cell is the term (the
 header row excepted), a bold lead (the bold term followed by a colon, a dash, *is*, *are* or
 *means*, or the bold term ending in a period), or a heading that is the term followed by a
-paragraph. A plural reads as its term; a backticked subject is a grammar when it is a § 13.2
+paragraph. A plural reads as its term and a linked term as its text; a backticked subject is a grammar when it is a § 13.2
 kind's form with placeholders, never a record's own id. A row, line or paragraph that links
 § 13 (`requirements-model.md#13…`) points at the home and passes, and code fences are not read.
 
 It reads every Markdown file under `docs/` and the canonical `.gzkit` skills, rules, personas,
-agents, templates and chores, and the root `AGENTS.md`, `CLAUDE.md` and `README.md`. It does not
-read the requirements model itself, dated records (a path part carrying an ISO date, a
+agents, templates and chores, the root `AGENTS.md`, `CLAUDE.md` and `README.md`, and the
+requirements model outside its home, where a link to § 13 is an in-document anchor (`](#13…`). It
+does not read the home, § 13 and the level table of § 12 that § 13 adopts, dated records (a path part carrying an ISO date, a
 `harbor-` record, the pages that close themselves as dated records, the records of rulings
-§ 13 later superseded, `proofs`, `archive`, `sources` and `raw`), or the record stores `docs/rnd`, `docs/design/adr` and `docs/releases`.
+§ 13 later superseded, `proofs`, `archive`, `sources` and `raw`), or the record stores
+`docs/rnd`, `docs/design/adr` and `docs/releases`.
 Today's definitions sit in the shrink-only `data/one_home_terms_baseline.json`, keyed by file
 and term; a definition it does not hold fails, and so does a row whose definitions are gone or
 fewer.

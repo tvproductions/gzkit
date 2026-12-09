@@ -1618,6 +1618,15 @@ pointed home (`bb83295b9`), and the rest went to the operator one at a time.
   minting; C, rewritten now to verbs the CLI refuses. Operator: *"A"*. The baseline is empty and its
   registered `baseline_count` is 0; the term half is whole for the live Markdown. No line is added.
 
+**The model outside its home.** The witness skipped the whole requirements model. Read outside
+§ 13, it held eleven definitions: § 12's level table, which § 13 adopts as the canon form of the
+model, and seven rows of § The records restating § 13.2's grammars, which no witness read. Put: A,
+the model read outside § 13 and § 12's level table, an in-document `#13…` anchor a pointer there,
+the seven rows linking § 13.2 (recommended); B, the whole model exempt, W14's "the requirements
+model is the one home" read as the file; C, the model read with the seven held in the baseline.
+Operator: *"A"*. Building it found that a linked term was read as no term at all, so a term
+linked anywhere passed unread; the witness now reads a link as its text. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
