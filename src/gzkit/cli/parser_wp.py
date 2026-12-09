@@ -438,11 +438,9 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         description="Write a new work-package record with the next id in the one series.",
         epilog=build_epilog(["gz wp new --kind repair --slug astral --issue 1183 --lane lite"]),
     )
-    p_new.add_argument(
-        "--kind", required=True, choices=("delivery", "repair"), help="delivery or repair"
-    )
+    p_new.add_argument("--kind", required=True, choices=("work", "repair"), help="work or repair")
     p_new.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
-    p_new.add_argument("--outcome", default=None, help="The outcome code (delivery only)")
+    p_new.add_argument("--outcome", default=None, help="The outcome code (work only)")
     p_new.add_argument(
         "--issue", dest="issues", type=int, action="append", default=[], help="Repeatable"
     )
@@ -580,7 +578,7 @@ def _register_wp_acceptance(
         "acceptance",
         help="Execute proof, record independent reviews and derive readiness",
         description=(
-            "Run the acceptance runtime on a commenced delivery package, its frozen\n"
+            "Run the acceptance runtime on a commenced work package, its frozen\n"
             "REQs, or on a commenced order, its frozen REQs; a repair package's\n"
             "acceptance runs on its orders. `gz wp accept` and `gz wp order accept`\n"
             "refuse until it reads ready, and three adversarial rounds with a mapped\n"
@@ -629,7 +627,7 @@ def _register_wp_lifecycle(
         "freeze",
         help="Freeze the baseline after the nine-criteria review",
         description=(
-            "Freeze a delivery package's baseline after the reviewer's nine-criteria\n"
+            "Freeze a work package's baseline after the reviewer's nine-criteria\n"
             "check. A repair package moves only initiated -> closed; its orders\n"
             "carry this state (RP-12 ruling 44)."
         ),
@@ -665,7 +663,7 @@ def _register_wp_lifecycle(
         "commence",
         help="Record that work has commenced on a frozen package",
         description=(
-            "Record that work has commenced on a frozen delivery package.\n"
+            "Record that work has commenced on a frozen work package.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
             "state (RP-12 ruling 44)."
         ),
@@ -687,9 +685,9 @@ def _register_wp_lifecycle(
 
     p_accept = wp_commands.add_parser(
         "accept",
-        help="Record a delivery package's own final inspection (C10)",
+        help="Record a work package's own final inspection (C10)",
         description=(
-            "Record a commenced delivery package's own final inspection (C10): the\n"
+            "Record a commenced work package's own final inspection (C10): the\n"
             "accept itself, not a repair order's QAI point <order-id>/final.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
             "state (RP-12 ruling 44)."
@@ -715,7 +713,7 @@ def _register_wp_close_change(
         "close",
         help="Close an accepted or repair package through Gate 5",
         description=(
-            "Close an accepted delivery package through Gate 5 with its --decision, or\n"
+            "Close an accepted work package through Gate 5 with its --decision, or\n"
             "an initiated repair package once every order is closed, with no decision\n"
             "of its own, on the operator's words in --operator-text; a subagent's call\n"
             "is refused (RP-12 rulings 44, 62, 76, 77 and 225)."
@@ -737,7 +735,7 @@ def _register_wp_close_change(
     p_close.add_argument(
         "--decision",
         choices=("proceed", "redirect", "pause", "terminate"),
-        help="The Gate 5 decision, for a delivery package; a repair package's is its orders'",
+        help="The Gate 5 decision, for a work package; a repair package's is its orders'",
     )
     # Human-act verb (GHI #1036): Gate 5 is the operator's own act, so never defaulted.
     p_close.add_argument("--attestor", required=True, help="Gate 5 attestor, never defaulted")

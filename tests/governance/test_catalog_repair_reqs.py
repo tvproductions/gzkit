@@ -94,7 +94,7 @@ class TestRepairReqStore(_Tree):
         super().setUp()
         packages: list[object] = [
             _wp("RP-0001-x"),
-            _wp("WP-0002-d", "delivery"),
+            _wp("WP-0002-d", "work"),
             _wp("RP-0003-y", issues=[7]),
         ]
         self.write("work_packages", packages)
@@ -134,7 +134,7 @@ class TestRepairReqStore(_Tree):
         # output-contract: a breach's what-failed part, RP-12 ruling 101
         for held_on, why in (
             ("RP-0009-gone", "is not in the catalog"),
-            ("WP-0002-d", "is a delivery package"),
+            ("WP-0002-d", "is a work package"),
         ):
             with self.subTest(held_on=held_on):
                 self.write(

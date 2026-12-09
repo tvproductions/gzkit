@@ -1652,6 +1652,15 @@ and parses `RP-0000`; the package minter's floor starts `RP-` at 16. Put: A, a s
 and W51; C, RP-0 folded into `RTS-0001`, the option W51 declined. Operator: *"A"*. § 13.2 carries
 the amended note. No line is added.
 
+**The package kind, when.** The minting's second canon point was found already ruled: RP-5's row
+reads *"Revised 2026-12-07 (W35): the store kind `delivery` renamed `work` (W46, W86)"*, and § 13.5
+reads *delivery package* as work package. No stored package and no ledger row carries `delivery`.
+Put, as timing only: A, the rename now, one RP-5 task before the held-number minting
+(recommended); B, at act 5's opening; C, with RP-5's own order. Operator: *"A"*. Landed with this
+entry: the kind `work` in the model, the schema, the minters' floors and kind maps, `gz wp new
+--kind work`, the messages and help, the `gz-wp` skill, the runbook, which now names both kinds
+from § 13, and the manpages. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

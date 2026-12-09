@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 metadata:
-  skill-version: "0.40.0"
+  skill-version: "0.41.0"
 model: sonnet
 ---
 
@@ -24,7 +24,7 @@ sections, each text or `NA`), its OQE, alterations and departures. Never edit it
 
 ```bash
 uv run gz wp new --kind repair --slug <slug> --issue <n> --lane lite
-uv run gz wp new --kind delivery --slug <slug> --outcome <code> [--alteration ID:replaced:<text>]
+uv run gz wp new --kind work --slug <slug> --outcome <code> [--alteration ID:replaced:<text>]
 uv run gz wp attach <WP-id> --issue <n>
 ```
 
@@ -47,7 +47,7 @@ The last issue's close never closes the package; it closes only through Gate 5.
 
 ## The lifecycle
 
-One step at a time. A delivery package moves `initiated`, `frozen`, `commenced`,
+One step at a time. A work package moves `initiated`, `frozen`, `commenced`,
 `accepted`, `closed`. A repair package moves only `initiated` to `closed`: steps 2
 to 5 are its orders' (below), and its own freeze, commence, accept and acceptance
 refuse and name the order's verb (RP-12 ruling 44).
@@ -76,7 +76,7 @@ refuse and name the order's verb (RP-12 ruling 44).
    alteration and name each departure still open. A repair package closes from `initiated`
    once an order is closed, every order is closed through Gate 5 and every tag they hung is
    cleared, with no `--decision` of its own, on the operator's words (rulings 30, 62, 76,
-   79, 225); a subagent's call is refused (ruling 77). A delivery package takes no words:
+   79, 225); a subagent's call is refused (ruling 77). A work package takes no words:
    `uv run gz wp close <WP-id> --decision proceed --attestor g0 --residual-risk "<risk>" --account <alt-id> --evidence <id>`
    A repair package:
    `uv run gz wp close <WP-id> --attestor g0 --operator-text "<their exact words>" --residual-risk "<risk>" --account <alt-id> --evidence <id>`
@@ -95,7 +95,7 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    and the same for `SpecReviewer` and `QualityReviewer`; a repair package's run
    verbs name `--order <order-id>`, and an issue is never a subject (ruling 64). The
    bound counts against that frozen subject, across packages: its first dispatch
-   is free, any review in the package arms it, and each later one is a fix cycle. A delivery package that
+   is free, any review in the package arms it, and each later one is a fix cycle. A work package that
    cannot dispatch declares `--role SingleDriver --reason "<why>"`; a repair package
    cannot. The verb mints the dispatch's id and prints its `GZKIT-DISPATCH:` line:
    put that line in the dispatched agent's prompt, and name another project's root

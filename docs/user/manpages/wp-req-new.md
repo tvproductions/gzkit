@@ -40,7 +40,7 @@ file is touched, so a refusal writes nothing.
   and the slug is the caller's `--slug`, frozen at minting (§ 13.2, W17); a slug
   that opens with a digit or carries capitals is refused.
 - It is held on a repair package that is initiated and not closed, since the
-  package stays open while its REQs are found (rulings 2, 48). A delivery
+  package stays open while its REQs are found (rulings 2, 48). A work
   package is refused.
 - Its problem report is a GitHub issue the package carries (ruling 9: the issue
   stays the problem report).
@@ -63,7 +63,7 @@ corrected one written beside it (ruling 48's stated limit).
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated,
-carrying #1301), delivery package `WP-0002-resume`, and, for the `--supersedes`
+carrying #1301), work package `WP-0002-resume`, and, for the `--supersedes`
 refusal, catalog REQ `REQ-0003-resume`:
 
 ```console
@@ -78,7 +78,7 @@ was written; correct the call and re-run `uv run gz wp req new <WP-id> --slug
 <slug> --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind
 <kind> --problem-report <issue>`.
 $ uv run gz wp req new WP-0002-resume --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
-Repair REQ REQ-0003-stamp is held on WP-0002-resume, which is a delivery
+Repair REQ REQ-0003-stamp is held on WP-0002-resume, which is a work
 package. The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
 Nothing was written; correct the call and re-run `uv run gz wp req new <WP-id>
 --slug <slug> --statement <text> --criterion '<state>|<outcome>|<evidence>'

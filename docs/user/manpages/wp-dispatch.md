@@ -85,7 +85,7 @@ held to the bound. A dispatch on a frozen order is open to the guard as one on a
 commenced order is (ruling 134). A stopping exit on the order holds neither role,
 since restoring what the order isolated must still happen (ruling 135).
 
-A delivery package may declare `SingleDriver` with its reason. Its first dispatch
+A work package may declare `SingleDriver` with its reason. Its first dispatch
 arms the count, and a later change of role keeps it, so the same bound applies. A
 repair package cannot be single-driver, because nobody inspects their own work.
 
@@ -126,7 +126,7 @@ booked, or booked on another package is refused with exit 3.
 ## Examples
 
 Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
-delivery package commenced on `REQ-0007-resume@1`:
+work package commenced on `REQ-0007-resume@1`:
 
 ```console
 $ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-0007-resume

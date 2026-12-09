@@ -108,7 +108,7 @@
     },
     "WorkPackage": {
       "additionalProperties": false,
-      "description": "One work package: its formal work package and its objective quality evidence.\n\nRO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the\noperator at tranche 1 (\"Accept as drafted (Recommended)\"). A delivery package\nnames its outcome and holds no lane, which the outcome derives; a repair\npackage names its issues and holds its lane. Lifecycle state lives only in\nthe ledger, so no field carries it.",
+      "description": "One work package: its formal work package and its objective quality evidence.\n\nRO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the\noperator at tranche 1 (\"Accept as drafted (Recommended)\"). A work package\nnames its outcome and holds no lane, which the outcome derives; a repair\npackage names its issues and holds its lane. Lifecycle state lives only in\nthe ledger, so no field carries it.",
       "properties": {
         "id": {
           "description": "`WP-nnnn-<slug>` or `RP-nnnn-<slug>`, by kind.",
@@ -119,7 +119,7 @@
         "kind": {
           "description": "Agrees with the id's prefix.",
           "enum": [
-            "delivery",
+            "work",
             "repair"
           ],
           "title": "Kind",
@@ -135,7 +135,7 @@
               "type": "null"
             }
           ],
-          "description": "The outcome a delivery package delivers.",
+          "description": "The outcome a work package delivers.",
           "title": "Outcome"
         },
         "issues": {
@@ -164,7 +164,7 @@
         },
         "modules": {
           "default": [],
-          "description": "A repair package's footprint; a delivery package reads its outcome's.",
+          "description": "A repair package's footprint; a work package reads its outcome's.",
           "items": {
             "type": "string"
           },

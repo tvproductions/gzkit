@@ -29,9 +29,9 @@ def _wp(wp_id: str, kind: str = "repair") -> dict[str, object]:
     return {
         "id": wp_id,
         "kind": kind,
-        "outcome": "H1" if kind == "delivery" else None,
-        "issues": [] if kind == "delivery" else [1183],
-        "lane": None if kind == "delivery" else "lite",
+        "outcome": "H1" if kind == "work" else None,
+        "issues": [] if kind == "work" else [1183],
+        "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
         "procedure": "NA",
         "test_and_inspection": "NA",
@@ -61,14 +61,14 @@ class TestAPackagesIdAgreesWithItsKind(unittest.TestCase):
 
     def test_each_kind_takes_its_own_prefix(self) -> None:
         self.assertEqual(WorkPackage.model_validate(_wp("RP-0016-stamp")).id, "RP-0016-stamp")
-        delivery = WorkPackage.model_validate(_wp("WP-0002-stamp", kind="delivery"))
-        self.assertEqual(delivery.kind, "delivery")
+        delivery = WorkPackage.model_validate(_wp("WP-0002-stamp", kind="work"))
+        self.assertEqual(delivery.kind, "work")
 
     def test_a_prefix_against_its_kind_is_refused(self) -> None:
         with self.assertRaises(ValidationError):
             WorkPackage.model_validate(_wp("WP-0002-stamp", kind="repair"))
         with self.assertRaises(ValidationError):
-            WorkPackage.model_validate(_wp("RP-0016-stamp", kind="delivery"))
+            WorkPackage.model_validate(_wp("RP-0016-stamp", kind="work"))
 
     def test_the_two_digit_form_is_refused(self) -> None:
         with self.assertRaises(ValidationError):
@@ -99,19 +99,19 @@ class TestTheStoresMintAboveTheHeldNumbers(unittest.TestCase):
         self.assertEqual(next_id(_catalog(_wp(_HELD)), "stamp", "repair", ()), "RP-0016-stamp")
 
     def test_a_work_package_starts_at_two(self) -> None:
-        self.assertEqual(next_id(_catalog(), "stamp", "delivery", ()), "WP-0002-stamp")
+        self.assertEqual(next_id(_catalog(), "stamp", "work", ()), "WP-0002-stamp")
 
     def test_each_kind_numbers_on_from_its_own_highest(self) -> None:
-        catalog = _catalog(_wp("RP-0016-a"), _wp("RP-0017-b"), _wp("WP-0002-c", kind="delivery"))
+        catalog = _catalog(_wp("RP-0016-a"), _wp("RP-0017-b"), _wp("WP-0002-c", kind="work"))
         self.assertEqual(next_id(catalog, "next", "repair", ()), "RP-0018-next")
-        self.assertEqual(next_id(catalog, "next", "delivery", ()), "WP-0003-next")
+        self.assertEqual(next_id(catalog, "next", "work", ()), "WP-0003-next")
 
     def test_a_repair_order_is_an_ro_numbered_past_the_store_and_the_ledger(self) -> None:
         catalog = _catalog(_wp("RP-0016-a"), orders=(_order("RO-0001-x", "RP-0016-a"),))
         self.assertEqual(next_order_id(catalog, "y", ["RO-0003-z"], "repair"), "RO-0004-y")
 
     def test_a_work_order_is_a_wo(self) -> None:
-        self.assertEqual(next_order_id(_catalog(), "y", [], "delivery"), "WO-0001-y")
+        self.assertEqual(next_order_id(_catalog(), "y", [], "work"), "WO-0001-y")
 
 
 class TestAnOrdersIdIsTheModules(unittest.TestCase):
@@ -161,7 +161,7 @@ class TestTheStoreFindsARecordByAnyOfItsNames(unittest.TestCase):
             _order("RO-0003-seam", "RP-0016-a"),
             _order("WO-0004-resume", "WP-0002-b"),
         )
-        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="delivery"), orders=orders)
+        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="work"), orders=orders)
         for name, expected in (
             ("ORD-03-seam", "RO-0003-seam"),
             ("ORD-04-resume", "WO-0004-resume"),
@@ -211,7 +211,7 @@ class TestTheStoreFindsARecordByAnyOfItsNames(unittest.TestCase):
 
     def test_a_legacy_order_short_form_two_orders_share_finds_neither(self) -> None:
         orders = (_order("RO-0003-seam", "RP-0016-a"), _order("WO-0003-resume", "WP-0002-b"))
-        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="delivery"), orders=orders)
+        catalog = _catalog(_wp("RP-0016-a"), _wp("WP-0002-b", kind="work"), orders=orders)
         self.assertIsNone(catalog.order_named("ORD-03"))
         found = catalog.order_named("ORD-03-resume")
         assert found is not None

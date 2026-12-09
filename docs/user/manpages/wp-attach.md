@@ -23,7 +23,7 @@ gz wp attach <WP-id> --issue <n>... [OPTIONS]
 
 A repair order carries one or more GitHub issues, and each issue belongs to
 exactly one repair package (RO-5 ruling 2). An issue another package already
-holds, or an issue on a delivery package, exits 3 and the record is unchanged.
+holds, or an issue on a work package, exits 3 and the record is unchanged.
 A repair package never freezes, since its orders carry the run (RP-12 ruling 44),
 so it takes issues while it is initiated; a closed package takes no new issue, and
 another issue is a new package. An issue is never a run's subject or obligation

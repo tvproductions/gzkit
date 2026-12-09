@@ -4,7 +4,7 @@
 `RO-/WO-nnnn-<slug>`, one grammar for both kinds, its kind read from its package
 (ruling 43); the catalog's record is thin, holding its id, its package, its
 aliases, its purpose and its procedure and no REQ list, since the `frozen`
-event is the binding (ruling 46); a delivery package keeps its five states
+event is the binding (ruling 46); a work package keeps its five states
 until RP-14 moves construction onto the order (ruling 44).
 """
 
@@ -64,7 +64,7 @@ class TestOrderStore(_Tree):
         super().setUp()
         self.write(
             "work_packages",
-            [_wp("RP-0001-x"), _wp("WP-0002-d", "delivery"), _wp("RP-0003-y", issues=[7])],
+            [_wp("RP-0001-x"), _wp("WP-0002-d", "work"), _wp("RP-0003-y", issues=[7])],
         )
 
     def test_an_order_on_a_repair_package_the_catalog_holds_passes(self):
@@ -100,7 +100,7 @@ class TestOrderStore(_Tree):
                 "WO-0001-a",
                 "WP-0002-d",
                 (
-                    "Order WO-0001-a sits in delivery package WP-0002-d; a delivery package keeps "
+                    "Order WO-0001-a sits in work package WP-0002-d; a work package keeps "
                     "its five states until RP-14 moves construction onto the order (RP-12 ruling "
                     "44)."
                 ),

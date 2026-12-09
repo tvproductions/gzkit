@@ -173,7 +173,7 @@ def _catalog() -> Catalog:
         families=(),
         outcomes=(),
         reqs=(req,),
-        work_packages=(_package(_REPAIR), _package(_DELIVERY, "delivery"), _package(_SPARE)),
+        work_packages=(_package(_REPAIR), _package(_DELIVERY, "work"), _package(_SPARE)),
         orders=(
             _order(_ORDER, _REPAIR),
             _order("RO-0002-build", _DELIVERY),

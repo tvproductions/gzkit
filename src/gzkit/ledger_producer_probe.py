@@ -404,7 +404,7 @@ def _seat_catalog(root: Path) -> Catalog:
         "work_packages": [
             {
                 "id": _WORK_PACKAGE,
-                "kind": "delivery",
+                "kind": "work",
                 "outcome": _OUTCOME,
                 "issues": [],
                 "lane": None,
@@ -1210,7 +1210,7 @@ def _observe_tag_clearance(
 
 
 def _commence_delivery(catalog: Catalog, ledger: Ledger) -> None:
-    """Move the probe's delivery package to commenced on its one catalog REQ."""
+    """Move the probe's work package to commenced on its one catalog REQ."""
     from gzkit import work_package_ledger as wpl  # noqa: PLC0415 - the writer; import only when probed
 
     for move in (
@@ -1239,10 +1239,10 @@ _RUN_EVENTS = frozenset(
 
 
 def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
-    """Commence a delivery package, then dispatch, block and unblock; each refusal is proven.
+    """Commence a work package, then dispatch, block and unblock; each refusal is proven.
 
     A repair package's run is its orders' (RP-12 ruling 44), so the package-level run
-    verbs are probed on the delivery package.
+    verbs are probed on the work package.
 
     Returns:
         The verified observation of the named event.

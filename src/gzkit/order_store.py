@@ -39,7 +39,7 @@ def _number(order_id: str) -> int:
 
 
 def next_order_id(
-    catalog: Catalog, slug: str, booked: Iterable[str], kind: Literal["delivery", "repair"]
+    catalog: Catalog, slug: str, booked: Iterable[str], kind: Literal["work", "repair"]
 ) -> str:
     """Return the next id in the sequence of ``kind``'s orders: the highest number plus one.
 

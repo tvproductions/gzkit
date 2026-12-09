@@ -380,7 +380,7 @@ class TestRunVerbs(_RunCase):
 
 
 class PackageRunOutputContract(_PackageCase):
-    """A delivery package's block and unblock name the package, as the manpages show."""
+    """A work package's block and unblock name the package, as the manpages show."""
 
     @override
     def setUp(self) -> None:
@@ -391,7 +391,7 @@ class PackageRunOutputContract(_PackageCase):
 
     def test_a_package_block_names_the_package_alone(self) -> None:
         # output-contract: docs/user/manpages/wp-block.md's example is the verb's output.
-        # given the fixture's delivery package
+        # given the fixture's work package
         # when
         blocked = self._wp(
             "block",
@@ -417,7 +417,7 @@ class PackageRunOutputContract(_PackageCase):
 
     def test_a_package_blocks_json_prints_the_ts_the_ledger_holds(self) -> None:
         # GHI #1420: the booking a change order's --stop names is the printed ts.
-        # given the fixture's delivery package
+        # given the fixture's work package
         # when
         stop = ("--trigger", "operator-decision", "--reason", "r", "--next-action", "rule on it")
         printed = self._json_of(self._wp("block", _DELIVERY, *stop, "--json"))
@@ -449,7 +449,7 @@ class PackageRunOutputContract(_PackageCase):
 
 
 class PackageDispatchOutputContract(_PackageCase):
-    """A delivery package's dispatch names the package, as the manpage shows."""
+    """A work package's dispatch names the package, as the manpage shows."""
 
     @override
     def setUp(self) -> None:
@@ -458,7 +458,7 @@ class PackageDispatchOutputContract(_PackageCase):
 
     def test_a_package_dispatch_names_the_package_alone(self) -> None:
         # output-contract: docs/user/manpages/wp-dispatch.md's example is the verb's output.
-        # given the fixture's commenced delivery package
+        # given the fixture's commenced work package
         # when
         output = self._wp("dispatch", _DELIVERY, "--role", "Implementer", "--model", "m",
                           "--req", _REQ)  # fmt: skip

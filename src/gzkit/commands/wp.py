@@ -195,14 +195,14 @@ def _parse_alteration(spec: str) -> Alteration:
         raise PolicyBreachError(msg) from exc
 
 
-def _kind(record: dict[str, object]) -> Literal["delivery", "repair"]:
+def _kind(record: dict[str, object]) -> Literal["work", "repair"]:
     """Read the record's kind, which names its id's sequence (W29).
 
     Returns:
         The kind; a value outside the two is refused by the record's schema after.
 
     """
-    return "repair" if record.get("kind") == "repair" else "delivery"
+    return "repair" if record.get("kind") == "repair" else "work"
 
 
 def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bool) -> None:
@@ -265,7 +265,7 @@ def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> Non
 def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bool) -> None:
     """Refuse a close from a subagent's call: it is the operator's act (rulings 77, 225).
 
-    A delivery package's close is Gate 5; a repair package's books no Gate 5 of its own
+    A work package's close is Gate 5; a repair package's books no Gate 5 of its own
     and is the operator's act on their words.
 
     Raises:
@@ -275,7 +275,7 @@ def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bo
     if called_by_subagent and fields.get("to_state") == "closed":
         msg = (
             "A package's close is refused from a subagent's call: it is the operator's act, "
-            "Gate 5 on a delivery package and the operator's words on a repair package (RP-12 "
+            "Gate 5 on a work package and the operator's words on a repair package (RP-12 "
             "ruling 77, with ruling 225; AGENTS.md § Attestation). Run it from the main session."
         )
         raise PolicyBreachError(msg)

@@ -640,9 +640,9 @@ class RecordRefusalTests(_DiscrepancyCase):
 
     def test_an_order_of_a_delivery_package_is_refused(self) -> None:
         """Rulings 2, 44 and 178: a line is recorded on an order of a repair package; a
-        delivery package's order, its package initiated and the order opened, takes none."""
+        work package's order, its package initiated and the order opened, takes none."""
         delivery = _package(_DELIVERY).model_copy(
-            update={"kind": "delivery", "outcome": "A1", "issues": (), "lane": None}
+            update={"kind": "work", "outcome": "A1", "issues": (), "lane": None}
         )
         self.catalog = self.catalog.model_copy(
             update={
@@ -659,7 +659,7 @@ class RecordRefusalTests(_DiscrepancyCase):
         )
         self.seat_state(_DELIVERY_ORDER, "opened", _DELIVERY)
         self.assert_refused(
-            f"sits in {_DELIVERY}, a delivery package",
+            f"sits in {_DELIVERY}, a work package",
             lambda: self.record(order=_DELIVERY_ORDER),
         )
 

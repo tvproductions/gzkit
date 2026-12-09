@@ -92,7 +92,7 @@ _ROUTES_FROM_RULING_11: dict[str, tuple[str, str]] = {
 }
 
 
-def _package(wp_id: str, kind: Literal["delivery", "repair"]) -> WorkPackage:
+def _package(wp_id: str, kind: Literal["work", "repair"]) -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,
@@ -588,7 +588,7 @@ class TheCoordinatorBooksAStop(_StopCase):
 
     def test_the_operators_decision_on_a_delivery_package_holds_the_package(self) -> None:
         catalog = self.catalog.model_copy(
-            update={"work_packages": (*self.catalog.work_packages, _package(_DELIVERY, "delivery"))}
+            update={"work_packages": (*self.catalog.work_packages, _package(_DELIVERY, "work"))}
         )
         record_work_package_transition(
             catalog,

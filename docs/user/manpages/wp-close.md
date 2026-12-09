@@ -1,6 +1,6 @@
 # gz wp close
 
-Close an accepted delivery package through Gate 5, or a repair package once its orders have closed.
+Close an accepted work package through Gate 5, or a repair package once its orders have closed.
 
 ## Usage
 
@@ -13,9 +13,9 @@ gz wp close <WP-id> [--decision <decision>] --attestor <id> [--operator-text <wo
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The work package's id. Required |
-| `--decision` | `proceed`, `redirect`, `pause` or `terminate`. Required for a delivery package; refused for a repair package, whose Gate 5 is its orders' |
+| `--decision` | `proceed`, `redirect`, `pause` or `terminate`. Required for a work package; refused for a repair package, whose Gate 5 is its orders' |
 | `--attestor` | The Gate 5 attestor. Required and never defaulted: closing is the operator's own act |
-| `--operator-text` | The operator's words, verbatim. Required, non-blank, for a repair package; refused for a delivery package, whose close is unchanged until RP-14 |
+| `--operator-text` | The operator's words, verbatim. Required, non-blank, for a repair package; refused for a work package, whose close is unchanged until RP-14 |
 | `--residual-risk` | The residual risk. Required |
 | `--account` | An alteration accounted as its configuration change. Repeatable; every alteration must be accounted |
 | `--open-departure` | A departure from specification still open at close. Repeatable |
@@ -27,7 +27,7 @@ gz wp close <WP-id> [--decision <decision>] --attestor <id> [--operator-text <wo
 
 ## Description
 
-`close` moves an accepted delivery package to `closed` through Gate 5 (R2),
+`close` moves an accepted work package to `closed` through Gate 5 (R2),
 recording the decision, the attestor and the residual risk. A repair package moves
 only `initiated` to `closed`, its orders carrying the run (RP-12 ruling 44). Gate 5
 sits at each of its orders, [`gz wp order close`](wp-order-close.md), so the
@@ -43,13 +43,13 @@ alterations and the departures (ruling 62). The repair package's close is the
 operator's act: it takes the operator's words verbatim in `--operator-text`, refused
 blank, and records them stripped on the event (rulings 32 and 225). It is not a Gate 5, so the
 words are `--operator-text` and never `--attestation-text`, which stays Gate 5's at
-the order. A delivery package's close is unchanged until RP-14 moves construction
+the order. A work package's close is unchanged until RP-14 moves construction
 onto the order (ruling 76), and refuses `--operator-text` rather than dropping it.
 Return to service is `gz mx exit` (ruling 224). Closing is the operator's act, so a
 call the dispatch stamp marks as a subagent's is refused (ruling 77). Every alteration is
 accounted as its configuration change, and each departure still open is named. The event also records the package's lane, which the writer
 derives and the caller never supplies (RO-5 tranche 4): the stored lane of a
-repair package, or `heavy` for a delivery package whose outcome is user-facing.
+repair package, or `heavy` for a work package whose outcome is user-facing.
 Lane-specific gate enforcement at close is RO-12's. A delivery close also moves
 its outcome; that coupling arrives with the outcome verbs.
 
@@ -130,7 +130,7 @@ The close it booked, read from the fixture's ledger:
 | 0 | The move was booked |
 | 1 | The work package is not in `data/catalog/work_packages.json` |
 | 2 | Usage error |
-| 3 | A subagent's call, or the lifecycle or the move's own rules refuse it, a repair package's open order, decision, hung tag or missing words, or a delivery package's words, among them; nothing was written |
+| 3 | A subagent's call, or the lifecycle or the move's own rules refuse it, a repair package's open order, decision, hung tag or missing words, or a work package's words, among them; nothing was written |
 
 ## See also
 

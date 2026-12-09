@@ -21,7 +21,7 @@ gz wp commence <WP-id> --evidence <text> [OPTIONS]
 
 ## Description
 
-Moves a frozen delivery package to `commenced` (C1 of the contractor-kit record:
+Moves a frozen work package to `commenced` (C1 of the contractor-kit record:
 once every surface the package works has its tag hung). A repair package moves
 only `initiated` to `closed`; its commencement is refused with exit 3 and names
 [`gz wp order commence`](wp-order-commence.md), which crosses the airlock on the

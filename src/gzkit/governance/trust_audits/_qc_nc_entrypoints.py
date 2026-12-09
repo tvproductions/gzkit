@@ -1342,7 +1342,7 @@ def _ep_catalog_orders(root: Path) -> list[ValidationError]:
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
 
     errors = audit_catalog(root)
-    planted = ("Order RO-0001-nc sits in delivery package", "Aliases O1 name more than one")
+    planted = ("Order RO-0001-nc sits in work package", "Aliases O1 name more than one")
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
     decoy = any("RP-0003-s" in error.message or "RO-0003-ok" in error.message for error in errors)
     on_store = all(error.field == "orders" for error in errors)

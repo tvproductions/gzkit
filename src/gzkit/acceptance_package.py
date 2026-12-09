@@ -5,7 +5,7 @@ verbatim: "we will adapt, as much as possible, the current gz-obpi-pipeline". So
 package supplies what a brief supplies, the contract dictionary the acceptance
 modules already read, and proofs, reviews, closures and readiness run unchanged.
 
-A delivery package's obligations are its frozen REQs at their frozen revisions, less
+A work package's obligations are its frozen REQs at their frozen revisions, less
 any a `departure` exit moved out (ruling 12). A repair package runs no acceptance of
 its own: its run is its orders' (RP-12 ruling 44), and a carried issue is never an
 obligation (RP-12 ruling 64). An order's are its own frozen REQs, less those a

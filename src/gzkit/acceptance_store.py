@@ -513,7 +513,7 @@ def _repair_order_package(root: Path, obpi_id: str) -> str | None:
     """Read the repair package an order belongs to, or None when it is not a repair order.
 
     Returns:
-        The repair package's id, or None for an OBPI, a delivery package's order or no order.
+        The repair package's id, or None for an OBPI, a work package's order or no order.
 
     Raises:
         ReviewOrderPackageUnknownError: when the order's package is not on the ledger or
@@ -548,8 +548,8 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
 
     A review on a repair package's order is bound to the one dispatch its receipt's recorded
     command names: that dispatch is the order's, on the order's package, signs no other
-    booked review, and its role sets the tier. Every other review, an OBPI's, a delivery
-    package's or a delivery package's order's, binds second person with no dispatch read.
+    booked review, and its role sets the tier. Every other review, an OBPI's, a work
+    package's or its order's, binds second person with no dispatch read.
     The import books the binding on the review's row and replay reads it back (ruling 240);
     a QAI dispatch's binding carries the point it was minted for (ruling 244).
 

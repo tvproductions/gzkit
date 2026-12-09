@@ -335,7 +335,7 @@ class InspectTests(_InspectCase):
         """Ruling 245: an (I) point is owed by a repair package's order alone."""
         self.hang()
         packages = [
-            held.model_copy(update={"kind": "delivery"}) if held.id == _REPAIR else held
+            held.model_copy(update={"kind": "work"}) if held.id == _REPAIR else held
             for held in self.catalog.work_packages
         ]
         self.catalog = self.catalog.model_copy(update={"work_packages": packages})

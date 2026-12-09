@@ -50,8 +50,8 @@ _REPAIR_PACKAGE = "RP-0001-loop"
 _REQ = "REQ-0007-carry"
 
 
-def _record(package: str, *, kind: str = "delivery") -> dict[str, object]:
-    delivery = kind == "delivery"
+def _record(package: str, *, kind: str = "work") -> dict[str, object]:
+    delivery = kind == "work"
     return {
         "id": package,
         "kind": kind,
@@ -249,7 +249,7 @@ class TestTheContract(_PackageCase):
         self.assertNotIn("..", message)  # output-contract: the reason reads as one sentence
 
     def test_a_delivery_package_owes_its_frozen_reqs(self) -> None:
-        _seed([_record(_PACKAGE, kind="delivery")], [_req()])
+        _seed([_record(_PACKAGE, kind="work")], [_req()])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",
@@ -260,14 +260,14 @@ class TestTheContract(_PackageCase):
         self.assertEqual([item.id for item in obligations], [_REQ])
 
     def test_a_req_moved_past_its_frozen_revision_is_refused(self) -> None:
-        _seed([_record(_PACKAGE, kind="delivery")], [_req()])
+        _seed([_record(_PACKAGE, kind="work")], [_req()])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",
             "--baseline", f"{_REQ}@2",
         )  # fmt: skip
         self._wp("commence", _PACKAGE, "--evidence", "e")
-        _seed([_record(_PACKAGE, kind="delivery")], [_req(revision=3)])
+        _seed([_record(_PACKAGE, kind="work")], [_req(revision=3)])
         with self.assertRaisesRegex(ValueError, "no longer at the frozen revision"):
             resolve_brief(self.root, _PACKAGE)
 
@@ -621,7 +621,7 @@ class TestTheReviewChannels(_PackageCase):
     """Ruling 9: only a delivery run can be single-driver, and it owes the adversary."""
 
     def _delivery(self) -> None:
-        _seed([_record(_PACKAGE, kind="delivery")], [_req()])
+        _seed([_record(_PACKAGE, kind="work")], [_req()])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",
@@ -738,7 +738,7 @@ class TestDeparture(_PackageCase):
 
     def _delivery(self) -> None:
         second = {**_req(), "id": "REQ-0008-ghost"}
-        _seed([_record(_PACKAGE, kind="delivery")], [_req(), second])
+        _seed([_record(_PACKAGE, kind="work")], [_req(), second])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",
@@ -908,7 +908,7 @@ class TestDeparture(_PackageCase):
         self._delivery()
         self._depart()
         _seed(
-            [_record(_PACKAGE, kind="delivery")],
+            [_record(_PACKAGE, kind="work")],
             [_req(revision=3), {**_req(), "id": "REQ-0008-ghost"}],
         )
         obligations = canonical_obligations(self.root, resolve_brief(self.root, _PACKAGE))
@@ -965,7 +965,7 @@ class TestTheRefutationCount(_PackageCase):
         self.assertIn("refutations not counted", self._json_of(output)["reason"])
 
     def test_the_count_keys_a_req_at_its_frozen_revision(self) -> None:
-        _seed([_record(_PACKAGE, kind="delivery")], [_req()])
+        _seed([_record(_PACKAGE, kind="work")], [_req()])
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         self._wp(
             "freeze", _PACKAGE, "--risk-note", "r", "--review-receipt", "v", "--evidence", "e",

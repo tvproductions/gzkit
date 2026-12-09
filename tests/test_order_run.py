@@ -419,11 +419,11 @@ class BlockOnAnOrder(_OrderRun):
 
 
 class OrderOnADeliveryPackage(_OrderRun):
-    """A delivery package holds no orders, so a run verb refuses its --order (ruling 44)."""
+    """A work package holds no orders, so a run verb refuses its --order (ruling 44)."""
 
     def test_each_run_verb_refuses_an_order_on_a_delivery_package_in_three_parts(self) -> None:
         # output-contract: guardrail-feedback-prose's three parts, RP-12 rulings 44 and 103
-        delivery = _package("WP-0005-feat", "delivery")
+        delivery = _package("WP-0005-feat", "work")
         self.catalog = self.catalog.model_copy(
             update={"work_packages": (*self.catalog.work_packages, delivery)}
         )
@@ -459,8 +459,8 @@ class OrderOnADeliveryPackage(_OrderRun):
             with self.subTest(verb=verb):
                 self.assertEqual(
                     self.refused("holds no orders", call),
-                    "Work package WP-0005-feat is a delivery package and holds no orders; a "
-                    "delivery package keeps its five states until RP-14 moves construction onto "
+                    "Package WP-0005-feat is a work package and holds no orders; a "
+                    "work package keeps its five states until RP-14 moves construction onto "
                     f"the order (RP-12 ruling 44). Re-run the call without --order {_ORDER}.",
                 )
 

@@ -42,7 +42,7 @@ def _seed_catalog() -> None:
     family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
     packages = [
         _package("RP-0001-stamp", "repair", [1301]),
-        _package("WP-0002-resume", "delivery", []),
+        _package("WP-0002-resume", "work", []),
         _package("RP-0003-idle", "repair", [1302]),
     ]
     for kind, entries in (
@@ -139,7 +139,7 @@ class ReqNewTests(_ReqCase):
 
     def test_a_delivery_package_takes_no_repair_req(self) -> None:
         output = self.new(package="WP-0002-resume", code=3)
-        self.assertIn("delivery package", output)
+        self.assertIn("work package", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_issue_the_package_does_not_carry_is_refused(self) -> None:

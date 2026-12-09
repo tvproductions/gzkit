@@ -26,11 +26,11 @@ class WorkPackageStoreError(ValueError):
 #: The first number each kind mints before the minting: `RP-0000` to `RP-0015` are the
 #: drydock's packages and `WP-0001` is `RP-0009`'s alias, never reused (requirements model
 #: § 13.3; contract § Rulings of 2026-12-07, operator "A").
-MINT_FLOORS: dict[str, int] = {"delivery": 2, "repair": 16}
+MINT_FLOORS: dict[str, int] = {"work": 2, "repair": 16}
 
 
 def next_id(
-    catalog: Catalog, slug: str, kind: Literal["delivery", "repair"], booked: Iterable[str]
+    catalog: Catalog, slug: str, kind: Literal["work", "repair"], booked: Iterable[str]
 ) -> str:
     """Return the next id in ``kind``'s own sequence: its highest number plus one, at its floor.
 

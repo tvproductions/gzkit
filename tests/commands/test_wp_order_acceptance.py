@@ -69,7 +69,7 @@ def _as_delivery() -> None:
     catalog = Path("data") / "catalog"
     store = catalog / "work_packages.json"
     held = json.loads(store.read_text(encoding="utf-8"))
-    held["work_packages"][0].update(id=delivery, kind="delivery")
+    held["work_packages"][0].update(id=delivery, kind="work")
     store.write_text(json.dumps(held), encoding="utf-8")
     orders = catalog / "orders.json"
     booked = json.loads(orders.read_text(encoding="utf-8"))

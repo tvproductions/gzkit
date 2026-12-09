@@ -83,9 +83,9 @@ def _wp(wp_id: str, kind: str = "repair", **fields: object) -> dict[str, object]
     base: dict[str, object] = {
         "id": wp_id,
         "kind": kind,
-        "outcome": "H1" if kind == "delivery" else None,
-        "issues": [] if kind == "delivery" else [1183],
-        "lane": None if kind == "delivery" else "lite",
+        "outcome": "H1" if kind == "work" else None,
+        "issues": [] if kind == "work" else [1183],
+        "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
         "procedure": "Task cards one and two.",
         "test_and_inspection": "NA",
@@ -286,11 +286,11 @@ class TestWorkPackages(_Tree):
     def test_a_repair_and_a_delivery_package_pass(self):
         self.write(
             "work_packages",
-            [_wp("RP-0001-astral"), _wp("WP-0002-resume", "delivery")],
+            [_wp("RP-0001-astral"), _wp("WP-0002-resume", "work")],
         )
         self.assertEqual(audit_catalog(self.root), [])
         catalog = load_catalog(self.root)
-        self.assertEqual([wp.kind for wp in catalog.work_packages], ["repair", "delivery"])
+        self.assertEqual([wp.kind for wp in catalog.work_packages], ["repair", "work"])
 
     def test_the_id_is_one_series_never_the_kinds_spelling(self):
         for wp_id in ("RO-9", "WP-1-x", "WP-01", "WP-01-Astral", "wp-01-astral"):
@@ -311,7 +311,7 @@ class TestWorkPackages(_Tree):
     def test_a_delivery_package_names_its_outcome_and_holds_no_lane_or_issue(self):
         for fields in ({"outcome": None}, {"lane": "heavy"}, {"issues": [12]}):
             with self.subTest(fields=fields):
-                self.write("work_packages", [_wp("WP-0001-x", "delivery", **fields)])
+                self.write("work_packages", [_wp("WP-0001-x", "work", **fields)])
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_repair_package_names_its_issues_and_stores_its_lane(self):
@@ -321,7 +321,7 @@ class TestWorkPackages(_Tree):
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_delivery_package_names_an_outcome_the_catalog_holds(self):
-        self.write("work_packages", [_wp("WP-0001-x", "delivery", outcome="H9")])
+        self.write("work_packages", [_wp("WP-0001-x", "work", outcome="H9")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
         self.assertIn("H9", errors[0].message)

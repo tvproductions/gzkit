@@ -272,7 +272,7 @@ class RunPosition(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The work package's id")
-    kind: str = Field(..., description="delivery or repair, which selects the procedure")
+    kind: str = Field(..., description="work or repair, which selects the procedure")
     state: str = Field(
         ..., description="The lifecycle state: commenced or accepted, or an order's frozen"
     )
@@ -501,8 +501,8 @@ def _dispatch_rows(ledger: Ledger) -> list[tuple[str, str, str]]:
 def _package_order(catalog: Catalog, package: WorkPackage, order_id: str) -> Order:
     if package.kind != "repair":
         _refuse(
-            f"Work package {package.id} is a {package.kind} package and holds no orders; a "
-            "delivery package keeps its five states until RP-14 moves construction onto the "
+            f"Package {package.id} is a {package.kind} package and holds no orders; a "
+            "work package keeps its five states until RP-14 moves construction onto the "
             f"order (RP-12 ruling 44). Re-run the call without --order {order_id}."
         )
     held = next((order for order in catalog.orders if order.id == order_id), None)

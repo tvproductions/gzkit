@@ -6,7 +6,7 @@ did for a brief. The airlock itself only reports (operator doctrine: it "is not 
 verification gate"); the refusal is `gz wp accept`'s, as the same finding's is
 `gz obpi complete`'s (#1181). Operator rulings 2026-11-01, by selection:
 
-- "Repair declares (Recommended)": a repair package declares `modules`. A delivery
+- "Repair declares (Recommended)": a repair package declares `modules`. A work
   package reads its outcome's, which RO-11 tranche 2 lands; until then its exit
   reports `undeclared`. The ledger holds a frozen footprint, so a hand edit of the
   store moves nothing.
@@ -253,7 +253,7 @@ def module_gaps(
 def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> str | None:
     """Say why a freeze is refused, or None when the footprint holds.
 
-    A delivery package reads its outcome's `modules`, which RO-11 tranche 2 lands, so
+    A work package reads its outcome's `modules`, which RO-11 tranche 2 lands, so
     it declares nothing here. The store is read as the freeze will seal it, so the
     store's own rule runs too: an edit there must not reach the ledger. A path the
     package's own work moved or deleted still holds, as at `gz wp change`, so a later
@@ -264,7 +264,7 @@ def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> 
         What failed, why and the governed next step, or None.
 
     """
-    if package.kind == "delivery":
+    if package.kind == "work":
         return None
     why = "A repair package carries a valid footprint, as a brief carries Allowed Paths"
     order = (

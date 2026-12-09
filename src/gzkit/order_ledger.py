@@ -72,7 +72,7 @@ _NEXT: dict[str | None, str | None] = {
 #: an accepted order holds it until then (ruling 82); a stopping exit ends it too,
 #: though the order keeps its state (`order_took_stopping_exit`).
 TERMINATED: frozenset[str] = frozenset({"closed"})
-#: The exits that stop a run: an order's or, for a delivery package, the package's.
+#: The exits that stop a run: an order's or, for a work package, the package's.
 STOPPING_EXITS: frozenset[str] = frozenset({"reopen", "terminate"})
 #: The payload fields each target state carries; any other is refused.
 _STATE_FIELDS: dict[str, frozenset[str]] = {

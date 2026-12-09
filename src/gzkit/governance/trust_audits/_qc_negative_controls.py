@@ -2569,7 +2569,7 @@ def _nc_work_package(wp_id: str, issue: int) -> dict[str, object]:
 
 
 def _build_catalog_work_packages() -> Path:
-    """Plant a delivery package naming a missing outcome and an issue in two packages (RO-5).
+    """Plant a work package naming a missing outcome and an issue in two packages (RO-5).
 
     RP-0004-ok is a valid repair package and H1 a held outcome, so a finding naming
     either is a decoy firing.
@@ -2581,7 +2581,7 @@ def _build_catalog_work_packages() -> Path:
     root = _catalog_project("catalog-work-packages", [_nc_outcome("H1")], [])
     delivery = {
         **_nc_work_package("WP-0001-nc", 0),
-        "kind": "delivery",
+        "kind": "work",
         "outcome": "H9",
         "issues": [],
         "lane": None,
@@ -2618,7 +2618,7 @@ def _nc_repair_req(
 def _build_catalog_repair_reqs() -> Path:
     """Plant each refusal of a repair REQ once (RP-12 O2, rulings 31, 45 and 50).
 
-    A repair REQ on a delivery package, one naming an issue its package does not carry,
+    A repair REQ on a work package, one naming an issue its package does not carry,
     one aligned to no catalog REQ, one superseding a REQ the store lacks, and one
     superseding a catalog REQ. REQ-0003-r is a repair REQ on its repair package answering an
     issue it carries, so a finding naming it is a decoy firing.
@@ -2637,7 +2637,7 @@ def _build_catalog_repair_reqs() -> Path:
         _nc_req("REQ-0010-c", "H1"),
     ]
     root = _catalog_project("catalog-repair-reqs", [_nc_outcome("H1")], reqs)
-    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "delivery", "outcome": "H1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "H1"}
     delivery |= {"issues": [], "lane": None}
     packages = [delivery, _nc_work_package("RP-0002-r", 7)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
@@ -2656,7 +2656,7 @@ def _nc_order(order_id: str, work_package: str, aliases: list[str]) -> dict[str,
 
 
 def _build_catalog_orders() -> Path:
-    """Plant an order in a delivery package and two orders sharing an alias (RP-12 O2).
+    """Plant an order in a work package and two orders sharing an alias (RP-12 O2).
 
     RO-0003-ok sits in a repair package and shares its alias with an order of another
     package, which ruling 49 allows, so a finding naming it is a decoy firing.
@@ -2666,7 +2666,7 @@ def _build_catalog_orders() -> Path:
 
     """
     root = _catalog_project("catalog-orders", [_nc_outcome("H1")], [])
-    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "delivery", "outcome": "H1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "H1"}
     delivery |= {"issues": [], "lane": None}
     packages = [delivery, _nc_work_package("RP-0002-r", 7), _nc_work_package("RP-0003-s", 8)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
@@ -3618,19 +3618,19 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-work-packages",
         _build_catalog_work_packages,
         _ep_catalog_work_packages,
-        "Work package WP-0001-nc (delivery) names outcome H9, which the catalog does not hold",
+        "Work package WP-0001-nc (work) names outcome H9, which the catalog does not hold",
     ),
     (
         "requirements-catalog-repair-reqs",
         _build_catalog_repair_reqs,
         _ep_catalog_repair_reqs,
-        "Repair REQ REQ-0001-r is held on WP-0001-d, which is a delivery package",
+        "Repair REQ REQ-0001-r is held on WP-0001-d, which is a work package",
     ),
     (
         "requirements-catalog-orders",
         _build_catalog_orders,
         _ep_catalog_orders,
-        "Order RO-0001-nc sits in delivery package WP-0001-d",
+        "Order RO-0001-nc sits in work package WP-0001-d",
     ),
     (
         "requirements-catalog-bdd",

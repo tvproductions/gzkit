@@ -67,10 +67,10 @@ _CATALOG_REQ = {
 
 
 def _record(package: str) -> dict[str, object]:
-    """A delivery package: a repair package's run is its orders' (RP-12 ruling 44)."""
+    """A work package: a repair package's run is its orders' (RP-12 ruling 44)."""
     return {
         "id": package,
-        "kind": "delivery",
+        "kind": "work",
         "outcome": "H1.1",
         "issues": [],
         "lane": None,

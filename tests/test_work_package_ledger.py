@@ -96,8 +96,8 @@ def _outcome(code: str) -> Outcome:
     )
 
 
-def _package(wp_id: str, kind: str = "delivery") -> WorkPackage:
-    delivery = kind == "delivery"
+def _package(wp_id: str, kind: str = "work") -> WorkPackage:
+    delivery = kind == "work"
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
@@ -591,7 +591,7 @@ class CloseTests(_LedgerCase):
                 self.assert_refused(self.move, to_state="closed", **{**_CLOSE, **alteration})
 
     def test_a_delivery_close_takes_no_operator_words(self) -> None:
-        """RP-12 rulings 76 and 225: a delivery package's close is unchanged until RP-14."""
+        """RP-12 rulings 76 and 225: a work package's close is unchanged until RP-14."""
         self.assert_refused(
             self.move, to_state="closed", **_CLOSE, operator_text="close it"
         )  # fmt: skip

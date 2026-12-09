@@ -103,7 +103,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp initiate`](wp-initiate.md) | Initiate a work package on the operator's words |
 | [`gz wp freeze`](wp-freeze.md) | Freeze a work package's REQ baseline after the nine-criteria review |
 | [`gz wp commence`](wp-commence.md) | Record that work has commenced on a frozen work package |
-| [`gz wp accept`](wp-accept.md) | Record a commenced delivery package's own final inspection (C10) |
+| [`gz wp accept`](wp-accept.md) | Record a commenced work package's own final inspection (C10) |
 | [`gz wp close`](wp-close.md) | Close an accepted work package through Gate 5 |
 | [`gz wp change`](wp-change.md) | Record one change on the change ladder, or an alteration or departure |
 | [`gz wp dispatch`](wp-dispatch.md) | Record a dispatch on a commenced package, holding the fix-cycle bound |

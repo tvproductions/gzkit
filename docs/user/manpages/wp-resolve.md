@@ -32,7 +32,7 @@ The close of a package's last issue never closes the package: it stays in its
 state and closes only through Gate 5 (`gz wp close`), once its
 list-of-discrepancies lines are cleared and its safeguards restored. The verb
 refuses, exits 3 and books nothing for an issue the package does not carry, a
-delivery package, a package not initiated or already closed, an issue already
+work package, a package not initiated or already closed, an issue already
 recorded, or an empty commit or reviewer.
 
 The verb is drydock RO-5 tranche 3; the operator ruled its shape on 2026-10-28

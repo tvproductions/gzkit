@@ -30,9 +30,9 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
     return {
         "id": wp_id,
         "kind": kind,
-        "outcome": "H1" if kind == "delivery" else None,
+        "outcome": "H1" if kind == "work" else None,
         "issues": issues,
-        "lane": None if kind == "delivery" else "lite",
+        "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
         "procedure": "NA",
         "test_and_inspection": "NA",
@@ -61,7 +61,7 @@ def _seed_catalog() -> None:
     family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
     packages = [
         _package("RP-0001-stamp", "repair", [1301]),
-        _package("WP-0002-resume", "delivery", []),
+        _package("WP-0002-resume", "work", []),
         _package("RP-0003-idle", "repair", [1302]),
     ]
     for kind, entries in (

@@ -67,11 +67,11 @@ ORDER_ID_PATTERN = rf"^(?:{WoRecordId.body()}|{RoRecordId.body()})$"
 
 #: Each package kind's id class, then its order's (W29: the prefix agrees with the kind).
 PACKAGE_ID_KINDS: dict[str, type[WpRecordId | RpRecordId]] = {
-    "delivery": WpRecordId,
+    "work": WpRecordId,
     "repair": RpRecordId,
 }
 ORDER_ID_KINDS: dict[str, type[WoRecordId | RoRecordId]] = {
-    "delivery": WoRecordId,
+    "work": WoRecordId,
     "repair": RoRecordId,
 }
 
@@ -236,7 +236,7 @@ class WorkPackage(BaseModel):
     """One work package: its formal work package and its objective quality evidence.
 
     RO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the
-    operator at tranche 1 ("Accept as drafted (Recommended)"). A delivery package
+    operator at tranche 1 ("Accept as drafted (Recommended)"). A work package
     names its outcome and holds no lane, which the outcome derives; a repair
     package names its issues and holds its lane. Lifecycle state lives only in
     the ledger, so no field carries it.
@@ -249,9 +249,9 @@ class WorkPackage(BaseModel):
         json_schema_extra={"pattern": STORE_PACKAGE_ID_PATTERN},
         description="`WP-nnnn-<slug>` or `RP-nnnn-<slug>`, by kind.",
     )
-    kind: Literal["delivery", "repair"] = Field(..., description="Agrees with the id's prefix.")
+    kind: Literal["work", "repair"] = Field(..., description="Agrees with the id's prefix.")
     outcome: str | None = Field(
-        ..., pattern=OUTCOME_CODE_PATTERN, description="The outcome a delivery package delivers."
+        ..., pattern=OUTCOME_CODE_PATTERN, description="The outcome a work package delivers."
     )
     issues: tuple[int, ...] = Field(..., description="The GitHub issues a repair package carries.")
     lane: Literal["lite", "heavy"] | None = Field(
@@ -259,7 +259,7 @@ class WorkPackage(BaseModel):
     )
     modules: tuple[str, ...] = Field(
         default=(),
-        description="A repair package's footprint; a delivery package reads its outcome's.",
+        description="A repair package's footprint; a work package reads its outcome's.",
     )
     initial_conditions: str = Field(..., min_length=1, description="Tag-out line items, or NA.")
     procedure: str = Field(..., min_length=1, description="The task cards, or NA.")

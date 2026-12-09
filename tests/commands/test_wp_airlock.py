@@ -613,7 +613,7 @@ class TestDelivery(unittest.TestCase):
         self.runner = CliRunner()
         self.enterContext(self.runner.isolated_filesystem())
         _quick_init()
-        _seed([_delivery_record(_DELIVERY, kind="delivery")], [_req()])
+        _seed([_delivery_record(_DELIVERY, kind="work")], [_req()])
 
     def _commence(self) -> None:
         for args in (
@@ -685,7 +685,7 @@ class TestRecord(_AirlockCase):
 
     def test_a_delivery_package_holds_no_modules_of_its_own(self) -> None:
         result = self.runner.invoke(
-            main, ["wp", "new", "--kind", "delivery", "--slug", "d", "--module", "src/a.py"]
+            main, ["wp", "new", "--kind", "work", "--slug", "d", "--module", "src/a.py"]
         )
         self.assertEqual(result.exit_code, 3, msg=result.output)
         self.assertIn("reads from its outcome", _flat(result.output))

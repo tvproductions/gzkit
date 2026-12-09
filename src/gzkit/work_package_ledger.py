@@ -608,8 +608,8 @@ def remedies_tag_clear(hold: Hold, issue: TagIssuedEvent, issues: Sequence[TagIs
 
 
 STATES: tuple[str, ...] = get_args(WorkPackageState)
-#: Each kind's lifecycle: a delivery package's five states, a repair package's two (ruling 44).
-LIFECYCLES: dict[str, tuple[str, ...]] = {"delivery": STATES, "repair": ("initiated", "closed")}
+#: Each kind's lifecycle: a work package's five states, a repair package's two (ruling 44).
+LIFECYCLES: dict[str, tuple[str, ...]] = {"work": STATES, "repair": ("initiated", "closed")}
 RUNGS: tuple[str, ...] = get_args(WorkPackageRung)
 
 #: The payload fields each target state carries; any other is refused.
@@ -728,7 +728,7 @@ def work_package_lane(catalog: Catalog, work_package: str) -> str:
     """Read a package's lane, held once (ruling 4, RO-5 tranche 4).
 
     Returns:
-        A repair package's stored lane; for a delivery package, `heavy` exactly
+        A repair package's stored lane; for a work package, `heavy` exactly
         when its outcome is user-facing (requirements model decision 10).
 
     """
@@ -860,9 +860,9 @@ def declared_modules(ledger: Ledger, package: WorkPackage) -> tuple[str, ...]:
 def _check_baselined(
     held: dict[str, CatalogReq | RepairReq], package: WorkPackage, entry: BaselinedReq
 ) -> None:
-    """One baseline entry: a catalog REQ of the delivery package's outcome, at that revision.
+    """One baseline entry: a catalog REQ of the work package's outcome, at that revision.
 
-    Only a delivery package freezes; a repair package's orders freeze its repair REQs
+    Only a work package freezes; a repair package's orders freeze its repair REQs
     (RP-12 rulings 44 and 45).
     """
     req = held.get(entry.req)
@@ -870,7 +870,7 @@ def _check_baselined(
         _refuse(f"{entry.req} at revision {entry.revision} is not a REQ the catalog holds.")
     if not isinstance(req, CatalogReq):
         _refuse(
-            f"{entry.req} is a repair REQ held on {req.held_on}; a delivery package freezes "
+            f"{entry.req} is a repair REQ held on {req.held_on}; a work package freezes "
             f"catalog REQs of its outcome {package.outcome} (RP-12 ruling 45). Freeze it "
             "without that REQ."
         )
@@ -882,8 +882,8 @@ def _check_frozen(catalog: Catalog, package: WorkPackage, move: TransitionReques
     """Freeze: risk note and receipt, a baseline at the catalog's revisions, every alteration."""
     if not (move.risk_note or "").strip() or not (move.review_receipt or "").strip():
         _refuse("A freeze carries the risk note and the reviewer's nine-criteria receipt.")
-    if package.kind == "delivery" and not move.baseline:
-        _refuse(f"Delivery package {package.id} freezes a REQ baseline; it is empty.")
+    if package.kind == "work" and not move.baseline:
+        _refuse(f"Work package {package.id} freezes a REQ baseline; it is empty.")
     held = {req.id: req for req in catalog.reqs}
     for entry in move.baseline:
         _check_baselined(held, package, entry)
@@ -1019,7 +1019,7 @@ def _check_closed(ledger: Ledger, package: WorkPackage, move: TransitionRequest)
 
     A repair package's Gate 5 is its orders' (RP-12 ruling 76), so it carries no
     decision and waits for every order to close; its close is the operator's act, on the
-    attestor and their words (rulings 32, 221 and 225). A delivery package's close is
+    attestor and their words (rulings 32, 221 and 225). A work package's close is
     unchanged until RP-14 (ruling 76), so it takes no words.
     """
     if package.kind == "repair":
@@ -1035,7 +1035,7 @@ def _check_closed(ledger: Ledger, package: WorkPackage, move: TransitionRequest)
             _refuse(mark.message)
     elif move.operator_text is not None:
         _refuse(
-            f"Delivery package {package.id}'s close is Gate 5 as it stands until RP-14 moves "
+            f"Work package {package.id}'s close is Gate 5 as it stands until RP-14 moves "
             "construction onto the order (RP-12 ruling 76), and it takes no --operator-text, "
             "which a repair package's close carries (ruling 225). Close it without it."
         )
@@ -1389,7 +1389,7 @@ def record_work_package_issue_closed(
     """
     package = _package(catalog, closure.work_package)
     if package.kind != "repair":
-        _refuse(f"Work package {package.id} is a delivery package; it carries no issue.")
+        _refuse(f"Package {package.id} is a work package; it carries no issue.")
     if closure.issue not in package.issues:
         _refuse(f"Issue #{closure.issue} is not one {package.id} carries.")
     state = work_package_state(ledger, package.id)

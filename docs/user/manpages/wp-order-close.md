@@ -36,7 +36,7 @@ evidence, and the one field the decision names (ruling 73):
   its freeze froze holds at that revision, which
   [`gz wp order show`](wp-order-show.md) and the repair package's close name
   (rulings 30 and 78). A catalog REQ's proofs counting toward its outcome's
-  `validated` lands with RP-14, when orders sit on delivery packages. An order a
+  `validated` lands with RP-14, when orders sit on work packages. An order a
   stopping exit excused at acceptance delivered nothing, so its `proceed` is
   refused unless its acceptance read ready when it was accepted: the readiness
   [`gz wp order accept`](wp-order-accept.md) booked on the `accepted` move, never

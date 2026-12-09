@@ -3404,7 +3404,7 @@ Validates the requirements catalog under `data/catalog/`, the store
 | `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
-| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, delivery or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
+| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
 | `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/harbor-ro12-contractor-kit.md`, rulings 43 to 49) |
 
 The structure checks:
@@ -3418,7 +3418,7 @@ The structure checks:
 - a work package's number is used once, compared as a number so `WP-001` reuses
   `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
   package and each alias names one (rulings 2, 6);
-- a delivery package names an outcome `outcomes.json` holds and holds no issue or
+- a work package names an outcome `outcomes.json` holds and holds no issue or
   lane; a repair package names at least one issue, stores its lane and names no
   outcome (rulings 1 and 4);
 - alteration and departure ids are unique within their package; a temporary
@@ -3427,7 +3427,7 @@ The structure checks:
 - an order's number is used once, compared as a number (RP-12 ruling 43); its
   alias is unique within its package and never shaped as an order's or a
   package's id (rulings 43, 49); it sits in a repair package `work_packages.json`
-  holds, a delivery package keeping its five states until RP-14 (ruling 44).
+  holds, a work package keeping its five states until RP-14 (ruling 44).
 
 - a repair REQ is held on a repair package `work_packages.json` holds and names
   a problem report that package carries; its `aligns_to` names a catalog REQ the
@@ -3505,7 +3505,7 @@ Validated: catalog
 ```
 
 A work-package store breaking two rules, observed on a scratch project (one
-delivery package naming an outcome the catalog lacks, two repair packages sharing
+work package naming an outcome the catalog lacks, two repair packages sharing
 issue #1183):
 
 ```text

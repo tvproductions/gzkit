@@ -962,16 +962,16 @@ A canary rebound since your last review (its guard, claim or designated test
 changed) shows up as pending again. A stale binding refuses with exit 3 and
 writes nothing.
 
-**Work packages (drydock RO-5).** A work package is one dated attempt to deliver one outcome (`delivery`) or to carry one or more GitHub issues (`repair`), today's kinds; the requirements model's [§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14)
-names them the work package, kind `work`, and the repair package, `RP-`, which
-the minting brings to `gz wp`. The record lives in `data/catalog/work_packages.json` and is written only by
+**Work packages (drydock RO-5).** A package is one dated attempt, as the requirements model's [§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) names it:
+a work package, `WP-` and kind `work`, delivers one outcome, and a repair package,
+`RP-` and kind `repair`, carries one or more GitHub issues. The record lives in `data/catalog/work_packages.json` and is written only by
 `gz wp new` and `gz wp attach`; its lifecycle and changes live in the ledger. You
-initiate it and you close it through Gate 5. A delivery package runs through the
+initiate it and you close it through Gate 5. A work package runs through the
 package's own verbs: the independent reviewer checks the baseline before you
 freeze it, and you commence, accept and close it:
 
 ```bash
-uv run gz wp new --kind delivery --slug resume --outcome H1
+uv run gz wp new --kind work --slug resume --outcome H1
 uv run gz wp initiate WP-0002-resume --operator-text "<your exact words>"
 uv run gz wp evidence WP-0002-resume --oqe "<receipt, commit or path>"
 uv run gz wp freeze WP-0002-resume --baseline REQ-0007-resume@1 --risk-note "<note>" --review-receipt <id> --evidence <id>
@@ -1228,7 +1228,7 @@ holds one of its requirements at that revision:
 uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text "<your words>" --residual-risk "<residual risk>" --evidence "<what justifies it>"
 ```
 
-The lifecycle moves one step at a time: a delivery package's through initiated,
+The lifecycle moves one step at a time: a work package's through initiated,
 frozen, commenced, accepted and closed, a repair package's from initiated to
 closed, and an order's through opened, frozen, commenced, accepted and closed.
 Pen and ink is the coordinator's; every other rung of the change ladder is

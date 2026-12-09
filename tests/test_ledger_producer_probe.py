@@ -586,7 +586,7 @@ class WorkPackageProducerProbeTests(unittest.TestCase):
     def test_a_writer_that_refuses_nothing_gets_no_credit(self):
         from gzkit import work_package_ledger  # noqa: PLC0415
 
-        with patch.dict(work_package_ledger.LIFECYCLES, {"delivery": ("initiated", "commenced")}):
+        with patch.dict(work_package_ledger.LIFECYCLES, {"work": ("initiated", "commenced")}):
             observation = probe_producer("work_package_transitioned")
         self.assertEqual(observation.status, "failed")
         with patch.object(work_package_ledger, "_refuse", lambda message: None):

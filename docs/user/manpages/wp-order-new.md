@@ -52,7 +52,7 @@ is touched, so a refusal writes nothing.
   so an id is never reused (GHI #1351).
 - It sits in a repair package that is initiated and not closed: the package stays
   open while its orders are found, and its close reads every order's Gate 5
-  (rulings 2, 44). A delivery package keeps its five states until RP-14 moves
+  (rulings 2, 44). A work package keeps its five states until RP-14 moves
   construction onto the order, so an order on one is refused (ruling 44).
 
 A refusal names the flag at fault, why, and the call to re-run, and writes
@@ -69,7 +69,7 @@ order with [`gz wp order close`](wp-order-close.md)
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated),
-delivery package `WP-0002-resume` and repair package `WP-0003-idle` (not initiated):
+work package `WP-0002-resume` and repair package `WP-0003-idle` (not initiated):
 
 ```console
 $ uv run gz wp order new RP-0001-stamp --slug import --purpose "Restore the stamp generator's public import." --operator-text "open the import order" --alias O2
@@ -86,7 +86,7 @@ on the ledger (RP-12 ruling 52). Nothing was written; correct the call and
 re-run `uv run gz wp order new <WP-id> --slug <slug> --purpose <text>
 --operator-text <words>`.
 $ uv run gz wp order new WP-0002-resume --slug resume --purpose "Resume it." --operator-text "open it"
-Order RO-0002-resume sits in delivery package WP-0002-resume; a delivery package
+Order RO-0002-resume sits in work package WP-0002-resume; a work package
 keeps its five states until RP-14 moves construction onto the order (RP-12
 ruling 44). The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
 Nothing was written; correct the call and re-run `uv run gz wp order new <WP-id>

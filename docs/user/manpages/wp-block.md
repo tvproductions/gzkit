@@ -47,7 +47,7 @@ The coordinator's unstamped call names `--order`, which every trigger but
 `SingleDriver` or `Restoration` dispatch, names that dispatch with `--dispatch`, and
 the stop lands on the dispatch's own order, read from its record (rulings 1 and 207).
 A subagent's call stamped with no dispatch is refused, and so is every trigger but
-`operator-decision` naming no order: a delivery package takes that trigger alone
+`operator-decision` naming no order: a work package takes that trigger alone
 until RP-14 moves construction onto the order (ruling 209). The event records the
 trigger, the reach, the resolver, the surface a surface stop holds and the dispatch
 whose stamped call found it, a performer's or the tag clear's `Restoration`
@@ -120,7 +120,7 @@ orders gain only their steps that write no production code.
 ## Examples
 
 Observed in the unit tier's scratch projects (`tests/commands/test_wp_run.py` and
-`tests/commands/test_wp_order_run.py` fixtures). `WP-0001-loop` is a delivery package
+`tests/commands/test_wp_order_run.py` fixtures). `WP-0001-loop` is a work package
 with `REQ-0007-resume@2` at the bound:
 
 ```console

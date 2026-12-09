@@ -149,7 +149,7 @@ def _repair_req_breaches(req: RepairReq, catalog: Catalog) -> list[str]:
     """
     package = next((wp for wp in catalog.work_packages if wp.id == req.held_on), None)
     if package is None or package.kind != "repair":
-        held = "is not in the catalog" if package is None else "is a delivery package"
+        held = "is not in the catalog" if package is None else "is a work package"
         return [f"Repair REQ {req.id} is held on {req.held_on}, which {held}."]
     breaches = []
     if req.problem_report not in package.issues:
@@ -224,18 +224,18 @@ def _supersession_cycles(catalog: Catalog) -> list[str]:
 
 
 def _kind_breaches(package: WorkPackage, outcomes: frozenset[str]) -> list[str]:
-    """Rulings 1 and 4: a delivery package names its outcome, a repair its issues and lane.
+    """Rulings 1 and 4: a work package names its outcome, a repair its issues and lane.
 
     Returns:
         Each breach, as a clause completing "Work package <id> ...".
 
     """
-    if package.kind == "delivery":
+    if package.kind == "work":
         breaches = [] if package.outcome is not None else ["names no outcome"]
         if package.outcome is not None and package.outcome not in outcomes:
             breaches.append(f"names outcome {package.outcome}, which the catalog does not hold")
         if package.issues or package.lane:
-            breaches.append("holds an issue or a lane, which a delivery package derives")
+            breaches.append("holds an issue or a lane, which a work package derives")
         return breaches
     breaches = [] if package.issues else ["names no issue"]
     if package.lane is None:
@@ -265,7 +265,7 @@ def _names_no_path(module: str) -> bool:
 
 
 def footprint_breaches(package: WorkPackage) -> list[str]:
-    """Ruling 21: a repair package declares paths, and a delivery package reads its outcome's.
+    """Ruling 21: a repair package declares paths, and a work package reads its outcome's.
 
     A module that names no path would declare nothing while the refusal at acceptance
     read it as declared.
@@ -274,8 +274,8 @@ def footprint_breaches(package: WorkPackage) -> list[str]:
         Each breach, as a clause completing "Work package <id> ...".
 
     """
-    if package.kind == "delivery":
-        return ["holds modules, which a delivery package reads from its outcome"] * bool(
+    if package.kind == "work":
+        return ["holds modules, which a work package reads from its outcome"] * bool(
             package.modules
         )
     return [
@@ -417,7 +417,7 @@ def order_breaches(catalog: Catalog) -> list[str]:
     """Read the order store against RP-12's rulings 43, 44 and 49.
 
     One id series, compared by number; each alias unique within its package; and each
-    order sitting in a repair package the catalog holds, since a delivery package keeps
+    order sitting in a repair package the catalog holds, since a work package keeps
     its five states until RP-14 moves construction onto the order (ruling 44).
 
     Returns:
@@ -441,7 +441,7 @@ def order_breaches(catalog: Catalog) -> list[str]:
             f"data/{CATALOG_FILES['work_packages']} does not hold; an order sits in a package "
             "the catalog holds."
             if kind is None
-            else f"Order {order.id} sits in delivery package {order.work_package}; a delivery "
+            else f"Order {order.id} sits in work package {order.work_package}; a work "
             "package keeps its five states until RP-14 moves construction onto the order "
             "(RP-12 ruling 44)."
         )

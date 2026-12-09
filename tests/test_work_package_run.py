@@ -82,8 +82,8 @@ def _roles(sequence: str) -> list[str]:
     return [_NAMES[letter] for letter in sequence]
 
 
-def _package(wp_id: str, kind: str = "delivery") -> WorkPackage:
-    delivery = kind == "delivery"
+def _package(wp_id: str, kind: str = "work") -> WorkPackage:
+    delivery = kind == "work"
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
@@ -905,7 +905,7 @@ class RunPosition(_Run):
                 position.blocked,
                 position.subject,
             ),
-            (_FIRST, "delivery", "commenced", False, None),
+            (_FIRST, "work", "commenced", False, None),
         )
 
     def test_the_subject_is_the_last_dispatchs_beneath_a_later_block(self) -> None:

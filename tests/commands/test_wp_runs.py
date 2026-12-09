@@ -17,7 +17,7 @@ from tests.commands.common import CliRunner, _quick_init
 
 _FIRST = "WP-0001-older"
 _SECOND = "WP-0002-later"
-#: Each package's frozen REQs: a package's run is a delivery package's (RP-12 ruling 44).
+#: Each package's frozen REQs: a package's run is a work package's (RP-12 ruling 44).
 _BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
     "code": "H1.1",
@@ -48,7 +48,7 @@ def _req(req_id: str) -> dict[str, object]:
 def _record(package: str) -> dict[str, object]:
     return {
         "id": package,
-        "kind": "delivery",
+        "kind": "work",
         "outcome": "H1.1",
         "issues": [],
         "lane": None,

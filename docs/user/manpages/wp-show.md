@@ -29,7 +29,7 @@ is named by its id, its short form or a retired `ORD-<NN>-<slug>` id. The ledger
 always books the stored id (requirements model § 13.3; GHI #1302).
 The state is the last move's target; a package with no move is `not initiated`.
 The lane is held once (ruling 4): a repair package's stored lane, or for a
-delivery package `heavy` exactly when its outcome is user-facing (requirements
+work package `heavy` exactly when its outcome is user-facing (requirements
 model decision 10; RO-5 tranche 4). A run in flight, from `commenced` until
 `closed`, also shows the position `gz wp runs` reports. `footprint` is what the airlock holds the package against, read from the ledger once frozen, or `undeclared`; `--json` carries it as `footprint`. `--json` prints the record,
 the state, the lane, the position, which is null with no run in flight, and every

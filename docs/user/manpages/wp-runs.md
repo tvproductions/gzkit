@@ -54,7 +54,7 @@ condition and at the hangar and drydock levels.
 ## Examples
 
 Observed in a scratch project at `/private/tmp/gz-act5` holding `WP-0002-loop`, a
-delivery package commenced and held at the bound, and repair package `RP-0001-stamp`,
+work package commenced and held at the bound, and repair package `RP-0001-stamp`,
 whose order `RO-0001-import` is commenced and unblocked and whose order
 `RO-0002-matcher` was accepted after a `terminate` exit:
 
