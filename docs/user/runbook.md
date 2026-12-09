@@ -962,9 +962,9 @@ A canary rebound since your last review (its guard, claim or designated test
 changed) shows up as pending again. A stale binding refuses with exit 3 and
 writes nothing.
 
-**Work packages (drydock RO-5).** A work package is one dated attempt to deliver
-one outcome (`delivery`) or to carry one or more GitHub issues (`repair`). The
-record lives in `data/catalog/work_packages.json` and is written only by
+**Work packages (drydock RO-5).** A work package is one dated attempt to deliver one outcome (`delivery`) or to carry one or more GitHub issues (`repair`), today's kinds; the requirements model's [§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14)
+names them the work package, kind `work`, and the repair package, `RP-`, which
+the minting brings to `gz wp`. The record lives in `data/catalog/work_packages.json` and is written only by
 `gz wp new` and `gz wp attach`; its lifecycle and changes live in the ledger. You
 initiate it and you close it through Gate 5. A delivery package runs through the
 package's own verbs: the independent reviewer checks the baseline before you
