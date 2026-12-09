@@ -149,14 +149,14 @@ Moving data from Tier A/B to Tier C is a **tier escalation** — a Heavy-lane de
 
 ## Identity Surfaces Across Tiers
 
-Five identity surfaces are portable across all tiers. IDs require no tier-specific translation:
+Five identity surfaces are portable across all tiers. These are their legacy forms, which the code parses today and the requirements model's [§ 13.3](ieee/requirements-model.md#133-aliases-and-legacy-forms) freezes for past work; the current kinds and their grammar are [§ 13.2](ieee/requirements-model.md#132-identifiers). IDs require no tier-specific translation:
 
 | Surface | Pattern | Regex | Example |
 |---------|---------|-------|---------|
 | ADR | `ADR-X.Y.Z` | `^ADR-\d+\.\d+\.\d+$` | `ADR-0.0.10` |
 | OBPI | `OBPI-X.Y.Z-NN` | `^OBPI-\d+\.\d+\.\d+-\d+$` | `OBPI-0.0.10-01` |
 | REQ | `REQ-X.Y.Z-NN-MM` | `^REQ-\d+\.\d+\.\d+-\d+-\d+$` | `REQ-0.0.10-01-01` |
-| TASK | `TASK-X.Y.Z-NN-MM-SS` | `^TASK-\d+\.\d+\.\d+-\d+-\d+-\d+$` | `TASK-0.20.0-01-01-01` |
+| TASK, legacy ([§ 13.3](ieee/requirements-model.md#133-aliases-and-legacy-forms)) | `TASK-X.Y.Z-NN-MM-SS` | `^TASK-\d+\.\d+\.\d+-\d+-\d+-\d+$` | `TASK-0.20.0-01-01-01` |
 | Evidence | `EV-X.Y.Z-NN-SSS` | `^EV-\d+\.\d+\.\d+-\d+-\d+$` | `EV-0.0.10-01-001` |
 
 These identifiers work identically whether stored in Tier A markdown, Tier B indexes, or a future Tier C database.
@@ -170,7 +170,7 @@ Each surface has a corresponding Pydantic model in `src/gzkit/core/models.py`:
 | ADR | `AdrId` | `frozen=True, extra="forbid"` |
 | OBPI | `ObpiId` | `frozen=True, extra="forbid"` |
 | REQ | `ReqId` | `frozen=True, extra="forbid"` |
-| TASK | `TaskId` | `frozen=True, extra="forbid"` |
+| TASK, legacy ([§ 13.3](ieee/requirements-model.md#133-aliases-and-legacy-forms)) | `TaskId` | `frozen=True, extra="forbid"` |
 | Evidence | `EvidenceId` | `frozen=True, extra="forbid"` |
 
 All models provide `parse(raw: str)` and `__str__()` for lossless round-trip. These are identity-only models. Entity decomposition (extracting semver components) belongs to domain-specific models in `triangle.py` and `tasks.py`.
