@@ -479,7 +479,7 @@ IDs are **stable semantic slugs** following the ruff/ty model:
 | Doctrine | `D-` | `D-{SLUG}` | `D-CONFIG-FIRST` |
 | Policy | `P-` | `P-{ABBREV}-{SLUG}` | `P-CFG-NO-ENV` |
 | Rule | `R-` | `R-{ABBREV}-{NNN}` | `R-CFG-NO-ENV-001` |
-| Action | `A-` | `A-{SLUG}` | `A-GIT-PUSH` |
+| Action Type | `A-` | `A-{SLUG}` | `A-GIT-PUSH` |
 
 **Rules:**
 

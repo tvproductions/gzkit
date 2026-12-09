@@ -1399,7 +1399,7 @@ generalizes, already returns 3 on stale evidence.
 Cadence precedes content: adding classes to a registry nothing surfaces multiplies
 dormant surface that *reads as coverage*.
 
-**Work orders.** GHI #936 covers step 2. Steps 1 and 3–6 are GHI #999, filed through
+**Tracking.** GHI #936 covers step 2. Steps 1 and 3–6 are GHI #999, filed through
 `/ghi-author` on operator ruling 2026-09-13 (verbatim *"Step 2 via one GHI
 (Recommended)"*). Step 5 also carries the flip from announcing to refusing an undeclared
 chore.

@@ -3,6 +3,10 @@
 **Lane:** Lite
 **Slug:** `instructions-files-diet`
 
+> **3.4.3 (2026-12-09, RP-0002) — the recommendation's field reads Disposition.** The
+> word *action* is a units-of-work level whose one home is the requirements model § 13; the
+> field it named is a recommendation's disposition, `lift` or `compress`.
+>
 > **3.4.2 (2026-11-26, GHI #1375) — the anti-pattern quote follows the rewrite.** The
 > anti-vibing citation (3.4.1, 7a291cd02) and its anti-pattern quote (3.4.2, aeec877c5) now
 > name `AGENTS.md` § MAKE LLM STOCHASTIC VIBES INERT and quote its current wording, in
@@ -250,7 +254,7 @@ Produce a **ranked recommendation, not an edit.** For each candidate item record
 | Field | Content |
 |---|---|
 | Item | corpus entry id (with its `tier` and `section`), or the pillar/rule file |
-| Action | `lift` (relocate narrative to `docs/governance/`) or `compress` (fold or rewrite in place) |
+| Disposition | `lift` (relocate narrative to `docs/governance/`) or `compress` (fold or rewrite in place) |
 | Estimated saving | bytes, measured from the entry text — never estimated by eye |
 | Scorecard class | Mechanical / Promotable / Judgment / Ambiguous, from § 3a |
 | Cost | what a reader loses, stated plainly — especially for operator canon |

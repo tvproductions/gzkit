@@ -92,7 +92,7 @@ use. The mapping:
 | PRD | PRD (same concept, lighter template) |
 | ADR | ADR with Requirements Checklist |
 | REQ | OBPI Brief (One Brief Per Item) |
-| Task | Leaf work item within an OBPI |
+| Task | Task, `TASK-`: one commit, nothing below it ([§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14)) |
 | "All tests pass" | Gate 2 (TDD) |
 | Instructor review | Gate 5 (Human Attestation) |
 

@@ -98,7 +98,8 @@ WHAT     HOW    PIECES   BUILD    CHECK     SIGN OFF
 - Walk through each link briefly:
   - **PRD**: Define what you're building and why (the problem)
   - **ADR**: Record how you'll approach each major feature (the decisions)
-  - **Tasks**: Break each ADR into small, testable deliverables (the work items)
+  - **Tasks**: Break each ADR into small, testable deliverables ([§ 13](../../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14))
+    — the work items; a gzkit task is one commit
   - **Code**: Implement one task at a time
   - **Verify**: Run tests, check acceptance criteria
   - **Attest**: Human reviews and signs off — "I observed this, and it works"
