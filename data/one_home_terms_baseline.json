@@ -7,16 +7,6 @@
       "sites": 1
     },
     {
-      "file": ".gzkit/skills/gz-governance/SKILL.md",
-      "term": "work package",
-      "sites": 1
-    },
-    {
-      "file": ".gzkit/templates/safe_mode_contract.md",
-      "term": "repair order",
-      "sites": 1
-    },
-    {
       "file": "docs/design/ARCHITECTURE-PLANNING-MEMO.md",
       "term": "task",
       "sites": 1

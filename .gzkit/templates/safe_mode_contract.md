@@ -75,10 +75,12 @@ arrangement.
 
 ## Repair orders
 
-In dependency order (the standard shape; keep the numbers, mark an order not applicable with its
-reason, add orders as the appraisal finds them). Each order owns restoring what it disconnects,
-reroutes or changes, to the prior or to the new stable state, and closes only when its line items
-on § Tag-out log are cleared and its discrepancies that block return to service are cleared.
+The repair orders of the requirements model's
+[§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14), in dependency order (the
+standard shape; keep the numbers, mark an order not applicable with its reason, add orders as
+the appraisal finds them). Each order owns restoring what it disconnects, reroutes or changes,
+to the prior or to the new stable state, and closes only when its line items on § Tag-out log
+are cleared and its discrepancies that block return to service are cleared.
 
 The table states what each order lands; it is changed only by amendment of this contract. Which
 orders are open is the **work package log**: a Layer 3 view assembled from the repair
