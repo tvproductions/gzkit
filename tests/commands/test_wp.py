@@ -146,6 +146,49 @@ def _void(subject: dict[str, Any]) -> None:
         stream.write(json.dumps(void) + "\n")
 
 
+class HeldNumberTests(_WpCase):
+    """The minting's act 3: a held package is written at the number § 13.3 holds (operator, "A")."""
+
+    def hold(self, *ids: str) -> None:
+        path = Path("data") / "held_package_issue_baseline.json"
+        path.write_text(json.dumps({"_doc": "Fixture.", "packages": list(ids)}), encoding="utf-8")
+
+    def held(self, number: str, slug: str, *extra: str, code: int = 0) -> str:
+        args = ("new", "--kind", "repair", "--slug", slug, "--number", number, "--lane", "heavy")
+        return self.gz(*args, *extra, code=code)
+
+    def test_a_listed_held_package_is_written_at_its_number_with_no_issue(self) -> None:
+        self.hold("RP-0000-drydock")
+        self.held("0", "drydock")
+        self.assertEqual([(wp["id"], wp["issues"]) for wp in _store()], [("RP-0000-drydock", [])])
+
+    def test_a_held_package_carrying_an_issue_needs_no_listing(self) -> None:
+        self.held("2", "identity-seam", "--issue", "7")
+        self.assertEqual([wp["id"] for wp in _store()], ["RP-0002-identity-seam"])
+
+    def test_an_unlisted_held_package_with_no_issue_is_refused(self) -> None:
+        output = self.held("1", "cut-measurement", code=3)
+        self.assertIn("names no issue", output)
+        self.assertEqual(_store(), [])
+
+    def test_only_a_number_section_13_3_holds_is_taken(self) -> None:
+        output = self.held("16", "later", "--issue", "7", code=3)
+        self.assertIn("§ 13.3", output)
+        self.assertEqual(_store(), [])
+
+    def test_a_held_number_a_record_or_a_row_names_is_never_written_again(self) -> None:
+        self.held("2", "identity-seam", "--issue", "7")
+        self.held("2", "again", "--issue", "8", code=3)
+        _book("work_package_transitioned", "RP-0003-requirements-store")
+        self.held("3", "requirements-store", "--issue", "9", code=3)
+        self.assertEqual([wp["id"] for wp in _store()], ["RP-0002-identity-seam"])
+
+    def test_a_work_package_takes_no_held_number(self) -> None:
+        args = ("new", "--kind", "work", "--slug", "x", "--outcome", "H1", "--number", "4")
+        self.gz(*args, code=3)
+        self.assertEqual(_store(), [])
+
+
 class NumberNeverReusedTests(_WpCase):
     """GHI #1351: a number any ledger row names is never minted again (RO-5 ruling 6)."""
 

@@ -42,7 +42,7 @@ from gzkit.core.exceptions import (
     ValidationError,
 )
 from gzkit.events import BaselinedReq, WorkPackageTransitionedEvent
-from gzkit.governance.trust_audits.catalog import footprint_breaches
+from gzkit.governance.trust_audits.catalog import footprint_breaches, held_issueless
 from gzkit.ledger import Ledger
 from gzkit.legacy_units import (
     LegacyUnitNotFoundError,
@@ -89,7 +89,7 @@ from gzkit.work_package_run import (
     run_positions,
     took_stopping_exit,
 )
-from gzkit.work_package_store import WorkPackageStoreError, next_id, stage, write
+from gzkit.work_package_store import WorkPackageStoreError, held_id, next_id, stage, write
 from gzkit.work_package_transit import (
     NEW_FILE_ROUTE,
     cross_airlock,
@@ -158,7 +158,7 @@ def _store(
 
     """
     try:
-        staged = stage(catalog, package)
+        staged = stage(catalog, package, held_issueless(root))
     except WorkPackageStoreError as exc:
         raise PolicyBreachError(str(exc)) from exc
     try:
@@ -205,11 +205,45 @@ def _kind(record: dict[str, object]) -> Literal["work", "repair"]:
     return "repair" if record.get("kind") == "repair" else "work"
 
 
-def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bool) -> None:
+def _new_id(
+    catalog: Catalog, record: dict[str, object], number: int | None, booked: set[str]
+) -> str:
+    """Return the new record's id: the next of its kind's sequence, or a held number.
+
+    Returns:
+        The id.
+
+    Raises:
+        PolicyBreachError: ``number`` is given for a work package, or `held_id` refuses it.
+
+    """
+    slug, kind = str(record["slug"]), _kind(record)
+    if number is None:
+        return next_id(catalog, slug, kind, booked)
+    if kind != "repair":
+        msg = (
+            "--number takes a held drydock package's number, a repair package's; a work "
+            "package takes the next number of its sequence (requirements model § 13.3)."
+        )
+        raise PolicyBreachError(msg)
+    try:
+        return held_id(catalog, slug, number, booked)
+    except WorkPackageStoreError as exc:
+        raise PolicyBreachError(str(exc)) from exc
+
+
+def wp_new_cmd(
+    *,
+    record: dict[str, object],
+    alterations: list[str],
+    as_json: bool,
+    number: int | None = None,
+) -> None:
     """Write a new work-package record with the next id in the one series (RO-5 ruling 6).
 
     ``record`` carries the verb's fields bar the id, the evidence and the alterations,
-    which arrive as ``ID:change:description`` specs.
+    which arrive as ``ID:change:description`` specs. ``number`` writes a held drydock
+    package at the number § 13.3 holds (the minting's act 3).
 
     Raises:
         PolicyBreachError: The record breaks its schema or a rule `gz validate --catalog`
@@ -219,10 +253,15 @@ def wp_new_cmd(*, record: dict[str, object], alterations: list[str], as_json: bo
     root, catalog, ledger = _context()
     booked = booked_work_package_ids(ledger, stream="history")
     try:
+        identifier = _new_id(catalog, record, number, booked)
+    except ValueError as exc:
+        msg = f"The record does not match its schema: {exc}"
+        raise PolicyBreachError(msg) from exc
+    try:
         package = WorkPackage.model_validate(
             {
                 **{key: value for key, value in record.items() if key != "slug"},
-                "id": next_id(catalog, str(record["slug"]), _kind(record), booked),
+                "id": identifier,
                 "oqe": [],
                 "alterations": [_parse_alteration(spec) for spec in alterations],
                 "departures": [],

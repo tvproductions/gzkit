@@ -436,7 +436,12 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "new",
         help="Write a new work-package record with the next id",
         description="Write a new work-package record with the next id in the one series.",
-        epilog=build_epilog(["gz wp new --kind repair --slug astral --issue 1183 --lane lite"]),
+        epilog=build_epilog(
+            [
+                "gz wp new --kind repair --slug astral --issue 1183 --lane lite",
+                "gz wp new --kind repair --slug drydock --number 0 --lane heavy",
+            ]
+        ),
     )
     p_new.add_argument("--kind", required=True, choices=("work", "repair"), help="work or repair")
     p_new.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
@@ -445,6 +450,12 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "--issue", dest="issues", type=int, action="append", default=[], help="Repeatable"
     )
     p_new.add_argument("--lane", choices=("lite", "heavy"), default=None, help="Repair only")
+    p_new.add_argument(
+        "--number",
+        type=int,
+        default=None,
+        help="A held drydock package's number, 0 to 15 (repair only; § 13.3)",
+    )
     p_new.add_argument(
         "--module",
         dest="modules",
@@ -479,6 +490,7 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
                 "system_restoration": a.system_restoration,
             },
             alterations=a.alterations,
+            number=a.number,
             as_json=a.as_json,
         )
     )

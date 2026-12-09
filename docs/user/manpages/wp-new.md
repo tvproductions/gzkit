@@ -5,18 +5,19 @@ Write a new work-package record to `data/catalog/work_packages.json`, with the n
 ## Usage
 
 ```bash
-gz wp new --kind {delivery,repair} --slug <slug> [--outcome <code>] [--issue <n>]... [--lane {lite,heavy}] [OPTIONS]
+gz wp new --kind {work,repair} --slug <slug> [--outcome <code>] [--issue <n>]... [--lane {lite,heavy}] [--number <n>] [OPTIONS]
 ```
 
 ## Options
 
 | Flag | Description |
 |------|-------------|
-| `--kind` | `delivery` (names an outcome) or `repair` (names GitHub issues). Required |
+| `--kind` | `work` (names an outcome) or `repair` (names GitHub issues). Required |
 | `--slug` | Lowercase words joined by hyphens; the id becomes `RP-/WP-nnnn-<slug>`. Required |
 | `--outcome` | The outcome code a work package delivers |
 | `--issue` | A GitHub issue a repair package carries. Repeatable |
 | `--lane` | `lite` or `heavy`; stored on a repair package only, since a work package derives its lane from its outcome |
+| `--number` | A held drydock package's number, 0 to 15, the numbers the requirements model § 13.3 holds; repair only. Refused when a stored record or any ledger row already names it |
 | `--module` | A path in a repair package's footprint: a file, a glob, or a directory ending `/`. Repeatable. It takes the check Allowed Paths take: it must exist and not be a vendor mirror, a directory ends `/`, and a module must start from a literal path, so a glob in its first segment is refused. `gz wp freeze` refuses a repair package with none. A work package reads its outcome's and takes none |
 | `--initial-conditions`, `--procedure`, `--test-and-inspection`, `--system-restoration` | The formal work package's four sections. Each defaults to `NA` |
 | `--alteration` | A planned remodel as `ID:reconnected\|replaced\|retired:description`. Repeatable |
@@ -44,6 +45,13 @@ names no outcome; an issue belongs to one package. A record the rules refuse
 exits 3 and nothing is written. No lifecycle state is stored: `gz wp initiate`
 books the first move in the ledger.
 
+`--number` writes one of the drydock's packages at the number § 13.3 holds, `RP-0000` to
+`RP-0015`, never minted by the sequence (§ 13.2's amended note; the minting's act 3, contract
+§ Rulings of 2026-12-09). It is refused for a work package, for a number outside 0 to 15, and
+for a number a stored record or any ledger row already names, `WP-01-astral-toolchain` holding
+9. A held package listed in `data/held_package_issue_baseline.json` may name no issue until the
+minting converts its findings into GHIs; any other repair package names at least one.
+
 A repair package's issues are labeled `repair` and commented with the package
 id on GitHub once the record passes its checks and before it is written (ruling
 7, RO-5 tranche 3), so a failed `gh` call exits 2 and writes nothing. A work
@@ -59,6 +67,17 @@ at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 ```console
 $ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite
 Wrote RP-0016-astral (repair).
+```
+
+A held package, listed in the baseline, then a number § 13.3 does not hold:
+
+```console
+$ uv run gz wp new --kind repair --slug drydock --number 0 --lane heavy
+Wrote RP-0000-drydock (repair).
+$ uv run gz wp new --kind repair --slug later --number 16 --issue 7 --lane lite
+16 is not a number the requirements model § 13.3 holds; `--number` takes 0 to
+15, the drydock's packages, and any other repair package takes the next number
+of its sequence (omit --number).
 ```
 
 ## Exit codes

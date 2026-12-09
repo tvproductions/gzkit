@@ -29,7 +29,7 @@ from jsonschema import Draft202012Validator
 
 from gzkit.advisory import emit_advisory
 from gzkit.config import GzkitConfig
-from gzkit.core.domain.identifiers import package_short
+from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
 from gzkit.core.id_resolver import IdResolutionError, load_identity_context, resolve
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
@@ -229,8 +229,6 @@ def _supersession_cycles(catalog: Catalog) -> list[str]:
 #: The drydock's held packages that may stand with no issue until the minting's act 5 gives
 #: each its problem reports (operator, 2026-12-09, "A"); a shrink-only baseline under `data/`.
 HELD_ISSUELESS_NAME = "held_package_issue_baseline.json"
-#: The numbers the requirements model § 13.3 holds for the drydock's packages.
-HELD_NUMBERS = range(16)
 
 
 def is_held_package(package_id: str) -> bool:
@@ -242,7 +240,7 @@ def is_held_package(package_id: str) -> bool:
     """
     kind = PACKAGE_ID_KINDS["repair"]
     held = kind.parse(package_id)
-    return isinstance(held, kind) and held.number in HELD_NUMBERS
+    return isinstance(held, kind) and held.number in DRYDOCK_PACKAGE_NUMBERS
 
 
 def held_issueless(project_root: Path) -> frozenset[str]:

@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-09
 metadata:
-  skill-version: "0.41.0"
+  skill-version: "0.42.0"
 model: sonnet
 ---
 
@@ -18,7 +18,7 @@ Run a work package through its record, lifecycle and change ladder with `gz wp`
 
 ## The record
 
-A work package is `delivery` (one outcome) or `repair` (GitHub issues, its lane stored).
+A package is `work` (one outcome) or `repair` (GitHub issues, its lane stored); a held drydock package takes `--number`, 0 to 15 (§ 13.3).
 Its record in `data/catalog/work_packages.json` holds the formal work package (its four
 sections, each text or `NA`), its OQE, alterations and departures. Never edit it by hand (ruling 3):
 
