@@ -1643,6 +1643,15 @@ baseline seeded, and `RP-0002`'s tests naming its FIXes once `RP-0012`'s one pro
 A, that order (recommended); B, the return to service record before the packages; C, the inventory
 before any code. Operator: *"A"*. No line is added; finding 5's line carries the work.
 
+**Number 0.** The minting's first canon point (act 2a). § 13.2: *"Every sequence starts at `0001`,
+so a padded id never matches an old bare name"* (W30); § 13.3: *"`RP-0000` to `RP-0015`"*, keeping
+each number (W29, W30, W32), and W51's `RP-0000-<slug>.md`. The identifier module already creates
+and parses `RP-0000`; the package minter's floor starts `RP-` at 16. Put: A, a sequence mints from
+`0001`, a number § 13.3 holds keeps its value and is written only by re-identifying its record,
+`RP-0000` the one zero, § 13.2 amended in place (recommended); B, RP-0 renumbered, reversing § 13.3
+and W51; C, RP-0 folded into `RTS-0001`, the option W51 declined. Operator: *"A"*. § 13.2 carries
+the amended note. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

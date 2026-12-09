@@ -482,7 +482,10 @@ package only while the flag is open) and the close of a line repair order (W79).
 - The short form `PREFIX-<n>` always resolves (W17).
 - The number is zero-padded to a minimum width, four digits and six for `TASK-`; it grows past the
   minimum, never wraps. Every sequence starts at `0001`, so a padded id never matches an old bare
-  name such as `RO-5` or `WP-16` (W30).
+  name such as `RO-5` or `WP-16` (W30). *Amended 2026-12-09* (operator, verbatim *"A"*; the
+  contract's § Rulings of 2026-12-09): a sequence mints from `0001`; a number § 13.3 holds keeps
+  its value and is written only by re-identifying its record, never minted, and `RP-0000` is the
+  one zero.
 - Each kind has its own sequence (W29, W30). A number is never reused: it is minted from the store
   and the ledger together (W16; decision 2; #1351 is the defect where it is not).
 - Ids order by number, never lexicographically.
