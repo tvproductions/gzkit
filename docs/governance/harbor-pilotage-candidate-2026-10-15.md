@@ -1627,6 +1627,22 @@ model is the one home" read as the file; C, the model read with the seven held i
 Operator: *"A"*. Building it found that a linked term was read as no term at all, so a term
 linked anywhere passed unread; the witness now reads a link as its text. No line is added.
 
+**The minting's order of work.** The resumed handoff named the minting `RP-0002`'s; § Repair
+packages gives *every unit minted (W31, W80; finding 5)* to RP-0, and `RP-0002`'s tests wait on it.
+Read for the design: W31, W80 and W91; § 13.2 and § 13.3; #1351 and #1303; the work package minter,
+which mints § 13.2's forms above its floors but reads the store alone. Found: § 13.2's *"Every
+sequence starts at `0001`"* against § 13.3's *"`RP-0000` to `RP-0015`"*, unruled. The order put:
+1, #1351, the package minter reading the ledger's booked ids, a direct fix; 2, the canon points
+ruled, number 0 and the package kind `delivery` against § 13.2's `work`; 3, a governed way to mint
+`RP-0000` to `RP-0015` at their held numbers, and `WP-01-astral-toolchain` re-identified as
+`RP-0009` (`RP-0005`'s line); 4, the return to service package's record (#1303) and
+`RTS-0001-harbor-pilotage`; 5, every unit minted, a read-only inventory put first as one table, then
+each tranche and O-number an `RO-` in its `RP-` with its commits as evidence, construction split to
+`WP-` and `WO-`, each past Gate 5 without a ledger record a discrepancy until re-attested; 6, RP-14's
+baseline seeded, and `RP-0002`'s tests naming its FIXes once `RP-0012`'s one proof path lands. Put:
+A, that order (recommended); B, the return to service record before the packages; C, the inventory
+before any code. Operator: *"A"*. No line is added; finding 5's line carries the work.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
