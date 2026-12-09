@@ -1689,6 +1689,17 @@ from § 13, and the manpages. No line is added.
 
 One line is added under RP-0000.
 
+**The re-identified package's ledger.** Found executing act 3's rewrite: eight ledger readers in
+`work_package_ledger.py`, `order_ledger.py` and `work_package_run.py`, with the catalog audit's
+booked check and the forward rule, matched a row's package to the stored id exactly, so
+`RP-0009-astral-toolchain` would read as never initiated and its issue closes would detach; the
+agent's word that the rows *"keep resolving through the module"* held for names, not state. Put:
+A, the readers match a package by the identifier module's key, one helper at each site, § 13.3's
+alias sentence amended for package ids (recommended); B, an `artifact_renamed` row booked by a new
+write path and the readers resolving through the ledger's rename fold; C, the stored id kept and
+only the fields reworded. Operator: *"A"*. RP-0005's line on WP-01's retired terms is cleared. No
+line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2230,7 +2241,7 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — a work package names one `outcome` (`models/catalog.py:206`). Cleared when it declares an `outcomes` list at initiation and an order binding a REQ outside it is refused, widening it a revision. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W20.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — `WorkPackageRung` holds six values, `change_order`, `alteration` and `departure` among them (`events.py:1852`). Cleared when it holds the four rungs, pen and ink, revision, attachment and supplement; alteration and departure from specification are two lists on the package on the same `work_package_changed` event; and a supplement is a new package record naming its parent. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W27 and W43.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — *task card* stands in RP-5's title (`harbor-ro5-work-packages.md:3`), the decomposition matrix (`obpi-decomposition-matrix.md:37, 40, 127`) and the model (`models/catalog.py:218`, *"The task cards, or NA."*). Cleared when each reads *task*. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by U6.
-- `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — WP-01's store record carries retired terms (*"Task cards: RO-9 tranches 1 to 7…"*; *"the restoration contractor"*). Cleared when its live fields are reworded as the record is re-identified `RP-0009-astral-toolchain`. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by U6 and U10.
+- `cleared` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — WP-01's store record carries retired terms (*"Task cards: RO-9 tranches 1 to 7…"*; *"the restoration contractor"*). Cleared when its live fields are reworded as the record is re-identified `RP-0009-astral-toolchain`. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by U6 and U10. Cleared 2026-12-09 in the act that swept it, the minting's act 3 (§ Rulings of 2026-12-09, act 3's design and the re-identified package's ledger): the record was written once through `work_package_store.write` as `RP-0009-astral-toolchain`, its four live sections reworded by § 13.5's map (*tranche* to repair order, *task card* to task, *restoration contractor* to the craftsman in the restoration position, the old names `RO-9` and `RO-12` to `RP-0009` and `RP-0012`), its oqe entries kept as dated evidence; `gz wp show` finds it by `RP-0009`, `RO-9`, `WP-01` and `WP-01-astral-toolchain`, reading `closed`.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — matrix row A2 (`docs/rnd/contractor-kit/vocabulary-matrix.md:36`) quotes *"Gate 5 attestation, which is return to service"* with no forward note. Cleared when the row carries a forward note to W36 and the 2026-11-03 ruling that return to service is a separate act. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by U7.
 
 ### RP-0014 (RP-14) — the forward migration {#rp-14-the-forward-migration}

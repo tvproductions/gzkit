@@ -21,7 +21,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gzkit.core.domain.identifiers import ReqRecordId
+from gzkit.core.domain.identifiers import ReqRecordId, same_package
 from gzkit.core.models import (
     ADR_POOL_ID_BODY,
     ADR_SHORT_ID_BODY,
@@ -111,7 +111,8 @@ def forward_rule_reading(
     unnamed_rows = [
         row
         for row in delivered
-        if not names_req_or_outcome(row, outcomes) and row.get("work_package") not in work_packages
+        if not names_req_or_outcome(row, outcomes)
+        and not any(same_package(row.get("work_package"), held) for held in work_packages)
     ]
     legacy = [row for row in unnamed_rows if is_frozen_legacy(row)]
     unnamed = Counter(str(row["event"]) for row in unnamed_rows if not is_frozen_legacy(row))

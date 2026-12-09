@@ -620,6 +620,26 @@ def package_short(name: str) -> str | None:
     return None
 
 
+def same_package(named: object, package_id: str) -> bool:
+    """Read whether a value a ledger row carries names the package ``package_id`` identifies.
+
+    The spent ledger is never rewritten (W5), so a row written under a package's held id
+    names the record it becomes: both key the same short form, the key the old names resolve
+    through (requirements model § 13.3; contract § Rulings of 2026-12-09, the re-identified
+    package's ledger, operator "A").
+
+    Returns:
+        True when the two are equal or key one package.
+
+    """
+    if named == package_id:
+        return True
+    if not isinstance(named, str):
+        return False
+    short = package_short(named)
+    return short is not None and short == package_short(package_id)
+
+
 def package_aliases(short: str) -> tuple[str, ...]:
     """Return the old names that resolve to the package a short form keys.
 

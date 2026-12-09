@@ -3,7 +3,7 @@
 `docs/governance/harbor-ro5-work-packages.md` ruling 7: every issue attached to a
 repair package carries the one `repair` label, and the attaching verb comments the
 package id on it, the old names that resolve to it in parentheses
-(`WP-01-astral-toolchain (RP-9, RO-9, WP-01, WP-0001)`), which the identifier module derives
+(`RP-0009-astral-toolchain (RP-9, RO-9, WP-01, WP-0001)`), which the identifier module derives
 from the package's number (requirements model § 13.3; operator, 2026-12-08, "A: Derive,
 retire field"). The label is created when the repository lacks it (operator,
 2026-10-28: "Verb ensures it (Recommended)"). This module is the one adapter over

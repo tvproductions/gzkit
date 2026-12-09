@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Literal, NoReturn, TypeGuard, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.attestor import OperatorActRefusal, operator_mark, stamped_act_refusal
+from gzkit.core.domain.identifiers import same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
     ESCALATED_ANSWERS,
@@ -750,7 +751,7 @@ def work_package_state(ledger: Ledger, work_package: str) -> str | None:
     moves = [
         row
         for row in ledger.query(event_type="work_package_transitioned")
-        if row.extra.get("work_package") == work_package
+        if same_package(row.extra.get("work_package"), work_package)
     ]
     return moves[-1].extra["to_state"] if moves else None
 
@@ -768,7 +769,7 @@ def package_rows(ledger: Ledger, event_type: str, work_package: str) -> list[Led
     return [
         row
         for row in ledger.query(event_type=event_type)
-        if row.extra.get("work_package") == work_package and not row.extra.get("order")
+        if same_package(row.extra.get("work_package"), work_package) and not row.extra.get("order")
     ]
 
 
@@ -802,7 +803,7 @@ def _seals(ledger: Ledger, work_package: str) -> list[LedgerEvent]:
         row
         for row in ledger.query()
         if row.event in kinds
-        and row.extra.get("work_package") == work_package
+        and same_package(row.extra.get("work_package"), work_package)
         and row.extra.get("to_state") == "frozen"
     ]
 
@@ -906,7 +907,7 @@ def package_order_moves(ledger: Ledger, work_package: str) -> dict[str, dict[str
     """
     latest: dict[str, dict[str, object]] = {}
     for row in ledger.query(event_type="order_transitioned"):
-        if row.extra.get("work_package") == work_package:
+        if same_package(row.extra.get("work_package"), work_package):
             latest[str(row.extra["order"])] = row.extra
     return latest
 
@@ -924,7 +925,7 @@ def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
     frozen: dict[str, list[dict[str, object]]] = {}
     held: list[str] = []
     for row in ledger.query(event_type="order_transitioned"):
-        if row.extra.get("work_package") != work_package:
+        if not same_package(row.extra.get("work_package"), work_package):
             continue
         order = str(row.extra["order"])
         if row.extra.get("to_state") == "frozen":
@@ -1360,7 +1361,7 @@ def _closed_issues(ledger: Ledger, work_package: str) -> set[int]:
     return {
         int(row.extra["issue"])
         for row in ledger.query(event_type="work_package_issue_closed")
-        if row.extra.get("work_package") == work_package
+        if same_package(row.extra.get("work_package"), work_package)
     }
 
 

@@ -9,9 +9,12 @@ minting, the stores mint § 13.2's forms above every number § 13.3 holds, and t
 alone admits `WP-01-astral-toolchain` (contract § Rulings of 2026-12-07, operator "A").
 """
 
+import json
 import re
+import shutil
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from pydantic import ValidationError
 
@@ -76,15 +79,32 @@ class TestAPackagesIdAgreesWithItsKind(unittest.TestCase):
 
 
 class TestTheStoreReaderAloneAdmitsTheHeldPackage(unittest.TestCase):
-    """`WP-01-astral-toolchain` reads from the store until the minting re-identifies it."""
+    """`WP-01-astral-toolchain` stays a package name the store reader admits.
+
+    The minting's act 3 re-identified the record as `RP-0009-astral-toolchain` (contract
+    § Rulings of 2026-12-09); ledger rows and verb inputs still name the held id.
+    """
 
     def test_the_model_refuses_it_outside_the_store_reader(self) -> None:
         with self.assertRaises(ValidationError):
             WorkPackage.model_validate(_wp(_HELD))
 
     def test_the_store_reader_admits_it(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            shutil.copytree(_ROOT / "data" / "catalog", root / "data" / "catalog")
+            path = root / "data" / "catalog" / "work_packages.json"
+            store = json.loads(path.read_text(encoding="utf-8"))
+            store["work_packages"] = [{**store["work_packages"][0], "id": _HELD}]
+            path.write_text(json.dumps(store), encoding="utf-8")
+            ids = [package.id for package in load_catalog(root).work_packages]
+        self.assertEqual(ids, [_HELD])
+
+    def test_the_live_store_holds_the_re_identified_record(self) -> None:
         ids = [package.id for package in load_catalog(_ROOT).work_packages]
-        self.assertIn(_HELD, ids)
+        self.assertIn("RP-0009-astral-toolchain", ids)
+        self.assertNotIn(_HELD, ids)
 
     def test_a_held_package_is_still_a_package_id_to_the_verbs(self) -> None:
         self.assertTrue(is_work_package_id(_HELD))

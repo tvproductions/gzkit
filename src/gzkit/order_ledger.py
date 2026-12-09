@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Literal, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from gzkit.core.domain.identifiers import same_package
 from gzkit.events import (
     BaselinedReq,
     CarriedTag,
@@ -259,7 +260,7 @@ def approved_alterations(ledger: Ledger, work_package: str) -> set[str]:
     approved: set[str] = set()
     for move in _moves(ledger):
         items = move.get("approved_alterations")
-        if move.get("work_package") == work_package and isinstance(items, list):
+        if same_package(move.get("work_package"), work_package) and isinstance(items, list):
             approved.update(str(item) for item in items)
     return approved
 

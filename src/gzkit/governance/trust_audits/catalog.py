@@ -29,7 +29,7 @@ from jsonschema import Draft202012Validator
 
 from gzkit.advisory import emit_advisory
 from gzkit.config import GzkitConfig
-from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
+from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short, same_package
 from gzkit.core.id_resolver import IdResolutionError, load_identity_context, resolve
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
@@ -606,7 +606,8 @@ def _booked_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
 
     """
     held = {package.id for package in catalog.work_packages}
-    if missing := sorted(booked_work_package_ids(ledger) - held):
+    booked = booked_work_package_ids(ledger)
+    if missing := sorted(b for b in booked if not any(same_package(b, h) for h in held)):
         return [
             _err(
                 "work_packages",

@@ -95,7 +95,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
     because a FIX never moves.
   - The package is read through the order.
 - **`work_packages.json`**: the work packages and repair packages.
-  - Model `WorkPackage`; 1 held, `WP-01-astral-toolchain`.
+  - Model `WorkPackage`; 1 held, `RP-0009-astral-toolchain`, re-identified from
+    `WP-01-astral-toolchain` on 2026-12-09 (the minting's act 3).
   - Writers: `gz wp new`, `gz wp attach` and `gz wp evidence`. Their lifecycle moves are ledger
     events (`gz wp initiate`, `freeze`, `commence`, `accept`, `close`).
   - Ruled by RP-5, rulings 1 to 6 and the 2026-10-28 amendment.
@@ -545,7 +546,10 @@ revision of 2026-12-07):
 code is never reused (decision 2; W17; W30). The spent ledger is never rewritten: its rows are read
 under the names and fields they were written with (W5, W19). Ids alias through the ledger's
 `artifact_renamed` fold, which maps ids and never paths; a renamed page resolves through a
-path-alias map under `data/` (W51).
+path-alias map under `data/` (W51). *Amended 2026-12-09* (operator, verbatim *"A"*; the
+contract's § Rulings of 2026-12-09, the re-identified package's ledger): a package's old names
+and held id alias by derivation instead, the identifier module keying each to its record's short
+form, and the ledger's readers match a row's package by that key.
 
 | Old name | What it becomes | Ruled by |
 |---|---|---|

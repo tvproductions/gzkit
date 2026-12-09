@@ -47,7 +47,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
-from gzkit.core.domain.identifiers import DispatchId
+from gzkit.core.domain.identifiers import DispatchId, same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
     DISPATCH_ID_PATTERN,
@@ -305,7 +305,8 @@ def package_history(ledger: Ledger, work_package: str) -> list[LedgerEvent]:
     return [
         row
         for row in ledger.query()
-        if row.event in _HISTORY_EVENTS and row.extra.get("work_package") == work_package
+        if row.event in _HISTORY_EVENTS
+        and same_package(row.extra.get("work_package"), work_package)
     ]
 
 

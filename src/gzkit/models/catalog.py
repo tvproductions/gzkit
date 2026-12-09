@@ -75,10 +75,11 @@ ORDER_ID_KINDS: dict[str, type[WoRecordId | RoRecordId]] = {
     "repair": RoRecordId,
 }
 
-#: The package ids the store holds from before the identifier module, which its reader alone
-#: admits until the minting re-identifies them: `WP-01-astral-toolchain` becomes
-#: `RP-0009-astral-toolchain` (requirements model § 13.3; contract § Rulings of 2026-12-07). The
-#: identifier module's table is the one home of the mapping.
+#: The package ids from before the identifier module that the store's reader and `is_package_id`
+#: still admit: `WP-01-astral-toolchain`, re-identified `RP-0009-astral-toolchain` by the
+#: minting's act 3 (requirements model § 13.3; contract § Rulings of 2026-12-09). Ledger rows and
+#: verb inputs still name it; a record stored under it would collide with `RP-0009` in the
+#: series check. The identifier module's table is the one home of the mapping.
 HELD_LEGACY_PACKAGE_IDS = frozenset(RETIRED_WORK_PACKAGE_IDS)
 
 #: The validation-context key under which the store's reader passes the held ids.
