@@ -78,7 +78,7 @@ What was actually built, how it behaves, and what evidence exists.
 | Content type | Purpose | Key commands |
 |-------------|---------|-------------|
 | REQ | Named requirement with test linkage | `gz implement` |
-| TASK | Execution step, commit-traceable | ledger events |
+| [TASK](../../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) | Execution step, commit-traceable | ledger events |
 | Gate evidence | Test results, coverage, doc builds, BDD runs | `gz gates`, `gz implement` |
 | Commit traces | Git commits referencing governing artifact IDs | hooks |
 | Ledger events | Every state transition, every command, every gate check | implicit writes |
@@ -324,7 +324,7 @@ enforcement) that makes the behavioral methodology accountable.
 | ADR | Schema, lifecycle, gate enforcement | — |
 | OBPI | Schema, acceptance criteria, evidence linking | Execution planning (plan structure) |
 | REQ | Test linkage, spec-triangle traceability | — |
-| TASK | Ledger tracing, commit tracing | TDD, debugging, verification, anti-rationalization |
+| [TASK](../../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) | Ledger tracing, commit tracing | TDD, debugging, verification, anti-rationalization |
 
 ---
 
