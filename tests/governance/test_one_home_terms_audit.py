@@ -15,6 +15,7 @@ from pathlib import Path
 
 from gzkit.governance.trust_audits.one_home_terms import (
     BASELINE_RELPATH,
+    DATED_RECORD_FILES,
     MODEL_RELPATH,
     DefinitionSite,
     audit_one_home_terms,
@@ -177,10 +178,17 @@ class TestTheFilesItReads(unittest.TestCase):
             "docs/governance/notes-2026-12-01.md": "| Task | a step |\n",
             "docs/governance/harbor-ro9-x.md": "| Task | a step |\n",
             "docs/governance/drydock-taxonomy.md": "| Task | a step |\n",
+            "docs/design/ARCHITECTURE-PLANNING-MEMO.md": "| TASK | a step |\n",
+            "docs/governance/ieee/OPEN-QUESTIONS.md": "| Work package | `OBPI-0.35.0-14` |\n",
+            "docs/governance/ieee/design-candidates.md": "| Work package | `OBPI-0.35.0-14` |\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
             errors = audit_one_home_terms(self._project(tmp, files))
         self.assertEqual(errors, [])
+
+    def test_every_dated_record_it_skips_is_on_disk(self) -> None:
+        missing = [rel for rel in DATED_RECORD_FILES if not (_ROOT / rel).is_file()]
+        self.assertEqual(missing, [], "a skipped dated record that no longer exists hides nothing")
 
     def test_a_model_without_section_13_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

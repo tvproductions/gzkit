@@ -438,7 +438,7 @@
       "gates_step": "One-home terms (gz validate --one-home-terms)",
       "mechanism": "shrink-ratchet",
       "entries_path": "sites",
-      "baseline_count": 5,
+      "baseline_count": 2,
       "identity": {
         "kind": "fields",
         "fields": [

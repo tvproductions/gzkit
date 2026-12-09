@@ -3355,8 +3355,8 @@ kind's form with placeholders, never a record's own id. A row, line or paragraph
 It reads every Markdown file under `docs/` and the canonical `.gzkit` skills, rules, personas,
 agents, templates and chores, and the root `AGENTS.md`, `CLAUDE.md` and `README.md`. It does not
 read the requirements model itself, dated records (a path part carrying an ISO date, a
-`harbor-` record, the pages that close themselves as dated records, `proofs`, `archive`,
-`sources` and `raw`), or the record stores `docs/rnd`, `docs/design/adr` and `docs/releases`.
+`harbor-` record, the pages that close themselves as dated records, the records of rulings
+§ 13 later superseded, `proofs`, `archive`, `sources` and `raw`), or the record stores `docs/rnd`, `docs/design/adr` and `docs/releases`.
 Today's definitions sit in the shrink-only `data/one_home_terms_baseline.json`, keyed by file
 and term; a definition it does not hold fails, and so does a row whose definitions are gone or
 fewer.

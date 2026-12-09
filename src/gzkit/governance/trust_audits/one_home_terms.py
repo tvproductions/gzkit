@@ -31,7 +31,8 @@ rules, personas, agents, templates and chores, and the root `AGENTS.md`, `CLAUDE
 `README.md`. Not read: the home itself (the whole requirements model, since § 13 adopts § 12's
 level table and governs the model's other sections, W14); dated records, by the family's marker
 (a path part with an ISO date, a `harbor-` record), the pages that close themselves as dated
-records, and `proofs`, `archive`, `sources` and `raw` captures; and the record stores, the R&D
+records, the records of rulings § 13 later superseded, and `proofs`, `archive`, `sources` and
+`raw` captures; and the record stores, the R&D
 runs under `docs/rnd`, the ADR and OBPI records under `docs/design/adr` (frozen for past work,
 § 13.3), and the release notes under `docs/releases`.
 
@@ -94,10 +95,15 @@ RECORD_STORES = ("docs/rnd", "docs/design/adr", "docs/releases")
 #: A path part naming a dated record: an ISO date, or a drydock `harbor-` record.
 DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-")
 #: Dated records with no date in their name: the closed taxonomy walk and W35's amendment, and
-#: the two governance records the size-limit fence's boundary placed (GHI #1366).
+#: the two governance records the size-limit fence's boundary placed (GHI #1366); and three
+#: records of rulings § 13 later superseded, the closed architecture planning memo and the
+#: engineering-method questions and design grounding (operator, 2026-12-09: "A").
 DATED_RECORD_FILES = (
+    "docs/design/ARCHITECTURE-PLANNING-MEMO.md",
     "docs/governance/drydock-taxonomy.md",
     "docs/governance/drydock-w35-amendment.md",
+    "docs/governance/ieee/OPEN-QUESTIONS.md",
+    "docs/governance/ieee/design-candidates.md",
     "docs/governance/rule-version-history.md",
     "docs/governance/rules-tools-audits-refactors-alignment.md",
 )

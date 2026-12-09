@@ -2,23 +2,8 @@
   "_doc": "RP-0002's one-home witness, its term half (the contract's line under RP-0002 on docs/governance/harbor-pilotage-candidate-2026-10-15.md \u00a7 List of discrepancies, W93; operator, 2026-12-08, verbatim \"A\": the three definition shapes, a shrink-only baseline): every definition of a units-of-work term of the requirements model \u00a7 13, or of a \u00a7 13.2 kind's grammar, outside the model, seeded 2026-12-08 by `gz validate --one-home-terms`. Keyed by file and term, never line. A shrink-ratchet: rows only leave or lower, each site repaired (linked to \u00a7 13, reworded, or moved into \u00a7 13 by ruling), and the term half is whole when 'sites' is empty.",
   "sites": [
     {
-      "file": "docs/design/ARCHITECTURE-PLANNING-MEMO.md",
-      "term": "task",
-      "sites": 1
-    },
-    {
       "file": "docs/governance/GovZero/command-doctrine.md",
       "term": "order",
-      "sites": 1
-    },
-    {
-      "file": "docs/governance/ieee/OPEN-QUESTIONS.md",
-      "term": "work package",
-      "sites": 1
-    },
-    {
-      "file": "docs/governance/ieee/design-candidates.md",
-      "term": "work package",
       "sites": 1
     },
     {
