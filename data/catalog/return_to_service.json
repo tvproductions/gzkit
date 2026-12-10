@@ -1,4 +1,30 @@
 {
-  "_doc": "The return to service packages (docs/governance/harbor-pilotage-candidate-2026-10-15.md, \u00a7 Rulings of 2026-12-10, act 4; W32, W80): one record per opening of the out-of-service flag, RTS-nnnn-<slug>, naming why the vessel is out of service, its specification, exactly one of the contract written for an incident or the check level C or D of a scheduled check, and the WP- and RP- packages it carries. Edited only through `gz mx rts`. No lifecycle state is held here: its opening, binding and close live only in the ledger. Shape: src/gzkit/schemas/catalog_return_to_service.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
-  "return_to_service": []
+  "_doc": "The return to service packages (docs/governance/harbor-pilotage-candidate-2026-10-15.md, § Rulings of 2026-12-10, act 4; W32, W80): one record per opening of the out-of-service flag, RTS-nnnn-<slug>, naming why the vessel is out of service, its specification, exactly one of the contract written for an incident or the check level C or D of a scheduled check, and the WP- and RP- packages it carries. Edited only through `gz mx rts`. No lifecycle state is held here: its opening, binding and close live only in the ledger. Shape: src/gzkit/schemas/catalog_return_to_service.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
+  "return_to_service": [
+    {
+      "id": "RTS-0001-harbor-pilotage",
+      "why": "Safe mode lowers the ceremony's constraints and most of its safeguards so the structure can be re-rigged, reconfigured, retooled and restructured; this drydock repairs and realigns it.",
+      "specification": {
+        "contract": "docs/governance/harbor-pilotage-candidate-2026-10-15.md"
+      },
+      "packages": [
+        "RP-0000-drydock",
+        "RP-0001-cut-measurement",
+        "RP-0002-identity-seam",
+        "RP-0003-requirements-store",
+        "RP-0004-release",
+        "RP-0005-work-packages",
+        "RP-0006-canon-retirement",
+        "RP-0007-context-cut",
+        "RP-0008-in-flight-work",
+        "RP-0009-astral-toolchain",
+        "RP-0010-safe-mode-classification",
+        "RP-0011-intake",
+        "RP-0012-contractor-kit",
+        "RP-0013-mode-contract",
+        "RP-0014-obpi-forward-migration",
+        "RP-0015-project-structure"
+      ]
+    }
+  ]
 }
