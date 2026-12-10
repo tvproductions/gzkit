@@ -54,6 +54,8 @@ The contractor stops and waits on every structural question.
 
 The handback amendment: the compliance register with every RO-8 line cleared, and `gz adr status ADR-0.35.0` showing no pending brief.
 
+*Amended 2026-12-10* (operator, verbatim *"A"*; the contract's § Rulings of 2026-12-10), to the ruling of 2026-10-30 that moved acts 1 to 3 to civil rule: RP-8 closes at the handback when ADR-0.35.0 is frozen, the disposition plan of acts 1 to 3 is booked and act 4 has run, exit item 6 reading the work as disposed by that plan. Its two list-of-discrepancies lines and acts 1 to 3 are handed over at the handback as the booked plan, the first work under civil rule; *every RO-8 line cleared* and *no pending brief* are that work's own close, not this package's.
+
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's

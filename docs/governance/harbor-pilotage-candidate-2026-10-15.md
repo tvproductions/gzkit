@@ -1778,6 +1778,16 @@ regrowth line read *"24 tracked, the latest `a7daabf22`"* where the tree held 33
 and later commits had touched them. Corrected in place with a dated note; the grade and clearing
 condition stand. No line is added.
 
+**When RP-8 closes.** The ninth of act 3d's disagreements. RP-8's page witness read *"every RO-8
+line cleared, and `gz adr status ADR-0.35.0` showing no pending brief"*, both false at the handback
+since the ruling of 2026-10-30 (A′) moved acts 1 to 3 to civil rule, so RP-8 could not close in the
+drydock. Put: A, RP-8 closes at the handback on the freeze, the booked plan and act 4, its two lines
+and acts 1 to 3 handed over as the first work under civil rule (recommended); B, RP-8 open across
+return to service; C, the witness split, its civil-rule half a deferred finding. Operator: *"A"*.
+The page's witness is amended and the two lines marked handed over; RP-0008's record still names the
+old witness and takes the amendment as the first change order on its ladder when it is initiated, as
+RP-0002's does. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2431,8 +2441,8 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 
 ### RP-0008 (RP-8) — the in-flight work {#rp-8-the-in-flight-work}
 
-- `open` **retired** — ADR-0.35.0's nine unlanded briefs and the four repudiated OBPIs (0.34.0-02, 0.0.24-04, 0.0.26-02, 0.35.0-09), withdrawn as superseded, each naming where its REQs went. Authority: RO-8 rulings 1 and 2.
-- `open` **replaced** — their obligations, by catalog REQs finished as work packages in the 0.35.0 Release Package. Authority: RO-8 ruling 1.
+- `open` **retired** — ADR-0.35.0's nine unlanded briefs and the four repudiated OBPIs (0.34.0-02, 0.0.24-04, 0.0.26-02, 0.35.0-09), withdrawn as superseded, each naming where its REQs went. Authority: RO-8 rulings 1 and 2. *Handed over at the handback* as RP-8's booked plan, cleared under civil rule, not at RP-8's close (§ Rulings of 2026-12-10).
+- `open` **replaced** — their obligations, by catalog REQs finished as work packages in the 0.35.0 Release Package. Authority: RO-8 ruling 1. *Handed over at the handback* as RP-8's booked plan, cleared under civil rule, not at RP-8's close (§ Rulings of 2026-12-10).
 
 ### RP-0009 (RP-9) — the Astral toolchain {#rp-9-the-astral-toolchain}
 
