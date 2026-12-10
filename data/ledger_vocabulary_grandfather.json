@@ -7,12 +7,14 @@
     "constitution_created",
     "discovered_from",
     "intrinsic-complexity-attestation",
+    "mx_session_bound",
     "obpi_superseded",
     "section_ownership_unowned",
     "task_escalated",
     "validates"
   ],
   "notes": {
-    "section_ownership_unowned": "OBPI-0.35.0-04. Producer IS wired -- `_append_event_once` in src/gzkit/commands/content/unown.py emits it on the attested raise-path. Zero rows exist because `gz content unown` has not yet been run against this repository; the day-one declaration was minted at genesis and no section has been un-owned. Drains on the first real un-owning."
+    "section_ownership_unowned": "OBPI-0.35.0-04. Producer IS wired -- `_append_event_once` in src/gzkit/commands/content/unown.py emits it on the attested raise-path. Zero rows exist because `gz content unown` has not yet been run against this repository; the day-one declaration was minted at genesis and no section has been un-owned. Drains on the first real un-owning.",
+    "mx_session_bound": "The minting's act 4 (contract § Rulings of 2026-12-10, decision 4). Declared in task 2 before its producer, `gz mx rts bind`, lands in task 3; it fires once, when RTS-0001-harbor-pilotage is bound to the session open since 2026-10-20 in task 5, and drains then."
   }
 }

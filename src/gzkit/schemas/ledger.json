@@ -2056,6 +2056,9 @@
         },
         "contract_exit": {
           "type": "string"
+        },
+        "rts": {
+          "type": "string"
         }
       }
     },
@@ -2078,6 +2081,30 @@
             "string",
             "null"
           ],
+          "min_length": 1
+        },
+        "rts": {
+          "type": "string"
+        }
+      }
+    },
+    "mx_session_bound": {
+      "required": [
+        "session_id",
+        "rts",
+        "attestor"
+      ],
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "min_length": 1
+        },
+        "rts": {
+          "type": "string",
+          "min_length": 1
+        },
+        "attestor": {
+          "type": "string",
           "min_length": 1
         }
       }

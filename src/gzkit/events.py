@@ -1142,6 +1142,11 @@ class MxSessionOpenedEvent(_EventBase):
         "", description="The contract's § What is suspended body at entry; safe mode"
     )
     contract_exit: str = Field("", description="The contract's § Exit body at entry; safe mode")
+    rts: str = Field(
+        "",
+        description="The return to service package the opening serves (W32); empty on an "
+        "opening booked before act 4, which `mx_session_bound` may bind once",
+    )
 
 
 class MxSessionClosedEvent(_EventBase):
@@ -1162,6 +1167,25 @@ class MxSessionClosedEvent(_EventBase):
     operator_text: str | None = Field(
         None, min_length=1, description="The operator's words returning to service (ruling 224)"
     )
+    rts: str = Field(
+        "",
+        description="The return to service package this close closes, its closing event "
+        "(act 4 decision 5); empty on a close booked before act 4",
+    )
+
+
+class MxSessionBoundEvent(_EventBase):
+    """mx_session_bound event — an open session bound to its return to service package.
+
+    A session opened before `gz mx enter` required an RTS cites none; the operator binds
+    it once (contract § Rulings of 2026-12-10, act 4 decision 4). Booked by
+    `gz mx rts bind`, for an open session whose opening cites no RTS, never twice.
+    """
+
+    event: Literal["mx_session_bound"]
+    session_id: str = Field(..., min_length=1, description="The open session bound")
+    rts: str = Field(..., min_length=1, description="The return to service package it serves")
+    attestor: str = Field(..., min_length=1, description="The operator whose word bound it")
 
 
 class MxSessionLeaseExpiredEvent(_EventBase):
@@ -3082,6 +3106,7 @@ TypedLedgerEvent = Annotated[
     | EnforcementClaimVerifiedEvent
     | MxSessionOpenedEvent
     | MxSessionClosedEvent
+    | MxSessionBoundEvent
     | MxSessionLeaseExpiredEvent
     | MxSessionLeaseRenewedEvent
     | MxMarkerRepairedEvent
