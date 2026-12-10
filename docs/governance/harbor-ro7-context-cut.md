@@ -82,3 +82,23 @@ the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order
 W53 to W58, W81, W83). The dated rulings above keep their words; this section is their forward note.
 
 Wording only: *change order* reads *revision* (W27); a stage's *act* reads *task* (W37).
+
+## Evidence of 2026-12-10 — prescription on frontier models
+
+Recorded as evidence for this package's cuts, not as a change to its scope (operator, verbatim
+*"a"*; the contract's [§ Rulings of 2026-12-10](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-10)).
+Zeng et al., *Freehand: The Bitter Lesson Comes to Agent Harnesses*, arXiv:2612.02442v2
+(2026-12-09), report that on frontier models a harness that prescribes no workflow beat the
+first-party harnesses (Codex, Claude Code, Gemini CLI) in all 11 benchmark settings, by 5.1 points
+on average at about 45% lower cost, and name prescriptive prompts, mandated workflow stages and
+recurring runtime reminders as the main driver of both the score loss and the cost; on lower-tier
+models the first-party harnesses win again. The study measures benchmark score, cost and time on
+self-contained tasks, not governance, traceability or continuity across sessions, and keeps
+permissions, sandboxing and budgets outside the model as boundaries.
+
+Read for this package: a clause that tells the agent *how* to solve a task (a stage order, a ritual,
+a reminder repeated each turn) carries a measured cost on a frontier model, which a cut chosen by
+cause may weigh; a clause that bounds *what* the agent may do, or records what it did, is not what
+the study tested. Whether gzkit's prescriptive layer should exist at all is a deferred finding for
+civil rule, tracked as its own GitHub issue, and does not widen this package (the seal of
+2026-12-06).

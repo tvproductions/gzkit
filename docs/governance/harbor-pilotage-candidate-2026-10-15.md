@@ -1749,6 +1749,15 @@ landed. Put: A, the row amended in place, each marked moved, its words kept (rec
 for act 5's re-attestation to read against the page; C, a line under RP-0003. Operator: *"A"*.
 Amended. No line is added.
 
+**The harness-preset study.** Put by the operator: arXiv:2612.02442v2 (Zeng et al., *Freehand: The
+Bitter Lesson Comes to Agent Harnesses*, 2026-12-09), read as saying gzkit should stop. Read: on
+frontier models a harness prescribing no workflow beat the first-party harnesses in 11 of 11
+benchmark settings at lower cost, naming prescriptive prompts, mandated stages and runtime reminders
+as the cost, with governance outcomes unmeasured. Put: A, evidence under RP-7 for its cuts chosen by
+cause and a deferred finding for civil rule, the drydock continuing (recommended); B, an R&D run now,
+against the seal of 2026-12-06; C, a stop, its scope named. Operator: *"a"*. RP-7's page carries the
+evidence note; the deferred finding is #1439. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
