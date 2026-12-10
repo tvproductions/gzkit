@@ -34,7 +34,7 @@ INV-017 (*"Each ADR checklist item MUST map to exactly one OBPI"*, PRD:1122) aga
 
 8. **GovZero: only what the drydock contradicts** (selection *"A"*): RO-6 corrects GovZero text today's rulings make wrong; GHI #1188, stale docs as a class with its per-file table and freshness witness, goes to the docs-consolidation chore and stays open until that chore exists (routing comment on the issue).
 
-9. **The four skills are in scope** (selection *"A"*): `gz-status`, `gz-design`, `gz-plan` and `gz-adr-create` lose *"Names are chosen later"* and *"An ADR in flight may be revised to take more OBPIs"*, with `obpi-pipeline-control-rationale.md:114` and the control inventory JSON that carry the same sentence; each skill edit bumps its version and is followed by `gz agent sync control-surfaces`.
+9. **The four skills are in scope** (selection *"A"*): `gz-status`, `gz-design`, `gz-plan` and `gz-adr-create` lose *"Names are chosen later"* and *"An ADR in flight may be revised to take more OBPIs"*, with `obpi-pipeline-control-rationale.md:114` and the control inventory JSON that carry the same sentence; each skill edit bumps its version and is followed by `gz agent sync control-surfaces`. *Amended 2026-12-10* (operator, verbatim *"A"*; the contract's § Rulings of 2026-12-10): a fifth skill, `gz-obpi-pipeline`, carries *"An ADR in flight may be revised to take more OBPIs"* and is in scope with the four (measured 2026-12-10; *"Names are chosen later"* is in the four alone).
 
 ## Tranches (for the contractor)
 
