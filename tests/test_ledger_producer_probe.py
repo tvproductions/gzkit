@@ -516,6 +516,40 @@ class MxLeaseRenewalProducerProbeTests(unittest.TestCase):
         self.assertEqual(observation.status, "failed")
 
 
+class MxSessionBindingProducerProbeTests(unittest.TestCase):
+    """The real binding books one `mx_session_bound` naming its RTS (act 4 decision 4)."""
+
+    def test_the_real_binding_books_one_record_in_a_disposable_project(self):
+        observation = probe_producer("mx_session_bound")
+        self.assertEqual(observation.status, "verified", observation.error)
+        self.assertEqual(observation.producer, "gzkit.mx.rts.record_binding")
+        self.assertEqual(observation.record_count, 1)
+        self.assertEqual(observation.subject, "producer-probe-session")
+
+    def test_a_binding_that_books_no_binding_gets_no_credit(self):
+        from gzkit.ledger import LedgerEvent  # noqa: PLC0415
+
+        def other_row(session_id: str, rts: str, attestor: str, words: str) -> LedgerEvent:
+            extra = {"session_id": session_id, "reason": rts, "attestor": attestor}
+            return LedgerEvent(event="mx_session_opened", id=words, extra=extra)
+
+        with patch("gzkit.mx.rts.bound_event", other_row):
+            observation = probe_producer("mx_session_bound")
+        self.assertEqual(observation.status, "failed")
+
+    def test_a_binding_that_names_another_rts_gets_no_credit(self):
+        from gzkit.mx import rts  # noqa: PLC0415
+
+        real = rts.record_binding
+
+        def bind_elsewhere(root: Path, ledger: Any, _rts: str, attestor: str, words: str) -> Any:
+            return real(root, ledger, "RTS-0009-elsewhere", attestor, words)
+
+        with patch.object(rts, "record_binding", bind_elsewhere):
+            observation = probe_producer("mx_session_bound")
+        self.assertEqual(observation.status, "failed")
+
+
 class CatalogProducerProbeTests(unittest.TestCase):
     """The catalog writers book their events and refuse what the grammar refuses (RO-3)."""
 
