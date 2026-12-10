@@ -1734,6 +1734,12 @@ take it; C, `gz wp change` widened to a package not initiated. Operator: *"A"*. 
 RP-0002's record still reads its witness closed at zero, and its first change order amends it to
 this ruling's words. No line is added.
 
+**RP-0002's page on sub-ids.** The third of act 3d's disagreements. The page's revision of
+2026-12-07 reads *"`O2`-style sub-ids stay citations"*, against W90 and § Rulings of 2026-12-07
+item 15, *"No page-coined sub-id survives return to service"*. Put: A, the page sentence amended in
+place, sub-ids standing only until act 5's sweep rewrites them, its dated words kept (recommended);
+B, left for act 5's sweep; C, a line under RP-0002. Operator: *"A"*. Amended. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

@@ -224,7 +224,10 @@ W53 to W58, W81, W83). The dated rulings above keep their words; this section is
 - the table of kinds derived from the classes and witnessed against the requirements model's list
   (W14, W34);
 - old names resolving as aliases (`RO-n`, `WP-01`, `ORD-…`); `O2`-style sub-ids stay citations (the
-  conceptual-model decision *the sub-ids are settled*);
+  conceptual-model decision *the sub-ids are settled*); *amended 2026-12-10* (operator, verbatim
+  *"A"*; the contract's § Rulings of 2026-12-10): only until the minting's act 5 rewrites each to the
+  id of the record that replaces it, since no page-coined sub-id survives return to service (W90;
+  § Rulings of 2026-12-07 item 15; RP-0000's sub-id line);
 - findings 1 and 2's lines: the witness blind to a kind after `\b`, and the parent fields read nowhere;
 - the ADR's class among the others: the decision id `ADR-nnnn-<slug>`, its short form `ADR-nnnn` and
   the edition reference `ADR-nnnn-nnn` (W17, W82), parsed and ordered here with nothing authoring or
@@ -299,6 +302,9 @@ vocabulary from the requirements model on every run and refuses a definition of 
 term or a § 13.2 kind's grammar outside it, by table row, bold lead or glossary heading, a
 definition linking § 13 passing as a pointer. It reads the live text by the prose fences'
 convention, never the model itself, dated records or the record stores; today's 17 definitions
-sit in the shrink-only `data/one_home_terms_baseline.json`. The project glossary's half joins it
+sit in the shrink-only `data/one_home_terms_baseline.json`. *Corrected 2026-12-10:* the 17 were
+drained 2026-12-09 and the baseline is empty, and the witness reads the model too, outside § 13
+and § 12's level table (the contract's § Rulings of 2026-12-09, the held definitions drained and the
+model outside its home). The project glossary's half joins it
 when RP-12 builds `data/glossary.json`, tracked by an `open` line under RP-12 (operator, by
 selection: *"Open line, blocks (Recommended)"*).
