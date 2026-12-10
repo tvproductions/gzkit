@@ -156,6 +156,9 @@ Tranche 1 lands `gz validate --id-seam`, one scope in the default `gz check`:
   or withdrawn one recorded as such. A `@covers` binds on a module- or class-level definition; one
   on a function nested in a test body is that test's fixture (`covers()`'s own negative tests).
 - **Close condition.** The baseline is empty; the resolution check passes; `gz check` passes.
+  *Amended 2026-12-10* (operator, verbatim *"a"*; the contract's § Rulings of 2026-12-10): the
+  baseline holds no row but the `spelling` rows of the seam's marked fallback, which the ruling of
+  2026-12-08 keeps and which only shrink.
 
 ## Tranches
 
