@@ -635,3 +635,25 @@ class TestTheCloseNamesItsRts(SilencedConsoleTestCase):
             self._exit(root)
             (closed,) = _read_ledger_events(root, "mx_session_closed")
         self.assertEqual(closed["rts"], "RTS-0001-harbor")
+
+
+class TestTheExitNamesItsRtsOutputContract(SilencedConsoleTestCase):
+    """GHI #1303's acceptance: `gz mx exit` names the package it closes."""
+
+    # output-contract: the close line naming the package is the operator-facing rendering.
+
+    def test_the_close_line_names_the_package(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = _mk_root(tmp)
+            rts = enter_with_rts(reason="r", attestor="g0", inspection_scope=[], project_root=root)
+            buffer = io.StringIO()
+            with mock.patch(
+                "gzkit.commands.mx_cmd.console", Console(file=buffer, width=400, color_system=None)
+            ):
+                mx_exit_cmd(
+                    attestor="g0",
+                    operator_text="return it to service",
+                    project_root=root,
+                    _run_guards=_green_guard,
+                )
+        self.assertIn(f"closes {rts}", buffer.getvalue())
