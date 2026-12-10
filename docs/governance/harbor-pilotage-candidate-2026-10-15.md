@@ -1700,6 +1700,16 @@ write path and the readers resolving through the ledger's rename fold; C, the st
 only the fields reworded. Operator: *"A"*. RP-0005's line on WP-01's retired terms is cleared. No
 line is added.
 
+**Act 3d: the held packages minted.** Each held package's row, page and list-of-discrepancies lines
+were read and its record drafted after `RP-0009-astral-toolchain`'s: a lane, a footprint of paths on
+disk, and its four sections, each unit of its procedure to be minted at act 5 as an `RO-` in the
+package or, where it is construction, a `WO-` in a work package (W80), `RP-0012`'s as its row rules.
+Put as one table: A, the fifteen minted as drafted, RP-0001 and RP-0008 lite and the rest heavy, the
+sub-id citations kept for act 5's sweep, RP-0010 minted parked (recommended); B, amended first; C,
+held for review. Operator: *"A"*. `RP-0000` to `RP-0015` are records, issueless under
+`data/held_package_issue_baseline.json` until act 5. The drafting read ten disagreements inside the
+contract, put to the operator for ruling one at a time. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
