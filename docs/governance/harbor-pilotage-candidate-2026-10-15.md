@@ -1788,6 +1788,17 @@ The page's witness is amended and the two lines marked handed over; RP-0008's re
 old witness and takes the amendment as the first change order on its ladder when it is initiated, as
 RP-0002's does. No line is added.
 
+**RP-12's floor table.** The tenth of act 3d's disagreements, already an open line under RP-0012
+(finding 7, *"agree"*, 2026-12-06): § The witness floor's rows 4, 5 and 8 read *"Half"*,
+*"Partial"* and *"Nothing"* though O5 built the stop record and holds and O6 the buy-back and the
+red-witness review. Put, as timing: A, the three corrected in place now from the code, each in the
+table's *built, not yet accepted* form, the line staying open for refusal 15 (recommended); B, left
+until refusal 15 lands; C, left to act 5. Operator: *"A"*. Corrected; the line stays open. Not put,
+being settled: ruling 301's order takes its id at act 5 with every O-number, and
+`data/dock_trial_order.json` is null by ruling 276 until the dock-trial order opens; ruling 267's
+dock-trial package, holding no number among RP-0000 to RP-0015, is minted at act 5 and its
+inventory lists it. Act 3d's ten disagreements are disposed. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2373,7 +2384,7 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 
 ### RP-0012 (RP-12) — the contractor kit {#rp-12-the-contractor-kit}
 
-- `open` **blocks return to service** — refusal 15 has not landed: ruling 33 (*"A"*, 2026-11-04) composes the transfer of custody from its sources and *"lands with O7 beside the turnover"*, but ruling 25's table and O7's cut left it out, O7 was signed on its page on 2026-12-05, and row 15 of § The witness floor reads *"Nothing"*; rows 4, 5 and 8 still read as though O5 and O6 had not built the stop record, the buy-back and the red-witness review. Cleared when refusal 15 and the composing verb land under O7, O7's re-attestation waiting on them, and the floor table reads true. Authority: operator, 2026-12-06, verbatim *"agree"* (§ Rulings of 2026-12-06, finding 7).
+- `open` **blocks return to service** — refusal 15 has not landed: ruling 33 (*"A"*, 2026-11-04) composes the transfer of custody from its sources and *"lands with O7 beside the turnover"*, but ruling 25's table and O7's cut left it out, O7 was signed on its page on 2026-12-05, and row 15 of § The witness floor reads *"Nothing"*; rows 4, 5 and 8 still read as though O5 and O6 had not built the stop record, the buy-back and the red-witness review. *Rows 4, 5 and 8 corrected 2026-12-10 (§ Rulings of 2026-12-10); refusal 15 remains.* Cleared when refusal 15 and the composing verb land under O7, O7's re-attestation waiting on them, and the floor table reads true. Authority: operator, 2026-12-06, verbatim *"agree"* (§ Rulings of 2026-12-06, finding 7).
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — no FIX record exists: `data/catalog/fixes.json` is absent and the repair requirement is `RepairReq` in `reqs.json`. Cleared when `FIX-nnnn-<slug>` records live in `fixes.json`, each naming its order and no package, with `supersedes` and `repeats`, written by a `gz` verb, and `RepairReq` retired. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W6 to W9, W13, W16 and W86.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — two proof paths stand: only `req_proof_recorded` exists (`events.py:1831`), and the REQ-kind checks read brief-scoped REQs only. Cleared when one `proof_recorded` event with an `obligation` field serves REQ and FIX, and `@covers`, the fence resolver and `--req-kind-discipline` read catalog REQs and FIXes, and `proof_status` reads one vocabulary. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W18, W77 and W86.
 - `open` **blocks return to service** (added 2026-12-07, § Rulings of 2026-12-07 item 16) — the order record lists no REQs or FIXes (`models/catalog.py:228-246`, ruling 46), and the task's start event names no order (`events.py:740`). Cleared when an order lists what it binds, editable while `opened` and fixed at its order freeze, the `frozen` event booking each at its `edits` count and a catalog REQ bound by at most one open order at a time; and a task's parent is its one REQ or FIX, its start event naming its order, a validator holding the obligation to that order's list. Authority: operator, 2026-12-07, verbatim *"accept"* (W93); placed by W21 and W22.
