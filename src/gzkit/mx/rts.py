@@ -10,17 +10,23 @@ the ledger (contract § Rulings of 2026-12-10, act 4 decision 1). Three events c
   W48's ratification event takes that role.
 
 This module is the one reader of those three, so every caller resolves a session's RTS,
-an RTS's session and an RTS's closure the same way.
+an RTS's session and an RTS's closure the same way, and the one writer of the binding.
 """
 
+from typing import TYPE_CHECKING
+
 from gzkit.ledger import Ledger, LedgerEvent
+from gzkit.mx import marker
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 OPENED_EVENT = "mx_session_opened"
 BOUND_EVENT = "mx_session_bound"
 CLOSED_EVENT = "mx_session_closed"
 
 
-def bound_event(session_id: str, rts: str, attestor: str) -> LedgerEvent:
+def bound_event(session_id: str, rts: str, attestor: str, operator_text: str) -> LedgerEvent:
     """Build the `mx_session_bound` row binding an open session to its RTS (decision 4).
 
     Typed by :class:`gzkit.events.MxSessionBoundEvent` at parse time.
@@ -32,7 +38,12 @@ def bound_event(session_id: str, rts: str, attestor: str) -> LedgerEvent:
     return LedgerEvent(
         event=BOUND_EVENT,
         id=session_id,
-        extra={"session_id": session_id, "rts": rts, "attestor": attestor},
+        extra={
+            "session_id": session_id,
+            "rts": rts,
+            "attestor": attestor,
+            "operator_text": operator_text,
+        },
     )
 
 
@@ -111,3 +122,57 @@ def booked_rts_ids(ledger: Ledger) -> set[str]:
         for row in ledger.query(event_type=event, stream="history")
         if (rts := _cited(row))
     }
+
+
+_RULINGS = "The rulings are the contract's § Rulings of 2026-12-10, act 4."
+
+
+class NoOpenSessionError(LookupError):
+    """No MX session is open, so there is nothing to bind."""
+
+
+class BindingRefusedError(ValueError):
+    """A binding act 4's decision 4 refuses; nothing was booked."""
+
+
+def record_binding(
+    project_root: Path, ledger: Ledger, rts: str, attestor: str, operator_text: str
+) -> LedgerEvent:
+    """Bind the open session to ``rts`` and book `mx_session_bound`, once (decision 4).
+
+    The caller has read the operator's mark and found ``rts`` in the store. Refused, with
+    nothing booked: a session whose opening cites an RTS or that is bound already, an RTS
+    that backs another opening (W32's one per opening), and a closed RTS.
+
+    Returns:
+        The row as the ledger committed it.
+
+    Raises:
+        NoOpenSessionError: The MX condition is not on.
+        BindingRefusedError: Decision 4 or W32 refuses the binding.
+
+    """
+    condition = marker.condition(project_root, ledger.path)
+    if not condition.on or condition.marker is None:
+        msg = (
+            "No MX session is open, so there is nothing to bind. A session opened through "
+            "`gz mx enter --rts <RTS-id>` cites its package already (act 4 decision 4)."
+        )
+        raise NoOpenSessionError(msg)
+    session_id = condition.marker.session_id
+    if (cited := session_rts(ledger, session_id)) is not None:
+        msg = (
+            f"Session {session_id} already serves {cited}; a session is bound once, and only "
+            f"when its opening cites no return to service package. {_RULINGS}"
+        )
+        raise BindingRefusedError(msg)
+    if (backed := rts_session(ledger, rts)) is not None:
+        msg = (
+            f"{rts} already backs session {backed}; one return to service package per opening "
+            f"of the flag (W32). {_RULINGS}"
+        )
+        raise BindingRefusedError(msg)
+    if rts in closed_rts_ids(ledger):
+        msg = f"{rts} has closed and backs no opening. {_RULINGS}"
+        raise BindingRefusedError(msg)
+    return ledger.append(bound_event(session_id, rts, attestor, operator_text))

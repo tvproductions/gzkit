@@ -69,7 +69,7 @@ class TestTheBoundEvent(unittest.TestCase):
     """Decision 4: the binding names the session, the RTS and the operator's attestor."""
 
     def test_the_binding_parses_as_its_typed_event(self):
-        row = bound_event("s-1", "RTS-0001-harbor", "g0")
+        row = bound_event("s-1", "RTS-0001-harbor", "g0", "bind it")
         typed = parse_typed_event(
             {"schema": "gzkit.ledger.v1", "event": row.event, "id": row.id, "ts": row.ts}
             | row.extra
@@ -77,7 +77,8 @@ class TestTheBoundEvent(unittest.TestCase):
         if not isinstance(typed, MxSessionBoundEvent):
             self.fail(f"the binding parsed as {type(typed).__name__}")
         self.assertEqual(
-            (typed.session_id, typed.rts, typed.attestor), ("s-1", "RTS-0001-harbor", "g0")
+            (typed.session_id, typed.rts, typed.attestor, typed.operator_text),
+            ("s-1", "RTS-0001-harbor", "g0", "bind it"),
         )
         self.assertEqual(row.event, BOUND_EVENT)
 
@@ -101,15 +102,15 @@ class TestSessionRts(_LedgerCase):
         self.assertEqual(session_rts(self.ledger, "s-1"), "RTS-0002-check")
 
     def test_a_session_opened_without_one_reads_its_binding(self):
-        self.book(_opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0"))
+        self.book(_opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0", "bind it"))
         self.assertEqual(session_rts(self.ledger, "s-1"), "RTS-0001-harbor")
 
     def test_a_session_neither_cited_nor_bound_has_none(self):
-        self.book(_opened("s-1"), bound_event("s-2", "RTS-0001-harbor", "g0"))
+        self.book(_opened("s-1"), bound_event("s-2", "RTS-0001-harbor", "g0", "bind it"))
         self.assertIsNone(session_rts(self.ledger, "s-1"))
 
     def test_an_rts_names_the_session_it_backs(self):
-        self.book(_opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0"))
+        self.book(_opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0", "bind it"))
         self.book(_opened("s-2", "RTS-0002-check"))
         self.assertEqual(rts_session(self.ledger, "RTS-0001-harbor"), "s-1")
         self.assertEqual(rts_session(self.ledger, "RTS-0002-check"), "s-2")
@@ -128,7 +129,9 @@ class TestClosedRts(_LedgerCase):
         self.assertEqual(closed_rts_ids(self.ledger), set())
 
     def test_a_close_without_the_field_closes_the_rts_its_session_resolves_to(self):
-        self.book(_opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0"), _closed("s-1"))
+        self.book(
+            _opened("s-1"), bound_event("s-1", "RTS-0001-harbor", "g0", "bind it"), _closed("s-1")
+        )
         self.assertEqual(closed_rts_ids(self.ledger), {"RTS-0001-harbor"})
 
 
@@ -139,7 +142,7 @@ class TestBookedRts(_LedgerCase):
         self.book(
             _opened("s-1", "RTS-0002-check"),
             _opened("s-2"),
-            bound_event("s-2", "RTS-0001-harbor", "g0"),
+            bound_event("s-2", "RTS-0001-harbor", "g0", "bind it"),
             _closed("s-3", "RTS-0005-gone"),
         )
         self.assertEqual(

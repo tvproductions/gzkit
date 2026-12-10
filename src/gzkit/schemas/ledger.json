@@ -2092,7 +2092,8 @@
       "required": [
         "session_id",
         "rts",
-        "attestor"
+        "attestor",
+        "operator_text"
       ],
       "properties": {
         "session_id": {
@@ -2104,6 +2105,10 @@
           "min_length": 1
         },
         "attestor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "operator_text": {
           "type": "string",
           "min_length": 1
         }

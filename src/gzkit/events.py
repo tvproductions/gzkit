@@ -1179,13 +1179,15 @@ class MxSessionBoundEvent(_EventBase):
 
     A session opened before `gz mx enter` required an RTS cites none; the operator binds
     it once (contract § Rulings of 2026-12-10, act 4 decision 4). Booked by
-    `gz mx rts bind`, for an open session whose opening cites no RTS, never twice.
+    `gz mx rts bind`, for an open session whose opening cites no RTS, never twice. The
+    binding is the operator's act, so it carries their words (RP-12 rulings 32 and 225).
     """
 
     event: Literal["mx_session_bound"]
     session_id: str = Field(..., min_length=1, description="The open session bound")
     rts: str = Field(..., min_length=1, description="The return to service package it serves")
     attestor: str = Field(..., min_length=1, description="The operator whose word bound it")
+    operator_text: str = Field(..., min_length=1, description="The operator's words, verbatim")
 
 
 class MxSessionLeaseExpiredEvent(_EventBase):

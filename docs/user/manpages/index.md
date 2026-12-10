@@ -79,6 +79,9 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz mx exit`](mx-exit.md) | Close the Maintenance Hangar — hard gate (re-run every guard at full strength) |
 | [`gz mx renew`](mx-renew.md) | Renew the open session's lease; runs no guard |
 | [`gz mx repair`](mx-repair.md) | Repair an unreadable, missing or unbound marker |
+| [`gz mx rts new`](mx-rts-new.md) | Write a new return to service package with the next `RTS-nnnn-<slug>` |
+| [`gz mx rts carry`](mx-rts-carry.md) | Add packages to a return to service package, add-only |
+| [`gz mx rts bind`](mx-rts-bind.md) | Bind the open session to its return to service package, once |
 | [`gz permitted-entry`](permitted-entry.md) | Airlock permitted-entry door — ad-hoc reconnaissance, light repair at most |
 | [`gz register-adrs`](register-adrs.md) | Register existing ADR packages and linked OBPIs into ledger |
 | [`gz personas drift`](personas-drift.md) | Report persona trait adherence from behavioral proxies |

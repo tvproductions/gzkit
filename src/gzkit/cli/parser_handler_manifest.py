@@ -78,6 +78,10 @@ _LAZY_HANDLERS: dict[str, str] = {
     "wp_order_transition_cmd": "gzkit.commands.wp_order",
     "wp_order_accept_cmd": "gzkit.commands.wp_order",
     "wp_order_close_cmd": "gzkit.commands.wp_order",
+    # --- mx rts group (parser_governance, act 4) ---
+    "mx_rts_new_cmd": "gzkit.commands.mx_rts",
+    "mx_rts_carry_cmd": "gzkit.commands.mx_rts",
+    "mx_rts_bind_cmd": "gzkit.commands.mx_rts",
     # --- wp req group (parser_wp_req, RP-12 O2 task 2) ---
     "wp_req_new_cmd": "gzkit.commands.wp_req",
     # --- wp tag group (parser_wp_tag, RP-12 O3 task 2) ---

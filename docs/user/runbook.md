@@ -2209,10 +2209,16 @@ uv run gz mx renew --attestor g0
 
 # Return to service — hard gate (every guard at full strength; you sign on all-green, your words recorded)
 uv run gz mx exit --attestor g0 --operator-text "<your exact words>"
+
+# The return to service package each opening serves (W32): write it, add packages, bind an older session once
+uv run gz mx rts new --slug <slug> --why "<why it is out of service>" --contract <contract path>
+uv run gz mx rts carry RTS-0001 RP-0002-identity-seam
+uv run gz mx rts bind RTS-0001 --attestor g0 --operator-text "<your exact words>"
 ```
 
 See `gz mx enter --help` and [`docs/user/manpages/mx-enter.md`](manpages/mx-enter.md) for full options.
 See `gz mx exit --help` and [`docs/user/manpages/mx-exit.md`](manpages/mx-exit.md) for exit gate details.
+See [`docs/user/manpages/mx-rts-new.md`](manpages/mx-rts-new.md), [`mx-rts-carry.md`](manpages/mx-rts-carry.md) and [`mx-rts-bind.md`](manpages/mx-rts-bind.md) for the return to service package's record in `data/catalog/return_to_service.json`.
 See `gz mx renew --help` and [`docs/user/manpages/mx-renew.md`](manpages/mx-renew.md) for lease renewal. When the banner reports an unreadable or unbound marker, every guard is at full strength until `uv run gz mx repair --attestor g0` runs; see [`docs/user/manpages/mx-repair.md`](manpages/mx-repair.md).
 The marker file (`.gzkit/mx.json`) and the `mx_session_opened` ledger event are the two
 truth-sources. A hand-created marker without a matching ledger event is void (anti-contrivance).

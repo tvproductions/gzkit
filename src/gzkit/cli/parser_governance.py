@@ -985,6 +985,118 @@ def register_governance_parsers(  # noqa: PLR0915
     )
     p_mx_repair.set_defaults(func=_mx_dispatch)
 
+    # gz mx rts: the return to service packages (act 4, contract § Rulings of 2026-12-10)
+    p_mx_rts = mx_commands.add_parser(
+        "rts",
+        help="Return to service packages: one per opening of the out-of-service flag",
+        description=(
+            "Commands over the return to service packages in\n"
+            "data/catalog/return_to_service.json. An RTS-nnnn-<slug> record names why the\n"
+            "vessel is out of service, its specification (a contract, or a check level C or\n"
+            "D) and the work and repair packages it carries (W32; act 4 decisions 1 to 4)."
+        ),
+        epilog=build_epilog(
+            [
+                "gz mx rts new --slug harbor --why 'The guards are down.' --contract docs/c.md",
+                "gz mx rts carry RTS-0001-harbor RP-0003-mx-hardening",
+            ]
+        ),
+    )
+    rts_commands = p_mx_rts.add_subparsers(dest="rts_command")
+    rts_commands.required = True
+
+    p_mx_rts_new = rts_commands.add_parser(
+        "new",
+        help="Write a new return to service package with the next RTS-nnnn-<slug>",
+        description=(
+            "Write a new return to service package with the next RTS-nnnn-<slug>: why the\n"
+            "vessel is out of service, exactly one specification, and the packages it\n"
+            "carries from the start (act 4 decisions 2 and 3). A refusal writes nothing."
+        ),
+        epilog=build_epilog(
+            [
+                "gz mx rts new --slug harbor --why 'The guards are down.' --contract docs/c.md",
+                "gz mx rts new --slug c-check --why 'The scheduled C check.' --check C",
+                "gz mx rts new --slug h --why 'Repair.' --contract docs/c.md --carry RP-0001-a",
+            ]
+        ),
+    )
+    p_mx_rts_new.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
+    p_mx_rts_new.add_argument("--why", required=True, help="Why the vessel is out of service")
+    p_mx_rts_new_spec = p_mx_rts_new.add_mutually_exclusive_group(required=True)
+    p_mx_rts_new_spec.add_argument(
+        "--contract", metavar="PATH", help="An incident's contract, a project-relative path"
+    )
+    p_mx_rts_new_spec.add_argument(
+        "--check", choices=("C", "D"), help="A scheduled check's level, C or D"
+    )
+    p_mx_rts_new.add_argument(
+        "--carry",
+        dest="packages",
+        action="append",
+        default=[],
+        metavar="PACKAGE",
+        help="A WP- or RP- package it carries (repeatable)",
+    )
+    add_json_flag(p_mx_rts_new)
+    p_mx_rts_new.set_defaults(
+        func=lambda a: _lazy("mx_rts_new_cmd")(
+            slug=a.slug,
+            why=a.why,
+            contract=a.contract,
+            check=a.check,
+            packages=a.packages,
+            as_json=a.as_json,
+        )
+    )
+
+    p_mx_rts_carry = rts_commands.add_parser(
+        "carry",
+        help="Add packages to a return to service package, add-only",
+        description=(
+            "Add work or repair packages to a return to service package's carried set.\n"
+            "Add-only; refuses a package the store does not hold, one another package not\n"
+            "closed carries, and a closed package (act 4 decision 3)."
+        ),
+        epilog=build_epilog(["gz mx rts carry RTS-0001-harbor RP-0003-mx-hardening WP-0002-kit"]),
+    )
+    p_mx_rts_carry.add_argument("rts", help="The return to service package, RTS-nnnn[-<slug>]")
+    p_mx_rts_carry.add_argument("packages", nargs="+", help="WP- or RP- package ids to carry")
+    add_json_flag(p_mx_rts_carry)
+    p_mx_rts_carry.set_defaults(
+        func=lambda a: _lazy("mx_rts_carry_cmd")(rts=a.rts, packages=a.packages, as_json=a.as_json)
+    )
+
+    p_mx_rts_bind = rts_commands.add_parser(
+        "bind",
+        help="Bind the open session to its return to service package, once (operator only)",
+        description=(
+            "Book mx_session_bound for the open MX session whose opening cites no return to\n"
+            "service package, once (act 4 decision 4). The operator's act: it carries\n"
+            "--attestor and their words, and refuses a subagent's call (RP-12 ruling 225)."
+        ),
+        epilog=build_epilog(
+            ["gz mx rts bind RTS-0001-harbor --attestor g0 --operator-text 'bind it'"]
+        ),
+    )
+    p_mx_rts_bind.add_argument("rts", help="The return to service package, RTS-nnnn[-<slug>]")
+    p_mx_rts_bind.add_argument(
+        "--attestor", required=True, help="Operator identity binding the session (never an agent)"
+    )
+    p_mx_rts_bind.add_argument(
+        "--operator-text", required=True, help="The operator's words, verbatim (ruling 225)"
+    )
+    add_json_flag(p_mx_rts_bind)
+    p_mx_rts_bind.set_defaults(
+        func=lambda a: _lazy("mx_rts_bind_cmd")(
+            rts=a.rts,
+            attestor=a.attestor,
+            operator_text=a.operator_text,
+            called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
+            as_json=a.as_json,
+        )
+    )
+
     # gz permitted-entry — the airlock's third door (ADR-0.33.0, OBPI-05) ---------
     def _permitted_entry_dispatch(a: argparse.Namespace) -> None:
         """Route gz permitted-entry to its handler (local import for lazy loading)."""

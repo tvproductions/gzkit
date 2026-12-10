@@ -99,6 +99,26 @@ it, and books one `mx_marker_repaired` event. A healthy marker is left alone. Th
 recovery the condition's announcement names (operator ruling 2026-10-31, GHI #1273). See
 [`gz mx repair`](mx-repair.md).
 
+### rts
+
+The return to service packages, `RTS-nnnn-<slug>`, one per opening of the out-of-service
+flag (W32), in `data/catalog/return_to_service.json`. Each names why the vessel is out of
+service, its specification (a contract, or a check level C or D) and the work and repair
+packages it carries; its opening, binding and close live in the ledger (contract § Rulings of
+2026-12-10, act 4).
+
+<!-- gz-validate-skip: command-shape -->
+```bash
+gz mx rts new --slug SLUG --why WHY (--contract PATH | --check {C,D}) [--carry PACKAGE]
+gz mx rts carry RTS PACKAGE [PACKAGE ...]
+gz mx rts bind RTS --attestor ATTESTOR --operator-text TEXT
+```
+
+`new` writes the next record, `carry` adds packages add-only, and `bind` books
+`mx_session_bound` once for a session opened before entry required a package, the operator's
+act. See [`gz mx rts new`](mx-rts-new.md), [`gz mx rts carry`](mx-rts-carry.md) and
+[`gz mx rts bind`](mx-rts-bind.md).
+
 ## Options
 
 | Flag | Applies To | Description |

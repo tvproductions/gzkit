@@ -24,6 +24,7 @@ from gzkit.events import (
     EntryBookedEvent,
     LegacyUnitWithdrawnEvent,
     MxMarkerRepairedEvent,
+    MxSessionBoundEvent,
     MxSessionLeaseRenewedEvent,
     ObpiLockLeaseExpiredEvent,
     OrderTransitionedEvent,
@@ -362,6 +363,55 @@ def _probe_mx_marker_repair(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="mx_marker_repaired",
         producer="gzkit.commands.mx_cmd.mx_repair_cmd",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.session_id,
+    )
+
+
+def _probe_mx_session_binding(root: Path) -> ProducerObservation:
+    """Seat a session opened before act 4, bind it, and read back the one binding booked.
+
+    Act 4 decision 4 (contract § Rulings of 2026-12-10): a session whose opening cites no
+    return to service package is bound once, by the operator's act.
+
+    Returns:
+        The verified observation of the binding's record.
+
+    Raises:
+        ValueError: When the binding books other than one record, or names another RTS.
+        TypeError: When the record is not an ``mx_session_bound`` event.
+
+    """
+    from gzkit.ledger import Ledger, LedgerEvent  # noqa: PLC0415 - the data layer
+    from gzkit.mx import marker  # noqa: PLC0415
+    from gzkit.mx.rts import record_binding, session_rts  # noqa: PLC0415
+
+    rts, session_id = "RTS-0001-producer-probe", "producer-probe-session"
+    ledger = Ledger(root / ".gzkit/ledger.jsonl")
+    opened = ledger.append(
+        LedgerEvent(
+            event="mx_session_opened",
+            id=session_id,
+            extra={"session_id": session_id, "reason": "probe", "attestor": _AUTHOR},
+        )
+    )
+    marker.write(marker.Marker(session_id=session_id, opened_at=opened.ts, reason="probe"), root)
+    record_binding(root, ledger, rts, _AUTHOR, "bind it")
+    persisted = ledger.path.read_bytes()
+    rows = [json.loads(line) for line in persisted.decode("utf-8").splitlines() if line.strip()]
+    bindings = [row for row in rows if row.get("event") == "mx_session_bound"]
+    if len(bindings) != 1 or session_rts(ledger, session_id) != rts:
+        message = "The binding must persist exactly one record naming its RTS"
+        raise ValueError(message)
+    event = parse_typed_event(bindings[0])
+    if not isinstance(event, MxSessionBoundEvent):
+        message = "The binding persisted the wrong event type"
+        raise TypeError(message)
+    return ProducerObservation(
+        event_type="mx_session_bound",
+        producer="gzkit.mx.rts.record_binding",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -1783,6 +1833,7 @@ _PRODUCERS = {
     "obpi_lock_lease_expired": "gzkit.lock_manager.reap_expired_locks",
     "mx_session_lease_renewed": "gzkit.commands.mx_cmd.mx_renew_cmd",
     "mx_marker_repaired": "gzkit.commands.mx_cmd.mx_repair_cmd",
+    "mx_session_bound": "gzkit.mx.rts.record_binding",
     "outcome_transitioned": "gzkit.catalog_ledger.record_outcome_transition",
     "req_proof_recorded": "gzkit.catalog_ledger.record_req_proof",
     "work_package_transitioned": "gzkit.work_package_ledger.record_work_package_transition",
@@ -1811,6 +1862,7 @@ _ROOT_PROBES = {
     "obpi_lock_lease_expired": _probe_lock_lease_expiry,
     "mx_session_lease_renewed": _probe_mx_lease_renewal,
     "mx_marker_repaired": _probe_mx_marker_repair,
+    "mx_session_bound": _probe_mx_session_binding,
     "outcome_transitioned": _probe_outcome_transition,
     "req_proof_recorded": _probe_req_proof,
     "work_package_transitioned": _probe_work_package_transition,

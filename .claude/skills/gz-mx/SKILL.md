@@ -9,7 +9,7 @@ last_reviewed: 2026-11-28
 model: haiku
 gz_command: mx
 metadata:
-  skill-version: "1.14.0"
+  skill-version: "1.15.0"
 ---
 
 # gz mx
@@ -59,6 +59,9 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
   mode suspends, what still binds, what each act records and how the mode exits
 - **Exiting safe mode** — the contract's exit legs are met; the skill reads them
   before the hard gate runs
+- **Writing or binding a return to service package** — an opening needs its
+  `RTS-` record, packages join it, or a session opened before the requirement is
+  bound to it once, on the operator's word
 
 ## Workflow
 
@@ -190,6 +193,25 @@ uv run gz mx enter --level drydock --contract docs/governance/harbor-pilotage-ca
 # Step 5 — exit through the hard gate, on the operator's words
 uv run gz mx exit --attestor g0 --operator-text "return it to service"
 ```
+
+## The return to service package
+
+Every opening of the flag has a return to service package, `RTS-nnnn-<slug>` (W32): a
+record in `data/catalog/return_to_service.json` naming why the vessel is out of service,
+its specification (the contract for an incident, the check level C or D for a scheduled
+check) and the work and repair packages it carries. Its opening, binding and close live in
+the ledger (contract § Rulings of 2026-12-10, act 4, operator *"A"* to each decision).
+
+```bash
+uv run gz mx rts new --slug <slug> --why "<why>" --contract <contract path> [--carry <package>]
+uv run gz mx rts carry <RTS-id> <package-id> ...
+uv run gz mx rts bind <RTS-id> --attestor g0 --operator-text "<the operator's exact words>"
+```
+
+`new` writes the next record; `carry` adds packages, add-only, refusing one another open
+package carries. `bind` is the operator's act, run on their word: it books
+`mx_session_bound` once, for the session opened before entry required a package, and
+refuses a subagent's call (RP-12 ruling 225).
 
 ## Repairing the marker
 
