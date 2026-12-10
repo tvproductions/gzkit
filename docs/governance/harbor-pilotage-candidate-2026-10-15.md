@@ -1758,6 +1758,12 @@ cause and a deferred finding for civil rule, the drydock continuing (recommended
 against the seal of 2026-12-06; C, a stop, its scope named. Operator: *"a"*. RP-7's page carries the
 evidence note; the deferred finding is #1439. No line is added.
 
+**RP-4's flag, found settled.** The sixth of act 3d's disagreements was not put: RP-4's ruling 6
+still carried *"Flagged for review"* against RO-8 ruling 1, which the operator reconciled on
+2026-10-29 (*"A"*, § Rulings of 2026-10-29; RO-8's page, *"Reconciled 2026-10-29"*), the exception
+already standing in ruling 6's own sentence. The flag is marked closed on RP-4's page, citing that
+ruling. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
