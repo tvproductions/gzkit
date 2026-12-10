@@ -19,6 +19,7 @@ from unittest import mock
 
 from gzkit.events import MxContractAmendedEvent, MxSessionOpenedEvent, parse_typed_event
 from tests.commands.common import SilencedConsoleTestCase, _isolated_git_env
+from tests.mx.held import enter_with_rts
 
 _CONTRACT = "docs/governance/pilotage.md"
 _TEXT = (
@@ -46,9 +47,8 @@ def _events(root: Path, event_type: str) -> list[dict[str, Any]]:
 
 
 def _enter(root: Path, mode: str = "safe") -> None:
-    from gzkit.commands.mx_cmd import mx_enter_cmd
 
-    mx_enter_cmd(
+    enter_with_rts(
         reason="harbor pilotage",
         attestor="g0",
         inspection_scope=[],

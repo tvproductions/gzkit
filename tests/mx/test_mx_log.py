@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from gzkit.commands.common import console
-from gzkit.commands.mx_cmd import mx_enter_cmd, mx_exit_cmd
+from gzkit.commands.mx_cmd import mx_exit_cmd
 from gzkit.events import EntryBookedEvent
 from gzkit.ledger import Ledger, ledger_row
 from gzkit.mx import log, marker
@@ -27,6 +27,7 @@ from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader, git_lo
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase, _isolated_git_env
 from tests.commands.test_mx_exit import _answer
+from tests.mx.held import enter_with_rts
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -349,11 +350,11 @@ class TestExitRendersLogBeforeSigning(SilencedConsoleTestCase):
     def test_log_rendered_before_mx_session_closed_written(self) -> None:
         from unittest.mock import patch
 
-        from gzkit.commands.mx_cmd import mx_enter_cmd, mx_exit_cmd
+        from gzkit.commands.mx_cmd import mx_exit_cmd
 
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
-            mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-0.0.74"], project_root=root
             )
 
@@ -667,7 +668,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
             root = _mk_root(tmp)
             _init_git_repo(root)
             _commit(root, "seed.txt", "chore: seed")
-            mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-0.0.74"], project_root=root
             )
             _seat_unreadable_entry(root)
@@ -689,7 +690,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
             root = _mk_root(tmp)
             _init_git_repo(root)
             _commit(root, "seed.txt", "chore: seed")
-            mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-0.0.74"], project_root=root
             )
             subject = "fix(ci): keep the [skip ci] tag, the [/tmp] path and :fire: as written " + (
@@ -712,7 +713,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
     def test_a_git_it_cannot_read_refuses_at_3_naming_the_cause(self) -> None:
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
-            mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-0.0.74"], project_root=root
             )
             with _no_repository_above(tmp):
@@ -728,7 +729,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
             root = _mk_root(tmp)
             _init_git_repo(root)
             _commit(root, "seed.txt", "chore: seed")
-            mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-0.0.74"], project_root=root
             )
             ledger_path = root / ".gzkit" / "ledger.jsonl"
@@ -751,7 +752,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
                 root = _mk_root(tmp)
                 _init_git_repo(root)
                 _commit(root, "seed.txt", "chore: seed")
-                mx_enter_cmd(
+                enter_with_rts(
                     reason="repair",
                     attestor="g0",
                     inspection_scope=["ADR-0.0.74"],

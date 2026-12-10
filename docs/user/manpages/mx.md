@@ -17,11 +17,13 @@ Open the Maintenance Hangar.
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
-gz mx enter --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI ...] [--level {hangar,drydock}] [--contract PATH]
+gz mx enter --rts RTS --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI ...] [--level {hangar,drydock}] [--contract PATH]
 ```
 
-Sets the marker file, writes one `mx_session_opened` ledger event, and captures the
-inspection scope. The marker's presence means MX==TRUE — most governance guards drop to
+Sets the marker file, writes one `mx_session_opened` ledger event citing the return to
+service package the opening serves (`--rts`, required; W32, GHI #1303), and captures the
+inspection scope. The drydock opens under an incident's package and reads its contract from
+it; the hangar under a check level's (contract § Rulings of 2026-12-10, act 4 ruling 6). The marker's presence means MX==TRUE — most governance guards drop to
 advisory. gate5_invariants and every guard pinned CRITICAL still bind; the PRIME
 DIRECTIVE binds in full in the hangar, and in safe mode as trackability, its fixes
 waiting for the exit except lint and fast-static debt.
@@ -132,11 +134,12 @@ act. See [`gz mx rts new`](mx-rts-new.md), [`gz mx rts carry`](mx-rts-carry.md) 
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
-# Open the hangar for ADR-0.0.74 repair work
-gz mx enter --reason "re-true ledger-proof locks under ADR-0.0.74" --attestor g0
+# Open the hangar for a scheduled C check, its package written first
+gz mx rts new --slug c-check --why "The scheduled C check." --check C
+gz mx enter --rts RTS-0002-c-check --reason "scheduled C check" --attestor g0 --scope ADR-0.0.74
 
-# Open with explicit inspection scope
-gz mx enter --reason "repair marker binding" --attestor g0 --scope ADR-0.0.74 OBPI-0.0.74-04
+# Open safe mode under an incident's package, its contract read from the record
+gz mx enter --level drydock --rts RTS-0001-harbor-pilotage --reason "harbor pilotage" --attestor g0
 
 # Renew an expired lease when resuming (no guard runs)
 gz mx renew --attestor g0

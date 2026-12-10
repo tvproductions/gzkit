@@ -17,7 +17,7 @@ from pydantic import ValidationError as PydanticValidationError
 from gzkit.attestor import OperatorActRefusal, operator_mark
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
-from gzkit.core.domain.identifiers import SLUG_BODY, RtsRecordId
+from gzkit.core.domain.identifiers import SLUG_BODY
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, ReturnToServicePackage, load_catalog
@@ -55,18 +55,7 @@ def _held(catalog: Catalog, name: str) -> ReturnToServicePackage:
         ResourceNotFoundError: No record answers to the name.
 
     """
-    parsed = RtsRecordId.parse(name)
-    number = parsed.number if isinstance(parsed, RtsRecordId) else RtsRecordId.parse_short(name)
-    held = next(
-        (
-            rts
-            for rts in catalog.return_to_service
-            if isinstance(number, int)
-            and isinstance(own := RtsRecordId.parse(rts.id), RtsRecordId)
-            and own.number == number
-        ),
-        None,
-    )
+    held = catalog.rts_named(name)
     if held is None:
         msg = (
             f"Return to service package {name!r} is not in "

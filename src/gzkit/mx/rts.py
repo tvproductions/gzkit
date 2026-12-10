@@ -140,6 +140,8 @@ def record_binding(
 ) -> LedgerEvent:
     """Bind the open session to ``rts`` and book `mx_session_bound`, once (decision 4).
 
+    The marker, a copy of the ledger's state, takes the RTS too, so the banner names it.
+
     The caller has read the operator's mark and found ``rts`` in the store. Refused, with
     nothing booked: a session whose opening cites an RTS or that is bound already, an RTS
     that backs another opening (W32's one per opening), and a closed RTS.
@@ -175,4 +177,6 @@ def record_binding(
     if rts in closed_rts_ids(ledger):
         msg = f"{rts} has closed and backs no opening. {_RULINGS}"
         raise BindingRefusedError(msg)
-    return ledger.append(bound_event(session_id, rts, attestor, operator_text))
+    row = ledger.append(bound_event(session_id, rts, attestor, operator_text))
+    marker.write(condition.marker.model_copy(update={"rts": rts}), project_root)
+    return row

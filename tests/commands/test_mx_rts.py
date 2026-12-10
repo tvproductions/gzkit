@@ -218,6 +218,8 @@ class TestBind(_RtsCase):
             ("s-legacy", "RTS-0001-harbor", "g0", "bind it"),
         )
         self.assertEqual(session_rts(Ledger(_LEDGER), "s-legacy"), "RTS-0001-harbor")
+        held = marker.read(Path.cwd())
+        self.assertEqual(held.rts if held else None, "RTS-0001-harbor")
 
     def test_no_open_session_exits_1_and_books_nothing(self):
         self.bind(code=1)

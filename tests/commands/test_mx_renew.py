@@ -22,16 +22,16 @@ from gzkit.commands import mx_cmd
 from gzkit.mx import marker
 from gzkit.mx.lease import book_lease_expiries
 from tests.commands.common import SilencedConsoleTestCase
+from tests.mx.held import enter_with_rts
 
 _LEASE = timedelta(minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES)
 
 
 def _open_session(tmp: str) -> Path:
-    from gzkit.commands.mx_cmd import mx_enter_cmd
 
     root = Path(tmp)
     (root / ".gzkit").mkdir(parents=True, exist_ok=True)
-    mx_enter_cmd(reason="drydock", attestor="g0", inspection_scope=[], project_root=root)
+    enter_with_rts(reason="drydock", attestor="g0", inspection_scope=[], project_root=root)
     return root
 
 

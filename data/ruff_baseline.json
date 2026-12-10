@@ -2523,11 +2523,6 @@
     },
     {
       "file": "src/gzkit/cli/parser_governance.py",
-      "rule": "ISC004",
-      "count": 1
-    },
-    {
-      "file": "src/gzkit/cli/parser_governance.py",
       "rule": "PLR0914",
       "count": 1
     },
@@ -9429,7 +9424,7 @@
     {
       "file": "tests/commands/test_mx_enter.py",
       "rule": "PLC0415",
-      "count": 24
+      "count": 4
     },
     {
       "file": "tests/commands/test_mx_enter.py",
@@ -9439,7 +9434,7 @@
     {
       "file": "tests/commands/test_mx_exit.py",
       "rule": "PLC0415",
-      "count": 16
+      "count": 15
     },
     {
       "file": "tests/commands/test_mx_exit.py",
@@ -9449,7 +9444,7 @@
     {
       "file": "tests/commands/test_mx_renew.py",
       "rule": "PLC0415",
-      "count": 11
+      "count": 10
     },
     {
       "file": "tests/commands/test_obpi_audit_cmd.py",
@@ -11029,7 +11024,7 @@
     {
       "file": "tests/mx/test_contract_pin.py",
       "rule": "PLC0415",
-      "count": 20
+      "count": 19
     },
     {
       "file": "tests/mx/test_disposition.py",
@@ -11049,7 +11044,7 @@
     {
       "file": "tests/mx/test_lease.py",
       "rule": "PLC0415",
-      "count": 14
+      "count": 13
     },
     {
       "file": "tests/mx/test_marker.py",

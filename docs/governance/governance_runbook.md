@@ -64,7 +64,7 @@ uv run gz obpi lock check OBPI-<X.Y.Z-NN-slug>  # Check if OBPI is locked
 uv run gz obpi lock list               # List active OBPI work locks
 uv run gz obpi complete OBPI-<X.Y.Z-NN-slug> --attestation-text "<verbatim user words — session evidence>"
 uv run gz obpi emit-receipt OBPI-<X.Y.Z-NN-slug> --event completed --attestor "<name>" --evidence-json '{...}'
-uv run gz mx enter --reason "<text>" --attestor "<operator>"  # Open the MX hangar (operator only)
+uv run gz mx enter --rts <RTS-id> --reason "<text>" --attestor "<operator>"  # Open the MX hangar under its return to service package (operator only)
 uv run gz mx exit --attestor "<operator>" --operator-text "<words>" # Return to service (hard gate; operator signs, RP-12 224)
 uv run gz mx renew --attestor "<operator>"                   # Renew the open session's lease (no guard runs)
 uv run gz mx repair --attestor "<operator>"                  # Repair an unreadable, missing or unbound marker

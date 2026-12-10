@@ -2195,14 +2195,17 @@ DIRECTIVE binds in full (in safe mode only its trackability binds, the fixes wai
 the exit except lint and fast-static debt; `.gzkit/rules/mx-mode.md`).
 
 ```bash
-# Open the hangar (operator only — not delegable to an agent)
-uv run gz mx enter --reason "re-true ledger-proof locks under ADR-0.0.74" --attestor g0
+# Every opening serves a return to service package (W32): write it first
+uv run gz mx rts new --slug c-check --why "The scheduled C check." --check C
+
+# Open the hangar under it (operator only — not delegable to an agent)
+uv run gz mx enter --rts RTS-0002-c-check --reason "scheduled C check" --attestor g0
 
 # Open with explicit inspection scope
-uv run gz mx enter --reason "repair marker binding" --attestor g0 --scope ADR-0.0.74
+uv run gz mx enter --rts RTS-0002-c-check --reason "repair marker binding" --attestor g0 --scope ADR-0.0.74
 
-# Multiple scope items
-uv run gz mx enter --reason "broad repair" --attestor g0 --scope ADR-0.0.74 OBPI-0.0.74-02
+# Safe mode under an incident's package, its contract read from the record
+uv run gz mx enter --level drydock --rts RTS-0001-harbor-pilotage --reason "harbor pilotage" --attestor g0
 
 # Renew an expired lease when resuming a session (lease-only: no guard runs)
 uv run gz mx renew --attestor g0

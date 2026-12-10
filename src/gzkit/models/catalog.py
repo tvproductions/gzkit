@@ -511,6 +511,27 @@ class Catalog(BaseModel):
             return None
         return next((wp for wp in self.work_packages if package_short(wp.id) == key), None)
 
+    def rts_named(self, name: str) -> ReturnToServicePackage | None:
+        """Find the return to service package a name keys: its id or its short form (W32).
+
+        Returns:
+            The record, or None when no record answers to the name.
+
+        """
+        parsed = RtsRecordId.parse(name)
+        number = parsed.number if isinstance(parsed, RtsRecordId) else RtsRecordId.parse_short(name)
+        if not isinstance(number, int):
+            return None
+        return next(
+            (
+                rts
+                for rts in self.return_to_service
+                if isinstance(own := RtsRecordId.parse(rts.id), RtsRecordId)
+                and own.number == number
+            ),
+            None,
+        )
+
     def order_named(self, name: str) -> Order | None:
         """Find the order a name keys: its id, its short form or a retired `ORD-` id (§ 13.3).
 

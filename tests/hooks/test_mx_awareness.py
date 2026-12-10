@@ -66,6 +66,19 @@ class TestBannerReadsTheCondition(unittest.TestCase):
             (root / ".gzkit" / "ledger.jsonl").write_text("\n".join(ledger), encoding="utf-8")
             return awareness.get_banner(root), hook._banner_stdlib(str(root))
 
+    def test_a_bound_marker_names_its_return_to_service_package(self):
+        """Act 4: the banner and its fallback name the RTS the session serves (W32)."""
+        safe = '{"session_id": "s", "mode": "safe", "contract": "c.md", "rts": "RTS-0001-harbor"}'
+        hangar = '{"session_id": "s", "rts": "RTS-0002-check"}'
+        for raw, start in (
+            (safe, "SAFE MODE ACTIVE (RTS-0001-harbor) — "),
+            (hangar, "MX MODE ACTIVE (RTS-0002-check) — "),
+        ):
+            with self.subTest(start=start):
+                banner, fallback = self._banners(raw, [self.BOUND])
+                self.assertEqual(banner, fallback)
+                self.assertTrue(banner.startswith(start), banner)
+
     def test_a_bound_marker_reads_its_mode(self):
         expected = awareness.safe_mode_banner("docs/governance/pilotage.md")
         self.assertEqual(self._banners(self.SAFE, [self.BOUND]), (expected, expected))

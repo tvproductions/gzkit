@@ -267,6 +267,32 @@ def _probe_lock_lease_expiry(root: Path) -> ProducerObservation:
     )
 
 
+_PROBE_RTS = "RTS-0001-producer-probe"
+
+
+def _seat_rts(root: Path) -> str:
+    """Seat the catalog with one scheduled D check's return to service package (W32).
+
+    `gz mx enter` opens the hangar only under a package the store holds (act 4).
+
+    Returns:
+        The package's id.
+
+    """
+    record = {
+        "id": _PROBE_RTS,
+        "why": "isolated probe",
+        "specification": {"check": "D"},
+        "packages": [],
+    }
+    for kind, name in CATALOG_FILES.items():
+        path = registry_path(root, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        entries = [record] if kind == "return_to_service" else []
+        path.write_text(json.dumps({"_doc": "isolated probe", kind: entries}), encoding="utf-8")
+    return _PROBE_RTS
+
+
 def _probe_mx_lease_renewal(root: Path) -> ProducerObservation:
     """Open a disposable hangar and renew it; one renewal booked, the session kept open.
 
@@ -293,7 +319,11 @@ def _probe_mx_lease_renewal(root: Path) -> ProducerObservation:
     try:
         with mx_cmd.console.capture():
             mx_cmd.mx_enter_cmd(
-                reason="probe", attestor=_AUTHOR, inspection_scope=[], project_root=root
+                reason="probe",
+                attestor=_AUTHOR,
+                inspection_scope=[],
+                project_root=root,
+                rts=_seat_rts(root),
             )
             mx_cmd.mx_renew_cmd(_AUTHOR, project_root=root)
     except SystemExit as exc:
@@ -340,7 +370,11 @@ def _probe_mx_marker_repair(root: Path) -> ProducerObservation:
     try:
         with mx_cmd.console.capture():
             mx_cmd.mx_enter_cmd(
-                reason="probe", attestor=_AUTHOR, inspection_scope=[], project_root=root
+                reason="probe",
+                attestor=_AUTHOR,
+                inspection_scope=[],
+                project_root=root,
+                rts=_seat_rts(root),
             )
             marker.marker_path(root).write_text("{not json", encoding="utf-8")
             mx_cmd.mx_repair_cmd(_AUTHOR, project_root=root)
@@ -388,7 +422,7 @@ def _probe_mx_session_binding(root: Path) -> ProducerObservation:
     from gzkit.mx import marker  # noqa: PLC0415
     from gzkit.mx.rts import record_binding, session_rts  # noqa: PLC0415
 
-    rts, session_id = "RTS-0001-producer-probe", "producer-probe-session"
+    rts, session_id = _PROBE_RTS, "producer-probe-session"
     ledger = Ledger(root / ".gzkit/ledger.jsonl")
     opened = ledger.append(
         LedgerEvent(

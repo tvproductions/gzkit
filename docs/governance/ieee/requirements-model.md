@@ -122,7 +122,9 @@ Not yet in the store, though ruled:
 - the capability records, `capabilities.json` (RP-11 rulings 5 to 7);
 - the feature package, *"to be named when its store lands"*; *amended 2026-12-07*, `FP-nnnn-<slug>`
   (W33), in RP-4's store;
-- the return to service package (#1303); *amended 2026-12-07*, `RTS-nnnn-<slug>` (W32).
+- the return to service package (#1303); *amended 2026-12-07*, `RTS-nnnn-<slug>` (W32);
+  *landed 2026-12-10*, `data/catalog/return_to_service.json` (contract § Rulings of
+  2026-12-10, act 4).
 
 ## The decisions, as ruled
 
@@ -507,7 +509,7 @@ package only while the flag is open) and the close of a line repair order (W79).
 | `RP` | `RP-nnnn-<slug>` | 4 | repair package | `data/catalog/work_packages.json`, kind `repair` | W29, W30 |
 | `WO` | `WO-nnnn-<slug>` | 4 | work order | `data/catalog/orders.json` | W30 |
 | `RO` | `RO-nnnn-<slug>` | 4 | repair order | `data/catalog/orders.json` | W30 |
-| `RTS` | `RTS-nnnn-<slug>` | 4 | return to service package | not yet named (#1303) | W32 |
+| `RTS` | `RTS-nnnn-<slug>` | 4 | return to service package | `data/catalog/return_to_service.json` | W32 |
 | `FP` | `FP-nnnn-<slug>` | 4 | feature package | not yet named (RP-4) | W33, W73 |
 | `GZ` | `GZ-<maj>.<min>.<patch>-<slug>`, the version its key; `GZ-<version>` resolves | none | Release Package | not yet named (RP-4) | W78 |
 | `ADR` | `ADR-nnnn-<slug>`; an edition `ADR-nnnn-nnn`, its file `ADR-nnnn-nnn-<slug>.md` | 4; the edition 3 | ADR | not yet named (RP-6) | W71, W82; RP-6 H5 |

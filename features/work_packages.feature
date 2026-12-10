@@ -59,7 +59,8 @@ Feature: Work packages run through the gz wp verbs
   Scenario: hanging a tag from an unstamped call is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "mx enter --reason repair --attestor g0"
+    When I run the gz command "mx rts new --slug check --why Scheduled --check D"
+    And I run the gz command "mx enter --rts RTS-0001 --reason repair --attestor g0"
     And I run the gz command "wp tag hang TAG-0001-x --dispatch D-0000000000000000"
     Then the command exits with code 3
     And the output contains "This call is not stamped"
@@ -73,7 +74,8 @@ Feature: Work packages run through the gz wp verbs
   Scenario: booking a maintenance-record entry from an unstamped call is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "mx enter --reason repair --attestor g0"
+    When I run the gz command "mx rts new --slug check --why Scheduled --check D"
+    And I run the gz command "mx enter --rts RTS-0001 --reason repair --attestor g0"
     And I run the gz command "wp entry book --dispatch D-0000000000000000 --slug x --description d --before b --after a --witness w"
     Then the command exits with code 3
     And the output contains "This call is not stamped"
@@ -81,7 +83,8 @@ Feature: Work packages run through the gz wp verbs
   Scenario: recording a discrepancy with no order is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "mx enter --reason repair --attestor g0"
+    When I run the gz command "mx rts new --slug check --why Scheduled --check D"
+    And I run the gz command "mx enter --rts RTS-0001 --reason repair --attestor g0"
     And I run the gz command "wp discrepancy record --slug x --grade blocks-return-to-service --source left-broken --description d"
     Then the command exits with code 3
     And the output contains "--order is required"
@@ -89,7 +92,8 @@ Feature: Work packages run through the gz wp verbs
   Scenario: clearing a discrepancy not recorded is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "mx enter --reason repair --attestor g0"
+    When I run the gz command "mx rts new --slug check --why Scheduled --check D"
+    And I run the gz command "mx enter --rts RTS-0001 --reason repair --attestor g0"
     And I run the gz command "wp discrepancy clear DSC-0001-x --entry ENT-0001-x"
     Then the command exits with code 3
     And the output contains "is not recorded in the ledger"
@@ -104,7 +108,8 @@ Feature: Work packages run through the gz wp verbs
   Scenario: clearing a tag from an unstamped call is a policy breach
     Given the workspace is initialized
     And the requirements catalog is seeded
-    When I run the gz command "mx enter --reason repair --attestor g0"
+    When I run the gz command "mx rts new --slug check --why Scheduled --check D"
+    And I run the gz command "mx enter --rts RTS-0001 --reason repair --attestor g0"
     And I run the gz command "wp tag clear TAG-0001-x --dispatch D-0000000000000000 --position-found off"
     Then the command exits with code 3
     And the output contains "This call is not stamped"

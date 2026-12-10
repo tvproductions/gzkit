@@ -19,7 +19,7 @@ from gzkit.lock_manager import LockData
 from gzkit.mx import marker
 from gzkit.mx.marker import SESSION_LOCK_KEY, Marker
 from tests.commands.common import SilencedConsoleTestCase
-from tests.mx.held import git_project
+from tests.mx.held import enter_with_rts, git_project
 
 _BASE = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
 _LEASE = timedelta(minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES)
@@ -179,7 +179,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
     def test_enter_and_exit_claim_and_release_the_lease_under_the_marker_key(self) -> None:
         from unittest.mock import patch
 
-        from gzkit.commands.mx_cmd import mx_enter_cmd, mx_exit_cmd
+        from gzkit.commands.mx_cmd import mx_exit_cmd
 
         with (
             TemporaryDirectory() as tmp,
@@ -188,7 +188,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
             root = Path(tmp)
             (root / ".gzkit").mkdir()
             git_project(root)
-            mx_enter_cmd(reason="r", attestor="g0", inspection_scope=[], project_root=root)
+            enter_with_rts(reason="r", attestor="g0", inspection_scope=[], project_root=root)
             claimed = lock_manager.read_lock(root, "lease-under-test")
             mx_exit_cmd(
                 attestor="g0",
@@ -217,8 +217,6 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
     def test_enter_clears_an_expired_orphan_under_the_marker_key(self) -> None:
         from unittest.mock import patch
 
-        from gzkit.commands.mx_cmd import mx_enter_cmd
-
         with (
             TemporaryDirectory() as tmp,
             patch.object(marker, "SESSION_LOCK_KEY", "lease-under-test"),
@@ -226,7 +224,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
             root = Path(tmp)
             (root / ".gzkit").mkdir()
             self._lease_lock(root, datetime.now(UTC) - 2 * _LEASE)
-            mx_enter_cmd(reason="r", attestor="g0", inspection_scope=[], project_root=root)
+            enter_with_rts(reason="r", attestor="g0", inspection_scope=[], project_root=root)
             fresh = lock_manager.read_lock(root, "lease-under-test")
         self.assertIsNotNone(fresh)
         assert fresh is not None
@@ -235,7 +233,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
     def test_a_live_lease_refuses_entry_and_names_its_key(self) -> None:
         from unittest.mock import patch
 
-        from gzkit.commands.mx_cmd import _entry_refusal_message, mx_enter_cmd
+        from gzkit.commands.mx_cmd import _entry_refusal_message
 
         with (
             TemporaryDirectory() as tmp,
@@ -245,7 +243,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
             (root / ".gzkit").mkdir()
             self._lease_lock(root, datetime.now(UTC))
             with self.assertRaises(SystemExit) as refused:
-                mx_enter_cmd(reason="r", attestor="g0", inspection_scope=[], project_root=root)
+                enter_with_rts(reason="r", attestor="g0", inspection_scope=[], project_root=root)
             orphan = lock_manager.read_lock(root, "lease-under-test")
             assert orphan is not None
             expired = orphan.model_copy(

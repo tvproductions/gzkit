@@ -5,11 +5,11 @@ description: Use to open or exit the MX hangar or safe mode, or to check which m
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-28
+last_reviewed: 2026-12-10
 model: haiku
 gz_command: mx
 metadata:
-  skill-version: "1.15.0"
+  skill-version: "1.16.0"
 ---
 
 # gz mx
@@ -67,12 +67,12 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 
 1. **Open the hangar**
    ```bash
-   uv run gz mx enter --reason "<why>" --attestor g0 [--scope ADR-X.Y.Z ...]
+   uv run gz mx enter --rts <RTS-id> --reason "<why>" --attestor g0 [--scope ADR-X.Y.Z ...]
    ```
-   Creates `.gzkit/mx.json` marker. Most governance guards drop to advisory. `--reason`
-   and `--attestor` are required; the attestor is the operator, never an agent. Before
-   entry, confirm with the operator which return to service package this opening serves;
-   until GHI #1303 makes the verb require it, the skill asks and `--reason` names it.
+   Creates `.gzkit/mx.json` marker. Most governance guards drop to advisory. `--rts`,
+   `--reason` and `--attestor` are required; the attestor is the operator, never an agent.
+   Before entry, confirm with the operator which return to service package this opening
+   serves; the hangar opens under a check level's (§ The return to service package; GHI #1303).
 
 2. **Perform the repair**
    Work on the governance surfaces that needed fixing. Gate 5 invariants and
@@ -104,10 +104,12 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 
 2. **Enter safe mode**
    ```bash
-   uv run gz mx enter --level drydock --contract <contract path> --reason "<why>" --attestor g0
+   uv run gz mx enter --level drydock --rts <RTS-id> --reason "<why>" --attestor g0
    ```
-   Same marker, `level: drydock`, bound to its `mx_session_opened` event. The verb refuses a
-   missing or outside contract and refuses a contract under `--level hangar`. From this turn
+   Same marker, `level: drydock`, bound to its `mx_session_opened` event. The contract is the
+   incident's package's, read from its record; the verb refuses a package naming a check
+   level, a `--contract` the package does not name, a missing or outside contract, and a
+   contract under `--level hangar`. From this turn
    the banner names the contract; guards outside the floor are advisory until the exit.
    The entry event pins the contract: its SHA-256 and the bodies of § What is suspended
    and § Exit. Each commit that edits the contract while the session is open books
@@ -172,8 +174,8 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 ## Example
 
 ```bash
-# Enter the hangar to repair a drifted OBPI brief
-uv run gz mx enter --reason "repair a drifted OBPI brief" --attestor g0
+# Enter the hangar under a scheduled check's package to repair a drifted OBPI brief
+uv run gz mx enter --rts RTS-0002-c-check --reason "repair a drifted OBPI brief" --attestor g0
 
 # Perform repair work (briefs, rules, docs)
 # ...
@@ -185,8 +187,8 @@ uv run gz mx exit --attestor g0 --operator-text "return it to service"
 Safe mode, as the skill runs it for the operator:
 
 ```bash
-# Step 2 — enter under the pilotage contract
-uv run gz mx enter --level drydock --contract docs/governance/harbor-pilotage-candidate-2026-10-15.md --reason "harbor pilotage" --attestor g0
+# Step 2 — enter under the drydock's package, the pilotage contract its specification
+uv run gz mx enter --level drydock --rts RTS-0001-harbor-pilotage --reason "harbor pilotage" --attestor g0
 
 # Steps 3 and 4 — repair packages under § Records; § Exit read before leaving
 

@@ -17,6 +17,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 from rich.markup import escape
 
@@ -33,11 +34,13 @@ from gzkit.commands.common import console, get_project_root
 from gzkit.executables import resolve_executable
 from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.lock_manager import LockData
+from gzkit.models.catalog import CheckSpecification, ContractSpecification, load_catalog
 from gzkit.mx import hardening, lease, log, marker
 from gzkit.mx.contract import contract_pin_for
 from gzkit.mx.entries import EntryError
 from gzkit.mx.git_commits import CommitsUnreadableError
 from gzkit.mx.marker import Marker
+from gzkit.mx.rts import closed_rts_ids, rts_session, session_rts
 
 
 def _release_session_lock(project_root: Path) -> bool:
@@ -226,6 +229,7 @@ def _mx_session_opened_event(
     *,
     contract: str = "",
     contract_pin: dict[str, str] | None = None,
+    rts: str = "",
 ) -> LedgerEvent:
     """Build the mx_session_opened ledger event (the enter anchor).
 
@@ -248,6 +252,7 @@ def _mx_session_opened_event(
             "mode": mode,
             "contract": contract,
             **(contract_pin or {}),
+            "rts": rts,
         },
     )
 
@@ -291,6 +296,75 @@ def _resolve_contract(root: Path, mode: str, contract: str | None) -> str:
         sys.exit(1)
 
 
+_RTS_CITE = "(W32; contract § Rulings of 2026-12-10, act 4 decisions 4 and 6; GHI #1303)"
+_RTS_RULING = f"every opening of the flag has a return to service package {_RTS_CITE}"
+
+
+def _refuse_entry(message: str, code: int) -> NoReturn:
+    console.print("[red]ERROR:[/red]", escape(message))
+    sys.exit(code)
+
+
+def _resolve_rts(root: Path, mode: str, rts: str, contract: str | None) -> tuple[str, str | None]:
+    """Return the RTS an opening cites and the contract it opens under, or exit with the reason.
+
+    The package must be in the store, not closed and backing no opening (W32). Ruling 6
+    (A): the drydock opens under an incident's package and reads its contract from the
+    record, a disagreeing ``--contract`` refused; the hangar opens under a check level's.
+
+    Returns:
+        The RTS id, and the contract to open under: the record's under the drydock, the
+        call's (refused by ``_resolve_contract``) under the hangar.
+
+    """
+    if not rts.strip():
+        _refuse_entry(
+            f"gz mx enter requires --rts <RTS-id>: {_RTS_RULING}. Write one with "
+            "`uv run gz mx rts new --slug <slug> --why <text> (--contract <path> | --check C|D)`.",
+            1,
+        )
+    held = load_catalog(root).rts_named(rts.strip())
+    if held is None:
+        _refuse_entry(
+            f"--rts {rts} is not in data/catalog/return_to_service.json; {_RTS_RULING}. "
+            "Write it with `uv run gz mx rts new`.",
+            1,
+        )
+    ledger = Ledger(root.joinpath(*_LEDGER_RELPATH))
+    if held.id in closed_rts_ids(ledger):
+        _refuse_entry(f"{held.id} has closed and opens nothing; {_RTS_RULING}.", 3)
+    if (backed := rts_session(ledger, held.id)) is not None:
+        _refuse_entry(f"{held.id} already backs session {backed}; {_RTS_RULING}.", 3)
+    spec = held.specification
+    if mode == "safe":
+        if not isinstance(spec, ContractSpecification):
+            _refuse_entry(
+                f"{held.id} names check level {spec.check}, not a contract; the drydock opens "
+                f"under an incident's package, its contract the specification {_RTS_CITE}.",
+                3,
+            )
+        given = (contract or "").strip()
+        if given and _relative(root, given) != _relative(root, spec.contract):
+            _refuse_entry(
+                f"--contract {given} is not {held.id}'s contract, {spec.contract}; the drydock "
+                f"reads its contract from the package {_RTS_CITE}.",
+                3,
+            )
+        return held.id, spec.contract
+    if not isinstance(spec, CheckSpecification):
+        _refuse_entry(
+            f"{held.id} names a contract; an incident's package opens the drydock, "
+            f"`--level drydock` {_RTS_CITE}.",
+            3,
+        )
+    return held.id, contract
+
+
+def _relative(root: Path, path: str) -> str:
+    target = Path(path) if Path(path).is_absolute() else root / path
+    return target.resolve().as_posix()
+
+
 def mx_enter_cmd(
     reason: str,
     attestor: str,
@@ -299,6 +373,7 @@ def mx_enter_cmd(
     *,
     mode: str = "mx",
     contract: str | None = None,
+    rts: str,
     _airlock_reach: Callable[[str], list[str] | None] | None = None,
 ) -> None:
     """Open the MX maintenance hangar, or safe mode with ``mode="safe"``.
@@ -308,7 +383,9 @@ def mx_enter_cmd(
     an agent cannot open the hangar autonomously.  Empty or whitespace-only
     ``reason`` or ``attestor`` fails closed with exit 1. Safe mode, the
     toggle (GHI #1244), requires a readable ``contract``; the hangar refuses a
-    contract. ``mode`` carries the commanded level in the ledger's own words.
+    contract. ``mode`` carries the commanded level in the ledger's own words. ``rts`` is
+    the return to service package the opening serves, required (W32, GHI #1303): the
+    drydock reads its contract from it, and the hangar needs a check level's.
     """
     if not reason.strip():
         console.print("[red]ERROR:[/red] --reason cannot be empty.")
@@ -324,6 +401,9 @@ def mx_enter_cmd(
     if mode not in ("mx", "safe"):
         console.print(f"[red]ERROR:[/red] --mode must be mx or safe, not {mode!r}.")
         sys.exit(1)
+    if mode == "mx" and contract not in {None, ""}:
+        _resolve_contract(root, mode, contract)
+    rts_id, contract = _resolve_rts(root, mode, rts, contract)
     contract_path = _resolve_contract(root, mode, contract)
 
     if marker.is_active(root):
@@ -371,6 +451,7 @@ def mx_enter_cmd(
         inspection_scope=list(inspection_scope),
         level=marker.LEVEL_OF_MODE[mode],
         contract=contract_path,
+        rts=rts_id,
     )
     marker.write(m, root)
 
@@ -385,6 +466,7 @@ def mx_enter_cmd(
             mode,
             contract=contract_path,
             contract_pin=contract_pin_for(root / contract_path) if contract_path else None,
+            rts=rts_id,
         )
     )
 
@@ -392,14 +474,18 @@ def mx_enter_cmd(
     console.print(
         f"[green]{label}.[/green] session_id={session_id}, attestor={attestor.strip()}"
         + (f", contract={contract_path}" if contract_path else "")
+        + f", rts={rts_id}"
     )
 
 
-def _mx_session_closed_event(session_id: str, attestor: str, operator_text: str) -> LedgerEvent:
+def _mx_session_closed_event(
+    session_id: str, attestor: str, operator_text: str, rts: str = ""
+) -> LedgerEvent:
     """Build the mx_session_closed ledger event (the exit anchor), return to service.
 
     Typed by :class:`gzkit.events.MxSessionClosedEvent` at parse time; the operator's
-    words are recorded on it (RP-12 ruling 224).
+    words are recorded on it (RP-12 ruling 224), and the return to service package it
+    closes, its closing event (act 4 decision 5).
 
     Returns:
         The ``mx_session_closed`` :class:`LedgerEvent`.
@@ -412,6 +498,7 @@ def _mx_session_closed_event(session_id: str, attestor: str, operator_text: str)
             "session_id": session_id,
             "attestor": attestor,
             "operator_text": operator_text,
+            "rts": rts,
         },
     )
 
@@ -493,6 +580,7 @@ def mx_exit_cmd(
     # Whatever ends the run before the close is booked, the hold ends with it, so no
     # interrupt or failure leaves the marker exiting (GHI #1273).
     closed = False
+    closes = ""
     try:
         if runner(root) != 0:
             console.print("[red]Guards reported failures. MX session remains open.[/red]")
@@ -527,8 +615,9 @@ def mx_exit_cmd(
         # Signature: write mx_session_closed, then clear the marker. The close event
         # lands first, so no window shows an open session with no marker (BI#4).
         ledger = Ledger(root.joinpath(*_LEDGER_RELPATH))
+        closes = session_rts(ledger, m.session_id) or ""
         ledger.append(
-            _mx_session_closed_event(m.session_id, attestor.strip(), operator_text.strip())
+            _mx_session_closed_event(m.session_id, attestor.strip(), operator_text.strip(), closes)
         )
         closed = True
     finally:
@@ -543,7 +632,10 @@ def mx_exit_cmd(
     _release_session_lock(root)
 
     label = "Safe mode closed" if m.level == "drydock" else "MX session closed"
-    console.print(f"[green]{label}.[/green] session_id={m.session_id}, attestor={attestor.strip()}")
+    console.print(
+        f"[green]{label}.[/green] session_id={m.session_id}, attestor={attestor.strip()}"
+        + (f", closes {closes}" if closes else "")
+    )
 
 
 def _now() -> datetime:
@@ -572,6 +664,7 @@ def _marker_from_session(root: Path, session_id: str) -> Marker:
         inspection_scope=list(opened.extra.get("inspection_scope", [])),
         level=marker.LEVEL_OF_MODE.get(str(opened.extra.get("mode")), "hangar"),
         contract=str(opened.extra.get("contract", "")),
+        rts=session_rts(ledger, session_id) or "",
     )
 
 

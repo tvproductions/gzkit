@@ -823,6 +823,10 @@ The version banner as it stood, lifted verbatim to keep the per-turn banner to i
 
 ## `mx-mode.md`
 
+### Changed 2026-12-10 at version `1.19.0` (act 4, the return to service package)
+
+Prior `1.18.0` banner, verbatim: *"W35's contract amendment (operator, 2026-12-07, verbatim: *"yes, ratified"*): the operator rules entry and exit and the agent acts through the skill (W47), the exit holds the marker until the handback is ratified (W48), every task is one commit and the maintenance record succeeds the closed passage log (W37, W50)"*. Binding rules changed: `gz mx enter` requires `--rts`, the drydock reads its contract from an incident's package and the hangar opens under a check level's, and the close names the package (contract § Rulings of 2026-12-10, act 4, operator *"A"* to each decision; GHI #1303). The advisory note keeps GHI #1304 alone.
+
 ### Changed 2026-12-07 at version `1.18.0` (W35's contract amendment)
 
 Prior `1.17.0` banner, verbatim: *"§ Do Not's exit clause follows the ratified doctrine: exit waits on lines graded *blocks return to service*, and the handback transfers the rest (RP-7 held ruling H8, operator, 2026-11-13: *"A: Reword to doctrine"*)"*. Binding rules changed: who opens and closes (W47), the exit's order (W48), the record per task and the closed passage log (W37, W50), and *list of discrepancies* for the retired *punch list* (U10).

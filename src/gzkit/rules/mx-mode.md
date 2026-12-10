@@ -10,11 +10,11 @@ paths:
   - "src/gzkit/mx/awareness.py"
   - "src/gzkit/hooks/guards.py"
 ---
-<!-- rule-version: 1.18.0 -->
+<!-- rule-version: 1.19.0 -->
 
 # MX Mode (Maintenance Hangar) (gzkit)
 
-> **Rule version:** `1.18.0` — W35's contract amendment (operator, 2026-12-07, verbatim: *"yes, ratified"*): the operator rules entry and exit and the agent acts through the skill (W47), the exit holds the marker until the handback is ratified (W48), every task is one commit and the maintenance record succeeds the closed passage log (W37, W50); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
+> **Rule version:** `1.19.0` — every opening cites its return to service package: `gz mx enter --rts` (W32, GHI #1303; act 4, operator, 2026-12-10, *"A"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
 
 ## Non-negotiable rules
 
@@ -78,12 +78,14 @@ every alarm on is line work, a direct GHI fix included; work that must lower an 
 a control or its standard, is out of service. Every opening has a return to service package, and
 **return to service** is the operator's act at its close, apart from each order's Gate 5. With the
 governors off the work still takes care: running past a disabled limit is a deliberate act of
-diagnosis or test, noted as such. **(Advisory until GHI #1303 and #1304 land:** `gz mx enter`
-still takes `--level` and asks for no package.**)**
+diagnosis or test, noted as such. `gz mx enter --rts <RTS-id>` requires the package, an
+`RTS-nnnn-<slug>` record, its level agreeing with the package's specification, and the close
+names it (contract § Rulings of 2026-12-10, act 4; GHI #1303). **(Advisory until GHI #1304
+lands:** `gz mx enter` still takes `--level`.**)**
 
 ### Safe mode: ceremony suspended under a contract
 
-`gz mx enter --level drydock --contract <path>` opens the same marker in safe mode (GHI #1244).
+`gz mx enter --level drydock --rts <RTS-id>` opens the same marker in safe mode (GHI #1244), under an incident's package whose contract it reads.
 The marker's `level` (hangar or drydock; an older marker's `mode` reads as its alias) and `contract` fields, and the `mx_session_opened` event that binds them,
 say which mode is open; the awareness banner names it every turn.
 

@@ -26,10 +26,11 @@ The skill is the correct interface. Nobody shells out to `gz mx enter` or
 1. **Open the hangar**
 
    ```bash
-   uv run gz mx enter
+   uv run gz mx enter --rts <RTS-id> --reason "<why>" --attestor g0
    ```
 
-   Creates `.gzkit/mx.json`. Most governance guards drop to advisory.
+   Creates `.gzkit/mx.json`, citing the return to service package the opening serves
+   (W32). Most governance guards drop to advisory.
 
 2. **Perform the repair**
 

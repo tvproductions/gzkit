@@ -833,6 +833,7 @@ def register_governance_parsers(  # noqa: PLR0915
                 inspection_scope=a.inspection_scope,
                 mode={"drydock": "safe", "hangar": "mx"}.get(a.level, a.mode),
                 contract=a.contract,
+                rts=a.rts,
             )
         elif a.mx_command == "exit":
             from gzkit.commands.mx_cmd import mx_exit_cmd  # noqa: PLC0415 -- help-path deferral
@@ -865,8 +866,8 @@ def register_governance_parsers(  # noqa: PLR0915
         ),
         epilog=build_epilog(
             [
-                'gz mx enter --reason "re-true locks under ADR-0.0.74" --attestor g0',
-                'gz mx enter --reason "repair ledger" --attestor g0 --scope ADR-0.0.74',
+                'gz mx enter --rts RTS-0002-c-check --reason "repair" --attestor g0',
+                "gz mx rts new --slug c-check --why 'The scheduled C check.' --check C",
             ]
         ),
     )
@@ -879,16 +880,22 @@ def register_governance_parsers(  # noqa: PLR0915
         help="Open the MX hangar (operator only)",
         description=(
             "Open the Maintenance Hangar. "
-            "Sets the marker file, writes an mx_session_opened ledger event, "
+            "Sets the marker file, writes an mx_session_opened ledger event citing "
+            "its return to service package (--rts, required), "
             "and captures the inspection scope. "
             "Requires an operator-supplied --attestor; agents cannot open the hangar."
         ),
         epilog=build_epilog(
             [
-                'gz mx enter --reason "re-true locks under ADR-0.0.74" --attestor g0',
-                "gz mx enter --reason 'repair ledger' --attestor g0 --scope ADR-0.0.74",
-                "gz mx enter --level drydock --contract docs/governance/pilotage.md "
-                "--reason 'harbor pilotage' --attestor g0",
+                'gz mx enter --rts RTS-0002-c-check --reason "scheduled C check" --attestor g0',
+                (
+                    "gz mx enter --rts RTS-0002-c-check --reason 'repair' --attestor g0 "
+                    "--scope ADR-0.0.74"
+                ),
+                (
+                    "gz mx enter --level drydock --rts RTS-0001-harbor-pilotage "
+                    "--reason 'harbor pilotage' --attestor g0"
+                ),
             ]
         ),
     )
@@ -903,10 +910,16 @@ def register_governance_parsers(  # noqa: PLR0915
         "--mode", choices=("mx", "safe"), default="mx", help="Older spelling of --level"
     )
     p_mx_enter.add_argument(
+        "--rts",
+        required=True,
+        metavar="RTS",
+        help="The return to service package this opening serves (W32, GHI #1303)",
+    )
+    p_mx_enter.add_argument(
         "--contract",
         default=None,
         metavar="PATH",
-        help="Project-relative path of the safe-mode contract (required with --mode safe)",
+        help="The drydock's contract; read from --rts, and must agree with it when given",
     )
     p_mx_enter.add_argument(
         "--attestor",
@@ -1072,8 +1085,8 @@ def register_governance_parsers(  # noqa: PLR0915
         help="Bind the open session to its return to service package, once (operator only)",
         description=(
             "Book mx_session_bound for the open MX session whose opening cites no return to\n"
-            "service package, once (act 4 decision 4). The operator's act: it carries\n"
-            "--attestor and their words, and refuses a subagent's call (RP-12 ruling 225)."
+            "service package, once (act 4 decision 4). The operator's act: it carries the\n"
+            "attestor's mark and the operator's words, and refuses a subagent's call."
         ),
         epilog=build_epilog(
             ["gz mx rts bind RTS-0001-harbor --attestor g0 --operator-text 'bind it'"]

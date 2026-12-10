@@ -149,9 +149,12 @@ def _mx_awareness_script() -> str:
                         "MX EXIT RUNNING — every guard at full strength; if no exit is "
                         "running, recover with gz mx repair through the gz-mx skill"
                     )
+                rts = raw.get("rts")
+                named = f" ACTIVE ({rts}) — " if isinstance(rts, str) and rts else " ACTIVE — "
                 if raw.get("level") == "drydock" or raw.get("mode") == "safe":
-                    return _safe_banner(str(raw.get("contract") or "<no contract recorded>"))
-                return _BANNER
+                    banner = _safe_banner(str(raw.get("contract") or "<no contract recorded>"))
+                    return banner.replace(" ACTIVE — ", named, 1)
+                return _BANNER.replace(" ACTIVE — ", named, 1)
 
 
             def main() -> int:

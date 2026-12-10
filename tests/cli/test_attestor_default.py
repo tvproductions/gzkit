@@ -52,6 +52,7 @@ _HUMAN_ACT = frozenset(
         "gz mx exit",
         # GHI #1261: renewing the drydock lease is the operator's act, as enter and exit are.
         "gz mx renew",
+        "gz mx rts bind",
         "gz mx repair",
         "gz ledger correct",
         "gz obpi acceptance",

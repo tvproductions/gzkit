@@ -1819,8 +1819,9 @@ Put one at a time:
 3. The minting and the carried set. A, two verbs under `gz mx`: `gz mx rts new --slug --why
    (--contract | --check) [--carry]` writing the next number, and `gz mx rts carry`, add-only,
    refusing an id the package store does not hold, a package carried by another RTS not closed, and
-   an RTS closed; the noun `rts` because *package* is never bare (requirements model § 13.5) (recommended); B, `gz mx
-   enter` minting the record with `gz mx carry`; C, a new root noun `gz rts`. Operator: *"A"*.
+   an RTS closed; the noun `rts` because *package* is never bare (requirements model § 13.5) (recommended); B, the entry
+   verb minting the record, with a carry verb beside it under `mx`; C, a new root noun,
+   `rts`. Operator: *"A"*.
 4. Entry and the open session. `gz mx enter` takes a required `--rts`, refusing it absent, unknown
    to the store, closed, or already backing an opening (W32's one per opening); `mx_session_opened`
    and the marker carry `rts`, an older event reading empty; under a `contract` specification the
@@ -1835,6 +1836,16 @@ Put one at a time:
    takes the field and the closing role, the line W48 placed carrying that move (recommended); B, a
    second event, `rts_closed`, the same words booked twice until W48; C, W48 built in act 4.
    Operator: *"A"*.
+6. The level and the specification, put while landing task 4: `--level` still splits the
+   flag in two until #1304, and a check level's package names no contract. A, `--level`
+   kept and the package agreeing with it, the drydock under an incident's package reading
+   its contract from the record and the hangar under a check level's, a mismatch refused
+   (recommended); B, the level derived from the package, a disagreeing `--level` refused,
+   which is #1304's retirement; C, the two independent, the drydock taking `--contract`
+   when its package names a check level. Operator: *"A"*. Landing it found that
+   `gz mx rts bind` is the operator's act, so it carries `--operator-text` beside
+   `--attestor` and `mx_session_bound` records the words, as RP-12 rulings 32 and 225 rule
+   for every operator's act; decision 4 named the attestor alone.
 
 The mode contract (`mode-contract.md`): the entry refusal runs only when the flag is off, so it is
 on at the operational condition; it is not lowered by the open flag, takes no MEL entry, and its

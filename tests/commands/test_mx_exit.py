@@ -25,10 +25,12 @@ from rich.console import Console
 
 from gzkit.commands.mx_cmd import mx_exit_cmd
 from gzkit.events import MxSessionClosedEvent
+from gzkit.ledger import Ledger
 from gzkit.mx import marker
+from gzkit.mx.rts import bound_event
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase
-from tests.mx.held import git_project
+from tests.mx.held import enter_with_rts, git_project, open_marker
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -43,10 +45,9 @@ def _mk_root(tmp: str) -> Path:
 
 def _mk_root_with_session(tmp: str) -> Path:
     """Create a temp root with an active MX session (marker + ledger event)."""
-    from gzkit.commands.mx_cmd import mx_enter_cmd
 
     root = _mk_root(tmp)
-    mx_enter_cmd(
+    enter_with_rts(
         reason="test session",
         attestor="tester",
         inspection_scope=["ADR-0.0.74"],
@@ -483,7 +484,7 @@ class TestMxExitSafeModeOutputForm(unittest.TestCase):
 
         from rich.console import Console
 
-        from gzkit.commands.mx_cmd import mx_enter_cmd, mx_exit_cmd
+        from gzkit.commands.mx_cmd import mx_exit_cmd
 
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
@@ -493,7 +494,7 @@ class TestMxExitSafeModeOutputForm(unittest.TestCase):
             buffer = io.StringIO()
             console = Console(file=buffer, width=200, color_system=None)
             with patch("gzkit.commands.mx_cmd.console", console):
-                mx_enter_cmd(
+                enter_with_rts(
                     reason="harbor pilotage",
                     attestor="g0",
                     inspection_scope=[],
@@ -602,3 +603,35 @@ class TestMxExitRefusalsNameTheirRecovery(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestTheCloseNamesItsRts(SilencedConsoleTestCase):
+    """Act 4 decision 5: `mx_session_closed` carries the return to service package it closes."""
+
+    def _exit(self, root: Path) -> None:
+        mx_exit_cmd(
+            attestor="g0",
+            operator_text="return it to service",
+            project_root=root,
+            _run_guards=_green_guard,
+        )
+
+    def test_the_close_carries_the_package_its_opening_cites(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = _mk_root(tmp)
+            rts = enter_with_rts(reason="r", attestor="g0", inspection_scope=[], project_root=root)
+            self._exit(root)
+            (closed,) = _read_ledger_events(root, "mx_session_closed")
+        self.assertEqual(closed["rts"], rts)
+
+    def test_the_close_carries_the_package_its_binding_names(self) -> None:
+        """A session opened before act 4 closes the package it was bound to (decision 4)."""
+        with TemporaryDirectory() as tmp:
+            root = _mk_root(tmp)
+            open_marker(root, marker.Marker(session_id="s-legacy", reason="r", attestor="g0"))
+            Ledger(root / ".gzkit" / "ledger.jsonl").append(
+                bound_event("s-legacy", "RTS-0001-harbor", "g0", "bind it")
+            )
+            self._exit(root)
+            (closed,) = _read_ledger_events(root, "mx_session_closed")
+        self.assertEqual(closed["rts"], "RTS-0001-harbor")

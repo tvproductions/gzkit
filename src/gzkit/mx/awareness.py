@@ -145,8 +145,20 @@ def get_banner(project_root: Path | None = None) -> str:
     if held.get("exiting"):
         return MX_EXITING_BANNER
     if held.get("level") == "drydock" or held.get("mode") == "safe":
-        return safe_mode_banner(str(held.get("contract") or ""))
-    return MX_BANNER
+        return with_rts(safe_mode_banner(str(held.get("contract") or "")), held.get("rts"))
+    return with_rts(MX_BANNER, held.get("rts"))
+
+
+def with_rts(banner: str, rts: object) -> str:
+    """Name the return to service package the open session serves, when the marker has one (W32).
+
+    Returns:
+        The banner with the package after its ``ACTIVE``, or the banner unchanged.
+
+    """
+    if not isinstance(rts, str) or not rts:
+        return banner
+    return banner.replace(" ACTIVE — ", f" ACTIVE ({rts}) — ", 1)
 
 
 class LivenessResult:

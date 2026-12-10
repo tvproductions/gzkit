@@ -39,8 +39,10 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
   **after** the hard guard-gate passes and **before** the close signature — it is **additive** to
   the hard gate, never a replacement. It books one `airlock_out` L2 event and surfaces any drift
   findings as warnings; it is **diagnostic-only** and never blocks the close (real-entry accounting
-  deferred). Then writes one `mx_session_closed` ledger event, carrying the attestor and the
-  operator's words as `operator_text`, and only then removes the marker; the operator's
+  deferred). Then writes one `mx_session_closed` ledger event, carrying the attestor, the
+  operator's words as `operator_text` and the return to service package it closes as `rts`,
+  read from the session's opening or its binding (the RTS's closing event, act 4 decision 5),
+  and only then removes the marker; the success message names the package; the operator's
   `--attestor` and words are the airworthiness signature. A close booked before RP-12 O5
   task 4 carries the attestor alone and still reads.
 - Before the airlock-OUT and the signature, renders the MX log for the operator, assembled

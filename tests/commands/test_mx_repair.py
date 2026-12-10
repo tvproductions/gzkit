@@ -11,11 +11,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, override
 
-from gzkit.commands.mx_cmd import mx_enter_cmd, mx_repair_cmd
+from gzkit.commands.mx_cmd import mx_repair_cmd
 from gzkit.mx import marker
 from gzkit.mx.marker import Marker
 from tests.commands.common import SilencedConsoleTestCase
-from tests.mx.held import bind_session
+from tests.mx.held import bind_session, enter_with_rts
 
 
 def _events(root: Path, event_type: str) -> list[dict[str, Any]]:
@@ -36,7 +36,7 @@ class TestMxRepair(SilencedConsoleTestCase):
         (self.root / ".gzkit").mkdir()
 
     def _open(self) -> Marker:
-        mx_enter_cmd(
+        enter_with_rts(
             reason="drydock",
             attestor="g0",
             inspection_scope=["ADR-0.0.74"],

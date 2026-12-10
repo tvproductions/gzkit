@@ -656,7 +656,7 @@ A Release Package SHALL:
 
 `gz mx` SHALL:
 
-- Open the hangar only on the operator's word (`gz mx enter`, with a reason and an attestor), writing the marker and a ledger event
+- Open the hangar only on the operator's word (`gz mx enter`, with a reason, an attestor and the return to service package it serves), writing the marker and a ledger event
 - Make most guards advisory while the marker is present, and never relax the `gate5_invariants` floor
 - Close only through `gz mx exit`, which re-runs every guard at full strength over the captured scope and refuses on any red
 - Book a lease expiry to the ledger and announce it, never evicting the session

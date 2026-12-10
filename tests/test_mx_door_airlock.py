@@ -25,7 +25,7 @@ from gzkit.mx import marker
 from gzkit.traceability import covers
 from tests.commands.common import SilencedConsoleTestCase
 from tests.commands.test_mx_exit import _answer
-from tests.mx.held import git_project
+from tests.mx.held import enter_with_rts, git_project
 
 
 def _mk_root(tmp: str) -> Path:
@@ -81,7 +81,7 @@ class TestMxEnterCallsAirlockIn(SilencedConsoleTestCase):
             with TemporaryDirectory() as tmp:
                 root = _mk_root(tmp)
                 _mk_brief(root, "ADR-TESTMX")
-                mx_cmd.mx_enter_cmd(
+                enter_with_rts(
                     reason=reason,
                     attestor="g0",
                     inspection_scope=["ADR-TESTMX"],
@@ -108,7 +108,7 @@ class TestMxEnterCallsAirlockIn(SilencedConsoleTestCase):
             root = _mk_root(tmp)
             _mk_brief(root, "ADR-TESTMX")  # names no dependent -> DEP-HIDDEN stays un-accounted
             with patch.object(mx_cmd.console, "print") as pr:
-                mx_cmd.mx_enter_cmd(
+                enter_with_rts(
                     reason="repair",
                     attestor="g0",
                     inspection_scope=["ADR-TESTMX"],
@@ -135,7 +135,7 @@ class TestMxExitCallsAirlockOut(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             _mk_brief(root, "ADR-TESTMX")
-            mx_cmd.mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-TESTMX"], project_root=root
             )
             # RP-12 ruling 156's form: a crash in place of the close fails by assertion.
@@ -163,7 +163,7 @@ class TestMxExitCallsAirlockOut(SilencedConsoleTestCase):
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             _mk_brief(root, "ADR-TESTMX")
-            mx_cmd.mx_enter_cmd(
+            enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-TESTMX"], project_root=root
             )
             with self.assertRaises(SystemExit) as ctx:

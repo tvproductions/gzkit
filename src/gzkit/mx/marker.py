@@ -90,6 +90,13 @@ class Marker(BaseModel):
     contract: str = Field(
         "", description="Project-relative path of the safe-mode contract; empty under mx"
     )
+    rts: str = Field(
+        "",
+        description=(
+            "The return to service package the session serves (W32), a copy of its opening's "
+            "or binding's; empty on a marker written before act 4 and not yet bound"
+        ),
+    )
     exiting: bool = Field(
         False,
         description=(
