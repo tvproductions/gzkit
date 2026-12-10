@@ -1799,6 +1799,49 @@ being settled: ruling 301's order takes its id at act 5 with every O-number, and
 dock-trial package, holding no number among RP-0000 to RP-0015, is minted at act 5 and its
 inventory lists it. Act 3d's ten disagreements are disposed. No line is added.
 
+**Act 4's design: the return to service package's record.** The minting's fourth act (§ Rulings of
+2026-12-09, the minting's order of work), its line the one placed by W32 (#1303). Read for the
+design: W32, W48, W80 and W85; requirements model § 13.1 and § 13.2, whose table of kinds reads the
+`RTS` store *"not yet named (#1303)"*; `safe-mode-doctrine.md` § The four check levels; #1303 and
+#1304; `commands/mx_cmd.py`, `mx/marker.py`, `events.py`, `models/catalog.py` and `commands/wp.py`.
+Put one at a time:
+
+1. Where the record lives. A, its own catalog file, `data/catalog/return_to_service.json`, beside
+   the package and order stores, one model and one committed schema, read by the catalog reader and
+   `gz validate --catalog`, its lifecycle in the ledger alone (recommended); B, a third kind `rts`
+   in `work_packages.json`, widening its closed kind set; C, the ledger only. Operator: *"A"*.
+2. Its shape. A, four fields: `id`; `why`, one non-empty sentence; `specification`, exactly one of
+   `contract`, a project-relative path to a readable file, or `check`, `C` or `D`, the two check
+   levels that take the vessel out of service, a closed set this ruling admits; `packages`, the
+   `WP-` and `RP-` ids it carries, each resolved against the package store; no state, opening or
+   closing field (recommended); B, a check level on every package, an incident's included; C,
+   three fields, the specification a plain string and no `why`. Operator: *"A"*.
+3. The minting and the carried set. A, two verbs under `gz mx`: `gz mx rts new --slug --why
+   (--contract | --check) [--carry]` writing the next number, and `gz mx rts carry`, add-only,
+   refusing an id the package store does not hold, a package carried by another RTS not closed, and
+   an RTS closed; the noun `rts` because *package* is never bare (requirements model § 13.5) (recommended); B, `gz mx
+   enter` minting the record with `gz mx carry`; C, a new root noun `gz rts`. Operator: *"A"*.
+4. Entry and the open session. `gz mx enter` takes a required `--rts`, refusing it absent, unknown
+   to the store, closed, or already backing an opening (W32's one per opening); `mx_session_opened`
+   and the marker carry `rts`, an older event reading empty; under a `contract` specification the
+   contract is read from the record and a disagreeing `--contract` refused, the flag retiring with
+   `--level` under #1304. Put, for the session open since 2026-10-20 with no `rts`: A, a one-time
+   `mx_session_bound` event booked by `gz mx rts bind <RTS-id> --attestor`, only for an open session
+   whose opening cites none, a second binding refused, every reader resolving a session's RTS from
+   its opening or its binding (recommended); B, `gz mx repair` writing `rts` into the marker; C, an
+   exit and a re-entry under `--rts RTS-0001`. Operator: *"A"*.
+5. The close. A, `mx_session_closed` carries `rts` and is the RTS's closing event, an RTS closed
+   when a close citing it exists and `gz mx exit` naming it; when W48 lands its ratification event
+   takes the field and the closing role, the line W48 placed carrying that move (recommended); B, a
+   second event, `rts_closed`, the same words booked twice until W48; C, W48 built in act 4.
+   Operator: *"A"*.
+
+The mode contract (`mode-contract.md`): the entry refusal runs only when the flag is off, so it is
+on at the operational condition; it is not lowered by the open flag, takes no MEL entry, and its
+self-test is its tests. Act 4 is heavy lane, landed under RP-0 one commit per task. No line is
+added; the line W32 placed clears when act 4 lands and `RTS-0001-harbor-pilotage` is minted and
+bound.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
