@@ -51,11 +51,15 @@ def session_rts(ledger: Ledger, session_id: str) -> str | None:
         The RTS id, or None when the opening cites none and no binding names the session.
 
     """
-    for event in (OPENED_EVENT, BOUND_EVENT):
-        for row in ledger.query(event_type=event):
-            if _session(row) == session_id and (rts := _cited(row)):
-                return rts
-    return None
+    return next(
+        (
+            rts
+            for event in (OPENED_EVENT, BOUND_EVENT)
+            for row in ledger.query(event_type=event)
+            if _session(row) == session_id and (rts := _cited(row))
+        ),
+        None,
+    )
 
 
 def rts_session(ledger: Ledger, rts: str) -> str | None:
@@ -65,11 +69,15 @@ def rts_session(ledger: Ledger, rts: str) -> str | None:
         The session id, or None when no opening or binding names the RTS.
 
     """
-    for event in (OPENED_EVENT, BOUND_EVENT):
-        for row in ledger.query(event_type=event):
-            if _cited(row) == rts:
-                return _session(row)
-    return None
+    return next(
+        (
+            _session(row)
+            for event in (OPENED_EVENT, BOUND_EVENT)
+            for row in ledger.query(event_type=event)
+            if _cited(row) == rts
+        ),
+        None,
+    )
 
 
 def closed_rts_ids(ledger: Ledger) -> set[str]:
