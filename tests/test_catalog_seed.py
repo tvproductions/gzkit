@@ -114,7 +114,14 @@ class TestSeedMatchesCanon(unittest.TestCase):
                 canon.pop("cutover", None)
                 if name in {
                     CATALOG_FILES[kind]
-                    for kind in ("outcomes", "reqs", "externals", "work_packages", "orders")
+                    for kind in (
+                        "outcomes",
+                        "reqs",
+                        "externals",
+                        "work_packages",
+                        "orders",
+                        "return_to_service",
+                    )
                 }:
                     canon[next(key for key in canon if key != "_doc")] = []
                 self.assertEqual(seeded, canon)

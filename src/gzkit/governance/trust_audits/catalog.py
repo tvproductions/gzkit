@@ -50,6 +50,7 @@ from gzkit.models.catalog import (
     REQ_ID_PATTERN,
     WORK_PACKAGE_ID_PATTERN,
     Catalog,
+    ContractSpecification,
     RepairReq,
     WorkPackage,
     load_catalog,
@@ -563,6 +564,80 @@ def order_findings(catalog: Catalog) -> list[ValidationError]:
     ]
 
 
+def contract_breach(project_root: Path, contract: str) -> str | None:
+    """Say why a contract path is not a readable file inside the project, or None.
+
+    Returns:
+        The reason, as a clause completing "the contract ...", or None when it is one.
+
+    """
+    relative = Path(contract)
+    target = (relative if relative.is_absolute() else project_root / relative).resolve()
+    if not target.is_relative_to(project_root.resolve()):
+        return f"{contract} lies outside the project"
+    if not target.is_file():
+        return f"{contract} is not a readable file"
+    return None
+
+
+_RTS_RULINGS = (
+    "(W32; contract § Rulings of 2026-12-10, act 4 decision 2, "
+    "docs/governance/harbor-pilotage-candidate-2026-10-15.md)"
+)
+
+
+def return_to_service_breaches(catalog: Catalog, project_root: Path) -> list[str]:
+    """Read the return to service store against W32 and act 4's decision 2.
+
+    One id sequence, compared by number; each carried package held in the package store,
+    and carried once; and a contract specification naming a readable file in the project.
+
+    Returns:
+        Each breach as a sentence naming its ruling, empty when the store holds.
+
+    """
+    packages = catalog.return_to_service
+    breaches = [
+        f"Return to service package number {number} names more than one package; each kind "
+        f"is its own id sequence, a number never reused (requirements model § 13.2, W30)."
+        for number in _repeated([_series_key(rts.id) for rts in packages])
+    ]
+    held = {package.id for package in catalog.work_packages}
+    for rts in packages:
+        if repeated := _repeated(list(rts.packages)):
+            breaches.append(
+                f"{rts.id} carries {', '.join(repeated)} more than once; a package is carried "
+                f"once {_RTS_RULINGS}."
+            )
+        if missing := sorted(set(rts.packages) - held):
+            breaches.append(
+                f"{rts.id} carries {', '.join(missing)}, which data/"
+                f"{CATALOG_FILES['work_packages']} does not hold; a carried package is a "
+                f"package the store holds {_RTS_RULINGS}."
+            )
+        if isinstance(rts.specification, ContractSpecification) and (
+            (reason := contract_breach(project_root, rts.specification.contract)) is not None
+        ):
+            breaches.append(
+                f"{rts.id}'s contract {reason}; an incident's specification is its contract "
+                f"document {_RTS_RULINGS}."
+            )
+    return breaches
+
+
+def return_to_service_findings(catalog: Catalog, project_root: Path) -> list[ValidationError]:
+    """Report the return to service store's breaches as findings of `gz validate --catalog`.
+
+    Returns:
+        One finding per breach, empty when the store holds.
+
+    """
+    return [
+        _err("return_to_service", breach)
+        for breach in return_to_service_breaches(catalog, project_root)
+    ]
+
+
 def _needs(project_root: Path, config: GzkitConfig) -> tuple[str, ...]:
     """Read the live needs from every PRD under the configured PRD directory."""
     prd_dir = project_root / config.paths.prd
@@ -710,6 +785,7 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
         else []
     )
     errors += _structure_findings(catalog, held_issueless(project_root))
+    errors += return_to_service_findings(catalog, project_root)
     if errors:
         return errors
     config = GzkitConfig.load(project_root / ".gzkit.json")

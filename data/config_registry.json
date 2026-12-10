@@ -71,6 +71,12 @@
       "purpose": "The orders (ORD-<NN>-<slug>), each naming the work package it sits in, its aliases, its purpose and its procedure; empty until `gz wp order new` writes one; `gz validate --catalog`.",
       "derivation": "docs/governance/harbor-ro12-contractor-kit.md (RP-12 rulings 43 to 47, 2026-11-05)"
     },
+    "catalog/return_to_service.json": {
+      "owner": "gzkit/models/catalog.py",
+      "kind": "code",
+      "purpose": "The return to service packages (RTS-nnnn-<slug>), one per opening of the out-of-service flag, each naming why, its specification (a contract or the check level C or D) and the packages it carries; `gz validate --catalog`.",
+      "derivation": "docs/governance/harbor-pilotage-candidate-2026-10-15.md (§ Rulings of 2026-12-10, act 4 decisions 1 and 2; W32)"
+    },
     "check_scope_membership.json": {
       "owner": "gzkit/governance/trust_audits/gate_callers.py",
       "kind": "code",

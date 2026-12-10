@@ -6379,7 +6379,7 @@
     {
       "file": "src/gzkit/governance/trust_audits/catalog.py",
       "rule": "TC003",
-      "count": 2
+      "count": 1
     },
     {
       "file": "src/gzkit/governance/trust_audits/catalog_edges.py",

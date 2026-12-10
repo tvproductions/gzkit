@@ -89,6 +89,7 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
         ("externals", []),
         ("work_packages", packages),
         ("orders", []),
+        ("return_to_service", []),
     ):
         text = json.dumps({"_doc": "Fixture catalog.", kind: entries})
         (catalog / f"{kind}.json").write_text(text, encoding="utf-8")

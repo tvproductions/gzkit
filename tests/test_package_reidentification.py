@@ -131,7 +131,7 @@ class TestTheStoreKeepsTheBookedPackage(unittest.TestCase):
             record = _record()
             for kind, entries in (
                 ("families", []), ("outcomes", []), ("reqs", []), ("externals", []),
-                ("work_packages", [record]), ("orders", []),
+                ("work_packages", [record]), ("orders", []), ("return_to_service", []),
             ):  # fmt: skip
                 text = json.dumps({"_doc": "Fixture.", kind: entries})
                 (catalog / f"{kind}.json").write_text(text, encoding="utf-8")

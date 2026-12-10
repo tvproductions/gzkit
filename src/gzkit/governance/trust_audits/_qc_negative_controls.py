@@ -2470,6 +2470,7 @@ def _build_catalog() -> Path:
         ("externals", []),
         ("work_packages", []),
         ("orders", []),
+        ("return_to_service", []),
     ):
         _write(catalog / f"{kind}.json", json.dumps({"_doc": "Negative control.", kind: entries}))
     return catalog.parents[1]
@@ -2488,6 +2489,7 @@ def _catalog_project(
         ("externals", []),
         ("work_packages", []),
         ("orders", []),
+        ("return_to_service", []),
     ):
         payload = json.dumps({"_doc": "Negative control.", kind: entries})
         _write(root / "data" / "catalog" / f"{kind}.json", payload)

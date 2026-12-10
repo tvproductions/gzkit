@@ -7,7 +7,8 @@ committed schema each. Tranche 3 adds a fourth, the roster of external boundarie
 `depends_on` may name (operator, "Declared prefixes (Rec.)", 2026-10-22). RO-5
 tranche 1 adds a fifth, the work packages (`docs/governance/harbor-ro5-work-packages.md`).
 RP-12 O2 adds a sixth, the orders (`docs/governance/harbor-ro12-contractor-kit.md`,
-rulings 43 to 47).
+rulings 43 to 47). The minting's act 4 adds a seventh, the return to service packages
+(contract § Rulings of 2026-12-10, W32).
 
 What a catalog entry does NOT carry is as ruled as what it does: an outcome has
 no lifecycle state (delivery status lives only in the ledger, decision 3) and a
@@ -26,6 +27,7 @@ from gzkit.core.domain.identifiers import (
     ReqRecordId,
     RoRecordId,
     RpRecordId,
+    RtsRecordId,
     WoRecordId,
     WpRecordId,
     legacy_order_key,
@@ -44,6 +46,7 @@ CATALOG_FILES: dict[str, str] = {
     "externals": "catalog/externals.json",
     "work_packages": "catalog/work_packages.json",
     "orders": "catalog/orders.json",
+    "return_to_service": "catalog/return_to_service.json",
 }
 
 #: The forward rule's registry, read beside the catalog but not part of it (RO-3 tranche 4).
@@ -64,6 +67,9 @@ WORK_PACKAGE_ID_PATTERN = rf"^(?:{WpRecordId.body()}|{RpRecordId.body()})$"
 #: An order's id, in the identifier module's forms: `WO-nnnn-<slug>` in a work package,
 #: `RO-nnnn-<slug>` in a repair package (§ 13.2, § 13.3; superseding RP-12 ruling 43's `ORD-`).
 ORDER_ID_PATTERN = rf"^(?:{WoRecordId.body()}|{RoRecordId.body()})$"
+
+#: A return to service package's id, `RTS-nnnn-<slug>`, one per opening of the flag (W32).
+RTS_ID_PATTERN = rf"^{RtsRecordId.body()}$"
 
 #: Each package kind's id class, then its order's (W29: the prefix agrees with the kind).
 PACKAGE_ID_KINDS: dict[str, type[WpRecordId | RpRecordId]] = {
@@ -341,6 +347,48 @@ class Order(BaseModel):
     procedure: str = Field(..., min_length=1, description="Its procedure in prose, or NA.")
 
 
+class ContractSpecification(BaseModel):
+    """An incident's specification: the contract written from its diagnosis (W32)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    contract: str = Field(..., min_length=1, description="The contract's project-relative path.")
+
+
+class CheckSpecification(BaseModel):
+    """A scheduled check's specification: its level, one of the two out of service (W32).
+
+    `safe-mode-doctrine.md` § The four check levels: A and B are line work under no flag,
+    so only C and D open one (contract § Rulings of 2026-12-10, act 4 decision 2).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    check: Literal["C", "D"] = Field(..., description="The check level.")
+
+
+class ReturnToServicePackage(BaseModel):
+    """One return to service package, `RTS-nnnn-<slug>`: why the vessel is out of service.
+
+    W32 and W80, the shape ruled in the contract's § Rulings of 2026-12-10 (act 4,
+    decisions 1 and 2): one per opening of the out-of-service flag, naming its
+    specification, exactly one of a contract or a check level, and the work and repair
+    packages it carries. Its opening, binding and close live only in the ledger, so no
+    field carries them.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(..., pattern=RTS_ID_PATTERN, description="`RTS-nnnn-<slug>`.")
+    why: str = Field(..., min_length=1, description="Why the vessel is out of service.")
+    specification: ContractSpecification | CheckSpecification = Field(
+        ..., description="The contract for an incident, or the level for a scheduled check."
+    )
+    packages: tuple[Annotated[str, Field(pattern=WORK_PACKAGE_ID_PATTERN)], ...] = Field(
+        ..., description="The `WP-` and `RP-` packages it carries."
+    )
+
+
 class FamiliesFile(BaseModel):
     """`data/catalog/families.json`."""
 
@@ -395,6 +443,17 @@ class OrdersFile(BaseModel):
     orders: tuple[Order, ...] = Field(..., description="The orders.")
 
 
+class ReturnToServiceFile(BaseModel):
+    """`data/catalog/return_to_service.json`, edited only through `gz mx rts` (act 4)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    doc: str = Field(..., alias="_doc", min_length=1, description="What the file is.")
+    return_to_service: tuple[ReturnToServicePackage, ...] = Field(
+        ..., description="The return to service packages."
+    )
+
+
 FILE_MODELS: dict[str, type[BaseModel]] = {
     "families": FamiliesFile,
     "outcomes": OutcomesFile,
@@ -402,6 +461,7 @@ FILE_MODELS: dict[str, type[BaseModel]] = {
     "externals": ExternalsFile,
     "work_packages": WorkPackagesFile,
     "orders": OrdersFile,
+    "return_to_service": ReturnToServiceFile,
 }
 
 
@@ -416,6 +476,7 @@ class Catalog(BaseModel):
     externals: tuple[External, ...] = ()
     work_packages: tuple[WorkPackage, ...] = ()
     orders: tuple[Order, ...] = ()
+    return_to_service: tuple[ReturnToServicePackage, ...] = ()
 
     def catalog_reqs(self) -> tuple[CatalogReq, ...]:
         """Return the catalog requirements, the members of an outcome.
@@ -548,7 +609,7 @@ def load_catalog(project_root: Path) -> Catalog:
     not JSON, and Pydantic's `ValidationError` for one that does not match its model.
 
     Returns:
-        The catalog assembled from the six validated catalog files.
+        The catalog assembled from the seven validated catalog files.
 
     """
     _require_files(project_root)
@@ -563,6 +624,9 @@ def load_catalog(project_root: Path) -> Catalog:
         context={HELD_LEGACY_CONTEXT: HELD_LEGACY_PACKAGE_IDS},
     )
     orders = OrdersFile.model_validate(load_registry(project_root, CATALOG_FILES["orders"]))
+    return_to_service = ReturnToServiceFile.model_validate(
+        load_registry(project_root, CATALOG_FILES["return_to_service"])
+    )
     return Catalog(
         families=families.families,
         outcomes=outcomes.outcomes,
@@ -570,6 +634,7 @@ def load_catalog(project_root: Path) -> Catalog:
         externals=externals.externals,
         work_packages=work_packages.work_packages,
         orders=orders.orders,
+        return_to_service=return_to_service.return_to_service,
     )
 
 

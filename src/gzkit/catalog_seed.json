@@ -105,6 +105,10 @@
     "catalog/orders.json": {
       "_doc": "The orders of the requirements catalog (docs/governance/harbor-ro12-contractor-kit.md, drydock RP-12 O2): one record per order, RO-nnnn-<slug> in a repair package or WO-nnnn-<slug> in a work package (requirements model § 13.2; ruling 43's ORD- retired), naming the work package it sits in, its aliases, its purpose and its procedure in prose, or NA. The order's kind is its package's, and it holds no REQ list: its frozen event carries the REQ baseline and its tasks bind by their own events (ruling 46). Edited only through `gz wp order` (ruling 47). No lifecycle state is held here: it lives only in the ledger (ruling 44). Shape: src/gzkit/schemas/catalog_orders.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
       "orders": []
+    },
+    "catalog/return_to_service.json": {
+      "_doc": "The return to service packages (docs/governance/harbor-pilotage-candidate-2026-10-15.md, § Rulings of 2026-12-10, act 4; W32, W80): one record per opening of the out-of-service flag, RTS-nnnn-<slug>, naming why the vessel is out of service, its specification, exactly one of the contract written for an incident or the check level C or D of a scheduled check, and the WP- and RP- packages it carries. Edited only through `gz mx rts`. No lifecycle state is held here: its opening, binding and close live only in the ledger. Shape: src/gzkit/schemas/catalog_return_to_service.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
+      "return_to_service": []
     }
   }
 }

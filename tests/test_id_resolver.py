@@ -353,6 +353,7 @@ def _write_catalog(root: Path, reqs: list[dict[str, Any]]) -> None:
         ("externals", []),
         ("work_packages", []),
         ("orders", []),
+        ("return_to_service", []),
         ("reqs", reqs),
     ):
         payload = {"_doc": "Fixture.", kind: entries}

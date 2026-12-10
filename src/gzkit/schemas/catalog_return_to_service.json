@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "CheckSpecification": {
+      "additionalProperties": false,
+      "description": "A scheduled check's specification: its level, one of the two out of service (W32).\n\n`safe-mode-doctrine.md` \u00a7 The four check levels: A and B are line work under no flag,\nso only C and D open one (contract \u00a7 Rulings of 2026-12-10, act 4 decision 2).",
+      "properties": {
+        "check": {
+          "description": "The check level.",
+          "enum": [
+            "C",
+            "D"
+          ],
+          "title": "Check",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check"
+      ],
+      "title": "CheckSpecification",
+      "type": "object"
+    },
+    "ContractSpecification": {
+      "additionalProperties": false,
+      "description": "An incident's specification: the contract written from its diagnosis (W32).",
+      "properties": {
+        "contract": {
+          "description": "The contract's project-relative path.",
+          "minLength": 1,
+          "title": "Contract",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract"
+      ],
+      "title": "ContractSpecification",
+      "type": "object"
+    },
+    "ReturnToServicePackage": {
+      "additionalProperties": false,
+      "description": "One return to service package, `RTS-nnnn-<slug>`: why the vessel is out of service.\n\nW32 and W80, the shape ruled in the contract's \u00a7 Rulings of 2026-12-10 (act 4,\ndecisions 1 and 2): one per opening of the out-of-service flag, naming its\nspecification, exactly one of a contract or a check level, and the work and repair\npackages it carries. Its opening, binding and close live only in the ledger, so no\nfield carries them.",
+      "properties": {
+        "id": {
+          "description": "`RTS-nnnn-<slug>`.",
+          "pattern": "^RTS-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "why": {
+          "description": "Why the vessel is out of service.",
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        },
+        "specification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContractSpecification"
+            },
+            {
+              "$ref": "#/$defs/CheckSpecification"
+            }
+          ],
+          "description": "The contract for an incident, or the level for a scheduled check.",
+          "title": "Specification"
+        },
+        "packages": {
+          "description": "The `WP-` and `RP-` packages it carries.",
+          "items": {
+            "pattern": "^(?:WP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|RP-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$",
+            "type": "string"
+          },
+          "title": "Packages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "why",
+        "specification",
+        "packages"
+      ],
+      "title": "ReturnToServicePackage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`data/catalog/return_to_service.json`, edited only through `gz mx rts` (act 4).",
+  "properties": {
+    "_doc": {
+      "description": "What the file is.",
+      "minLength": 1,
+      "title": "Doc",
+      "type": "string"
+    },
+    "return_to_service": {
+      "description": "The return to service packages.",
+      "items": {
+        "$ref": "#/$defs/ReturnToServicePackage"
+      },
+      "title": "Return To Service",
+      "type": "array"
+    }
+  },
+  "required": [
+    "_doc",
+    "return_to_service"
+  ],
+  "title": "ReturnToServiceFile",
+  "type": "object"
+}

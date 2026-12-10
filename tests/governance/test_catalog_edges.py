@@ -268,6 +268,7 @@ class TestAuditOverAProject(unittest.TestCase):
         self.write("externals", [])
         self.write("work_packages", [])
         self.write("orders", [])
+        self.write("return_to_service", [])
         self.write("outcomes", [_outcome("H1", depends_on=["gate:5"]).model_dump(mode="json")])
         self.write("reqs", [_req("REQ-0001-stamp", kind="SUPPORT").model_dump(mode="json")])
 

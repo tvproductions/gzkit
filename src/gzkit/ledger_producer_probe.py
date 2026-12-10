@@ -432,6 +432,7 @@ def _seat_catalog(root: Path) -> Catalog:
             },
         ],
         "orders": [],
+        "return_to_service": [],
     }
     for kind, entries in files.items():
         path = registry_path(root, CATALOG_FILES[kind])

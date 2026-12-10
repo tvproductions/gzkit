@@ -1609,6 +1609,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             ("externals", []),
             ("work_packages", []),
             ("orders", []),
+            ("return_to_service", []),
             ("reqs", [req]),
         ):
             payload = {"_doc": "Fixture.", kind: entries}
@@ -1637,6 +1638,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
                 ("externals", []),
                 ("work_packages", []),
                 ("orders", []),
+                ("return_to_service", []),
                 (
                     "reqs",
                     [
