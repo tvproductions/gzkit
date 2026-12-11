@@ -22,16 +22,25 @@ from gzkit.models.catalog import RepairReq
 from gzkit.mx.git_commits import GitCommitReader
 from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
 from gzkit.mx.inspection_points import final_point_id, landed_final, landed_final_recorded
-from gzkit.order_ledger import OrderLedgerError, OrderMove, order_state, record_order_transition
+from gzkit.order_ledger import (
+    OrderLedgerError,
+    OrderMove,
+    order_holds,
+    order_state,
+    record_order_transition,
+)
 from gzkit.traceability import covers
+from gzkit.work_package_ledger import package_held_reqs
 from gzkit.work_package_run import BlockRequest, inspector_stop_event
 from tests.commands.common import CliRunner, _isolated_git_env, _quick_init
 from tests.commands.test_wp_order import _seed_catalog
 from tests.mx.inspected import inspection_receipt
-from tests.test_order_ledger import _catalog, _OrderCase, _repair_req
+from tests.test_order_ledger import _catalog, _order, _OrderCase, _repair_req
 
 _REQ = "REQ-0010-landed-close-on-final-point"
+_CREDIT = "REQ-0006-landed-close-credit-two"
 _ORDER, _OTHER, _PACKAGE = "RO-0001-import", "RO-0002-matcher", "RP-0001-stamp"
+_THIRD = "RO-0003-third"
 _OLD = "2020-01-01T00:00:00+00:00"
 _LATE = "2099-01-01T00:00:00+00:00"
 
@@ -450,6 +459,107 @@ class OldPathsUnchangedTests(_LandedCase):
         )
         record_order_transition(self.catalog, self.ledger, move)
         self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+
+
+class _CreditCase(_LandedCase):
+    """A third opened order, so one package holds a landed, a proceed and a terminate close."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.catalog = self.catalog.model_copy(
+            update={"orders": (*self.catalog.orders, _order(_THIRD))}
+        )
+        self.move("opened", order=_THIRD, operator_text="open it")
+
+    def landed_close(self, *reqs: str) -> None:
+        self.land(reqs=reqs)
+        self.close(landed_reqs=tuple(map(_req, reqs)))
+
+    def frozen_close(self, order: str, req: str, decision: str) -> None:
+        """Freeze the order on one REQ, walk it to accepted, and close it on the decision."""
+        self.move("frozen", order=order, baseline=(_req(req),), risk_note="r",
+                  review_receipt="v")  # fmt: skip
+        self.move("commenced", order=order, no_isolation="none")
+        self.move("accepted", order=order, acceptance_ready=True)
+        risk = {"residual_risk": "none"} if decision == "proceed" else {}
+        self.move("closed", order=order, decision=decision, attestor="g0",
+                  attestation_text="gate 5", **risk)  # fmt: skip
+
+
+class LandedCloseCreditTests(_CreditCase):
+    @covers(_CREDIT)
+    def test_a_landed_closes_reqs_are_in_the_packages_held_set(self) -> None:
+        """Criterion 1: each REQ@revision a landed close named holds in its package."""
+        # given an order closed as proceed on landed commits naming two REQ@revisions
+        self.landed_close("REQ-0001-stamp@1", "REQ-0002-import@1")
+        # when the package's held set is read
+        held = package_held_reqs(self.ledger, _PACKAGE)
+        # then each of those REQ@revisions is in it
+        self.assertIn("REQ-0001-stamp@1", held)
+        self.assertIn("REQ-0002-import@1", held)
+
+    @covers(_CREDIT)
+    def test_landed_and_proceed_hold_and_terminate_holds_none(self) -> None:
+        """Criterion 2: landed REQs with the proceed's baseline; the terminate adds none."""
+        # given a landed close, a frozen order closed as proceed, one closed as terminate
+        self.landed_close("REQ-0001-stamp@1")
+        self.frozen_close(_OTHER, "REQ-0002-import@1", "proceed")
+        self.frozen_close(_THIRD, "REQ-0005-new@1", "terminate")
+        # when the package's held set is read
+        held = package_held_reqs(self.ledger, _PACKAGE)
+        # then it is exactly the landed REQ and the proceed's baseline
+        self.assertEqual(set(held), {"REQ-0001-stamp@1", "REQ-0002-import@1"})
+        self.assertEqual(len(held), 2)
+
+    @covers(_CREDIT)
+    def test_with_no_landed_close_the_held_set_is_the_proceed_baselines(self) -> None:
+        """Criterion 3: no landed close, so the held set is as today."""
+        # given no landed close: a proceed, a terminate, and an opened order terminated
+        self.frozen_close(_OTHER, "REQ-0002-import@1", "proceed")
+        self.frozen_close(_THIRD, "REQ-0005-new@1", "terminate")
+        terminate = OrderMove(
+            order=_ORDER,
+            to_state="closed",
+            evidence="gate 5",
+            decision="terminate",
+            attestor="g0",
+            attestation_text="stop",
+        )
+        record_order_transition(self.catalog, self.ledger, terminate)
+        # when the package's held set is read
+        held = package_held_reqs(self.ledger, _PACKAGE)
+        # then it is exactly the proceed-closed frozen order's baseline
+        self.assertEqual(held, ("REQ-0002-import@1",))
+
+    @covers(_CREDIT)
+    def test_the_landed_order_holds_the_reqs_its_close_named(self) -> None:
+        """Statement: the order's own holds read the landed close as the package's do."""
+        # given an order closed as proceed on landed commits naming one REQ@revision
+        self.landed_close("REQ-0001-stamp@1")
+        # when the order's holds are read
+        holds = order_holds(self.ledger, _ORDER)
+        # then it holds that REQ at that revision
+        self.assertEqual(holds, {"REQ-0001-stamp": 1})
+
+
+class LandedHeldFreezeTests(_CreditCase):
+    @covers(_CREDIT)
+    def test_a_freeze_on_a_req_a_landed_close_holds_is_refused(self) -> None:
+        """Criterion 4: refused as a freeze on a held REQ is today, and nothing is written."""
+        # given a landed close holding REQ-0001-stamp@1 in the package
+        self.landed_close("REQ-0001-stamp@1")
+        before = self.path.read_bytes()
+        # when a later order freezes on that REQ@revision
+        with self.assertRaises(OrderLedgerError) as caught:
+            self.move("frozen", order=_OTHER, baseline=(_req("REQ-0001-stamp@1"),),
+                      risk_note="r", review_receipt="v")  # fmt: skip
+        # then the held-REQ refusal is raised and the ledger is byte-for-byte unchanged
+        text = " ".join(str(caught.exception).split())
+        self.assertIn("REQ-0001-stamp at revision 1 is held", text)
+        self.assertIn("ruling 81", text)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(order_state(self.ledger, _OTHER), "opened")
 
 
 class LandedCloseCliTests(unittest.TestCase):

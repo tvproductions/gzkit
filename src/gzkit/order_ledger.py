@@ -222,7 +222,8 @@ def order_took_stopping_exit(ledger: Ledger, order: str) -> bool:
 def order_holds(ledger: Ledger, order: str) -> dict[str, int]:
     """Read the repair REQs an order holds: its frozen baseline, once closed as proceed.
 
-    Ruling 78: a repair REQ holds at the revision a proceed-closed order froze it.
+    Ruling 78: a repair REQ holds at the revision a proceed-closed order froze it; a
+    landed close holds each REQ@revision it named (REQ-0006-landed-close-credit-two).
 
     Returns:
         Each REQ the order holds to its revision; empty unless it closed as proceed.
@@ -231,7 +232,10 @@ def order_holds(ledger: Ledger, order: str) -> dict[str, int]:
     moves = _moves(ledger, order)
     if not moves or moves[-1].get("to_state") != "closed" or moves[-1].get("decision") != "proceed":
         return {}
-    return order_baseline(ledger, order)
+    landed = moves[-1].get("landed_reqs")
+    entries = landed if isinstance(landed, list) else []
+    named = {str(entry["req"]): int(entry["revision"]) for entry in entries}
+    return {**order_baseline(ledger, order), **named}
 
 
 def booked_order_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live") -> set[str]:

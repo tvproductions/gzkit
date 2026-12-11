@@ -916,7 +916,9 @@ def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
     """Read the repair REQs that hold in a package (RP-12 ruling 78).
 
     A repair REQ holds at the revision an order of the package closed as `proceed`
-    froze it, read from that order's latest `frozen` and its `closed` events.
+    froze it, read from that order's latest `frozen` and its `closed` events, and at
+    each REQ@revision a landed close named, read from its `closed` event's
+    ``landed_reqs`` (REQ-0006-landed-close-credit-two).
 
     Returns:
         Each ``REQ@revision`` that holds, in the order the orders closed.
@@ -931,7 +933,8 @@ def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
         if row.extra.get("to_state") == "frozen":
             frozen[order] = list(row.extra.get("baseline") or [])
         elif row.extra.get("to_state") == "closed" and row.extra.get("decision") == "proceed":
-            held += [f"{entry['req']}@{entry['revision']}" for entry in frozen.get(order, [])]
+            entries = [*frozen.get(order, []), *list(row.extra.get("landed_reqs") or [])]
+            held += [f"{entry['req']}@{entry['revision']}" for entry in entries]
     return tuple(dict.fromkeys(held))
 
 

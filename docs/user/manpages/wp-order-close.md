@@ -57,7 +57,7 @@ evidence, and the one field the decision names (ruling 73):
 
 A decision refuses another decision's field. The order closes from `accepted`,
 after its final inspection, or from `opened` as a `terminate` alone: an order never
-frozen holds no REQ (ruling 74). A frozen or commenced order is accepted first; a
+frozen holds no REQ (ruling 74), save by the landed close below. A frozen or commenced order is accepted first; a
 run stopped by a `reopen` or `terminate` exit reaches `accepted` excused of its
 proof through [`gz wp order accept`](wp-order-accept.md). A closed order moves no
 further and holds the production-write fence no longer (ruling 58). Its Gate 5
@@ -93,7 +93,10 @@ still hang, and an order never frozen owes none.
 An opened order that was never frozen also closes as a `proceed` on work that landed
 before it existed (REQ-0010-landed-close-on-final-point, GHI #1441): `--landed`
 names each commit by its full id and `--req` each repair REQ the commits satisfy, at
-its revision. The close event records exactly those commits and REQs. It waits on the
+its revision. The close event records exactly those commits and REQs, and those REQs
+then hold in the package at those revisions as a `proceed`'s frozen baseline does
+(REQ-0006-landed-close-credit-two): the package's close records them among its held
+REQs, and no later order freezes or closes on them there. It waits on the
 order's own final point, `<order-id>/final`, minted on the opened order with those
 commits and REQs and signed by an accepted inspection with no finding; the close names
 exactly what the point read, or is refused naming the point. Each commit is one
