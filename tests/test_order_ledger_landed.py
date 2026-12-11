@@ -16,7 +16,7 @@ from typing import override
 from gzkit.cli import main
 from gzkit.events import BaselinedReq
 from gzkit.executables import resolve_executable
-from gzkit.ledger import Ledger
+from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import RepairReq
 from gzkit.mx.git_commits import GitCommitReader
@@ -430,17 +430,71 @@ class LandedDecisionAndStateTests(_LandedCase):
             with self.subTest(decision=decision):
                 self.refused(decision=decision, residual_risk=None, **field)
 
+    def walk_other_to(self, state: str) -> None:
+        """Move the other order from opened to *state* through the governed moves."""
+        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+        if state in {"commenced", "accepted"}:
+            self.move("commenced", order=_OTHER, no_isolation="none")
+        if state == "accepted":
+            self.move("accepted", order=_OTHER, acceptance_ready=True)
+
+    def mint_while_opened(self) -> LedgerEvent:
+        """Mint the other order's landed final point on a copy of the ledger while it is opened.
+
+        The verbs refuse minting one on a frozen order, so the point is minted here, for
+        exactly the admissible commit and REQ the close names, and booked after the moves.
+
+        Returns:
+            The dispatch row that records the point.
+
+        """
+        scratch = Ledger(Path(self._dir.name) / "opened-copy.jsonl")
+        for row in self.ledger.read_all():
+            scratch.append(row)
+        self.assertEqual(order_state(scratch, _OTHER), "opened")
+        request = InspectRequest(
+            work_package=_PACKAGE,
+            order=_OTHER,
+            point=final_point_id(_OTHER),
+            model="m",
+            root=self.root.as_posix(),
+            landed_commits=(self.sha["a"],),
+            landed_reqs=(_req("REQ-0001-stamp@1"),),
+        )
+        record_inspection_dispatch(self.catalog, scratch, request, input_digest=lambda: "inspected")
+        return scratch.query(event_type="work_package_dispatched")[-1]
+
     @covers(_REQ)
     def test_landed_on_an_accepted_frozen_or_commenced_order_is_refused(self) -> None:
         """Criterion 8 and review note: landed proceeds from opened only."""
-        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
-                  risk_note="r", review_receipt="v")  # fmt: skip
-        self.refused(_OTHER)
-        self.move("commenced", order=_OTHER, no_isolation="none")
-        self.refused(_OTHER)
-        self.move("accepted", order=_OTHER, acceptance_ready=True)
-        self.refused(_OTHER, landed_reqs=(_req("REQ-0002-import@1"),))
-        self.assertEqual(order_state(self.ledger, _OTHER), "accepted")
+        for state in ("frozen", "commenced", "accepted"):
+            with self.subTest(state=state):
+                # given the other order at that state, its landed final point signed for
+                # exactly the admissible commit and REQ the close names
+                self.reset_order()
+                dispatch = self.mint_while_opened()
+                self.walk_other_to(state)
+                self.ledger.append(dispatch)
+                self.review(_OTHER, str(dispatch.extra["dispatch_id"]))
+                signed = landed_final(self.ledger, _OTHER)
+                assert signed is not None
+                self.assertEqual((signed.commits, signed.reqs),
+                                 ((self.sha["a"],), (_req("REQ-0001-stamp@1"),)))  # fmt: skip
+                # when it is closed as proceed on them, then the close is refused for its
+                # state alone, nothing is written, and the order stays where it was
+                refusal = self.refused(_OTHER)
+                self.assertEqual(order_state(self.ledger, _OTHER), state)
+                # the lifecycle already refuses a close from frozen or commenced (ruling
+                # 74); from accepted only the landed close's own state check refuses
+                if state == "accepted":
+                    self.assertIn("proceeds from opened only", refusal)
+
+    def reset_order(self) -> None:
+        """A fresh ledger and repository per state, so each refusal reads alone."""
+        self.tearDown()
+        self.doCleanups()
+        self.setUp()
 
 
 class OldPathsUnchangedTests(_LandedCase):
