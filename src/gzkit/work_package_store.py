@@ -113,13 +113,12 @@ def _replaced(catalog: Catalog, package: WorkPackage) -> Catalog:
     return catalog.model_copy(update={"work_packages": tuple(ordered)})
 
 
-def stage(
-    catalog: Catalog, package: WorkPackage, issueless: frozenset[str] = frozenset()
-) -> Catalog:
+def stage(catalog: Catalog, package: WorkPackage, issueless: frozenset[str]) -> Catalog:
     """Return the catalog with the package added or replaced, refusing a breach.
 
     ``issueless`` is the held packages the baseline lets stand with no issue
-    (`held_issueless`).
+    (`held_issueless`). It has no default: a writer that left it out judged every held
+    package against an empty baseline and refused every write (GHI #1442).
 
     Returns:
         The catalog as it would read once written.

@@ -535,7 +535,7 @@ def wp_change_cmd(
     staged = catalog
     new_item = _new_item(fields, item_fields)
     if new_item is not None:
-        staged = _with_item(catalog, held, str(fields["rung"]), new_item)
+        staged = _with_item(root, catalog, held, str(fields["rung"]), new_item)
     added: tuple[str, ...] = ()
     if (modules is not None and len(modules) > 0) or (dropped is not None and len(dropped) > 0):
         move = _FootprintMove(
@@ -621,7 +621,11 @@ def _with_modules(
     added = tuple(module for module in move.added if module not in declared)
     kept = tuple(module for module in held.modules if module not in move.dropped)
     try:
-        staged = stage(catalog, held.model_copy(update={"modules": (*kept, *added)}))
+        staged = stage(
+            catalog,
+            held.model_copy(update={"modules": (*kept, *added)}),
+            held_issueless(root),
+        )
     except WorkPackageStoreError as exc:
         raise PolicyBreachError(str(exc)) from exc
     changes = package_changes(root, held.id)
@@ -631,7 +635,9 @@ def _with_modules(
     return staged, added
 
 
-def _with_item(catalog: Catalog, held: WorkPackage, rung: str, item: dict[str, object]) -> Catalog:
+def _with_item(
+    root: Path, catalog: Catalog, held: WorkPackage, rung: str, item: dict[str, object]
+) -> Catalog:
     """Stage a new alteration or departure on the package for the change that records it.
 
     Returns:
@@ -649,7 +655,7 @@ def _with_item(catalog: Catalog, held: WorkPackage, rung: str, item: dict[str, o
             update = {"alterations": (*held.alterations, Alteration.model_validate(item))}
         else:
             update = {"departures": (*held.departures, Departure.model_validate(item))}
-        return stage(catalog, held.model_copy(update=update))
+        return stage(catalog, held.model_copy(update=update), held_issueless(root))
     except (WorkPackageStoreError, ValueError) as exc:
         raise PolicyBreachError(str(exc)) from exc
 

@@ -38,6 +38,34 @@
       "held_on": "RP-0012-contractor-kit",
       "problem_report": 1441,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0002-held-baseline-on-change",
+      "statement": "Every write that stages the work-package store judges held packages through data/held_package_issue_baseline.json, as gz validate --catalog and gz wp new do, so a change to one package is not refused for a listed held package that stands with no issue (operator 2026-12-09, \"A\").",
+      "criteria": [
+        {
+          "state_or_input": "a listed held package standing with no issue, and gz wp change --rung change_order adding a module to another package's footprint",
+          "required_outcome": "the footprint and the change are written",
+          "evidence": "a unit test in tests/commands/test_wp.py"
+        },
+        {
+          "state_or_input": "a listed held package standing with no issue, and gz wp change recording a new alteration on another package",
+          "required_outcome": "the alteration joins that package's record",
+          "evidence": "a unit test in tests/commands/test_wp.py"
+        },
+        {
+          "state_or_input": "a held package with no issue that the baseline does not list, and a change order or alteration on another package",
+          "required_outcome": "both are refused and nothing is written",
+          "evidence": "a unit test in tests/commands/test_wp.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0012-contractor-kit",
+      "problem_report": 1442,
+      "aligns_to": null
     }
   ]
 }

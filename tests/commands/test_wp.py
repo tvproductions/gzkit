@@ -18,6 +18,7 @@ from gzkit.cli import main
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.mx.marker import Condition
+from gzkit.traceability import covers
 from gzkit.work_package_github import WorkPackageGithubError
 from tests.commands.common import CliRunner, _quick_init
 
@@ -194,6 +195,80 @@ class HeldNumberTests(_WpCase):
         args = ("new", "--kind", "work", "--slug", "x", "--outcome", "H1", "--number", "4")
         self.gz(*args, code=3)
         self.assertEqual(_store(), [])
+
+
+class HeldBaselineOnChangeTests(_WpCase):
+    """GHI #1442: `gz wp change` judges held packages through the baseline, as `new` does.
+
+    A change to one package is written while a listed held package stands with no issue
+    (operator, 2026-12-09, "A"), and an unlisted issueless held package is still refused.
+    """
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.new_repair()
+        self.gz("initiate", "RP-0016-astral", "--operator-text", "go")
+        Path("footprint.py").write_text("", encoding="utf-8")
+
+    def stand_issueless(self, package_id: str, *, listed: bool) -> None:
+        """Put a held package with no issue in the store beside RP-0016, listed or not."""
+        path = Path("data") / "catalog" / "work_packages.json"
+        held = {**_store()[0], "id": package_id, "issues": [], "modules": []}
+        text = json.dumps({"_doc": "Fixture catalog.", "work_packages": [*_store(), held]})
+        path.write_text(text, encoding="utf-8")
+        baseline = Path("data") / "held_package_issue_baseline.json"
+        ids = [package_id] if listed else []
+        baseline.write_text(json.dumps({"_doc": "Fixture.", "packages": ids}), encoding="utf-8")
+
+    def astral(self) -> dict[str, Any]:
+        (record,) = [wp for wp in _store() if wp["id"] == "RP-0016-astral"]
+        return record
+
+    def change_order(self, code: int = 0) -> str:
+        return self.gz(
+            "change", "RP-0016-astral", "--rung", "change_order", "--attestor", "g0",
+            "--operator-text", "add it", "--change", "Add the module.",
+            "--superseded", "none", "--work-stopped", "--module", "footprint.py", code=code,
+        )  # fmt: skip
+
+    def alteration(self, code: int = 0) -> str:
+        return self.gz(
+            "change", "RP-0016-astral", "--rung", "alteration", "--attestor", "g0",
+            "--operator-text", "alter it", "--change", "Rekey.", "--item", "ALT-1",
+            "--configuration-change", "replaced", code=code,
+        )  # fmt: skip
+
+    @covers("REQ-0002-held-baseline-on-change")
+    def test_a_footprint_change_order_is_written_beside_a_listed_held_package(self) -> None:
+        # given a listed held package standing with no issue
+        self.stand_issueless("RP-0000-drydock", listed=True)
+        # when a change order adds a module to another package's footprint
+        self.change_order()
+        # then the footprint and the change are both written
+        self.assertIn("footprint.py", self.astral()["modules"])
+        self.assertEqual(len(_ledger_rows("work_package_changed")), 1)
+
+    @covers("REQ-0002-held-baseline-on-change")
+    def test_an_alteration_is_written_beside_a_listed_held_package(self) -> None:
+        # given a listed held package standing with no issue
+        self.stand_issueless("RP-0000-drydock", listed=True)
+        # when another package records a new alteration
+        self.alteration()
+        # then the alteration joins that package's record
+        self.assertEqual([alt["id"] for alt in self.astral()["alterations"]], ["ALT-1"])
+
+    @covers("REQ-0002-held-baseline-on-change")
+    def test_an_unlisted_issueless_held_package_still_refuses_the_change(self) -> None:
+        # given a held package with no issue that the baseline does not list
+        self.stand_issueless("RP-0001-cut-measurement", listed=False)
+        # when a change order and an alteration are asked of another package
+        refusals = (self.change_order(code=3), self.alteration(code=3))
+        # then both are refused for the unlisted package and nothing is written
+        for output in refusals:
+            self.assertIn("names no issue", " ".join(output.split()))
+        self.assertEqual((self.astral()["modules"], self.astral()["alterations"]), ([], []))
+        self.assertEqual(_ledger_rows("work_package_changed"), [])
 
 
 class NumberNeverReusedTests(_WpCase):
