@@ -21,7 +21,7 @@ from gzkit.ledger_corrections import LEDGER_SCHEMA, evidence_events, live_events
 from gzkit.obpi_lifecycle import fold_renames
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
 #: Backward scan block for :meth:`Ledger.restore_record_boundary`. The trailing
 #: segment is at most ONE row, and rows run a few hundred bytes, so the first
@@ -385,6 +385,55 @@ class LedgerReplayManifest(BaseModel):
     event_count: int = 0
 
 
+def _payloads(events: Sequence[LedgerEvent]) -> tuple[list[dict[str, Any]], list[bool]]:
+    """Serialize an act's events before any lock or file is touched.
+
+    Returns:
+        Each event's payload, and whether its ``ts`` is unstated and so stamped under the lock.
+
+    """
+    # Serialize fully BEFORE touching the file so a serialization error
+    # cannot leave a partial JSONL line on disk (failure-atomic, GHI #687).
+    # Every event of the act, so no row is written unless all of them serialize.
+    payloads = [event.model_dump() for event in events]
+    for payload in payloads:
+        json.dumps(payload, separators=(",", ":"))
+
+    # A caller that STATED `ts` means it — a re-parsed row, a deliberate
+    # fixture — and the writer may not overwrite it. An unstated one is only
+    # a default, and defaults are what the stamp below replaces.
+    stamp_under_lock = ["ts" not in event.model_fields_set for event in events]
+
+    return payloads, stamp_under_lock
+
+
+def _stamp_back(
+    events: Sequence[LedgerEvent], payloads: list[dict[str, Any]], stamp_under_lock: list[bool]
+) -> None:
+    """Write each committed stamp back onto the caller's event, once the write is durable.
+
+    The stamp is the writer's, not the caller's, so it stays unstated and a second
+    append of the same object is stamped at its own write (GHI #1074, ruling 278).
+    """
+    for event, payload, stamp in zip(events, payloads, stamp_under_lock, strict=True):
+        if stamp:
+            event.ts = payload["ts"]
+            event.model_fields_set.discard("ts")
+
+
+def _booked[E: BaseModel](event: E, row: LedgerEvent) -> E:
+    """Return a copy of the typed *event* carrying the committed *row*'s ``ts``.
+
+    Returns:
+        The copy; a ``ts`` the caller never stated stays unstated on it.
+
+    """
+    booked = event.model_copy(update={"ts": row.ts})
+    if "ts" not in event.model_fields_set:
+        booked.model_fields_set.discard("ts")
+    return booked
+
+
 class Ledger:
     """Append-only ledger for governance events.
 
@@ -586,11 +635,41 @@ class Ledger:
             A copy of ``event`` whose ``ts`` is the committed row's.
 
         """
-        row = self.append(ledger_row(event))
-        booked = event.model_copy(update={"ts": row.ts})
-        if "ts" not in event.model_fields_set:
-            booked.model_fields_set.discard("ts")
-        return booked
+        return _booked(event, self.append(ledger_row(event)))
+
+    def book_checked[E: BaseModel](self, compose: Callable[[Ledger], E]) -> E:
+        """Run *compose* and book the event it returns, both under the ONE write lock.
+
+        A writer that read the ledger, checked it, and only then took the lock to
+        append, booked on a reading another writer could already have made stale: two
+        orders closed on one landed commit, and a freeze booked on a REQ a landed close
+        had just come to hold (RP-0012 RO-0002, review round 2). Here *compose* runs
+        inside :func:`~gzkit.file_lock.exclusive_file_lock` with this ledger's cached
+        reading dropped, so its reads see every row committed before the lock was taken
+        and no row can commit between them and this write. *compose* refuses by raising;
+        a refusal writes nothing. Every other writer still checks outside the lock until
+        it moves here (GHI #1451).
+
+        *compose* must not write to this ledger: the lock is not re-entrant, so a write
+        from inside it would wait on itself.
+
+        Args:
+            compose: Reads the ledger it is given and returns the typed event to book.
+
+        Returns:
+            The composed event, carrying the ``ts`` the ledger committed, as :meth:`book`.
+
+        """
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with exclusive_file_lock(self.path):
+            self._invalidate_cache()
+            event = compose(self)
+            row = ledger_row(event)
+            payloads, stamped = _payloads((row,))
+            self._write_locked(payloads, stamped)
+        self._invalidate_cache()
+        _stamp_back((row,), payloads, stamped)
+        return _booked(event, row)
 
     def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         """Append the events of one act as ONE write: one lock, one fsync, one rollback.
@@ -642,107 +721,97 @@ class Ledger:
         # `_establish_creation`.
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Serialize fully BEFORE touching the file so a serialization error
-        # cannot leave a partial JSONL line on disk (failure-atomic, GHI #687).
-        # Every event of the act, so no row is written unless all of them serialize.
-        payloads = [event.model_dump() for event in events]
-        for payload in payloads:
-            json.dumps(payload, separators=(",", ":"))
-
-        # A caller that STATED `ts` means it — a re-parsed row, a deliberate
-        # fixture — and the writer may not overwrite it. An unstated one is only
-        # a default, and defaults are what the stamp below replaces.
-        stamp_under_lock = ["ts" not in event.model_fields_set for event in events]
-
+        payloads, stamp_under_lock = _payloads(events)
         with exclusive_file_lock(self.path):
-            self._establish_creation()
-            repair = self.restore_record_boundary()
-            if repair.action == "discarded":
-                # Reported, never silent: after this append the fragment is gone
-                # and `gz validate --ledger` — which reports it as invalid JSON
-                # while it exists — has nothing left to see. This line is the
-                # only remaining witness that a previous run died mid-write.
-                print(
-                    f"gzkit: recovered {self.path} — discarded {repair.tail_bytes} "
-                    "byte(s) of an interrupted append before the record boundary",
-                    file=sys.stderr,
-                )
-            elif repair.action == "terminated":
-                # Nothing was destroyed here, and it is still worth saying: the
-                # file ended mid-record, which means a previous run died between
-                # the write and its newline, or a writer that is not `append`
-                # touched the system-of-record. Both are worth an operator's
-                # attention, and neither leaves any other trace.
-                print(
-                    f"gzkit: recovered {self.path} — supplied the missing final "
-                    f"newline for a complete {repair.tail_bytes}-byte record; "
-                    "no row was discarded",
-                    file=sys.stderr,
-                )
+            self._write_locked(payloads, stamp_under_lock)
+        self._invalidate_cache()
+        _stamp_back(events, payloads, stamp_under_lock)
+        return list(events)
 
-            # The value that ORDERS the ledger is fixed HERE, inside the lock
-            # that serializes the write, so file order and `ts` order cannot
-            # disagree. Stamped when the caller BUILT the event it was fixed
-            # before the lock was ever contended, and any two writers whose
-            # build order disagreed with their lock order wrote a descending
-            # pair — the invariant `validate_ledger` witnesses (GHI #812),
-            # broken by its own producer (GHI #1074). Re-serializing one
-            # already-dumped `str` field cannot introduce a new failure, so the
-            # failure-atomicity established above still holds. Each unstated
-            # row of the act is stamped in turn, so the act's STAMPED rows
-            # replay non-descending among themselves; a `ts` the caller stated
-            # is kept as given, even where it falls between two stamped rows.
-            for payload, stamp in zip(payloads, stamp_under_lock, strict=True):
-                if stamp:
-                    payload["ts"] = datetime.now(UTC).isoformat()
-            lines = "".join(
-                json.dumps(payload, separators=(",", ":")) + "\n" for payload in payloads
+    def _write_locked(self, payloads: list[dict[str, Any]], stamp_under_lock: list[bool]) -> None:
+        """Stamp, write and fsync *payloads*; the caller holds the write lock.
+
+        The body of :meth:`append_many`'s critical section, apart so
+        :meth:`book_checked` can run a check under the same lock without taking it
+        twice. Valid ONLY under :func:`~gzkit.file_lock.exclusive_file_lock`: every
+        step below reads or moves state the lock serializes.
+        """
+        self._establish_creation()
+        repair = self.restore_record_boundary()
+        if repair.action == "discarded":
+            # Reported, never silent: after this append the fragment is gone
+            # and `gz validate --ledger` — which reports it as invalid JSON
+            # while it exists — has nothing left to see. This line is the
+            # only remaining witness that a previous run died mid-write.
+            print(
+                f"gzkit: recovered {self.path} — discarded {repair.tail_bytes} "
+                "byte(s) of an interrupted append before the record boundary",
+                file=sys.stderr,
+            )
+        elif repair.action == "terminated":
+            # Nothing was destroyed here, and it is still worth saying: the
+            # file ended mid-record, which means a previous run died between
+            # the write and its newline, or a writer that is not `append`
+            # touched the system-of-record. Both are worth an operator's
+            # attention, and neither leaves any other trace.
+            print(
+                f"gzkit: recovered {self.path} — supplied the missing final "
+                f"newline for a complete {repair.tail_bytes}-byte record; "
+                "no row was discarded",
+                file=sys.stderr,
             )
 
-            # Record the pre-append length so a mid-write failure (disk full,
-            # I/O error, interrupted write) can be rolled back to a clean record
-            # boundary — the ledger is the system-of-record and MUST always
-            # replay. Valid only under the lock above: unserialized, it names a
-            # length another writer has already grown past.
-            start = self.path.stat().st_size
-
-            with self.path.open("a", encoding="utf-8") as f:
-                try:
-                    f.write(lines)
-                    # `flush` pushes the Python buffer to the OS; `fsync` pushes
-                    # the OS page cache to the device. Only the second one makes
-                    # the row survive a power loss (GHI #952), and this method
-                    # RETURNING is what tells a caller the witness is durable —
-                    # callers delete recovery journals on the strength of it.
-                    # Ordered before the lock is released, so no writer observes
-                    # a commit this one has not yet made durable.
-                    f.flush()
-                    os.fsync(f.fileno())
-                except OSError:
-                    # Truncate away any partial bytes: restore the file to its
-                    # pre-append length so read_all() never hits a truncated
-                    # line.
-                    #
-                    # Deliberately NOT fsynced. This path makes no durability
-                    # claim — it raises — and its residue is self-healing: a
-                    # partial write is a proper prefix of one record, which
-                    # `restore_record_boundary` discards on the next append
-                    # (GHI #953). A barrier here would only narrow the window in
-                    # which `gz validate --ledger` reports a fragment whose
-                    # rollback had already been reported complete.
-                    f.truncate(start)
-                    f.flush()
-                    raise
-
-        self._invalidate_cache()
-        # Only after the write is durable: the committed stamp is now the record. It is
-        # the writer's, not the caller's, so it stays unstated and a second append of the
-        # same object is stamped at its own write (GHI #1074, ruling 278).
-        for event, payload, stamp in zip(events, payloads, stamp_under_lock, strict=True):
+        # The value that ORDERS the ledger is fixed HERE, inside the lock
+        # that serializes the write, so file order and `ts` order cannot
+        # disagree. Stamped when the caller BUILT the event it was fixed
+        # before the lock was ever contended, and any two writers whose
+        # build order disagreed with their lock order wrote a descending
+        # pair — the invariant `validate_ledger` witnesses (GHI #812),
+        # broken by its own producer (GHI #1074). Re-serializing one
+        # already-dumped `str` field cannot introduce a new failure, so the
+        # failure-atomicity established above still holds. Each unstated
+        # row of the act is stamped in turn, so the act's STAMPED rows
+        # replay non-descending among themselves; a `ts` the caller stated
+        # is kept as given, even where it falls between two stamped rows.
+        for payload, stamp in zip(payloads, stamp_under_lock, strict=True):
             if stamp:
-                event.ts = payload["ts"]
-                event.model_fields_set.discard("ts")
-        return list(events)
+                payload["ts"] = datetime.now(UTC).isoformat()
+        lines = "".join(json.dumps(payload, separators=(",", ":")) + "\n" for payload in payloads)
+
+        # Record the pre-append length so a mid-write failure (disk full,
+        # I/O error, interrupted write) can be rolled back to a clean record
+        # boundary — the ledger is the system-of-record and MUST always
+        # replay. Valid only under the lock above: unserialized, it names a
+        # length another writer has already grown past.
+        start = self.path.stat().st_size
+
+        with self.path.open("a", encoding="utf-8") as f:
+            try:
+                f.write(lines)
+                # `flush` pushes the Python buffer to the OS; `fsync` pushes
+                # the OS page cache to the device. Only the second one makes
+                # the row survive a power loss (GHI #952), and this method
+                # RETURNING is what tells a caller the witness is durable —
+                # callers delete recovery journals on the strength of it.
+                # Ordered before the lock is released, so no writer observes
+                # a commit this one has not yet made durable.
+                f.flush()
+                os.fsync(f.fileno())
+            except OSError:
+                # Truncate away any partial bytes: restore the file to its
+                # pre-append length so read_all() never hits a truncated
+                # line.
+                #
+                # Deliberately NOT fsynced. This path makes no durability
+                # claim — it raises — and its residue is self-healing: a
+                # partial write is a proper prefix of one record, which
+                # `restore_record_boundary` discards on the next append
+                # (GHI #953). A barrier here would only narrow the window in
+                # which `gz validate --ledger` reports a fragment whose
+                # rollback had already been reported complete.
+                f.truncate(start)
+                f.flush()
+                raise
 
     def has_adr_created(self, adr_id: str) -> bool:
         """Return True if an ``adr_created`` event resolves to ``adr_id``.

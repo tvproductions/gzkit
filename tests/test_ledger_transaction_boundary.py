@@ -32,12 +32,16 @@ import time
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest import mock
 
 from gzkit.events import ProjectInitEvent
 from gzkit.ledger import BoundaryRepair, Ledger, LedgerEvent, read_corrected_rows
 from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.commands.common import _isolated_git_env
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 #: How long writer A holds the window open for writer B. Unserialized, B needs
 #: microseconds and releases the wait itself; serialized, B cannot run at all
@@ -888,6 +892,114 @@ class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
             booked = Ledger(path).book(typed)
             (stored,) = [r for r in _appended_rows(path) if r["id"] == "TYPED"]
         self.assertEqual((booked.ts, stored["ts"]), (stated, stated))
+
+
+class _RefusedError(Exception):
+    """A check's refusal: what ``book_checked`` must let through having written nothing."""
+
+
+def _only_once(artifact_id: str) -> Callable[[Ledger], ProjectInitEvent]:
+    """A check that refuses a second row for *artifact_id* and composes the first.
+
+    Returns:
+        The compose callable ``book_checked`` runs under the write lock.
+
+    """
+
+    def compose(ledger: Ledger) -> ProjectInitEvent:
+        if any(row.id == artifact_id for row in ledger.read_history()):
+            raise _RefusedError(artifact_id)
+        return ProjectInitEvent(event="project_init", id=artifact_id, mode="lite")
+
+    return compose
+
+
+class TestACheckedBookingIsOneActUnderTheWriteLock(unittest.TestCase):
+    """``Ledger.book_checked``: the check and the append hold the one write lock (GHI #1451).
+
+    A writer that read and checked the ledger, then appended under a lock taken only
+    for the write, booked on a reading another writer had already made stale: two
+    orders closed on one landed commit, and a freeze booked on a REQ a landed close
+    had just come to hold (RO-0002 review round 2). The assertions are on stored rows.
+    """
+
+    def test_a_refusing_check_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            before = path.read_bytes()
+
+            def refuse(_ledger: Ledger) -> ProjectInitEvent:
+                refusal = "no"
+                raise _RefusedError(refusal)
+
+            with self.assertRaises(_RefusedError):
+                Ledger(path).book_checked(refuse)
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_the_check_reads_a_row_committed_after_this_ledger_cached_its_reading(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            ledger = Ledger(path)
+            self.assertEqual([row.id for row in ledger.read_history()], ["SEED"])
+            Ledger(path).book(ProjectInitEvent(event="project_init", id="ONLY", mode="lite"))
+            with self.assertRaises(_RefusedError):
+                ledger.book_checked(_only_once("ONLY"))
+            self.assertEqual(_ids_on_disk(path), ["SEED", "ONLY"])
+
+    def test_the_booked_event_carries_the_committed_ts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            booked = Ledger(path).book_checked(_only_once("ONLY"))
+            (stored,) = [r for r in _appended_rows(path) if r["id"] == "ONLY"]
+        self.assertIsInstance(booked, ProjectInitEvent)
+        self.assertEqual(booked.ts, stored["ts"])
+
+    def test_two_writers_whose_checks_forbid_a_second_row_book_exactly_one(self) -> None:
+        """The first holds the lock inside its check while the second is started.
+
+        Unserialized, the second checks at once, finds no row and books one too;
+        serialized, it waits for the lock, so the first's bounded wait runs out, the
+        first books, and the second's check reads that row and refuses.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ledger.jsonl"
+            path.write_text(_SEED, encoding="utf-8")
+            first_inside = threading.Event()
+            second_checked = threading.Event()
+            outcomes: dict[str, str] = {}
+
+            def first(ledger: Ledger) -> ProjectInitEvent:
+                event = _only_once("ONLY")(ledger)
+                first_inside.set()
+                second_checked.wait(_INTERLEAVE_WINDOW_SECONDS)
+                return event
+
+            def second(ledger: Ledger) -> ProjectInitEvent:
+                try:
+                    return _only_once("ONLY")(ledger)
+                finally:
+                    second_checked.set()
+
+            def writer(name: str, compose: Callable[[Ledger], ProjectInitEvent]) -> None:
+                try:
+                    Ledger(path).book_checked(compose)
+                    outcomes[name] = "booked"
+                except _RefusedError:
+                    outcomes[name] = "refused"
+
+            thread_a = threading.Thread(target=writer, args=("first", first))
+            thread_b = threading.Thread(target=writer, args=("second", second))
+            thread_a.start()
+            first_inside.wait(5)
+            thread_b.start()
+            thread_a.join(30)
+            thread_b.join(30)
+            self.assertEqual(_ids_on_disk(path), ["SEED", "ONLY"])
+        self.assertEqual(outcomes, {"first": "booked", "second": "refused"})
 
 
 if __name__ == "__main__":  # pragma: no cover - unittest entry point

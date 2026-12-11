@@ -9,11 +9,14 @@ landed final point is recorded is never frozen. Every refusal writes nothing.
 import json
 import os
 import subprocess
+import threading
 import unittest
 from datetime import datetime
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
+from unittest import mock
 
+from gzkit import order_ledger
 from gzkit.cli import main
 from gzkit.events import BaselinedReq
 from gzkit.executables import resolve_executable
@@ -38,12 +41,19 @@ from tests.commands.test_wp_order import _seed_catalog
 from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _catalog, _order, _OrderCase, _repair_req
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 _REQ = "REQ-0010-landed-close-on-final-point"
 _CREDIT = "REQ-0006-landed-close-credit-two"
 _ORDER, _OTHER, _PACKAGE = "RO-0001-import", "RO-0002-matcher", "RP-0001-stamp"
 _THIRD = "RO-0003-third"
 _OLD = "2020-01-01T00:00:00+00:00"
 _LATE = "2099-01-01T00:00:00+00:00"
+#: How long the first writer, past its checks, waits for the second to pass its own. Unserialized,
+#: the second passes at once and ends the wait; serialized, it cannot check until the first has
+#: written, so the wait runs out and is the whole cost of the race under the fix (GHI #1451).
+_RACE_WINDOW_SECONDS = 0.5
 
 
 def _git(root: Path, *args: str, date: str = _OLD, author: str | None = None) -> str:
@@ -163,7 +173,18 @@ class _LandedCase(_OrderCase):
         return dispatch
 
     def close(self, order: str = _ORDER, **fields: object) -> object:
-        move = OrderMove.model_validate(
+        return record_order_transition(
+            self.catalog, self.ledger, self.close_move(order, **fields), commits=self.reader
+        )
+
+    def close_move(self, order: str = _ORDER, **fields: object) -> OrderMove:
+        """Build the landed close on commit ``a`` naming REQ-0001-stamp@1, unless *fields* say.
+
+        Returns:
+            The move.
+
+        """
+        return OrderMove.model_validate(
             {
                 "order": order,
                 "to_state": "closed",
@@ -177,7 +198,6 @@ class _LandedCase(_OrderCase):
                 **fields,
             }
         )
-        return record_order_transition(self.catalog, self.ledger, move, commits=self.reader)
 
     def refused(self, order: str = _ORDER, **fields: object) -> str:
         """Close, assert the refusal, and assert no order_transitioned row was written.
@@ -819,3 +839,132 @@ class LandedCloseCliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _Race:
+    """Two writers past their checks before either writes, the first writing first (Codex round 2).
+
+    Each writer runs on its own thread with its own ``Ledger`` over the one file, as two
+    processes would. The pause sits after ``_check_move``, the last of the transition's
+    checks, wherever the transition runs them: the first writer, past its checks, waits
+    for the second to pass its own; the second, past its checks, waits for the first to
+    have written. Unserialized, both pass and both write. Serialized, the second cannot
+    check until the first has written, so it reads the first's row and is refused.
+    """
+
+    def __init__(self) -> None:
+        self.first_checked = threading.Event()
+        self.second_checked = threading.Event()
+        self.first_done = threading.Event()
+        self.refused: dict[str, OrderLedgerError] = {}
+
+    def paused(self, original: Callable[..., None]) -> Callable[..., None]:
+        def after_checks(*args: object, **kwargs: object) -> None:
+            original(*args, **kwargs)
+            if threading.current_thread().name == "first":
+                self.first_checked.set()
+                self.second_checked.wait(_RACE_WINDOW_SECONDS)
+            elif threading.current_thread().name == "second":
+                self.second_checked.set()
+                self.first_done.wait(_RACE_WINDOW_SECONDS)
+
+        return after_checks
+
+    def run(self, first: Callable[[], object], second: Callable[[], object]) -> None:
+        def writer(name: str, act: Callable[[], object]) -> None:
+            try:
+                act()
+            except OrderLedgerError as refusal:
+                self.refused[name] = refusal
+            finally:
+                if name == "first":
+                    self.first_done.set()
+
+        paused = self.paused(order_ledger._check_move)
+        with mock.patch.object(order_ledger, "_check_move", paused):
+            threads = {
+                name: threading.Thread(target=writer, args=(name, act), name=name)
+                for name, act in (("first", first), ("second", second))
+            }
+            threads["first"].start()
+            self.first_checked.wait(10)
+            threads["second"].start()
+            for thread in threads.values():
+                thread.join(10)
+
+
+class ConcurrentLandedTransitionTests(_CreditCase):
+    """A transition's checks and its write are one act under the ledger's write lock."""
+
+    def race(self, first: OrderMove, second: OrderMove) -> tuple[_Race, list[str]]:
+        """Race *first* and *second*, each on its own ``Ledger`` over the one file.
+
+        Returns:
+            The race, and the lines the two writers appended.
+
+        """
+        before = self.path.read_text(encoding="utf-8").splitlines()
+        race = _Race()
+
+        def book(move: OrderMove) -> Callable[[], object]:
+            return lambda: record_order_transition(
+                self.catalog, Ledger(self.path), move, commits=GitCommitReader(self.root)
+            )
+
+        race.run(book(first), book(second))
+        after = self.path.read_text(encoding="utf-8").splitlines()
+        self.assertEqual(after[: len(before)], before)
+        return race, after[len(before) :]
+
+    @covers(_REQ)
+    def test_two_landed_closes_racing_on_one_commit_book_one(self) -> None:
+        """Criterion 6 under concurrency: each landed commit closes one order.
+
+        Given two opened orders whose signed final points read the same commit against
+        distinct admissible REQs, when both closes pass their checks before either writes,
+        then exactly one close is booked and the other is refused naming the commit.
+        """
+        # given two signed landed final points on one commit, distinct REQs
+        self.land(_ORDER, reqs=("REQ-0001-stamp@1",))
+        self.land(_OTHER, reqs=("REQ-0002-import@1",))
+        # when both closes race to the write past their checks
+        race, written = self.race(
+            self.close_move(_ORDER),
+            self.close_move(_OTHER, landed_reqs=(_req("REQ-0002-import@1"),)),
+        )
+        # then the first is booked, the second refused with the reused-commit refusal
+        self.assertEqual([json.loads(line)["id"] for line in written], [_ORDER])
+        self.assertNotIn("first", race.refused)
+        self.assertIn(self.sha["a"], " ".join(str(race.refused["second"]).split()))
+        self.assertEqual(order_state(Ledger(self.path), _ORDER), "closed")
+        self.assertEqual(order_state(Ledger(self.path), _OTHER), "opened")
+
+    @covers(_CREDIT)
+    def test_a_freeze_racing_a_landed_close_on_its_req_is_refused(self) -> None:
+        """Criterion 4 under concurrency: a freeze on a REQ a landed close holds is refused.
+
+        Given a signed landed final point on REQ-0001-stamp@1, when its close and another
+        order's freeze on that REQ@revision both pass their checks before either writes,
+        then only the close is booked and the freeze is refused as a freeze on a held REQ.
+        """
+        # given a signed landed final point naming REQ-0001-stamp@1
+        self.land(_ORDER, reqs=("REQ-0001-stamp@1",))
+        freeze = OrderMove.model_validate(
+            {
+                "order": _OTHER,
+                "to_state": "frozen",
+                "evidence": "evt-1",
+                "baseline": (_req("REQ-0001-stamp@1"),),
+                "risk_note": "r",
+                "review_receipt": "v",
+            }
+        )
+        # when the landed close and the freeze race to the write past their checks
+        race, written = self.race(self.close_move(_ORDER), freeze)
+        # then the close alone is booked and the freeze is refused on the held REQ
+        self.assertEqual([json.loads(line)["id"] for line in written], [_ORDER])
+        self.assertNotIn("first", race.refused)
+        refusal = " ".join(str(race.refused["second"]).split())
+        self.assertIn("REQ-0001-stamp at revision 1 is held", refusal)
+        self.assertIn("REQ-0001-stamp@1", package_held_reqs(Ledger(self.path), _PACKAGE))
+        self.assertEqual(order_state(Ledger(self.path), _OTHER), "opened")

@@ -1110,6 +1110,11 @@ def record_order_transition(
     no stopping exit stopped, is refused (ruling 86). A landed close, a proceed from
     `opened` on landed commits, reads git through *commits* (REQ-0010).
 
+    The checks and the write are one act under the ledger's write lock: checked before
+    the lock, two writers each passed on a reading the other's row made stale, and two
+    orders closed on one landed commit or a freeze booked on a REQ a landed close had
+    just come to hold (RO-0002 review round 2; GHI #1451 moves the other writers).
+
     Returns:
         The event booked.
 
@@ -1117,11 +1122,32 @@ def record_order_transition(
     order = _order(catalog, move.order)
     if not move.evidence.strip():
         _refuse("A transition names what justifies it; evidence is empty.")
+    return ledger.book_checked(
+        lambda current: _transition_event(catalog, current, order, move, commits)
+    )
+
+
+def _transition_event(
+    catalog: Catalog,
+    ledger: Ledger,
+    order: Order,
+    move: OrderMove,
+    commits: LandedCommitReader | None,
+) -> OrderTransitionedEvent:
+    """Check *move* against *ledger* as it stands and compose its event; refuse by raising.
+
+    Run by :meth:`Ledger.book_checked` under the write lock, so every read here sees
+    each row committed before it and none can commit before the event is booked.
+
+    Returns:
+        The event to book.
+
+    """
     current = order_state(ledger, order.id)
     if (refusal := order_move_refusal(ledger, order, move.to_state)) not in {None, ""}:
         _refuse(refusal)
     _check_move(catalog, ledger, order, move, commits)
-    event = OrderTransitionedEvent.model_validate(
+    return OrderTransitionedEvent.model_validate(
         {
             **move.model_dump(exclude_unset=True),
             "event": "order_transitioned",
@@ -1139,4 +1165,3 @@ def record_order_transition(
             "attestor": move.attestor.strip() if move.attestor not in {None, ""} else None,
         }
     )
-    return ledger.book(event)
