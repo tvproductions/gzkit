@@ -7,6 +7,13 @@
       "aliases": [],
       "purpose": "Restore a close for work that landed before orders existed: an opened order closes through Gate 5 as proceed on the commits that landed it (REQ-0001-landed-work-close, GHI #1441).",
       "procedure": "Test-first against REQ-0001's five criteria: --landed on gz wp order close, proceeding from opened only, refused for a commit outside history, a frozen/commenced/accepted order or a non-proceed decision; gz wp close admits a package whose every order closed on landed commits. Surfaces: src/gzkit/order_ledger.py, src/gzkit/commands/wp_order.py, src/gzkit/cli/parser_wp_order.py, docs/user/manpages/wp-order-close.md, tests/test_order_ledger_landed.py."
+    },
+    {
+      "id": "RO-0002-landed-work-close",
+      "work_package": "RP-0012-contractor-kit",
+      "aliases": [],
+      "purpose": "Restore a close for work that landed before its order existed: an opened order closes through Gate 5 as proceed on landed commits, naming its repair REQs, once its own final point is signed, and the package credits those REQs (REQ-0010-landed-close-on-final-point, REQ-0006-landed-close-credit-two, GHI #1441).",
+      "procedure": "Test-first against REQ-0010's eight criteria and REQ-0006's four, in tests/test_order_ledger_landed.py, on src/gzkit/order_ledger.py, src/gzkit/work_package_ledger.py, src/gzkit/mx/inspection.py, src/gzkit/mx/inspection_points.py, src/gzkit/commands/wp_order.py, src/gzkit/cli/parser_wp_order.py and docs/user/manpages/wp-order-close.md."
     }
   ]
 }
