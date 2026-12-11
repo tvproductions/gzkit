@@ -192,3 +192,27 @@ class GitCommitReader:
             # -z leaves each path unquoted, as git stores it.
             paths=tuple(path for path in touched.stdout.split("\0") if path),
         )
+
+    def on_main(self, sha: str) -> bool:
+        """Say whether git admits *sha* as an ancestor of the repository's main branch.
+
+        A landed commit is one `git merge-base --is-ancestor` admits as an ancestor of
+        ``main`` (REQ-0010-landed-close-on-final-point).
+
+        Returns:
+            True when *sha* is ``main`` or one of its ancestors.
+
+        Raises:
+            CommitsUnreadableError: git could not run, or could not answer: no branch
+                ``main``, or a repository it cannot read; the message carries git's cause.
+
+        """
+        ancestry = _git(self._root, ["merge-base", "--is-ancestor", sha, "main"])
+        # merge-base exits 1 for "not an ancestor", an answer and not a failure.
+        if ancestry.returncode not in {0, 1}:
+            msg = (
+                f"git could not say whether {sha} is on main: `git merge-base` exited "
+                f"{ancestry.returncode}: {_cause(ancestry)}"
+            )
+            raise CommitsUnreadableError(msg)
+        return ancestry.returncode == 0

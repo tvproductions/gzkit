@@ -31,7 +31,8 @@ current state from the ledger rather than the caller, and refuses a move the
 ruled grammar does not allow, writing nothing.
 """
 
-from typing import TYPE_CHECKING, Literal, NoReturn
+from datetime import datetime
+from typing import TYPE_CHECKING, Literal, NoReturn, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -44,7 +45,13 @@ from gzkit.events import (
     WorkPackageDecision,
 )
 from gzkit.models.catalog import RepairReq
-from gzkit.mx.inspection_points import final_point_id, final_signed, unsigned_points
+from gzkit.mx.inspection_points import (
+    final_point_id,
+    final_signed,
+    landed_final,
+    landed_final_recorded,
+    unsigned_points,
+)
 from gzkit.mx.record_rows import DUE_BY, malformed_row_message, open_discrepancies
 from gzkit.mx.tag_rows import order_tags
 from gzkit.work_package_ledger import (
@@ -58,6 +65,7 @@ from gzkit.work_package_ledger import (
 if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
     from gzkit.models.catalog import Catalog, CatalogReq, Order, WorkPackage
+    from gzkit.work_package_run import CommitRead
 
 #: Each state's next state. A table rather than an order of states, so an edge is
 #: added without reshaping the lifecycle (question 11): `closed` is Gate 5 (ruling 74).
@@ -91,6 +99,8 @@ _STATE_FIELDS: dict[str, frozenset[str]] = {
             "residual_risk",
             "superseded_by",
             "revisit_condition",
+            "landed_commits",
+            "landed_reqs",
         }
     ),
 }
@@ -134,6 +144,33 @@ class OrderMove(BaseModel):
     no_isolation: str | None = Field(
         None, description="Why an order with no tag isolates nothing, at commenced (ruling 117)"
     )
+    landed_commits: tuple[str, ...] = Field(
+        (), description="The landed commits a proceed from opened closes on (REQ-0010)"
+    )
+    landed_reqs: tuple[BaselinedReq, ...] = Field(
+        (), description="The repair REQ@revisions a landed close names (REQ-0010)"
+    )
+
+    @property
+    def landed(self) -> bool:
+        """Say whether the move is a landed close, naming commits or REQs (REQ-0010)."""
+        return bool(self.landed_commits or self.landed_reqs)
+
+
+class LandedCommitReader(Protocol):
+    """The port git is read through for a landed close (REQ-0010).
+
+    A git that cannot be read raises `gzkit.mx.git_commits.CommitsUnreadableError`, never
+    reads as no commit (ruling 193).
+    """
+
+    def read(self, ref: str) -> CommitRead | None:
+        """Read one commit, or None when the repository holds no commit by that ref."""
+        ...
+
+    def on_main(self, sha: str) -> bool:
+        """Say whether the commit is an ancestor of the repository's main branch, main."""
+        ...
 
 
 def _refuse(message: str) -> NoReturn:
@@ -320,6 +357,12 @@ def _check_entry(
 
 def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMove) -> None:
     """Freeze: the note, the receipt, and a baseline of the package's own repair REQs."""
+    if landed_final_recorded(ledger, order.id):
+        _refuse(
+            f"Order {order.id}'s landed final point, {final_point_id(order.id)}, is recorded, "
+            "so it is never frozen: it closes as proceed on its landed commits once that point "
+            "is signed, or as terminate (REQ-0010-landed-close-on-final-point)."
+        )
     if not (move.risk_note or "").strip() or not (move.review_receipt or "").strip():
         _refuse("A freeze carries the risk note and the reviewer's nine-criteria receipt.")
     if not move.baseline:
@@ -593,11 +636,180 @@ def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> No
     )
 
 
+def _opened_at(ledger: Ledger, order: Order) -> datetime:
+    """Read when the order was opened, the ts of its first `order_transitioned` row."""
+    row = next(r for r in ledger.query(event_type="order_transitioned") if r.id == order.id)
+    return datetime.fromisoformat(str(row.ts))
+
+
+def _landed_by_other_orders(ledger: Ledger, order: Order) -> dict[str, str]:
+    """Read each commit another order's landed close named, mapped to that order."""
+    return {
+        str(sha): str(move_row.get("order"))
+        for move_row in _moves(ledger)
+        if move_row.get("to_state") == "closed" and move_row.get("order") != order.id
+        for sha in move_row.get("landed_commits") or ()  # ty: ignore[not-iterable]
+    }
+
+
+def _check_commit_landed(
+    commits: LandedCommitReader, order: Order, sha: str, opened: datetime
+) -> None:
+    """One landed commit: named by its full id, an ancestor of main, before the opening."""
+    read = commits.read(sha)
+    if read is None or read.sha != sha:
+        found = "no commit" if read is None else f"commit {read.sha}, by an abbreviation"
+        _refuse(f"--landed {sha} names {found}; a landed commit is named by its full id.")
+    if not commits.on_main(sha):
+        _refuse(
+            f"--landed {sha} is not an ancestor of main (`git merge-base --is-ancestor`), "
+            "so it has not landed (REQ-0010-landed-close-on-final-point)."
+        )
+    if datetime.fromisoformat(read.committed_at) >= opened:
+        _refuse(
+            f"--landed {sha} was committed at {read.committed_at}, not before order "
+            f"{order.id} was opened at {opened.isoformat()}; a landed close names work that "
+            "landed before its order existed (REQ-0010-landed-close-on-final-point)."
+        )
+
+
+def _check_landed_commits(
+    ledger: Ledger, order: Order, move: OrderMove, commits: LandedCommitReader | None
+) -> None:
+    """Each landed commit: given once, closing no other order, on main before the opening."""
+    given = list(move.landed_commits)
+    if not given:
+        _refuse(
+            f"A landed close names at least one landed commit with --landed; order {order.id} "
+            "named none (REQ-0010-landed-close-on-final-point)."
+        )
+    if twice := sorted({sha for sha in given if given.count(sha) > 1}):
+        _refuse(f"--landed names {', '.join(twice)} more than once; each commit is named once.")
+    named = _landed_by_other_orders(ledger, order)
+    if closed := sorted(sha for sha in given if sha in named):
+        _refuse(
+            f"{', '.join(f'{sha} (by {named[sha]})' for sha in closed)} already closed another "
+            "order's landed close; a landed commit closes one order "
+            "(REQ-0010-landed-close-on-final-point)."
+        )
+    if commits is None:
+        _refuse("A landed close reads git for its commits, and no reader was given.")
+    opened = _opened_at(ledger, order)
+    for sha in given:
+        _check_commit_landed(commits, order, sha, opened)
+
+
+def _req_successors(catalog: Catalog) -> dict[str, list[str]]:
+    """Read each superseded REQ's successors from the catalog."""
+    successors: dict[str, list[str]] = {}
+    for req in catalog.reqs:
+        if req.supersedes not in {None, ""}:
+            successors.setdefault(req.supersedes, []).append(req.id)
+    return successors
+
+
+def _check_req_is_packages(catalog: Catalog, order: Order, entry: BaselinedReq, text: str) -> None:
+    """One named REQ: in the catalog at its current revision, a repair REQ of the package."""
+    req = next((held for held in catalog.reqs if held.id == entry.req), None)
+    if req is None or req.revision != entry.revision:
+        _refuse(f"--req {text} is not a REQ the catalog holds at its current revision.")
+    if not isinstance(req, RepairReq) or req.held_on != order.work_package:
+        where = f"held on {req.held_on}" if isinstance(req, RepairReq) else "a catalog REQ"
+        _refuse(
+            f"--req {text} is {where}; order {order.id}'s landed close names only the "
+            f"repair REQs held on its package {order.work_package}."
+        )
+
+
+def _check_landed_reqs(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMove) -> None:
+    """Each named REQ: the package's own repair REQ, current, unsuperseded, unheld, unfrozen."""
+    if not move.landed_reqs:
+        _refuse(
+            f"A landed close names at least one repair REQ with --req REQ-nnnn-<slug>@<revision>; "
+            f"order {order.id} named none (REQ-0010-landed-close-on-final-point)."
+        )
+    written = [f"{entry.req}@{entry.revision}" for entry in move.landed_reqs]
+    if twice := sorted({req for req in written if written.count(req) > 1}):
+        _refuse(f"--req names {', '.join(twice)} more than once; each REQ is named once.")
+    successors = _req_successors(catalog)
+    delivered = set(package_held_reqs(ledger, order.work_package))
+    holders = _live_holders(ledger, order)
+    for entry, text in zip(move.landed_reqs, written, strict=True):
+        _check_req_is_packages(catalog, order, entry, text)
+        if (later := successors.get(entry.req)) is not None:
+            _refuse(f"--req {text} is superseded by {' and '.join(later)}; name its successor.")
+        if text in delivered:
+            _refuse(
+                f"--req {text} is held: a proceed delivered it there (RP-12 ruling 78), so no "
+                "later order closes on it at that revision (ruling 81)."
+            )
+        if (holder := holders.get(entry.req)) not in {None, ""}:
+            _refuse(
+                f"--req {text} is in the frozen baseline of live order {holder}; a REQ another "
+                "order's live frozen baseline names is that order's (RP-12 ruling 53)."
+            )
+
+
+def _check_landed_point(ledger: Ledger, order: Order, move: OrderMove) -> None:
+    """Refuse a landed close its own final point did not read and sign for exactly its scope."""
+    point = final_point_id(order.id)
+    signed = landed_final(ledger, order.id)
+    if signed is None:
+        state = "recorded and not signed" if landed_final_recorded(ledger, order.id) else "absent"
+        _refuse(
+            f"Order {order.id}'s landed close waits on its own final point, {point}, which is "
+            f"{state}: an accepted inspection with no finding must read exactly the commits "
+            "against exactly the REQs the close names (REQ-0010-landed-close-on-final-point). "
+            f"Mint it with `uv run gz wp inspect {order.work_package} --order {order.id} "
+            f"--point {point} --landed <sha> --req REQ-nnnn-<slug>@<revision> --model <tier>`, "
+            f"relay its brief, and import the review with `uv run gz wp acceptance {order.id} "
+            "review --receipt <path>`."
+        )
+    if (set(signed.commits), set(signed.reqs)) != (
+        set(move.landed_commits),
+        set(move.landed_reqs),
+    ):
+        _refuse(
+            f"Order {order.id}'s final point, {point}, is signed for commits "
+            f"{', '.join(signed.commits)} against "
+            f"{', '.join(f'{r.req}@{r.revision}' for r in signed.reqs)}, not the commits and "
+            "REQs this close names; a landed close names exactly what its final point read "
+            "(REQ-0010-landed-close-on-final-point)."
+        )
+
+
+def _check_landed(
+    catalog: Catalog,
+    ledger: Ledger,
+    order: Order,
+    move: OrderMove,
+    commits: LandedCommitReader | None,
+) -> None:
+    """Gate 5's landed path: proceed from opened, on commits and REQs its final point signed."""
+    if move.decision != "proceed":
+        _refuse(
+            f"A landed close is a proceed; --landed and --req are refused with {move.decision} "
+            "(REQ-0010-landed-close-on-final-point)."
+        )
+    if (state := order_state(ledger, order.id)) != "opened":
+        _refuse(
+            f"Order {order.id} is {state}; a landed close proceeds from opened only, and a "
+            "frozen order closes once it is accepted on its own final inspection "
+            "(REQ-0010-landed-close-on-final-point; RP-12 ruling 74)."
+        )
+    _check_decision_fields(move)
+    _check_landed_commits(ledger, order, move, commits)
+    _check_landed_reqs(catalog, ledger, order, move)
+    _check_landed_point(ledger, order, move)
+    _check_delivered(ledger, order)
+
+
 def _check_closed(
     catalog: Catalog,
     ledger: Ledger,
     order: Order,
     move: OrderMove,
+    commits: LandedCommitReader | None = None,
 ) -> None:
     """Check Gate 5 at the order: the words, the decision and its fields (73 to 75, 80, 82, 84)."""
     if not (move.attestor or "").strip() or not (move.attestation_text or "").strip():
@@ -607,10 +819,15 @@ def _check_closed(
         )
     if move.decision is None:
         _refuse("Gate 5 records one of proceed, redirect, pause or terminate (RP-12 ruling 30).")
+    if move.landed:
+        _check_landed(catalog, ledger, order, move, commits)
+        return
     if order_state(ledger, order.id) == "opened" and move.decision != "terminate":
         _refuse(
             f"Order {order.id} was never frozen and holds no REQ, so it closes only as "
-            "terminate; a frozen order closes once it is accepted (RP-12 ruling 74)."
+            "terminate, or as proceed on landed commits with --landed and --req once its own "
+            "final point is signed for them; a frozen order closes once it is accepted (RP-12 "
+            "ruling 74; REQ-0010-landed-close-on-final-point)."
         )
     _check_decision_fields(move)
     _check_carry_pause(ledger, order, move)
@@ -815,6 +1032,7 @@ def _check_move(
     ledger: Ledger,
     order: Order,
     move: OrderMove,
+    commits: LandedCommitReader | None = None,
 ) -> None:
     stray = sorted(move.model_fields_set - _MOVE_FIELDS - _STATE_FIELDS[move.to_state])
     if stray:
@@ -835,7 +1053,7 @@ def _check_move(
     if move.to_state == "accepted":
         _check_accepted(ledger, order, move)
     if move.to_state == "closed":
-        _check_closed(catalog, ledger, order, move)
+        _check_closed(catalog, ledger, order, move, commits)
 
 
 def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | None:
@@ -878,13 +1096,16 @@ def record_order_transition(
     catalog: Catalog,
     ledger: Ledger,
     move: OrderMove,
+    *,
+    commits: LandedCommitReader | None = None,
 ) -> OrderTransitionedEvent:
     """Book one lifecycle move for an order, or refuse it and write nothing.
 
     A proceed on an order a stopping exit excused is refused unless its `accepted`
     move booked `acceptance_ready` true, fail-closed (rulings 80 and 84). An
     `accepted` move that books no `acceptance_ready`, or books it false on an order
-    no stopping exit stopped, is refused (ruling 86).
+    no stopping exit stopped, is refused (ruling 86). A landed close, a proceed from
+    `opened` on landed commits, reads git through *commits* (REQ-0010).
 
     Returns:
         The event booked.
@@ -896,7 +1117,7 @@ def record_order_transition(
     current = order_state(ledger, order.id)
     if (refusal := order_move_refusal(ledger, order, move.to_state)) not in {None, ""}:
         _refuse(refusal)
-    _check_move(catalog, ledger, order, move)
+    _check_move(catalog, ledger, order, move, commits)
     event = OrderTransitionedEvent.model_validate(
         {
             **move.model_dump(exclude_unset=True),

@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from gzkit.acceptance import ReviewResponse, review_objects
 from gzkit.events import (
     INSPECTION_POINT_PATTERN,
+    BaselinedReq,
     DeclaredControl,
     InspectionPointKind,
     TagClearanceAuthorizedEvent,
@@ -395,3 +396,71 @@ def unsigned_points(
         for point in owed_points(ledger, order)
         if point.point_id not in signed and kind in {None, point.kind}
     ]
+
+
+class LandedFinal(BaseModel):
+    """What a landed final point read: the commits against the repair REQs (REQ-0010)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    dispatch_id: str = Field(..., description="The QAI dispatch that recorded the point")
+    commits: tuple[str, ...] = Field(..., description="The landed commits, as given")
+    reqs: tuple[BaselinedReq, ...] = Field(..., description="The REQ@revisions, as given")
+
+
+def _landed_dispatches(ledger: Ledger, order: str) -> dict[str, LandedFinal]:
+    """Read each QAI dispatch on the order's final point that records a landed scope.
+
+    Returns:
+        Each such dispatch's id to the scope it records, in booked order.
+
+    """
+    final, landed = final_point_id(order), {}
+    for row in ledger.query(event_type="work_package_dispatched"):
+        extra = row.extra
+        commits: Any = extra.get("landed_commits")
+        if extra.get("order") != order or extra.get("subject") != final or not commits:
+            continue
+        held = str(extra.get("dispatch_id"))
+        reqs: Any = extra.get("landed_reqs") or ()
+        landed[held] = LandedFinal(
+            dispatch_id=held,
+            commits=tuple(str(commit) for commit in commits),
+            reqs=tuple(BaselinedReq.model_validate(req) for req in reqs),
+        )
+    return landed
+
+
+def landed_final_recorded(ledger: Ledger, order: str) -> bool:
+    """Say whether the order's landed final point is recorded (REQ-0010).
+
+    Recorded is minted: a QAI dispatch on ``<order-id>/final`` that reads landed commits
+    against repair REQs, reviewed or not. An order whose landed final point is recorded is
+    never frozen.
+
+    Returns:
+        True once such a dispatch is booked on the order.
+
+    """
+    return bool(_landed_dispatches(ledger, order))
+
+
+def landed_final(ledger: Ledger, order: str) -> LandedFinal | None:
+    """Read the scope the order's signed landed final point read (REQ-0010).
+
+    Signed is the recorded point's QAI dispatch bound to an accepted (I) review with no
+    finding on ``<order-id>/final``, after the order's last tag-out row (ruling 281).
+
+    Returns:
+        The commits and REQ@revisions the signing dispatch recorded, or None when no
+        review signs a landed final point of the order.
+
+    """
+    landed, signed = _landed_dispatches(ledger, order), None
+    final = final_point_id(order)
+    for row in ledger.read_all():
+        if row.event in _TAG_OUT_ROWS and row.extra.get("order") == order:
+            signed = None
+        elif row.event == "acceptance_recorded" and row.id == order and _signs(row) == final:
+            signed = landed.get(str(row.extra.get("dispatch_id")))
+    return signed

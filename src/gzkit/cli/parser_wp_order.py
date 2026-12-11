@@ -30,6 +30,29 @@ _COMMENCE_EXIT_CODES = """Exit codes
 """
 
 
+def _add_close_fields(parser: StableArgumentParser) -> None:
+    """Add each decision's own field and the landed close's commits and REQs (REQ-0010)."""
+    parser.add_argument("--residual-risk", help="The residual risk, for proceed")
+    parser.add_argument("--superseded-by", help="The opened order-id, for redirect")
+    parser.add_argument("--revisit-condition", help="When to revisit, for pause")
+    parser.add_argument(
+        "--landed",
+        dest="landed",
+        action="append",
+        default=[],
+        metavar="SHA",
+        help="A landed commit's full id, for a proceed from opened (repeatable)",
+    )
+    parser.add_argument(
+        "--req",
+        dest="reqs",
+        action="append",
+        default=[],
+        metavar="REQ@REV",
+        help="A repair REQ the landed commits satisfy, REQ-nnnn-<slug>@<rev> (repeatable)",
+    )
+
+
 def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     """Register ``gz wp order`` and its leaves, ``new`` through ``close`` and ``show``."""
     p_order = wp_commands.add_parser(
@@ -229,8 +252,10 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "Close an order through Gate 5 at the order: the decision, the attestor\n"
             "and the operator's verbatim words, from accepted, or from opened as a\n"
             "terminate. Proceed carries --residual-risk, redirect --superseded-by, an\n"
-            "opened order of the same package, and pause --revisit-condition. A\n"
-            "subagent's call is refused (RP-12 rulings 30 and 73 to 77)."
+            "opened order of the same package, and pause --revisit-condition. An\n"
+            "opened order proceeds on landed commits with --landed and --req once its\n"
+            "own final point is signed for exactly them (REQ-0010). A subagent's call\n"
+            "is refused (RP-12 rulings 30 and 73 to 77)."
         ),
         epilog=build_epilog(
             [
@@ -243,6 +268,11 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
                     "gz wp order close RO-0002-matcher --decision redirect --attestor g0"
                     " --attestation-text 'rework it' --superseded-by RO-0003-matcher"
                     " --evidence gate-5"
+                ),
+                (
+                    "gz wp order close RO-0004-landed --decision proceed --attestor g0"
+                    " --attestation-text 'it landed' --residual-risk none --evidence gate-5"
+                    " --landed <full-sha> --req REQ-0001-import@1"
                 ),
             ]
         ),
@@ -259,9 +289,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         "--attestation-text", required=True, help="The operator's verbatim words"
     )
     p_order_close.add_argument("--evidence", required=True, help="What justifies the close")
-    p_order_close.add_argument("--residual-risk", help="The residual risk, for proceed")
-    p_order_close.add_argument("--superseded-by", help="The opened order-id, for redirect")
-    p_order_close.add_argument("--revisit-condition", help="When to revisit, for pause")
+    _add_close_fields(p_order_close)
     add_json_flag(p_order_close)
     p_order_close.set_defaults(
         func=lambda a: _lazy("wp_order_close_cmd")(
@@ -281,6 +309,8 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
             },
             called_by_subagent=bool(getattr(a, "called_by_subagent", False)),
             as_json=a.as_json,
+            landed=a.landed,
+            reqs=a.reqs,
         )
     )
 

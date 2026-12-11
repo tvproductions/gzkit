@@ -1,0 +1,518 @@
+"""The landed close: an opened order closes as proceed on landed commits (REQ-0010, GHI #1441).
+
+An opened, never-frozen order closes through Gate 5 as proceed on commits that landed on
+main before it was opened, naming the repair REQs they satisfy, once its own final point
+has read exactly those commits against exactly those REQs and is signed. An order whose
+landed final point is recorded is never frozen. Every refusal writes nothing.
+"""
+
+import json
+import os
+import subprocess
+import unittest
+from pathlib import Path
+from typing import override
+
+from gzkit.cli import main
+from gzkit.events import BaselinedReq
+from gzkit.executables import resolve_executable
+from gzkit.ledger import Ledger
+from gzkit.ledger_events import acceptance_recorded_event
+from gzkit.models.catalog import RepairReq
+from gzkit.mx.git_commits import GitCommitReader
+from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
+from gzkit.mx.inspection_points import final_point_id, landed_final, landed_final_recorded
+from gzkit.order_ledger import OrderLedgerError, OrderMove, order_state, record_order_transition
+from gzkit.traceability import covers
+from gzkit.work_package_run import BlockRequest, inspector_stop_event
+from tests.commands.common import CliRunner, _isolated_git_env, _quick_init
+from tests.commands.test_wp_order import _seed_catalog
+from tests.mx.inspected import inspection_receipt
+from tests.test_order_ledger import _catalog, _OrderCase, _repair_req
+
+_REQ = "REQ-0010-landed-close-on-final-point"
+_ORDER, _OTHER, _PACKAGE = "RO-0001-import", "RO-0002-matcher", "RP-0001-stamp"
+_OLD = "2020-01-01T00:00:00+00:00"
+_LATE = "2099-01-01T00:00:00+00:00"
+
+
+def _git(root: Path, *args: str, date: str = _OLD) -> str:
+    dates = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
+    return subprocess.run(  # noqa: S603 — a fixed git argv in the test's own repository
+        [resolve_executable("git"), *args],
+        cwd=root,
+        env=_isolated_git_env({**os.environ, **dates}),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    ).stdout.strip()
+
+
+def _commit(root: Path, name: str, date: str = _OLD) -> str:
+    (root / name).write_text(name, encoding="utf-8")
+    _git(root, "add", name, date=date)
+    _git(root, "commit", "-q", "-m", f"land {name}", date=date)
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _repo(root: Path) -> dict[str, str]:
+    """Build a repository: two old commits on main, one late on main, one old off main.
+
+    Returns:
+        The commits by name: ``a`` and ``b`` landed, ``late`` and ``side`` not admissible.
+
+    """
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "config", "user.email", "fixture@example.invalid")
+    _git(root, "config", "user.name", "fixture")
+    a = _commit(root, "a.txt")
+    b = _commit(root, "b.txt")
+    _git(root, "checkout", "-q", "-b", "side")
+    side = _commit(root, "side.txt")
+    _git(root, "checkout", "-q", "main")
+    late = _commit(root, "late.txt", _LATE)
+    return {"a": a, "b": b, "side": side, "late": late}
+
+
+def _req(text: str) -> BaselinedReq:
+    req, _, revision = text.partition("@")
+    return BaselinedReq(req=req, revision=int(revision))
+
+
+class _LandedCase(_OrderCase):
+    """An opened order in a repository whose main holds the landed commits."""
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.root = Path(self._dir.name) / "repo"
+        self.root.mkdir()
+        self.sha = _repo(self.root)
+        newer = _repair_req("REQ-0005-new", _PACKAGE).model_copy(
+            update={"supersedes": "REQ-0004-old"}
+        )
+        self.catalog = _catalog().model_copy(
+            update={
+                "reqs": (*_catalog().reqs, _repair_req("REQ-0004-old", _PACKAGE), newer),
+            }
+        )
+        self.reader = GitCommitReader(self.root)
+        for order in (_ORDER, _OTHER):
+            self.move("opened", order=order, operator_text="open it")
+
+    def mint(self, order: str, commits: tuple[str, ...], reqs: tuple[str, ...]) -> str:
+        request = InspectRequest(
+            work_package=_PACKAGE,
+            order=order,
+            point=final_point_id(order),
+            model="m",
+            root=self.root.as_posix(),
+            landed_commits=commits,
+            landed_reqs=tuple(map(_req, reqs)),
+        )
+        minted = record_inspection_dispatch(
+            self.catalog, self.ledger, request, input_digest=lambda: "inspected"
+        )
+        return str(minted.event.dispatch_id)
+
+    def review(self, order: str, dispatch: str, *, verdict: str = "accepted") -> None:
+        findings = ({"id": "F1", "kind": "counterexample", "description": "x"},)
+        receipt = inspection_receipt(
+            verdict=verdict, findings=findings if verdict == "refuted" else ()
+        )
+        self.ledger.append(
+            acceptance_recorded_event(
+                order,
+                "review",
+                receipt,
+                check_tier="inspection",
+                dispatch_id=dispatch,
+                point=final_point_id(order),
+            )
+        )
+
+    def land(
+        self, order: str = _ORDER, commits: tuple[str, ...] = (), reqs: tuple[str, ...] = ()
+    ) -> str:
+        """Record the order's landed final point and sign it.
+
+        Returns:
+            The QAI dispatch that recorded it.
+
+        """
+        dispatch = self.mint(order, commits or (self.sha["a"],), reqs or ("REQ-0001-stamp@1",))
+        self.review(order, dispatch)
+        return dispatch
+
+    def close(self, order: str = _ORDER, **fields: object) -> object:
+        move = OrderMove.model_validate(
+            {
+                "order": order,
+                "to_state": "closed",
+                "evidence": "gate 5",
+                "decision": "proceed",
+                "attestor": "g0",
+                "attestation_text": "the landed work holds",
+                "residual_risk": "none",
+                "landed_commits": (self.sha["a"],),
+                "landed_reqs": (_req("REQ-0001-stamp@1"),),
+                **fields,
+            }
+        )
+        return record_order_transition(self.catalog, self.ledger, move, commits=self.reader)
+
+    def refused(self, order: str = _ORDER, **fields: object) -> str:
+        """Close, assert the refusal, and assert no order_transitioned row was written.
+
+        Returns:
+            The refusal's text.
+
+        """
+        before = len(self.ledger.query(event_type="order_transitioned"))
+        with self.assertRaises(OrderLedgerError) as caught:
+            self.close(order, **fields)
+        self.assertEqual(len(self.ledger.query(event_type="order_transitioned")), before)
+        return " ".join(str(caught.exception).split())
+
+
+class LandedPointRecordedTests(_LandedCase):
+    @covers(_REQ)
+    def test_the_signed_point_records_the_commits_and_reqs_given(self) -> None:
+        """Criterion 1: the final point of an opened order records the landed scope."""
+        # given an opened, never-frozen order and two landed commits on two REQ@revisions
+        commits, reqs = (self.sha["a"], self.sha["b"]), ("REQ-0001-stamp@1", "REQ-0002-import@1")
+        # when its final point is recorded with them and signed
+        self.assertFalse(landed_final_recorded(self.ledger, _ORDER))
+        self.land(commits=commits, reqs=reqs)
+        # then the signed point records exactly those commits and REQs
+        self.assertTrue(landed_final_recorded(self.ledger, _ORDER))
+        signed = landed_final(self.ledger, _ORDER)
+        self.assertIsNotNone(signed)
+        assert signed is not None
+        self.assertEqual(signed.commits, commits)
+        self.assertEqual(signed.reqs, tuple(map(_req, reqs)))
+
+    @covers(_REQ)
+    def test_a_recorded_point_not_yet_reviewed_is_recorded_but_not_signed(self) -> None:
+        """Criterion 1 (review note): recorded and signed are two states of the point."""
+        # given the landed final point minted but no review imported
+        self.mint(_ORDER, (self.sha["a"],), ("REQ-0001-stamp@1",))
+        # then it is recorded and not signed
+        self.assertTrue(landed_final_recorded(self.ledger, _ORDER))
+        self.assertIsNone(landed_final(self.ledger, _ORDER))
+
+    @covers(_REQ)
+    def test_a_landed_point_on_a_frozen_order_is_refused(self) -> None:
+        """Review note: landed proceeds from opened only, so a frozen order records none."""
+        # given an order frozen on its baseline
+        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+        before = len(self.ledger.query(event_type="work_package_dispatched"))
+        # when a landed final point is minted on it
+        with self.assertRaises(InspectionError):
+            self.mint(_OTHER, (self.sha["a"],), ("REQ-0002-import@1",))
+        # then nothing is booked
+        self.assertEqual(len(self.ledger.query(event_type="work_package_dispatched")), before)
+
+    @covers(_REQ)
+    def test_a_point_with_no_commit_or_no_req_is_refused(self) -> None:
+        """Criteria 1 and 7: the point reads at least one commit against at least one REQ."""
+        for commits, reqs in (((), ("REQ-0001-stamp@1",)), ((self.sha["a"],), ())):
+            with self.subTest(commits=commits, reqs=reqs), self.assertRaises(InspectionError):
+                self.mint(_ORDER, commits, reqs)
+        self.assertFalse(landed_final_recorded(self.ledger, _ORDER))
+
+
+class LandedCloseTests(_LandedCase):
+    @covers(_REQ)
+    def test_the_close_records_exactly_the_commits_and_reqs_passed(self) -> None:
+        """Criterion 2: the order closes as proceed, its event naming the landed scope."""
+        # given the order's landed final point signed for two commits and two REQs
+        commits = (self.sha["a"], self.sha["b"])
+        reqs = (_req("REQ-0001-stamp@1"), _req("REQ-0002-import@1"))
+        self.land(commits=commits, reqs=("REQ-0001-stamp@1", "REQ-0002-import@1"))
+        # when it is closed as proceed on them
+        event = self.close(landed_commits=commits, landed_reqs=reqs)
+        # then it is closed as proceed and the close event records exactly those
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+        row = self.ledger.query(event_type="order_transitioned")[-1].extra
+        self.assertEqual((row["from_state"], row["decision"]), ("opened", "proceed"))
+        self.assertEqual(row["landed_commits"], list(commits))
+        self.assertEqual(row["landed_reqs"], [req.model_dump(mode="json") for req in reqs])
+        self.assertEqual(getattr(event, "landed_commits", None), commits)
+
+    @covers(_REQ)
+    def test_the_close_is_refused_naming_the_final_point_once_per_cause(self) -> None:
+        """Criterion 3: unsigned, absent, or signed for other commits or REQs."""
+        point = final_point_id(_ORDER)
+        # absent: no landed final point at all
+        self.assertIn(point, self.refused())
+        # unsigned: recorded, not reviewed
+        dispatch = self.mint(_ORDER, (self.sha["a"],), ("REQ-0001-stamp@1",))
+        self.assertIn(point, self.refused())
+        # signed for other commits than those named
+        self.review(_ORDER, dispatch)
+        self.assertIn(point, self.refused(landed_commits=(self.sha["b"],)))
+        # signed for other REQs than those named
+        self.assertIn(point, self.refused(landed_reqs=(_req("REQ-0002-import@1"),)))
+        # signed for fewer commits than those named
+        self.assertIn(point, self.refused(landed_commits=(self.sha["a"], self.sha["b"])))
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+    @covers(_REQ)
+    def test_a_point_signed_with_no_landed_scope_does_not_admit_a_landed_close(self) -> None:
+        """Criterion 3: a final signed by a dispatch that read no commits reads absent."""
+        self.review(_ORDER, "D-0000000000000000")
+        self.assertIn(final_point_id(_ORDER), self.refused())
+
+
+class LandedPointHoldsFreezeTests(_LandedCase):
+    def freeze(self) -> None:
+        self.move("frozen", order=_ORDER, baseline=(_req("REQ-0001-stamp@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+
+    def terminate(self) -> None:
+        move = OrderMove(
+            order=_ORDER,
+            to_state="closed",
+            evidence="gate 5",
+            decision="terminate",
+            attestor="g0",
+            attestation_text="withdraw it",
+        )
+        record_order_transition(self.catalog, self.ledger, move)
+
+    def assert_freeze_refused(self) -> None:
+        before = len(self.ledger.query(event_type="order_transitioned"))
+        with self.assertRaises(OrderLedgerError) as caught:
+            self.freeze()
+        self.assertIn(final_point_id(_ORDER), str(caught.exception))
+        self.assertEqual(len(self.ledger.query(event_type="order_transitioned")), before)
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+    @covers(_REQ)
+    def test_freeze_is_refused_and_terminate_closes_with_the_point_signed(self) -> None:
+        """Criterion 4: the point signed; the freeze refused, the order opened, terminate."""
+        self.land()
+        self.assert_freeze_refused()
+        self.terminate()
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+
+    @covers(_REQ)
+    def test_freeze_is_refused_and_terminate_closes_with_the_point_recorded(self) -> None:
+        """Criterion 4: the point recorded, not reviewed; the same."""
+        self.mint(_ORDER, (self.sha["a"],), ("REQ-0001-stamp@1",))
+        self.assert_freeze_refused()
+        self.terminate()
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+
+
+class RefutedLandedPointTests(_LandedCase):
+    @covers(_REQ)
+    def test_the_stop_refuses_every_close_while_it_stands(self) -> None:
+        """Criterion 5: a refuted landed final books the stop; landed and terminate refused."""
+        # given a landed final point a QAI review refuted, and the deficiency stop it books
+        dispatch = self.mint(_ORDER, (self.sha["a"],), ("REQ-0001-stamp@1",))
+        self.review(_ORDER, dispatch, verdict="refuted")
+        block = BlockRequest(
+            trigger="inspector-deficiency",
+            work_package=_PACKAGE,
+            order=_ORDER,
+            reason="The inspection of the final point is refuted.",
+            next_action="buy back",
+        )
+        stop = inspector_stop_event(
+            self.catalog, self.ledger, block, dispatch_id=dispatch, refutations={}
+        )
+        self.ledger.book(stop)
+        # then a landed close is refused and writes nothing
+        self.refused()
+        # and a terminate is refused and writes nothing
+        self.refused(decision="terminate", residual_risk=None, landed_commits=(),
+                     landed_reqs=())  # fmt: skip
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+
+class LandedCommitTests(_LandedCase):
+    @covers(_REQ)
+    def test_an_inadmissible_commit_is_refused_once_per_cause(self) -> None:
+        """Criterion 6: off main, committed at or after opening, given twice, named before."""
+        for name in ("side", "late"):
+            with self.subTest(cause=name):
+                self.land(commits=(self.sha[name],))
+                self.refused(landed_commits=(self.sha[name],))
+                self.reset_order()
+        # given twice
+        self.land(commits=(self.sha["a"], self.sha["a"]))
+        self.refused(landed_commits=(self.sha["a"], self.sha["a"]))
+
+    def reset_order(self) -> None:
+        """Void nothing: a fresh opened order per cause, so each refusal reads alone."""
+        self.tearDown()
+        self.doCleanups()
+        self.setUp()
+
+    @covers(_REQ)
+    def test_a_commit_another_orders_landed_close_named_is_refused(self) -> None:
+        """Criterion 6: each landed commit closes one order."""
+        self.land(order=_OTHER, reqs=("REQ-0002-import@1",))
+        self.close(_OTHER, landed_reqs=(_req("REQ-0002-import@1"),))
+        self.land()
+        self.assertIn(self.sha["a"], self.refused())
+
+
+class LandedReqTests(_LandedCase):
+    def assert_req_refused(self, req: str) -> None:
+        self.land(reqs=(req,))
+        self.refused(landed_reqs=(_req(req),))
+
+    @covers(_REQ)
+    def test_no_req_is_refused(self) -> None:
+        """Criterion 7: --landed with no --req."""
+        self.land()
+        self.refused(landed_reqs=())
+
+    @covers(_REQ)
+    def test_a_req_held_on_another_package_is_refused(self) -> None:
+        """Criterion 7: held_on another package."""
+        self.assert_req_refused("REQ-0003-other@1")
+
+    @covers(_REQ)
+    def test_a_req_not_at_its_current_revision_is_refused(self) -> None:
+        """Criterion 7: not at its current revision."""
+        self.assert_req_refused("REQ-0001-stamp@2")
+
+    @covers(_REQ)
+    def test_a_superseded_req_is_refused(self) -> None:
+        """Criterion 7: superseded."""
+        self.assert_req_refused("REQ-0004-old@1")
+
+    @covers(_REQ)
+    def test_a_req_the_package_holds_is_refused(self) -> None:
+        """Criterion 7: the package already holds it, through another order's proceed."""
+        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+        self.move("commenced", order=_OTHER, no_isolation="none")
+        self.move("accepted", order=_OTHER, acceptance_ready=True)
+        self.move("closed", order=_OTHER, decision="proceed", attestor="g0",
+                  attestation_text="holds", residual_risk="none")  # fmt: skip
+        self.assert_req_refused("REQ-0002-import@1")
+
+    @covers(_REQ)
+    def test_a_req_in_another_orders_live_frozen_baseline_is_refused(self) -> None:
+        """Criterion 7: another order's live frozen baseline names it."""
+        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+        self.assert_req_refused("REQ-0002-import@1")
+
+
+class LandedDecisionAndStateTests(_LandedCase):
+    @covers(_REQ)
+    def test_a_decision_other_than_proceed_is_refused(self) -> None:
+        """Criterion 8: --landed with redirect, pause or terminate."""
+        self.land()
+        for decision, field in (
+            ("redirect", {"superseded_by": _OTHER}),
+            ("pause", {"revisit_condition": "later"}),
+            ("terminate", {}),
+        ):
+            with self.subTest(decision=decision):
+                self.refused(decision=decision, residual_risk=None, **field)
+
+    @covers(_REQ)
+    def test_landed_on_an_accepted_frozen_or_commenced_order_is_refused(self) -> None:
+        """Criterion 8 and review note: landed proceeds from opened only."""
+        self.move("frozen", order=_OTHER, baseline=(_req("REQ-0002-import@1"),),
+                  risk_note="r", review_receipt="v")  # fmt: skip
+        self.refused(_OTHER)
+        self.move("commenced", order=_OTHER, no_isolation="none")
+        self.refused(_OTHER)
+        self.move("accepted", order=_OTHER, acceptance_ready=True)
+        self.refused(_OTHER, landed_reqs=(_req("REQ-0002-import@1"),))
+        self.assertEqual(order_state(self.ledger, _OTHER), "accepted")
+
+
+class OldPathsUnchangedTests(_LandedCase):
+    @covers(_REQ)
+    def test_proceed_without_landed_is_refused_and_terminate_closes_as_before(self) -> None:
+        """Criterion 9: ruling 74 refuses the first; the second owes no final point."""
+        text = self.refused(landed_commits=(), landed_reqs=())
+        self.assertIn("ruling 74", text)
+        move = OrderMove(
+            order=_ORDER,
+            to_state="closed",
+            evidence="gate 5",
+            decision="terminate",
+            attestor="g0",
+            attestation_text="withdraw it",
+        )
+        record_order_transition(self.catalog, self.ledger, move)
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+
+
+class LandedCloseCliTests(unittest.TestCase):
+    """`gz wp order close --landed --req` through the CLI, git read in the project's root."""
+
+    @override
+    def setUp(self) -> None:
+        self.runner = CliRunner()
+        self.enterContext(self.runner.isolated_filesystem())
+        _quick_init()
+        _seed_catalog()
+        req = _repair_req("REQ-0001-stamp", _PACKAGE).model_dump(mode="json", exclude_none=True)
+        store = Path("data") / "catalog" / "reqs.json"
+        store.write_text(json.dumps({"_doc": "Fixture.", "reqs": [req]}), encoding="utf-8")
+        RepairReq.model_validate(req)
+        self.sha = _repo(Path.cwd())
+        for args in (
+            ["wp", "initiate", _PACKAGE, "--operator-text", "open it"],
+            ["wp", "order", "new", _PACKAGE, "--slug", "import", "--purpose", "P.",
+             "--operator-text", "open it"],
+        ):  # fmt: skip
+            result = self.runner.invoke(main, args)
+            self.assertEqual(result.exit_code, 0, result.output)
+
+    def close(self, *extra: str) -> tuple[int, str]:
+        result = self.runner.invoke(
+            main,
+            ["wp", "order", "close", _ORDER, "--decision", "proceed", "--attestor", "g0",
+             "--attestation-text", "the landed work holds", "--residual-risk", "none",
+             "--evidence", "gate 5", *extra],
+        )  # fmt: skip
+        return result.exit_code, " ".join(result.output.split())
+
+    @covers(_REQ)
+    def test_the_verb_closes_on_the_signed_point_and_books_the_landed_scope(self) -> None:
+        """Criteria 2 and 3 through the verb: refused before the point, closed after."""
+        from gzkit.models.catalog import load_catalog  # noqa: PLC0415 — the fixture's catalog
+
+        flags = ("--landed", self.sha["a"], "--req", "REQ-0001-stamp@1")
+        code, output = self.close(*flags)
+        self.assertEqual(code, 3, output)
+        self.assertIn(final_point_id(_ORDER), output)
+        ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
+        request = InspectRequest(
+            work_package=_PACKAGE, order=_ORDER, point=final_point_id(_ORDER), model="m",
+            root=Path.cwd().as_posix(), landed_commits=(self.sha["a"],),
+            landed_reqs=(_req("REQ-0001-stamp@1"),),
+        )  # fmt: skip
+        minted = record_inspection_dispatch(
+            load_catalog(Path.cwd()), ledger, request, input_digest=lambda: "inspected"
+        )
+        ledger.append(
+            acceptance_recorded_event(
+                _ORDER, "review", inspection_receipt(), check_tier="inspection",
+                dispatch_id=str(minted.event.dispatch_id), point=final_point_id(_ORDER),
+            )
+        )  # fmt: skip
+        code, output = self.close(*flags)
+        self.assertEqual((code, output), (0, f"{_ORDER}: opened -> closed"))
+        row = ledger.query(event_type="order_transitioned")[-1].extra
+        self.assertEqual(row["landed_commits"], [self.sha["a"]])
+        self.assertEqual(row["landed_reqs"], [{"req": "REQ-0001-stamp", "revision": 1}])
+
+
+if __name__ == "__main__":
+    unittest.main()

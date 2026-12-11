@@ -22,13 +22,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import REVIEW_SCHEMA
 from gzkit.arb.pair_reporter import PairReceipt
-from gzkit.events import WorkPackageDispatchedEvent
+from gzkit.events import BaselinedReq, WorkPackageDispatchedEvent
 from gzkit.mx.inspection_points import (
     InspectionPoint,
     final_point,
     final_point_id,
     final_signed,
     is_point_id,
+    landed_final,
     owed_points,
     signed_points,
     unsigned_points,
@@ -94,6 +95,17 @@ class InspectRequest(BaseModel):
     pair_receipt: PairReceipt | None = Field(
         None, description="A red witness's pair receipt, read by the command (ruling 274)"
     )
+    landed_commits: tuple[str, ...] = Field(
+        (), description="A landed final point's commits, on an opened order (REQ-0010)"
+    )
+    landed_reqs: tuple[BaselinedReq, ...] = Field(
+        (), description="The repair REQ@revisions a landed final point reads them against"
+    )
+
+    @property
+    def landed(self) -> bool:
+        """Say whether the request records a landed final point (REQ-0010)."""
+        return bool(self.landed_commits or self.landed_reqs)
 
 
 class Inspection(BaseModel):
@@ -262,6 +274,55 @@ def _check_inspectable_state(ledger: Ledger, order: str, point: InspectionPoint)
         )
 
 
+def _landed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
+    """Read an opened order's landed final point, refusing one the REQ does not admit.
+
+    REQ-0010: an opened, never-frozen order's own final point reads the landed commits
+    against the repair REQs its landed close will name; at least one of each, proceeding
+    from opened only.
+
+    Returns:
+        The landed final point.
+
+    """
+    final = final_point_id(request.order)
+    if request.point != final:
+        _refuse(
+            f"--landed and --req record a landed final point, {final}, not {request.point} "
+            "(REQ-0010-landed-close-on-final-point)."
+        )
+    if (state := order_state(ledger, request.order)) != "opened":
+        _refuse(
+            f"Order {request.order} is {state or 'not opened'}; a landed final point is "
+            "recorded on an opened, never-frozen order alone, since a landed close proceeds "
+            "from opened only (REQ-0010-landed-close-on-final-point). A frozen order closes "
+            "on its own final inspection once it is accepted (RP-12 rulings 271 and 273)."
+        )
+    if not request.landed_commits or not request.landed_reqs:
+        _refuse(
+            f"A landed final point reads at least one landed commit (--landed) against at "
+            f"least one repair REQ (--req REQ-nnnn-<slug>@<revision>); {final} was given "
+            f"{len(request.landed_commits)} commit(s) and {len(request.landed_reqs)} REQ(s) "
+            "(REQ-0010-landed-close-on-final-point)."
+        )
+    if landed_final(ledger, request.order) is not None:
+        _refuse(
+            f"Point {final} is signed already, by an accepted inspection with no finding; it "
+            "takes no second QAI dispatch (RP-12 rulings 241 and 245)."
+        )
+    if request.pair_receipt is not None:
+        _refuse(f"Point {final} is a final inspection; it takes no pair receipt.")
+    if (live := _live_inspection(ledger, request.order, final)) is not None:
+        _refuse(
+            f"Point {final} holds QAI dispatch {live}, live and signing no review; "
+            "relay its brief, or void it with `uv run gz wp dispatch "
+            f"{request.work_package} --void {live} --reason <why>` (RP-12 ruling 245)."
+        )
+    return InspectionPoint(
+        point_id=final, kind="final", order=request.order, work_package=request.work_package
+    )
+
+
 def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
     """Read the point the request names, refusing one not owed, signed or held (ruling 245).
 
@@ -269,6 +330,8 @@ def _owed_point(ledger: Ledger, request: InspectRequest) -> InspectionPoint:
         The owed point.
 
     """
+    if request.landed:
+        return _landed_point(ledger, request)
     if not is_point_id(request.point):
         _refuse(
             f"--point {request.point!r} names no (I) point; a point is <TAG-id>/hang, "
@@ -429,7 +492,14 @@ def _stop_offer(terms: ReinspectionTerms) -> str:
     )
 
 
-def _events(point: InspectionPoint, pair: PairReceipt | None = None) -> list[str]:
+def _events(
+    point: InspectionPoint, pair: PairReceipt | None = None, landed: InspectRequest | None = None
+) -> list[str]:
+    if landed is not None:
+        return [
+            f"landed commits: {', '.join(landed.landed_commits)}",
+            "repair REQs: " + ", ".join(f"{req.req}@{req.revision}" for req in landed.landed_reqs),
+        ]
     if point.kind == "final":
         return [
             "None of its own: the final inspection reads the order's whole record (ruling 271)."
@@ -463,7 +533,17 @@ def _red_check(point: InspectionPoint, pair: PairReceipt | None) -> str:
     )
 
 
-def _check(point: InspectionPoint, pair: PairReceipt | None = None) -> str:
+def _check(
+    point: InspectionPoint, pair: PairReceipt | None = None, landed: InspectRequest | None = None
+) -> str:
+    if landed is not None:
+        return (
+            f"Check that the landed commits above, read with `git show <sha>`, satisfy each "
+            f"repair REQ above at its revision, every criterion of each read in "
+            f"data/catalog/reqs.json, and that order {point.order}'s landed close may name "
+            "exactly those commits against exactly those REQs (REQ-0010-landed-close-on-"
+            "final-point)"
+        )
     if point.kind == "red":
         return _red_check(point, pair)
     if point.kind == "final":
@@ -499,6 +579,7 @@ def compose_brief(
     *,
     terms: ReinspectionTerms,
     pair: PairReceipt | None = None,
+    landed: InspectRequest | None = None,
 ) -> str:
     """Compose the QAI's brief from the point's own events, its check and the return contract.
 
@@ -535,9 +616,9 @@ def compose_brief(
             f"Your subject is one (I) point: {point.point_id}, {kind} (RP-12 rulings 14, 236).",
             "",
             "The point's events, as the ledger booked them:",
-            *_events(point, pair),
+            *_events(point, pair, landed),
             "",
-            f"The check this point owes: {_check(point, pair)}.",
+            f"The check this point owes: {_check(point, pair, landed)}.",
             *_buy_back_lines(terms),
             "",
             "Read only; make no edit. Return exactly one review object:",
@@ -581,6 +662,8 @@ def record_inspection_dispatch(
             "dispatch_id": dispatch_id,
             "intended_root": root,
             "order": request.order,
+            "landed_commits": request.landed_commits,
+            "landed_reqs": request.landed_reqs,
         }
     )
     # Composed before the append, so a dispatch is never booked without its brief.
@@ -592,5 +675,6 @@ def record_inspection_dispatch(
         digest,
         terms=reinspection_terms(ledger, request.order, point.point_id, lines),
         pair=request.pair_receipt,
+        landed=request if request.landed else None,
     )
     return Inspection(event=ledger.book(event), point=point, brief=brief)

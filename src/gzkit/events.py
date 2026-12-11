@@ -2071,6 +2071,12 @@ class WorkPackageDispatchedEvent(_EventBase):
     order: str | None = Field(
         None, min_length=1, description="The order dispatched on (RP-12 ruling 57), or None"
     )
+    landed_commits: tuple[str, ...] = Field(
+        (), description="A landed final point's commits, its QAI dispatch's reading (REQ-0010)"
+    )
+    landed_reqs: tuple[BaselinedReq, ...] = Field(
+        (), description="A landed final point's repair REQs at their revisions (REQ-0010)"
+    )
 
 
 class DispatchClaimedEvent(_EventBase):
@@ -2705,6 +2711,12 @@ class OrderTransitionedEvent(_EventBase):
     )
     carried: tuple[CarriedTag, ...] = Field(
         (), description="Each hung tag acceptance carries and its line, at accepted (ruling 184)"
+    )
+    landed_commits: tuple[str, ...] = Field(
+        (), description="The landed commits a proceed from opened closes on (REQ-0010)"
+    )
+    landed_reqs: tuple[BaselinedReq, ...] = Field(
+        (), description="The repair REQs a landed close names, at their revisions (REQ-0010)"
     )
 
 

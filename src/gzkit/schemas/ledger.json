@@ -2668,6 +2668,12 @@
             "null"
           ],
           "min_length": 1
+        },
+        "landed_commits": {
+          "type": "array"
+        },
+        "landed_reqs": {
+          "type": "array"
         }
       }
     },
@@ -2896,6 +2902,12 @@
           ]
         },
         "baseline": {
+          "type": "array"
+        },
+        "landed_commits": {
+          "type": "array"
+        },
+        "landed_reqs": {
           "type": "array"
         },
         "risk_note": {

@@ -20,6 +20,8 @@ gz wp order close <order-id> --decision <proceed|redirect|pause|terminate> --att
 | `--residual-risk` | The residual risk; a `proceed` carries it, and only a `proceed` |
 | `--superseded-by` | The order that supersedes this one, `RO-/WO-nnnn-<slug>`; a `redirect` carries it, and only a `redirect` |
 | `--revisit-condition` | When the order is revisited; a `pause` carries it, and only a `pause` |
+| `--landed` | A landed commit's full id, for a `proceed` from `opened` on landed work. Repeatable |
+| `--req` | A repair REQ the landed commits satisfy, `REQ-nnnn-<slug>@<revision>`; a landed close names at least one. Repeatable |
 | `--json` | Output the booked event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -87,6 +89,22 @@ an accepted (I) review with no finding signs `<order-id>/final`, owed once every
 the order owes is signed and minted with [`gz wp inspect`](wp-inspect.md) once the order is
 accepted (rulings 14, 271 and 273). A `pause` closes without it, since a carried tag may
 still hang, and an order never frozen owes none.
+
+An opened order that was never frozen also closes as a `proceed` on work that landed
+before it existed (REQ-0010-landed-close-on-final-point, GHI #1441): `--landed`
+names each commit by its full id and `--req` each repair REQ the commits satisfy, at
+its revision. The close event records exactly those commits and REQs. It waits on the
+order's own final point, `<order-id>/final`, minted on the opened order with those
+commits and REQs and signed by an accepted inspection with no finding; the close names
+exactly what the point read, or is refused naming the point. Each commit is one
+`git merge-base --is-ancestor` admits as an ancestor of the repository's `main`,
+committed before the order was opened, named once, and named by no other order's
+landed close. Each REQ is a repair REQ held on the order's package, at its current
+revision, not superseded, not already held through a `proceed`, and in no other live
+order's frozen baseline. A landed close proceeds from `opened` only: `--landed` with
+another decision, or on a frozen, commenced or accepted order, is refused. An order
+whose landed final point is recorded is never frozen, and still closes as a
+`terminate`. A git that cannot be read refuses the close.
 
 A refusal names what failed, why, and the call to re-run, and books nothing.
 
@@ -186,6 +204,44 @@ RO-0001-import, for
 Relay this brief to the inspector unaltered:
 ```
 
+Captured in-process from the landed-close fixture
+(`tests/test_order_ledger_landed.py`), `RO-0001-import` opened in a repository whose
+`main` holds commit `24199fcc…` and whose branch `side` holds `ec9f8cab…`, both
+committed before the opening: the close before the final point, the point then minted
+for `24199fcc…` against `REQ-0001-stamp@1` and signed, a commit off `main`, and the
+close:
+
+```console
+$ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the landed work holds' --residual-risk none --evidence 'gate 5' --landed 24199fcca57f556f5c697acc60e69e1c73be67ec --req REQ-0001-stamp@1
+Order RO-0001-import's landed close waits on its own final point,
+RO-0001-import/final, which is absent: an accepted inspection with no finding
+must read exactly the commits against exactly the REQs the close names
+(REQ-0010-landed-close-on-final-point). Mint it with `uv run gz wp inspect
+RP-0001-stamp --order RO-0001-import --point RO-0001-import/final --landed <sha>
+--req REQ-nnnn-<slug>@<revision> --model <tier>`, relay its brief, and import
+the review with `uv run gz wp acceptance RO-0001-import review --receipt
+<path>`. Nothing was written; correct the call and re-run `uv run gz wp order
+close <order-id> --decision <proceed|redirect|pause|terminate> --attestor g0
+--attestation-text <words> --evidence <text> [--residual-risk <text> |
+--superseded-by <order-id> | --revisit-condition <text>]`.
+$ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the landed work holds' --residual-risk none --evidence 'gate 5' --landed ec9f8cab98cccdfc36a0061e2134ce30a3fdc76e --req REQ-0001-stamp@1
+--landed ec9f8cab98cccdfc36a0061e2134ce30a3fdc76e is not an ancestor of main
+(`git merge-base --is-ancestor`), so it has not landed
+(REQ-0010-landed-close-on-final-point). Nothing was written; correct the call
+and re-run `uv run gz wp order close <order-id> --decision
+<proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
+--evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
+--revisit-condition <text>]`.
+$ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the landed work holds' --residual-risk none --evidence 'gate 5' --landed 24199fcca57f556f5c697acc60e69e1c73be67ec --req REQ-0001-stamp@1
+RO-0001-import: opened -> closed
+```
+
+The close, read from the fixture's ledger (keys as the writer books them):
+
+```json
+{"order":"RO-0001-import","work_package":"RP-0001-stamp","from_state":"opened","to_state":"closed","decision":"proceed","attestor":"g0","attestation_text":"the landed work holds","residual_risk":"none","evidence":"gate 5","landed_commits":["24199fcca57f556f5c697acc60e69e1c73be67ec"],"landed_reqs":[{"req":"REQ-0001-stamp","revision":1}],"baseline":[],"modules":[],"approved_alterations":[],"declared_controls":[],"carried":[]}
+```
+
 ## Exit codes
 
 | Code | Meaning |
@@ -193,7 +249,7 @@ Relay this brief to the inspector unaltered:
 | 0 | Closed |
 | 1 | The order is not in the store |
 | 2 | Usage error |
-| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, any decision but pause while a carried tag hangs, or any decision but pause before the final point is signed; nothing booked |
+| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, any decision but pause while a carried tag hangs, or any decision but pause before the final point is signed; a landed close off `proceed` or `opened`, its final point absent, unsigned or signed for other commits or REQs, a commit off `main`, committed at or after the opening, given twice or named by another landed close, no `--req` or a REQ another package holds, not current, superseded, held or in another live baseline, or a git that cannot be read; nothing booked |
 
 ## See also
 

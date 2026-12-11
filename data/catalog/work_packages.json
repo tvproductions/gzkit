@@ -513,7 +513,8 @@
         "docs/governance/harbor-ro12-dock-trial-evidence/",
         "src/gzkit/cli/parser_wp_order.py",
         "docs/user/manpages/wp-order-close.md",
-        "data/held_package_issue_baseline.json"
+        "data/held_package_issue_baseline.json",
+        "tests/test_order_ledger_landed.py"
       ],
       "initial_conditions": "NA: RP-0012 hangs no isolation. Its controls are declared on at every level with no (M) bypass (docs/governance/harbor-ro12-contractor-kit.md § Mode Contract, ruling 28). The tag-out log it built at O3 holds no tag: the ledger carries no tag_issued row (read 2026-12-09). None of its lines on the contract's § List of discrepancies is a tag-out line item. The guards that were demoted while it was built are RP-0000's alarm-switch and hangar isolations, whose hand-kept open lines ride O9's carry (rulings 10 and 26).",
       "procedure": "Its repair orders are the FIX cases of docs/governance/harbor-ro12-contractor-kit.md rulings 157, 161 and 163, which fall inside O3, each minted an RO- in RP-0012 at the minting's act 5. The kit construction, the page's ruling-25 orders O1 to O9 and ruling 301's fold-in order between O8 and O9, is split at act 5 into a work package of work orders binding catalog REQs (the contract row's revision of 2026-12-07, W80). O1 to O7 closed on Gate 5s written on the page (O1 to O3 2026-11-20, O4 2026-11-22, O5 2026-11-29, O6 2026-12-03, O7 2026-12-05), none on the ledger: each owes its re-attestation (W31), and O7's also waits on refusal 15. O8, the fold-in order and O9 are open and not begun.",

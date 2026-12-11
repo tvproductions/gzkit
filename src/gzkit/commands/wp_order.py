@@ -34,6 +34,7 @@ from gzkit.events import (
 )
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, Order, WorkPackage, load_catalog
+from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader
 from gzkit.mx.record_rows import DiscrepancyError
 from gzkit.mx.tag_rows import TagOutError
 from gzkit.order_ledger import (
@@ -257,10 +258,10 @@ def _refuse_move(to_state: str, failed: str) -> NoReturn:
     raise PolicyBreachError(msg)
 
 
-def _baseline_entry(to_state: str, entry: str) -> BaselinedReq:
+def _baseline_entry(to_state: str, entry: str, flag: str = "--baseline") -> BaselinedReq:
     req, _, revision = entry.partition("@")
     if not req or not revision.isdigit():
-        _refuse_move(to_state, f"--baseline {entry!r} is not REQ-nnnn-<slug>@<revision>.")
+        _refuse_move(to_state, f"{flag} {entry!r} is not REQ-nnnn-<slug>@<revision>.")
     return BaselinedReq(req=req, revision=int(revision))
 
 
@@ -476,7 +477,12 @@ def wp_order_accept_cmd(*, order_id: str, evidence: str, as_json: bool) -> None:
 
 
 def wp_order_close_cmd(
-    *, fields: dict[str, object], called_by_subagent: bool, as_json: bool
+    *,
+    fields: dict[str, object],
+    called_by_subagent: bool,
+    as_json: bool,
+    landed: list[str] | None = None,
+    reqs: list[str] | None = None,
 ) -> None:
     """Close an order through Gate 5 at the order (RP-12 rulings 30 and 73 to 77).
 
@@ -486,12 +492,15 @@ def wp_order_close_cmd(
     refused (ruling 77). The order closes from `accepted`, or from `opened` as a
     terminate alone (ruling 74), with the decision, the attestor, the operator's
     verbatim words and the field the decision names (ruling 73); a redirect names an
-    order of the same package already opened and not frozen (ruling 75). An unknown
-    order exits 1; any refusal exits 3 and books nothing.
+    order of the same package already opened and not frozen (ruling 75). An opened
+    order proceeds on ``landed`` commits naming ``reqs``, ``REQ-nnnn-<slug>@<revision>``,
+    once its own final point is signed for exactly them, git read in the project's root
+    (REQ-0010). An unknown order exits 1; any refusal exits 3 and books nothing.
 
     Raises:
         PolicyBreachError: The call is a subagent's, a booked order lost its record,
-            or the lifecycle, the block or Gate 5's own rules refuse the close.
+            the lifecycle, the block or Gate 5's own rules refuse the close, or git
+            cannot be read for a landed close.
 
     """
     if called_by_subagent:
@@ -510,9 +519,16 @@ def wp_order_close_cmd(
     fields = catalog.stored_ids({**fields, "order": order.id})
     if (refusal := order_move_refusal(ledger, order, "closed")) not in {None, ""}:
         _refuse_move("closed", refusal)
-    move = OrderMove.model_validate({**fields, "to_state": "closed"})
+    entries = [_baseline_entry("closed", entry, "--req") for entry in reqs or ()]
+    scope = {
+        **({"landed_commits": tuple(landed)} if landed not in (None, []) else {}),
+        **({"landed_reqs": tuple(entries)} if entries else {}),
+    }
+    move = OrderMove.model_validate({**fields, **scope, "to_state": "closed"})
     try:
-        event = record_order_transition(catalog, ledger, move)
-    except OrderLedgerError as exc:
+        # Git is read for a landed close alone (REQ-0010); every other close reads none.
+        reader = {"commits": GitCommitReader(root)} if move.landed else {}
+        event = record_order_transition(catalog, ledger, move, **reader)
+    except (OrderLedgerError, CommitsUnreadableError) as exc:
         _refuse_move("closed", str(exc))
     _emit_move(event, None, as_json=as_json)
