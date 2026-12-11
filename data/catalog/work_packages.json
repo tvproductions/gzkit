@@ -438,7 +438,10 @@
       "id": "RP-0012-contractor-kit",
       "kind": "repair",
       "outcome": null,
-      "issues": [],
+      "issues": [
+        1441,
+        1442
+      ],
       "lane": "heavy",
       "modules": [
         "src/gzkit/work_package_run.py",

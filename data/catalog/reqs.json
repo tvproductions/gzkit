@@ -1,4 +1,43 @@
 {
   "_doc": "The requirements of the requirements catalog, `REQ-nnnn-<slug>`, one sequence for two specializations (docs/governance/ieee/requirements-model.md § 12; RP-12 ruling 45): a catalog requirement, marked \"specialization\": \"catalog\", is a member of one outcome in data/catalog/outcomes.json, admitted by RP-11's intake; a repair requirement, marked \"specialization\": \"repair\", is held on its repair package in data/catalog/work_packages.json and names the issue it answers, written only by `gz wp req new`. No legacy REQ is migrated (RO-3's ruling, 2026-10-21). No proof is held here: proof lives only in the ledger (decision 4). Shape: src/gzkit/schemas/catalog_reqs.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
-  "reqs": []
+  "reqs": [
+    {
+      "id": "REQ-0001-landed-work-close",
+      "statement": "An opened repair or work order whose work already landed closes through Gate 5 as proceed on the commits that landed it, the operator's attestor and verbatim words and a residual risk, without being frozen, commenced or accepted, so that work done before orders existed reaches the ledger on re-attestation alone (W31; operator 2026-12-10, \"B\").",
+      "criteria": [
+        {
+          "state_or_input": "an opened order, gz wp order close with --landed naming commits in the repository's history, decision proceed, an attestor, the operator's words and a residual risk",
+          "required_outcome": "the order is closed and its close event records each landed commit",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py"
+        },
+        {
+          "state_or_input": "a --landed commit that is not in the repository's history",
+          "required_outcome": "the close is refused and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py"
+        },
+        {
+          "state_or_input": "--landed on an order that is frozen, commenced or accepted, or with a decision other than proceed",
+          "required_outcome": "the close is refused and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py"
+        },
+        {
+          "state_or_input": "an opened order closed as proceed with no --landed commit",
+          "required_outcome": "the close is refused as before",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py"
+        },
+        {
+          "state_or_input": "a repair package every order of which closed on landed commits",
+          "required_outcome": "gz wp close closes the package on the operator's words",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0012-contractor-kit",
+      "problem_report": 1441,
+      "aligns_to": null
+    }
+  ]
 }
