@@ -260,6 +260,23 @@ class HeldBaselineOnChangeTests(_WpCase):
         # then the alteration joins that package's record
         self.assertEqual([alt["id"] for alt in self.astral()["alterations"]], ["ALT-1"])
 
+    def departure(self, code: int = 0) -> str:
+        return self.gz(
+            "change", "RP-0016-astral", "--rung", "departure", "--attestor", "g0",
+            "--operator-text", "depart", "--change", "No runner.", "--item", "DFS-1",
+            "--form", "waiver", "--duration", "temporary", "--clear-by", "the runner lands",
+            code=code,
+        )  # fmt: skip
+
+    @covers("REQ-0002-held-baseline-on-change")
+    def test_a_departure_is_written_beside_a_listed_held_package(self) -> None:
+        # given a listed held package standing with no issue
+        self.stand_issueless("RP-0000-drydock", listed=True)
+        # when another package records a new departure
+        self.departure()
+        # then the departure joins that package's record
+        self.assertEqual([dep["id"] for dep in self.astral()["departures"]], ["DFS-1"])
+
     @covers("REQ-0002-held-baseline-on-change")
     def test_the_store_stages_nothing_without_the_baseline(self) -> None:
         """The baseline has no default, so no writer can judge against an empty one."""
@@ -276,12 +293,15 @@ class HeldBaselineOnChangeTests(_WpCase):
     def test_an_unlisted_issueless_held_package_still_refuses_the_change(self) -> None:
         # given a held package with no issue that the baseline does not list
         self.stand_issueless("RP-0001-cut-measurement", listed=False)
-        # when a change order and an alteration are asked of another package
-        refusals = (self.change_order(code=3), self.alteration(code=3))
-        # then both are refused for the unlisted package and nothing is written
+        # when a change order, an alteration and a departure are asked of another package
+        refusals = (self.change_order(code=3), self.alteration(code=3), self.departure(code=3))
+        # then each is refused for the unlisted package and nothing is written
         for output in refusals:
             self.assertIn("names no issue", " ".join(output.split()))
-        self.assertEqual((self.astral()["modules"], self.astral()["alterations"]), ([], []))
+        record = self.astral()
+        self.assertEqual(
+            (record["modules"], record["alterations"], record["departures"]), ([], [], [])
+        )
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
 
