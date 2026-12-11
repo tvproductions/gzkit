@@ -119,19 +119,23 @@ mistake:
 
 ```console
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the import holds' --residual-risk none --evidence 'gate 5'
-Order RO-0001-import cannot move from commenced to 'closed'; the lifecycle allows
-accepted from here. An order closes from accepted, or from opened as a terminate
-(RP-12 ruling 74). Nothing was written; correct the call and re-run `uv run gz
-wp order close <order-id> --decision <proceed|redirect|pause|terminate> --attestor
-g0 --attestation-text <words> --evidence <text> [--residual-risk <text> |
---superseded-by <order-id> | --revisit-condition <text>]`.
+Order RO-0001-import cannot move from commenced to 'closed'; the lifecycle
+allows accepted from here. An order closes from accepted, or from opened as a
+terminate (RP-12 ruling 74) or as a proceed on landed commits
+(REQ-0010-landed-close-on-final-point). Nothing was written; correct the call
+and re-run `uv run gz wp order close <order-id> --decision
+<proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
+--evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
+--revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0002-spare --decision proceed --attestor g0 --attestation-text 'keep it' --residual-risk none --evidence 'gate 5'
 Order RO-0002-spare was never frozen and holds no REQ, so it closes only as
-terminate; a frozen order closes once it is accepted (RP-12 ruling 74). Nothing
-was written; correct the call and re-run `uv run gz wp order close <order-id>
---decision <proceed|redirect|pause|terminate> --attestor g0 --attestation-text
-<words> --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
---revisit-condition <text>]`.
+terminate, or as proceed on landed commits with --landed and --req once its own
+final point is signed for them; a frozen order closes once it is accepted (RP-12
+ruling 74; REQ-0010-landed-close-on-final-point). Nothing was written; correct
+the call and re-run `uv run gz wp order close <order-id> --decision
+<proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
+--evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
+--revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0002-spare --decision terminate --attestor g0 --attestation-text 'withdraw the spare order' --evidence 'opened by mistake'
 RO-0002-spare: opened -> closed
 ```
@@ -147,7 +151,7 @@ rulings 78, 80 and 84). Close it as `redirect`, `pause` or `terminate`. Nothing
 was written; correct the call and re-run `uv run gz wp order close <order-id>
 --decision <proceed|redirect|pause|terminate> --attestor g0 --attestation-text
 <words> --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
---revisit-condition <text>]`.
+--revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0001-import --decision terminate --attestor g0 --attestation-text 'stop it' --evidence 'gate 5'
 Gate 5 is refused from a subagent's call: it is the operator's act, recorded on
 the operator's own words (RP-12 ruling 77, AGENTS.md § Attestation). Run it from
@@ -180,7 +184,7 @@ Restoration dispatch then clears the tag (ruling 187). Nothing was written;
 correct the call and re-run `uv run gz wp order close <order-id> --decision
 <proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
 --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
---revisit-condition <text>]`.
+--revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0001-import --decision pause --revisit-condition "O9's carry" --attestor g0 --attestation-text ruled --evidence e
 RO-0001-import: accepted -> closed
 ```
@@ -191,15 +195,17 @@ On the unit tests' accepted order (`tests/commands/test_wp_order_acceptance.py`)
 ```console
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the import holds' --residual-risk none --evidence 'gate 5'
 Order RO-0001-import closes on its final inspection, and RO-0001-import/final
-carries no accepted inspection with no finding (RP-12 rulings 14, 271 and 273).
-Once every other point the order owes is signed, mint its QAI dispatch with `uv
-run gz wp inspect RP-0001-stamp --order RO-0001-import --point RO-0001-import/final
---model <tier>`, relay its brief, and import the review with `uv run gz wp
-acceptance RO-0001-import review --receipt <path>`; a pause alone closes without
-it. Nothing was written; correct the call and re-run `uv run gz wp order close
+carries no accepted inspection with no finding after the order's last tag hung
+or cleared (RP-12 rulings 14, 271, 273 and 281). Once every other point the
+order owes is signed, mint its QAI dispatch with `uv run gz wp inspect
+RP-0001-stamp --order RO-0001-import --point RO-0001-import/final --model
+<tier>`, relay its brief, and import the review with `uv run gz wp acceptance
+RO-0001-import review --receipt <path>`; a pause alone closes without it.
+Nothing was written; correct the call and re-run `uv run gz wp order close
 <order-id> --decision <proceed|redirect|pause|terminate> --attestor g0
 --attestation-text <words> --evidence <text> [--residual-risk <text> |
---superseded-by <order-id> | --revisit-condition <text>]`.
+--superseded-by <order-id> | --revisit-condition <text>] [--landed <sha> --req
+REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp inspect RP-0001-stamp --order RO-0001-import --point RO-0001-import/final --model sonnet
 Minted QAI dispatch D-cd4ff454814c09f4 on point RO-0001-import/final of order
 RO-0001-import, for
@@ -226,7 +232,8 @@ the review with `uv run gz wp acceptance RO-0001-import review --receipt
 <path>`. Nothing was written; correct the call and re-run `uv run gz wp order
 close <order-id> --decision <proceed|redirect|pause|terminate> --attestor g0
 --attestation-text <words> --evidence <text> [--residual-risk <text> |
---superseded-by <order-id> | --revisit-condition <text>]`.
+--superseded-by <order-id> | --revisit-condition <text>] [--landed <sha> --req
+REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the landed work holds' --residual-risk none --evidence 'gate 5' --landed ec9f8cab98cccdfc36a0061e2134ce30a3fdc76e --req REQ-0001-stamp@1
 --landed ec9f8cab98cccdfc36a0061e2134ce30a3fdc76e is not an ancestor of main
 (`git merge-base --is-ancestor`), so it has not landed
@@ -234,7 +241,7 @@ $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --att
 and re-run `uv run gz wp order close <order-id> --decision
 <proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
 --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
---revisit-condition <text>]`.
+--revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the landed work holds' --residual-risk none --evidence 'gate 5' --landed 24199fcca57f556f5c697acc60e69e1c73be67ec --req REQ-0001-stamp@1
 RO-0001-import: opened -> closed
 ```

@@ -383,14 +383,56 @@ class LandedCommitTests(_LandedCase):
     @covers(_REQ)
     def test_an_inadmissible_commit_is_refused_once_per_cause(self) -> None:
         """Criterion 6: off main, committed at or after opening, given twice, named before."""
-        for name in ("side", "late"):
-            with self.subTest(cause=name):
-                self.land(commits=(self.sha[name],))
-                self.refused(landed_commits=(self.sha[name],))
+        causes = {
+            "off-main": (self.sha["side"],),
+            "late": (self.sha["late"],),
+            "given-twice": (self.sha["a"], self.sha["a"]),
+        }
+        for cause, commits in causes.items():
+            with self.subTest(cause=cause):
+                # given a fresh opened order, its landed final point signed for the commits
                 self.reset_order()
-        # given twice
-        self.land(commits=(self.sha["a"], self.sha["a"]))
-        self.refused(landed_commits=(self.sha["a"], self.sha["a"]))
+                self.land(commits=commits)
+                # when it is closed on them, then the close is refused and writes nothing
+                self.refused(landed_commits=commits)
+
+    def tag_main_off_the_branch(self) -> str:
+        """Hang a tag named ``main`` on the off-main commit, and land one more on the branch.
+
+        Returns:
+            The new commit, reachable from ``refs/heads/main`` and not from the tag.
+
+        """
+        only = _commit(self.root, "branch-only.txt")
+        _git(self.root, "tag", "main", self.sha["side"])
+        return only
+
+    @covers(_REQ)
+    def test_a_tag_named_main_does_not_admit_an_off_branch_commit(self) -> None:
+        """Terms and criterion 6: main is the branch, so a tag named main is not read."""
+        # given a tag named main on a commit the main branch does not reach
+        self.tag_main_off_the_branch()
+        # when the order's landed close names that commit, its point signed for it
+        self.land(commits=(self.sha["side"],))
+        # then the close is refused and writes nothing
+        self.refused(landed_commits=(self.sha["side"],))
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+    @covers(_REQ)
+    def test_a_tag_named_main_does_not_refuse_a_commit_on_the_branch(self) -> None:
+        """Terms and criterion 2: a commit the main branch reaches lands, whatever the tag."""
+        # given a tag named main elsewhere, and a commit reachable from the branch alone
+        only = self.tag_main_off_the_branch()
+        # when the order's landed close names that commit, its point signed for it
+        self.land(commits=(only,))
+        try:
+            self.close(landed_commits=(only,))
+        except OrderLedgerError as refusal:
+            self.fail(f"a commit on the main branch is refused: {refusal}")
+        # then the order closes on it
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+        row = self.ledger.query(event_type="order_transitioned")[-1].extra
+        self.assertEqual(row["landed_commits"], [only])
 
     def reset_order(self) -> None:
         """Void nothing: a fresh opened order per cause, so each refusal reads alone."""

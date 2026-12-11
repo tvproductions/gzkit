@@ -31,6 +31,9 @@ if TYPE_CHECKING:
 FIELD_SEP = "\x1f"
 RECORD_SEP = "\x1e"
 
+#: The repository's main branch, named in full so no tag or other ref named main shadows it.
+_MAIN_BRANCH = "refs/heads/main"
+
 
 class CommitsUnreadableError(RuntimeError):
     """Git could not be read, so no view may read the commits as none (ruling 193)."""
@@ -197,17 +200,19 @@ class GitCommitReader:
         """Say whether git admits *sha* as an ancestor of the repository's main branch.
 
         A landed commit is one `git merge-base --is-ancestor` admits as an ancestor of
-        ``main`` (REQ-0010-landed-close-on-final-point).
+        the branch ``main`` (REQ-0010-landed-close-on-final-point). The branch is named
+        in full, ``refs/heads/main``, so a tag or other ref also called ``main`` is never
+        read in its place.
 
         Returns:
-            True when *sha* is ``main`` or one of its ancestors.
+            True when *sha* is the tip of ``refs/heads/main`` or one of its ancestors.
 
         Raises:
             CommitsUnreadableError: git could not run, or could not answer: no branch
                 ``main``, or a repository it cannot read; the message carries git's cause.
 
         """
-        ancestry = _git(self._root, ["merge-base", "--is-ancestor", sha, "main"])
+        ancestry = _git(self._root, ["merge-base", "--is-ancestor", sha, _MAIN_BRANCH])
         # merge-base exits 1 for "not an ancestor", an answer and not a failure.
         if ancestry.returncode not in {0, 1}:
             msg = (

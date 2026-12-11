@@ -4,7 +4,8 @@
 in the ledger (ruling 44), as `order_transitioned`. `gz wp order new` books
 `opened` on the operator's words (ruling 52), and the order then moves `frozen`,
 `commenced` and `accepted`, one step at a time, and `closed` through Gate 5 at
-the order: from `accepted`, or from `opened` as a terminate alone (ruling 74), with
+the order: from `accepted`, or from `opened` as a terminate (ruling 74) or as a
+proceed on landed commits (REQ-0010-landed-close-on-final-point), with
 the decision, the attestor, the operator's verbatim words and the field the
 decision names, the others refused (ruling 73); a redirect names an order of the
 same package already opened and not frozen (ruling 75). A freeze carries the risk note,
@@ -1073,7 +1074,8 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
     allowed = {expected, "closed"} if current == "opened" else {expected}
     if to_state not in allowed:
         closing = (
-            " An order closes from accepted, or from opened as a terminate (RP-12 ruling 74)."
+            " An order closes from accepted, or from opened as a terminate (RP-12 ruling 74)"
+            " or as a proceed on landed commits (REQ-0010-landed-close-on-final-point)."
             if to_state == "closed"
             else ""
         )

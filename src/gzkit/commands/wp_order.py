@@ -248,7 +248,8 @@ _RERUN = {
     "closed": (
         "`uv run gz wp order close <order-id> --decision <proceed|redirect|pause|terminate> "
         "--attestor g0 --attestation-text <words> --evidence <text> [--residual-risk <text> | "
-        "--superseded-by <order-id> | --revisit-condition <text>]`"
+        "--superseded-by <order-id> | --revisit-condition <text>] "
+        "[--landed <sha> --req REQ-nnnn-<slug>@<revision>]`"
     ),
 }
 
