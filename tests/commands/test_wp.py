@@ -17,9 +17,11 @@ from unittest.mock import patch
 from gzkit.cli import main
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.governance.trust_audits.catalog import audit_catalog
+from gzkit.models.catalog import load_catalog
 from gzkit.mx.marker import Condition
 from gzkit.traceability import covers
 from gzkit.work_package_github import WorkPackageGithubError
+from gzkit.work_package_store import stage
 from tests.commands.common import CliRunner, _quick_init
 
 _OUTCOME = {
@@ -257,6 +259,18 @@ class HeldBaselineOnChangeTests(_WpCase):
         self.alteration()
         # then the alteration joins that package's record
         self.assertEqual([alt["id"] for alt in self.astral()["alterations"]], ["ALT-1"])
+
+    @covers("REQ-0002-held-baseline-on-change")
+    def test_the_store_stages_nothing_without_the_baseline(self) -> None:
+        """The baseline has no default, so no writer can judge against an empty one."""
+        # given the store and one of its packages
+        catalog = load_catalog(Path.cwd())
+        (package,) = catalog.work_packages
+        # when a writer stages the package without the held-package baseline
+        with self.assertRaises(TypeError) as refused:
+            stage(catalog, package)  # ty: ignore[missing-argument]
+        # then the call is refused rather than judged against an empty baseline
+        self.assertIn("issueless", str(refused.exception))
 
     @covers("REQ-0002-held-baseline-on-change")
     def test_an_unlisted_issueless_held_package_still_refuses_the_change(self) -> None:
