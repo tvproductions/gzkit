@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import unittest
+from datetime import datetime
 from pathlib import Path
 from typing import override
 
@@ -18,7 +19,7 @@ from gzkit.events import BaselinedReq
 from gzkit.executables import resolve_executable
 from gzkit.ledger import Ledger, LedgerEvent
 from gzkit.ledger_events import acceptance_recorded_event
-from gzkit.models.catalog import RepairReq
+from gzkit.models.catalog import RepairReq, load_catalog
 from gzkit.mx.git_commits import GitCommitReader
 from gzkit.mx.inspection import InspectionError, InspectRequest, record_inspection_dispatch
 from gzkit.mx.inspection_points import final_point_id, landed_final, landed_final_recorded
@@ -45,8 +46,8 @@ _OLD = "2020-01-01T00:00:00+00:00"
 _LATE = "2099-01-01T00:00:00+00:00"
 
 
-def _git(root: Path, *args: str, date: str = _OLD) -> str:
-    dates = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": date}
+def _git(root: Path, *args: str, date: str = _OLD, author: str | None = None) -> str:
+    dates = {"GIT_COMMITTER_DATE": date, "GIT_AUTHOR_DATE": author or date}
     return subprocess.run(  # noqa: S603 — a fixed git argv in the test's own repository
         [resolve_executable("git"), *args],
         cwd=root,
@@ -59,10 +60,16 @@ def _git(root: Path, *args: str, date: str = _OLD) -> str:
     ).stdout.strip()
 
 
-def _commit(root: Path, name: str, date: str = _OLD) -> str:
+def _commit(root: Path, name: str, date: str = _OLD, author: str | None = None) -> str:
+    """Commit *name* on the checked-out branch, committed at *date*, authored at *author*.
+
+    Returns:
+        The new commit's full id.
+
+    """
     (root / name).write_text(name, encoding="utf-8")
     _git(root, "add", name, date=date)
-    _git(root, "commit", "-q", "-m", f"land {name}", date=date)
+    _git(root, "commit", "-q", "-m", f"land {name}", date=date, author=author)
     return _git(root, "rev-parse", "HEAD")
 
 
@@ -343,6 +350,34 @@ class RefutedLandedPointTests(_LandedCase):
                      landed_reqs=())  # fmt: skip
         self.assertEqual(order_state(self.ledger, _ORDER), "opened")
 
+    @covers(_REQ)
+    def test_the_stop_refuses_a_landed_close_its_signed_point_would_admit(self) -> None:
+        """Criterion 5, landed half: the stop alone refuses, every landed check passing."""
+        # given the order's landed final point signed for exactly the close's commit and REQ
+        dispatch = self.land()
+        signed = landed_final(self.ledger, _ORDER)
+        assert signed is not None
+        self.assertEqual((signed.commits, signed.reqs),
+                         ((self.sha["a"],), (_req("REQ-0001-stamp@1"),)))  # fmt: skip
+        # and an inspector-deficiency stop standing on the order
+        block = BlockRequest(
+            trigger="inspector-deficiency",
+            work_package=_PACKAGE,
+            order=_ORDER,
+            reason="The inspection of the final point is refuted.",
+            next_action="buy back",
+        )
+        self.ledger.book(
+            inspector_stop_event(
+                self.catalog, self.ledger, block, dispatch_id=dispatch, refutations={}
+            )
+        )
+        # when it is closed as proceed on that commit and REQ
+        refusal = self.refused()
+        # then the stop refuses it, nothing is written, and the order stays opened
+        self.assertIn("is blocked", refusal)  # output-contract: distinguishes the refusal's cause
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
 
 class LandedCommitTests(_LandedCase):
     @covers(_REQ)
@@ -371,6 +406,63 @@ class LandedCommitTests(_LandedCase):
         self.land()
         self.assertIn(self.sha["a"], self.refused())
 
+    @covers(_REQ)
+    def test_the_committer_time_not_the_author_time_is_read(self) -> None:
+        """Terms: "committed" is the committer time; the author time is not read."""
+        # given a commit authored before the opening and committed after it
+        late = _commit(self.root, "rebased.txt", _LATE, author=_OLD)
+        # when the order's landed close names it, its point signed for it
+        self.land(commits=(late,))
+        # then the close is refused and writes nothing
+        self.assertIn(late, self.refused(landed_commits=(late,)))
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+    @covers(_REQ)
+    def test_a_commit_authored_after_but_committed_before_the_opening_is_admitted(self) -> None:
+        """Terms, the mirror: the committer time before the opening admits the commit."""
+        # given a commit committed before the opening and authored after it
+        early = _commit(self.root, "early.txt", _OLD, author=_LATE)
+        # when the order's landed close names it, its point signed for it
+        self.land(commits=(early,))
+        try:
+            self.close(landed_commits=(early,))
+        except OrderLedgerError as refusal:
+            self.fail(f"a commit committed before the opening is refused: {refusal}")
+        # then the order closes on it
+        self.assertEqual(order_state(self.ledger, _ORDER), "closed")
+        row = self.ledger.query(event_type="order_transitioned")[-1].extra
+        self.assertEqual(row["landed_commits"], [early])
+
+    @covers(_REQ)
+    def test_a_commit_committed_at_the_opening_instant_is_refused(self) -> None:
+        """Criterion 6: "before" is strict, so the opening instant itself is not before."""
+        # given the order opened on a whole second, and a commit committed at that instant
+        opened = self.open_on_a_whole_second()
+        at = _commit(self.root, "at.txt", opened)
+        # when the order's landed close names it, its point signed for it
+        self.land(commits=(at,))
+        # then the close is refused and writes nothing
+        self.assertIn(at, self.refused(landed_commits=(at,)))
+        self.assertEqual(order_state(self.ledger, _ORDER), "opened")
+
+    def open_on_a_whole_second(self) -> str:
+        """Rewrite the order's opening row onto a whole second, which git can commit at.
+
+        Returns:
+            The opening instant, in ISO 8601.
+
+        """
+        scratch = Ledger(Path(self._dir.name) / "whole-second.jsonl")
+        opened = ""
+        for row in self.ledger.read_all():
+            copied = row
+            if not opened and row.event == "order_transitioned" and row.id == _ORDER:
+                opened = datetime.fromisoformat(str(row.ts)).replace(microsecond=0).isoformat()
+                copied = row.model_copy(update={"ts": opened})
+            scratch.append(copied)
+        self.ledger = scratch
+        return opened
+
 
 class LandedReqTests(_LandedCase):
     def assert_req_refused(self, req: str) -> None:
@@ -379,9 +471,16 @@ class LandedReqTests(_LandedCase):
 
     @covers(_REQ)
     def test_no_req_is_refused(self) -> None:
-        """Criterion 7: --landed with no --req."""
+        """Criterion 7: --landed with no --req, refused for that cause before any REQ is read."""
+        # given the order's landed final point signed for an admissible commit
         self.land()
-        self.refused(landed_reqs=())
+        # when it is closed on that commit naming no REQ
+        refusal = self.refused(landed_reqs=())
+        # then the refusal is the empty-REQ refusal, not the final point's
+        self.assertIn(
+            "names at least one repair REQ", refusal
+        )  # output-contract: distinguishes the refusal's cause
+        self.assertNotIn(final_point_id(_ORDER), refusal)
 
     @covers(_REQ)
     def test_a_req_held_on_another_package_is_refused(self) -> None:
@@ -650,8 +749,6 @@ class LandedCloseCliTests(unittest.TestCase):
     @covers(_REQ)
     def test_the_verb_closes_on_the_signed_point_and_books_the_landed_scope(self) -> None:
         """Criteria 2 and 3 through the verb: refused before the point, closed after."""
-        from gzkit.models.catalog import load_catalog  # noqa: PLC0415 — the fixture's catalog
-
         flags = ("--landed", self.sha["a"], "--req", "REQ-0001-stamp@1")
         code, output = self.close(*flags)
         self.assertEqual(code, 3, output)

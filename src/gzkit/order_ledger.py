@@ -378,10 +378,7 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
     held = {req.id: req for req in catalog.reqs}
     holders = _live_holders(ledger, order)
     delivered = set(package_held_reqs(ledger, order.work_package))
-    successors: dict[str, list[str]] = {}
-    for req in catalog.reqs:
-        if req.supersedes not in {None, ""}:
-            successors.setdefault(req.supersedes, []).append(req.id)
+    successors = _req_successors(catalog)
     for entry in move.baseline:
         _check_entry(held, holders, order, entry)
         _check_not_superseded(successors, entry.req)
