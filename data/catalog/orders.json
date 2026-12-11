@@ -1,4 +1,12 @@
 {
   "_doc": "The orders of the requirements catalog (docs/governance/harbor-ro12-contractor-kit.md, drydock RP-12 O2): one record per order, RO-nnnn-<slug> in a repair package or WO-nnnn-<slug> in a work package (requirements model § 13.2; ruling 43's ORD- retired), naming the work package it sits in, its aliases, its purpose and its procedure in prose, or NA. The order's kind is its package's, and it holds no REQ list: its frozen event carries the REQ baseline and its tasks bind by their own events (ruling 46). Edited only through `gz wp order` (ruling 47). No lifecycle state is held here: it lives only in the ledger (ruling 44). Shape: src/gzkit/schemas/catalog_orders.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
-  "orders": []
+  "orders": [
+    {
+      "id": "RO-0001-landed-work-close",
+      "work_package": "RP-0012-contractor-kit",
+      "aliases": [],
+      "purpose": "Restore a close for work that landed before orders existed: an opened order closes through Gate 5 as proceed on the commits that landed it (REQ-0001-landed-work-close, GHI #1441).",
+      "procedure": "Test-first against REQ-0001's five criteria: --landed on gz wp order close, proceeding from opened only, refused for a commit outside history, a frozen/commenced/accepted order or a non-proceed decision; gz wp close admits a package whose every order closed on landed commits. Surfaces: src/gzkit/order_ledger.py, src/gzkit/commands/wp_order.py, src/gzkit/cli/parser_wp_order.py, docs/user/manpages/wp-order-close.md, tests/test_order_ledger_landed.py."
+    }
+  ]
 }
