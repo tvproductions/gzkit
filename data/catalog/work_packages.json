@@ -75,7 +75,12 @@
       "id": "RP-0002-identity-seam",
       "kind": "repair",
       "outcome": null,
-      "issues": [],
+      "issues": [
+        1444,
+        1445,
+        1446,
+        1447
+      ],
       "lane": "heavy",
       "modules": [
         "src/gzkit/core/domain/identifiers.py",
@@ -118,7 +123,10 @@
       "id": "RP-0003-requirements-store",
       "kind": "repair",
       "outcome": null,
-      "issues": [],
+      "issues": [
+        1443,
+        1448
+      ],
       "lane": "heavy",
       "modules": [
         "data/catalog/families.json",

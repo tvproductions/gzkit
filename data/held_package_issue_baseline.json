@@ -3,8 +3,6 @@
   "packages": [
     "RP-0000-drydock",
     "RP-0001-cut-measurement",
-    "RP-0002-identity-seam",
-    "RP-0003-requirements-store",
     "RP-0004-release",
     "RP-0005-work-packages",
     "RP-0006-canon-retirement",
