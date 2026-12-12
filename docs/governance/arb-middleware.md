@@ -9,7 +9,7 @@ The **binding rules** — the operator's words verbatim, then concrete evidence;
 lane behavior (Lite warn / Heavy fail-closed); and receipt-ID discipline — live
 in `AGENTS.md` § Attestation. The canonical-invocations table is the `gz-arb`
 skill's (its step 1), and the worked example is
-[`agent-contract-rationale.md` § Attestation — worked example](agent-contract-rationale.md#attestation--worked-example).
+[`agent-contract-rationale.md` § Attestation — worked example](agent-contract-rationale.md#attestation-worked-example).
 Read those first; this file expands the middleware surface the rules depend on.
 
 Consolidation lineage: `.gzkit/rules/attestation-enrichment.md` (retired
