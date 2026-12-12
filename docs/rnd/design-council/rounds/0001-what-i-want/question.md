@@ -14,7 +14,7 @@ On December 11 I saw that GZ Lite's misalignments were caught while it was young
 
 ## Context the seats should read
 
-- `docs/genesis-transcript.md`: the founding conversation, January 12, 2026
-- `docs/charter.md`: the covenant as first written; compare it with the founding version, `git show 04b042817:docs/charter.md`
+- `docs/user/reference/genesis-transcript.md`: the founding conversation, January 12, 2026
+- `docs/user/reference/charter.md`: the covenant as first written; compare it with the founding version, `git show 04b042817:docs/charter.md`
 - `README.md`: the opening definition
 - `AGENTS.md`: what gzkit tells agents today
