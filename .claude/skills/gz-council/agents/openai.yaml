@@ -1,4 +1,0 @@
-interface:
-  display_name: "gz council"
-  short_description: "Run a design council round: one question, three seats, one decision"
-  default_prompt: "Use $gz-council to run a design council round for this task."

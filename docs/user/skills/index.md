@@ -35,7 +35,6 @@ First-stage intent routers. Pick the namespace that matches your intent, then in
 | [`/gz-adr-status`](gz-adr-status.md) | Show ADR table or focused lifecycle and OBPI detail |
 | [`/gz-design`](gz-design.md) | Collaborative design dialogue that produces GovZero ADR artifacts |
 | [`/gz-rnd`](gz-rnd.md) | Governed R&D session that retains and routes exploratory design outcomes |
-| [`/gz-council`](gz-council.md) | Run one design council round: open a question, prompt the seats, compare answers, record the decision |
 | [`/gz-plan`](gz-plan.md) | Create ADR artifacts for planned change |
 
 ---
