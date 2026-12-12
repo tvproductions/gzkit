@@ -67,17 +67,84 @@ def tokenize_shell(command: str) -> list[str] | None:
     unparseable command is not a recognized read), while the verifier-pipe gate
     declines to guess (the shell will reject it anyway).
 
+    Comments are removed as the shell removes them (:func:`_rewrite`), and
+    ``shlex``'s own comment reading is off: it treats a ``#`` anywhere in a word
+    as a comment running to the end of the input, so ``echo a#b`` lost ``b`` and,
+    on a normalized command, every statement after it.
+
     Returns:
         The posix shlex tokens with control operators as separate tokens, or None when the command
         cannot be tokenized (unbalanced quotes).
 
     """
     try:
-        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer = shlex.shlex(_rewrite(command, "\n"), posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
+        lexer.commenters = ""
         return list(lexer)
     except ValueError:
         return None
+
+
+#: Characters after which a ``#`` begins a word, and so a comment, as the shell reads it.
+_WORD_START_BEFORE = frozenset(" \t\n;&|()<>")
+
+
+def _comment_end(command: str, index: int) -> int | None:
+    """Return where an unquoted comment starting at *index* ends, or None when none starts.
+
+    A ``#`` opens a comment only at the start of a word: ``a#b`` and ``$#`` are words.
+
+    Returns:
+        The index of the newline that ends the comment, or the command's length when no newline
+        follows; None when *index* does not open a comment.
+
+    """
+    if command[index] != "#" or (index > 0 and command[index - 1] not in _WORD_START_BEFORE):
+        return None
+    end = command.find("\n", index)
+    return len(command) if end < 0 else end
+
+
+def _rewrite(command: str, newline: str) -> str:
+    """Remove every unquoted comment and write every unquoted newline as *newline*.
+
+    Quote- and escape-aware: a ``#`` or a newline inside quotes, or escaped, is
+    data. A comment is removed up to, never through, its newline, so the
+    statement after it survives.
+
+    Returns:
+        The rewritten command; all other characters unchanged.
+
+    """
+    out: list[str] = []
+    quote: str | None = None
+    index = 0
+    while index < len(command):
+        if quote is None and (comment_end := _comment_end(command, index)) is not None:
+            index = comment_end
+            continue
+        if _escapes(command, index, quote):
+            out.append(command[index : index + 2])
+            index += 2
+            continue
+        char = command[index]
+        out.append(newline if quote is None and char == "\n" else char)
+        quote = _quote_after(quote, char)
+        index += 1
+    return "".join(out)
+
+
+def _escapes(command: str, index: int, quote: str | None) -> bool:
+    """Say whether a backslash at *index* escapes the next character (not in single quotes)."""
+    return command[index] == "\\" and quote != "'" and index + 1 < len(command)
+
+
+def _quote_after(quote: str | None, char: str) -> str | None:
+    """Return the quote state after *char*: a quote opens only outside quotes and closes itself."""
+    if quote is None:
+        return char if char in "'\"" else None
+    return None if char == quote else quote
 
 
 def normalize_statement_newlines(command: str) -> str:
@@ -94,42 +161,26 @@ def normalize_statement_newlines(command: str) -> str:
     a statement-level reader needs. The scan is quote- and escape-aware because a
     newline INSIDE a quoted argument is data, not a separator.
 
+    The ``;`` is written with a space on each side. Written bare, a line ending in
+    ``;`` became ``;;``, which ``shlex`` emits as one case-arm token that a reader
+    splitting on :data:`STATEMENT_SEPARATORS` does not split on.
+
+    Unquoted comments are removed first. Kept, a comment line swallowed every
+    statement after it once its newline had become ``;``: ``ls`` / ``# note`` /
+    ``rm -rf ~/x`` read as ``ls`` alone, and every gate built on this reader
+    admitted what followed the comment line.
+
     Offered as a separate function rather than folded into :func:`tokenize_shell`:
     other readers of this grammar are entitled to the tokens the shell would
     actually produce, and only a caller reasoning about statement sequence needs
     this normalization.
 
     Returns:
-        The command with every unquoted, unescaped newline replaced by `;`; all other characters
-        unchanged.
+        The command with every unquoted comment removed and every unquoted, unescaped newline
+        replaced by ` ; `; all other characters unchanged.
 
     """
-    out: list[str] = []
-    quote: str | None = None
-    index = 0
-    while index < len(command):
-        char = command[index]
-        if quote is not None:
-            if char == "\\" and quote == '"' and index + 1 < len(command):
-                out.append(command[index : index + 2])
-                index += 2
-                continue
-            if char == quote:
-                quote = None
-            out.append(char)
-        elif char == "\\" and index + 1 < len(command):
-            out.append(command[index : index + 2])
-            index += 2
-            continue
-        elif char in "'\"":
-            quote = char
-            out.append(char)
-        elif char == "\n":
-            out.append(";")
-        else:
-            out.append(char)
-        index += 1
-    return "".join(out)
+    return _rewrite(command, " ; ")
 
 
 def strip_uv_run(tokens: Iterable[str]) -> list[str]:
