@@ -349,6 +349,15 @@ class TestGenerateClaudeSettings(unittest.TestCase):
                     ],
                 },
                 {
+                    "matcher": "Bash|PowerShell",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _expected_hook_command("uv-python-gate.py"),
+                        }
+                    ],
+                },
+                {
                     "matcher": "Grep|Bash|PowerShell",
                     "hooks": [
                         {
@@ -426,8 +435,9 @@ class TestGenerateClaudeSettings(unittest.TestCase):
         # hook joined the generator (GHI #1278). 13 since the dispatch stamp
         # (RP-12 rulings 34, 35), 14 with its PowerShell entry (ruling 39), 15
         # with its claim on the Agent tool's return (ruling 40), 16 with its end
-        # on SubagentStop (ruling 115).
-        self.assertEqual(len(commands), 17, commands)
+        # on SubagentStop (ruling 115). 17 with the destructive-command gate
+        # (GHI #1423), 18 with the uv-Python gate (operator ruling 2026-12-12).
+        self.assertEqual(len(commands), 18, commands)
         for command in commands:
             self.assertIn('"$CLAUDE_PROJECT_DIR/', command, command)
             self.assertNotIn("python .claude/hooks/", command, command)
@@ -775,6 +785,15 @@ class TestSetupClaudeHooks(unittest.TestCase):
                             {
                                 "type": "command",
                                 "command": _expected_hook_command("dispatch-stamp.py"),
+                            }
+                        ],
+                    },
+                    {
+                        "matcher": "Bash|PowerShell",
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": _expected_hook_command("uv-python-gate.py"),
                             }
                         ],
                     },

@@ -26,6 +26,7 @@ from gzkit.hooks.scripts.quality import (
     _stop_turn_feedback_script,
     _verifier_pipe_gate_script,
     destructive_command_gate_script,
+    uv_python_gate_script,
 )
 from gzkit.hooks.scripts.routing import (
     _pipeline_gate_script,
@@ -79,6 +80,10 @@ def _claude_hooks_readme() -> str:
             "  SubagentStop the end of its dispatch (ruling 115); no permission",
             "  decision, a no-root stamp when gzkit or the decision fails, on at",
             "  every mode level (RP-12 rulings 17, 34, 35, 38, 39, 40, 115).",
+            "- `uv-python-gate.py`",
+            "  PreToolUse (`Bash|PowerShell`) hook that refuses a command running",
+            "  a Python interpreter outside uv (`python3`, `.venv/bin/python`,",
+            "  `py`); on at every mode level (operator ruling 2026-12-12).",
             "- `prefer-lsp.py`",
             "  PreToolUse (`Grep|Bash|PowerShell`) hook that denies the first",
             "  text search for a Python symbol in a session and points at the",
@@ -158,6 +163,7 @@ def _claude_hooks_readme() -> str:
             "  then `pipeline-completion-reminder.py`,",
             "  then `ghi-triage-chat-silence.py`, then `dispatch-stamp.py`",
             "- `PreToolUse` `PowerShell`: `dispatch-stamp.py`",
+            "- `PreToolUse` `Bash|PowerShell`: `uv-python-gate.py`",
             "- `PreToolUse` `Grep|Bash|PowerShell`: `prefer-lsp.py`",
             "- `PostToolUse` `Edit|Write`: `post-edit-ruff.py`,",
             "  then `ledger-writer.py`",
@@ -333,6 +339,17 @@ def generate_claude_settings(
                         {
                             "type": "command",
                             "command": _hook_command(hooks_dir, "dispatch-stamp.py"),
+                        }
+                    ],
+                },
+                {
+                    # Refuses a Python interpreter run outside uv, on both shells
+                    # (operator ruling 2026-12-12, "RUN ALL PYTHON VIA UV").
+                    "matcher": "Bash|PowerShell",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": _hook_command(hooks_dir, "uv-python-gate.py"),
                         }
                     ],
                 },
@@ -703,6 +720,7 @@ def setup_claude_hooks(project_root: Path, config: GzkitConfig | None = None) ->
         ("session-start-advisement.py", _session_start_advisement_script, True),
         ("session-exit-bookmark.py", _session_exit_bookmark_script, True),
         ("destructive-command-gate.py", destructive_command_gate_script, True),
+        ("uv-python-gate.py", uv_python_gate_script, True),
         ("verifier-pipe-gate.py", _verifier_pipe_gate_script, True),
         ("dispatch-stamp.py", dispatch_stamp_script, True),
         ("session-staleness-check.py", _session_staleness_check_script, True),

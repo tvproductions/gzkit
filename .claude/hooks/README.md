@@ -24,6 +24,10 @@ Current hook surface in gzkit:
   SubagentStop the end of its dispatch (ruling 115); no permission
   decision, a no-root stamp when gzkit or the decision fails, on at
   every mode level (RP-12 rulings 17, 34, 35, 38, 39, 40, 115).
+- `uv-python-gate.py`
+  PreToolUse (`Bash|PowerShell`) hook that refuses a command running
+  a Python interpreter outside uv (`python3`, `.venv/bin/python`,
+  `py`); on at every mode level (operator ruling 2026-12-12).
 - `prefer-lsp.py`
   PreToolUse (`Grep|Bash|PowerShell`) hook that denies the first
   text search for a Python symbol in a session and points at the
@@ -103,6 +107,7 @@ Current hook surface in gzkit:
   then `pipeline-completion-reminder.py`,
   then `ghi-triage-chat-silence.py`, then `dispatch-stamp.py`
 - `PreToolUse` `PowerShell`: `dispatch-stamp.py`
+- `PreToolUse` `Bash|PowerShell`: `uv-python-gate.py`
 - `PreToolUse` `Grep|Bash|PowerShell`: `prefer-lsp.py`
 - `PostToolUse` `Edit|Write`: `post-edit-ruff.py`,
   then `ledger-writer.py`

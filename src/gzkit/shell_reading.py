@@ -32,15 +32,18 @@ apart on the same input, so both import from here — the single-reader discipli
 ``rule_version_of()`` and ``TaskId.parse`` already follow.
 """
 
+import re
 import shlex
 from collections.abc import Iterable
 
 __all__ = [
     "PIPE",
     "STATEMENT_SEPARATORS",
+    "next_quote",
     "normalize_statement_newlines",
     "program_name",
     "split_on",
+    "strip_heredocs",
     "strip_uv_run",
     "tokenize_shell",
 ]
@@ -130,7 +133,7 @@ def _rewrite(command: str, newline: str) -> str:
             continue
         char = command[index]
         out.append(newline if quote is None and char == "\n" else char)
-        quote = _quote_after(quote, char)
+        quote = next_quote(quote, char)
         index += 1
     return "".join(out)
 
@@ -140,11 +143,65 @@ def _escapes(command: str, index: int, quote: str | None) -> bool:
     return command[index] == "\\" and quote != "'" and index + 1 < len(command)
 
 
-def _quote_after(quote: str | None, char: str) -> str | None:
-    """Return the quote state after *char*: a quote opens only outside quotes and closes itself."""
+def next_quote(quote: str | None, char: str) -> str | None:
+    """Return the quote state after *char*: a quote opens only outside quotes and closes itself.
+
+    Returns:
+        The quote character now open, or None outside quotes.
+
+    """
     if quote is None:
         return char if char in "'\"" else None
     return None if char == quote else quote
+
+
+#: A heredoc marker: ``<<`` or ``<<-``, never ``<<<`` (a here-string), and its delimiter,
+#: quoted (group 1 holds the quote) or not.
+_HEREDOC = re.compile(r"(?<!<)<<-?(?!<)\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
+
+
+def _terminator(lines: list[str], start: int, delimiter: str) -> int | None:
+    """Return the index of the line that ends a heredoc opened before *start*, or None."""
+    return next((i for i in range(start, len(lines)) if lines[i].strip() == delimiter), None)
+
+
+def _heredoc_marker(line: str) -> re.Match[str] | None:
+    """Return the first heredoc marker on *line* that is outside quotes, or None."""
+    for match in _HEREDOC.finditer(line):
+        quote: str | None = None
+        for char in line[: match.start()]:
+            quote = next_quote(quote, char)
+        if quote is None:
+            return match
+    return None
+
+
+def strip_heredocs(command: str) -> tuple[str, list[str]]:
+    """Remove each heredoc body whose terminator line is present; a body is data.
+
+    A marker with no terminator (``$((1<<n))``, a quoted ``<<EOF``) removes nothing. An
+    unquoted delimiter's body still runs its ``$(...)`` and backtick substitutions, so
+    those bodies are returned for a reader that follows substitutions.
+
+    Returns:
+        The command without the removed bodies, and the bodies of unquoted heredocs.
+
+    """
+    lines = command.split("\n")
+    kept: list[str] = []
+    bodies: list[str] = []
+    index = 0
+    while index < len(lines):
+        kept.append(lines[index])
+        index += 1
+        match = _heredoc_marker(kept[-1])
+        end = None if match is None else _terminator(lines, index, match.group(2))
+        if match is None or end is None:
+            continue
+        if not match.group(1):
+            bodies.append("\n".join(lines[index:end]))
+        index = end + 1
+    return "\n".join(kept), bodies
 
 
 def normalize_statement_newlines(command: str) -> str:

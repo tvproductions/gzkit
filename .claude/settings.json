@@ -142,6 +142,15 @@
             "command": "uv run python \"$CLAUDE_PROJECT_DIR/.claude/hooks/dispatch-stamp.py\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run python \"$CLAUDE_PROJECT_DIR/.claude/hooks/uv-python-gate.py\""
+          }
+        ]
       }
     ],
     "Stop": [

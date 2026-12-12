@@ -99,8 +99,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from gzkit.shell_reading import (
     PIPE,
     STATEMENT_SEPARATORS,
+    next_quote,
     normalize_statement_newlines,
     program_name,
+    strip_heredocs,
     strip_uv_run,
     tokenize_shell,
 )
@@ -116,7 +118,6 @@ _SUBSTITUTION = "__gz_substitution_{}__"
 _SUBSTITUTION_PATTERN = re.compile(r"__gz_substitution_(\d+)__")
 _VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
 _ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
-_HEREDOC = re.compile(r"(?<!<)<<-?(?!<)\s*(['\"]?)([A-Za-z_][\w.-]*)\1")
 _REDIRECTION_CHARS = frozenset("<>&|")
 _CONTROL_CHARS = frozenset("();&|")
 #: Longest first, so a run is split into the operators the shell would read.
@@ -228,50 +229,6 @@ class _Reading(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-def _terminator(lines: list[str], start: int, delimiter: str) -> int | None:
-    """Return the index of the line that ends a heredoc opened before *start*, or None."""
-    return next((i for i in range(start, len(lines)) if lines[i].strip() == delimiter), None)
-
-
-def _heredoc_marker(line: str) -> re.Match[str] | None:
-    """Return the first heredoc marker on *line* that is outside quotes, or None."""
-    for match in _HEREDOC.finditer(line):
-        quote: str | None = None
-        for char in line[: match.start()]:
-            quote = _next_quote(quote, char)
-        if quote is None:
-            return match
-    return None
-
-
-def _strip_heredocs(command: str) -> tuple[str, list[str]]:
-    """Remove each heredoc body whose terminator line is present; a body is data.
-
-    A marker with no terminator (``$((1<<n))``, a quoted ``<<EOF``) removes nothing. An
-    unquoted delimiter's body still runs its ``$(...)`` and backtick substitutions, so
-    those bodies are returned for reading.
-
-    Returns:
-        The command without the removed bodies, and the bodies of unquoted heredocs.
-
-    """
-    lines = command.split("\n")
-    kept: list[str] = []
-    bodies: list[str] = []
-    index = 0
-    while index < len(lines):
-        kept.append(lines[index])
-        index += 1
-        match = _heredoc_marker(kept[-1])
-        end = None if match is None else _terminator(lines, index, match.group(2))
-        if match is None or end is None:
-            continue
-        if not match.group(1):
-            bodies.append("\n".join(lines[index:end]))
-        index = end + 1
-    return "\n".join(kept), bodies
-
-
 def _body_substitutions(body: str) -> list[str]:
     """Return the substitutions an unquoted heredoc body runs (its quotes are literal)."""
     found: list[str] = []
@@ -327,13 +284,6 @@ def _substitution_at(command: str, index: int) -> tuple[str, int] | None:
     return None
 
 
-def _next_quote(quote: str | None, char: str) -> str | None:
-    """Return the quote state after *char*: a quote opens only outside quotes, closes itself."""
-    if quote is None:
-        return char if char in "'\"" else None
-    return None if char == quote else quote
-
-
 def _lift_substitutions(command: str, first: int = 0) -> tuple[str, list[str]] | None:
     """Replace each ``$(...)`` and backtick span with a placeholder word.
 
@@ -354,7 +304,7 @@ def _lift_substitutions(command: str, first: int = 0) -> tuple[str, list[str]] |
             continue
         found = None if quote == "'" else _substitution_at(command, index)
         if found is None:
-            quote = _next_quote(quote, char)
+            quote = next_quote(quote, char)
             out.append(char)
             index += 1
             continue
@@ -1018,7 +968,7 @@ def _walk(tokens: list[str], reading: _Reading) -> str | None:
 
 def _read_command(command: str, reading: _Reading) -> str | None:
     """Return the refusal reason for a whole command string, or None to allow it."""
-    stripped, bodies = _strip_heredocs(command)
+    stripped, bodies = strip_heredocs(command)
     for inner_command in (found for body in bodies for found in _body_substitutions(body)):
         reason = _read_command(inner_command, reading.model_copy(deep=True))
         if reason is not None:

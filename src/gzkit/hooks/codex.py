@@ -151,6 +151,7 @@ def hook_output(payload: dict[str, Any]) -> dict[str, Any]:
     event = payload.get("hook_event_name")
     if event == "PreToolUse":
         from gzkit.hooks.destructive_command_gate import decide as decide_destructive  # noqa: PLC0415
+        from gzkit.hooks.uv_python_gate import decide as decide_uv_python  # noqa: PLC0415
         from gzkit.verifier_pipe_gate import decide  # noqa: PLC0415
 
         tool_name = payload.get("tool_name")
@@ -163,6 +164,8 @@ def hook_output(payload: dict[str, Any]) -> dict[str, Any]:
             tool_input = {**tool_input, "command": tool_input.get("cmd", "")}
         # The destructive-command gate first, and never behind safe mode (GHI #1423).
         verdict = decide_destructive("Bash", tool_input, payload.get("cwd") or None)
+        if not verdict.blocked:
+            verdict = decide_uv_python("Bash", tool_input)
         if not verdict.blocked:
             verdict = decide("Bash", tool_input)
         if verdict.blocked:
