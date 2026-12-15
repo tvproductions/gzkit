@@ -464,8 +464,10 @@ ruling of 2026-12-06 put it out of use (*"no shortcuts"*).
 
 1. Every surface an agent loads is within a witnessed budget, with an effectiveness report per cut.
 2. The resolver and the parent fields are in place and every regex reader is replaced.
-3. The catalog, family and release schemas and their validators are landed, empty; the 0.35.0
-   outcomes enter at civil rule (§ Rulings of 2026-10-30).
+3. The catalog, family and release schemas and their validators are landed. The catalog holds only
+   the one outcome, with its REQs, that item 10's test of done admits; the 0.35.0 outcomes enter at
+   civil rule (§ Rulings of 2026-10-30). *Amended 2026-12-15* from *"landed, empty"* (§ Rulings of
+   2026-12-15, operator: *"b"*).
 4. One release shape is ruled and `gz closeout` is keyed to it.
 5. The contradicted canon is retired.
 6. The in-flight work is disposed: RP-8's disposition plan is booked, and its carry, withdraw and
@@ -508,6 +510,11 @@ ruling of 2026-12-06 put it out of use (*"no shortcuts"*).
     follow exit. Operator, verbatim, before ruling: *"Make the two an OR - we'll do the better
     approach at a time where we can, but, the alternative approved approachis the one I suggest,
     better/best sort of thing."*
+    **Amended 2026-12-15** (§ Rulings of 2026-12-15, operator: *"b"*): either form runs the
+    drydock's one goal's test of done: one real piece of new work and one real repair, each through
+    every row of its column. New work goes through the catalog's family, capability, outcome and
+    REQ, then the feature package, work package, work order, task and release package. The repair
+    goes through the return to service package, repair package, repair order, FIX and task.
 11. The replacement for the ADR/OBPI process is described in one clear place: § The general
     arrangement, redrawn to the standing rulings and walking through each of its processes
     (intake, the catalog and its organization, catalog to work package, release and the Release
@@ -1852,6 +1859,28 @@ on at the operational condition; it is not lowered by the open flag, takes no ME
 self-test is its tests. Act 4 is heavy lane, landed under RP-0 one commit per task. No line is
 added; the line W32 placed clears when act 4 lands and `RTS-0001-harbor-pilotage` is minted and
 bound.
+
+## Rulings of 2026-12-15
+
+**The exit put to the drydock's one goal.** The goal was accepted on 2026-12-12 (operator: *"the
+statement is fine, but make a table"*) and confirmed the same day (*"yes, it still reads right"*):
+the whole work-structure ecosystem works end to end as one system, with the REQ as value and the
+TASK as doing at its heart. Its test of done is one real piece of new work and one real repair, each
+run through every row of its column. Read against § Exit, items 2, 3, 4, 11 and 12 serve the goal
+directly, item 3's *"landed, empty"* conflicts with it, and item 10's better form is close to it.
+Put: A, the exit re-cut to the goal's test of done plus the minimum to come out safely, blocking
+lines that do not serve it filed as issues for civil rule, reversing *"no shortcuts"*; B, the goal
+at the centre with all thirteen items kept, its test of done carried by item 10's sea trial, item 3
+amended so the one outcome the test needs is admitted inside the drydock, and the work ordered core
+rows first (recommended); C, the exit as written, the goal only ordering the work. Operator:
+*"b"*. Items 3 and 10 are amended, and the items keep their numbers. The order among the core rows
+is ruled separately, as the heart-row order.
+
+Item 3's amendment brings work forward from civil rule. The freeze of 2026-12-06 forbids that
+kind of widening except to repair a blocking finding, and this ruling is its one named exception,
+put with option B. It admits only the one outcome and its REQs that the test of done needs. The
+0.35.0 outcomes still enter at civil rule, RO-8's acts are unchanged, and the test's outcome
+creates its own capability (§ Rulings of 2026-10-30, *"a"*). No line is added.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
