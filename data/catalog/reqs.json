@@ -435,6 +435,69 @@
       "held_on": "RP-0012-contractor-kit",
       "problem_report": 1441,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0011-landed-close-point-under-lock",
+      "statement": "An opened order closes through Gate 5 as proceed on landed commits, naming the repair REQs those commits satisfy, once its own final inspection point has read exactly those commits against exactly those REQs and is signed, without the order being frozen, commenced or accepted; an order whose landed final point is recorded is never frozen; the order's state check and the write of its landed final point's inspection dispatch run under the ledger's one write lock, as an order transition's do, so a dispatch and a freeze racing on one order never both book. Rationale: work that landed before its order existed reaches the ledger with its REQs proved and independently read before the operator attests. For this landed path alone it amends RP-12 rulings 74 (an order never frozen closes only as terminate), 273 (an order never frozen owes no final point) and 271 (what the final point checks: here, the landed commits against the named REQs). Ruling 267's dock trial, ruling 59's stops and W79's line repair orders are unchanged. Operator rulings: landed work closes by --landed on gz wp order close, proceeding from opened only (2026-12-10, \"B\"); a landed close owes a final inspection (2026-12-11, \"A\"), the order's own final point before its Gate 5 (\"A1\"); every landed close names at least one repair REQ (\"b\"). Supersedes REQ-0010 at its fix-cycle bound (operator 2026-12-16, \"reopen\"), after the round-4 adversarial review found the inspection dispatch booking outside the write lock and no test of a close naming part of its signed scope. Terms: a landed commit is one that git merge-base --is-ancestor admits as an ancestor of the repository's main branch, main, whose committer time precedes the order's opening, each named once; a named REQ is a repair REQ whose held_on is the order's package, at its current revision, not superseded, not held in the package, and not in any other order's live frozen baseline.",
+      "criteria": [
+        {
+          "state_or_input": "an opened, never-frozen order, with landed commits and REQ@revisions given for its final point",
+          "required_outcome": "the order's final point can be recorded with exactly those commits and REQs and signed",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the signed point records the commits and REQs given"
+        },
+        {
+          "state_or_input": "an opened order; gz wp order close with decision proceed, one or more --landed commits, one or more --req REQ@revision, an attestor, the operator's words, a residual risk, and the order's final point signed for exactly those commits and REQs",
+          "required_outcome": "the order is closed as proceed, and its close event records exactly those commits and REQ@revisions",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the close event's commits and REQs equal those passed"
+        },
+        {
+          "state_or_input": "--landed with the order's final point unsigned, absent, or signed for other commits or REQs than those named, or signed for more commits or more REQs than those named, the close naming only part of the signed scope",
+          "required_outcome": "the close is refused, naming the final point, and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the refusal and no new order_transitioned row, once per cause"
+        },
+        {
+          "state_or_input": "an order whose landed final point is recorded, then gz wp order freeze, then gz wp order close as terminate with the operator's words, with no stop standing on the order",
+          "required_outcome": "the freeze is refused and writes nothing, the order stays opened, and the terminate close succeeds both with the point signed and with it recorded but not yet reviewed",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the refused freeze, the opened state after it, and the terminate close in each of the two point states"
+        },
+        {
+          "state_or_input": "an order whose landed final point a QAI review refuted, booking an inspector-deficiency stop",
+          "required_outcome": "the stop holds the order as ruling 59 rules: every close, landed or terminate, is refused until the stop is answered, and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting both closes are refused while the stop stands"
+        },
+        {
+          "state_or_input": "a --landed commit that is not an ancestor of main, whose committer time is not before the order's opening, that is given twice, or that another order's landed close already names",
+          "required_outcome": "the close is refused and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the refusal and no new row, once per cause"
+        },
+        {
+          "state_or_input": "--landed with no --req, or a --req whose held_on is another package, that is not at its current revision, that is superseded, that the package already holds, or that another order's live frozen baseline names",
+          "required_outcome": "the close is refused and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the refusal and no new row, once per cause"
+        },
+        {
+          "state_or_input": "--landed on an accepted order, or with a decision other than proceed",
+          "required_outcome": "the close is refused and nothing is written",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting the refusal for each"
+        },
+        {
+          "state_or_input": "an opened order closed as proceed with no --landed, and a never-frozen order with no landed final point closed as terminate",
+          "required_outcome": "the first is refused under ruling 74 and the second closes owing no final point, both as before",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py asserting both"
+        },
+        {
+          "state_or_input": "a landed final point's inspection dispatch and a freeze of the same opened order, each past its checks before either writes",
+          "required_outcome": "exactly one books: the later is refused, naming the frozen order or the recorded landed point, and the ledger never holds the order frozen with a landed final point recorded",
+          "evidence": "a unit test in tests/test_order_ledger_landed.py driving the race through the two-writer harness and asserting one booked row and the other's refusal"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": "REQ-0010-landed-close-on-final-point",
+      "specialization": "repair",
+      "held_on": "RP-0012-contractor-kit",
+      "problem_report": 1441,
+      "aligns_to": null
     }
   ]
 }
