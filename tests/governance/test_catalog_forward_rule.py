@@ -126,6 +126,27 @@ class TestLegacyAndWorkPackage(unittest.TestCase):
             (reading.read, reading.legacy, reading.unnamed), (3, 1, {"task_started": 1})
         )
 
+    def test_an_event_on_a_held_order_names_its_package(self):
+        # given an order the catalog holds in a held package, one in a package it does not
+        # hold, and an order it does not hold at all (GHI #1454)
+        orders = {"RO-0002-close": "RP-0012-kit", "RO-0003-stray": "RP-0099-gone"}
+        rows = [
+            _row("acceptance_recorded", _AFTER, id="RO-0002-close", point="RO-0002-close/final"),
+            _row("acceptance_recorded", _AFTER, order="RO-0002-close"),
+            _row("acceptance_recorded", _AFTER, id="RO-0003-stray"),
+            _row("acceptance_recorded", _AFTER, id="RO-0009-ghost"),
+        ]
+        # when the forward rule reads them
+        reading = forward_rule_reading(
+            rows,
+            _registry("acceptance_recorded"),
+            frozenset(),
+            frozenset({"RP-0012-kit"}),
+            orders,
+        )
+        # then the two on the held order name its package and the other two stay unnamed
+        self.assertEqual((reading.read, reading.unnamed), (4, {"acceptance_recorded": 2}))
+
 
 class TestReading(unittest.TestCase):
     """Only listed types after the cutover are read; legacy events never are."""

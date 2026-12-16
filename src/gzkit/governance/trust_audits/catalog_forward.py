@@ -89,16 +89,28 @@ def _after(ts: object, cutover: datetime) -> bool:
     return stamp.tzinfo is not None and stamp > cutover
 
 
+def _names_held_package(
+    row: Mapping[str, object], work_packages: frozenset[str], orders: Mapping[str, str]
+) -> bool:
+    """Return whether a row names a held package, directly or through an order it holds (#1454)."""
+    named = [row.get("work_package")]
+    named += [orders.get(str(row.get(key))) for key in ("id", "order") if row.get(key) in orders]
+    return any(same_package(name, held) for name in named for held in work_packages)
+
+
 def forward_rule_reading(
     rows: Iterable[Mapping[str, object]],
     registry: DeliveryEventsFile,
     outcomes: frozenset[str],
     work_packages: frozenset[str] = frozenset(),
+    orders: Mapping[str, str] | None = None,
 ) -> ForwardRuleReading:
     """Read the listed delivery events after the cutover and count the unnamed ones by type.
 
-    A named event names a REQ, an outcome or a held work package; an unnamed one
-    naming an OBPI or ADR id is frozen legacy and counted apart.
+    A named event names a REQ, an outcome or a held work package; an event recorded on
+    an order the catalog holds (*orders*, order id to package id) names that order's
+    package (GHI #1454). An unnamed one naming an OBPI or ADR id is frozen legacy and
+    counted apart.
 
     Returns:
         The count read, the legacy count, and the unnamed counts by type.
@@ -112,7 +124,7 @@ def forward_rule_reading(
         row
         for row in delivered
         if not names_req_or_outcome(row, outcomes)
-        and not any(same_package(row.get("work_package"), held) for held in work_packages)
+        and not _names_held_package(row, work_packages, orders or {})
     ]
     legacy = [row for row in unnamed_rows if is_frozen_legacy(row)]
     unnamed = Counter(str(row["event"]) for row in unnamed_rows if not is_frozen_legacy(row))

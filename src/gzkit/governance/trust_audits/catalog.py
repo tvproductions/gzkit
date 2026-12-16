@@ -828,7 +828,8 @@ def _forward_rule_findings(
     rows = [event.model_dump() for event in Ledger(project_root / config.paths.ledger).read_all()]
     outcomes = frozenset(outcome.code for outcome in catalog.outcomes)
     packages = frozenset(package.id for package in catalog.work_packages)
-    reading = forward_rule_reading(rows, registry, outcomes, packages)
+    orders = {order.id: order.work_package for order in catalog.orders}
+    reading = forward_rule_reading(rows, registry, outcomes, packages, orders)
     if not reading.unnamed:
         return []
     counts = ", ".join(f"{kind} {count}" for kind, count in reading.unnamed.items())
