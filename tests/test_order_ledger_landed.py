@@ -837,10 +837,6 @@ class LandedCloseCliTests(unittest.TestCase):
         self.assertEqual(row["landed_reqs"], [{"req": "REQ-0001-stamp", "revision": 1}])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class _Race:
     """Two writers past their checks before either writes, the first writing first (Codex round 2).
 
@@ -968,3 +964,7 @@ class ConcurrentLandedTransitionTests(_CreditCase):
         self.assertIn("REQ-0001-stamp at revision 1 is held", refusal)
         self.assertIn("REQ-0001-stamp@1", package_held_reqs(Ledger(self.path), _PACKAGE))
         self.assertEqual(order_state(Ledger(self.path), _OTHER), "opened")
+
+
+if __name__ == "__main__":
+    unittest.main()
