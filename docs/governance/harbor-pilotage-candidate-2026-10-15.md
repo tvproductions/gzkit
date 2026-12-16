@@ -1929,6 +1929,19 @@ approved, operator: *"approve"*:
 
 Steps 1 to 6 are item 10's sea trial in its better form, the goal's test of done. No line is added.
 
+**Step 1's vehicle, a named bootstrap exception.** Canon runs the drydock's construction as work
+orders binding catalog REQs admitted in the drydock (requirements model § 13.1, W80), and step 1
+builds the catalog outcome and catalog REQ those orders bind, so no order can carry it. Put: A, a
+repair order under RP-0011 with stand-in repair REQs, through its full lifecycle; B, direct drydock
+tasks, test-first, one commit per task with its Task trailer and an independent reviewer that never
+did the work for each task, recorded as a named bootstrap exception; C, steps 1 and 2 built first and
+step 1 put through a work order after the fact. Operator: *"b"*. The question was put with the
+retired *tranche* as the review's unit; on the operator's correction (*"a"*) it reads *task*
+(requirements model § 13.4). Step 1 runs as § Division of
+labor's bootstrap exception runs RP-12, every structural question a stop, new verb and event names
+among them (`harbor-ro11-intake.md`). The exception names step 1 only; step 2's vehicle is put when
+step 1 lands. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
