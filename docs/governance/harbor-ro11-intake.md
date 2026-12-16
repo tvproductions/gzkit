@@ -64,4 +64,7 @@ New scope:
 - the shipped seed `src/gzkit/catalog_seed.json` re-coded with the store (T8, W33).
 
 Corrections: ruling 3 reads *"exactly three catalog levels"* (W83); *change order* reads *revision*
-(W27).
+(W27); *tranche* is retired (requirements model § 13.4), and § Tranches' three rows are run as tasks
+under the bootstrap exception of the contract's
+[§ Rulings of 2026-12-16](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-16), each one
+commit with an independent review.
