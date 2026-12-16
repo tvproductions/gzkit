@@ -25,7 +25,7 @@ from tests.test_order_ledger import _raised
 _CATALOG_REQ = {
     "id": "REQ-0004-resume",
     "specialization": "catalog",
-    "member_of": "H1",
+    "member_of": "SES1.1",
     "statement": "A resumed session names its predecessor.",
     "criteria": [{"state_or_input": "a handoff", "required_outcome": "named", "evidence": "t"}],
     "kind": "BEHAVIOR",
@@ -39,7 +39,7 @@ _CRITERION = "the hook is generated|it imports a public name|the import ratchet 
 def _seed_catalog() -> None:
     catalog = Path("data") / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
-    family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
+    family = {"code": "SES", "band": "product", "name": "Session", "scope": "One."}
     packages = [
         _package("RP-0001-stamp", "repair", [1301]),
         _package("WP-0002-resume", "work", []),

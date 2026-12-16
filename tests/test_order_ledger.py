@@ -71,7 +71,7 @@ def _package(wp_id: str, kind: str = "repair") -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
-        outcome=None if repair else "H1",
+        outcome=None if repair else "SES1.1",
         issues=(1301,) if wp_id == "RP-0001-stamp" else (1302,) if repair else (),
         lane="lite" if repair else None,
         modules=("src/stamp.py",) if repair else (),
@@ -324,7 +324,7 @@ class FreezeTests(_OrderCase):
     def test_a_catalog_req_in_the_baseline_is_refused(self) -> None:
         """Rulings 2 and 45: an order freezes only repair REQs held on its own package."""
         catalog_req = CatalogReq(
-            id="REQ-0005-matcher", specialization="catalog", member_of="H1", derives_from=(),
+            id="REQ-0005-matcher", specialization="catalog", member_of="SES1.1", derives_from=(),
             applies_to=(), statement="s", kind="BEHAVIOR", revision=1,
             criteria=(Criterion(state_or_input="a", required_outcome="b", evidence="c"),),
         )  # fmt: skip

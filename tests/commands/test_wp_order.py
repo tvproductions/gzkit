@@ -30,7 +30,7 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
     return {
         "id": wp_id,
         "kind": kind,
-        "outcome": "H1" if kind == "work" else None,
+        "outcome": "SES1.1" if kind == "work" else None,
         "issues": issues,
         "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
@@ -44,7 +44,7 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
 
 
 _OUTCOME = {
-    "code": "H1",
+    "code": "SES1.1",
     "statement": "The operator can resume a session.",
     "owner": "g0",
     "user_facing": False,
@@ -58,7 +58,7 @@ _OUTCOME = {
 def _seed_catalog() -> None:
     catalog = Path("data") / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
-    family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
+    family = {"code": "SES", "band": "product", "name": "Session", "scope": "One."}
     packages = [
         _package("RP-0001-stamp", "repair", [1301]),
         _package("WP-0002-resume", "work", []),

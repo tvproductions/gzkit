@@ -39,7 +39,7 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
+Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
 at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
@@ -47,7 +47,7 @@ $ uv run gz wp attach RP-0016-astral --issue 1184
 Attached #1184 to RP-0016-astral.
 ```
 
-With no `gh` on `PATH`, nothing is written:
+With no `gh` on `PATH`, before the package exists, nothing is written:
 
 ```console
 $ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite

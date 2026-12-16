@@ -5,70 +5,70 @@
       "_doc": "The family legend of the requirements catalog: decision 8.3 of docs/governance/ieee/requirements-model.md (operator ruling 2026-10-18), Scheme A's families banded as MIL-STD-881's product and common elements; each scope is Scheme A's. Seeded by drydock RO-3 (docs/governance/harbor-ro3-requirements-store.md, operator ruling 2026-10-21: \"Seed the legend (Rec.)\"). Shape: src/gzkit/schemas/catalog_families.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
       "families": [
         {
-          "code": "X",
+          "code": "AIR",
           "band": "product",
           "name": "Airlock and entry",
-          "scope": "The airlock, permitted entry, ontology imaging and the focused context loader, which govern how work enters the project; session memory is H's."
+          "scope": "The airlock, permitted entry, ontology imaging and the focused context loader, which govern how work enters the project; session memory is SES's."
         },
         {
-          "code": "H",
+          "code": "SES",
           "band": "product",
           "name": "Session continuity",
-          "scope": "Handoffs, the ruling store, session orientation and insights, which carry one session's model to the next; ecosystem transit is X's."
+          "scope": "Handoffs, the ruling store, session orientation and insights, which carry one session's model to the next; ecosystem transit is AIR's."
         },
         {
-          "code": "C",
+          "code": "CTL",
           "band": "product",
           "name": "Control surfaces and corpus",
-          "scope": "AGENTS.md composition, the content corpus, vendor sync, skills, rules, personas, roles, readiness and the knowledge bundle; product verification is G's."
+          "scope": "AGENTS.md composition, the content corpus, vendor sync, skills, rules, personas, roles, readiness and the knowledge bundle; product verification is GAT's."
         },
         {
-          "code": "M",
+          "code": "MNT",
           "band": "product",
           "name": "Maintenance",
-          "scope": "The MX hangar, safe mode, chores, tidy, preflight, GHI repair routing and cross-repo issue filing; feature and requirements work are not M's, since GHIs carry repair only."
+          "scope": "The MX hangar, safe mode, chores, tidy, preflight, GHI repair routing and cross-repo issue filing; feature and requirements work are not MNT's, since GHIs carry repair only."
         },
         {
-          "code": "P",
+          "code": "PKG",
           "band": "product",
           "name": "Packaging and release",
-          "scope": "Init, upgrade, patch release, git-sync, parity, distribution and feature flags; release planning is R's."
+          "scope": "Init, upgrade, patch release, git-sync, parity, distribution and feature flags; release planning is RQW's."
         },
         {
-          "code": "D",
+          "code": "DEC",
           "band": "product",
           "name": "Decision records",
-          "scope": "ADR authoring, decision status, supersession, pool and promotion, and evaluation; delivery state of any kind is not D's."
+          "scope": "ADR authoring, decision status, supersession, pool and promotion, and evaluation; delivery state of any kind is not DEC's."
         },
         {
-          "code": "R",
+          "code": "RQW",
           "band": "common",
           "name": "Requirements and work",
-          "scope": "Intent, the catalog and the labor that delivers it: the PRD, constitution, catalog, work packages, task cards and Release Packages; decision records are D's."
+          "scope": "Intent, the catalog and the labor that delivers it: the PRD, constitution, catalog, work packages, task cards and Release Packages; decision records are DEC's."
         },
         {
-          "code": "G",
+          "code": "GAT",
           "band": "common",
           "name": "Gates and verification",
-          "scope": "Every verification gzkit has: check, tests, smoke, behave, covers, drift, test shape, every validator that spans families, ARB receipts and canaries; human attestation is A's, and a unit's own tests stay with its outcome."
+          "scope": "Every verification gzkit has: check, tests, smoke, behave, covers, drift, test shape, every validator that spans families, ARB receipts and canaries; human attestation is ATT's, and a unit's own tests stay with its outcome."
         },
         {
-          "code": "A",
+          "code": "ATT",
           "band": "common",
           "name": "Attestation and closeout",
-          "scope": "Gate 5, attestation, closeout, audit and completion reversal; automated verification is G's."
+          "scope": "Gate 5, attestation, closeout, audit and completion reversal; automated verification is GAT's."
         },
         {
-          "code": "L",
+          "code": "LED",
           "band": "common",
           "name": "Ledger and state",
-          "scope": "The append-only ledger and its schema, state and status views, frontmatter coherence, the alias layer, the backlog board and bulletins; the evidence producers themselves are not L's."
+          "scope": "The append-only ledger and its schema, state and status views, frontmatter coherence, the alias layer, the backlog board and bulletins; the evidence producers themselves are not LED's."
         },
         {
-          "code": "Q",
+          "code": "QUA",
           "band": "common",
           "name": "Quality attributes",
-          "scope": "The PRD section 7 attributes and every cross-cutting NFR (decision 8.1); functional behaviour is not Q's."
+          "scope": "The PRD section 7 attributes and every cross-cutting NFR (decision 8.1); functional behaviour is not QUA's."
         }
       ]
     },

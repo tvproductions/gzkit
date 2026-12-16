@@ -67,7 +67,9 @@ _DEPARTURE = Departure(
 )
 
 
-def _req(req_id: str = "REQ-0001-stamp", member_of: str = "H1", revision: int = 2) -> CatalogReq:
+def _req(
+    req_id: str = "REQ-0001-stamp", member_of: str = "SES1.1", revision: int = 2
+) -> CatalogReq:
     return CatalogReq(
         id=req_id,
         specialization="catalog",
@@ -101,7 +103,7 @@ def _package(wp_id: str, kind: str = "work") -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
-        outcome="H1" if delivery else None,
+        outcome="SES1.1" if delivery else None,
         issues=() if delivery else (1183,),
         lane=None if delivery else "lite",
         initial_conditions="NA",
@@ -131,8 +133,8 @@ def _catalog() -> Catalog:
     astral = _package("RP-0002-astral", "repair").model_copy(update={"issues": (1183, 1184)})
     return Catalog(
         families=(),
-        outcomes=(_outcome("H1"), _outcome("H2")),
-        reqs=(_req(), _req("REQ-0002-import", member_of="H2"), _repair_req()),
+        outcomes=(_outcome("SES1.1"), _outcome("SES2.1")),
+        reqs=(_req(), _req("REQ-0002-import", member_of="SES2.1"), _repair_req()),
         work_packages=(_package("WP-0001-resume"), astral),
     )
 
@@ -617,8 +619,8 @@ class LaneTests(unittest.TestCase):
     def test_a_delivery_package_is_heavy_exactly_when_its_outcome_is_user_facing(self) -> None:
         for user_facing, lane in ((False, "lite"), (True, "heavy")):
             with self.subTest(user_facing=user_facing):
-                outcome = _outcome("H1").model_copy(update={"user_facing": user_facing})
-                catalog = _catalog().model_copy(update={"outcomes": (outcome, _outcome("H2"))})
+                outcome = _outcome("SES1.1").model_copy(update={"user_facing": user_facing})
+                catalog = _catalog().model_copy(update={"outcomes": (outcome, _outcome("SES2.1"))})
                 self.assertEqual(work_package_lane(catalog, "WP-0001-resume"), lane)
 
     def test_a_repair_package_reads_its_stored_lane(self) -> None:

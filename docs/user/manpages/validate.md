@@ -3414,7 +3414,7 @@ The structure checks:
   model in `gzkit.models.catalog`;
 - family codes, outcome codes and REQ ids are unique within their file, a retired
   outcome included, since a retired code is kept so it is never reused;
-- an outcome's family letter is in the legend;
+- an outcome's family code, its first three letters (`SES` in `SES1.4`), is in the legend;
 - a work package's number is used once, compared as a number so `WP-001` reuses
   `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
   package and each alias names one (rulings 2, 6);

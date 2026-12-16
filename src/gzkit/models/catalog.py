@@ -52,8 +52,12 @@ CATALOG_FILES: dict[str, str] = {
 #: The forward rule's registry, read beside the catalog but not part of it (RO-3 tranche 4).
 DELIVERY_EVENTS_FILE = "catalog/delivery_events.json"
 
-#: An outcome code: its family letter and a dotted number, `H1.4`.
-OUTCOME_CODE_PATTERN = r"^[A-Z][1-9][0-9]*(\.[1-9][0-9]*)*$"
+#: A family code: a fixed three capital letters (RP-11 ruling 4).
+FAMILY_CODE_PATTERN = r"^[A-Z]{3}$"
+
+#: An outcome code: its family code, its capability's number and its own, `SES1.4`; exactly three
+#: catalog levels, so a bare capability code and a fourth level are refused (RP-11 rulings 3, 4).
+OUTCOME_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*\.[1-9][0-9]*$"
 
 #: A requirement's id, in the identifier module's form `REQ-nnnn-<slug>`, one sequence for both
 #: specializations (requirements model § 13.2, W17, W30; RP-12 ruling 45).
@@ -108,7 +112,7 @@ class Family(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    code: str = Field(..., pattern=r"^[A-Z]$", description="The family's one letter.")
+    code: str = Field(..., pattern=FAMILY_CODE_PATTERN, description="The family's three letters.")
     band: Literal["product", "common"] = Field(
         ..., description="Product element or common element (MIL-STD-881's compromise)."
     )
@@ -121,7 +125,9 @@ class Outcome(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    code: str = Field(..., pattern=OUTCOME_CODE_PATTERN, description="Family letter and number.")
+    code: str = Field(
+        ..., pattern=OUTCOME_CODE_PATTERN, description="Family code, capability and outcome number."
+    )
     statement: str = Field(..., min_length=1, description="What the outcome delivers.")
     owner: str = Field(..., min_length=1, description="Who owns the outcome.")
     user_facing: bool = Field(..., description="Decision 10's test: a user observes it.")

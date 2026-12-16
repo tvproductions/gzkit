@@ -61,7 +61,7 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
+Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
 at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
@@ -69,7 +69,8 @@ $ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite
 Wrote RP-0016-astral (repair).
 ```
 
-A held package, listed in the baseline, then a number § 13.3 does not hold:
+A held package, listed in `data/held_package_issue_baseline.json`, then a number § 13.3
+does not hold:
 
 ```console
 $ uv run gz wp new --kind repair --slug drydock --number 0 --lane heavy

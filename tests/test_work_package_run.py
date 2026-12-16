@@ -87,7 +87,7 @@ def _package(wp_id: str, kind: str = "work") -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
-        outcome="H1" if delivery else None,
+        outcome="SES1.1" if delivery else None,
         issues=() if delivery else (1183, 1184),
         lane=None if delivery else "lite",
         initial_conditions="NA",
@@ -104,7 +104,7 @@ def _req(req_id: str, revision: int = 2) -> CatalogReq:
     return CatalogReq(
         id=req_id,
         specialization="catalog",
-        member_of="H1",
+        member_of="SES1.1",
         statement="A resumed session names its predecessor.",
         criteria=(Criterion(state_or_input="h", required_outcome="n", evidence="t"),),
         kind="BEHAVIOR",
@@ -116,7 +116,7 @@ def _req(req_id: str, revision: int = 2) -> CatalogReq:
 
 def _catalog(revision: int = 2) -> Catalog:
     outcome = Outcome(
-        code="H1",
+        code="SES1.1",
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,

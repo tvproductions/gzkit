@@ -36,7 +36,7 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
+Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
 at revision 2:
 
 ```console
@@ -45,8 +45,9 @@ WP-0002-resume: frozen -> commenced
   airlock in: proceed
 
 $ uv run gz wp commence RP-0016-astral --evidence early
-Work package RP-0016-astral cannot move from nothing to 'commenced'; the lifecycle
-allows initiated from here.
+Repair package RP-0016-astral moves only initiated -> closed; its orders carry
+the run's states (RP-12 ruling 44). Run `uv run gz wp order commence <order-id>`
+on the order instead.
 ```
 
 On a repair package, in a scratch project at `/private/tmp/gz-act5` holding

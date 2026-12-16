@@ -5,8 +5,8 @@
       "description": "One outcome: a stable capability a family delivers.",
       "properties": {
         "code": {
-          "description": "Family letter and number.",
-          "pattern": "^[A-Z][1-9][0-9]*(\\.[1-9][0-9]*)*$",
+          "description": "Family code, capability and outcome number.",
+          "pattern": "^[A-Z]{3}[1-9][0-9]*\\.[1-9][0-9]*$",
           "title": "Code",
           "type": "string"
         },

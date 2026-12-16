@@ -13553,6 +13553,27 @@
       "reason": "A call to the seam's marked spelling fallback, counted where no stored field serves (RP-0002 task 4, finding 2): the stdlib-only completion hook spells an OBPI's ADR, by the seam's rendered template, only where the brief stores no parent.",
       "authorized_by": "g0",
       "ruling": "A: Stored-first, one fallback (Recommended)"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestLiveTree.test_no_outcome_or_catalog_req_is_authored_before_admission",
+      "reason": "A held hexagon test renamed for the contract it now asserts, carried from its old name (step 1's three-letter-code task, RP-11 rulings 3 and 4): the three-letter codes, and no catalog REQ is admitted yet for it to cover; its labels were repaired. Was TestLiveTree.test_no_outcome_or_req_is_authored.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_a_family_code_is_three_capital_letters",
+      "reason": "A held hexagon test renamed for the contract it now asserts, carried from its old name (step 1's three-letter-code task, RP-11 rulings 3 and 4): the three-letter codes, and no catalog REQ is admitted yet for it to cover; its labels were repaired. Was TestModels.test_a_family_code_is_one_capital_letter.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_code_is_a_family_code_a_capability_and_one_dotted_part",
+      "reason": "A held hexagon test renamed for the contract it now asserts, carried from its old name (step 1's three-letter-code task, RP-11 rulings 3 and 4): the three-letter codes, and no catalog REQ is admitted yet for it to cover; its labels were repaired. Was TestModels.test_an_outcome_code_is_a_family_letter_and_a_dotted_number.",
+      "authorized_by": "g0",
+      "ruling": "A"
     }
   ]
 }

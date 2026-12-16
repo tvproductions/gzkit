@@ -35,10 +35,11 @@ if TYPE_CHECKING:
 
 _REPO = Path(__file__).resolve().parents[2]
 
-#: Decision 8.3 of docs/governance/ieee/requirements-model.md, ruled 2026-10-18.
+#: Decision 8.3 of docs/governance/ieee/requirements-model.md, ruled 2026-10-18, its letters
+#: recoded to a fixed three (RP-11 ruling 4; the contract's § Rulings of 2026-10-30).
 _RULED_BANDS = {
-    "product": {"X", "H", "C", "M", "P", "D"},
-    "common": {"R", "G", "A", "L", "Q"},
+    "product": {"AIR", "SES", "CTL", "MNT", "PKG", "DEC"},
+    "common": {"RQW", "GAT", "ATT", "LED", "QUA"},
 }
 
 
@@ -59,7 +60,7 @@ def _outcome(code: str) -> dict[str, object]:
     }
 
 
-def _req(req_id: str, member_of: str = "H1") -> dict[str, object]:
+def _req(req_id: str, member_of: str = "SES1.1") -> dict[str, object]:
     return {
         "id": req_id,
         "specialization": "catalog",
@@ -83,7 +84,7 @@ def _wp(wp_id: str, kind: str = "repair", **fields: object) -> dict[str, object]
     base: dict[str, object] = {
         "id": wp_id,
         "kind": kind,
-        "outcome": "H1" if kind == "work" else None,
+        "outcome": "SES1.1" if kind == "work" else None,
         "issues": [] if kind == "work" else [1183],
         "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
@@ -118,8 +119,8 @@ class _Tree(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
         (self.root / "data" / "catalog").mkdir(parents=True)
-        self.write("families", [_family("H"), _family("G", "common")])
-        self.write("outcomes", [_outcome("H1")])
+        self.write("families", [_family("SES"), _family("GAT", "common")])
+        self.write("outcomes", [_outcome("SES1.1")])
         self.write("reqs", [_req("REQ-0001-stamp")])
         self.write("externals", [])
         self.write("work_packages", [])
@@ -152,20 +153,32 @@ class _Tree(unittest.TestCase):
 class TestModels(unittest.TestCase):
     """Each entry is a frozen model that refuses a shape the spec does not allow."""
 
-    def test_a_family_code_is_one_capital_letter(self):
-        for code in ("HH", "h", "", "1"):
+    def test_a_family_code_is_three_capital_letters(self):
+        """RP-11 ruling 4: family codes are a fixed three letters."""
+        # given
+        refused = ("H", "SE", "SESS", "ses", "S1S", "")
+        # when
+        family = Family.model_validate(_family("SES"))
+        # then
+        self.assertEqual(family.code, "SES")
+        for code in refused:
             with self.subTest(code=code), self.assertRaises(PydanticValidationError):
                 Family.model_validate(_family(code))
 
     def test_a_family_band_is_product_or_common(self):
         with self.assertRaises(PydanticValidationError):
-            Family.model_validate(_family("H", "other"))
+            Family.model_validate(_family("SES", "other"))
 
-    def test_an_outcome_code_is_a_family_letter_and_a_dotted_number(self):
-        for code in ("H1", "H1.4", "R3.12.2"):
-            with self.subTest(code=code):
-                self.assertEqual(Outcome.model_validate(_outcome(code)).code, code)
-        for code in ("H", "1.4", "H1.", "h1", "H01"):
+    def test_an_outcome_code_is_a_family_code_a_capability_and_one_dotted_part(self):
+        """RP-11 rulings 3 and 4: exactly three catalog levels, `SES1.4`."""
+        # given
+        admitted = ("SES1.4", "AIR12.3", "QUA1.10")
+        refused = ("SES1", "SES1.4.2", "H1.4", "SES", "ses1.4", "SES01.4", "SES1.04", "SES1.")
+        # when
+        codes = [Outcome.model_validate(_outcome(code)).code for code in admitted]
+        # then
+        self.assertEqual(codes, list(admitted))
+        for code in refused:
             with self.subTest(code=code), self.assertRaises(PydanticValidationError):
                 Outcome.model_validate(_outcome(code))
 
@@ -199,12 +212,12 @@ class TestModels(unittest.TestCase):
         with self.assertRaises(PydanticValidationError):
             CatalogReq.model_validate({**_req("REQ-0001-stamp"), "verdict": "SATISFIED"})
         with self.assertRaises(PydanticValidationError):
-            Outcome.model_validate({**_outcome("H1"), "state": "validated"})
+            Outcome.model_validate({**_outcome("SES1.1"), "state": "validated"})
 
     def test_entries_are_frozen(self):
-        family = Family.model_validate(_family("H"))
+        family = Family.model_validate(_family("SES"))
         with self.assertRaises(PydanticValidationError):
-            family.code = "G"  # ty: ignore[invalid-assignment]
+            family.code = "GAT"  # ty: ignore[invalid-assignment]
 
 
 class TestSchemas(unittest.TestCase):
@@ -227,8 +240,8 @@ class TestStructure(_Tree):
 
     def test_the_catalog_loads_as_models(self):
         catalog = load_catalog(self.root)
-        self.assertEqual([f.code for f in catalog.families], ["H", "G"])
-        self.assertEqual([o.code for o in catalog.outcomes], ["H1"])
+        self.assertEqual([f.code for f in catalog.families], ["SES", "GAT"])
+        self.assertEqual([o.code for o in catalog.outcomes], ["SES1.1"])
         self.assertEqual([r.id for r in catalog.reqs], ["REQ-0001-stamp"])
 
     def test_a_missing_file_is_a_finding(self):
@@ -240,14 +253,14 @@ class TestStructure(_Tree):
         self.assertEqual(self.fields(), ["outcomes"])
 
     def test_a_malformed_entry_fails_against_the_schema(self):
-        self.write("families", [_family("H", "other")])
+        self.write("families", [_family("SES", "other")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["families"])
         self.assertIn("band", errors[0].message)
 
     def test_a_finding_names_the_file_the_ruling_and_the_recovery(self):
         """Three-part recovery prose (.gzkit/rules/guardrail-feedback-prose.md)."""
-        self.write("families", [_family("H", "other")])
+        self.write("families", [_family("SES", "other")])
         (error,) = audit_catalog(self.root)
         self.assertEqual(error.artifact, "data/catalog/families.json")
         self.assertIn("harbor-ro3-requirements-store.md", error.message)
@@ -258,11 +271,11 @@ class TestStructure(_Tree):
         self.assertEqual(self.fields(), ["reqs"])
 
     def test_a_duplicate_family_code_fails(self):
-        self.write("families", [_family("H"), _family("H", "common")])
+        self.write("families", [_family("SES"), _family("SES", "common")])
         self.assertEqual(self.fields(), ["families"])
 
     def test_a_duplicate_outcome_code_fails(self):
-        self.write("outcomes", [_outcome("H1"), _outcome("H1")])
+        self.write("outcomes", [_outcome("SES1.1"), _outcome("SES1.1")])
         self.assertEqual(self.fields(), ["outcomes"])
 
     def test_a_duplicate_req_id_fails(self):
@@ -270,14 +283,14 @@ class TestStructure(_Tree):
         self.assertEqual(self.fields(), ["reqs"])
 
     def test_an_outcome_in_a_family_the_legend_lacks_fails(self):
-        self.write("outcomes", [_outcome("H1"), _outcome("Z2")])
+        self.write("outcomes", [_outcome("SES1.1"), _outcome("ZZZ2.1")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["outcomes"])
-        self.assertIn("Z2", errors[0].message)
+        self.assertIn("ZZZ2.1", errors[0].message)
 
     def test_a_retired_outcome_still_holds_its_code(self):
         """A retired code stays in the file so it is never reused."""
-        self.write("outcomes", [_outcome("H1"), {**_outcome("H1"), "retired": True}])
+        self.write("outcomes", [_outcome("SES1.1"), {**_outcome("SES1.1"), "retired": True}])
         self.assertEqual(self.fields(), ["outcomes"])
 
 
@@ -316,7 +329,7 @@ class TestWorkPackages(_Tree):
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_repair_package_names_its_issues_and_stores_its_lane(self):
-        for fields in ({"issues": []}, {"lane": None}, {"outcome": "H1"}):
+        for fields in ({"issues": []}, {"lane": None}, {"outcome": "SES1.1"}):
             with self.subTest(fields=fields):
                 self.write("work_packages", [{**_wp("RP-0001-x"), **fields}])
                 self.assertEqual(self.fields(), ["work_packages"])
@@ -353,10 +366,10 @@ class TestWorkPackages(_Tree):
         self.assertTrue(any("RP-0000-drydock" in m and "carries" in m for m in messages), messages)
 
     def test_a_delivery_package_names_an_outcome_the_catalog_holds(self):
-        self.write("work_packages", [_wp("WP-0001-x", "work", outcome="H9")])
+        self.write("work_packages", [_wp("WP-0001-x", "work", outcome="SES9.1")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
-        self.assertIn("H9", errors[0].message)
+        self.assertIn("SES9.1", errors[0].message)
 
     def test_each_issue_belongs_to_one_repair_package(self):
         self.write("work_packages", [_wp("RP-0001-a"), _wp("RP-0002-b")])
@@ -449,12 +462,18 @@ class TestLiveTree(unittest.TestCase):
             by_band[family.band].add(family.code)
         self.assertEqual(by_band, _RULED_BANDS)
 
-    def test_no_outcome_or_req_is_authored(self):
-        """RO-3 ruling 2: outcomes and REQs land empty. Work packages are authored from
-        RO-5 tranche 5 on (the RO-9 witness), and the store's rules are read by the
-        scope test above."""
-        catalog = load_catalog(_REPO)
-        self.assertEqual((catalog.outcomes, catalog.reqs), ((), ()))
+    def test_no_outcome_or_catalog_req_is_authored_before_admission(self):
+        """RO-3 ruling 2: outcomes and catalog REQs land empty, and enter only through
+        admission (RP-11). Repair REQs are authored on their packages from RP-0012 on
+        (GHI #1441), and work packages from RO-5 tranche 5 on (the RO-9 witness); the
+        store's rules are read by the scope test above."""
+        # given
+        root = _REPO
+        # when
+        catalog = load_catalog(root)
+        # then
+        self.assertEqual(catalog.outcomes, ())
+        self.assertEqual([r.id for r in catalog.reqs if isinstance(r, CatalogReq)], [])
 
     def test_each_file_is_a_declared_config_registry(self):
         from gzkit.governance.trust_audits.config_registry import audit_config_registry
@@ -480,7 +499,7 @@ class TestDispatch(unittest.TestCase):
             catalog = Path("data") / "catalog"
             catalog.mkdir(parents=True, exist_ok=True)
             for kind, entries in (
-                ("families", [_family("H", band)]),
+                ("families", [_family("SES", band)]),
                 ("outcomes", []),
                 ("reqs", []),
                 ("externals", []),
@@ -550,7 +569,7 @@ class TestNegativeControl(unittest.TestCase):
             catalog = Path(tmp) / "data" / "catalog"
             catalog.mkdir(parents=True)
             for kind, entries in (
-                ("families", [_family("H"), _family("H")]),
+                ("families", [_family("SES"), _family("SES")]),
                 ("outcomes", []),
                 ("reqs", []),
                 ("externals", []),

@@ -43,7 +43,7 @@ A repair package must carry a valid footprint, as a brief must carry valid Allow
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `H1` and `REQ-0001-import`
+Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
 at revision 2:
 
 ```console

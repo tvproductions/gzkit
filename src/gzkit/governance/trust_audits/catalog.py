@@ -6,7 +6,7 @@
 * each file against its committed schema, so a malformed entry fails;
 * codes and ids unique within their file, a retired code included, since a
   retired code is kept precisely so it is never reused;
-* an outcome's family letter present in the legend.
+* an outcome's family code present in the legend.
 
 Once the structure holds, tranche 3's edge checks, coverage report and BDD
 alignment run from `gzkit.governance.trust_audits.catalog_edges`, over the PRD,
@@ -125,7 +125,8 @@ def _structure_findings(
     errors += _duplicates("outcomes", "Outcome codes", [o.code for o in catalog.outcomes])
     errors += _duplicates("reqs", "REQ ids", [r.id for r in catalog.reqs])
     legend = {family.code for family in catalog.families}
-    strays = sorted(o.code for o in catalog.outcomes if o.code[0] not in legend)
+    # An outcome code opens with its family's three letters (RP-11 ruling 4).
+    strays = sorted(o.code for o in catalog.outcomes if o.code[:3] not in legend)
     if strays:
         errors.append(
             _err(

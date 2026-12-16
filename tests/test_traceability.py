@@ -1595,7 +1595,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
         req = {
             "id": "REQ-0003-other",
             "specialization": "catalog",
-            "member_of": "H1",
+            "member_of": "SES1.1",
             "statement": "Effect.",
             "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
             "kind": "BEHAVIOR",
@@ -1624,7 +1624,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             req = {
                 "id": "REQ-0003-other",
                 "specialization": "catalog",
-                "member_of": "H1",
+                "member_of": "SES1.1",
                 "statement": "Effect.",
                 "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
                 "kind": "BEHAVIOR",
@@ -1692,7 +1692,7 @@ class TestCatalogBindingScanner(unittest.TestCase):
         (root / "features" / "x.feature").write_text(
             textwrap.dedent(
                 """
-                @H1 @smoke
+                @SES1.1 @smoke
                 Feature: Resume
 
                   @REQ-0003-other
@@ -1713,7 +1713,9 @@ class TestCatalogBindingScanner(unittest.TestCase):
             self._tree(root)
             bindings = scan_catalog_bindings(root)
         self.assertEqual(bindings.covered_reqs, frozenset({"REQ-0003-other"}))
-        self.assertEqual(bindings.feature_tags, {"features/x.feature": frozenset({"H1", "smoke"})})
+        self.assertEqual(
+            bindings.feature_tags, {"features/x.feature": frozenset({"SES1.1", "smoke"})}
+        )
         self.assertEqual(
             bindings.scenario_reqs, {"features/x.feature": frozenset({"REQ-0003-other"})}
         )
@@ -1731,11 +1733,12 @@ class TestCatalogBindingScanner(unittest.TestCase):
             root = Path(tmp)
             (root / "features").mkdir()
             (root / "features" / "y.feature").write_text(
-                "@H1\n# owner: g0\nFeature: Y\n\n  @REQ-0004-resume\n\n  # why\n  Scenario: s\n",
+                "@SES1.1\n# owner: g0\nFeature: Y\n\n"
+                "  @REQ-0004-resume\n\n  # why\n  Scenario: s\n",
                 encoding="utf-8",
             )
             bindings = scan_catalog_bindings(root)
-        self.assertEqual(bindings.feature_tags, {"features/y.feature": frozenset({"H1"})})
+        self.assertEqual(bindings.feature_tags, {"features/y.feature": frozenset({"SES1.1"})})
         self.assertEqual(
             bindings.scenario_reqs, {"features/y.feature": frozenset({"REQ-0004-resume"})}
         )

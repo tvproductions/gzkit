@@ -86,7 +86,7 @@ def _outcome(code: str, **fields: object) -> Outcome:
     return Outcome.model_validate(base | fields)
 
 
-def _req(req_id: str, member_of: str = "H1", **fields: object) -> CatalogReq:
+def _req(req_id: str, member_of: str = "SES1.1", **fields: object) -> CatalogReq:
     base: dict[str, object] = {
         "id": req_id,
         "specialization": "catalog",
@@ -140,56 +140,61 @@ class TestDependsOn(unittest.TestCase):
     def test_an_outcome_a_gate_and_a_rostered_boundary_resolve(self):
         external = External(slug="github", name="GitHub", scope="Issues and releases.")
         catalog = _catalog(
-            (_outcome("H1"), _outcome("H2", depends_on=["H1", "gate:5", "external:github"])),
+            (
+                _outcome("SES1.1"),
+                _outcome("SES2.1", depends_on=["SES1.1", "gate:5", "external:github"]),
+            ),
             externals=(external,),
         )
         self.assertEqual(_edges(catalog), [])
 
     def test_an_unknown_outcome_gate_or_boundary_fails(self):
-        for target in ("H9", "gate:6", "gate:x", "external:gitlab", "ADR-0.1.0"):
+        for target in ("SES9.1", "gate:6", "gate:x", "external:gitlab", "ADR-0.1.0"):
             with self.subTest(target=target):
-                catalog = _catalog((_outcome("H1", depends_on=[target]),))
+                catalog = _catalog((_outcome("SES1.1", depends_on=[target]),))
                 self.assertEqual(_edges(catalog), ["depends_on"])
 
     def test_a_cycle_through_outcomes_fails(self):
         catalog = _catalog(
             (
-                _outcome("H1", depends_on=["H2"]),
-                _outcome("H2", depends_on=["H3"]),
-                _outcome("H3", depends_on=["H1"]),
+                _outcome("SES1.1", depends_on=["SES2.1"]),
+                _outcome("SES2.1", depends_on=["SES3.1"]),
+                _outcome("SES3.1", depends_on=["SES1.1"]),
             )
         )
         self.assertEqual(_edges(catalog), ["depends_on"])
 
     def test_a_self_dependency_is_a_cycle(self):
-        self.assertEqual(_edges(_catalog((_outcome("H1", depends_on=["H1"]),))), ["depends_on"])
+        self.assertEqual(
+            _edges(_catalog((_outcome("SES1.1", depends_on=["SES1.1"]),))), ["depends_on"]
+        )
 
 
 class TestGovernedBy(unittest.TestCase):
     """`governed_by` resolves through the RO-2 seam."""
 
     def test_a_resolving_adr_passes_and_an_unknown_one_fails(self):
-        catalog = _catalog((_outcome("H1", governed_by=["ADR-0.1.0"]),))
+        catalog = _catalog((_outcome("SES1.1", governed_by=["ADR-0.1.0"]),))
         self.assertEqual(_edges(catalog, frozenset({"ADR-0.1.0"})), [])
         self.assertEqual(_edges(catalog), ["governed_by"])
 
 
 class TestMemberOf(unittest.TestCase):
     def test_a_req_in_an_outcome_the_catalog_lacks_fails(self):
-        catalog = _catalog((_outcome("H1"),), (_req("REQ-0001-stamp", member_of="H2"),))
+        catalog = _catalog((_outcome("SES1.1"),), (_req("REQ-0001-stamp", member_of="SES2.1"),))
         self.assertEqual(_edges(catalog), ["member_of"])
 
 
 class TestDerivesFrom(unittest.TestCase):
     def test_a_live_fr_and_a_section_seven_attribute_resolve(self):
         req = _req("REQ-0001-stamp", derives_from=["FR-005a", "NFR-performance"])
-        self.assertEqual(_edges(_catalog((_outcome("H1"),), (req,))), [])
+        self.assertEqual(_edges(_catalog((_outcome("SES1.1"),), (req,))), [])
 
     def test_a_retired_or_unknown_need_fails(self):
         for need in ("FR-004", "FR-099", "NFR-runtime"):
             with self.subTest(need=need):
                 req = _req("REQ-0001-stamp", derives_from=[need])
-                self.assertEqual(_edges(_catalog((_outcome("H1"),), (req,))), ["derives_from"])
+                self.assertEqual(_edges(_catalog((_outcome("SES1.1"),), (req,))), ["derives_from"])
 
 
 class TestCoverageReport(unittest.TestCase):
@@ -201,13 +206,13 @@ class TestCoverageReport(unittest.TestCase):
 
     def test_a_derived_need_drops_out_of_the_report(self):
         req = _req("REQ-0001-stamp", derives_from=["FR-001", "NFR-performance"])
-        gaps = coverage_gaps(_catalog((_outcome("H1"),), (req,)), prd_needs(_PRD))
+        gaps = coverage_gaps(_catalog((_outcome("SES1.1"),), (req,)), prd_needs(_PRD))
         self.assertEqual(gaps, ["FR-005a", "NFR-explainability"])
 
 
 def _bindings(
     *,
-    tags: frozenset[str] = frozenset({"H1"}),
+    tags: frozenset[str] = frozenset({"SES1.1"}),
     scenarios: frozenset[str] = frozenset({"REQ-0001-stamp"}),
     covered: frozenset[str] = frozenset({"REQ-0001-stamp"}),
 ) -> CatalogBindings:
@@ -223,7 +228,7 @@ class TestBddAlignment(unittest.TestCase):
     def _catalog(self, **outcome_fields: object) -> Catalog:
         fields: dict[str, object] = {"user_facing": True, "feature": "features/resume.feature"}
         return _catalog(
-            (_outcome("H1", **(fields | outcome_fields)),),
+            (_outcome("SES1.1", **(fields | outcome_fields)),),
             (_req("REQ-0001-stamp"), _req("REQ-0002-import", kind="SUPPORT")),
         )
 
@@ -264,12 +269,12 @@ class TestAuditOverAProject(unittest.TestCase):
         (self.root / ".gzkit").mkdir()
         manifest = {"gates": {"lite": [1, 2], "heavy": [1, 2, 3, 4, 5]}}
         (self.root / ".gzkit" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-        self.write("families", [{"code": "H", "band": "product", "name": "H", "scope": "S."}])
+        self.write("families", [{"code": "SES", "band": "product", "name": "H", "scope": "S."}])
         self.write("externals", [])
         self.write("work_packages", [])
         self.write("orders", [])
         self.write("return_to_service", [])
-        self.write("outcomes", [_outcome("H1", depends_on=["gate:5"]).model_dump(mode="json")])
+        self.write("outcomes", [_outcome("SES1.1", depends_on=["gate:5"]).model_dump(mode="json")])
         self.write("reqs", [_req("REQ-0001-stamp", kind="SUPPORT").model_dump(mode="json")])
 
     def write(self, kind: str, entries: list[object]) -> None:
@@ -295,12 +300,12 @@ class TestAuditOverAProject(unittest.TestCase):
             mode="json"
         )
         self.write("reqs", [bad])
-        self.write("outcomes", [_outcome("H1", depends_on=["gate:9"]).model_dump(mode="json")])
+        self.write("outcomes", [_outcome("SES1.1", depends_on=["gate:9"]).model_dump(mode="json")])
         fields = sorted(str(error.field) for error in audit_catalog(self.root))
         self.assertEqual(fields, ["depends_on", "derives_from"])
 
     def test_an_adr_the_ledger_does_not_record_fails_governed_by(self):
-        outcome = _outcome("H1", governed_by=["ADR-0.1.0"]).model_dump(mode="json")
+        outcome = _outcome("SES1.1", governed_by=["ADR-0.1.0"]).model_dump(mode="json")
         self.write("outcomes", [outcome])
         self.assertEqual([e.field for e in audit_catalog(self.root)], ["governed_by"])
 
@@ -313,7 +318,7 @@ class TestAuditOverAProject(unittest.TestCase):
         ledger.append(obpi_created_event("OBPI-0.1.0-01-probe", "ADR-0.1.0-probe"))
         for adr, expected in (("ADR-0.1.0-probe", []), ("OBPI-0.1.0-01-probe", ["governed_by"])):
             with self.subTest(adr=adr):
-                outcome = _outcome("H1", governed_by=[adr]).model_dump(mode="json")
+                outcome = _outcome("SES1.1", governed_by=[adr]).model_dump(mode="json")
                 self.write("outcomes", [outcome])
                 self.assertEqual([e.field for e in audit_catalog(self.root)], expected)
 
@@ -333,19 +338,20 @@ class TestAuditOverAProject(unittest.TestCase):
                 self.assertEqual(advisory_lines(stderr.getvalue()), expected)
 
     def test_depends_on_reads_the_roster_from_the_externals_file(self):
-        outcome = _outcome("H1", depends_on=["external:github"]).model_dump(mode="json")
+        outcome = _outcome("SES1.1", depends_on=["external:github"]).model_dump(mode="json")
         self.write("outcomes", [outcome])
         self.assertEqual([e.field for e in audit_catalog(self.root)], ["depends_on"])
         self.write("externals", [{"slug": "github", "name": "GitHub", "scope": "Issues."}])
         self.assertEqual(audit_catalog(self.root), [])
 
     def test_bdd_alignment_reads_the_projects_features_and_tests(self):
-        outcome = _outcome("H1", user_facing=True, feature="features/resume.feature")
+        outcome = _outcome("SES1.1", user_facing=True, feature="features/resume.feature")
         self.write("outcomes", [outcome.model_dump(mode="json")])
         self.write("reqs", [_req("REQ-0001-stamp").model_dump(mode="json")])
         (self.root / "features").mkdir()
         (self.root / "features" / "resume.feature").write_text(
-            "@H1\nFeature: Resume\n\n  @REQ-0001-stamp\n  Scenario: resumes\n    Given a handoff\n",
+            "@SES1.1\nFeature: Resume\n\n"
+            "  @REQ-0001-stamp\n  Scenario: resumes\n    Given a handoff\n",
             encoding="utf-8",
         )
         self.assertEqual([e.field for e in audit_catalog(self.root)], ["covers"])
@@ -396,13 +402,14 @@ class TestNegativeControls(unittest.TestCase):
         root = nc._build_catalog_edges()
         reqs = root / "data" / "catalog" / "reqs.json"
         payload = json.loads(reqs.read_text(encoding="utf-8"))
-        payload["reqs"] = [r for r in payload["reqs"] if r["member_of"] != "H7"]
+        payload["reqs"] = [r for r in payload["reqs"] if r["member_of"] != "SES7.1"]
         reqs.write_text(json.dumps(payload), encoding="utf-8")
         self.assertEqual(ep._ep_catalog_edges(root), [])
 
         root = nc._build_catalog_bdd()
         (root / "features" / "h2.feature").write_text(
-            "@H2\nFeature: H2\n\n  @REQ-0001-bdd\n  Scenario: s\n    Given g\n", encoding="utf-8"
+            "@SES2.1\nFeature: H2\n\n  @REQ-0001-bdd\n  Scenario: s\n    Given g\n",
+            encoding="utf-8",
         )
         self.assertEqual(ep._ep_catalog_bdd(root), [])
 
@@ -413,7 +420,7 @@ class TestNegativeControls(unittest.TestCase):
         root = nc._build_catalog_coverage()
         outcomes = root / "data" / "catalog" / "outcomes.json"
         payload = json.loads(outcomes.read_text(encoding="utf-8"))
-        payload["outcomes"][0]["depends_on"] = ["H9"]
+        payload["outcomes"][0]["depends_on"] = ["SES9.1"]
         outcomes.write_text(json.dumps(payload), encoding="utf-8")
         self.assertEqual(ep._ep_catalog_coverage(root), [])
 

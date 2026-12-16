@@ -77,7 +77,7 @@ if TYPE_CHECKING:
 _OBPI = "OBPI-0.1.0-01-producer-probe"
 _AUTHOR = "isolated-producer-probe"
 _REQ = "REQ-0.1.0-01-01"
-_OUTCOME = "H1"
+_OUTCOME = "SES1.1"
 _CATALOG_REQ = "REQ-0001-producer-probe"
 _WORK_PACKAGE = "WP-0002-producer-probe"
 _REPAIR_PACKAGE = "RP-0016-producer-probe"
@@ -456,7 +456,7 @@ def _probe_mx_session_binding(root: Path) -> ProducerObservation:
 def _seat_catalog(root: Path) -> Catalog:
     """Seat a one-outcome, one-REQ catalog and read it through the real seam."""
     files = {
-        "families": [{"code": "H", "band": "product", "name": "probe", "scope": "Probe."}],
+        "families": [{"code": "SES", "band": "product", "name": "probe", "scope": "Probe."}],
         "outcomes": [
             {
                 "code": _OUTCOME,

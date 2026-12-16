@@ -20,7 +20,7 @@ _SECOND = "WP-0002-later"
 #: Each package's frozen REQs: a package's run is a work package's (RP-12 ruling 44).
 _BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
-    "code": "H1.1",
+    "code": "SES1.1",
     "statement": "s",
     "owner": "o",
     "user_facing": False,
@@ -35,7 +35,7 @@ def _req(req_id: str) -> dict[str, object]:
     return {
         "id": req_id,
         "specialization": "catalog",
-        "member_of": "H1.1",
+        "member_of": "SES1.1",
         "statement": "The run reports its position.",
         "criteria": [{"state_or_input": "i", "required_outcome": "o", "evidence": "e"}],
         "kind": "BEHAVIOR",
@@ -49,7 +49,7 @@ def _record(package: str) -> dict[str, object]:
     return {
         "id": package,
         "kind": "work",
-        "outcome": "H1.1",
+        "outcome": "SES1.1",
         "issues": [],
         "lane": None,
         "modules": [],

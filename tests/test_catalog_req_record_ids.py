@@ -35,7 +35,7 @@ def _catalog_req(req_id: str) -> dict[str, object]:
         "criteria": [_CRITERION],
         "kind": "BEHAVIOR",
         "revision": 1,
-        "member_of": "H1",
+        "member_of": "SES1.1",
         "derives_from": [],
         "applies_to": [],
     }
@@ -124,7 +124,7 @@ class TestTheReadersReadTheForm(unittest.TestCase):
             brief_parents={},
             req_owners={},
             task_obpis={},
-            catalog_members={"REQ-0001-stamp": "H1"},
+            catalog_members={"REQ-0001-stamp": "SES1.1"},
         )
         resolution = resolve("REQ-0001-stamp", context)
         self.assertEqual((resolution.kind, resolution.state), (IdKind.REQ, "active"))

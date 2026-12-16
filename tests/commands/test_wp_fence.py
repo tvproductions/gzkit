@@ -44,7 +44,7 @@ _TEST = "tests/test_example.py"
 _BOTH_STAGED = f"M\t{_SOURCE}\nM\t{_TEST}\n"
 _REQ = "REQ-0007-carry"
 _OUTCOME = {
-    "code": "H1.1",
+    "code": "SES1.1",
     "statement": "s",
     "owner": "o",
     "user_facing": False,
@@ -56,7 +56,7 @@ _OUTCOME = {
 _CATALOG_REQ = {
     "id": _REQ,
     "specialization": "catalog",
-    "member_of": "H1.1",
+    "member_of": "SES1.1",
     "statement": "The package carries its frozen requirement.",
     "criteria": [{"state_or_input": "i", "required_outcome": "o", "evidence": "e"}],
     "kind": "BEHAVIOR",
@@ -71,7 +71,7 @@ def _record(package: str) -> dict[str, object]:
     return {
         "id": package,
         "kind": "work",
-        "outcome": "H1.1",
+        "outcome": "SES1.1",
         "issues": [],
         "lane": None,
         "modules": [],

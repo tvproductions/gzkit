@@ -5,8 +5,8 @@
       "description": "One family in the legend (decision 8.3).",
       "properties": {
         "code": {
-          "description": "The family's one letter.",
-          "pattern": "^[A-Z]$",
+          "description": "The family's three letters.",
+          "pattern": "^[A-Z]{3}$",
           "title": "Code",
           "type": "string"
         },

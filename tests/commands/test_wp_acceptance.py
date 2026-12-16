@@ -55,7 +55,7 @@ def _record(package: str, *, kind: str = "work") -> dict[str, object]:
     return {
         "id": package,
         "kind": kind,
-        "outcome": "H1.1" if delivery else None,
+        "outcome": "SES1.1" if delivery else None,
         "issues": [] if delivery else [1206],
         "lane": None if delivery else "lite",
         "modules": [] if delivery else ["data/catalog/"],
@@ -73,7 +73,7 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
     catalog = Path("data") / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
     outcome = {
-        "code": "H1.1",
+        "code": "SES1.1",
         "statement": "s",
         "owner": "o",
         "user_facing": False,
@@ -99,7 +99,7 @@ def _req(revision: int = 2) -> dict[str, object]:
     return {
         "id": _REQ,
         "specialization": "catalog",
-        "member_of": "H1.1",
+        "member_of": "SES1.1",
         "statement": "The package carries its frozen requirement.",
         "criteria": [{"state_or_input": "i", "required_outcome": "o", "evidence": "e"}],
         "kind": "BEHAVIOR",

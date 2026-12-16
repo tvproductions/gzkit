@@ -25,7 +25,7 @@ from gzkit.work_package_store import stage
 from tests.commands.common import CliRunner, _quick_init
 
 _OUTCOME = {
-    "code": "H1",
+    "code": "SES1.1",
     "statement": "The operator can resume a session.",
     "owner": "g0",
     "user_facing": False,
@@ -37,7 +37,7 @@ _OUTCOME = {
 _REQ = {
     "id": "REQ-0001-stamp",
     "specialization": "catalog",
-    "member_of": "H1",
+    "member_of": "SES1.1",
     "statement": "A resumed session names its predecessor.",
     "criteria": [{"state_or_input": "a handoff", "required_outcome": "named", "evidence": "t"}],
     "kind": "BEHAVIOR",
@@ -50,7 +50,7 @@ _REQ = {
 def _seed_catalog() -> None:
     catalog = Path("data") / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
-    family = {"code": "H", "band": "product", "name": "Session", "scope": "One."}
+    family = {"code": "SES", "band": "product", "name": "Session", "scope": "One."}
     for kind, entries in (
         ("families", [family]),
         ("outcomes", [_OUTCOME]),
@@ -100,21 +100,21 @@ class _WpCase(unittest.TestCase):
 class NewAndAttachTests(_WpCase):
     def test_new_numbers_the_series_and_the_store_passes_its_scope(self) -> None:
         self.new_repair()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
         self.assertEqual([wp["id"] for wp in _store()], ["WP-0002-resume", "RP-0016-astral"])
         store_findings = [e for e in audit_catalog(Path.cwd()) if e.field == "work_packages"]
         self.assertEqual(store_findings, [])
 
     def test_new_writes_the_alteration_into_the_record(self) -> None:
         self.gz(
-            "new", "--kind", "work", "--slug", "resume", "--outcome", "H1",
+            "new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1",
             "--alteration", "ALT-1:replaced:Rekey the matrix",
         )  # fmt: skip
         (record,) = _store()
         self.assertEqual(record["alterations"][0]["configuration_change"], "replaced")
 
     def test_a_record_the_rulings_refuse_is_never_written(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H9", code=3)
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES9.1", code=3)
         self.gz("new", "--kind", "repair", "--slug", "astral", "--lane", "lite", code=3)
         self.assertEqual(_store(), [])
 
@@ -194,7 +194,7 @@ class HeldNumberTests(_WpCase):
         self.assertEqual(_store(), [])
 
     def test_a_work_package_takes_no_held_number(self) -> None:
-        args = ("new", "--kind", "work", "--slug", "x", "--outcome", "H1", "--number", "4")
+        args = ("new", "--kind", "work", "--slug", "x", "--outcome", "SES1.1", "--number", "4")
         self.gz(*args, code=3)
         self.assertEqual(_store(), [])
 
@@ -329,9 +329,9 @@ class NumberNeverReusedTests(_WpCase):
         self.assertEqual([wp["id"] for wp in _store()], ["RP-0017-ruff"])
 
     def test_each_kind_numbers_past_its_own_booked_ids_only(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
         _book("work_package_dispatched", "WP-0004-lost")
-        self.gz("new", "--kind", "work", "--slug", "again", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "again", "--outcome", "SES1.1")
         self.new_repair()
         self.assertEqual(
             [wp["id"] for wp in _store()], ["WP-0002-resume", "WP-0005-again", "RP-0016-astral"]
@@ -356,7 +356,7 @@ class GithubTaggingTests(_WpCase):
         self.assertEqual(_store(), [])
 
     def test_a_delivery_package_reaches_no_github(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
         self.tag.assert_not_called()
 
     def test_a_refused_edit_reaches_no_github(self) -> None:
@@ -443,7 +443,7 @@ class EvidenceTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
 
     def test_evidence_appends_to_the_record_in_order(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
@@ -523,7 +523,7 @@ class LifecycleTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
 
     def test_the_verbs_walk_the_whole_lifecycle(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "start the resume package")
@@ -557,7 +557,7 @@ class LifecycleTests(_WpCase):
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         shown = json.loads(self.gz("show", "WP-0002-resume", "--json"))
         self.assertEqual(shown["state"], "initiated")
-        self.assertEqual(shown["record"]["outcome"], "H1")
+        self.assertEqual(shown["record"]["outcome"], "SES1.1")
         self.assertEqual(shown["lane"], "lite")
         self.assertEqual(len(shown["history"]), 1)
 
@@ -566,7 +566,7 @@ class ChangeTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "H1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
 
     def test_a_departure_joins_the_record_with_the_event_that_records_it(self) -> None:

@@ -300,7 +300,7 @@ class TestAncestorOf(unittest.TestCase):
             ancestor_of("OBPI-0.2.0-01", IdKind.ADR, context)
 
     def test_an_ancestor_of_another_kind_than_the_chain_reaches_is_refused(self) -> None:
-        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
+        context = _context(catalog_members={"REQ-0007-carry": "SES1.4"})
         with self.assertRaises(IdResolutionError):
             ancestor_of("REQ-0007-carry", IdKind.ADR, context)
 
@@ -364,16 +364,16 @@ class TestCatalogReqs(unittest.TestCase):
     """RO-3 tranche 3: ``REQ-nnnn-<slug>`` resolves from the catalog; its parent is its outcome."""
 
     def test_a_catalog_req_names_its_outcome_from_member_of(self) -> None:
-        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
+        context = _context(catalog_members={"REQ-0007-carry": "SES1.4"})
         resolution = resolve("REQ-0007-carry", context)
         self.assertEqual((resolution.canonical_id, resolution.kind), ("REQ-0007-carry", IdKind.REQ))
         self.assertEqual(resolution.state, "active")
         self.assertEqual(
-            parent_of("REQ-0007-carry", context), ParentLink(parent_id="H1.4", source="catalog")
+            parent_of("REQ-0007-carry", context), ParentLink(parent_id="SES1.4", source="catalog")
         )
 
     def test_a_catalog_req_the_catalog_does_not_hold_names_nothing(self) -> None:
-        context = _context(catalog_members={"REQ-0007-carry": "H1.4"})
+        context = _context(catalog_members={"REQ-0007-carry": "SES1.4"})
         with self.assertRaises(IdResolutionError):
             resolve("REQ-0008-ghost", context)
         with self.assertRaises(IdResolutionError):
@@ -390,7 +390,7 @@ class TestCatalogReqs(unittest.TestCase):
         req = {
             "id": "REQ-0003-other",
             "specialization": "catalog",
-            "member_of": "H1",
+            "member_of": "SES1.1",
             "statement": "Effect.",
             "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
             "kind": "BEHAVIOR",
@@ -421,7 +421,8 @@ class TestCatalogReqs(unittest.TestCase):
             context = load_identity_context(ledger, root, "docs/design")
         # A repair REQ's parent is the package it is held on (RP-12 ruling 45).
         self.assertEqual(
-            context.catalog_members, {"REQ-0003-other": "H1", "REQ-0004-resume": "RP-0001-stamp"}
+            context.catalog_members,
+            {"REQ-0003-other": "SES1.1", "REQ-0004-resume": "RP-0001-stamp"},
         )
 
     def test_a_project_without_a_catalog_has_no_catalog_reqs(self) -> None:
