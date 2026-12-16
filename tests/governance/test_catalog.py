@@ -173,7 +173,10 @@ class TestModels(unittest.TestCase):
         """RP-11 rulings 3 and 4: exactly three catalog levels, `SES1.4`."""
         # given
         admitted = ("SES1.4", "AIR12.3", "QUA1.10")
-        refused = ("SES1", "SES1.4.2", "H1.4", "SES", "ses1.4", "SES01.4", "SES1.04", "SES1.")
+        refused = (
+            "SES1", "SES1.4.2", "H1.4", "SESS1.4", "SES", "ses1.4",
+            "SES01.4", "SES1.04", "SES1.", "SES.4", "SES1.0", "SES0.1",
+        )  # fmt: skip
         # when
         codes = [Outcome.model_validate(_outcome(code)).code for code in admitted]
         # then
@@ -449,7 +452,7 @@ class TestWorkPackages(_Tree):
 
 
 class TestLiveTree(unittest.TestCase):
-    """The repository's own catalog: the legend seeded, outcomes and REQs empty."""
+    """The repository's own catalog: the legend seeded, no outcome or catalog REQ admitted."""
 
     def test_the_repository_passes_its_own_scope(self):
         self.assertEqual(audit_catalog(_REPO), [])
