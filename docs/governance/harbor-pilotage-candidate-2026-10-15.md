@@ -1882,6 +1882,43 @@ put with option B. It admits only the one outcome and its REQs that the test of 
 0.35.0 outcomes still enter at civil rule, RO-8's acts are unchanged, and the test's outcome
 creates its own capability (§ Rulings of 2026-10-30, *"a"*). No line is added.
 
+## Rulings of 2026-12-16
+
+**The replacement first.** The operator asked, verbatim: *"look at drydock, why are we still in it?
+i mostly want the new requirements|work|repair|releaee syste to replace the current system"*. Read
+from the record that day: 56 days out of service; 109 of 115 contract lines blocking; of the
+sixteen repair packages only RP-0012 initiated and none closed; three orders ever, none closed as
+proceed; the catalog holding no outcome and no catalog REQ, every REQ a repair REQ standing in for
+the FIX (W6), no work package, work order, feature package, task record or Release Package, and
+`gz obpi` live. Put: A, the exit re-cut to the replacement, the rest filed for civil rule; B, this
+contract's exit as amended on 2026-12-15 with the replacement worked first; C, the exit as written in
+its present order. Operator: *"b"*. All thirteen items stay.
+
+**The order of work, the heart-row order** (§ Rulings of 2026-12-15). Put as one list and
+approved, operator: *"approve"*:
+
+0. The operator's five corrections to the taxonomy record (`eb4d88746`) are folded into the
+   requirements model's § 13 before anything is built to it: work authorization and completion at
+   the work package and order, the outcome's `OUT-` identity, approved specification and derived
+   `validated`, the Release Package's closure at release attestation with one `release_recorded`
+   event, the outcome lifecycle without construction states, and no legacy self-close without a
+   human Gate 5. The disagreeing rules the record's § 6 lists are repaired under their owning
+   packages. This specifies items 3, 4 and 11 and adds no item.
+1. The catalog outcome and catalog REQ, with the verb that admits them (RP-11, RP-3).
+2. The work package and work order (RP-5), one real piece of new work bound to those REQs.
+3. The task record, `TASK-`, its parent the REQ or FIX it drives and its start event naming its
+   order (W22, W37), no longer bound to the OBPI.
+4. The FIX (W6), replacing the repair REQ. RO-0003-landed-close-under-lock, opened and holding
+   nothing, waits until the FIX lands; its work is then bound as FIXes and run as the real repair
+   through repair package, repair order, FIX and task.
+5. The Release Package (RP-4), `gz closeout` keyed to it: the new work ships as a minor release,
+   the repair as a patch.
+6. The feature package, `FP-`, for the new work's epic.
+7. RP-14: the OBPI migrated to the work order and `gz obpi` removed.
+8. The remaining items of § Exit and their blocking lines, in package order.
+
+Steps 1 to 6 are item 10's sea trial in its better form, the goal's test of done. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
