@@ -69,6 +69,7 @@ __all__ = [
     "GzRecordId",
     "IdentifierKind",
     "KindRow",
+    "OutRecordId",
     "ReqRecordId",
     "RoRecordId",
     "RpRecordId",
@@ -171,8 +172,12 @@ OBPI_FRONTMATTER_ID_PATTERN = rf"^{OBPI_SHORT_ID_BODY}(-{LEGACY_SLUG_BODY})?$"
 
 
 class IdentifierKind(StrEnum):
-    """The closed set of record kinds, in the requirements model § 13.2's order."""
+    """The closed set of record kinds, in the requirements model § 13.2's order.
 
+    `OUT` widened 2026-12-16 by the requirements model § 13.6 (operator: "approve", "yes, proceed").
+    """
+
+    OUT = "OUT"
     REQ = "REQ"
     FIX = "FIX"
     TASK = "TASK"
@@ -300,6 +305,12 @@ class SequentialRecordId(ValueObject):
         if not isinstance(other, SequentialRecordId) or type(other) is not type(self):
             return NotImplemented
         return self.number < other.number
+
+
+class OutRecordId(SequentialRecordId):
+    """An outcome, `OUT-nnnn-<slug>`, its catalog code beside it (requirements model § 13.6)."""
+
+    KIND: ClassVar[IdentifierKind] = IdentifierKind.OUT
 
 
 class ReqRecordId(SequentialRecordId):
@@ -541,6 +552,7 @@ class DispatchId(ValueObject):
 
 #: One class per kind, in § 13.2's order; the table of kinds is derived from it.
 KINDS: tuple[type[SequentialRecordId | GzRecordId | DispatchId], ...] = (
+    OutRecordId,
     ReqRecordId,
     FixRecordId,
     TaskRecordId,

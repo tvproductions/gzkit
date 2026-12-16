@@ -17,6 +17,7 @@ from gzkit.core.domain.identifiers import (
     DispatchId,
     GzRecordId,
     IdentifierKind,
+    OutRecordId,
     ReqRecordId,
     RpRecordId,
     TagRecordId,
@@ -220,6 +221,18 @@ class TestTheTableOfKinds(unittest.TestCase):
         self.assertEqual(rows[IdentifierKind.TASK].widths, (6,))
         self.assertEqual(rows[IdentifierKind.ADR].widths, (4, 3))
         self.assertEqual(rows[IdentifierKind.D].widths, ())
+
+    def test_an_outcome_has_its_own_record_id(self) -> None:
+        # given the requirements model § 13.6's stable outcome id, `OUT-nnnn-<slug>` (2026-12-16)
+        rows = {row.kind: row for row in kind_table()}
+        # when an outcome numbered 3 renders
+        outcome = OutRecordId.create(number=3, slug="landed-close")
+        assert isinstance(outcome, OutRecordId)
+        # then it is padded to four digits, its short form drops the slug, and its row is its own
+        self.assertEqual(outcome.text, "OUT-0003-landed-close")
+        self.assertEqual(outcome.short, "OUT-0003")
+        self.assertEqual(rows[IdentifierKind.OUT].forms, ("OUT-nnnn-<slug>",))
+        self.assertEqual(rows[IdentifierKind.OUT].widths, (4,))
 
 
 class TestOldNamesResolve(unittest.TestCase):

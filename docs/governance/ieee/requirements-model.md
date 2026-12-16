@@ -2,7 +2,7 @@
 
 # The requirements model — families, outcomes, REQs, work and release
 
-**2026-10-18. Status: decisions ruled, including the family legend (decision 8.3).** *Amended 2026-11-03* by § 12, construction and repair at four levels, from the R&D run [`repair-work-organization`](../../rnd/repair-work-organization.md), signed off and funded that day; the amended cells below say so where they stand. *Amended 2026-11-11* in § Family schemes: the families were drawn before any REQ and do not yet group any. *Amended 2026-12-07* by § 13, the one home of the work, repair and catalog taxonomy (W14), from W35's contract amendment (operator: *"yes, ratified"*); the amended cells below say so where they stand.
+**2026-10-18. Status: decisions ruled, including the family legend (decision 8.3).** *Amended 2026-11-03* by § 12, construction and repair at four levels, from the R&D run [`repair-work-organization`](../../rnd/repair-work-organization.md), signed off and funded that day; the amended cells below say so where they stand. *Amended 2026-11-11* in § Family schemes: the families were drawn before any REQ and do not yet group any. *Amended 2026-12-07* by § 13, the one home of the work, repair and catalog taxonomy (W14), from W35's contract amendment (operator: *"yes, ratified"*); the amended cells below say so where they stand. *Amended 2026-12-16* by § 13.6, the operator's five corrections to the taxonomy record (contract § Rulings of 2026-12-16, operator: *"approve"*, *"yes, proceed"*); the amended cells below say so where they stand.
 Operator: **g0**. This document replaces
 [`design-candidates.md` § The joined requirements model](design-candidates.md#the-joined-requirements-model),
 which recorded the model of 2026-10-17 for ratification with five open points
@@ -28,19 +28,19 @@ is the operator's rulings below.
 | PRD | 1 | `PRD-…` | Functional (`FR-nnn`) and non-functional (§7) requirements: the parent obligation set | why the product exists |
 | Family | 1 (catalog) | three-letter mnemonic, `SES` (ruled 2026-10-30) | One responsibility area, with a one-sentence scope in the legend | where an obligation belongs |
 | Capability | 1 (catalog) | family + number, `SES1` | A named grouping of outcomes with a scope; never carries work (ruled 2026-10-29) | which outcomes belong together |
-| Outcome | 1 (catalog) | capability + dotted number, `SES1.4` | One reviewable deliverable: statement, owner, `user_facing`, `governed_by`, `depends_on`, `modules` (the code paths it owns; ruled 2026-10-30) | what is delivered |
+| Outcome | 1 (catalog) | capability + dotted number, `SES1.4` | One reviewable deliverable: statement, owner, `user_facing`, `governed_by`, `depends_on`, `modules` (the code paths it owns; ruled 2026-10-30). *Amended 2026-12-16* (§ 13.6): its record id is `OUT-nnnn-<slug>`, the code staying its catalog code; it carries a Markdown specification the operator approves, the approved commit and exact REQ set recorded in the ledger | what is delivered |
 | REQ | 1 (catalog) | `REQ-nnnn-<slug>`, area-free (W17, W30) | One atomic obligation: statement, kind (BEHAVIOR, SUPPORT, STRUCTURAL-FENCE), revision, `supersedes`; as a catalog REQ `member_of`, `derives_from`, `applies_to` for an NFR; as a repair REQ `held_on`, `problem_report`, `aligns_to` (§ 12; RP-12 ruling 45). *Amended 2026-12-07* (§ 13.1): the counter is `edits` (W28); the repair requirement is the FIX, and the repair fields above are the record of 2026-11-05 | what must be true |
 | FIX | 1 (catalog) | `FIX-nnnn-<slug>` (W16, W17) | *Added 2026-12-07* (§ 13.1): the repair requirement, with the REQ's shape and proof path; it lives in one repair order for its whole life and answers one GHI, with `supersedes` and `repeats` | what must hold again |
 | Feature file and steps | 1 | the outcome's code as a tag, `@SES1.4` | The executable behaviour of one user-facing outcome; each scenario tagged with the REQ it proves | proof of user-facing behaviour |
 | ADR | 1 | `ADR-nnnn-<slug>` (W71) | One architecture decision: context, alternatives, consequences, decision status, supersession links. *Amended 2026-12-07*: `proposed`, `Current` or `Retired`, counted by edition (W75, W82) | which choice was made |
 | [Feature package](#132-identifiers) | 1 | `FP-nnnn-<slug>` (W33) | A list of outcomes already in the catalog, each in at most one feature package, plus the story of why they belong together and the value they bring together; no version, release or order; its value delivered attested by a human at the release or work package attestation (ruled 2026-10-30, [the four-records R&D](../../rnd/four-records.md)). *Amended 2026-11-03* (§ 12): the **epic**, succeeding no earlier record; it may be fulfilled by many combinations of work packages. *Amended 2026-12-07* (§ 13.1): the pool is draft-stage feature packages, each entry an `FP-` record in `draft`; it leaves draft when every listed outcome is admitted (W71, W73, W74) | why these outcomes belong together |
 | [Return to service package](#132-identifiers) | 1, with its events in 2 | `RTS-nnnn-<slug>` (W32) | *Added 2026-12-07* (§ 13.1): one per opening of the out-of-service flag, naming its specification and the packages it carries; closed by the operator's return-to-service words | why the vessel is out of service, and whether it is seaworthy |
-| [Work package](#132-identifiers) | 1, with its events in 2 | `WP-nnnn-<slug>` (W29, W30) | *Amended 2026-11-03* (§ 12): the **story** and the mADR's successor, a cohesive grouping of work orders drawing REQs from any outcomes, bound to no feature package or release; it may ship part of its work, and its remainder is rebundled. Ruled 2026-10-30 as one dated attempt to deliver one outcome and the OBPI's successor. *Amended 2026-12-07* (§ 13.1): store kind `work`; it declares its `outcomes` at initiation; its REQ baseline is on its orders; it closes by the operator's separate act | how work is grouped for cohesion |
+| [Work package](#132-identifiers) | 1, with its events in 2 | `WP-nnnn-<slug>` (W29, W30) | *Amended 2026-11-03* (§ 12): the **story** and the mADR's successor, a cohesive grouping of work orders drawing REQs from any outcomes, bound to no feature package or release; it may ship part of its work, and its remainder is rebundled. Ruled 2026-10-30 as one dated attempt to deliver one outcome and the OBPI's successor. *Amended 2026-12-07* (§ 13.1): store kind `work`; it declares its `outcomes` at initiation; its REQ baseline is on its orders; it closes by the operator's separate act. *Amended 2026-12-16* (§ 13.6): it records its authorized outcomes, original scope and approved changes, and holds no REQ baseline of its own | how work is grouped for cohesion |
 | [Repair package](#132-identifiers) | 1, with its events in 2 | `RP-nnnn-<slug>` (W29, W30) | *Added 2026-12-07* (§ 13.1): the repair story, holding repair orders and the GHIs its FIXes answer | how repair is grouped |
 | [Work order](#132-identifiers) | 1, with its events in 2 | `WO-nnnn-<slug>` (W30); its record is `data/catalog/orders.json`, written by `gz wp order new`; ruled 2026-11-05 as `ORD-<NN>-<slug>` for both kinds ([RP-12 ruling 43](../harbor-ro12-contractor-kit.md#rulings)) | Which REQs marry which tasks, in what order; its own freeze, inspection and buy-back; Gate 5. The OBPI's successor (ruled 2026-11-03, § 12). *Amended 2026-12-07* (§ 13.1): its record lists the REQs it binds (W21), reversing RP-12 ruling 46 | how REQs are delivered |
 | [Repair order](#132-identifiers) | 1, with its events in 2 | `RO-nnnn-<slug>` (W30) | *Added 2026-12-07* (§ 13.1): the work order's repair mirror, binding FIXes; a line repair order closes on the independent reviewer's confirmation | how FIXes are delivered |
 | [Task](#132-identifiers) | 1, with its events in 2 | `TASK-nnnnnn-<slug>` (W30) | One recorded action sized to an agent's context: one commit, one trailer, the REQ ids it drives, its measure and its (V) mark. Called *task card* until 2026-11-03. *Amended 2026-12-07* (§ 13.1): its parent is the one REQ or FIX it drives, its start event naming its order (W22) | the increment |
-| Release Package | 1, with its events in 2 | `GZ-<maj>.<min>.<patch>-<slug>`, the version its key (W78) | Which outcomes a version is planned to carry; mutable while a target | what is planned to ship |
+| Release Package | 1, with its events in 2 | `GZ-<maj>.<min>.<patch>-<slug>`, the version its key (W78) | Which outcomes a version is planned to carry; mutable while a target. *Amended 2026-12-16* (§ 13.6): open while its contents can change; closed at release attestation through `gz closeout`, which writes one `release_recorded` event | what is planned to ship |
 | Ledger | 2 | event ids | Every status transition, proof result, freeze, attestation and release record | what happened |
 | Backlog board | 3 | none | A view composed from the catalog and the ledger; never edited | where everything stands |
 
@@ -84,6 +84,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
 - **`outcomes.json`**: the catalog's outcomes.
   - Model `Outcome`; 0 held.
   - Writer: the `catalog admit` verb, ruled under RP-11 ruling 1 and not built.
+  - *Amended 2026-12-16* (§ 13.6): each outcome's record id is `OUT-nnnn-<slug>`, its code beside it,
+    with a Markdown specification the operator approves.
 - **`reqs.json`**: the requirements.
   - Model `CatalogReq` or `RepairReq`, marked by `specialization`; 0 held.
   - Writer: `gz wp req new` for a repair requirement (RP-12 ruling 48). A catalog REQ's writer is
@@ -142,6 +144,9 @@ and `TASK-` identifiers are frozen and resolve through the ledger's `artifact_re
 which `gz migrate-semver` already writes; old attestation evidence is never rewritten.
 *Amended 2026-12-07* (§ 13.2, § 13.3): every record id is `PREFIX-<n>-<slug>`, the REQ's
 `REQ-nnnn-<slug>`, still area-free; the legacy forms resolve as § 13.3 sets out.
+*Amended 2026-12-16* (§ 13.6): *a work package always delivers an outcome* is retired; a work
+package records the outcomes authorized for it, and its orders deliver their REQs. An outcome's
+record id is `OUT-nnnn-<slug>`, and its code stays its catalog code.
 
 *Why positional codes stop at the outcome.* A WBS code such as `1.2.3` is safe on a baselined node.
 REQs are added, removed and shifted before a freeze, so a code that spelled a REQ's position would
@@ -171,6 +176,11 @@ SATISFIED and every work order that bound one has passed Gate 5, the last such G
 evidence. `released` comes from the ledger release record. *Amended
 2026-10-31* (operator: *"A"*, RO-5's § Amended 2026-10-31): a reopening returns an outcome to
 `designing`, and a withdrawal is the terminal state `withdrawn`, allowed only before `released`.
+*Amended 2026-12-16* (§ 13.6): `planned`, `in_progress`, `implemented` and `reviewed` are removed,
+construction progress being tracked on work packages and orders; `specified` follows the
+operator's approval of the outcome's specification. `validated` is derived when every approved REQ
+has passing proof at the commit under review and every work order that delivered those REQs has a
+recorded `proceed`; a replacement order's proof and decision count when it delivered the work.
 
 **Each REQ carries proof only** (amended from "binary" after the operator's direction to learn from
 Backplane): `SATISFIED`, `UNSATISFIED` or `UNKNOWN`. Missing evidence is `UNKNOWN`, never a pass and
@@ -204,7 +214,10 @@ the 100% rule are amended, since a work package may ship part of its work and it
 rebundled. The freeze and the 100% rule's *nothing landed that no REQ asked for* fall to the work
 order. The decision as ruled follows. *Amended 2026-12-07* (§ 13.1): a work package declares the
 outcomes it draws REQs from at initiation (W20); its REQ baseline sits on its orders (W21); it
-closes by the operator's separate act, not Gate 5 (W36).
+closes by the operator's separate act, not Gate 5 (W36). *Amended 2026-12-16* (§ 13.6): the work
+package records its authorized outcomes, original scope and approved changes; each work order
+freezes its own REQs and records its own Gate 5; the operator closes the package separately, after
+accounting for each order's result and any unfinished work.
 
 A work package delivers exactly one outcome. It freezes that outcome's REQ set as its baseline,
 carries the task cards that execute it, and closes by the 100% rule: every REQ in the baseline
@@ -232,7 +245,10 @@ that delivered them (operator ruling 2026-10-29, *"a"*; the drydock contract's �
 2026-10-29). *Amended 2026-11-03* (§ 12): a Release Package may carry completed work orders from a
 work package that is not complete, and the release record names those work orders. *Amended
 2026-12-07* (§ 13.2): the work package's id is `WP-nnnn-<slug>` (W29, W30); the Release
-Package's id is `GZ-<maj>.<min>.<patch>-<slug>`, the version its key (W78).
+Package's id is `GZ-<maj>.<min>.<patch>-<slug>`, the version its key (W78). *Amended 2026-12-16*
+(§ 13.6): the Release Package stays open while its contents can change; at release attestation
+through `gz closeout` it closes and writes one `release_recorded` event naming the version, the
+shipped commit, the shipped outcomes and repairs, and links to the supporting evidence.
 
 ### 8. The Q-19 open points
 
@@ -362,7 +378,10 @@ associated as canon - it captures the design very well"*).
   SATISFIED and every work order that bound one has passed Gate 5, the last such Gate 5 event its
   evidence. Operator, 2026-11-03, verbatim: *"c - it is possible that a release package includes
   some completed work orders from a work package without completing the whole package, this is the
-  decoupling we were working towards."*
+  decoupling we were working towards."* *Amended 2026-12-16* (§ 13.6): every approved REQ has
+  passing proof at the commit under review and every work order that delivered those REQs has a
+  recorded `proceed`; a replacement order's proof and decision count when it delivered the work,
+  and the original termination stays in the ledger.
 - A Release Package may carry completed work orders from a work package that is not complete; the
   release record names them.
 - A repair order freezes once its REQ is known, so a repair package stays open through exploration.
@@ -447,7 +466,10 @@ refuses one is RP-2's, reading § 13.2's table against the identifier module (W3
 - **Work package.** The construction story (W46). It declares the `outcomes` it draws REQs from
   at initiation; an order binding a REQ outside them is refused, and widening them is a revision
   (W20, W27). Its charge is its tasking order, recorded as the operator's words on its
-  `initiated` event (W26).
+  `initiated` event (W26). *Amended 2026-12-16* (§ 13.6): it records its authorized outcomes,
+  original scope and approved changes, and holds no REQ baseline of its own; its orders freeze
+  theirs, and the operator closes it after accounting for each order's result and any unfinished
+  work.
 - **Repair package.** The repair story. The GHIs it carries are its problem reports (W39); one
   GHI yields many FIXes, each answering exactly one GHI (W9), and a GHI closes when every FIX
   answering it holds, the close comment citing each FIX and how its order closed (W11).
@@ -470,7 +492,9 @@ package only while the flag is open) and the close of a line repair order (W79).
   `Retired`, counted by edition, an identified edition being what approval makes Current (W71,
   W75, W82).
 - **The Release Package** is the cart for one release, carrying the version in its id (W78);
-  § 12's input table sets what rides a minor and what rides a patch.
+  § 12's input table sets what rides a minor and what rides a patch. *Amended 2026-12-16*
+  (§ 13.6): it stays open while its contents can change and closes at release attestation through
+  `gz closeout`, writing one `release_recorded` event.
 - **A squawk** is one reported discrepancy, the on-demand kind of maintenance against the scheduled
   checks; its write-up is the GHI, which carries the problem report, and the alarm test decides
   whether it is answered on the line or out of service (W39, W40).
@@ -502,6 +526,7 @@ package only while the flag is open) and the close of a line repair order (W79).
 
 | Kind | Form | Minimum width | Record | Where it lives | Ruled by |
 |---|---|---|---|---|---|
+| `OUT` | `OUT-nnnn-<slug>` | 4 | outcome | `data/catalog/outcomes.json` | § 13.6 (2026-12-16) |
 | `REQ` | `REQ-nnnn-<slug>` | 4 | catalog requirement | `data/catalog/reqs.json` | W6, W17, W30 |
 | `FIX` | `FIX-nnnn-<slug>` | 4 | repair requirement | `data/catalog/fixes.json` | W6, W13, W16, W17 |
 | `TASK` | `TASK-nnnnnn-<slug>` | 6 | task | the ledger | W22, W30 |
@@ -524,7 +549,8 @@ convention beside `GZ-` (W78).
 **Codes, not record ids.** The catalog's codes are governed by decision 2, not W17: a family is a
 fixed three letters (`SES`), a capability its family and a number (`SES1`), an outcome its
 capability and a dotted number (`SES1.4`), exactly three catalog levels (W2, W83; RP-11 ruling 3).
-Positional codes stop at the outcome, which is why the REQ's number is area-free. Outside the
+Positional codes stop at the outcome, which is why the REQ's number is area-free. *Amended
+2026-12-16* (§ 13.6): an outcome also carries the record id `OUT-nnnn-<slug>`; its code stays. Outside the
 record-id rule too, and named by no ruling of the walk: the PRD's `FR-nnn`, the ledger's event id
 `EV-…`, and the MX session's UUID.
 
@@ -626,11 +652,15 @@ ruled one; where code holds another, the paragraph *Today* names it.
 - **Repair package**: `initiated → closed` (RP-12 ruling 44). **Work package**: the five states
   RP-5 built, `initiated → frozen → commenced → accepted → closed`; whether a work package whose
   work sits on its orders keeps a freeze of its own is put at RP-5's order opening (W80, W84).
+  *Amended 2026-12-16* (§ 13.6): a work package holds no REQ baseline of its own, its orders
+  freezing theirs; which of RP-5's states it keeps is still RP-5's to rule.
 - **Return to service package**: open while the flag is open, closed by the operator's
   return-to-service words (W32, W48). **Feature package**: `draft` until every listed outcome is
   admitted, then out of draft, closed by its value attestation (W36, W73, W74).
 - **Outcome**: decision 4's lifecycle with `blocked`, `deferred` and the terminal `withdrawn`;
-  `validated` is derived (§ 12).
+  `validated` is derived (§ 12). *Amended 2026-12-16* (§ 13.6): `queued → designing → specified →
+  verified → validated → released`, with `blocked`, `deferred` and `withdrawn`; `planned`,
+  `in_progress`, `implemented` and `reviewed` are removed.
 - **REQ and FIX proof**: `SATISFIED`, `UNSATISFIED`, `UNKNOWN`, held only in the ledger (decision
   4; W18). **Kind**, on every REQ and FIX: `BEHAVIOR`, `SUPPORT`, `STRUCTURAL-FENCE`, each with its
   proof channel (W18; W77, group 2, live).
@@ -740,6 +770,43 @@ not its ordinary English use.
   the contractor-kit run's decisions, `docs/rnd/contractor-kit.md`; RP-12 ruling 301; W45);
 - *the passage log* → a closed dated record since 2026-11-24, succeeded by the maintenance record
   (W50).
+
+#### 13.6 The corrections of 2026-12-16
+
+The operator's five corrections to the taxonomy record of 2026-12-13
+([`requirements-work-release-taxonomy-2026-12-13.md`](requirements-work-release-taxonomy-2026-12-13.md),
+reviewed at `eb4d88746`), adopted 2026-12-16 as step 0 of the drydock's order of work (contract
+§ Rulings of 2026-12-16; operator: *"approve"*, then *"yes, proceed"*). Where an earlier statement
+in this model disagrees, this section governs, and the earlier statement carries an amended note.
+
+1. **Work authorization and completion.** The work package records the authorized outcomes, its
+   original scope and every approved change. Each work order freezes its own requirements and
+   records its own Gate 5 decision. The operator closes the package by a separate act, after
+   accounting for each order's result and any unfinished work. The work package holds no REQ
+   baseline of its own.
+2. **Outcome specification and validation.** Each outcome has a stable record id,
+   `OUT-nnnn-<slug>`, and a Markdown specification; its catalog code (`SES1.4`, decision 2) stays
+   its code. The operator approves the specification and confirms its REQs cover the deliverable;
+   the ledger records the approved document's commit and the exact REQ set, and the approval is
+   renewed when the promised result or the REQ set changes. `validated` is derived when every
+   approved REQ has passing proof at the commit under review and every work order that delivered
+   those REQs has a recorded `proceed`. When a replacement order delivered the work, its proof and
+   decision count, and the original termination stays in the ledger.
+3. **Release closure.** A Release Package stays open while its contents can change. At release
+   attestation through `gz closeout` it closes and writes one `release_recorded` event: the
+   version, the shipped commit, the shipped outcomes and repairs, and links to supporting evidence.
+4. **Outcome lifecycle.** `planned`, `in_progress`, `implemented` and `reviewed` are removed,
+   leaving `queued → designing → specified → verified → validated → released`, with `blocked`,
+   `deferred` and the terminal `withdrawn`. Construction progress is tracked on work packages and
+   orders.
+5. **Legacy self-close.** No legacy OBPI completion closes without a human Gate 5: the completion
+   hook's self-close exception is removed. The line repair order's close on the independent
+   reviewer's confirmation (W79) stays confined to the new repair workflow.
+
+**Not yet built** (read 2026-12-16): no outcome record, `OUT-` kind, specification approval
+event or `release_recorded` event exists; the completion hook (`.claude/hooks/obpi-completion-validator.py`,
+`requires_human`) still lets exception mode self-close. Each is the owning package's work in the
+contract's order of work: steps 1 and 5 for the outcome and the release, RP-14 for the hook.
 
 ## Family schemes — the candidates, as drafted for selection
 
