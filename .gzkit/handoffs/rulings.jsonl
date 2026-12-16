@@ -3164,3 +3164,9 @@
 {"ts": "2026-12-16T06:41:14Z", "source": "20261216T064112Z-ro0002-redirected-ro0003-opened-exit-recut-b.md", "text": "Write REQ-0011 as drafted (verbatim: \"yes\")."}
 {"ts": "2026-12-16T06:41:14Z", "source": "20261216T064112Z-ro0002-redirected-ro0003-opened-exit-recut-b.md", "text": "Gate 5 on RO-0002 as redirect to RO-0003 (verbatim: \"close ro-0002\")."}
 {"ts": "2026-12-16T06:41:14Z", "source": "20261216T064112Z-ro0002-redirected-ro0003-opened-exit-recut-b.md", "text": "Write a fresh handoff and git sync (verbatim: \"fresh h/o and git sync\")."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "Read the outside review's answer on the taxonomy record; its five corrections are the operator's own ruling."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "The drydock keeps all thirteen exit items and works the replacement first (verbatim: \"b\")."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "The order of work, steps 0 to 8, with RO-0003 held until the FIX lands (verbatim: \"approve\")."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "Write § 13.6 and its amendment notes as drafted, the SES1.4 code kept beside the OUT- id (verbatim: \"yes, proceed\")."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "File a GHI for the forward rule's refusal of inspection events and fix it now (verbatim: \"A\")."}
+{"ts": "2026-12-16T08:26:03Z", "source": "20261216T082602Z-replacement-first-step0-landed-step1-vehicle-open.md", "text": "Push the six commits before step 1 (verbatim: \"yes\")."}
