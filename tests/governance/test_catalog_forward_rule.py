@@ -274,8 +274,9 @@ class TestAuditRefuses(unittest.TestCase):
         row = _row("acceptance_recorded", _AFTER, id="RO-0001-close", point="RO-0001-close/final")
         (self.root / ".gzkit" / "ledger.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
         # when the catalog is audited
-        findings = [e for e in audit_catalog(self.root) if e.field == "delivery_events"]
-        # then the event names the order's package and nothing is refused
+        findings = audit_catalog(self.root)
+        # then the structure checks pass, so the forward rule ran, and it refuses nothing:
+        # the event names the order's package
         self.assertEqual(findings, [])
 
     def test_nothing_is_refused_when_every_event_is_named(self):
