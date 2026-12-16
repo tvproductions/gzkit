@@ -128,24 +128,27 @@ class TestLegacyAndWorkPackage(unittest.TestCase):
 
     def test_an_event_on_a_held_order_names_its_package(self):
         # given an order the catalog holds in a held package, one in a package it does not
-        # hold, and an order it does not hold at all (GHI #1454)
+        # hold, an order it does not hold at all, and an order field no id can be (GHI #1454)
         orders = {"RO-0002-close": "RP-0012-kit", "RO-0003-stray": "RP-0099-gone"}
-        rows = [
-            _row("acceptance_recorded", _AFTER, id="RO-0002-close", point="RO-0002-close/final"),
-            _row("acceptance_recorded", _AFTER, order="RO-0002-close"),
-            _row("acceptance_recorded", _AFTER, id="RO-0003-stray"),
-            _row("acceptance_recorded", _AFTER, id="RO-0009-ghost"),
-        ]
-        # when the forward rule reads them
-        reading = forward_rule_reading(
-            rows,
-            _registry("acceptance_recorded"),
-            frozenset(),
-            frozenset({"RP-0012-kit"}),
-            orders,
+        cases = (
+            ({"id": "RO-0002-close", "point": "RO-0002-close/final"}, {}),
+            ({"order": "RO-0002-close"}, {}),
+            ({"id": "RO-0003-stray"}, {"acceptance_recorded": 1}),
+            ({"id": "RO-0009-ghost"}, {"acceptance_recorded": 1}),
+            ({"order": ["RO-0002-close"]}, {"acceptance_recorded": 1}),
         )
-        # then the two on the held order name its package and the other two stay unnamed
-        self.assertEqual((reading.read, reading.unnamed), (4, {"acceptance_recorded": 2}))
+        for fields, unnamed in cases:
+            with self.subTest(fields=fields):
+                # when the forward rule reads the one row
+                reading = forward_rule_reading(
+                    [_row("acceptance_recorded", _AFTER, **fields)],
+                    _registry("acceptance_recorded"),
+                    frozenset(),
+                    frozenset({"RP-0012-kit"}),
+                    orders,
+                )
+                # then only a row on the held order in the held package names it
+                self.assertEqual(reading.unnamed, unnamed)
 
 
 class TestReading(unittest.TestCase):
@@ -247,6 +250,33 @@ class TestAuditRefuses(unittest.TestCase):
     def test_a_project_without_the_registry_reads_no_delivery_events(self):
         (self.root / "data" / "catalog" / "delivery_events.json").unlink()
         self.assertEqual(audit_catalog(self.root), [])
+
+    def test_an_inspection_on_a_held_order_is_no_finding(self):
+        # given the catalog holding repair package RP-0016-stamp and its order RO-0001-close,
+        # and one inspection recorded on the order, naming no REQ (GHI #1454)
+        catalog = self.root / "data" / "catalog"
+        package = {
+            "id": "RP-0016-stamp", "kind": "repair", "outcome": None, "issues": [1183],
+            "lane": "lite", "initial_conditions": "NA", "procedure": "NA",
+            "test_and_inspection": "NA", "system_restoration": "NA",
+            "oqe": [], "alterations": [], "departures": [],
+        }  # fmt: skip
+        order = {
+            "id": "RO-0001-close", "work_package": "RP-0016-stamp", "aliases": [],
+            "purpose": "p", "procedure": "NA",
+        }  # fmt: skip
+        for kind, record in (("work_packages", package), ("orders", order)):
+            (catalog / f"{kind}.json").write_text(
+                json.dumps({"_doc": "Fixture.", kind: [record]}), encoding="utf-8"
+            )
+        registry = {"_doc": "F.", "cutover": _CUTOVER, "event_types": ["acceptance_recorded"]}
+        (catalog / "delivery_events.json").write_text(json.dumps(registry), encoding="utf-8")
+        row = _row("acceptance_recorded", _AFTER, id="RO-0001-close", point="RO-0001-close/final")
+        (self.root / ".gzkit" / "ledger.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+        # when the catalog is audited
+        findings = [e for e in audit_catalog(self.root) if e.field == "delivery_events"]
+        # then the event names the order's package and nothing is refused
+        self.assertEqual(findings, [])
 
     def test_nothing_is_refused_when_every_event_is_named(self):
         ledger = self.root / ".gzkit" / "ledger.jsonl"

@@ -47,7 +47,7 @@ class ForwardRuleReading(BaseModel):
     read: int = Field(..., ge=0, description="Listed delivery events after the cutover")
     legacy: int = Field(..., ge=0, description="Read events naming frozen OBPI or ADR work")
     unnamed: dict[str, int] = Field(
-        ..., description="Event type -> events naming no REQ or outcome"
+        ..., description="Event type -> events naming no REQ, outcome or held work package"
     )
 
 
@@ -94,7 +94,10 @@ def _names_held_package(
 ) -> bool:
     """Return whether a row names a held package, directly or through an order it holds (#1454)."""
     named = [row.get("work_package")]
-    named += [orders.get(str(row.get(key))) for key in ("id", "order") if row.get(key) in orders]
+    for key in ("id", "order"):
+        value = row.get(key)
+        if isinstance(value, str) and value in orders:
+            named.append(orders[value])
     return any(same_package(name, held) for name in named for held in work_packages)
 
 
