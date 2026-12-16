@@ -14,6 +14,13 @@
       "aliases": [],
       "purpose": "Restore a close for work that landed before its order existed: an opened order closes through Gate 5 as proceed on landed commits, naming its repair REQs, once its own final point is signed, and the package credits those REQs (REQ-0010-landed-close-on-final-point, REQ-0006-landed-close-credit-two, GHI #1441).",
       "procedure": "Test-first against REQ-0010's eight criteria and REQ-0006's four, in tests/test_order_ledger_landed.py, on src/gzkit/order_ledger.py, src/gzkit/work_package_ledger.py, src/gzkit/mx/inspection.py, src/gzkit/mx/inspection_points.py, src/gzkit/commands/wp_order.py, src/gzkit/cli/parser_wp_order.py and docs/user/manpages/wp-order-close.md."
+    },
+    {
+      "id": "RO-0003-landed-close-under-lock",
+      "work_package": "RP-0012-contractor-kit",
+      "aliases": [],
+      "purpose": "Finish the close for work that landed before its order existed, redirected from RO-0002: an opened order closes through Gate 5 as proceed on landed commits once its own final point is signed, its landed final point's inspection dispatch checking and booking under the ledger's one write lock, and the package credits those REQs (REQ-0011-landed-close-point-under-lock, REQ-0006-landed-close-credit-two, GHI #1441).",
+      "procedure": "Test-first against REQ-0011's ten criteria and REQ-0006's four, in tests/test_order_ledger_landed.py, on src/gzkit/order_ledger.py, src/gzkit/work_package_ledger.py, src/gzkit/mx/inspection.py, src/gzkit/mx/inspection_points.py, src/gzkit/mx/git_commits.py, src/gzkit/ledger.py, tests/test_ledger_transaction_boundary.py, src/gzkit/commands/wp_order.py, src/gzkit/cli/parser_wp_order.py and docs/user/manpages/wp-order-close.md."
     }
   ]
 }
