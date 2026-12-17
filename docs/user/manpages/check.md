@@ -47,7 +47,9 @@ from this sweep, and Gate 2 at OBPI completion is `gz test`.
 `Guard canary sweep` applies every reviewed mutant in `data/guard_canaries.json`
 to an isolated copy of the tree and requires its designated test to fail. It
 exits 3 when a mutant is not killed. A project with no canary registry has
-nothing to sweep.
+nothing to sweep. While the drydock holds the slow alarms off (`.gzkit/mx.json`
+open at the `drydock` level), the step runs no mutant, says it is off and
+passes; it sweeps again once the marker leaves that level.
 
 `Supply chain audit` runs `uv audit --locked`, which asks OSV about every package
 in `uv.lock` and exits 1 on a known vulnerability or a malware (`MAL-`)

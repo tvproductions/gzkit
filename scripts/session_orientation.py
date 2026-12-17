@@ -1239,7 +1239,7 @@ def collect_unreviewed_canaries(repo_root: Path) -> list[str] | None:
     Guarded end-to-end: any failure (gzkit not importable, a missing or malformed
     registry) returns ``None`` so the boot hook never crashes. While the drydock holds the
     alarms off, canaries are off and their reviews with them (operator ruling 2026-12-17,
-    "A"), so nothing is announced until `gz mx exit`.
+    "A"), so nothing is announced until the marker leaves the drydock level.
 
     Returns:
         The unreviewed canary claim ids, or None when the drydock holds the alarms off or

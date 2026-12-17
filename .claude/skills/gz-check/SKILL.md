@@ -5,10 +5,10 @@ description: Use for pre-merge or pre-attestation verification; runs the per-cha
 category: code-quality
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-10-17
+last_reviewed: 2026-12-17
 model: haiku
 metadata:
-  skill-version: "1.7.6"
+  skill-version: "1.7.7"
 ---
 
 # gz check
@@ -43,7 +43,7 @@ which proves it is correct.
 - **Every change:** Run `gz check`, the per-change gate. Run it once per change, after `git add -A`, so the pre-push hook reuses the pass
 - **Before `gz git-sync --apply`:** Run `gz check` first
 - **Gate 2:** `gz test` runs the whole unit tier; plain `gz check` runs only the tests the change touches and is not Gate 2 evidence
-- **Before a release, at heavy-lane closeout, or to reproduce CI locally:** Run `gz check --full`. The whole unit tier, behave, the docs build and the guard-canary sweep are full-tier work: CI runs them on every code push (`src/gzkit/check_step_scopes.json`, shipped in the package)
+- **Before a release, at heavy-lane closeout, or to reproduce CI locally:** Run `gz check --full`. The whole unit tier, behave, the docs build and the guard-canary sweep are full-tier work: CI runs them on every code push (`src/gzkit/check_step_scopes.json`, shipped in the package). While the drydock holds the slow alarms off, the sweep runs no mutant and passes
 
 ## Workflow
 

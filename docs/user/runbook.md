@@ -949,8 +949,8 @@ looked, not yet" is a recordable answer rather than silence. Add `--set-aside "<
 decline; that is the clearance-amendment record. (`gz handoff authorize` is a
 deprecated alias for `decide`.)
 
-When session orientation lists **guard canaries awaiting operator review**,
-review each mutant and have the agent record your verbatim words. The ledger
+When session orientation lists **guard canaries awaiting operator review**
+(it lists none while the drydock holds the canaries off), review each mutant and have the agent record your verbatim words. The ledger
 event is the only thing that counts as a review; editing `reviewed_by` by hand
 does not:
 

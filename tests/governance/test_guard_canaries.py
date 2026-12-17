@@ -234,13 +234,15 @@ class TestTheBindingReadsCodeOnly(unittest.TestCase):
 
 
 class TestTheLiveRegistry(unittest.TestCase):
-    @unittest.skipIf(
-        alarms_off(_ROOT),
-        "the drydock holds canaries off: a control landed out of service owes its canary by "
-        "`gz mx exit`, whose re-run is marked exiting and runs this (operator ruling 2026-12-17)",
-    )
     def test_every_registered_claim_has_a_bound_canary_or_a_disclosure(self):
-        self.assertEqual(gc.check_canaries(_ROOT, _registered()), [])
+        found = gc.check_canaries(_ROOT, _registered())
+        if alarms_off(_ROOT):
+            # Operator ruling 2026-12-17 ("A"): a control landed while the drydock holds the
+            # alarms off owes its canary by the exit, booked on the list of discrepancies.
+            # Only that finding waits; a stale binding, an unresolved guard or a deleted
+            # designated test still fails here.
+            found = [e for e in found if "has no guard mutation canary" not in e.message]
+        self.assertEqual(found, [])
 
     def test_a_canary_run_leaves_the_working_tree_as_it_found_it(self):
         with _sweeping_the_copy() as root:
@@ -337,8 +339,8 @@ class TestTheKillSweepStep(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_the_drydock_holds_the_sweep_off_until_the_exit(self):
-        """Operator ruling 2026-12-17 ("A"): no canary runs while the drydock holds the
-        alarms off; `gz mx exit`'s re-run, marked exiting, turns the sweep back on."""
+        """Operator ruling 2026-12-17 ("A"): the step runs no canary while the drydock holds
+        the alarms off; once the marker leaves the drydock level it sweeps again."""
         # given
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -348,7 +350,7 @@ class TestTheKillSweepStep(unittest.TestCase):
                 mock.patch.object(gc, "run_canaries") as runs,
             ):
                 # when
-                code = gc.sweep_main(root)
+                code = gc.sweep_step_main(root)
         # then
         self.assertEqual(code, 0)
         off.assert_called_once_with(root.resolve())

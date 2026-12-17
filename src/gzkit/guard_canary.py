@@ -521,7 +521,7 @@ def _sweep_canaries(
 #: the tree the sweep was aimed at.
 SWEEP_COMMAND_SOURCE = (
     "import sys; sys.path[:0] = ['src', '.']; "
-    "from gzkit.guard_canary import sweep_main; raise SystemExit(sweep_main())"
+    "from gzkit.guard_canary import sweep_step_main; raise SystemExit(sweep_step_main())"
 )
 
 
@@ -531,23 +531,14 @@ def sweep_main(project_root: Path | None = None) -> int:
     The kill sweep is comprehensive and serial: one subprocess per mutant on an isolated
     copy. It runs in the full tier of `gz check`, never in the unit tier, where it set the
     whole tier's wall time (GHI #1191). A project with no canary registry has nothing to
-    sweep and passes. While the drydock holds the slow alarms off it runs no canary and
-    passes; `gz mx exit` re-runs it with the marker exiting, at full strength.
+    sweep and passes.
 
     Returns:
-        0 when every canary's mutant is killed, there is no canary registry or the drydock
-        holds the alarms off; 3 when a mutant
+        0 when every canary's mutant is killed or there is no canary registry; 3 when a mutant
         survives or a canary produces no run.
 
     """
     root = (project_root or Path.cwd()).resolve()
-    if alarms_off(root):
-        sys.stdout.write(
-            "[safe mode] guard-canary-sweep is off until gz mx exit: the drydock holds the "
-            "slow alarms off, and the exit's re-run turns the sweep back on (operator ruling "
-            "2026-12-17).\n"
-        )
-        return 0
     if not registry_path(root, _CANARY_REGISTRY).is_file():
         print("guard-canary-sweep: no canary registry; nothing to sweep.")
         return 0
@@ -568,3 +559,29 @@ def sweep_main(project_root: Path | None = None) -> int:
         return 3
     print(f"guard-canary-sweep: {len(runs)} canary mutant(s) killed by their designated tests.")
     return 0
+
+
+def sweep_step_main(project_root: Path | None = None) -> int:
+    """Run the `Guard canary sweep` step: off while the drydock holds the alarms off.
+
+    Operator ruling 2026-12-17 (verbatim: "disable canaries during dry dock - they grind",
+    then "A"): no mutant runs while ``gzkit.mx.alarms.alarms_off`` holds, so the step passes
+    at once in every scope and in CI. Switched off, not removed: once the marker leaves the
+    drydock level the step runs :func:`sweep_main` again. ``gz mx exit``'s own re-run is the
+    change scope, which drops this step (GHI #1271), so the sweep's first run after the
+    drydock is the first full ``gz check``. The switch sits here, outside ``sweep_main``, so
+    the reviewed canary bound to ``sweep_main``'s code keeps its binding.
+
+    Returns:
+        0 while the alarms are off, else :func:`sweep_main`'s status.
+
+    """
+    root = (project_root or Path.cwd()).resolve()
+    if alarms_off(root):
+        sys.stdout.write(
+            "[safe mode] guard-canary-sweep is off while the drydock holds the slow alarms off "
+            "(operator ruling 2026-12-17); the first full gz check after gz mx exit runs it, "
+            "the exit's own re-run being the change scope (GHI #1271).\n"
+        )
+        return 0
+    return sweep_main(root)
