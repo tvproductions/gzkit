@@ -867,6 +867,19 @@
       "binding_sha256": "fd9ec8062ba9ebd3385f2af7c3ceba2e9ccad82e60b8eb0d3b922ada30597125",
       "authority": "RP-0002's identifier line; the table's witness a gz validate scope (operator, verbatim: \"A\", 2026-12-07)",
       "proposed_by": "claude-code session 2026-12-07"
+    },
+    {
+      "claim_id": "requirements-catalog-parentage",
+      "guard": "gzkit.governance.trust_audits.catalog:_parentage_findings",
+      "failing_test": "tests.governance.test_catalog.TestStructure.test_an_outcome_whose_code_is_not_its_capabilitys_fails",
+      "mutation": {
+        "find": "        if o.capability in held and not o.code.startswith(f\"{o.capability}.\")\n",
+        "replace": "        if o.capability in held and not o.code.startswith(o.capability)\n",
+        "label": "an outcome sits under any capability its code merely opens with"
+      },
+      "binding_sha256": "11336b6506f4317d4d5f2d2f803da61ea319669c56208f296ac3a54516120a6d",
+      "authority": "docs/governance/harbor-ro11-intake.md (RP-11 rulings 5 to 7, W3; the contract's § Rulings of 2026-12-17, the negative control ruled \"A\")",
+      "proposed_by": "claude-code session 2026-12-17"
     }
   ]
 }

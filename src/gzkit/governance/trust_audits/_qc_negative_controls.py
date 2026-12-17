@@ -55,6 +55,7 @@ from ._qc_nc_entrypoints import (
     _ep_campaign_credit_citations,
     _ep_canon_relative_links,
     _ep_catalog_orders,
+    _ep_catalog_parentage,
     _ep_catalog_repair_reqs,
     _ep_catalog_work_packages,
     _ep_dependency_currency_citations,
@@ -2698,6 +2699,34 @@ def _build_catalog_orders() -> Path:
     return root
 
 
+def _build_catalog_parentage() -> Path:
+    """Plant each parent-field breach beside valid records (W3; RP-11 ruling 7).
+
+    ZZZ1 names a family the legend lacks, GAT1 sits in SES, SES3.1 names a capability with
+    no record and SES1.2 sits in SES2. SES1 with SES1.1, and SES2, are valid, so a finding
+    naming any of them is a decoy firing.
+
+    Returns:
+        The project root.
+
+    """
+    outcomes = [
+        _nc_outcome("SES1.1"),
+        _nc_outcome("SES3.1"),
+        {**_nc_outcome("SES1.2"), "capability": "SES2"},
+    ]
+    root = _catalog_project("catalog-parentage", outcomes, [])
+    capabilities = [
+        {"code": code, "family": family, "name": code, "scope": "One.", "retired": False}
+        for code, family in (("SES1", "SES"), ("SES2", "SES"), ("ZZZ1", "ZZZ"), ("GAT1", "SES"))
+    ]
+    _write(
+        root / "data" / "catalog" / "capabilities.json",
+        json.dumps({"_doc": "Negative control.", "capabilities": capabilities}),
+    )
+    return root
+
+
 def _build_catalog_coverage() -> Path:
     """Leave FR-002 with no deriving REQ — the coverage report MUST name it (RO-3)."""
     return _catalog_project(
@@ -3645,6 +3674,12 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_catalog_orders,
         _ep_catalog_orders,
         "Order RO-0001-nc sits in work package WP-0001-d",
+    ),
+    (
+        "requirements-catalog-parentage",
+        _build_catalog_parentage,
+        _ep_catalog_parentage,
+        "Outcomes SES3.1 (capability SES3) name a capability",
     ),
     (
         "requirements-catalog-bdd",

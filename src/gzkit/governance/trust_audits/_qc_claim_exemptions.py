@@ -186,6 +186,8 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     "requirements-catalog-work-packages": EXEMPTS_NONE,
     # RP-12 O2's order store checks; no table or flag admits a finding.
     "requirements-catalog-orders": EXEMPTS_NONE,
+    # RP-11's parent-field checks (W3, ruling 7); no table or flag admits a finding.
+    "requirements-catalog-parentage": EXEMPTS_NONE,
     # RP-12 O2's repair-requirement checks; no table or flag admits a finding.
     "requirements-catalog-repair-reqs": EXEMPTS_NONE,
     # Runs the MX hangar's hardening guards over the ledger's open sessions. No

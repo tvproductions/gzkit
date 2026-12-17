@@ -1350,6 +1350,29 @@ def _ep_catalog_orders(root: Path) -> list[ValidationError]:
     return errors if caught == [1, 1] and clean else []
 
 
+def _ep_catalog_parentage(root: Path) -> list[ValidationError]:
+    """All four planted parent-field breaches must fire, and the valid records must not.
+
+    Returns:
+        The four findings, or nothing when one is missing or a decoy fired.
+
+    """
+    from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
+
+    errors = audit_catalog(root)
+    planted = (
+        "Capabilities ZZZ1 name a family",
+        "Capabilities GAT1 do not open",
+        "Outcomes SES3.1 (capability SES3) name a capability",
+        "Outcomes SES1.2 do not open",
+    )
+    caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
+    decoy = any("SES1.1" in error.message for error in errors)
+    on_store = all(error.field in {"capabilities", "outcomes"} for error in errors)
+    clean = on_store and not decoy and len(errors) == len(planted)
+    return errors if caught == [1] * len(planted) and clean else []
+
+
 def _ep_catalog_repair_reqs(root: Path) -> list[ValidationError]:
     """All five planted repair-REQ breaches must fire, and the valid one must not.
 
