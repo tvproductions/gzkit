@@ -1973,6 +1973,13 @@ The entry verb, `gz catalog admit`, refuses an outcome under a retired capabilit
 stored catalog cannot tell a new outcome from one filed before the retirement. It lands with that
 verb's task. No line is added.
 
+**A negative control for the parent-field checks.** Raised by the same review: every other catalog
+check is held by a planted-defect control and these had none. Put: A, add one in this task as its
+own commit with an independent review, planting each of the four breaches beside valid records;
+B, add it with the entry verb's task; C, none. Operator: *"A"*. It is
+`requirements-catalog-parentage`, with a canary awaiting the operator's review (`9557b8aaa`). No
+line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

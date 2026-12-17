@@ -1363,8 +1363,8 @@ def _ep_catalog_parentage(root: Path) -> list[ValidationError]:
     planted = (
         "Capabilities ZZZ1 name a family",
         "Capabilities GAT1 do not open",
-        "Outcomes SES3.1 (capability SES3) name a capability",
-        "Outcomes SES1.2 do not open",
+        "Outcomes SES3.1 (capability XYZ9) name a capability",
+        "Outcomes SES1.2, SES11.1 do not open",
     )
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
     decoy = any("SES1.1" in error.message for error in errors)

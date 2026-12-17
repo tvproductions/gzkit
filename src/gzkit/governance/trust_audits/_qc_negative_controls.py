@@ -2702,9 +2702,11 @@ def _build_catalog_orders() -> Path:
 def _build_catalog_parentage() -> Path:
     """Plant each parent-field breach beside valid records (W3; RP-11 ruling 7).
 
-    ZZZ1 names a family the legend lacks, GAT1 sits in SES, SES3.1 names a capability with
-    no record and SES1.2 sits in SES2. SES1 with SES1.1, and SES2, are valid, so a finding
-    naming any of them is a decoy firing.
+    ZZZ1 names a family the legend lacks (QQQ, which its code does not open with either), GAT1
+    sits in SES, SES3.1 names a capability with no record (XYZ9, nor its own), and SES1.2 sits
+    in SES2 and SES11.1 in SES1, a bare prefix of its code. A record breaking one rule is
+    reported once, so the orphan and the homeless outcome must not reappear as misfiled or
+    astray. SES1 with SES1.1, SES2 and SES11 are valid, so a finding naming any is a decoy.
 
     Returns:
         The project root.
@@ -2712,13 +2714,20 @@ def _build_catalog_parentage() -> Path:
     """
     outcomes = [
         _nc_outcome("SES1.1"),
-        _nc_outcome("SES3.1"),
+        {**_nc_outcome("SES3.1"), "capability": "XYZ9"},
         {**_nc_outcome("SES1.2"), "capability": "SES2"},
+        {**_nc_outcome("SES11.1"), "capability": "SES1"},
     ]
     root = _catalog_project("catalog-parentage", outcomes, [])
     capabilities = [
         {"code": code, "family": family, "name": code, "scope": "One.", "retired": False}
-        for code, family in (("SES1", "SES"), ("SES2", "SES"), ("ZZZ1", "ZZZ"), ("GAT1", "SES"))
+        for code, family in (
+            ("SES1", "SES"),
+            ("SES2", "SES"),
+            ("SES11", "SES"),
+            ("ZZZ1", "QQQ"),
+            ("GAT1", "SES"),
+        )
     ]
     _write(
         root / "data" / "catalog" / "capabilities.json",
@@ -3679,7 +3688,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-parentage",
         _build_catalog_parentage,
         _ep_catalog_parentage,
-        "Outcomes SES3.1 (capability SES3) name a capability",
+        "Outcomes SES3.1 (capability XYZ9) name a capability",
     ),
     (
         "requirements-catalog-bdd",
