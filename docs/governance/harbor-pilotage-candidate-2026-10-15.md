@@ -1980,6 +1980,39 @@ B, add it with the entry verb's task; C, none. Operator: *"A"*. It is
 `requirements-catalog-parentage`, with a canary awaiting the operator's review (`9557b8aaa`). No
 line is added.
 
+Step 1's next task, the outcome's identity, source, modules and specification approval (RP-11
+rulings 1 and 2; requirements model § 13.6), measured the same day. Canon settles the `OUT-nnnn-<slug>`
+record id beside the code, `modules` in the repair footprint's shape, `source` required, and the
+lifecycle of § 13.6 correction 4 (the four construction states removed, the terminal `withdrawn`
+added), so none was put.
+
+**The source's shape.** Put: A, one object, `{door, record}`, `door` one of `feature_package`,
+`rnd_disposition`, `deferred_finding`, `operator` and `adr`, and `record` the record behind it in
+that door's form; B, two flat fields; C, one prefixed string. Operator: *"A"*.
+
+**The deferred-finding door.** § Rulings of 2026-10-29 hands a deferred finding to its owning
+outcome *"as an open correction with its due-by event, not as a new queued outcome"*; RP-11
+ruling 2, the next day, lists it among the five doors. Put: A, the door admits an outcome only
+when the finding's owning outcome does not exist yet, its record the finding's `DSC-` line, and
+otherwise the finding attaches to the existing outcome as a correction; B, four doors, the
+operator's word admitting the owner first; C, five doors without condition. Operator: *"A"*.
+
+**Where the specification lives.** Put: A, a `specification` field holding a path under
+`docs/design/outcomes/`, `null` until the outcome is specified and checked to exist once set; B, a
+path derived from the id; C, the text in `outcomes.json`. Operator: *"A"*.
+
+**The specification-approval event.** Put: A, `outcome_specification_approved`, its id the
+outcome's `OUT-` id, carrying the specification path, the approved document's commit, the exact REQ
+set as `REQ-id@revision`, the attestor and the operator's words, a renewal being another such
+event, the newest in force, and the move into `specified` staying an `outcome_transitioned` citing
+it; B, `outcome_specified`, approving and moving at once; C, `specification_approved`. Operator:
+*"A"*.
+
+**How an outcome is named elsewhere.** Put: A, by its `OUT-` id wherever a record or event points
+at one (a REQ's `member_of`, a work package's `outcome`, `outcome_transitioned`, the approval
+event), the code a label beside it; B, by its code, the id on the outcome record only; C, the id in
+events and the code in records. Operator: *"A"*. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
