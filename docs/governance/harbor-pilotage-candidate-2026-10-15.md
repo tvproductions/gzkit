@@ -1942,6 +1942,37 @@ labor's bootstrap exception runs RP-12, every structural question a stop, new ve
 among them (`harbor-ro11-intake.md`). The exception names step 1 only; step 2's vehicle is put when
 step 1 lands. No line is added.
 
+## Rulings of 2026-12-17
+
+Step 1's capability records task (`harbor-ro11-intake.md` rulings 5 to 7, W3), landed at
+`52f89bbcf` and `27d751c80`.
+
+**The capability record's fields.** Put: A, `code`, `family`, `name`, `scope` and `retired`, the
+outcome's never-reuse rule kept for capabilities; B, the four without `retired`, so a removed
+capability frees its code; C, A with an `owner`, which canon gives no capability. Operator:
+*"a"*. The outcome carries its capability in a field (W3), and `gz validate --catalog` holds each
+record to its parent by that field, never by its code's spelling.
+
+**The new held hexagon tests.** The task's ten new tests sit in a module the hexagon-test rule
+holds, and none can name a REQ until admission exists. Put: A, carry them in
+`data/hexagon_test_baseline.json`, each authorized in `data/waiver_identity_baseline.json`; B,
+leave them out and record a line, so `gz mx exit` fails on them; C, move them out of the held
+module, which only dodges the rule. Operator: *"a"*.
+
+**The nine `gz wp` manpage examples.** Their scratch project's seed no longer loaded once an
+outcome needed its capability. Put: A, re-observe all nine with capability `SES1` seeded; B, amend
+the preambles only; C, file the drift. Operator: *"a"*. Every output's words were unchanged.
+
+**An outcome under a retired capability.** Raised by the task's independent review. Put: A, a new
+outcome under a retired capability is refused and the outcomes filed before its retirement stay
+valid; B, any outcome under a retired capability is refused, so retiring one first moves its
+outcomes (RP-5's verbs, unbuilt); C, allowed until RP-5's verbs are designed. Operator: *"A"*.
+
+<!-- gz-validate-skip: command-shape -->
+The entry verb, `gz catalog admit`, refuses an outcome under a retired capability, since the
+stored catalog cannot tell a new outcome from one filed before the retirement. It lands with that
+verb's task. No line is added.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
