@@ -46,7 +46,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`data/catalog/capabilities.json`, written only by `gz catalog capability` (ruling 7).",
+  "description": "`data/catalog/capabilities.json`, to be written only by RP-11 ruling 7's capability verb.\n\nThe verb is not built yet; until it lands the store stays empty (ruling 6).",
   "properties": {
     "_doc": {
       "description": "What the file is.",

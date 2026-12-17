@@ -384,15 +384,16 @@ class TestStructure(_Tree):
         self.assertIn("SES2", errors[0].message.replace("SES2.1", ""))
 
     def test_an_outcome_whose_code_is_not_its_capabilitys_fails(self):
-        """W3: the code is held to its parent, so `SES1.1` cannot sit in `SES2`."""
+        """W3: the code is held to its parent, so `SES1.1` cannot sit in `SES2`, nor
+        `SES11.1` in `SES1`: the capability's code is the whole part before the dot."""
         # given
-        self.write("capabilities", [_capability("SES1"), _capability("SES2")])
-        self.write("outcomes", [_outcome("SES1.1", "SES2")])
+        self.write("capabilities", [_capability("SES1"), _capability("SES2"), _capability("SES11")])
+        self.write("outcomes", [_outcome("SES1.1", "SES2"), _outcome("SES11.1", "SES1")])
         # when
         errors = self.audit()
         # then
         self.assertEqual([e.field for e in errors], ["outcomes"])
-        self.assertIn("SES1.1", errors[0].message)
+        self.assertIn("SES1.1, SES11.1", errors[0].message)
 
     def test_the_family_is_read_through_the_records_never_the_spelling(self):
         """W3 and decision 2: a code's spelling proves nothing. An outcome whose code opens

@@ -134,10 +134,20 @@ def _structure_findings(
     return errors + work_package_findings(catalog, issueless) + order_findings(catalog)
 
 
-_PARENTAGE_RULINGS = (
-    "Each catalog record names its parent in a field, held to a record, and its code to "
-    "that parent (W3); an outcome under a capability with no record is refused (RP-11 "
-    "ruling 7, docs/governance/harbor-ro11-intake.md)."
+#: Why each parentage finding is refused, by what it found (W3; RP-11 rulings 3 and 7 in
+#: docs/governance/harbor-ro11-intake.md; requirements model § 13.2).
+_ORPHAN_WHY = "A capability names its family in its `family` field, held to a family record (W3)."
+_MISFILED_WHY = (
+    "A capability's code is its family code and a number, `SES1` (requirements model § 13.2), "
+    "and its parent is its `family` field (W3)."
+)
+_HOMELESS_WHY = (
+    "An outcome under a capability that has no record is refused; the capability is written "
+    "first, on the operator's word (RP-11 ruling 7, docs/governance/harbor-ro11-intake.md)."
+)
+_ASTRAY_WHY = (
+    "An outcome's code is its capability's code and a dotted number, `SES1.4` (RP-11 ruling 3), "
+    "and its parent is its `capability` field (W3)."
 )
 
 
@@ -162,18 +172,24 @@ def _parentage_findings(catalog: Catalog) -> list[ValidationError]:
         if o.capability in held and not o.code.startswith(f"{o.capability}.")
     )
     findings = (
-        ("capabilities", orphans, "name a family the legend in data/{} does not hold", "families"),
-        ("capabilities", misfiled, "do not open with their family's code", None),
-        ("outcomes", homeless, "name a capability data/{} does not hold", "capabilities"),
-        ("outcomes", astray, "do not open with their capability's code", None),
+        (
+            "capabilities",
+            orphans,
+            f"name a family the legend in data/{CATALOG_FILES['families']} does not hold",
+            _ORPHAN_WHY,
+        ),
+        ("capabilities", misfiled, "do not open with their family's code", _MISFILED_WHY),
+        (
+            "outcomes",
+            homeless,
+            f"name a capability data/{CATALOG_FILES['capabilities']} does not hold",
+            _HOMELESS_WHY,
+        ),
+        ("outcomes", astray, "do not open with their capability's code", _ASTRAY_WHY),
     )
     return [
-        _err(
-            kind,
-            f"{kind.capitalize()} {', '.join(codes)} "
-            f"{what.format(CATALOG_FILES[store]) if store else what}. {_PARENTAGE_RULINGS}",
-        )
-        for kind, codes, what, store in findings
+        _err(kind, f"{kind.capitalize()} {', '.join(codes)} {what}. {why}")
+        for kind, codes, what, why in findings
         if codes
     ]
 

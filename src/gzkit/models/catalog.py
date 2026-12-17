@@ -432,7 +432,10 @@ class FamiliesFile(BaseModel):
 
 
 class CapabilitiesFile(BaseModel):
-    """`data/catalog/capabilities.json`, written only by `gz catalog capability` (ruling 7)."""
+    """`data/catalog/capabilities.json`, to be written only by RP-11 ruling 7's capability verb.
+
+    The verb is not built yet; until it lands the store stays empty (ruling 6).
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
