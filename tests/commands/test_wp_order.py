@@ -45,6 +45,7 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
 
 _OUTCOME = {
     "code": "SES1.1",
+    "capability": "SES1",
     "statement": "The operator can resume a session.",
     "owner": "g0",
     "user_facing": False,
@@ -66,6 +67,18 @@ def _seed_catalog() -> None:
     ]
     for kind, entries in (
         ("families", [family]),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ],
+        ),
         ("outcomes", [_OUTCOME]),
         ("reqs", []),
         ("externals", []),

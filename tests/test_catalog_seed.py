@@ -115,6 +115,7 @@ class TestSeedMatchesCanon(unittest.TestCase):
                 if name in {
                     CATALOG_FILES[kind]
                     for kind in (
+                        "capabilities",
                         "outcomes",
                         "reqs",
                         "externals",

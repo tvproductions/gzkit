@@ -75,6 +75,7 @@ _GATES = frozenset({1, 2, 3, 4, 5})
 def _outcome(code: str, **fields: object) -> Outcome:
     base: dict[str, object] = {
         "code": code,
+        "capability": code.partition(".")[0],
         "statement": "The operator can resume a session.",
         "owner": "g0",
         "user_facing": False,
@@ -84,6 +85,10 @@ def _outcome(code: str, **fields: object) -> Outcome:
         "retired": False,
     }
     return Outcome.model_validate(base | fields)
+
+
+def _capability(code: str) -> dict[str, object]:
+    return {"code": code, "family": code[:3], "name": "H", "scope": "S.", "retired": False}
 
 
 def _req(req_id: str, member_of: str = "SES1.1", **fields: object) -> CatalogReq:
@@ -270,6 +275,7 @@ class TestAuditOverAProject(unittest.TestCase):
         manifest = {"gates": {"lite": [1, 2], "heavy": [1, 2, 3, 4, 5]}}
         (self.root / ".gzkit" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         self.write("families", [{"code": "SES", "band": "product", "name": "H", "scope": "S."}])
+        self.write("capabilities", [_capability("SES1")])
         self.write("externals", [])
         self.write("work_packages", [])
         self.write("orders", [])

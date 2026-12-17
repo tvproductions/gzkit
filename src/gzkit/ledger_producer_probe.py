@@ -457,9 +457,19 @@ def _seat_catalog(root: Path) -> Catalog:
     """Seat a one-outcome, one-REQ catalog and read it through the real seam."""
     files = {
         "families": [{"code": "SES", "band": "product", "name": "probe", "scope": "Probe."}],
+        "capabilities": [
+            {
+                "code": _OUTCOME.partition(".")[0],
+                "family": "SES",
+                "name": "probe",
+                "scope": "Probe.",
+                "retired": False,
+            }
+        ],
         "outcomes": [
             {
                 "code": _OUTCOME,
+                "capability": _OUTCOME.partition(".")[0],
                 "statement": _STATEMENT,
                 "owner": _AUTHOR,
                 "user_facing": False,

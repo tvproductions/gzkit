@@ -8,7 +8,9 @@ committed schema each. Tranche 3 adds a fourth, the roster of external boundarie
 tranche 1 adds a fifth, the work packages (`docs/governance/harbor-ro5-work-packages.md`).
 RP-12 O2 adds a sixth, the orders (`docs/governance/harbor-ro12-contractor-kit.md`,
 rulings 43 to 47). The minting's act 4 adds a seventh, the return to service packages
-(contract § Rulings of 2026-12-10, W32).
+(contract § Rulings of 2026-12-10, W32). RP-11's capability records add an eighth, the
+capabilities, each naming its family in a field as an outcome names its capability (rulings
+5 to 7, W3; `docs/governance/harbor-ro11-intake.md`).
 
 What a catalog entry does NOT carry is as ruled as what it does: an outcome has
 no lifecycle state (delivery status lives only in the ledger, decision 3) and a
@@ -41,6 +43,7 @@ if TYPE_CHECKING:
 #: The catalog files, by kind, and the seam name each is read under.
 CATALOG_FILES: dict[str, str] = {
     "families": "catalog/families.json",
+    "capabilities": "catalog/capabilities.json",
     "outcomes": "catalog/outcomes.json",
     "reqs": "catalog/reqs.json",
     "externals": "catalog/externals.json",
@@ -54,6 +57,9 @@ DELIVERY_EVENTS_FILE = "catalog/delivery_events.json"
 
 #: A family code: a fixed three capital letters (RP-11 ruling 4).
 FAMILY_CODE_PATTERN = r"^[A-Z]{3}$"
+
+#: A capability code: its family code and a number, `SES1` (requirements model § 13.2).
+CAPABILITY_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*$"
 
 #: An outcome code: its family code, its capability's number and its own, `SES1.4`; exactly three
 #: catalog levels, so a bare capability code and a fourth level are refused (RP-11 rulings 3, 4).
@@ -120,6 +126,24 @@ class Family(BaseModel):
     scope: str = Field(..., min_length=1, description="The family's scope, one sentence.")
 
 
+class Capability(BaseModel):
+    """One capability: a named grouping of outcomes with a scope, which never carries work.
+
+    RP-11 rulings 5 to 7 and the record shape the operator ruled on 2026-12-17 ("a"). Its
+    parent is the `family` field, never the spelling of its code (W3).
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: str = Field(
+        ..., pattern=CAPABILITY_CODE_PATTERN, description="Family code and capability number."
+    )
+    family: str = Field(..., pattern=FAMILY_CODE_PATTERN, description="Its family's code (W3).")
+    name: str = Field(..., min_length=1, description="The capability's name.")
+    scope: str = Field(..., min_length=1, description="The capability's scope, one sentence.")
+    retired: bool = Field(..., description="A retired code stays, so it is never reused.")
+
+
 class Outcome(BaseModel):
     """One outcome: a stable capability a family delivers."""
 
@@ -127,6 +151,9 @@ class Outcome(BaseModel):
 
     code: str = Field(
         ..., pattern=OUTCOME_CODE_PATTERN, description="Family code, capability and outcome number."
+    )
+    capability: str = Field(
+        ..., pattern=CAPABILITY_CODE_PATTERN, description="Its capability's code (W3)."
     )
     statement: str = Field(..., min_length=1, description="What the outcome delivers.")
     owner: str = Field(..., min_length=1, description="Who owns the outcome.")
@@ -404,6 +431,15 @@ class FamiliesFile(BaseModel):
     families: tuple[Family, ...] = Field(..., description="The family legend.")
 
 
+class CapabilitiesFile(BaseModel):
+    """`data/catalog/capabilities.json`, written only by `gz catalog capability` (ruling 7)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    doc: str = Field(..., alias="_doc", min_length=1, description="What the file is.")
+    capabilities: tuple[Capability, ...] = Field(..., description="The capabilities.")
+
+
 class OutcomesFile(BaseModel):
     """`data/catalog/outcomes.json`."""
 
@@ -462,6 +498,7 @@ class ReturnToServiceFile(BaseModel):
 
 FILE_MODELS: dict[str, type[BaseModel]] = {
     "families": FamiliesFile,
+    "capabilities": CapabilitiesFile,
     "outcomes": OutcomesFile,
     "reqs": ReqsFile,
     "externals": ExternalsFile,
@@ -477,6 +514,7 @@ class Catalog(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     families: tuple[Family, ...]
+    capabilities: tuple[Capability, ...] = ()
     outcomes: tuple[Outcome, ...]
     reqs: tuple[Req, ...]
     externals: tuple[External, ...] = ()
@@ -636,11 +674,14 @@ def load_catalog(project_root: Path) -> Catalog:
     not JSON, and Pydantic's `ValidationError` for one that does not match its model.
 
     Returns:
-        The catalog assembled from the seven validated catalog files.
+        The catalog assembled from the eight validated catalog files.
 
     """
     _require_files(project_root)
     families = FamiliesFile.model_validate(load_registry(project_root, CATALOG_FILES["families"]))
+    capabilities = CapabilitiesFile.model_validate(
+        load_registry(project_root, CATALOG_FILES["capabilities"])
+    )
     outcomes = OutcomesFile.model_validate(load_registry(project_root, CATALOG_FILES["outcomes"]))
     reqs = ReqsFile.model_validate(load_registry(project_root, CATALOG_FILES["reqs"]))
     externals = ExternalsFile.model_validate(
@@ -656,6 +697,7 @@ def load_catalog(project_root: Path) -> Catalog:
     )
     return Catalog(
         families=families.families,
+        capabilities=capabilities.capabilities,
         outcomes=outcomes.outcomes,
         reqs=reqs.reqs,
         externals=externals.externals,

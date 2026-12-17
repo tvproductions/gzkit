@@ -43,8 +43,8 @@ A move that passes crosses the airlock: it books one `airlock_out` and prints th
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2, its acceptance made ready with the acceptance suite's synthetic proof and
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2, its acceptance made ready with the acceptance suite's synthetic proof and
 three approving reviews (`tests/commands/test_wp_acceptance.py`):
 
 ```console

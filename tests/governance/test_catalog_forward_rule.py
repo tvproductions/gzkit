@@ -212,6 +212,7 @@ class TestAuditRefuses(unittest.TestCase):
         catalog.mkdir(parents=True)
         for kind in (
             "families",
+            "capabilities",
             "outcomes",
             "reqs",
             "externals",

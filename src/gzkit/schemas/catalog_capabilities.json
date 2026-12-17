@@ -1,0 +1,72 @@
+{
+  "$defs": {
+    "Capability": {
+      "additionalProperties": false,
+      "description": "One capability: a named grouping of outcomes with a scope, which never carries work.\n\nRP-11 rulings 5 to 7 and the record shape the operator ruled on 2026-12-17 (\"a\"). Its\nparent is the `family` field, never the spelling of its code (W3).",
+      "properties": {
+        "code": {
+          "description": "Family code and capability number.",
+          "pattern": "^[A-Z]{3}[1-9][0-9]*$",
+          "title": "Code",
+          "type": "string"
+        },
+        "family": {
+          "description": "Its family's code (W3).",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Family",
+          "type": "string"
+        },
+        "name": {
+          "description": "The capability's name.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The capability's scope, one sentence.",
+          "minLength": 1,
+          "title": "Scope",
+          "type": "string"
+        },
+        "retired": {
+          "description": "A retired code stays, so it is never reused.",
+          "title": "Retired",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "family",
+        "name",
+        "scope",
+        "retired"
+      ],
+      "title": "Capability",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "`data/catalog/capabilities.json`, written only by `gz catalog capability` (ruling 7).",
+  "properties": {
+    "_doc": {
+      "description": "What the file is.",
+      "minLength": 1,
+      "title": "Doc",
+      "type": "string"
+    },
+    "capabilities": {
+      "description": "The capabilities.",
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    }
+  },
+  "required": [
+    "_doc",
+    "capabilities"
+  ],
+  "title": "CapabilitiesFile",
+  "type": "object"
+}

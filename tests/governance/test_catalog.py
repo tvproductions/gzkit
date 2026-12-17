@@ -20,6 +20,7 @@ from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.models.catalog import (
     CATALOG_FILES,
+    Capability,
     CatalogReq,
     Family,
     Outcome,
@@ -47,9 +48,21 @@ def _family(code: str, band: str = "product") -> dict[str, str]:
     return {"code": code, "band": band, "name": f"family {code}", "scope": "One sentence."}
 
 
-def _outcome(code: str) -> dict[str, object]:
+def _capability(code: str, family: str | None = None, **fields: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "code": code,
+        "family": family if family is not None else code[:3],
+        "name": f"capability {code}",
+        "scope": "One sentence.",
+        "retired": False,
+    }
+    return {**base, **fields}
+
+
+def _outcome(code: str, capability: str | None = None) -> dict[str, object]:
     return {
         "code": code,
+        "capability": capability if capability is not None else code.partition(".")[0],
         "statement": "The operator can resume a session.",
         "owner": "g0",
         "user_facing": False,
@@ -120,6 +133,7 @@ class _Tree(unittest.TestCase):
         self.root = Path(self._tmp.name)
         (self.root / "data" / "catalog").mkdir(parents=True)
         self.write("families", [_family("SES"), _family("GAT", "common")])
+        self.write("capabilities", [_capability("SES1")])
         self.write("outcomes", [_outcome("SES1.1")])
         self.write("reqs", [_req("REQ-0001-stamp")])
         self.write("externals", [])
@@ -184,6 +198,50 @@ class TestModels(unittest.TestCase):
         for code in refused:
             with self.subTest(code=code), self.assertRaises(PydanticValidationError):
                 Outcome.model_validate(_outcome(code))
+
+    def test_a_capability_code_is_a_family_code_and_a_number(self):
+        """Requirements model § 13.2: a capability is its family and a number, `SES1`."""
+        # given
+        admitted = ("SES1", "AIR12", "QUA10")
+        refused = ("SES", "SES1.4", "SES0", "SES01", "ses1", "SESS1", "S1", "")
+        # when
+        codes = [Capability.model_validate(_capability(code, "SES")).code for code in admitted]
+        # then
+        self.assertEqual(codes, list(admitted))
+        for code in refused:
+            with self.subTest(code=code), self.assertRaises(PydanticValidationError):
+                Capability.model_validate(_capability(code, "SES"))
+
+    def test_a_capability_names_its_family_in_a_field_and_carries_no_work(self):
+        """W3: the parent is a field; § Rulings of 2026-10-29: a capability carries no work."""
+        # given
+        record = _capability("SES1")
+        # when
+        capability = Capability.model_validate(record)
+        # then
+        self.assertEqual((capability.family, capability.retired), ("SES", False))
+        for field in ("family", "name", "scope", "retired"):
+            with self.subTest(missing=field), self.assertRaises(PydanticValidationError):
+                Capability.model_validate({k: v for k, v in record.items() if k != field})
+        for field, value in (("family", "SE"), ("name", ""), ("scope", "")):
+            with self.subTest(bad=field), self.assertRaises(PydanticValidationError):
+                Capability.model_validate({**record, field: value})
+        with self.assertRaises(PydanticValidationError):
+            Capability.model_validate({**record, "outcomes": ["SES1.1"]})
+
+    def test_an_outcome_names_its_capability_in_a_field(self):
+        """W3: the outcome carries `capability`, a capability code."""
+        # given
+        record = _outcome("SES1.1")
+        # when
+        outcome = Outcome.model_validate(record)
+        # then
+        self.assertEqual(outcome.capability, "SES1")
+        with self.assertRaises(PydanticValidationError):
+            Outcome.model_validate({k: v for k, v in record.items() if k != "capability"})
+        for value in ("SES", "SES1.1", "ses1"):
+            with self.subTest(capability=value), self.assertRaises(PydanticValidationError):
+                Outcome.model_validate({**record, "capability": value})
 
     def test_a_req_id_is_the_area_free_sequential_grammar(self):
         req_id = "REQ-0012-import-name"
@@ -285,11 +343,66 @@ class TestStructure(_Tree):
         self.write("reqs", [_req("REQ-0001-stamp"), _req("REQ-0001-stamp")])
         self.assertEqual(self.fields(), ["reqs"])
 
-    def test_an_outcome_in_a_family_the_legend_lacks_fails(self):
-        self.write("outcomes", [_outcome("SES1.1"), _outcome("ZZZ2.1")])
-        errors = audit_catalog(self.root)
+    def test_a_duplicate_capability_code_fails_a_retired_one_included(self):
+        """A retired capability keeps its record, so its code is never minted again."""
+        # given
+        self.write("capabilities", [_capability("SES1"), _capability("SES1", retired=True)])
+        # when
+        fields = self.fields()
+        # then
+        self.assertEqual(fields, ["capabilities"])
+
+    def test_a_capability_in_a_family_the_legend_lacks_fails(self):
+        """W3: the family field is held to a family record."""
+        # given
+        self.write("capabilities", [_capability("SES1"), _capability("ZZZ1")])
+        # when
+        errors = self.audit()
+        # then
+        self.assertEqual([e.field for e in errors], ["capabilities"])
+        self.assertIn("ZZZ1", errors[0].message)
+
+    def test_a_capability_whose_code_is_not_its_familys_fails(self):
+        """W3: the code is held to its parent, so `GAT1` cannot sit in `SES`."""
+        # given
+        self.write("capabilities", [_capability("SES1"), _capability("GAT1", "SES")])
+        # when
+        errors = self.audit()
+        # then
+        self.assertEqual([e.field for e in errors], ["capabilities"])
+        self.assertIn("GAT1", errors[0].message)
+
+    def test_an_outcome_under_a_capability_with_no_record_fails(self):
+        """RP-11 ruling 7: an outcome under a capability that has no record is refused."""
+        # given
+        self.write("outcomes", [_outcome("SES1.1"), _outcome("SES2.1")])
+        # when
+        errors = self.audit()
+        # then
         self.assertEqual([e.field for e in errors], ["outcomes"])
-        self.assertIn("ZZZ2.1", errors[0].message)
+        self.assertIn("SES2.1", errors[0].message)
+        self.assertIn("SES2", errors[0].message.replace("SES2.1", ""))
+
+    def test_an_outcome_whose_code_is_not_its_capabilitys_fails(self):
+        """W3: the code is held to its parent, so `SES1.1` cannot sit in `SES2`."""
+        # given
+        self.write("capabilities", [_capability("SES1"), _capability("SES2")])
+        self.write("outcomes", [_outcome("SES1.1", "SES2")])
+        # when
+        errors = self.audit()
+        # then
+        self.assertEqual([e.field for e in errors], ["outcomes"])
+        self.assertIn("SES1.1", errors[0].message)
+
+    def test_the_family_is_read_through_the_records_never_the_spelling(self):
+        """W3 and decision 2: a code's spelling proves nothing. An outcome whose code opens
+        with a legend family is still refused when its capability has no record."""
+        # given
+        self.write("capabilities", [])
+        # when
+        fields = self.fields()
+        # then
+        self.assertEqual(fields, ["outcomes"])
 
     def test_a_retired_outcome_still_holds_its_code(self):
         """A retired code stays in the file so it is never reused."""
@@ -478,6 +591,15 @@ class TestLiveTree(unittest.TestCase):
         self.assertEqual(catalog.outcomes, ())
         self.assertEqual([r.id for r in catalog.reqs if isinstance(r, CatalogReq)], [])
 
+    def test_the_capability_store_lands_empty(self):
+        """RP-11 ruling 6: each capability is created when its first real outcome needs it."""
+        # given
+        root = _REPO
+        # when
+        catalog = load_catalog(root)
+        # then
+        self.assertEqual(catalog.capabilities, ())
+
     def test_each_file_is_a_declared_config_registry(self):
         from gzkit.governance.trust_audits.config_registry import audit_config_registry
 
@@ -503,6 +625,7 @@ class TestDispatch(unittest.TestCase):
             catalog.mkdir(parents=True, exist_ok=True)
             for kind, entries in (
                 ("families", [_family("SES", band)]),
+                ("capabilities", []),
                 ("outcomes", []),
                 ("reqs", []),
                 ("externals", []),
@@ -573,6 +696,7 @@ class TestNegativeControl(unittest.TestCase):
             catalog.mkdir(parents=True)
             for kind, entries in (
                 ("families", [_family("SES"), _family("SES")]),
+                ("capabilities", []),
                 ("outcomes", []),
                 ("reqs", []),
                 ("externals", []),

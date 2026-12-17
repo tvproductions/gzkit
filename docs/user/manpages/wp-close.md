@@ -57,8 +57,8 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2:
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2:
 
 ```console
 $ uv run gz wp close WP-0002-resume --decision proceed --attestor g0 --residual-risk none \

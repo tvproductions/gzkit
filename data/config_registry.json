@@ -53,6 +53,12 @@
       "purpose": "The roster of external boundaries an outcome's depends_on may name as external:<slug>; `gz validate --catalog`.",
       "derivation": "docs/governance/harbor-ro3-requirements-store.md (operator ruling 2026-10-22, Declared prefixes (Rec.))"
     },
+    "catalog/capabilities.json": {
+      "owner": "gzkit/models/catalog.py",
+      "kind": "code",
+      "purpose": "The catalog's capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in a field; landed empty, each written on the operator's word when its first real outcome needs it; `gz validate --catalog`.",
+      "derivation": "docs/governance/harbor-ro11-intake.md (RP-11 rulings 5 to 7, 2026-10-30; W3; the record shape ruled 2026-12-17)"
+    },
     "catalog/reqs.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",

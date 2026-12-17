@@ -72,8 +72,12 @@
         }
       ]
     },
+    "catalog/capabilities.json": {
+      "_doc": "The capabilities of the requirements catalog (docs/governance/harbor-ro11-intake.md, RP-11 rulings 5 to 7; the record shape the operator ruled 2026-12-17): each a named grouping of outcomes with a scope, which never carries work, coded by its family and a number (SES1) and naming its family in a field (W3). Landed empty (ruling 6): a capability is created when its first real outcome needs it, written only by the capability verb ruling 7 names, on the operator's word. A retired code stays, so it is never reused. Shape: src/gzkit/schemas/catalog_capabilities.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
+      "capabilities": []
+    },
     "catalog/outcomes.json": {
-      "_doc": "The outcomes of the requirements catalog, each a member of one family in data/catalog/families.json (docs/governance/ieee/requirements-model.md). Empty by drydock RO-3's ruling (docs/governance/harbor-ro3-requirements-store.md, operator ruling 2026-10-21); an outcome is created by RO-11's entry verb and edited, moved, reopened or withdrawn by RO-5's (change orders of 2026-10-30). No lifecycle state is held here: delivery status lives only in the ledger (decision 3). Shape: src/gzkit/schemas/catalog_outcomes.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
+      "_doc": "The outcomes of the requirements catalog, each a member of one capability in data/catalog/capabilities.json, named in its capability field (W3; docs/governance/ieee/requirements-model.md). Empty by drydock RO-3's ruling (docs/governance/harbor-ro3-requirements-store.md, operator ruling 2026-10-21); an outcome is created by RO-11's entry verb and edited, moved, reopened or withdrawn by RO-5's (change orders of 2026-10-30). No lifecycle state is held here: delivery status lives only in the ledger (decision 3). Shape: src/gzkit/schemas/catalog_outcomes.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
       "outcomes": []
     },
     "catalog/reqs.json": {

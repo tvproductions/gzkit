@@ -3400,21 +3400,27 @@ Validates the requirements catalog under `data/catalog/`, the store
 | File | Holds |
 |------|-------|
 | `families.json` | The family legend, decision 8.3's eleven families in their product and common bands |
-| `outcomes.json` | Outcomes, each a member of one family (empty until RO-5's verbs author them) |
+| `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/harbor-ro11-intake.md`, rulings 5 to 7) |
+| `outcomes.json` | Outcomes, each a member of one capability named in its `capability` field (empty until RP-11's intake admits one) |
 | `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
 | `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
 | `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/harbor-ro12-contractor-kit.md`, rulings 43 to 49) |
+| `return_to_service.json` | `RTS-nnnn-<slug>` return to service packages, one per opening of the out-of-service flag, each naming why, its specification (a contract or the check level C or D) and the packages it carries (written by `gz mx rts`; W32) |
 
 The structure checks:
 
 - each file is read through the registry seam and validated against its committed
   schema, `src/gzkit/schemas/catalog_<kind>.json`, which is the projection of its
   model in `gzkit.models.catalog`;
-- family codes, outcome codes and REQ ids are unique within their file, a retired
-  outcome included, since a retired code is kept so it is never reused;
-- an outcome's family code, its first three letters (`SES` in `SES1.4`), is in the legend;
+- family, capability and outcome codes and REQ ids are unique within their file, a
+  retired capability or outcome included, since a retired code is kept so it is
+  never reused;
+- each record's parent is read from its field, never from its code's spelling (W3):
+  a capability's `family` is in the legend and its code opens with that family's
+  (`SES` in `SES1`); an outcome's `capability` is in `capabilities.json` (RP-11
+  ruling 7) and its code opens with that capability's (`SES1` in `SES1.4`);
 - a work package's number is used once, compared as a number so `WP-001` reuses
   `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
   package and each alias names one (rulings 2, 6);

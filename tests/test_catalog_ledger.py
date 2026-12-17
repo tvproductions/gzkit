@@ -41,6 +41,7 @@ _LIFECYCLE = (
 def _outcome(code: str = "SES1.1") -> Outcome:
     return Outcome(
         code=code,
+        capability=code.partition(".")[0],
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,

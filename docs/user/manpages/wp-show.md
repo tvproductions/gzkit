@@ -40,8 +40,8 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2, after the examples of [`gz wp change`](wp-change.md) and
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2, after the examples of [`gz wp change`](wp-change.md) and
 [`gz wp close`](wp-close.md):
 
 ```console
@@ -49,18 +49,18 @@ $ uv run gz wp show RP-0016-astral
 RP-0016-astral (repair), state: initiated
   delivers: #1183, #1184  lane: lite
   footprint: undeclared
-  2026-12-16T09:32:51.922125+00:00  work_package_transitioned  initiated
-  2026-12-16T09:32:51.923708+00:00  work_package_changed  pen_and_ink
-  2026-12-16T09:32:51.925199+00:00  work_package_changed  departure
+  2026-12-17T06:55:37.227699+00:00  work_package_transitioned  initiated
+  2026-12-17T06:55:37.229147+00:00  work_package_changed  pen_and_ink
+  2026-12-17T06:55:37.230555+00:00  work_package_changed  departure
 $ uv run gz wp show WP-0002-resume
 WP-0002-resume (work), state: closed
   delivers: SES1.1  lane: lite
   footprint: undeclared
-  2026-12-16T09:32:51.919908+00:00  work_package_transitioned  initiated
-  2026-12-16T09:32:51.920622+00:00  work_package_transitioned  frozen
-  2026-12-16T09:32:51.921237+00:00  work_package_transitioned  commenced
-  2026-12-16T09:32:51.942358+00:00  work_package_transitioned  accepted
-  2026-12-16T09:32:51.960297+00:00  work_package_transitioned  closed
+  2026-12-17T06:55:37.224733+00:00  work_package_transitioned  initiated
+  2026-12-17T06:55:37.225731+00:00  work_package_transitioned  frozen
+  2026-12-17T06:55:37.226305+00:00  work_package_transitioned  commenced
+  2026-12-17T06:55:37.249758+00:00  work_package_transitioned  accepted
+  2026-12-17T06:55:37.267677+00:00  work_package_transitioned  closed
 ```
 
 ## Exit codes

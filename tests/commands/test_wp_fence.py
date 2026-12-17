@@ -45,6 +45,7 @@ _BOTH_STAGED = f"M\t{_SOURCE}\nM\t{_TEST}\n"
 _REQ = "REQ-0007-carry"
 _OUTCOME = {
     "code": "SES1.1",
+    "capability": "SES1",
     "statement": "s",
     "owner": "o",
     "user_facing": False,
@@ -90,6 +91,18 @@ def _seed_store() -> None:
     catalog.mkdir(parents=True, exist_ok=True)
     for kind, entries in (
         ("families", []),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ],
+        ),
         ("outcomes", [_OUTCOME]),
         ("reqs", [_CATALOG_REQ]),
         ("externals", []),

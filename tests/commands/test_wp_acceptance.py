@@ -74,6 +74,7 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
     catalog.mkdir(parents=True, exist_ok=True)
     outcome = {
         "code": "SES1.1",
+        "capability": "SES1",
         "statement": "s",
         "owner": "o",
         "user_facing": False,
@@ -84,6 +85,20 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
     }
     for kind, entries in (
         ("families", []),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ]
+            if reqs
+            else [],
+        ),
         ("outcomes", [outcome] if reqs else []),
         ("reqs", reqs),
         ("externals", []),

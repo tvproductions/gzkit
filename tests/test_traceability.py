@@ -1605,6 +1605,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
         }
         for kind, entries in (
             ("families", []),
+            ("capabilities", []),
             ("outcomes", []),
             ("externals", []),
             ("work_packages", []),
@@ -1634,6 +1635,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             }
             for kind, entries in (
                 ("families", []),
+                ("capabilities", []),
                 ("outcomes", []),
                 ("externals", []),
                 ("work_packages", []),

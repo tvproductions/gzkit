@@ -47,6 +47,18 @@ def _seed_catalog() -> None:
     ]
     for kind, entries in (
         ("families", [family]),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ],
+        ),
         ("outcomes", [_OUTCOME]),
         ("reqs", [_CATALOG_REQ]),
         ("externals", []),

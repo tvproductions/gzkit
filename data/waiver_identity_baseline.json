@@ -13574,6 +13574,76 @@
       "reason": "A held hexagon test renamed for the contract it now asserts, carried from its old name (step 1's three-letter-code task, RP-11 rulings 3 and 4): the three-letter codes, and no catalog REQ is admitted yet for it to cover; its labels were repaired. Was TestModels.test_an_outcome_code_is_a_family_letter_and_a_dotted_number.",
       "authorized_by": "g0",
       "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestLiveTree.test_the_capability_store_lands_empty",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_a_capability_code_is_a_family_code_and_a_number",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_a_capability_names_its_family_in_a_field_and_carries_no_work",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_names_its_capability_in_a_field",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_a_capability_in_a_family_the_legend_lacks_fails",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_a_capability_whose_code_is_not_its_familys_fails",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_a_duplicate_capability_code_fails_a_retired_one_included",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_an_outcome_under_a_capability_with_no_record_fails",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_an_outcome_whose_code_is_not_its_capabilitys_fails",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestStructure.test_the_family_is_read_through_the_records_never_the_spelling",
+      "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "a"
     }
   ]
 }

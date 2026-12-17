@@ -61,8 +61,8 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
 $ uv run gz wp new --kind repair --slug astral --issue 1183 --lane lite

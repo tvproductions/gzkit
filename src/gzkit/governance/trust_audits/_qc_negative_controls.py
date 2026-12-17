@@ -2465,6 +2465,7 @@ def _build_catalog() -> Path:
     family = {"code": "SES", "band": "product", "name": "Session continuity", "scope": "One."}
     for kind, entries in (
         ("families", [family, family]),
+        ("capabilities", []),
         ("outcomes", []),
         ("reqs", []),
         ("externals", []),
@@ -2484,6 +2485,7 @@ def _catalog_project(
     family = {"code": "SES", "band": "product", "name": "Session continuity", "scope": "One."}
     for kind, entries in (
         ("families", [family]),
+        ("capabilities", _nc_capabilities(outcomes)),
         ("outcomes", outcomes),
         ("reqs", reqs),
         ("externals", []),
@@ -2501,9 +2503,19 @@ def _catalog_project(
     return root
 
 
+def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object]]:
+    """One SES capability record for each capability the outcomes name (W3)."""
+    codes = sorted({str(outcome["capability"]) for outcome in outcomes})
+    return [
+        {"code": code, "family": "SES", "name": code, "scope": "One.", "retired": False}
+        for code in codes
+    ]
+
+
 def _nc_outcome(code: str, **fields: object) -> dict[str, object]:
     base: dict[str, object] = {
         "code": code,
+        "capability": code.partition(".")[0],
         "statement": "Negative control.",
         "owner": "g0",
         "user_facing": False,

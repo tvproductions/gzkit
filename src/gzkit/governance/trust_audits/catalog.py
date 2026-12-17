@@ -6,7 +6,9 @@
 * each file against its committed schema, so a malformed entry fails;
 * codes and ids unique within their file, a retired code included, since a
   retired code is kept precisely so it is never reused;
-* an outcome's family code present in the legend.
+* each record's parent held by its field, never by its code's spelling (W3): a
+  capability's `family` in the legend and an outcome's `capability` in the
+  capability store (RP-11 ruling 7), each code opening with its parent's.
 
 Once the structure holds, tranche 3's edge checks, coverage report and BDD
 alignment run from `gzkit.governance.trust_audits.catalog_edges`, over the PRD,
@@ -122,21 +124,58 @@ def _structure_findings(
     catalog: Catalog, issueless: frozenset[str] = frozenset()
 ) -> list[ValidationError]:
     errors = _duplicates("families", "Family codes", [f.code for f in catalog.families])
+    errors += _duplicates(
+        "capabilities", "Capability codes", [c.code for c in catalog.capabilities]
+    )
     errors += _duplicates("outcomes", "Outcome codes", [o.code for o in catalog.outcomes])
     errors += _duplicates("reqs", "REQ ids", [r.id for r in catalog.reqs])
-    legend = {family.code for family in catalog.families}
-    # An outcome code opens with its family's three letters (RP-11 ruling 4).
-    strays = sorted(o.code for o in catalog.outcomes if o.code[:3] not in legend)
-    if strays:
-        errors.append(
-            _err(
-                "outcomes",
-                f"Outcomes {', '.join(strays)} name a family the legend in "
-                f"data/{CATALOG_FILES['families']} does not hold.",
-            )
-        )
+    errors += _parentage_findings(catalog)
     errors += [_err("reqs", f"{breach} {_REQ_RULINGS}") for breach in req_breaches(catalog)]
     return errors + work_package_findings(catalog, issueless) + order_findings(catalog)
+
+
+_PARENTAGE_RULINGS = (
+    "Each catalog record names its parent in a field, held to a record, and its code to "
+    "that parent (W3); an outcome under a capability with no record is refused (RP-11 "
+    "ruling 7, docs/governance/harbor-ro11-intake.md)."
+)
+
+
+def _parentage_findings(catalog: Catalog) -> list[ValidationError]:
+    """W3: each capability to its family and each outcome to its capability, by field."""
+    legend = {family.code for family in catalog.families}
+    held = {capability.code for capability in catalog.capabilities}
+    orphans = sorted(c.code for c in catalog.capabilities if c.family not in legend)
+    misfiled = sorted(
+        c.code
+        for c in catalog.capabilities
+        if c.family in legend and not c.code.startswith(c.family)
+    )
+    homeless = sorted(
+        f"{o.code} (capability {o.capability})"
+        for o in catalog.outcomes
+        if o.capability not in held
+    )
+    astray = sorted(
+        o.code
+        for o in catalog.outcomes
+        if o.capability in held and not o.code.startswith(f"{o.capability}.")
+    )
+    findings = (
+        ("capabilities", orphans, "name a family the legend in data/{} does not hold", "families"),
+        ("capabilities", misfiled, "do not open with their family's code", None),
+        ("outcomes", homeless, "name a capability data/{} does not hold", "capabilities"),
+        ("outcomes", astray, "do not open with their capability's code", None),
+    )
+    return [
+        _err(
+            kind,
+            f"{kind.capitalize()} {', '.join(codes)} "
+            f"{what.format(CATALOG_FILES[store]) if store else what}. {_PARENTAGE_RULINGS}",
+        )
+        for kind, codes, what, store in findings
+        if codes
+    ]
 
 
 _REQ_RULINGS = (

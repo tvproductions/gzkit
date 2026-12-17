@@ -349,6 +349,7 @@ def _write_catalog(root: Path, reqs: list[dict[str, Any]]) -> None:
     catalog.mkdir(parents=True)
     for kind, entries in (
         ("families", []),
+        ("capabilities", []),
         ("outcomes", []),
         ("externals", []),
         ("work_packages", []),

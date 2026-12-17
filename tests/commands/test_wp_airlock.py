@@ -90,6 +90,7 @@ def _seed_store(package: dict[str, object]) -> None:
     catalog.mkdir(parents=True, exist_ok=True)
     for kind, entries in (
         ("families", []),
+        ("capabilities", []),
         ("outcomes", []),
         ("reqs", []),
         ("externals", []),

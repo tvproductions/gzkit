@@ -21,6 +21,7 @@ _SECOND = "WP-0002-later"
 _BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
     "code": "SES1.1",
+    "capability": "SES1",
     "statement": "s",
     "owner": "o",
     "user_facing": False,
@@ -70,6 +71,18 @@ def _seed_store() -> None:
     reqs = [_req(req) for baseline in _BASELINES.values() for req in baseline]
     for kind, entries in (
         ("families", []),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ],
+        ),
         ("outcomes", [_OUTCOME]),
         ("reqs", reqs),
         ("externals", []),

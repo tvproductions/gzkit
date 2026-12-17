@@ -43,8 +43,8 @@ A repair package must carry a valid footprint, as a brief must carry valid Allow
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2:
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2:
 
 ```console
 $ uv run gz wp freeze WP-0002-resume --baseline REQ-0001-import@2 --risk-note "touches the chain" \

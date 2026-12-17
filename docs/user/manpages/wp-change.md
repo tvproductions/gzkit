@@ -61,8 +61,8 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, outcome `SES1.1` and `REQ-0001-import`
-at revision 2, `RP-0016-astral` initiated. Pen and ink with no MX session open is
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+`REQ-0001-import` at revision 2, `RP-0016-astral` initiated. Pen and ink with no MX session open is
 refused, and booked once one is (the open session supplied in-process, as
 `tests/commands/test_wp.py` supplies it):
 

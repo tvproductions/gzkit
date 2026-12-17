@@ -26,6 +26,7 @@ from tests.commands.common import CliRunner, _quick_init
 
 _OUTCOME = {
     "code": "SES1.1",
+    "capability": "SES1",
     "statement": "The operator can resume a session.",
     "owner": "g0",
     "user_facing": False,
@@ -53,6 +54,18 @@ def _seed_catalog() -> None:
     family = {"code": "SES", "band": "product", "name": "Session", "scope": "One."}
     for kind, entries in (
         ("families", [family]),
+        (
+            "capabilities",
+            [
+                {
+                    "code": "SES1",
+                    "family": "SES",
+                    "name": "Session resume",
+                    "scope": "One.",
+                    "retired": False,
+                }
+            ],
+        ),
         ("outcomes", [_OUTCOME]),
         ("reqs", [_REQ]),
         ("externals", []),

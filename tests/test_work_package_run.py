@@ -117,6 +117,7 @@ def _req(req_id: str, revision: int = 2) -> CatalogReq:
 def _catalog(revision: int = 2) -> Catalog:
     outcome = Outcome(
         code="SES1.1",
+        capability="SES1",
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,
