@@ -1476,6 +1476,18 @@ class TestUnreviewedCanariesReachSessionStart(unittest.TestCase):
         self.assertEqual(found, ["pending-one"])
         owner.assert_called_once_with(Path("/repo"))
 
+    def test_the_drydock_silences_the_pending_review_list(self):
+        """Operator ruling 2026-12-17 ("A"): canaries are off out of service, their reviews
+        included; the list returns with the alarms at `gz mx exit`."""
+        with (
+            mock.patch("gzkit.mx.alarms.alarms_off", return_value=True) as off,
+            mock.patch("gzkit.guard_canary.unreviewed", return_value=["pending-one"]) as owner,
+        ):
+            found = self.mod.collect_unreviewed_canaries(Path("/repo"))
+        self.assertIsNone(found)
+        off.assert_called_once_with(Path("/repo"))
+        owner.assert_not_called()
+
     def test_a_hand_set_reviewed_by_does_not_silence_the_announcement(self):
         """The field is a projection; only a ledger review event counts (GHI #1161)."""
         live = load_canaries(REPO_ROOT)[0].model_dump()
@@ -1547,9 +1559,10 @@ class TestUnreviewedCanariesReachSessionStart(unittest.TestCase):
     def test_the_boot_hook_agrees_with_the_library_on_the_live_registry(self):
         from gzkit import guard_canary  # noqa: PLC0415
 
-        self.assertEqual(
-            self.mod.collect_unreviewed_canaries(REPO_ROOT), guard_canary.unreviewed(REPO_ROOT)
-        )
+        # The predicate's agreement is the subject, whatever condition the live tree is in.
+        with mock.patch("gzkit.mx.alarms.alarms_off", return_value=False):
+            found = self.mod.collect_unreviewed_canaries(REPO_ROOT)
+        self.assertEqual(found, guard_canary.unreviewed(REPO_ROOT))
 
 
 def subprocess_completed(stdout: str = "", returncode: int = 0):

@@ -29,6 +29,7 @@ from gzkit import guard_canary as gc
 from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
+from gzkit.mx.alarms import alarms_off
 from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
 from gzkit.registries import registry_path
 from tests.witness_marker import marker_above
@@ -233,6 +234,11 @@ class TestTheBindingReadsCodeOnly(unittest.TestCase):
 
 
 class TestTheLiveRegistry(unittest.TestCase):
+    @unittest.skipIf(
+        alarms_off(_ROOT),
+        "the drydock holds canaries off: a control landed out of service owes its canary by "
+        "`gz mx exit`, whose re-run is marked exiting and runs this (operator ruling 2026-12-17)",
+    )
     def test_every_registered_claim_has_a_bound_canary_or_a_disclosure(self):
         self.assertEqual(gc.check_canaries(_ROOT, _registered()), [])
 
@@ -329,6 +335,24 @@ class TestTheKillSweepStep(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             result = _sweep(Path(tmp))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_drydock_holds_the_sweep_off_until_the_exit(self):
+        """Operator ruling 2026-12-17 ("A"): no canary runs while the drydock holds the
+        alarms off; `gz mx exit`'s re-run, marked exiting, turns the sweep back on."""
+        # given
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _planted_tree(root, _BLIND_TEST)
+            with (
+                mock.patch.object(gc, "alarms_off", return_value=True) as off,
+                mock.patch.object(gc, "run_canaries") as runs,
+            ):
+                # when
+                code = gc.sweep_main(root)
+        # then
+        self.assertEqual(code, 0)
+        off.assert_called_once_with(root.resolve())
+        runs.assert_not_called()
 
     def test_the_sweep_runs_in_the_full_tier_and_not_per_change(self):
         from gzkit.commands.quality import _select_check_steps  # noqa: PLC0415

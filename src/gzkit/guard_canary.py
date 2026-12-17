@@ -45,6 +45,7 @@ from gzkit.core import exceptions as gz_errors
 from gzkit.core.validation_rules import ValidationError
 from gzkit.ledger import Ledger
 from gzkit.ledger_events import guard_canary_reviewed_event
+from gzkit.mx.alarms import alarms_off
 from gzkit.red_witness import witnessing
 from gzkit.registries import load_registry, registry_path
 
@@ -530,14 +531,23 @@ def sweep_main(project_root: Path | None = None) -> int:
     The kill sweep is comprehensive and serial: one subprocess per mutant on an isolated
     copy. It runs in the full tier of `gz check`, never in the unit tier, where it set the
     whole tier's wall time (GHI #1191). A project with no canary registry has nothing to
-    sweep and passes.
+    sweep and passes. While the drydock holds the slow alarms off it runs no canary and
+    passes; `gz mx exit` re-runs it with the marker exiting, at full strength.
 
     Returns:
-        0 when every canary's mutant is killed or there is no canary registry; 3 when a mutant
+        0 when every canary's mutant is killed, there is no canary registry or the drydock
+        holds the alarms off; 3 when a mutant
         survives or a canary produces no run.
 
     """
     root = (project_root or Path.cwd()).resolve()
+    if alarms_off(root):
+        sys.stdout.write(
+            "[safe mode] guard-canary-sweep is off until gz mx exit: the drydock holds the "
+            "slow alarms off, and the exit's re-run turns the sweep back on (operator ruling "
+            "2026-12-17).\n"
+        )
+        return 0
     if not registry_path(root, _CANARY_REGISTRY).is_file():
         print("guard-canary-sweep: no canary registry; nothing to sweep.")
         return 0

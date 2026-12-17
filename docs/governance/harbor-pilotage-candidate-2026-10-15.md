@@ -320,6 +320,13 @@ Suspended while `.gzkit/mx.json` carries `mode: safe`, by the ruling of 2026-10-
   the Prime Directive's *fix immediately* waits for the exit while its *every defect
   trackable* binds through that list. Lint and fast-static debt is the exception: each task
   sweeps what it lints, and none goes on the list.
+- The guard canaries, by the ruling of 2026-12-17 (operator, verbatim: *"disable canaries during
+  dry dock - they grind"*, then *"A"*). The kill sweep runs no mutant while the marker holds
+  the alarms off, in every `gz check` scope and in CI, the full-strength report included
+  (`gzkit.guard_canary.sweep_main`); the live-registry binding test is skipped; and session
+  start lists no canary awaiting review. A control landed out of service owes its canary by the
+  exit, booked on § List of discrepancies, not on landing. `gz mx exit` re-runs all three with
+  the marker exiting.
 
 Not suspended, under any reading. *Corrected 2026-12-07* (W47): two lists are named apart. **The
 floor** is `GATE5_INVARIANTS` (`mx/invariants.py`), five guards pinned by name: gate5-attestation,

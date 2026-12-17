@@ -1237,15 +1237,21 @@ def collect_unreviewed_canaries(repo_root: Path) -> list[str] | None:
     This reader once re-applied a ``reviewed_by`` predicate of its own; a second copy of a
     predicate is the drift GHI #1162 closed for OBPI ids, so there is now one.
     Guarded end-to-end: any failure (gzkit not importable, a missing or malformed
-    registry) returns ``None`` so the boot hook never crashes.
+    registry) returns ``None`` so the boot hook never crashes. While the drydock holds the
+    alarms off, canaries are off and their reviews with them (operator ruling 2026-12-17,
+    "A"), so nothing is announced until `gz mx exit`.
 
     Returns:
-        The unreviewed canary claim ids, or None when gzkit's guard-canary lookup raises.
+        The unreviewed canary claim ids, or None when the drydock holds the alarms off or
+        gzkit's guard-canary lookup raises.
 
     """
     try:
         from gzkit.guard_canary import unreviewed
+        from gzkit.mx.alarms import alarms_off  # noqa: PLC0415 - optional: gzkit may be absent
 
+        if alarms_off(repo_root):
+            return None
         return unreviewed(repo_root)
     except Exception:
         return None
