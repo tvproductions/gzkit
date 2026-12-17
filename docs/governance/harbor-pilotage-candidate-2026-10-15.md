@@ -2022,6 +2022,53 @@ at one (a REQ's `member_of`, a work package's `outcome`, `outcome_transitioned`,
 event), the code a label beside it; B, by its code, the id on the outcome record only; C, the id in
 events and the code in records. Operator: *"A"*. No line is added.
 
+**Why the drydock has taken so long, and the levers.** The operator, verbatim: *"this has taken far
+too long (dry dock), why?"* Measured from the record that day: 2,158 commits since 2026-10-20, 683
+touching code and 873 the governance docs; 3,192 operator rulings in the store; about 300 rulings on
+RP-12's repair kit and 95 on the taxonomy walk; this contract at 2,897 lines; the replacement itself
+begun on 2026-12-16 (step 0). Put: A, fewer stops, the session settling what canon or the code
+already answers and batching the questions that are the operator's per task, the independent review
+per task kept; B, a narrower exit, the replacement (steps 1 to 6), the rest filed for civil rule; C,
+both; D, no independent review per task. Operator: *"C"*.
+
+**The exit reviewed item by item.** A draft moving items 1, 2, 5, 6 and 7, step 7 and item 9's ADR
+inventory out of the drydock was refused (operator, verbatim: *"no, we need to review some of
+those - they are connected to the main work"*, then *"one at a time, review these with me one at a
+tie"*). Each was put alone, with its measured state and its connection to steps 1 to 6:
+
+- Item 1, context budgets (25 surfaces over budget, advisory until 1.0): out, to civil rule under
+  `RP-0007` (operator, verbatim: *"move context budgets out of the drydock"*).
+- Item 2, the identity resolver: kept (*"keep the identity resolver inside the drydock"*). The
+  identifier module and the catalog's parent fields stand; the ten sites left in
+  `data/id_seam_baseline.json` derive a parent from an old task id's spelling and close with steps
+  3 and 7.
+- Item 5, contradicted canon: kept, scoped to the canon steps 1 to 6 contradict (*"keep contradicted
+  canon inside, scoped to steps 1 to 6. yes we need to retire contradicted canon, it is part of the
+  work."*); the wider stale-docs sweep (GHI #1188) goes to civil rule.
+- Item 6, the in-flight work: kept as it stands, the plan booked and act 4 run (*"keep the in-flight
+  work plan inside the drydock"*).
+- Item 7, the Astral toolchain: kept (*"keep it and close it immediately - it is silly to just keep
+  it lingering."*). Read that day: `RP-0009-astral-toolchain` closed on 2026-10-29, its baseline
+  empty and its witness passing at full strength, so item 7 reads true.
+- Step 7, the OBPI's migration to the work order and `gz obpi`'s removal (`RP-0014`): kept (*"yes,
+  it is VITAL to retire that conflicting system, it is the whole point of focusing on the
+  replacement ALM framework"*).
+- Item 9's ADR reconciliation inventory: kept, done after step 7 at the handback (*"keep the ADR
+  reconciliation list inside the drydock. Permit gzkit proper use of ASRs and ADRs."*). Canon held
+  no architecturally significant requirement. Put: A, an ASR a catalog REQ marked significant,
+  naming its deciding ADR in a field; B, a record kind of its own; C, the direction recorded now and
+  the mechanism designed after step 1. Operator: *"their correct connotations and purposes: ADRs and
+  ASRs (Architecturally significant requirements). C."*, then *"or A"*, then, reminded that the
+  catalog REQ is being finalized in step 1 anyway, *"you said it would be easy because we are doing
+  thid work anyway"*: A. An ADR records an architecture decision, an ASR is a requirement significant
+  enough to force one, and each is used for that purpose: a catalog REQ carries its architectural
+  significance and, in a field, the ADR that decides it (W3's parent-in-a-field), built with step 1's
+  REQ, and the inventory labels each retained ADR with the ASRs it answers.
+
+So only item 1 leaves the exit. `RP-0007`'s lines graded *blocks return to service* are regraded
+*due by* civil rule's first context cut, `RP-0007` their holder; no other line moves. Which of the
+packages carrying none of the kept items must still close before the exit is not yet reviewed.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
