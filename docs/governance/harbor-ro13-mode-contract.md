@@ -68,7 +68,7 @@ The shrink-only baseline of controls with no MEL entry, closed at zero, read fro
 
 Amended 2026-11-04 by RP-12's ruling 18 (operator, verbatim: *"A"*): the MEL entry's accepted state that F1 lands is derived from RP-12's red-witness (I) review event at restoration, never set by hand, and this witness reads that event.
 
-Amended 2026-12-18 (the contract's § Rulings of 2026-12-18, operator: *"A"*): the foundation tranche closes before the exit, and the baseline is read there as counted and shrink-only; the retrofit tranches run at civil rule, `RP-0013` their holder, and the last closes the baseline at zero.
+Amended 2026-12-18 (the contract's § Rulings of 2026-12-18, operator: *"A"*): the foundation tranche closes before the exit, and the baseline is read there as counted and shrink-only; the retrofit tranches run at civil rule, `RP-0013` their holder, and the last closes the baseline at zero. Every control altered since the drydock opened, code and model-oriented, takes its entry and self-test before the exit, since the dock trial re-runs its pair (the same section, operator: *"A"*).
 
 ## Revision of 2026-12-07 (W35)
 
