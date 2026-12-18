@@ -2082,9 +2082,23 @@ first context cut, `RP-0007` their holder. The seven stay blocking: the five `gz
 no gate (F2), the two OBPI-0.39.0 briefs without their security sensitivity, the empty security
 walkthrough (F3, F4), findings F1 to F24, and the three hexagon-test lines (the gates, the variant
 gate, which waits on step 1's REQ, and the 69 findings). The exit's full-strength re-run would
-refuse on the sensitivity line and the 69 findings whatever their grade. No other line moves. Which
+refuse on the sensitivity line and the 69 findings whatever their grade. No other line moves
+(*corrected 2026-12-18*: `RP-0001`'s two lines are item 1's too, and moved; § Rulings of
+2026-12-18). Which
 of the packages carrying none of the kept items must still close before the exit is not yet
 reviewed.
+
+## Rulings of 2026-12-18
+
+**The exit review, package by package.** The packages carrying none of the kept exit items are put
+to the operator one at a time (operator, verbatim, on 2026-12-17: *"one at a time, review these
+with me"*), each with its open lines and its connection to steps 1 to 6; for each, the package
+closes before the exit or its lines move to civil rule.
+
+- `RP-0001`, measuring the cut: its two lines (GHI #1252's effectiveness flight; the session
+  orientation and the skill descriptions back over budget) are exit item 1's own, which moved to
+  civil rule on 2026-12-17, and the regrade of that day missed them. Put: A, regrade both *due by*
+  civil rule's first context cut, `RP-0007` their holder; B, keep both blocking. Operator: *"A"*.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
@@ -2605,8 +2619,8 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 
 ### RP-0001 (RP-1) — measuring the cut {#rp-1-measuring-the-cut}
 
-- `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — GHI #1252's effectiveness flight, run once the alarms are on. Authority: operator, 2026-10-25, *"B"*.
-- `open` **blocks return to service** — acts (a) and (c) regressed: the session orientation reads 5,464 B against its 4,000 B budget, and the skill descriptions 6,744 chars against 6,000 (5,938 at act (c)). Cleared when both are met again and measured. Authority: operator, 2026-12-06, verbatim *"yes, blocks"* (§ Rulings of 2026-12-06, finding 8).
+- `open` **due by a named event** (regraded 2026-12-18, § Rulings of 2026-12-18; was *blocks return to service*; regraded 2026-12-06, § Rulings of 2026-12-06; disposition **restored**) — GHI #1252's effectiveness flight, run once the alarms are on. Authority: operator, 2026-10-25, *"B"*. Due by civil rule's first context cut, `RP-0007` its holder.
+- `open` **due by a named event** (regraded 2026-12-18, § Rulings of 2026-12-18; was *blocks return to service*) — acts (a) and (c) regressed: the session orientation reads 5,464 B against its 4,000 B budget, and the skill descriptions 6,744 chars against 6,000 (5,938 at act (c)). Cleared when both are met again and measured. Authority: operator, 2026-12-06, verbatim *"yes, blocks"* (§ Rulings of 2026-12-06, finding 8). Due by civil rule's first context cut, `RP-0007` its holder.
 
 ### RP-0002 (RP-2) — the identity seam {#rp-2-the-identity-seam}
 
