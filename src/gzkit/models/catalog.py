@@ -72,7 +72,7 @@ OUTCOME_ID_PATTERN = rf"^{OutRecordId.body()}$"
 
 #: Where an outcome's specification lives: a Markdown file under `docs/design/outcomes/`, null
 #: until the outcome is specified (contract § Rulings of 2026-12-17, operator: "A").
-OUTCOME_SPECIFICATION_PATTERN = r"^docs/design/outcomes/[^/].*\.md$"
+OUTCOME_SPECIFICATION_PATTERN = r"^docs/design/outcomes/[A-Za-z0-9][A-Za-z0-9_-]*\.md$"
 
 #: The five doors an outcome enters by, a closed set: RP-11 ruling 2's pool entry (a draft
 #: feature package, W71), R&D disposition, deferred finding, operator's word and accepted ADR,

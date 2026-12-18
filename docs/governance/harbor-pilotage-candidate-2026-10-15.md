@@ -2203,6 +2203,14 @@ code (requirements model § 13.6), `modules` in the repair footprint's shape, ea
 The record's eleven new tests are held hexagon tests with no REQ to cover yet; carried, each
 authorized, on the operator's *"A"* (as the capability records' were on 2026-12-17).
 
+The task's independent review found two defects and two gaps, each repaired before the next task:
+renamed and promoted ADRs were refused and their superseded ids accepted (now read through the
+ledger's rename map); a run record or specification path could climb out of its folder (now a
+file directly in it); the anchor read missed headings the docs build makes and took a fenced
+comment for one (now read as python-markdown reads it, agreeing on all 937 anchors of
+`docs/rnd/`); and both controls left a check or a door unplanted (now each loosened branch fails
+its control). Its three new held hexagon tests carried, each authorized, on the operator's *"A"*.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

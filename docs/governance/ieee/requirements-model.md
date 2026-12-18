@@ -86,6 +86,10 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
   - Writer: the `catalog admit` verb, ruled under RP-11 ruling 1 and not built.
   - *Amended 2026-12-16* (§ 13.6): each outcome's record id is `OUT-nnnn-<slug>`, its code beside it,
     with a Markdown specification the operator approves.
+  - *Landed 2026-12-18* (the pilotage contract's § Rulings of 2026-12-17 and 2026-12-18): each
+    outcome carries `id`, `source` (`{door, record}`, one of five doors, the record read where it
+    lives), `modules` (at least one literal path) and `specification` (a Markdown file under
+    `docs/design/outcomes/`, null until specified), each held by `gz validate --catalog`.
 - **`reqs.json`**: the requirements.
   - Model `CatalogReq` or `RepairReq`, marked by `specialization`; 0 held.
   - Writer: `gz wp req new` for a repair requirement (RP-12 ruling 48). A catalog REQ's writer is

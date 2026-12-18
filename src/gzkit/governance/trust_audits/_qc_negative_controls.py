@@ -2512,6 +2512,8 @@ def _catalog_project(
 
 #: The operator's ruling each control's outcomes are admitted on, booked in its ledger.
 _NC_RULING_TS = "2026-12-18T09:00:00.000000+00:00"
+#: An insight pointer the agent booked, which no outcome may name as the operator's word.
+_NC_AGENT_TS = "2026-12-18T09:30:00.000000+00:00"
 
 
 def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -2752,11 +2754,11 @@ def _build_catalog_parentage() -> Path:
 
 
 def _build_catalog_outcome_identity() -> Path:
-    """Plant an outcome id number reused and a module naming no literal path (§ 13.6; RP-11).
+    """Plant an outcome id reused, its number reused and a module naming no literal path.
 
-    SES1.2 reuses SES1.1's number under another slug, and SES1.3 declares `s*/x.py`, whose
-    glob first segment names no literal path. SES1.1 is valid, so a finding on it alone, or
-    on any other field, is a decoy firing.
+    SES1.4 repeats SES1.1's whole id, SES1.2 reuses its number under another slug, and SES1.3
+    declares `s*/x.py`, whose glob first segment names no literal path (§ 13.6; RP-11 ruling
+    1). A finding on any other field is a decoy firing.
 
     Returns:
         The project root.
@@ -2766,16 +2768,20 @@ def _build_catalog_outcome_identity() -> Path:
         _nc_outcome("SES1.1"),
         _nc_outcome("SES1.2", id="OUT-0011-reused"),
         _nc_outcome("SES1.3", modules=["src/", "s*/x.py"]),
+        _nc_outcome("SES1.4", id="OUT-0011-ses1-1"),
     ]
     return _catalog_project("catalog-outcome-identity", outcomes, [])
 
 
 def _build_catalog_outcome_sources() -> Path:
-    """Plant a source out of its door's form, a source never booked and a missing specification.
+    """Plant a source out of its door's form, one held nowhere at each door, and no specification.
 
     SES1.2 names `yesterday` through the operator door, whose record is a timestamp; SES1.3
-    names `DSC-0009-unbooked`, a deferred finding the ledger never booked; SES1.4 names a
-    specification no file backs. SES1.1's ruling is booked, so a finding naming it is a decoy.
+    names a deferred finding the ledger never booked, SES1.5 an ADR it never booked, SES1.6 a
+    run record's decision the file has no heading for, SES1.7 a feature package, which no
+    store holds yet, and SES1.8 an insight pointer the agent booked, not the operator; SES1.4
+    names a specification no file backs. SES1.1's ruling is booked, so a finding naming it is
+    a decoy.
 
     Returns:
         The project root.
@@ -2786,8 +2792,21 @@ def _build_catalog_outcome_sources() -> Path:
         _nc_outcome("SES1.2", source={"door": "operator", "record": "yesterday"}),
         _nc_outcome("SES1.3", source={"door": "deferred_finding", "record": "DSC-0009-unbooked"}),
         _nc_outcome("SES1.4", specification="docs/design/outcomes/OUT-0014-missing.md"),
+        _nc_outcome("SES1.5", source={"door": "adr", "record": "ADR-0.9.0-unbooked"}),
+        _nc_outcome(
+            "SES1.6", source={"door": "rnd_disposition", "record": "docs/rnd/nc-run.md#decision-b"}
+        ),
+        _nc_outcome("SES1.7", source={"door": "feature_package", "record": "FP-0001-nc"}),
+        _nc_outcome("SES1.8", source={"door": "operator", "record": _NC_AGENT_TS}),
     ]
-    return _catalog_project("catalog-outcome-sources", outcomes, [])
+    root = _catalog_project("catalog-outcome-sources", outcomes, [])
+    _write(root / "docs" / "rnd" / "nc-run.md", "# NC run\n\n## decision · a\n")
+    rows: list[dict[str, object]] = [
+        {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": ts, "ts": ts, "source": by}
+        for ts, by in ((_NC_RULING_TS, "operator"), (_NC_AGENT_TS, "agent"))
+    ]
+    _write_jsonl(root / ".gzkit" / "ledger.jsonl", rows)
+    return root
 
 
 def _build_catalog_coverage() -> Path:

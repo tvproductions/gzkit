@@ -1374,16 +1374,17 @@ def _ep_catalog_parentage(root: Path) -> list[ValidationError]:
 
 
 def _ep_catalog_outcome_identity(root: Path) -> list[ValidationError]:
-    """Both planted identity breaches must fire, and the valid outcome must not.
+    """All three planted identity breaches must fire, and nothing else.
 
     Returns:
-        The two findings, or nothing when one is missing or a decoy fired.
+        The three findings, or nothing when one is missing or a decoy fired.
 
     """
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
 
     errors = audit_catalog(root)
     planted = (
+        "Outcome ids OUT-0011-ses1-1 appear more than once",
         "Outcome id numbers OUT-0011 appear more than once",
         "Outcomes SES1.3 ('s*/x.py') declare a module",
     )
@@ -1394,10 +1395,10 @@ def _ep_catalog_outcome_identity(root: Path) -> list[ValidationError]:
 
 
 def _ep_catalog_outcome_sources(root: Path) -> list[ValidationError]:
-    """All three planted source and specification breaches must fire, the valid one must not.
+    """All seven planted source and specification breaches must fire, the valid one must not.
 
     Returns:
-        The three findings, or nothing when one is missing or a decoy fired.
+        The seven findings, or nothing when one is missing or a decoy fired.
 
     """
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
@@ -1407,6 +1408,10 @@ def _ep_catalog_outcome_sources(root: Path) -> list[ValidationError]:
         "Outcome SES1.2 names 'yesterday' through the operator door, whose record is",
         "Outcome SES1.3 names 'DSC-0009-unbooked' through the deferred_finding door, and no",
         "Outcome SES1.4 names its specification",
+        "Outcome SES1.5 names 'ADR-0.9.0-unbooked' through the adr door, and no",
+        "Outcome SES1.6 names 'docs/rnd/nc-run.md#decision-b' through the rnd_disposition",
+        "Outcome SES1.7 names 'FP-0001-nc' through the feature_package door, and no",
+        "Outcome SES1.8 names '2026-12-18T09:30:00.000000+00:00' through the operator door, and",
     )
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
     decoy = any("SES1.1" in error.message for error in errors)

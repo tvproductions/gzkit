@@ -13721,6 +13721,27 @@
       "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
       "authorized_by": "g0",
       "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_a_path_out_of_its_folder_is_refused",
+      "reason": "A new held hexagon test of step 1's outcome identity task, added by its independent review's repairs (renamed ADRs, paths kept in their folders, anchors read as the docs build reads them; requirements model § 13.6; RP-11 ruling 2; the contract's § Rulings of 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_a_renamed_adr_is_named_by_its_current_id",
+      "reason": "A new held hexagon test of step 1's outcome identity task, added by its independent review's repairs (renamed ADRs, paths kept in their folders, anchors read as the docs build reads them; requirements model § 13.6; RP-11 ruling 2; the contract's § Rulings of 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_a_run_record_heading_reads_as_the_docs_build_reads_it",
+      "reason": "A new held hexagon test of step 1's outcome identity task, added by its independent review's repairs (renamed ADRs, paths kept in their folders, anchors read as the docs build reads them; requirements model § 13.6; RP-11 ruling 2; the contract's § Rulings of 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
     }
   ]
 }

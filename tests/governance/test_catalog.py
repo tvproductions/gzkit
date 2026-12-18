@@ -19,6 +19,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.governance.trust_audits.catalog import audit_catalog
+from gzkit.governance.trust_audits.catalog_sources import heading_anchors
 from gzkit.models.catalog import (
     CATALOG_FILES,
     Capability,
@@ -635,6 +636,64 @@ class TestOutcomeRecords(_Tree):
         # then
         self.assertEqual([e.field for e in errors], ["outcomes"])
         self.assertIn(record, errors[0].message)
+
+    def test_a_renamed_adr_is_named_by_its_current_id(self):
+        """The ruling of 2026-12-18: an ADR is read where it lives, which for a renamed or
+        promoted ADR is the ledger's rename map, so its current id passes and its old one fails."""
+        # given
+        self.book_row("adr_created", "ADR-pool.first-name")
+        self.book_row("artifact_renamed", "ADR-pool.first-name", new_id="ADR-0.2.0-first-name")
+        self.book_row("adr_created", "ADR-0.1.0-before")
+        self.book_row("artifact_renamed", "ADR-0.1.0-before", new_id="ADR-0.1.0-after")
+        # when
+        found = {
+            record: self.audit_with([_outcome("SES1.1", source={"door": "adr", "record": record})])
+            for record in ("ADR-0.2.0-first-name", "ADR-0.1.0-after", "ADR-0.1.0-before")
+        }
+        # then
+        self.assertEqual(found["ADR-0.2.0-first-name"], [])
+        self.assertEqual(found["ADR-0.1.0-after"], [])
+        self.assertEqual([e.field for e in found["ADR-0.1.0-before"]], ["outcomes"])
+
+    def test_a_path_out_of_its_folder_is_refused(self):
+        """The ruling of 2026-12-18: a run record is a file directly under docs/rnd/, and a
+        specification one directly under docs/design/outcomes/; neither path climbs out."""
+        # given
+        target = self.root / "docs" / "governance" / "x.md"
+        target.parent.mkdir(parents=True)
+        target.write_text("# Rulings\n", encoding="utf-8")
+        climbing = {"door": "rnd_disposition", "record": "docs/rnd/../governance/x.md#rulings"}
+        # when
+        errors = self.audit_with([_outcome("SES1.1", source=climbing)])
+        # then
+        self.assertEqual([e.field for e in errors], ["outcomes"])
+        for value in ("docs/design/outcomes/../../README.md", "docs/design/outcomes/sub/x.md"):
+            with self.subTest(specification=value), self.assertRaises(PydanticValidationError):
+                Outcome.model_validate(_outcome("SES1.1", specification=value))
+
+    def test_a_run_record_heading_reads_as_the_docs_build_reads_it(self):
+        """The anchor is the docs build's (toc and attr_list): a fenced comment is no heading,
+        a repeat takes `_1`, and quoted, setext, list-item and `{#id}` headings all count."""
+        # given
+        text = (
+            "# Probe\n\n## decision · pick A\n\n## decision · pick A\n\n"
+            "```python\n# decision fake\n```\n\n> ## decision quoted\n\n"
+            "## With an attr {#custom-id}\n\nDecision setext\n---------------\n\n"
+            "- #42 in a list\n"
+        )
+        # when
+        anchors = heading_anchors(text)
+        # then
+        expected = {
+            "probe",
+            "decision-pick-a",
+            "decision-pick-a_1",
+            "decision-quoted",
+            "custom-id",
+            "decision-setext",
+            "42-in-a-list",
+        }
+        self.assertEqual(anchors, expected)
 
 
 class TestWorkPackages(_Tree):

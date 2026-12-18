@@ -7,16 +7,22 @@ its record's form and has `gz validate --catalog` read each where it lives (oper
 
 * a feature package's `FP-nnnn-<slug>`, held by the feature package store, which RP-4 lands;
   until it does, no feature package can be named;
-* an R&D disposition's run record, `docs/rnd/<run>.md#<decision>`, the anchor a heading of
-  that file as the docs build spells it;
+* an R&D disposition's run record, `docs/rnd/<run>.md#<decision>`, the run record a file
+  directly under `docs/rnd/` and the anchor one of its headings as the docs build spells it;
 * a deferred finding's `DSC-nnnn-<slug>`, booked by `discrepancy_recorded`;
 * the operator's word, the timestamp of an `insight_recorded` pointer whose source is the
   operator;
-* an ADR, by `ADR-nnnn-<slug>` or a legacy `ADR-x.y.z-<slug>`, booked by `adr_created`.
+* an ADR, by `ADR-nnnn-<slug>` or a legacy `ADR-x.y.z-<slug>`, booked by `adr_created` and
+  still its own name: a renamed or promoted ADR is named by its current id, never its old one.
+
+These checks read the ledger and the tree, so they run in the audit's second phase, after the
+store's schema and structure hold, as the other ledger-reading checks do: a structure finding
+is repaired first, and the source checks then run on a store that parses.
 """
 
 import re
 import unicodedata
+from collections import Counter
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -30,13 +36,14 @@ from gzkit.core.domain.identifiers import (
 from gzkit.kernel import ValidationErrors
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
     from gzkit.ledger import Ledger
     from gzkit.models.catalog import Catalog, Outcome
 
 #: An R&D disposition's record: a run record under `docs/rnd/` and its decision's anchor.
-_RND_RECORD = re.compile(r"docs/rnd/(?P<path>[^#\s]+\.md)#(?P<anchor>[a-z0-9_-]+)")
+_RND_RECORD = re.compile(r"docs/rnd/(?P<path>[a-z0-9][a-z0-9-]*\.md)#(?P<anchor>[a-z0-9_-]+)")
 
 #: Each door's record form, in words, for a refusal to name.
 _FORMS = {
@@ -95,13 +102,78 @@ def heading_anchor(heading: str) -> str:
     return re.sub(r"[-\s]+", "-", re.sub(r"[^\w\s-]", "", folded).strip().lower())
 
 
+#: The Markdown the docs build reads a heading through: a fence opening or closing, a block
+#: quote's markers, a list item's marker, an ATX heading (no space needed after its hashes), a
+#: setext underline, an attribute list, and the inline links and tags its text renders away.
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_QUOTE = re.compile(r"^(?: {0,3}>[ ]?)+")
+_ITEM = re.compile(r"^ {0,3}(?:[-*+]|\d+[.)])[ \t]+")
+_ATX = re.compile(r"^#{1,6}(?!#)\s*(?P<text>.*?)[ \t]*#*[ \t]*$")
+_SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+_ATTRS = re.compile(r"[ \t]*\{:?(?P<attrs>[^}]*)\}[ \t]*$")
+_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _fence_after(fence: str | None, opened: re.Match[str] | None) -> str | None:
+    if fence is None:
+        return opened.group(1) if opened is not None else None
+    marker = opened.group(1) if opened is not None else ""
+    closes = marker[:1] == fence[0] and len(marker) >= len(fence)
+    return None if closes else fence
+
+
+def _headings(text: str) -> Iterator[str]:
+    """Yield each heading's text, read as python-markdown reads it outside fenced code."""
+    fence: str | None = None
+    previous: str | None = None
+    for raw in text.splitlines():
+        line = _QUOTE.sub("", raw)
+        opened = _FENCE.match(line)
+        if fence is not None or opened is not None:
+            fence, previous = _fence_after(fence, opened), None
+            continue
+        atx = _ATX.match(_ITEM.sub("", line))
+        heading = "" if atx is None else str(atx["text"])
+        if heading:
+            yield heading
+            previous = None
+        elif previous is not None and _SETEXT.match(line):
+            yield previous.strip()
+            previous = None
+        else:
+            indented = line.startswith(("    ", "\t"))
+            previous = line if line.strip() and not indented else None
+
+
+def heading_anchors(text: str) -> set[str]:
+    """Read every anchor the docs build gives a document's headings (toc and attr_list).
+
+    Returns:
+        Each heading's `{#id}` where its attribute list names one, else its spelled anchor,
+        a repeat suffixed `_1`, `_2` and on, as the toc extension numbers them.
+
+    """
+    anchors: set[str] = set()
+    seen: Counter[str] = Counter()
+    for heading in _headings(text):
+        attrs = _ATTRS.search(heading)
+        custom = re.search(r"#([\w-]+)", attrs["attrs"]) if attrs is not None else None
+        if custom is not None:
+            anchors.add(custom.group(1))
+            continue
+        bare = heading[: attrs.start()] if attrs is not None else heading
+        anchor = heading_anchor(_TAG.sub("", _LINK.sub(r"\1", bare)))
+        anchors.add(f"{anchor}_{seen[anchor]}" if seen[anchor] else anchor)
+        seen[anchor] += 1
+    return anchors
+
+
 def _anchors(path: Path) -> set[str]:
     try:
-        text = path.read_text(encoding="utf-8")
+        return heading_anchors(path.read_text(encoding="utf-8"))
     except OSError, UnicodeDecodeError:
         return set()
-    headings = re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", text, flags=re.MULTILINE)
-    return {heading_anchor(heading) for heading in headings}
 
 
 class _Held:
@@ -109,7 +181,8 @@ class _Held:
 
     def __init__(self, project_root: Path, ledger: Ledger) -> None:
         self.root = project_root
-        self.adrs = {row.id for row in ledger.query(event_type="adr_created")}
+        self.canonical = ledger.canonicalize_id
+        self.adrs = {self.canonical(row.id) for row in ledger.query(event_type="adr_created")}
         self.findings = {row.id for row in ledger.query(event_type="discrepancy_recorded")}
         self.rulings = {
             row.id
@@ -131,7 +204,7 @@ class _Held:
             case "operator":
                 return record in self.rulings
             case _:
-                return record in self.adrs
+                return record in self.adrs and self.canonical(record) == record
 
 
 def _source_breach(outcome: Outcome, held: _Held) -> str | None:
