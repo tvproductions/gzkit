@@ -2111,6 +2111,12 @@ closes before the exit or its lines move to civil rule.
   from this drydock; C, the whole package, retrofits included, before the exit. Operator: *"A"*.
   The same sentence of the doctrine names the budgets that moved to civil rule on 2026-12-17; that
   conflict is put on its own.
+- The budgets in the doctrine: `safe-mode-doctrine.md` § Standing exit measures read *"each within a
+  witnessed budget with an effectiveness report"*, against the ruling of 2026-12-17 that moved exit
+  item 1 to civil rule. Put: A, amend the doctrine as for `RP-0013`, each surface measured against
+  its witnessed budget at the exit and brought within it, with its effectiveness report, after the
+  exit under a named holder, `RP-0007` this drydock's; B, the budgets out of the standing exit
+  measures; C, the ruling of 2026-12-17 reversed. Operator: *"A"*.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
