@@ -33,6 +33,7 @@ from gzkit.models.catalog import (
     Criterion,
     Departure,
     Outcome,
+    OutcomeSource,
     RepairReq,
     WorkPackage,
 )
@@ -87,8 +88,12 @@ def _req(
 
 def _outcome(code: str) -> Outcome:
     return Outcome(
+        id=f"OUT-{int(code[3:].replace('.', '')):04d}-{code.lower().replace('.', '-')}",
         code=code,
         capability=code.partition(".")[0],
+        source=OutcomeSource(door="operator", record="2026-12-18T09:00:00.000000+00:00"),
+        modules=("src/",),
+        specification=None,
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,

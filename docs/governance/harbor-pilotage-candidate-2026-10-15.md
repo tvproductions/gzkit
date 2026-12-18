@@ -2182,6 +2182,27 @@ closes before the exit or its lines move to civil rule.
   review all five now; B, one blocking line under § Every open package, cleared by a real review of
   each through `gz-skill-review` as its own task before the exit; C, a GHI. Operator: *"b"*.
 
+**Step 1's outcome identity task, the record.** Canon settled the `OUT-nnnn-<slug>` id beside the
+code (requirements model § 13.6), `modules` in the repair footprint's shape, each a literal path
+(RP-11 ruling 1), `source` as `{door, record}` and the specification path (§ Rulings of
+2026-12-17), and a planted-defect control for each new check, as the parentage check's ruling of
+2026-12-17 set; none was put. Two points canon left open were put:
+
+- The record each door names. Put: A, a record that already exists, read where it lives: a
+  feature package's `FP-` id, an R&D run record and decision `docs/rnd/<run>.md#<decision>`, a
+  `DSC-` line, the timestamp of the operator's `insight_recorded` pointer, an ADR id in either
+  form; B, as A but the operator's verbatim words in place of the pointer; C, free text, only the
+  door checked. Operator: *"A"*. No feature package store exists yet, so the feature package door
+  admits nothing until RP-4 lands it.
+- Whether `modules` may be empty. Put first with an option that contradicted itself and then
+  re-put with primed labels; the operator, verbatim: *"don't do things like that, just show me
+  simple options"* (an insight record). Put simply: A, every outcome names at least one module
+  from admission; B, none at admission, the freeze refusing an outcome without them. Operator:
+  *"A"*.
+
+The record's eleven new tests are held hexagon tests with no REQ to cover yet; carried, each
+authorized, on the operator's *"A"* (as the capability records' were on 2026-12-17).
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

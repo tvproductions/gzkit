@@ -3401,7 +3401,7 @@ Validates the requirements catalog under `data/catalog/`, the store
 |------|-------|
 | `families.json` | The family legend, decision 8.3's eleven families in their product and common bands |
 | `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/harbor-ro11-intake.md`, rulings 5 to 7) |
-| `outcomes.json` | Outcomes, each a member of one capability named in its `capability` field (empty until RP-11's intake admits one) |
+| `outcomes.json` | Outcomes, each `OUT-nnnn-<slug>` beside its code, a member of one capability named in its `capability` field, naming its `source` (the door it entered by and the record behind it), its `modules` and its `specification` (empty until RP-11's intake admits one) |
 | `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
@@ -3421,6 +3421,17 @@ The structure checks:
   a capability's `family` is in the legend and its code opens with that family's
   (`SES` in `SES1`); an outcome's `capability` is in `capabilities.json` (RP-11
   ruling 7) and its code opens with that capability's (`SES1` in `SES1.4`);
+- an outcome's `OUT-` id and its number are used once, a retired outcome's
+  included, and each of its `modules` names a literal path (requirements model
+  § 13.6; RP-11 ruling 1);
+- an outcome's `source` names its record in its door's form, and the record
+  exists: a feature package's `FP-` id (refused until RP-4 lands the feature
+  package store), an R&D run record and decision heading
+  `docs/rnd/<run>.md#<decision>`, a `DSC-` line `discrepancy_recorded` booked,
+  the timestamp of an `insight_recorded` pointer whose source is the operator, or
+  an ADR id `adr_created` booked; its `specification`, once set, is a file that
+  exists (RP-11 ruling 2; the pilotage contract's § Rulings of 2026-12-17 and
+  2026-12-18);
 - a work package's number is used once, compared as a number so `WP-001` reuses
   `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
   package and each alias names one (rulings 2, 6);

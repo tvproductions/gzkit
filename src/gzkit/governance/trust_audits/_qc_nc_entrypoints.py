@@ -1373,6 +1373,48 @@ def _ep_catalog_parentage(root: Path) -> list[ValidationError]:
     return errors if caught == [1] * len(planted) and clean else []
 
 
+def _ep_catalog_outcome_identity(root: Path) -> list[ValidationError]:
+    """Both planted identity breaches must fire, and the valid outcome must not.
+
+    Returns:
+        The two findings, or nothing when one is missing or a decoy fired.
+
+    """
+    from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
+
+    errors = audit_catalog(root)
+    planted = (
+        "Outcome id numbers OUT-0011 appear more than once",
+        "Outcomes SES1.3 ('s*/x.py') declare a module",
+    )
+    caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
+    on_store = all(error.field == "outcomes" for error in errors)
+    clean = on_store and len(errors) == len(planted)
+    return errors if caught == [1] * len(planted) and clean else []
+
+
+def _ep_catalog_outcome_sources(root: Path) -> list[ValidationError]:
+    """All three planted source and specification breaches must fire, the valid one must not.
+
+    Returns:
+        The three findings, or nothing when one is missing or a decoy fired.
+
+    """
+    from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
+
+    errors = audit_catalog(root)
+    planted = (
+        "Outcome SES1.2 names 'yesterday' through the operator door, whose record is",
+        "Outcome SES1.3 names 'DSC-0009-unbooked' through the deferred_finding door, and no",
+        "Outcome SES1.4 names its specification",
+    )
+    caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
+    decoy = any("SES1.1" in error.message for error in errors)
+    on_store = all(error.field == "outcomes" for error in errors)
+    clean = on_store and not decoy and len(errors) == len(planted)
+    return errors if caught == [1] * len(planted) and clean else []
+
+
 def _ep_catalog_repair_reqs(root: Path) -> list[ValidationError]:
     """All five planted repair-REQ breaches must fire, and the valid one must not.
 

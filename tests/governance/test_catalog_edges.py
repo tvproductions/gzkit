@@ -74,8 +74,12 @@ _GATES = frozenset({1, 2, 3, 4, 5})
 
 def _outcome(code: str, **fields: object) -> Outcome:
     base: dict[str, object] = {
+        "id": f"OUT-{int(code[3:].replace('.', '')):04d}-{code.lower().replace('.', '-')}",
         "code": code,
         "capability": code.partition(".")[0],
+        "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+        "modules": ["src/"],
+        "specification": None,
         "statement": "The operator can resume a session.",
         "owner": "g0",
         "user_facing": False,
@@ -274,6 +278,11 @@ class TestAuditOverAProject(unittest.TestCase):
         (self.root / ".gzkit").mkdir()
         manifest = {"gates": {"lite": [1, 2], "heavy": [1, 2, 3, 4, 5]}}
         (self.root / ".gzkit" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        # The fixture outcome's source: the operator's ruling, booked as `gz insights remember
+        # --source operator` books it (the contract's § Rulings of 2026-12-18).
+        ruling = {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "source": "operator"}
+        ruling |= {"id": "2026-12-18T09:00:00.000000+00:00", "ts": "2026-12-18T09:00:01+00:00"}
+        (self.root / ".gzkit" / "ledger.jsonl").write_text(json.dumps(ruling) + "\n", "utf-8")
         self.write("families", [{"code": "SES", "band": "product", "name": "H", "scope": "S."}])
         self.write("capabilities", [_capability("SES1")])
         self.write("externals", [])

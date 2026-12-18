@@ -807,6 +807,9 @@ in this model disagrees, this section governs, and the earlier statement carries
 event or `release_recorded` event exists; the completion hook (`.claude/hooks/obpi-completion-validator.py`,
 `requires_human`) still lets exception mode self-close. Each is the owning package's work in the
 contract's order of work: steps 1 and 5 for the outcome and the release, RP-14 for the hook.
+*Landed 2026-12-18* (the contract's § Rulings of 2026-12-18): the outcome record's `OUT-` id,
+`source`, `modules` and `specification` in `gzkit.models.catalog`, held by `gz validate --catalog`;
+the specification approval event and the lifecycle of correction 4 are not yet built.
 
 ## Family schemes — the candidates, as drafted for selection
 

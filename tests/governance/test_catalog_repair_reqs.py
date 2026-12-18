@@ -238,7 +238,8 @@ class TestRepairReqStore(_Tree):
         }
         ledger = self.root / ".gzkit" / "ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
-        ledger.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        with ledger.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
         errors = self.audit()
         self.assertEqual([e.field for e in errors], ["reqs"])
         self.assertIn("REQ-0007-carry", errors[0].message)

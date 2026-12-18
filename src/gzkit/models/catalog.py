@@ -26,6 +26,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo
 
 from gzkit.core.domain.identifiers import (
     RETIRED_WORK_PACKAGE_IDS,
+    OutRecordId,
     ReqRecordId,
     RoRecordId,
     RpRecordId,
@@ -64,6 +65,19 @@ CAPABILITY_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*$"
 #: An outcome code: its family code, its capability's number and its own, `SES1.4`; exactly three
 #: catalog levels, so a bare capability code and a fourth level are refused (RP-11 rulings 3, 4).
 OUTCOME_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*\.[1-9][0-9]*$"
+
+#: An outcome's record id, `OUT-nnnn-<slug>`, its code kept beside it (requirements model § 13.6
+#: correction 2).
+OUTCOME_ID_PATTERN = rf"^{OutRecordId.body()}$"
+
+#: Where an outcome's specification lives: a Markdown file under `docs/design/outcomes/`, null
+#: until the outcome is specified (contract § Rulings of 2026-12-17, operator: "A").
+OUTCOME_SPECIFICATION_PATTERN = r"^docs/design/outcomes/[^/].*\.md$"
+
+#: The five doors an outcome enters by, a closed set: RP-11 ruling 2's pool entry (a draft
+#: feature package, W71), R&D disposition, deferred finding, operator's word and accepted ADR,
+#: named as the contract's § Rulings of 2026-12-17 rules them (operator: "A").
+OutcomeDoor = Literal["feature_package", "rnd_disposition", "deferred_finding", "operator", "adr"]
 
 #: A requirement's id, in the identifier module's form `REQ-nnnn-<slug>`, one sequence for both
 #: specializations (requirements model § 13.2, W17, W30; RP-12 ruling 45).
@@ -144,16 +158,47 @@ class Capability(BaseModel):
     retired: bool = Field(..., description="A retired code stays, so it is never reused.")
 
 
+class OutcomeSource(BaseModel):
+    """The door an outcome entered by and the record behind it, in that door's form.
+
+    The record forms (contract § Rulings of 2026-12-18, operator: "A"): a feature package's
+    `FP-` id, an R&D run record's `docs/rnd/<run>.md#<decision>`, a deferred finding's `DSC-`
+    line, the timestamp of the operator's `insight_recorded` pointer, an ADR's id in either
+    form. `gz validate --catalog` reads each where it lives.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    door: OutcomeDoor = Field(..., description="Which of the five doors (RP-11 ruling 2).")
+    record: str = Field(..., min_length=1, description="The record behind it, in its door's form.")
+
+
 class Outcome(BaseModel):
     """One outcome: a stable capability a family delivers."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    id: str = Field(
+        ...,
+        pattern=OUTCOME_ID_PATTERN,
+        description="`OUT-nnnn-<slug>`, the record id (requirements model § 13.6).",
+    )
     code: str = Field(
         ..., pattern=OUTCOME_CODE_PATTERN, description="Family code, capability and outcome number."
     )
     capability: str = Field(
         ..., pattern=CAPABILITY_CODE_PATTERN, description="Its capability's code (W3)."
+    )
+    source: OutcomeSource = Field(..., description="The door it entered by (RP-11 ruling 2).")
+    modules: tuple[str, ...] = Field(
+        ...,
+        min_length=1,
+        description="Its footprint, in a repair package's shape; a work package reads it.",
+    )
+    specification: str | None = Field(
+        ...,
+        pattern=OUTCOME_SPECIFICATION_PATTERN,
+        description="Its Markdown specification under docs/design/outcomes/, null until specified.",
     )
     statement: str = Field(..., min_length=1, description="What the outcome delivers.")
     owner: str = Field(..., min_length=1, description="Who owns the outcome.")

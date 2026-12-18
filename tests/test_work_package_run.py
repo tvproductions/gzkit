@@ -20,6 +20,7 @@ from gzkit.models.catalog import (
     Criterion,
     Departure,
     Outcome,
+    OutcomeSource,
     WorkPackage,
 )
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
@@ -116,8 +117,12 @@ def _req(req_id: str, revision: int = 2) -> CatalogReq:
 
 def _catalog(revision: int = 2) -> Catalog:
     outcome = Outcome(
+        id="OUT-0011-ses1-1",
         code="SES1.1",
         capability="SES1",
+        source=OutcomeSource(door="operator", record="2026-12-18T09:00:00.000000+00:00"),
+        modules=("src/",),
+        specification=None,
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,

@@ -880,6 +880,32 @@
       "binding_sha256": "11336b6506f4317d4d5f2d2f803da61ea319669c56208f296ac3a54516120a6d",
       "authority": "docs/governance/harbor-ro11-intake.md (RP-11 rulings 5 to 7, W3; the contract's § Rulings of 2026-12-17, the negative control ruled \"A\")",
       "proposed_by": "claude-code session 2026-12-17"
+    },
+    {
+      "claim_id": "requirements-catalog-outcome-identity",
+      "guard": "gzkit.governance.trust_audits.catalog:_outcome_identity_findings",
+      "failing_test": "tests.governance.test_catalog.TestOutcomeRecords.test_an_outcome_id_or_its_number_is_never_reused",
+      "mutation": {
+        "find": "    errors += _duplicates(\"outcomes\", \"Outcome id numbers\", numbers, _OUT_ID_RULE)\n",
+        "replace": "    errors += []\n",
+        "label": "an outcome id's number may be reused under another slug"
+      },
+      "binding_sha256": "985074fccbf1cab3a04d737cadce9914cee7d351d64cb1a48fc2daf1c02eb86f",
+      "authority": "docs/governance/ieee/requirements-model.md § 13.6 correction 2 (W17; the contract's § Rulings of 2026-12-18)",
+      "proposed_by": "claude-code session 2026-12-18"
+    },
+    {
+      "claim_id": "requirements-catalog-outcome-sources",
+      "guard": "gzkit.governance.trust_audits.catalog_sources:_source_breach",
+      "failing_test": "tests.governance.test_catalog.TestOutcomeRecords.test_each_door_names_a_record_that_exists",
+      "mutation": {
+        "find": "    if held.holds(door, record):\n",
+        "replace": "    if True:\n",
+        "label": "a source record in its door's form passes whether or not it exists"
+      },
+      "binding_sha256": "5304a02d724acd30e10a513eedd2211f6746610a083a15adfef1503ed697830d",
+      "authority": "docs/governance/harbor-ro11-intake.md (RP-11 ruling 2; the contract's § Rulings of 2026-12-17 and 2026-12-18)",
+      "proposed_by": "claude-code session 2026-12-18"
     }
   ]
 }

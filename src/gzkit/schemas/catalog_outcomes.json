@@ -4,6 +4,12 @@
       "additionalProperties": false,
       "description": "One outcome: a stable capability a family delivers.",
       "properties": {
+        "id": {
+          "description": "`OUT-nnnn-<slug>`, the record id (requirements model \u00a7 13.6).",
+          "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
         "code": {
           "description": "Family code, capability and outcome number.",
           "pattern": "^[A-Z]{3}[1-9][0-9]*\\.[1-9][0-9]*$",
@@ -15,6 +21,32 @@
           "pattern": "^[A-Z]{3}[1-9][0-9]*$",
           "title": "Capability",
           "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/OutcomeSource",
+          "description": "The door it entered by (RP-11 ruling 2)."
+        },
+        "modules": {
+          "description": "Its footprint, in a repair package's shape; a work package reads it.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Modules",
+          "type": "array"
+        },
+        "specification": {
+          "anyOf": [
+            {
+              "pattern": "^docs/design/outcomes/[^/].*\\.md$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its Markdown specification under docs/design/outcomes/, null until specified.",
+          "title": "Specification"
         },
         "statement": {
           "description": "What the outcome delivers.",
@@ -68,8 +100,12 @@
         }
       },
       "required": [
+        "id",
         "code",
         "capability",
+        "source",
+        "modules",
+        "specification",
         "statement",
         "owner",
         "user_facing",
@@ -79,6 +115,36 @@
         "retired"
       ],
       "title": "Outcome",
+      "type": "object"
+    },
+    "OutcomeSource": {
+      "additionalProperties": false,
+      "description": "The door an outcome entered by and the record behind it, in that door's form.\n\nThe record forms (contract \u00a7 Rulings of 2026-12-18, operator: \"A\"): a feature package's\n`FP-` id, an R&D run record's `docs/rnd/<run>.md#<decision>`, a deferred finding's `DSC-`\nline, the timestamp of the operator's `insight_recorded` pointer, an ADR's id in either\nform. `gz validate --catalog` reads each where it lives.",
+      "properties": {
+        "door": {
+          "description": "Which of the five doors (RP-11 ruling 2).",
+          "enum": [
+            "feature_package",
+            "rnd_disposition",
+            "deferred_finding",
+            "operator",
+            "adr"
+          ],
+          "title": "Door",
+          "type": "string"
+        },
+        "record": {
+          "description": "The record behind it, in its door's form.",
+          "minLength": 1,
+          "title": "Record",
+          "type": "string"
+        }
+      },
+      "required": [
+        "door",
+        "record"
+      ],
+      "title": "OutcomeSource",
       "type": "object"
     }
   },

@@ -20,8 +20,12 @@ _SECOND = "WP-0002-later"
 #: Each package's frozen REQs: a package's run is a work package's (RP-12 ruling 44).
 _BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
+    "id": "OUT-0011-ses1-1",
     "code": "SES1.1",
     "capability": "SES1",
+    "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+    "modules": ["src/"],
+    "specification": None,
     "statement": "s",
     "owner": "o",
     "user_facing": False,

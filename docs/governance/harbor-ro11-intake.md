@@ -37,6 +37,9 @@ The contractor stops and waits on every structural question; the names of new ve
 <!-- gz-validate-skip: command-shape -->
 3. **The verbs.** `gz catalog admit` and `gz catalog capability`, their manpages, the `Pulled` value in the pool `status:` vocabulary, and the `queued` writer in `src/gzkit/catalog_ledger.py`.
 
+*Landed 2026-12-18* (the contract's § Rulings of 2026-12-18): the outcome's `source`, `modules`,
+record id and specification, and `gz validate --catalog` holding each; the verbs are not yet built.
+
 ## Restoration (RO-11's list-of-discrepancies lines)
 
 The lines are in the contract's § List of discrepancies under RO-11. Open lines elsewhere that name a family by its letter read through the mapping in § Rulings of 2026-10-30 once tranche 1 lands.

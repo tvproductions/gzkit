@@ -25,8 +25,12 @@ from gzkit.work_package_store import stage
 from tests.commands.common import CliRunner, _quick_init
 
 _OUTCOME = {
+    "id": "OUT-0011-ses1-1",
     "code": "SES1.1",
     "capability": "SES1",
+    "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+    "modules": ["src/"],
+    "specification": None,
     "statement": "The operator can resume a session.",
     "owner": "g0",
     "user_facing": False,

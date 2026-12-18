@@ -55,6 +55,8 @@ from ._qc_nc_entrypoints import (
     _ep_campaign_credit_citations,
     _ep_canon_relative_links,
     _ep_catalog_orders,
+    _ep_catalog_outcome_identity,
+    _ep_catalog_outcome_sources,
     _ep_catalog_parentage,
     _ep_catalog_repair_reqs,
     _ep_catalog_work_packages,
@@ -2501,7 +2503,15 @@ def _catalog_project(
         "## 6. Functional Requirements\n\n### FR-001: One\n\nOne.\n\n### FR-002: Two\n\nTwo.\n",
     )
     _write(root / ".gzkit" / "manifest.json", json.dumps({"gates": {"heavy": [1, 2, 3, 4, 5]}}))
+    ruling = {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": _NC_RULING_TS}
+    _write_jsonl(
+        root / ".gzkit" / "ledger.jsonl", [ruling | {"ts": _NC_RULING_TS, "source": "operator"}]
+    )
     return root
+
+
+#: The operator's ruling each control's outcomes are admitted on, booked in its ledger.
+_NC_RULING_TS = "2026-12-18T09:00:00.000000+00:00"
 
 
 def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -2514,9 +2524,14 @@ def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object
 
 
 def _nc_outcome(code: str, **fields: object) -> dict[str, object]:
+    number = int("".join(ch for ch in code if ch.isdigit()))
     base: dict[str, object] = {
+        "id": f"OUT-{number:04d}-{code.lower().replace('.', '-')}",
         "code": code,
         "capability": code.partition(".")[0],
+        "source": {"door": "operator", "record": _NC_RULING_TS},
+        "modules": ["src/"],
+        "specification": None,
         "statement": "Negative control.",
         "owner": "g0",
         "user_facing": False,
@@ -2734,6 +2749,45 @@ def _build_catalog_parentage() -> Path:
         json.dumps({"_doc": "Negative control.", "capabilities": capabilities}),
     )
     return root
+
+
+def _build_catalog_outcome_identity() -> Path:
+    """Plant an outcome id number reused and a module naming no literal path (§ 13.6; RP-11).
+
+    SES1.2 reuses SES1.1's number under another slug, and SES1.3 declares `s*/x.py`, whose
+    glob first segment names no literal path. SES1.1 is valid, so a finding on it alone, or
+    on any other field, is a decoy firing.
+
+    Returns:
+        The project root.
+
+    """
+    outcomes = [
+        _nc_outcome("SES1.1"),
+        _nc_outcome("SES1.2", id="OUT-0011-reused"),
+        _nc_outcome("SES1.3", modules=["src/", "s*/x.py"]),
+    ]
+    return _catalog_project("catalog-outcome-identity", outcomes, [])
+
+
+def _build_catalog_outcome_sources() -> Path:
+    """Plant a source out of its door's form, a source never booked and a missing specification.
+
+    SES1.2 names `yesterday` through the operator door, whose record is a timestamp; SES1.3
+    names `DSC-0009-unbooked`, a deferred finding the ledger never booked; SES1.4 names a
+    specification no file backs. SES1.1's ruling is booked, so a finding naming it is a decoy.
+
+    Returns:
+        The project root.
+
+    """
+    outcomes = [
+        _nc_outcome("SES1.1"),
+        _nc_outcome("SES1.2", source={"door": "operator", "record": "yesterday"}),
+        _nc_outcome("SES1.3", source={"door": "deferred_finding", "record": "DSC-0009-unbooked"}),
+        _nc_outcome("SES1.4", specification="docs/design/outcomes/OUT-0014-missing.md"),
+    ]
+    return _catalog_project("catalog-outcome-sources", outcomes, [])
 
 
 def _build_catalog_coverage() -> Path:
@@ -3689,6 +3743,18 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_catalog_parentage,
         _ep_catalog_parentage,
         "Outcomes SES3.1 (capability XYZ9) name a capability",
+    ),
+    (
+        "requirements-catalog-outcome-identity",
+        _build_catalog_outcome_identity,
+        _ep_catalog_outcome_identity,
+        "Outcome id numbers OUT-0011 appear more than once",
+    ),
+    (
+        "requirements-catalog-outcome-sources",
+        _build_catalog_outcome_sources,
+        _ep_catalog_outcome_sources,
+        "Outcome SES1.3 names 'DSC-0009-unbooked'",
     ),
     (
         "requirements-catalog-bdd",

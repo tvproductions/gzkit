@@ -20,7 +20,7 @@ from gzkit.catalog_ledger import (
 )
 from gzkit.events import OutcomeTransitionedEvent, ReqProofRecordedEvent, parse_typed_event
 from gzkit.ledger import Ledger
-from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, RepairReq
+from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, OutcomeSource, RepairReq
 from gzkit.ontology.corpus import project_corpus
 from tests.booked_ts import assert_returns_the_committed_ts
 
@@ -40,8 +40,12 @@ _LIFECYCLE = (
 
 def _outcome(code: str = "SES1.1") -> Outcome:
     return Outcome(
+        id=f"OUT-{int(code[3:].replace('.', '')):04d}-{code.lower().replace('.', '-')}",
         code=code,
         capability=code.partition(".")[0],
+        source=OutcomeSource(door="operator", record="2026-12-18T09:00:00.000000+00:00"),
+        modules=("src/",),
+        specification=None,
         statement="The operator can resume a session.",
         owner="g0",
         user_facing=False,

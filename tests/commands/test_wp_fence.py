@@ -44,8 +44,12 @@ _TEST = "tests/test_example.py"
 _BOTH_STAGED = f"M\t{_SOURCE}\nM\t{_TEST}\n"
 _REQ = "REQ-0007-carry"
 _OUTCOME = {
+    "id": "OUT-0011-ses1-1",
     "code": "SES1.1",
     "capability": "SES1",
+    "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+    "modules": ["src/"],
+    "specification": None,
     "statement": "s",
     "owner": "o",
     "user_facing": False,

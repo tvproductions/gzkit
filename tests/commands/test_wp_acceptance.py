@@ -73,8 +73,12 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
     catalog = Path("data") / "catalog"
     catalog.mkdir(parents=True, exist_ok=True)
     outcome = {
+        "id": "OUT-0011-ses1-1",
         "code": "SES1.1",
         "capability": "SES1",
+        "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+        "modules": ["src/"],
+        "specification": None,
         "statement": "s",
         "owner": "o",
         "user_facing": False,

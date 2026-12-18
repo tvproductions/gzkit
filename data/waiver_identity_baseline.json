@@ -13644,6 +13644,83 @@
       "reason": "A new held hexagon test of step 1's capability records task (RP-11 rulings 5 to 7, W3; the record shape ruled 2026-12-17, \"a\"), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
       "authorized_by": "g0",
       "ruling": "a"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_carries_its_record_id_beside_its_code",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_names_at_least_one_module",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_names_its_source_by_one_of_the_five_doors",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestModels.test_an_outcome_specification_is_a_markdown_path_under_the_outcomes_folder",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_a_door_whose_record_exists_passes",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_a_specification_names_a_file_that_exists",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_an_outcome_id_or_its_number_is_never_reused",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_an_outcome_module_that_names_no_literal_path_fails",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_an_rnd_record_names_a_heading_its_run_record_holds",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_each_door_names_a_record_in_its_own_form",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeRecords.test_each_door_names_a_record_that_exists",
+      "reason": "A new held hexagon test of step 1's outcome identity task (requirements model § 13.6; RP-11 rulings 1 and 2; the contract's § Rulings of 2026-12-17 and 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
     }
   ]
 }

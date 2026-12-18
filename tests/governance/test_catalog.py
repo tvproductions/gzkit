@@ -8,6 +8,7 @@ entry fails.
 """
 
 import json
+import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -32,6 +33,8 @@ from gzkit.schemas import load_schema
 from tests.test_order_ledger import _raised
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from gzkit.core.validation_rules import ValidationError
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -59,10 +62,25 @@ def _capability(code: str, family: str | None = None, **fields: object) -> dict[
     return {**base, **fields}
 
 
-def _outcome(code: str, capability: str | None = None) -> dict[str, object]:
-    return {
+#: The operator's ruling a fixture outcome is admitted on: an `insight_recorded` pointer the
+#: fixture's ledger books with `source: operator` (the 2026-12-18 ruling on the source's records).
+_RULING_TS = "2026-12-18T09:00:00.000000+00:00"
+
+
+def _out_id(code: str) -> str:
+    """`SES1.1` becomes `OUT-0011-ses1-1`: a distinct record id per fixture code."""
+    number = int("".join(ch for ch in code if ch.isdigit()) or "0")
+    return f"OUT-{number:04d}-{re.sub(r'[^a-z0-9]+', '-', code.lower()).strip('-')}"
+
+
+def _outcome(code: str, capability: str | None = None, **fields: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "id": _out_id(code),
         "code": code,
         "capability": capability if capability is not None else code.partition(".")[0],
+        "source": {"door": "operator", "record": _RULING_TS},
+        "modules": ["src/gzkit/"],
+        "specification": None,
         "statement": "The operator can resume a session.",
         "owner": "g0",
         "user_facing": False,
@@ -71,6 +89,7 @@ def _outcome(code: str, capability: str | None = None) -> dict[str, object]:
         "feature": None,
         "retired": False,
     }
+    return {**base, **fields}
 
 
 def _req(req_id: str, member_of: str = "SES1.1") -> dict[str, object]:
@@ -145,8 +164,18 @@ class _Tree(unittest.TestCase):
         prd = self.root / "design" / "prd" / "PRD-FIXTURE-1.0.0.md"
         prd.parent.mkdir(parents=True)
         prd.write_text("## 6. Requirements\n\n### FR-001: Init\n\nInit.\n", encoding="utf-8")
+        self.book_row("insight_recorded", _RULING_TS, source="operator")
 
-    def write(self, kind: str, entries: list[object]) -> None:
+    def book_row(self, event: str, record_id: str, **fields: object) -> None:
+        """Append one ledger row, as the `gz` verb that writes *event* would."""
+        ledger = self.root / ".gzkit" / "ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        row: dict[str, object] = {"schema": "gzkit.ledger.v1", "event": event, "id": record_id}
+        row |= {"ts": "2026-12-18T09:00:01+00:00", **fields}
+        with ledger.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
+
+    def write(self, kind: str, entries: Sequence[object]) -> None:
         payload = {"_doc": "Fixture catalog.", kind: entries}
         self.write_raw(kind, json.dumps(payload))
 
@@ -159,6 +188,11 @@ class _Tree(unittest.TestCase):
         raised = _raised(lambda: found.extend(audit_catalog(self.root)))
         self.assertIsNone(raised, f"the audit crashed instead of reporting: {raised!r}")
         return found
+
+    def audit_with(self, outcomes: Sequence[object]) -> list[ValidationError]:
+        """Write *outcomes* in place of the fixture's and audit the tree."""
+        self.write("outcomes", outcomes)
+        return self.audit()
 
     def fields(self) -> list[str | None]:
         return [error.field for error in self.audit()]
@@ -242,6 +276,68 @@ class TestModels(unittest.TestCase):
         for value in ("SES", "SES1.1", "ses1"):
             with self.subTest(capability=value), self.assertRaises(PydanticValidationError):
                 Outcome.model_validate({**record, "capability": value})
+
+    def test_an_outcome_carries_its_record_id_beside_its_code(self):
+        """Requirements model § 13.6 correction 2: `OUT-nnnn-<slug>`, the code kept beside it."""
+        # given
+        record = _outcome("SES1.1")
+        # when
+        outcome = Outcome.model_validate(record)
+        # then
+        self.assertEqual((outcome.id, outcome.code), ("OUT-0011-ses1-1", "SES1.1"))
+        for value in ("OUT-11-ses1-1", "OUT-0011", "out-0011-ses1-1", "REQ-0011-ses1-1"):
+            with self.subTest(id=value), self.assertRaises(PydanticValidationError):
+                Outcome.model_validate({**record, "id": value})
+
+    def test_an_outcome_names_its_source_by_one_of_the_five_doors(self):
+        """RP-11 ruling 2 and the ruling of 2026-12-17: `source` is `{door, record}`, required."""
+        # given
+        record = _outcome("SES1.1")
+        doors = ("feature_package", "rnd_disposition", "deferred_finding", "operator", "adr")
+        # when
+        admitted = [
+            Outcome.model_validate({**record, "source": {"door": door, "record": "x"}})
+            for door in doors
+        ]
+        # then
+        self.assertEqual(tuple(o.source.door for o in admitted), doors)
+        for source in (
+            {"door": "pool", "record": "x"},
+            {"door": "operator", "record": ""},
+            {"door": "operator"},
+        ):
+            with self.subTest(source=source), self.assertRaises(PydanticValidationError):
+                Outcome.model_validate({**record, "source": source})
+        with self.assertRaises(PydanticValidationError):
+            Outcome.model_validate({k: v for k, v in record.items() if k != "source"})
+
+    def test_an_outcome_names_at_least_one_module(self):
+        """RP-11 ruling 1 and the ruling of 2026-12-18: a footprint from admission on."""
+        # given
+        record = _outcome("SES1.1")
+        # when
+        outcome = Outcome.model_validate(record)
+        # then
+        self.assertEqual(outcome.modules, ("src/gzkit/",))
+        with self.assertRaises(PydanticValidationError):
+            Outcome.model_validate({**record, "modules": []})
+        with self.assertRaises(PydanticValidationError):
+            Outcome.model_validate({k: v for k, v in record.items() if k != "modules"})
+
+    def test_an_outcome_specification_is_a_markdown_path_under_the_outcomes_folder(self):
+        """The ruling of 2026-12-17: a path under `docs/design/outcomes/`, null until specified."""
+        # given
+        record = _outcome("SES1.1")
+        # when
+        specified = Outcome.model_validate(
+            {**record, "specification": "docs/design/outcomes/OUT-0011-ses1-1.md"}
+        )
+        # then
+        self.assertIsNone(Outcome.model_validate(record).specification)
+        self.assertEqual(specified.specification, "docs/design/outcomes/OUT-0011-ses1-1.md")
+        for value in ("docs/design/OUT-0011.md", "docs/design/outcomes/OUT-0011.txt", ""):
+            with self.subTest(specification=value), self.assertRaises(PydanticValidationError):
+                Outcome.model_validate({**record, "specification": value})
 
     def test_a_req_id_is_the_area_free_sequential_grammar(self):
         req_id = "REQ-0012-import-name"
@@ -336,7 +432,7 @@ class TestStructure(_Tree):
         self.assertEqual(self.fields(), ["families"])
 
     def test_a_duplicate_outcome_code_fails(self):
-        self.write("outcomes", [_outcome("SES1.1"), _outcome("SES1.1")])
+        self.write("outcomes", [_outcome("SES1.1"), _outcome("SES1.1", id="OUT-0012-twin")])
         self.assertEqual(self.fields(), ["outcomes"])
 
     def test_a_duplicate_req_id_fails(self):
@@ -407,8 +503,138 @@ class TestStructure(_Tree):
 
     def test_a_retired_outcome_still_holds_its_code(self):
         """A retired code stays in the file so it is never reused."""
-        self.write("outcomes", [_outcome("SES1.1"), {**_outcome("SES1.1"), "retired": True}])
+        retired = _outcome("SES1.1", id="OUT-0012-twin", retired=True)
+        self.write("outcomes", [_outcome("SES1.1"), retired])
         self.assertEqual(self.fields(), ["outcomes"])
+
+
+class TestOutcomeRecords(_Tree):
+    """The outcome record: its `OUT-` id, modules, source and specification (§ 13.6; RP-11)."""
+
+    def test_an_outcome_id_or_its_number_is_never_reused(self):
+        """W17: a record id's number keys it, so neither the id nor its number repeats."""
+        # given
+        twin = _outcome("SES1.2", id="OUT-0011-ses1-1")
+        renamed = _outcome("SES1.2", id="OUT-0011-another-slug")
+        # when
+        found = {
+            name: self.audit_with(outcomes)
+            for name, outcomes in (
+                ("id", [_outcome("SES1.1"), twin]),
+                ("number", [_outcome("SES1.1"), renamed]),
+            )
+        }
+        # then
+        for name, errors in found.items():
+            with self.subTest(reused=name):
+                self.assertEqual([e.field for e in errors], ["outcomes"])
+                self.assertIn("OUT-0011", errors[0].message)
+
+    def test_an_outcome_module_that_names_no_literal_path_fails(self):
+        """The repair footprint's shape (RP-11 ruling 1): each module names a literal path."""
+        # given
+        self.write("outcomes", [_outcome("SES1.1", modules=["src/gzkit/", "s*/x.py"])])
+        # when
+        errors = self.audit()
+        # then
+        self.assertEqual([e.field for e in errors], ["outcomes"])
+        self.assertIn("s*/x.py", errors[0].message)
+
+    def test_a_specification_names_a_file_that_exists(self):
+        """The ruling of 2026-12-17: once set, the specification path is checked to exist."""
+        # given
+        path = "docs/design/outcomes/OUT-0011-ses1-1.md"
+        self.write("outcomes", [_outcome("SES1.1", specification=path)])
+        # when
+        missing = self.audit()
+        (self.root / path).parent.mkdir(parents=True)
+        (self.root / path).write_text("# SES1.1\n", encoding="utf-8")
+        present = self.audit()
+        # then
+        self.assertEqual([e.field for e in missing], ["outcomes"])
+        self.assertIn(path, missing[0].message)
+        self.assertEqual(present, [])
+
+    def test_each_door_names_a_record_in_its_own_form(self):
+        """The ruling of 2026-12-18: each door's record is that door's record kind."""
+        # given
+        malformed = {
+            "feature_package": "WP-0001-x",
+            "deferred_finding": "DSC-1-x",
+            "adr": "ADR-pool.x",
+            "rnd_disposition": "docs/governance/x.md#a",
+            "operator": "yesterday",
+        }
+        # when
+        found = {
+            door: self.audit_with([_outcome("SES1.1", source={"door": door, "record": record})])
+            for door, record in malformed.items()
+        }
+        # then
+        for door, errors in found.items():
+            with self.subTest(door=door):
+                self.assertEqual([e.field for e in errors], ["outcomes"])
+                self.assertIn(malformed[door], errors[0].message)
+
+    def test_each_door_names_a_record_that_exists(self):
+        """The ruling of 2026-12-18: `gz validate --catalog` reads each record where it lives."""
+        # given
+        self.book_row("insight_recorded", "2026-12-18T09:30:00.000000+00:00", source="agent")
+        absent = {
+            "feature_package": "FP-0001-sessions",
+            "deferred_finding": "DSC-0007-unbooked",
+            "adr": "ADR-0.1.0-unbooked",
+            "rnd_disposition": "docs/rnd/missing-run.md#decision",
+            "operator": "2026-12-18T09:30:00.000000+00:00",
+        }
+        # when
+        found = {
+            door: self.audit_with([_outcome("SES1.1", source={"door": door, "record": record})])
+            for door, record in absent.items()
+        }
+        # then
+        for door, errors in found.items():
+            with self.subTest(door=door):
+                self.assertEqual([e.field for e in errors], ["outcomes"])
+                self.assertIn(absent[door], errors[0].message)
+
+    def test_a_door_whose_record_exists_passes(self):
+        """Each door passes once its record is where that door's kind lives."""
+        # given
+        self.book_row("discrepancy_recorded", "DSC-0007-booked")
+        self.book_row("adr_created", "ADR-0.1.0-booked")
+        run = self.root / "docs" / "rnd" / "a-run.md"
+        run.parent.mkdir(parents=True)
+        run.write_text("# A run\n\n## decision · keep the door\n", encoding="utf-8")
+        present = {
+            "deferred_finding": "DSC-0007-booked",
+            "adr": "ADR-0.1.0-booked",
+            "rnd_disposition": "docs/rnd/a-run.md#decision-keep-the-door",
+            "operator": _RULING_TS,
+        }
+        # when
+        found = {
+            door: self.audit_with([_outcome("SES1.1", source={"door": door, "record": record})])
+            for door, record in present.items()
+        }
+        # then
+        self.assertEqual(found, {door: [] for door in present})
+
+    def test_an_rnd_record_names_a_heading_its_run_record_holds(self):
+        """The ruling of 2026-12-18: the anchor is a heading of the run record, as the docs
+        build spells it, so a run record that exists does not stand for a decision it lacks."""
+        # given
+        run = self.root / "docs" / "rnd" / "a-run.md"
+        run.parent.mkdir(parents=True)
+        run.write_text("# A run\n\n## decision · keep the door\n", encoding="utf-8")
+        record = "docs/rnd/a-run.md#decision-close-the-door"
+        # when
+        errors = self.audit_with(
+            [_outcome("SES1.1", source={"door": "rnd_disposition", "record": record})]
+        )
+        # then
+        self.assertEqual([e.field for e in errors], ["outcomes"])
+        self.assertIn(record, errors[0].message)
 
 
 class TestWorkPackages(_Tree):
@@ -557,7 +783,8 @@ class TestWorkPackages(_Tree):
         }
         ledger = self.root / ".gzkit" / "ledger.jsonl"
         ledger.parent.mkdir(exist_ok=True)
-        ledger.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        with ledger.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
         self.assertIn("RP-0007-gone", errors[0].message)

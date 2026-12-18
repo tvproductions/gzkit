@@ -78,6 +78,8 @@ _OBPI = "OBPI-0.1.0-01-producer-probe"
 _AUTHOR = "isolated-producer-probe"
 _REQ = "REQ-0.1.0-01-01"
 _OUTCOME = "SES1.1"
+#: The probe outcome's record id, beside its code (requirements model § 13.6).
+_OUTCOME_ID = "OUT-0011-ses1-1"
 _CATALOG_REQ = "REQ-0001-producer-probe"
 _WORK_PACKAGE = "WP-0002-producer-probe"
 _REPAIR_PACKAGE = "RP-0016-producer-probe"
@@ -468,8 +470,12 @@ def _seat_catalog(root: Path) -> Catalog:
         ],
         "outcomes": [
             {
+                "id": _OUTCOME_ID,
                 "code": _OUTCOME,
                 "capability": _OUTCOME.partition(".")[0],
+                "source": {"door": "operator", "record": "2026-12-18T09:00:00.000000+00:00"},
+                "modules": ["src/"],
+                "specification": None,
                 "statement": _STATEMENT,
                 "owner": _AUTHOR,
                 "user_facing": False,

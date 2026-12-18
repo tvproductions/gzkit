@@ -43,6 +43,7 @@ from gzkit.governance.trust_audits.catalog_edges import (
     prd_needs,
 )
 from gzkit.governance.trust_audits.catalog_forward import forward_rule_reading
+from gzkit.governance.trust_audits.catalog_sources import outcome_record_breaches
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
@@ -128,10 +129,44 @@ def _structure_findings(
         "capabilities", "Capability codes", [c.code for c in catalog.capabilities]
     )
     errors += _duplicates("outcomes", "Outcome codes", [o.code for o in catalog.outcomes])
+    errors += _outcome_identity_findings(catalog)
     errors += _duplicates("reqs", "REQ ids", [r.id for r in catalog.reqs])
     errors += _parentage_findings(catalog)
     errors += [_err("reqs", f"{breach} {_REQ_RULINGS}") for breach in req_breaches(catalog)]
     return errors + work_package_findings(catalog, issueless) + order_findings(catalog)
+
+
+_OUT_ID_RULE = (
+    "An outcome's record id is `OUT-nnnn-<slug>` and its number keys it, so neither is reused, "
+    "a retired outcome's included (requirements model § 13.6 correction 2; W17)."
+)
+_FOOTPRINT_WHY = (
+    "An outcome's modules are its footprint in a repair package's shape, each a literal path "
+    "(RP-11 ruling 1; the contract's § Rulings of 2026-12-18)."
+)
+
+
+def _outcome_identity_findings(catalog: Catalog) -> list[ValidationError]:
+    """Hold each outcome's record id, its number and its modules (§ 13.6; RP-11 ruling 1)."""
+    ids = [outcome.id for outcome in catalog.outcomes]
+    errors = _duplicates("outcomes", "Outcome ids", ids, _OUT_ID_RULE)
+    numbers = [identifier[: identifier.index("-", 4)] for identifier in sorted(set(ids))]
+    errors += _duplicates("outcomes", "Outcome id numbers", numbers, _OUT_ID_RULE)
+    pathless = sorted(
+        f"{outcome.code} ({module!r})"
+        for outcome in catalog.outcomes
+        for module in outcome.modules
+        if _names_no_path(module)
+    )
+    if pathless:
+        errors.append(
+            _err(
+                "outcomes",
+                f"Outcomes {', '.join(pathless)} declare a module that names no literal path. "
+                f"{_FOOTPRINT_WHY}",
+            )
+        )
+    return errors
 
 
 #: Why each parentage finding is refused, by what it found (W3; RP-11 rulings 3 and 7 in
@@ -855,6 +890,10 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     ledger = Ledger(project_root / config.paths.ledger)
     errors += _booked_findings(ledger, catalog) + _booked_req_findings(ledger, catalog)
     errors += _booked_order_findings(ledger, catalog)
+    errors += [
+        _err("outcomes", breach)
+        for breach in outcome_record_breaches(catalog, project_root, ledger)
+    ]
     if any(outcome.user_facing for outcome in catalog.outcomes):
         errors += bdd_findings(catalog, scan_catalog_bindings(project_root))
     if gaps := coverage_gaps(catalog, needs):
