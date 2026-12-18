@@ -2177,6 +2177,10 @@ closes before the exit or its lines move to civil rule.
   2026-12-06 after the close that should have cleared them. Put: A, each read against its successor
   at full strength and cleared; B, left open to the handback; C, regraded due by a named event,
   reopening a closed package. Operator: *"A"*. All seven read true and are cleared.
+- Five skills past their review age (`gz-chores`, `gz-context`, `gz-manage`, `gz-quality`,
+  `gz-workflow`, each last reviewed 2026-09-18), found when `gz check` failed on the day. Put: A,
+  review all five now; B, one blocking line under § Every open package, cleared by a real review of
+  each through `gz-skill-review` as its own task before the exit; C, a GHI. Operator: *"b"*.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
@@ -2874,6 +2878,7 @@ Each package adds a line for whatever else it unplugs, dismantles or modifies as
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — `tests/commands/test_wp_entry.py`'s `test_an_entry_named_in_a_commit_body_alone_reads_not_landed` is flaky: 3 errors in 14 unmutated runs, `OSError` (Errno 66, directory not empty) while its temporary `.git` is removed. The kit's reading of O4's `mx_exit_cmd:502` row as a transient error rests on it and is wrong as written. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — `tests/commands/test_wp_run.py`'s `test_a_package_dispatch_names_the_package_alone` is fragile on path length: under a long `TMPDIR`, Rich wraps a printed path at a hyphen and the baseline reads red. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the kill of `mx_cmd.mx_exit_cmd:443` forced false depends on the test's working directory not being a git repository, and no test passes `_airlock_reach`. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
+- `open` **blocks return to service** (added 2026-12-18, § Rulings of 2026-12-18) — five skills passed the 90-day review age on 2026-12-18, each `last_reviewed: 2026-09-18`: `gz-chores`, `gz-context`, `gz-manage`, `gz-quality` and `gz-workflow`. `gz skill audit` blocks on them (`SKA-LAST-REVIEWED-STALE`), the drydock demoting nothing there, so `gz check` and the exit's full-strength re-run fail. Moving a date without the review would game the audit. Cleared when each has been reviewed through `gz-skill-review`, its claims re-verified against the code it wields, corrected, and its `last_reviewed` moved by that review. Authority: operator, 2026-12-18, *"b"*.
 
 ## Passage log
 
