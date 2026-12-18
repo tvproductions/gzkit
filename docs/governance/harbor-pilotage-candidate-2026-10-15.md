@@ -2141,7 +2141,9 @@ closes before the exit or its lines move to civil rule.
   structure rules reading zero for gzkit and a freshly scaffolded project, so item 13 is amended to
   match. The due-by events are the session's choice: the first `gz init` of an existing project
   after the exit; the first use case migrated into `core/domain`, as #1267's; the best-form sea
-  trial.
+  trial. Put again with the amendment and the cost named (until civil rule, `gz init` still breaks a
+  working flat-layout build), a GHI offered beside the line. Operator, verbatim: *"keep A for
+  RP-0015, no GHI"*.
 
 ## Superseded on 2026-10-30 (record, not binding)
 
