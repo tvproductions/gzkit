@@ -492,6 +492,9 @@ ruling of 2026-12-06 put it out of use (*"no shortcuts"*).
    2026-12-15, operator: *"b"*).
 4. One release shape is ruled and `gz closeout` is keyed to it.
 5. The contradicted canon is retired.
+   *Scoped 2026-12-17* to the canon steps 1 to 6 contradict; the wider stale-docs sweep (GHI #1188)
+   goes to civil rule (§ Rulings of 2026-12-17, operator: *"keep contradicted canon inside, scoped
+   to steps 1 to 6. yes we need to retire contradicted canon, it is part of the work."*).
 6. The in-flight work is disposed: RP-8's disposition plan is booked, and its carry, withdraw and
    Release Package tasks run at civil rule (§ Rulings of 2026-10-30).
 7. The toolchain follows Astral's project discipline: the RP-9 witness reads zero for gzkit and for a
