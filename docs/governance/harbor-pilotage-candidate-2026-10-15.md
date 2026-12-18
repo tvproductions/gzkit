@@ -475,7 +475,9 @@ share one restoration; its last repair order owns it.
 
 ## Exit — seaworthiness
 
-When every package is closed and each of the following reads true from its witness, `gz mx exit`
+When every package is closed or carried (a package whose remaining lines are all graded *due by a
+named event* is carried open into civil rule as their holder; *amended 2026-12-18*, § Rulings of
+2026-12-18, operator: *"A"*) and each of the following reads true from its witness, `gz mx exit`
 runs the full-strength re-run and holds the marker; the session drafts the handback; the operator's
 ratification, the return-to-service words, closes `RTS-0001` and the flag, and civil rule resumes
 (*corrected 2026-12-07*, W48, W32). The clause *"or earlier at the operator's word"* is struck: the
@@ -507,7 +509,8 @@ ruling of 2026-12-06 put it out of use (*"no shortcuts"*).
    (Recommended)"*), so the exit agrees with the B′ grading and the transfer of custody.
 9. The handback amendment is ratified: § List of discrepancies (formerly § Punch list, the compliance register), with every blocking line cleared,
    every other open line transferred to its named holder (C12), each repair order and work order closed through the operator's Gate 5 and each package by the
-   operator's close (replacing the per-commit kept-or-reverted list, operator 2026-10-25; W36, W85); the maintenance record carried, the passage log
+   operator's close or carried open into civil rule as the holder of its lines due by a named event,
+   listed in the transfer of custody (*amended 2026-12-18*) (replacing the per-commit kept-or-reverted list, operator 2026-10-25; W36, W85); the maintenance record carried, the passage log
    standing as its closed dated record (W50); the suspended rules restored. The ratification is the operator's return-to-service
    words, `RTS-0001`'s closing event, which closes the flag after `gz mx exit`'s re-run; civil rule resumes on it (*corrected
    2026-12-07*, W48).
@@ -2155,6 +2158,15 @@ closes before the exit or its lines move to civil rule.
   three. Operator: *"A"*. The due-by events are the session's choice: refusal 15 by the next return
   to service package's handback, the operator's ratification the check until then; the positions
   record by the next package's opening; the glossary witness by `data/glossary.json`'s landing.
+- Packages that hold work past the exit: § Exit opened *"When every package is closed"* and item 9
+  closed *"each package by the operator's close"*, while `RP-0001`, `RP-0007`, `RP-0008`, `RP-0012`,
+  `RP-0013` and `RP-0015` now hold lines due after the exit, and § Repair packages carries a finding
+  into civil rule with a named holder, *"never a new package"*. Put: A, a package whose remaining
+  lines are all due by a named event is carried open into civil rule as their holder, listed in the
+  transfer of custody and closed by the operator under civil rule when its last line clears; B, every
+  package closes at the exit and its lines pass to a civil-rule holder, a GHI or a successor; C,
+  every package closes before the exit, today's regrades reversed. Operator: *"A"*. § Exit's opening
+  and item 9 are amended, and the contract template and the `gz-mx` skill with them.
 
 ## Superseded on 2026-10-30 (record, not binding)
 

@@ -5,11 +5,11 @@ description: Use to open or exit the MX hangar or safe mode, or to check which m
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-18
 model: haiku
 gz_command: mx
 metadata:
-  skill-version: "1.16.0"
+  skill-version: "1.17.0"
 ---
 
 # gz mx
@@ -154,8 +154,8 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 
 6. **Hand back.** The contract's handback amendment (§ Exit item 9: every blocking line
    cleared, every other line transferred to its holder, each order closed through Gate 5 and
-   each package by the operator's close, the maintenance record carried, the suspended rules
-   restored) is drafted by the session and ratified by the operator. The ratification is the
+   each package by the operator's close or carried open into civil rule as the holder of its lines
+   due by a named event, the maintenance record carried, the suspended rules restored) is drafted by the session and ratified by the operator. The ratification is the
    return-to-service words, the return to service package's closing event; it closes the flag,
    and civil rule resumes on it, not on the exit (W32, W48).
 

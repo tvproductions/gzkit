@@ -125,7 +125,8 @@ re-run, which holds the marker; the dock trial, then the sea trial in either app
 fresh project on the released wheel running one work package end to end; better: an increment of
 real work in the project itself through the restored structures); then the handback the operator
 ratifies (every blocking line cleared, every other line transferred to its holder, each order
-closed through Gate 5 and each package by the operator's close, the maintenance record carried, the
+closed through Gate 5 and each package by the operator's close or carried open into civil rule as
+the holder of its lines due by a named event, the maintenance record carried, the
 suspended rules restored), whose ratification, the return-to-service words, closes the flag
 (W48, W50; U9).
 
