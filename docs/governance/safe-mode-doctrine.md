@@ -78,7 +78,7 @@ A contract instantiates the shape below. Each row is a repair package, `RP-nnnn-
 | RP-7 | control plane | the rest of the cut, staged, with an effectiveness report per stage |
 | RP-8 | the in-flight work | disposition of what was open when the drydock began, and the handback |
 
-**Standing exit measures.** The load of every surface an agent reads (the root contract, the rules in total and the largest, the skill descriptions and the skill bodies, the agent definitions, the nested `AGENTS.md`, the personas, the text the hooks inject each turn), each within a witnessed budget with an effectiveness report; the count of controls with no named contract, at zero; every reader resolving identity through the seam. The instance sets the values.
+**Standing exit measures.** The load of every surface an agent reads (the root contract, the rules in total and the largest, the skill descriptions and the skill bodies, the agent definitions, the nested `AGENTS.md`, the personas, the text the hooks inject each turn), each within a witnessed budget with an effectiveness report; the count of controls with no named contract, witnessed by a shrink-only baseline that an instance may close at zero after the exit under a named holder (*amended 2026-12-18* from *"at zero"*, operator: *"A"*; [the harbor pilotage contract](harbor-pilotage-candidate-2026-10-15.md) § Rulings of 2026-12-18); every reader resolving identity through the seam. The instance sets the values.
 
 ## The Release Package
 
