@@ -140,6 +140,8 @@ two-way mode contract in its design (`.gzkit/rules/mode-contract.md`).
 
 `gz validate --astral-discipline` reads zero on the structure rules for gzkit and a freshly scaffolded project, and a brownfield fixture reaches conformance with its build intact (§ Exit item 13).
 
+*Amended 2026-12-18* (the contract's § Rulings of 2026-12-18, operator: *"A"*): read at the exit on the structure rules for gzkit and a freshly scaffolded project; the scaffold's `gz` lock, the clean-install proof, the brownfield fixture and the hexagon checker's remaining gaps are carried to civil rule, `RP-0015` their holder, each due by the event the contract's list of discrepancies names.
+
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
