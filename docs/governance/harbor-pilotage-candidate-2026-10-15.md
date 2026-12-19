@@ -2221,6 +2221,18 @@ comment for one (now read as python-markdown reads it, agreeing on all 937 ancho
 `docs/rnd/`); and both controls left a check or a door unplanted (now each loosened branch fails
 its control). Its three new held hexagon tests carried, each authorized, on the operator's *"A"*.
 
+**Step 1's outcome identity task, the names.** Canon settled the rest (§ Rulings of 2026-12-17, *how
+an outcome is named elsewhere*, operator *"A"*): a catalog REQ's `member_of`, a work package's
+`outcome`, an outcome's `depends_on` and `outcome_transitioned` name the outcome by its `OUT-` id,
+its code a label beside it, and a feature file's tag keeps the code. The stores hold no outcome and
+the ledger no `outcome_transitioned` row, so nothing written migrates. One point was put: what `gz
+wp new --outcome` accepts. Put: A, the `OUT-` id or its short form `OUT-nnnn`, as a package's name
+is read, the output showing the code beside the id; B, as A, and the code looked up in the outcome
+record. Operator: *"A"*. The nine `gz wp` manpage examples were re-observed with the outcome seeded
+as `OUT-0011-session-resume`. Its seven new held hexagon tests carried, each authorized, on the
+operator's *"A"*. The two canaries whose guards it changed, `requirements-catalog-edges` and
+`requirements-catalog-bdd`, still kill their mutants and are rebound for the operator's re-review.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

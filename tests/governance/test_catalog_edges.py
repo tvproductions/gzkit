@@ -95,7 +95,7 @@ def _capability(code: str) -> dict[str, object]:
     return {"code": code, "family": code[:3], "name": "H", "scope": "S.", "retired": False}
 
 
-def _req(req_id: str, member_of: str = "SES1.1", **fields: object) -> CatalogReq:
+def _req(req_id: str, member_of: str = "OUT-0011-ses1-1", **fields: object) -> CatalogReq:
     base: dict[str, object] = {
         "id": req_id,
         "specialization": "catalog",
@@ -121,6 +121,12 @@ def _catalog(
 def _edges(catalog: Catalog, governed: frozenset[str] = frozenset()) -> list[str | None]:
     errors = edge_findings(catalog, needs=_NEEDS, gates=_GATES, governs=lambda adr: adr in governed)
     return [error.field for error in errors]
+
+
+def _messages(catalog: Catalog) -> list[str]:
+    """Return every edge finding's message, each ADR taken as governed."""
+    errors = edge_findings(catalog, needs=_NEEDS, gates=_GATES, governs=lambda _: True)
+    return [error.message for error in errors]
 
 
 class TestPrdNeeds(unittest.TestCase):
@@ -151,32 +157,36 @@ class TestDependsOn(unittest.TestCase):
         catalog = _catalog(
             (
                 _outcome("SES1.1"),
-                _outcome("SES2.1", depends_on=["SES1.1", "gate:5", "external:github"]),
+                _outcome("SES2.1", depends_on=["OUT-0011-ses1-1", "gate:5", "external:github"]),
             ),
             externals=(external,),
         )
         self.assertEqual(_edges(catalog), [])
 
     def test_an_unknown_outcome_gate_or_boundary_fails(self):
-        for target in ("SES9.1", "gate:6", "gate:x", "external:gitlab", "ADR-0.1.0"):
+        """An outcome is named by its `OUT-` id, so even a held outcome's code resolves nothing."""
+        targets = ("OUT-0091-ses9-1", "SES2.1", "gate:6", "gate:x", "external:gitlab", "ADR-0.1.0")
+        for target in targets:
             with self.subTest(target=target):
-                catalog = _catalog((_outcome("SES1.1", depends_on=[target]),))
+                catalog = _catalog((_outcome("SES1.1", depends_on=[target]), _outcome("SES2.1")))
                 self.assertEqual(_edges(catalog), ["depends_on"])
 
     def test_a_cycle_through_outcomes_fails(self):
         catalog = _catalog(
             (
-                _outcome("SES1.1", depends_on=["SES2.1"]),
-                _outcome("SES2.1", depends_on=["SES3.1"]),
-                _outcome("SES3.1", depends_on=["SES1.1"]),
+                _outcome("SES1.1", depends_on=["OUT-0021-ses2-1"]),
+                _outcome("SES2.1", depends_on=["OUT-0031-ses3-1"]),
+                _outcome("SES3.1", depends_on=["OUT-0011-ses1-1"]),
             )
         )
-        self.assertEqual(_edges(catalog), ["depends_on"])
+        messages = _messages(catalog)
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("in a cycle", messages[0])
 
     def test_a_self_dependency_is_a_cycle(self):
-        self.assertEqual(
-            _edges(_catalog((_outcome("SES1.1", depends_on=["SES1.1"]),))), ["depends_on"]
-        )
+        messages = _messages(_catalog((_outcome("SES1.1", depends_on=["OUT-0011-ses1-1"]),)))
+        self.assertEqual(len(messages), 1, messages)
+        self.assertIn("in a cycle", messages[0])
 
 
 class TestGovernedBy(unittest.TestCase):
@@ -190,7 +200,9 @@ class TestGovernedBy(unittest.TestCase):
 
 class TestMemberOf(unittest.TestCase):
     def test_a_req_in_an_outcome_the_catalog_lacks_fails(self):
-        catalog = _catalog((_outcome("SES1.1"),), (_req("REQ-0001-stamp", member_of="SES2.1"),))
+        catalog = _catalog(
+            (_outcome("SES1.1"),), (_req("REQ-0001-stamp", member_of="OUT-0021-ses2-1"),)
+        )
         self.assertEqual(_edges(catalog), ["member_of"])
 
 
@@ -417,7 +429,7 @@ class TestNegativeControls(unittest.TestCase):
         root = nc._build_catalog_edges()
         reqs = root / "data" / "catalog" / "reqs.json"
         payload = json.loads(reqs.read_text(encoding="utf-8"))
-        payload["reqs"] = [r for r in payload["reqs"] if r["member_of"] != "SES7.1"]
+        payload["reqs"] = [r for r in payload["reqs"] if r["member_of"] != "OUT-0071-ses7-1"]
         reqs.write_text(json.dumps(payload), encoding="utf-8")
         self.assertEqual(ep._ep_catalog_edges(root), [])
 

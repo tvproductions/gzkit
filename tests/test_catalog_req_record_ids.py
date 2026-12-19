@@ -35,7 +35,7 @@ def _catalog_req(req_id: str) -> dict[str, object]:
         "criteria": [_CRITERION],
         "kind": "BEHAVIOR",
         "revision": 1,
-        "member_of": "SES1.1",
+        "member_of": "OUT-0011-ses1-1",
         "derives_from": [],
         "applies_to": [],
     }

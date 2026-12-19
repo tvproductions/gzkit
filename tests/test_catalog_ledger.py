@@ -23,6 +23,7 @@ from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, OutcomeSource, RepairReq
 from gzkit.ontology.corpus import project_corpus
 from tests.booked_ts import assert_returns_the_committed_ts
+from tests.test_order_ledger import _raised
 
 _LIFECYCLE = (
     "queued",
@@ -60,7 +61,7 @@ def _req(revision: int = 2, applies_to: tuple[str, ...] = ()) -> CatalogReq:
     return CatalogReq(
         id="REQ-0001-stamp",
         specialization="catalog",
-        member_of="SES1.1",
+        member_of="OUT-0011-ses1-1",
         statement="A resumed session names its predecessor.",
         criteria=(
             Criterion(
@@ -100,7 +101,12 @@ class _LedgerCase(unittest.TestCase):
 
     def move(self, to_state: str, attestor: str | None = None) -> OutcomeTransitionedEvent:
         return record_outcome_transition(
-            _catalog(), self.ledger, "SES1.1", to_state, evidence="evt-1", attestor=attestor
+            _catalog(),
+            self.ledger,
+            "OUT-0011-ses1-1",
+            to_state,
+            evidence="evt-1",
+            attestor=attestor,
         )
 
     def walk_to(self, state: str) -> None:
@@ -110,7 +116,7 @@ class _LedgerCase(unittest.TestCase):
 
 class OutcomeTransitionTests(_LedgerCase):
     def test_an_outcome_with_no_event_is_queued(self) -> None:
-        self.assertEqual(outcome_state(self.ledger, "SES1.1"), ("queued", None))
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("queued", None))
 
     def test_one_forward_step_is_booked_with_the_ledger_derived_origin(self) -> None:
         event = self.move("designing")
@@ -121,16 +127,16 @@ class OutcomeTransitionTests(_LedgerCase):
         assert isinstance(persisted, OutcomeTransitionedEvent)
         self.assertEqual(
             (persisted.id, persisted.outcome, persisted.from_state, persisted.to_state),
-            ("SES1.1", "SES1.1", "queued", "designing"),
+            ("OUT-0011-ses1-1", "OUT-0011-ses1-1", "queued", "designing"),
         )
         self.assertEqual(persisted.evidence, "evt-1")
         self.assertEqual(event.to_state, "designing")
         self.assertEqual(event, persisted)  # the row, its committed ts included (GHI #1420)
-        self.assertEqual(outcome_state(self.ledger, "SES1.1"), ("designing", None))
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("designing", None))
 
     def test_the_whole_main_chain_walks_one_step_at_a_time(self) -> None:
         self.walk_to("released")
-        self.assertEqual(outcome_state(self.ledger, "SES1.1"), ("released", None))
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("released", None))
         self.assertEqual(len(_rows(self.path)), len(_LIFECYCLE) - 1)
 
     def test_a_skip_a_step_back_and_a_standstill_are_refused(self) -> None:
@@ -154,7 +160,7 @@ class OutcomeTransitionTests(_LedgerCase):
                     self.setUp()
                     self.walk_to(state)
                     self.move(side)
-                    self.assertEqual(outcome_state(self.ledger, "SES1.1"), (side, state))
+                    self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), (side, state))
         for state in ("validated", "released"):
             with self.subTest(state=state):
                 self.tearDown()
@@ -171,7 +177,7 @@ class OutcomeTransitionTests(_LedgerCase):
                 self.move(to_state)
         event = self.move("planned")
         self.assertEqual((event.from_state, event.to_state), ("blocked", "planned"))
-        self.assertEqual(outcome_state(self.ledger, "SES1.1"), ("planned", None))
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("planned", None))
 
     def test_validated_requires_an_attestor(self) -> None:
         self.walk_to("verified")
@@ -183,7 +189,23 @@ class OutcomeTransitionTests(_LedgerCase):
 
     def test_an_outcome_the_catalog_does_not_hold_is_refused(self) -> None:
         with self.assertRaises(CatalogLedgerError):
-            record_outcome_transition(_catalog(), self.ledger, "SES9.1", "designing", evidence="e")
+            record_outcome_transition(
+                _catalog(), self.ledger, "OUT-0091-ses9-1", "designing", evidence="e"
+            )
+        self.assertEqual(_rows(self.path), [])
+
+    def test_an_outcome_named_by_its_code_is_refused(self) -> None:
+        """An event names the outcome by its `OUT-` id; the code is a label (2026-12-17)."""
+        # given
+        catalog = _catalog()
+        # when
+        raised = _raised(
+            lambda: record_outcome_transition(
+                catalog, self.ledger, "SES1.1", "designing", evidence="e"
+            )
+        )
+        # then
+        self.assertIsInstance(raised, CatalogLedgerError)
         self.assertEqual(_rows(self.path), [])
 
     def test_an_unnamed_state_and_empty_evidence_are_refused(self) -> None:
@@ -193,14 +215,16 @@ class OutcomeTransitionTests(_LedgerCase):
                 self.assertRaises(CatalogLedgerError),
             ):
                 record_outcome_transition(
-                    _catalog(), self.ledger, "SES1.1", to_state, evidence=evidence
+                    _catalog(), self.ledger, "OUT-0011-ses1-1", to_state, evidence=evidence
                 )
         self.assertEqual(_rows(self.path), [])
 
     def test_another_outcomes_moves_do_not_count(self) -> None:
         catalog = Catalog(families=(), outcomes=(_outcome(), _outcome("SES2.1")), reqs=())
-        record_outcome_transition(catalog, self.ledger, "SES2.1", "designing", evidence="e")
-        self.assertEqual(outcome_state(self.ledger, "SES1.1"), ("queued", None))
+        record_outcome_transition(
+            catalog, self.ledger, "OUT-0021-ses2-1", "designing", evidence="e"
+        )
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("queued", None))
 
 
 class CorpusAccountingTests(_LedgerCase):

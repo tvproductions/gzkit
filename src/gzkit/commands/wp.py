@@ -251,6 +251,7 @@ def wp_new_cmd(
 
     """
     root, catalog, ledger = _context()
+    record = _outcome_by_id(catalog, record)
     booked = booked_work_package_ids(ledger, stream="history")
     try:
         identifier = _new_id(catalog, record, number, booked)
@@ -276,6 +277,32 @@ def wp_new_cmd(
     _store(root, catalog, package, package.issues)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(package if as_json else f"Wrote {package.id} ({package.kind}).")
+
+
+def _outcome_by_id(catalog: Catalog, record: dict[str, object]) -> dict[str, object]:
+    """Read ``--outcome`` to the `OUT-` id of the outcome it names: the id or its short form.
+
+    The code is a label, never a name the record points by (contract § Rulings of 2026-12-17;
+    operator, 2026-12-18, "A").
+
+    Returns:
+        The record, its outcome the full `OUT-` id; a record naming none, unchanged.
+
+    Raises:
+        PolicyBreachError: The name keys no outcome the catalog holds; nothing is written.
+
+    """
+    name = record.get("outcome")
+    if not isinstance(name, str):
+        return record
+    outcome = catalog.outcome_named(name)
+    if outcome is None:
+        msg = (
+            f"--outcome {name} names no outcome data/catalog/outcomes.json holds. Name it by "
+            "its OUT- id or its short form, OUT-nnnn; its code is a label."
+        )
+        raise PolicyBreachError(msg)
+    return {**record, "outcome": outcome.id}
 
 
 def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> None:
@@ -684,7 +711,12 @@ def wp_show_cmd(*, work_package: str, as_json: bool) -> None:
         )
         return
     fmt.emit(f"{package.id} ({package.kind}), state: {state or 'not initiated'}")
-    target = package.outcome or ", ".join(f"#{issue}" for issue in package.issues)
+    outcome = catalog.outcome_named(package.outcome) if package.outcome is not None else None
+    target = (
+        f"{outcome.id} ({outcome.code})"
+        if outcome is not None
+        else package.outcome or ", ".join(f"#{issue}" for issue in package.issues)
+    )
     fmt.emit(f"  delivers: {target}  lane: {lane}")
     fmt.emit(f"  footprint: {', '.join(declared_modules(ledger, package)) or 'undeclared'}")
     if position:

@@ -10,8 +10,9 @@ package. Events before the cutover are never read or backfilled.
 Rulings of 2026-10-22: the types are the registry's (`data/catalog/
 delivery_events.json`, "All nine (Rec.)"); an event names a REQ when any of its
 values carries a REQ id in either grammar, matched by the identity seam's
-patterns, or names an outcome when its `outcome` field holds a code the catalog
-holds ("Grammar over fields (Rec.)"). A TASK id never names its REQ by spelling.
+patterns, or names an outcome when its `outcome` field holds an `OUT-` id the catalog
+holds ("Grammar over fields (Rec.)"; the id, never the code, since the contract's § Rulings
+of 2026-12-17). A TASK id never names its REQ by spelling.
 """
 
 import re
@@ -63,7 +64,7 @@ def _strings(value: object) -> Iterable[str]:
 
 
 def names_req_or_outcome(row: Mapping[str, object], outcomes: frozenset[str]) -> bool:
-    """Return whether a ledger row names a REQ in any value, or an outcome the catalog holds."""
+    """Return whether a ledger row names a REQ in any value, or by `OUT-` id an outcome held."""
     if row.get("outcome") in outcomes:
         return True
     values = (value for key, value in row.items() if key not in _ENVELOPE)

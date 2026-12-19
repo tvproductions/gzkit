@@ -552,7 +552,7 @@ def work_package_findings(
         The store's findings, empty when it holds.
 
     """
-    outcomes = frozenset(outcome.code for outcome in catalog.outcomes)
+    outcomes = frozenset(outcome.id for outcome in catalog.outcomes)
     reqs = frozenset(req.id for req in catalog.reqs)
     errors = _series_findings(catalog.work_packages) + _issueless_findings(catalog, issueless)
     for package in catalog.work_packages:
@@ -921,7 +921,7 @@ def _forward_rule_findings(
         return []
     registry = load_delivery_events(project_root)
     rows = [event.model_dump() for event in Ledger(project_root / config.paths.ledger).read_all()]
-    outcomes = frozenset(outcome.code for outcome in catalog.outcomes)
+    outcomes = frozenset(outcome.id for outcome in catalog.outcomes)
     packages = frozenset(package.id for package in catalog.work_packages)
     orders = {order.id: order.work_package for order in catalog.orders}
     reading = forward_rule_reading(rows, registry, outcomes, packages, orders)

@@ -128,14 +128,14 @@
         "outcome": {
           "anyOf": [
             {
-              "pattern": "^[A-Z]{3}[1-9][0-9]*\\.[1-9][0-9]*$",
+              "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
               "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The outcome a work package delivers.",
+          "description": "The `OUT-` id of the outcome a work package delivers.",
           "title": "Outcome"
         },
         "issues": {

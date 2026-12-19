@@ -391,7 +391,7 @@ class TestCatalogReqs(unittest.TestCase):
         req = {
             "id": "REQ-0003-other",
             "specialization": "catalog",
-            "member_of": "SES1.1",
+            "member_of": "OUT-0011-ses1-1",
             "statement": "Effect.",
             "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
             "kind": "BEHAVIOR",
@@ -423,7 +423,7 @@ class TestCatalogReqs(unittest.TestCase):
         # A repair REQ's parent is the package it is held on (RP-12 ruling 45).
         self.assertEqual(
             context.catalog_members,
-            {"REQ-0003-other": "SES1.1", "REQ-0004-resume": "RP-0001-stamp"},
+            {"REQ-0003-other": "OUT-0011-ses1-1", "REQ-0004-resume": "RP-0001-stamp"},
         )
 
     def test_a_project_without_a_catalog_has_no_catalog_reqs(self) -> None:

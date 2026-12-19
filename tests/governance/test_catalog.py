@@ -93,7 +93,7 @@ def _outcome(code: str, capability: str | None = None, **fields: object) -> dict
     return {**base, **fields}
 
 
-def _req(req_id: str, member_of: str = "SES1.1") -> dict[str, object]:
+def _req(req_id: str, member_of: str = "OUT-0011-ses1-1") -> dict[str, object]:
     return {
         "id": req_id,
         "specialization": "catalog",
@@ -117,7 +117,7 @@ def _wp(wp_id: str, kind: str = "repair", **fields: object) -> dict[str, object]
     base: dict[str, object] = {
         "id": wp_id,
         "kind": kind,
-        "outcome": "SES1.1" if kind == "work" else None,
+        "outcome": "OUT-0011-ses1-1" if kind == "work" else None,
         "issues": [] if kind == "work" else [1183],
         "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",
@@ -696,6 +696,56 @@ class TestOutcomeRecords(_Tree):
         self.assertEqual(anchors, expected)
 
 
+class TestOutcomeNames(_Tree):
+    """A record names an outcome by its `OUT-` id, its code a label (§ Rulings of 2026-12-17)."""
+
+    def test_a_req_and_a_work_package_name_their_outcome_by_its_id(self):
+        # given
+        req, package = _req("REQ-0001-stamp"), _wp("WP-0001-x", "work")
+        # when
+        named = (CatalogReq.model_validate(req), WorkPackage.model_validate(package))
+        # then
+        self.assertEqual([named[0].member_of, named[1].outcome], ["OUT-0011-ses1-1"] * 2)
+        for value in ("SES1.1", "OUT-0011", "OUT-11-ses1-1"):
+            with self.subTest(value=value), self.assertRaises(PydanticValidationError):
+                CatalogReq.model_validate({**req, "member_of": value})
+            with self.subTest(value=value), self.assertRaises(PydanticValidationError):
+                WorkPackage.model_validate({**package, "outcome": value})
+
+    def test_a_req_names_an_outcome_id_the_catalog_holds(self):
+        # given
+        self.write("reqs", [_req("REQ-0001-stamp", member_of="OUT-0012-ses1-2")])
+        # when
+        errors = self.audit()
+        # then
+        self.assertEqual([e.field for e in errors], ["member_of"])
+        self.assertIn("OUT-0012-ses1-2", errors[0].message)
+
+    def test_an_outcome_depends_on_another_by_its_id(self):
+        # given
+        named_by_id = _outcome("SES1.2", depends_on=["OUT-0011-ses1-1"])
+        named_by_code = _outcome("SES1.2", depends_on=["SES1.1"])
+        # when
+        by_id = self.audit_with([_outcome("SES1.1"), named_by_id])
+        by_code = self.audit_with([_outcome("SES1.1"), named_by_code])
+        # then
+        self.assertEqual(by_id, [])
+        self.assertEqual([e.field for e in by_code], ["depends_on"])
+        self.assertIn("SES1.2 -> SES1.1", by_code[0].message)
+
+    def test_a_user_facing_outcome_counts_the_reqs_its_id_names(self):
+        # given
+        facing = _outcome("SES1.1", user_facing=True, feature="features/resume.feature")
+        feature = self.root / "features" / "resume.feature"
+        feature.parent.mkdir()
+        feature.write_text("@SES1.1\nFeature: Resume\n", encoding="utf-8")
+        # when
+        errors = self.audit_with([facing])
+        # then
+        self.assertEqual([e.field for e in errors], ["scenario", "covers"])
+        self.assertIn("REQ-0001-stamp", errors[0].message)
+
+
 class TestWorkPackages(_Tree):
     """RO-5 tranche 1: the work-package store's structure (rulings 1, 2, 4 and 6, amendment 4)."""
 
@@ -731,7 +781,7 @@ class TestWorkPackages(_Tree):
                 self.assertEqual(self.fields(), ["work_packages"])
 
     def test_a_repair_package_names_its_issues_and_stores_its_lane(self):
-        for fields in ({"issues": []}, {"lane": None}, {"outcome": "SES1.1"}):
+        for fields in ({"issues": []}, {"lane": None}, {"outcome": "OUT-0011-ses1-1"}):
             with self.subTest(fields=fields):
                 self.write("work_packages", [{**_wp("RP-0001-x"), **fields}])
                 self.assertEqual(self.fields(), ["work_packages"])
@@ -768,10 +818,10 @@ class TestWorkPackages(_Tree):
         self.assertTrue(any("RP-0000-drydock" in m and "carries" in m for m in messages), messages)
 
     def test_a_delivery_package_names_an_outcome_the_catalog_holds(self):
-        self.write("work_packages", [_wp("WP-0001-x", "work", outcome="SES9.1")])
+        self.write("work_packages", [_wp("WP-0001-x", "work", outcome="OUT-0091-ses9-1")])
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
-        self.assertIn("SES9.1", errors[0].message)
+        self.assertIn("OUT-0091-ses9-1", errors[0].message)
 
     def test_each_issue_belongs_to_one_repair_package(self):
         self.write("work_packages", [_wp("RP-0001-a"), _wp("RP-0002-b")])

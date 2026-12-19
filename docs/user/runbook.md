@@ -971,7 +971,7 @@ package's own verbs: the independent reviewer checks the baseline before you
 freeze it, and you commence, accept and close it:
 
 ```bash
-uv run gz wp new --kind work --slug resume --outcome H1
+uv run gz wp new --kind work --slug resume --outcome OUT-0011
 uv run gz wp initiate WP-0002-resume --operator-text "<your exact words>"
 uv run gz wp evidence WP-0002-resume --oqe "<receipt, commit or path>"
 uv run gz wp freeze WP-0002-resume --baseline REQ-0007-resume@1 --risk-note "<note>" --review-receipt <id> --evidence <id>

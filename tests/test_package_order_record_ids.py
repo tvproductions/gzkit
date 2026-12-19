@@ -32,7 +32,7 @@ def _wp(wp_id: str, kind: str = "repair") -> dict[str, object]:
     return {
         "id": wp_id,
         "kind": kind,
-        "outcome": "SES1.1" if kind == "work" else None,
+        "outcome": "OUT-0011-ses1-1" if kind == "work" else None,
         "issues": [] if kind == "work" else [1183],
         "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",

@@ -736,7 +736,7 @@ def work_package_lane(catalog: Catalog, work_package: str) -> str:
     package = _package(catalog, work_package)
     if package.kind == "repair":
         return str(package.lane)
-    outcome = next(o for o in catalog.outcomes if o.code == package.outcome)
+    outcome = next(o for o in catalog.outcomes if o.id == package.outcome)
     return "heavy" if outcome.user_facing else "lite"
 
 

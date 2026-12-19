@@ -1595,7 +1595,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
         req = {
             "id": "REQ-0003-other",
             "specialization": "catalog",
-            "member_of": "SES1.1",
+            "member_of": "OUT-0011-ses1-1",
             "statement": "Effect.",
             "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
             "kind": "BEHAVIOR",
@@ -1625,7 +1625,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             req = {
                 "id": "REQ-0003-other",
                 "specialization": "catalog",
-                "member_of": "SES1.1",
+                "member_of": "OUT-0011-ses1-1",
                 "statement": "Effect.",
                 "criteria": [{"state_or_input": "s", "required_outcome": "o", "evidence": "e"}],
                 "kind": "BEHAVIOR",

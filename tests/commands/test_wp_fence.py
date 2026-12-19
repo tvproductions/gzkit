@@ -61,7 +61,7 @@ _OUTCOME = {
 _CATALOG_REQ = {
     "id": _REQ,
     "specialization": "catalog",
-    "member_of": "SES1.1",
+    "member_of": "OUT-0011-ses1-1",
     "statement": "The package carries its frozen requirement.",
     "criteria": [{"state_or_input": "i", "required_outcome": "o", "evidence": "e"}],
     "kind": "BEHAVIOR",
@@ -76,7 +76,7 @@ def _record(package: str) -> dict[str, object]:
     return {
         "id": package,
         "kind": "work",
-        "outcome": "SES1.1",
+        "outcome": "OUT-0011-ses1-1",
         "issues": [],
         "lane": None,
         "modules": [],

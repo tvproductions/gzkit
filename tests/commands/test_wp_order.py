@@ -30,7 +30,7 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
     return {
         "id": wp_id,
         "kind": kind,
-        "outcome": "SES1.1" if kind == "work" else None,
+        "outcome": "OUT-0011-ses1-1" if kind == "work" else None,
         "issues": issues,
         "lane": None if kind == "work" else "lite",
         "initial_conditions": "NA",

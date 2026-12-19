@@ -2573,12 +2573,12 @@ def _build_catalog_edges() -> Path:
 
     """
     outcomes = [
-        _nc_outcome("SES1.1", depends_on=["SES9.1"], governed_by=["ADR-9.9.9"]),
-        _nc_outcome("SES2.1", depends_on=["SES1.1", "gate:5"]),
+        _nc_outcome("SES1.1", depends_on=["OUT-0091-ses9-1"], governed_by=["ADR-9.9.9"]),
+        _nc_outcome("SES2.1", depends_on=["OUT-0011-ses1-1", "gate:5"]),
     ]
     reqs = [
-        _nc_req("REQ-0001-edge", "SES7.1"),
-        _nc_req("REQ-0002-edge", "SES1.1", derives_from=["FR-099"]),
+        _nc_req("REQ-0001-edge", "OUT-0071-ses7-1"),
+        _nc_req("REQ-0002-edge", "OUT-0011-ses1-1", derives_from=["FR-099"]),
     ]
     return _catalog_project("catalog-edges", outcomes, reqs)
 
@@ -2614,7 +2614,7 @@ def _build_catalog_work_packages() -> Path:
     delivery = {
         **_nc_work_package("WP-0001-nc", 0),
         "kind": "work",
-        "outcome": "SES9.1",
+        "outcome": "OUT-0091-ses9-1",
         "issues": [],
         "lane": None,
     }
@@ -2666,10 +2666,10 @@ def _build_catalog_repair_reqs() -> Path:
         _nc_repair_req("REQ-0004-r", "RP-0002-r", 7, aligns_to="REQ-0009-r"),
         _nc_repair_req("REQ-0005-r", "RP-0002-r", 7, supersedes="REQ-0008-r"),
         _nc_repair_req("REQ-0006-r", "RP-0002-r", 7, supersedes="REQ-0010-c"),
-        _nc_req("REQ-0010-c", "SES1.1"),
+        _nc_req("REQ-0010-c", "OUT-0011-ses1-1"),
     ]
     root = _catalog_project("catalog-repair-reqs", [_nc_outcome("SES1.1")], reqs)
-    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "SES1.1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "OUT-0011-ses1-1"}
     delivery |= {"issues": [], "lane": None}
     packages = [delivery, _nc_work_package("RP-0002-r", 7)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
@@ -2698,7 +2698,7 @@ def _build_catalog_orders() -> Path:
 
     """
     root = _catalog_project("catalog-orders", [_nc_outcome("SES1.1")], [])
-    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "SES1.1"}
+    delivery = {**_nc_work_package("WP-0001-d", 0), "kind": "work", "outcome": "OUT-0011-ses1-1"}
     delivery |= {"issues": [], "lane": None}
     packages = [delivery, _nc_work_package("RP-0002-r", 7), _nc_work_package("RP-0003-s", 8)]
     payload = json.dumps({"_doc": "Negative control.", "work_packages": packages})
@@ -2812,7 +2812,7 @@ def _build_catalog_outcome_sources() -> Path:
 def _build_catalog_coverage() -> Path:
     """Leave FR-002 with no deriving REQ — the coverage report MUST name it (RO-3)."""
     return _catalog_project(
-        "catalog-coverage", [_nc_outcome("SES1.1")], [_nc_req("REQ-0001-cov", "SES1.1")]
+        "catalog-coverage", [_nc_outcome("SES1.1")], [_nc_req("REQ-0001-cov", "OUT-0011-ses1-1")]
     )
 
 
@@ -2831,7 +2831,10 @@ def _build_catalog_bdd() -> Path:
         _nc_outcome("SES1.1", user_facing=True),
         _nc_outcome("SES2.1", user_facing=True, feature="features/h2.feature"),
     ]
-    reqs = [_nc_req("REQ-0001-bdd", "SES2.1", kind="BEHAVIOR"), _nc_req("REQ-0002-bdd", "SES2.1")]
+    reqs = [
+        _nc_req("REQ-0001-bdd", "OUT-0021-ses2-1", kind="BEHAVIOR"),
+        _nc_req("REQ-0002-bdd", "OUT-0021-ses2-1"),
+    ]
     root = _catalog_project("catalog-bdd", outcomes, reqs)
     _write(root / "features" / "h2.feature", "@SES2.1\nFeature: H2\n\n  Scenario: s\n    Given g\n")
     return root
@@ -3724,7 +3727,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-edges",
         _build_catalog_edges,
         _ep._ep_catalog_edges,
-        "depends_on names nothing it may: SES1.1 -> SES9.1",
+        "depends_on names nothing it may: SES1.1 -> OUT-0091-ses9-1",
     ),
     (
         "requirements-catalog-coverage",
@@ -3743,7 +3746,10 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         "requirements-catalog-work-packages",
         _build_catalog_work_packages,
         _ep_catalog_work_packages,
-        "Work package WP-0001-nc (work) names outcome SES9.1, which the catalog does not hold",
+        (
+            "Work package WP-0001-nc (work) names outcome OUT-0091-ses9-1, which the catalog "
+            "does not hold"
+        ),
     ),
     (
         "requirements-catalog-repair-reqs",

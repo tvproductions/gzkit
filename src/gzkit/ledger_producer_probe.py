@@ -489,7 +489,7 @@ def _seat_catalog(root: Path) -> Catalog:
             {
                 "id": _CATALOG_REQ,
                 "specialization": "catalog",
-                "member_of": _OUTCOME,
+                "member_of": _OUTCOME_ID,
                 "statement": _STATEMENT,
                 "criteria": [
                     {"state_or_input": "probe", "required_outcome": "probe", "evidence": "probe"}
@@ -505,7 +505,7 @@ def _seat_catalog(root: Path) -> Catalog:
             {
                 "id": _WORK_PACKAGE,
                 "kind": "work",
-                "outcome": _OUTCOME,
+                "outcome": _OUTCOME_ID,
                 "issues": [],
                 "lane": None,
                 "initial_conditions": "NA",
@@ -586,11 +586,11 @@ def _probe_outcome_transition(root: Path) -> ProducerObservation:
     ledger_path = root / ".gzkit/ledger.jsonl"
     ledger = Ledger(ledger_path)
     catalog_ledger.record_outcome_transition(
-        catalog, ledger, _OUTCOME, "designing", evidence=_AUTHOR
+        catalog, ledger, _OUTCOME_ID, "designing", evidence=_AUTHOR
     )
     _expect_refusal(
         lambda: catalog_ledger.record_outcome_transition(
-            catalog, ledger, _OUTCOME, "verified", evidence=_AUTHOR
+            catalog, ledger, _OUTCOME_ID, "verified", evidence=_AUTHOR
         ),
         "a transition that skips the lifecycle",
     )
@@ -598,7 +598,7 @@ def _probe_outcome_transition(root: Path) -> ProducerObservation:
     event = parse_typed_event(row)
     if not isinstance(event, OutcomeTransitionedEvent):
         raise WriterEventTypeError
-    if (event.id, event.from_state, event.to_state) != (_OUTCOME, "queued", "designing"):
+    if (event.id, event.from_state, event.to_state) != (_OUTCOME_ID, "queued", "designing"):
         raise TransitionMismatchError
     return ProducerObservation(
         event_type="outcome_transitioned",

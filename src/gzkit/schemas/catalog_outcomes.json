@@ -74,7 +74,7 @@
           "type": "array"
         },
         "depends_on": {
-          "description": "Outcome codes, gates or named external boundaries it relies on.",
+          "description": "Outcome `OUT-` ids, gates or named external boundaries it relies on.",
           "items": {
             "type": "string"
           },

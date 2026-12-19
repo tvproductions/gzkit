@@ -4,12 +4,13 @@
 pure function over parsed inputs; `gzkit.governance.trust_audits.catalog` gathers
 them from the project and runs these after the structure checks pass.
 
-* **Edges**: `depends_on` names an outcome code, `gate:<n>` for a gate the
+* **Edges**: `depends_on` names an outcome by its `OUT-` id, `gate:<n>` for a gate the
   manifest declares, or `external:<slug>` from the catalog's roster (operator,
   "Declared prefixes (Rec.)", 2026-10-22), and the outcome edges are acyclic;
   `governed_by` resolves to an ADR through the RO-2 seam; `member_of` names an
-  outcome; `derives_from` names a live PRD FR or a § 7 attribute as `NFR-<slug>`
-  derived from its heading (operator, "Derive from heading (Rec.)").
+  outcome by its `OUT-` id, its code a label (contract § Rulings of 2026-12-17);
+  `derives_from` names a live PRD FR or a § 7 attribute as `NFR-<slug>` derived
+  from its heading (operator, "Derive from heading (Rec.)").
 * **Coverage report**: the PRD needs no REQ derives from, advisory until the
   catalog is populated.
 * **BDD alignment**: a user-facing outcome names a feature file carrying its code
@@ -88,7 +89,7 @@ def prd_needs(text: str) -> tuple[str, ...]:
 
 
 def _cycle_members(edges: dict[str, list[str]]) -> list[str]:
-    """Return the outcome codes on a dependency cycle, sorted."""
+    """Return the `OUT-` ids of the outcomes on a dependency cycle, sorted."""
     on_cycle: set[str] = set()
     state: dict[str, int] = {}
 
@@ -108,7 +109,7 @@ def _cycle_members(edges: dict[str, list[str]]) -> list[str]:
 
 
 def _depends_on_findings(catalog: Catalog, gates: frozenset[int]) -> list[ValidationError]:
-    codes = {outcome.code for outcome in catalog.outcomes}
+    ids = {outcome.id for outcome in catalog.outcomes}
     externals = {external.slug for external in catalog.externals}
     unresolved: list[str] = []
     edges: dict[str, list[str]] = {}
@@ -116,8 +117,8 @@ def _depends_on_findings(catalog: Catalog, gates: frozenset[int]) -> list[Valida
         for target in outcome.depends_on:
             prefix, _, name = target.partition(":")
             if not name:
-                resolves = target in codes
-                edges.setdefault(outcome.code, []).append(target)
+                resolves = target in ids
+                edges.setdefault(outcome.id, []).append(target)
             elif prefix == "gate":
                 resolves = name.isdigit() and int(name) in gates
             else:
@@ -131,7 +132,7 @@ def _depends_on_findings(catalog: Catalog, gates: frozenset[int]) -> list[Valida
                 "outcomes",
                 "depends_on",
                 f"depends_on names nothing it may: {', '.join(unresolved)}. An entry is an "
-                "outcome code, gate:<n> for a gate .gzkit/manifest.json declares, or "
+                "outcome's OUT- id, gate:<n> for a gate .gzkit/manifest.json declares, or "
                 f"external:<slug> from data/{CATALOG_FILES['externals']}.",
             )
         )
@@ -170,9 +171,9 @@ def edge_findings(
                 f"governed_by names no ADR the identity seam resolves: {', '.join(ungoverned)}.",
             )
         )
-    codes = {outcome.code for outcome in catalog.outcomes}
+    ids = {outcome.id for outcome in catalog.outcomes}
     reqs = catalog.catalog_reqs()
-    orphans = [f"{req.id} -> {req.member_of}" for req in reqs if req.member_of not in codes]
+    orphans = [f"{req.id} -> {req.member_of}" for req in reqs if req.member_of not in ids]
     if orphans:
         errors.append(
             _err(
@@ -224,7 +225,7 @@ def bdd_findings(catalog: Catalog, bindings: CatalogBindings) -> list[Validation
         members = [
             r.id
             for r in catalog.catalog_reqs()
-            if r.member_of == outcome.code and r.kind == "BEHAVIOR"
+            if r.member_of == outcome.id and r.kind == "BEHAVIOR"
         ]
         if untagged := [req for req in members if req not in tagged]:
             errors.append(

@@ -43,7 +43,7 @@ A repair package must carry a valid footprint, as a brief must carry valid Allow
 
 ## Examples
 
-Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `OUT-0011-session-resume` (code `SES1.1`) and
 `REQ-0001-import` at revision 2:
 
 ```console

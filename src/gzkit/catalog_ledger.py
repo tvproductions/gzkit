@@ -83,9 +83,20 @@ def record_outcome_transition(
     evidence: str,
     attestor: str | None = None,
 ) -> OutcomeTransitionedEvent:
-    """Book one lifecycle move for a catalog outcome, or refuse it and write nothing."""
-    if outcome not in {entry.code for entry in catalog.outcomes}:
-        msg = f"Outcome {outcome!r} is not in data/catalog/outcomes.json."
+    """Book one lifecycle move for a catalog outcome, or refuse it and write nothing.
+
+    The outcome is named by its `OUT-` id, never its code (contract § Rulings of 2026-12-17).
+
+    Returns:
+        The booked event, its committed timestamp included.
+
+    Raises:
+        CatalogLedgerError: The outcome, the move, the evidence or the attestor is refused;
+            nothing is written.
+
+    """
+    if outcome not in {entry.id for entry in catalog.outcomes}:
+        msg = f"Outcome {outcome!r} is no OUT- id data/catalog/outcomes.json holds."
         raise CatalogLedgerError(msg)
     if not evidence.strip():
         msg = "A transition names the ledger event that justifies it; evidence is empty."

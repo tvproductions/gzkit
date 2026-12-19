@@ -62,8 +62,8 @@
           "type": "string"
         },
         "member_of": {
-          "description": "Its outcome's code.",
-          "pattern": "^[A-Z]{3}[1-9][0-9]*\\.[1-9][0-9]*$",
+          "description": "Its outcome's `OUT-` id, never its code.",
+          "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
           "title": "Member Of",
           "type": "string"
         },

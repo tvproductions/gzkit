@@ -44,7 +44,9 @@ Ruled 2026-10-22 when tranche 3 began, on the operator's *"do next step"*, by se
    its `###` heading under PRD § 7, read from the live PRD; no PRD text changes.
 8. **`depends_on`** — *"Declared prefixes (Rec.)"*: an entry is an outcome code, `gate:<n>` for a gate
    `.gzkit/manifest.json` declares, or `external:<slug>` from a declared roster,
-   `data/catalog/externals.json`; acyclicity is checked over outcome codes.
+   `data/catalog/externals.json`; acyclicity is checked over outcome codes. *Amended 2026-12-18*
+   (requirements model § 13.6; the pilotage contract's § Rulings of 2026-12-17): the outcome entry
+   is the outcome's `OUT-` id, and acyclicity is checked over those ids.
 9. **The BDD bindings** — *"Widen both bindings (Rec.)"*: `@covers` and the feature-tag scanner accept
    a catalog `REQ-<n>` the catalog holds, beside the legacy grammar.
 
@@ -92,7 +94,8 @@ is never reused). No lifecycle state: delivery status lives only in the ledger (
 required outcome → evidence, on the `ghi-close` closure-contract precedent), `kind` (BEHAVIOR,
 SUPPORT, STRUCTURAL-FENCE), `revision` (an integer that only rises), `derives_from` (PRD FR ids or § 7
 attributes), and `applies_to` (targets, for a Q-family NFR only). No proof: proof lives only in the
-ledger (decision 4).
+ledger (decision 4). *Amended 2026-12-18* (requirements model § 13.6): `member_of` and
+`depends_on` name an outcome by its `OUT-` id, never its code.
 
 **`externals.json`** — empty (ruling 8). Each entry: `slug` (the name after `external:`), `name` and
 `scope` (what crosses the boundary, one sentence).

@@ -445,7 +445,9 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
     )
     p_new.add_argument("--kind", required=True, choices=("work", "repair"), help="work or repair")
     p_new.add_argument("--slug", required=True, help="Lowercase words joined by hyphens")
-    p_new.add_argument("--outcome", default=None, help="The outcome code (work only)")
+    p_new.add_argument(
+        "--outcome", default=None, help="The outcome's OUT- id or short form (work only)"
+    )
     p_new.add_argument(
         "--issue", dest="issues", type=int, action="append", default=[], help="Repeatable"
     )

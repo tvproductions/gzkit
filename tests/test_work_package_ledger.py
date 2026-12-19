@@ -69,7 +69,7 @@ _DEPARTURE = Departure(
 
 
 def _req(
-    req_id: str = "REQ-0001-stamp", member_of: str = "SES1.1", revision: int = 2
+    req_id: str = "REQ-0001-stamp", member_of: str = "OUT-0011-ses1-1", revision: int = 2
 ) -> CatalogReq:
     return CatalogReq(
         id=req_id,
@@ -109,7 +109,7 @@ def _package(wp_id: str, kind: str = "work") -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
-        outcome="SES1.1" if delivery else None,
+        outcome="OUT-0011-ses1-1" if delivery else None,
         issues=() if delivery else (1183,),
         lane=None if delivery else "lite",
         initial_conditions="NA",
@@ -140,7 +140,7 @@ def _catalog() -> Catalog:
     return Catalog(
         families=(),
         outcomes=(_outcome("SES1.1"), _outcome("SES2.1")),
-        reqs=(_req(), _req("REQ-0002-import", member_of="SES2.1"), _repair_req()),
+        reqs=(_req(), _req("REQ-0002-import", member_of="OUT-0021-ses2-1"), _repair_req()),
         work_packages=(_package("WP-0001-resume"), astral),
     )
 

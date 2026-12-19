@@ -5,7 +5,7 @@ Write a new work-package record to `data/catalog/work_packages.json`, with the n
 ## Usage
 
 ```bash
-gz wp new --kind {work,repair} --slug <slug> [--outcome <code>] [--issue <n>]... [--lane {lite,heavy}] [--number <n>] [OPTIONS]
+gz wp new --kind {work,repair} --slug <slug> [--outcome <OUT-id>] [--issue <n>]... [--lane {lite,heavy}] [--number <n>] [OPTIONS]
 ```
 
 ## Options
@@ -14,7 +14,7 @@ gz wp new --kind {work,repair} --slug <slug> [--outcome <code>] [--issue <n>]...
 |------|-------------|
 | `--kind` | `work` (names an outcome) or `repair` (names GitHub issues). Required |
 | `--slug` | Lowercase words joined by hyphens; the id becomes `RP-/WP-nnnn-<slug>`. Required |
-| `--outcome` | The outcome code a work package delivers |
+| `--outcome` | The outcome a work package delivers, by its `OUT-` id or its short form `OUT-nnnn`; the record stores the full id. Its code (`SES1.4`) is a label and is refused |
 | `--issue` | A GitHub issue a repair package carries. Repeatable |
 | `--lane` | `lite` or `heavy`; stored on a repair package only, since a work package derives its lane from its outcome |
 | `--number` | A held drydock package's number, 0 to 15, the numbers the requirements model § 13.3 holds; repair only. Refused when a stored record or any ledger row already names it |
@@ -39,8 +39,8 @@ holds (contract § Rulings of 2026-12-07). A package minted now has no old name:
 the drydock's `RP-n` and `RO-n`, and `WP-01` and `WP-0001` for `RP-0009`, are
 derived from the package's number by the identifier module and resolve in every
 `gz wp` verb, so the record stores none (requirements model § 13.3; GHI #1302). The record is checked against the rules `gz validate --catalog` reads
-before it is written: a work package names an outcome the catalog holds and
-no issue or lane; a repair package names at least one issue, stores its lane and
+before it is written: a work package names an outcome the catalog holds, by its
+`OUT-` id, and no issue or lane; a repair package names at least one issue, stores its lane and
 names no outcome; an issue belongs to one package. A record the rules refuse
 exits 3 and nothing is written. No lifecycle state is stored: `gz wp initiate`
 books the first move in the ledger.
@@ -61,7 +61,7 @@ The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 ## Examples
 
-Observed in a scratch project seeded with one family, capability `SES1`, outcome `SES1.1` and
+Observed in a scratch project seeded with one family, capability `SES1`, outcome `OUT-0011-session-resume` (code `SES1.1`) and
 `REQ-0001-import` at revision 2, with a stub `gh` on `PATH` so no real issue was touched:
 
 ```console
@@ -79,6 +79,17 @@ $ uv run gz wp new --kind repair --slug later --number 16 --issue 7 --lane lite
 16 is not a number the requirements model § 13.3 holds; `--number` takes 0 to
 15, the drydock's packages, and any other repair package takes the next number
 of its sequence (omit --number).
+```
+
+A work package names its outcome by its `OUT-` id or short form; the code is a label, never a
+name a record points by (contract § Rulings of 2026-12-17 and 2026-12-18):
+
+```console
+$ uv run gz wp new --kind work --slug resume --outcome SES1.1
+--outcome SES1.1 names no outcome data/catalog/outcomes.json holds. Name it by
+its OUT- id or its short form, OUT-nnnn; its code is a label.
+$ uv run gz wp new --kind work --slug resume --outcome OUT-0011 --alteration "ALT-1:replaced:Rekey the matrix"
+Wrote WP-0002-resume (work).
 ```
 
 ## Exit codes

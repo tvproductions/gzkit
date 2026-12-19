@@ -472,7 +472,7 @@
         "replace": "        if False\n",
         "label": "an ADR nothing records is accepted in governed_by"
       },
-      "binding_sha256": "75386e711ae8a43ce2a480063c8be72ee1845448044a07ea1fbb7179c6701d55",
+      "binding_sha256": "1c2557cf7bf63e555f5c411584be0072e9d073edc5820a0bc4114913238c19b5",
       "authority": "docs/governance/harbor-ro3-requirements-store.md (drydock RO-3 tranche 3)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
@@ -500,7 +500,7 @@
         "replace": "        if uncovered := []:\n",
         "label": "a BEHAVIOR REQ with no @covers test passes BDD alignment"
       },
-      "binding_sha256": "de2b753e026e421174d10c9dc0bc22a2f39392f3f73dc73f33a23d7a47b1e40a",
+      "binding_sha256": "bd556a2ddbeb289836ce8da49b24b0e97a8d37da40e7dc8e2e0e70722e340eeb",
       "authority": "docs/governance/harbor-ro3-requirements-store.md (drydock RO-3 tranche 3)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"

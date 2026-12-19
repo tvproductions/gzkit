@@ -55,7 +55,7 @@ def _record(package: str, *, kind: str = "work") -> dict[str, object]:
     return {
         "id": package,
         "kind": kind,
-        "outcome": "SES1.1" if delivery else None,
+        "outcome": "OUT-0011-ses1-1" if delivery else None,
         "issues": [] if delivery else [1206],
         "lane": None if delivery else "lite",
         "modules": [] if delivery else ["data/catalog/"],
@@ -118,7 +118,7 @@ def _req(revision: int = 2) -> dict[str, object]:
     return {
         "id": _REQ,
         "specialization": "catalog",
-        "member_of": "SES1.1",
+        "member_of": "OUT-0011-ses1-1",
         "statement": "The package carries its frozen requirement.",
         "criteria": [{"state_or_input": "i", "required_outcome": "o", "evidence": "e"}],
         "kind": "BEHAVIOR",

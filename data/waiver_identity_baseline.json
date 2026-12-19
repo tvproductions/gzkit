@@ -13742,6 +13742,55 @@
       "reason": "A new held hexagon test of step 1's outcome identity task, added by its independent review's repairs (renamed ADRs, paths kept in their folders, anchors read as the docs build reads them; requirements model § 13.6; RP-11 ruling 2; the contract's § Rulings of 2026-12-18), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
       "authorized_by": "g0",
       "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeNames.test_a_req_and_a_work_package_name_their_outcome_by_its_id",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeNames.test_a_req_names_an_outcome_id_the_catalog_holds",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeNames.test_a_user_facing_outcome_counts_the_reqs_its_id_names",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/governance/test_catalog.py::TestOutcomeNames.test_an_outcome_depends_on_another_by_its_id",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/commands/test_wp.py::LifecycleTests.test_show_names_the_outcome_by_its_id_its_code_beside_it",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/commands/test_wp.py::NewAndAttachTests.test_new_reads_an_outcomes_short_form_to_its_id",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
+    },
+    {
+      "data_file": "data/hexagon_test_baseline.json",
+      "identity": "covers tests/commands/test_wp.py::NewAndAttachTests.test_new_refuses_an_outcome_named_by_its_code",
+      "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
+      "authorized_by": "g0",
+      "ruling": "A"
     }
   ]
 }

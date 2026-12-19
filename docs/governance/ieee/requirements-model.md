@@ -233,6 +233,8 @@ replaces the general arrangement's "a work package selects the REQs sharing one 
 outcome's REQs are the REQs that share its contract. *The contract is the outcome* (operator
 ruling 2026-10-30, *"A"*; the drydock contract's § Rulings of 2026-10-30): the outcome's `modules`
 name the code paths it owns, and every rail that reads a contract reads the outcome code.
+*Amended 2026-12-18* (§ 13.6; the contract's § Rulings of 2026-12-17, *how an outcome is named
+elsewhere*): a rail names the outcome by its `OUT-` id, its code a label beside it.
 
 ### 7. Release
 
@@ -813,7 +815,11 @@ event or `release_recorded` event exists; the completion hook (`.claude/hooks/ob
 contract's order of work: steps 1 and 5 for the outcome and the release, RP-14 for the hook.
 *Landed 2026-12-18* (the contract's § Rulings of 2026-12-18): the outcome record's `OUT-` id,
 `source`, `modules` and `specification` in `gzkit.models.catalog`, held by `gz validate --catalog`;
-the specification approval event and the lifecycle of correction 4 are not yet built.
+the specification approval event and the lifecycle of correction 4 are not yet built. *Landed
+2026-12-18*, the same day: an outcome is named by its `OUT-` id wherever a record or event points
+at one, a catalog REQ's `member_of`, a work package's `outcome`, an outcome's `depends_on` and
+`outcome_transitioned`, its code a label; `gz wp new --outcome` takes the id or its short form,
+`OUT-nnnn`, and refuses the code (operator, *"A"*). A feature file's tag keeps the code, a label.
 
 ## Family schemes — the candidates, as drafted for selection
 

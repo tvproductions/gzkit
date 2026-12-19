@@ -205,7 +205,7 @@ class Outcome(BaseModel):
     user_facing: bool = Field(..., description="Decision 10's test: a user observes it.")
     governed_by: tuple[str, ...] = Field(..., description="ADR ids whose decisions govern it.")
     depends_on: tuple[str, ...] = Field(
-        ..., description="Outcome codes, gates or named external boundaries it relies on."
+        ..., description="Outcome `OUT-` ids, gates or named external boundaries it relies on."
     )
     feature: str | None = Field(
         ..., description="Feature file carrying the outcome's code as a tag, when user-facing."
@@ -250,7 +250,9 @@ class CatalogReq(ReqBase):
     """A catalog requirement: a member of exactly one outcome."""
 
     specialization: Literal["catalog"] = Field(..., description="Which requirement this is.")
-    member_of: str = Field(..., pattern=OUTCOME_CODE_PATTERN, description="Its outcome's code.")
+    member_of: str = Field(
+        ..., pattern=OUTCOME_ID_PATTERN, description="Its outcome's `OUT-` id, never its code."
+    )
     derives_from: tuple[str, ...] = Field(..., description="PRD FR ids or section 7 attributes.")
     applies_to: tuple[str, ...] = Field(..., description="Targets, for a Q-family NFR only.")
 
@@ -336,7 +338,9 @@ class WorkPackage(BaseModel):
     )
     kind: Literal["work", "repair"] = Field(..., description="Agrees with the id's prefix.")
     outcome: str | None = Field(
-        ..., pattern=OUTCOME_CODE_PATTERN, description="The outcome a work package delivers."
+        ...,
+        pattern=OUTCOME_ID_PATTERN,
+        description="The `OUT-` id of the outcome a work package delivers.",
     )
     issues: tuple[int, ...] = Field(..., description="The GitHub issues a repair package carries.")
     lane: Literal["lite", "heavy"] | None = Field(
@@ -602,6 +606,25 @@ class Catalog(BaseModel):
         if key is None:
             return None
         return next((wp for wp in self.work_packages if package_short(wp.id) == key), None)
+
+    def outcome_named(self, name: str) -> Outcome | None:
+        """Find the outcome a name keys: its `OUT-` id or its short form, `OUT-nnnn`.
+
+        Its code is a label, never a name a record points by (contract § Rulings of
+        2026-12-17, *how an outcome is named elsewhere*; operator, 2026-12-18, "A").
+
+        Returns:
+            The outcome, or None when no record answers to the name.
+
+        """
+        full = OutRecordId.parse(name)
+        if isinstance(full, OutRecordId):
+            return next((o for o in self.outcomes if o.id == full.text), None)
+        number = OutRecordId.parse_short(name)
+        if not isinstance(number, int):
+            return None
+        held = ((o, OutRecordId.parse(o.id)) for o in self.outcomes)
+        return next((o for o, i in held if isinstance(i, OutRecordId) and i.number == number), None)
 
     def rts_named(self, name: str) -> ReturnToServicePackage | None:
         """Find the return to service package a name keys: its id or its short form (W32).

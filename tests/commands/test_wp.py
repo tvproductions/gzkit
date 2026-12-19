@@ -42,7 +42,7 @@ _OUTCOME = {
 _REQ = {
     "id": "REQ-0001-stamp",
     "specialization": "catalog",
-    "member_of": "SES1.1",
+    "member_of": "OUT-0011-ses1-1",
     "statement": "A resumed session names its predecessor.",
     "criteria": [{"state_or_input": "a handoff", "required_outcome": "named", "evidence": "t"}],
     "kind": "BEHAVIOR",
@@ -117,23 +117,42 @@ class _WpCase(unittest.TestCase):
 class NewAndAttachTests(_WpCase):
     def test_new_numbers_the_series_and_the_store_passes_its_scope(self) -> None:
         self.new_repair()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
         self.assertEqual([wp["id"] for wp in _store()], ["WP-0002-resume", "RP-0016-astral"])
         store_findings = [e for e in audit_catalog(Path.cwd()) if e.field == "work_packages"]
         self.assertEqual(store_findings, [])
 
     def test_new_writes_the_alteration_into_the_record(self) -> None:
         self.gz(
-            "new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1",
+            "new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1",
             "--alteration", "ALT-1:replaced:Rekey the matrix",
         )  # fmt: skip
         (record,) = _store()
         self.assertEqual(record["alterations"][0]["configuration_change"], "replaced")
 
     def test_a_record_the_rulings_refuse_is_never_written(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES9.1", code=3)
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0091-ses9-1", code=3)
         self.gz("new", "--kind", "repair", "--slug", "astral", "--lane", "lite", code=3)
         self.assertEqual(_store(), [])
+
+    def test_new_reads_an_outcomes_short_form_to_its_id(self) -> None:
+        """`--outcome` takes the `OUT-` id or its short form (operator, 2026-12-18, "A")."""
+        # given
+        args = ("new", "--kind", "work", "--slug", "resume")
+        # when
+        self.gz(*args, "--outcome", "OUT-0011")
+        # then
+        self.assertEqual([wp["outcome"] for wp in _store()], ["OUT-0011-ses1-1"])
+
+    def test_new_refuses_an_outcome_named_by_its_code(self) -> None:
+        """The code is a label, never a name a record points by (§ Rulings of 2026-12-17)."""
+        # given
+        args = ("new", "--kind", "work", "--slug", "resume")
+        # when
+        output = self.gz(*args, "--outcome", "SES1.1", code=3)
+        # then
+        self.assertEqual(_store(), [])
+        self.assertIn("OUT- id", output)
 
     def test_attach_adds_an_issue_and_refuses_one_another_package_holds(self) -> None:
         self.new_repair()
@@ -211,7 +230,17 @@ class HeldNumberTests(_WpCase):
         self.assertEqual(_store(), [])
 
     def test_a_work_package_takes_no_held_number(self) -> None:
-        args = ("new", "--kind", "work", "--slug", "x", "--outcome", "SES1.1", "--number", "4")
+        args = (
+            "new",
+            "--kind",
+            "work",
+            "--slug",
+            "x",
+            "--outcome",
+            "OUT-0011-ses1-1",
+            "--number",
+            "4",
+        )
         self.gz(*args, code=3)
         self.assertEqual(_store(), [])
 
@@ -346,9 +375,9 @@ class NumberNeverReusedTests(_WpCase):
         self.assertEqual([wp["id"] for wp in _store()], ["RP-0017-ruff"])
 
     def test_each_kind_numbers_past_its_own_booked_ids_only(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
         _book("work_package_dispatched", "WP-0004-lost")
-        self.gz("new", "--kind", "work", "--slug", "again", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "again", "--outcome", "OUT-0011-ses1-1")
         self.new_repair()
         self.assertEqual(
             [wp["id"] for wp in _store()], ["WP-0002-resume", "WP-0005-again", "RP-0016-astral"]
@@ -373,7 +402,7 @@ class GithubTaggingTests(_WpCase):
         self.assertEqual(_store(), [])
 
     def test_a_delivery_package_reaches_no_github(self) -> None:
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
         self.tag.assert_not_called()
 
     def test_a_refused_edit_reaches_no_github(self) -> None:
@@ -460,7 +489,7 @@ class EvidenceTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
 
     def test_evidence_appends_to_the_record_in_order(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
@@ -540,7 +569,7 @@ class LifecycleTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
 
     def test_the_verbs_walk_the_whole_lifecycle(self) -> None:
         self.gz("initiate", "WP-0002-resume", "--operator-text", "start the resume package")
@@ -574,16 +603,25 @@ class LifecycleTests(_WpCase):
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
         shown = json.loads(self.gz("show", "WP-0002-resume", "--json"))
         self.assertEqual(shown["state"], "initiated")
-        self.assertEqual(shown["record"]["outcome"], "SES1.1")
+        self.assertEqual(shown["record"]["outcome"], "OUT-0011-ses1-1")
         self.assertEqual(shown["lane"], "lite")
         self.assertEqual(len(shown["history"]), 1)
+
+    def test_show_names_the_outcome_by_its_id_its_code_beside_it(self) -> None:
+        # output-contract: the code is a label beside the id (§ Rulings of 2026-12-17)
+        # given
+        self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
+        # when
+        shown = self.gz("show", "WP-0002-resume")
+        # then
+        self.assertIn("delivers: OUT-0011-ses1-1 (SES1.1)", shown)
 
 
 class ChangeTests(_WpCase):
     @override
     def setUp(self) -> None:
         super().setUp()
-        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "SES1.1")
+        self.gz("new", "--kind", "work", "--slug", "resume", "--outcome", "OUT-0011-ses1-1")
         self.gz("initiate", "WP-0002-resume", "--operator-text", "go")
 
     def test_a_departure_joins_the_record_with_the_event_that_records_it(self) -> None:

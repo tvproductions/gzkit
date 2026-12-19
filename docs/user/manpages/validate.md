@@ -3435,7 +3435,7 @@ The structure checks:
 - a work package's number is used once, compared as a number so `WP-001` reuses
   `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
   package and each alias names one (rulings 2, 6);
-- a work package names an outcome `outcomes.json` holds and holds no issue or
+- a work package names, by its `OUT-` id, an outcome `outcomes.json` holds and holds no issue or
   lane; a repair package names at least one issue, stores its lane and names no
   outcome (rulings 1 and 4);
 - alteration and departure ids are unique within their package; a temporary
@@ -3463,11 +3463,11 @@ unblock, so neither id is reused.
 
 Once the structure holds, the edge checks (RO-3 tranche 3):
 
-- `depends_on`: each entry is an outcome code, `gate:<n>` for a gate
+- `depends_on`: each entry is an outcome's `OUT-` id, `gate:<n>` for a gate
   `.gzkit/manifest.json` declares, or `external:<slug>` from `externals.json`,
   and the dependencies between outcomes are acyclic;
 - `governed_by`: each id resolves to an ADR through the identity seam;
-- `member_of`: each REQ names an outcome `outcomes.json` holds;
+- `member_of`: each REQ names, by its `OUT-` id, an outcome `outcomes.json` holds;
 - `derives_from`: each entry is a live FR of the PRD under the configured PRD
   directory (an FR whose heading is followed by `**Retired` is not live) or a
   section 7 attribute, named `NFR-<slug>` from its heading.

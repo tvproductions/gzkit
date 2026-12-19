@@ -25,6 +25,7 @@ from gzkit.core.domain.identifiers import (
     DispatchId,
     DscRecordId,
     EntRecordId,
+    OutRecordId,
     RoRecordId,
     TagRecordId,
     WoRecordId,
@@ -458,6 +459,9 @@ DISPATCH_ID_PATTERN = DispatchId.body()
 #: A slug, the last part of a record id: lowercase words joined by hyphens, opening with a
 #: letter (W17), the identifier module's.
 SLUG_PATTERN = SLUG_BODY
+#: An outcome's record id, ``OUT-nnnn-<slug>``, by which an event names it, never its code
+#: (requirements model § 13.6; contract § Rulings of 2026-12-17).
+OUTCOME_RECORD_ID_PATTERN = OutRecordId.body()
 #: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
 TAG_ID_PATTERN = TagRecordId.body()
 #: An order's id inside another id, in the identifier module's forms: ``WO-`` or ``RO-nnnn-<slug>``.
@@ -1854,11 +1858,15 @@ class OutcomeTransitionedEvent(_EventBase):
 
     Written only by ``gzkit.catalog_ledger.record_outcome_transition``, which derives
     ``from_state`` from the ledger and refuses a move the ruled grammar does not allow.
-    ``id`` is the outcome code.
+    ``id`` is the outcome's `OUT-` id, never its code (contract § Rulings of 2026-12-17).
     """
 
     event: Literal["outcome_transitioned"]
-    outcome: str = Field(..., min_length=1, description="The catalog outcome's code")
+    outcome: str = Field(
+        ...,
+        pattern=rf"^{OUTCOME_RECORD_ID_PATTERN}$",
+        description="The catalog outcome's `OUT-` id",
+    )
     from_state: OutcomeState = Field(..., description="The state the ledger held before the move")
     to_state: OutcomeState = Field(..., description="The state the outcome moved to")
     evidence: str = Field(..., min_length=1, description="The ledger event that justifies the move")

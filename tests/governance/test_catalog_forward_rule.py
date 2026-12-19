@@ -77,12 +77,13 @@ class TestNaming(unittest.TestCase):
             )
         )
 
-    def test_an_outcome_field_names_one_only_when_the_catalog_holds_the_code(self):
+    def test_an_outcome_field_names_one_only_when_the_catalog_holds_its_id(self):
+        held = frozenset({"OUT-0011-ses1-1"})
         self.assertTrue(
-            names_req_or_outcome(_row("attested", _AFTER, outcome="SES1.1"), frozenset({"SES1.1"}))
+            names_req_or_outcome(_row("attested", _AFTER, outcome="OUT-0011-ses1-1"), held)
         )
         self.assertFalse(
-            names_req_or_outcome(_row("attested", _AFTER, outcome="SES9.1"), frozenset({"SES1.1"}))
+            names_req_or_outcome(_row("attested", _AFTER, outcome="OUT-0091-ses9-1"), held)
         )
 
     def test_a_task_id_never_names_its_req_by_spelling(self):

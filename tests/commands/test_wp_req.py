@@ -25,7 +25,7 @@ from tests.test_order_ledger import _raised
 _CATALOG_REQ = {
     "id": "REQ-0004-resume",
     "specialization": "catalog",
-    "member_of": "SES1.1",
+    "member_of": "OUT-0011-ses1-1",
     "statement": "A resumed session names its predecessor.",
     "criteria": [{"state_or_input": "a handoff", "required_outcome": "named", "evidence": "t"}],
     "kind": "BEHAVIOR",
