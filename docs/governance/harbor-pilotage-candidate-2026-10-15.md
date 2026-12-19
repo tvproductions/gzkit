@@ -2181,6 +2181,11 @@ closes before the exit or its lines move to civil rule.
   `gz-workflow`, each last reviewed 2026-09-18), found when `gz check` failed on the day. Put: A,
   review all five now; B, one blocking line under § Every open package, cleared by a real review of
   each through `gz-skill-review` as its own task before the exit; C, a GHI. Operator: *"b"*.
+- Ten hexagon-test findings in five `TestWorkPackages` tests of `tests/governance/test_catalog.py`
+  (no REQ named, no labels), carried by no line, found while building the outcome record. Put: A,
+  one blocking line on the list of discrepancies; B, a GHI. Operator: *"A"*. The line stands under
+  § Every open package. Whether others of the 796 findings the check reads today are carried by no
+  line is not yet read; it goes to the operator as its own question.
 
 **Step 1's outcome identity task, the record.** Canon settled the `OUT-nnnn-<slug>` id beside the
 code (requirements model § 13.6), `modules` in the repair footprint's shape, each a literal path
@@ -2908,6 +2913,7 @@ Each package adds a line for whatever else it unplugs, dismantles or modifies as
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — `tests/commands/test_wp_run.py`'s `test_a_package_dispatch_names_the_package_alone` is fragile on path length: under a long `TMPDIR`, Rich wraps a printed path at a hyphen and the baseline reads red. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
 - `open` **blocks return to service** (regraded 2026-12-06, § Rulings of 2026-12-06; was *due by a named event*) — the kill of `mx_cmd.mx_exit_cmd:443` forced false depends on the test's working directory not being a git repository, and no test passes `_airlock_reach`. Due by the sea trial. Authority: operator, 2026-11-22, *"Two doc fixes, carry rest"*, at the independent inspection of RP-12 O4's dock trial (ruling 198).
 - `open` **blocks return to service** (added 2026-12-18, § Rulings of 2026-12-18) — five skills passed the 90-day review age on 2026-12-18, each `last_reviewed: 2026-09-18`: `gz-chores`, `gz-context`, `gz-manage`, `gz-quality` and `gz-workflow`. `gz skill audit` blocks on them (`SKA-LAST-REVIEWED-STALE`), the drydock demoting nothing there, so `gz check` and the exit's full-strength re-run fail. Moving a date without the review would game the audit. Cleared when each has been reviewed through `gz-skill-review`, its claims re-verified against the code it wields, corrected, and its `last_reviewed` moved by that review. Authority: operator, 2026-12-18, *"b"*.
+- `open` **blocks return to service** (added 2026-12-18, § Rulings of 2026-12-18) — 10 hexagon-test findings in five `TestWorkPackages` tests of `tests/governance/test_catalog.py`, carried by no line: each names no REQ with `@covers` and lacks the given, when and then labels. Four came with `1bc9fefee` (2026-12-09: `test_a_held_package_the_baseline_does_not_list_still_names_an_issue`, `test_a_held_package_the_baseline_lists_may_carry_no_issue_yet`, `test_a_listed_package_that_carries_an_issue_is_a_dead_row`, `test_the_baseline_lists_held_numbers_only`) and one with `7837955e1` (2026-12-08, `RP-0002` task 5: `test_an_old_name_resolves_to_one_package`). `GZKIT_MX_FULL_STRENGTH=1 uv run gz validate --hexagon-tests` exits non-zero, so the exit's full-strength re-run fails on them. The labels can be repaired at any task; `@covers` waits on an admitted REQ for the work package store. Cleared when `gz validate --hexagon-tests` reports none of them. Authority: operator, 2026-12-18, *"A"*.
 
 ## Passage log
 
