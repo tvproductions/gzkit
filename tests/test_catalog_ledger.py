@@ -75,6 +75,8 @@ def _req(revision: int = 2, applies_to: tuple[str, ...] = ()) -> CatalogReq:
         revision=revision,
         derives_from=("FR-001",),
         applies_to=applies_to,
+        significant=False,
+        decided_by=None,
     )
 
 

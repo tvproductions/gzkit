@@ -29,7 +29,7 @@ is the operator's rulings below.
 | Family | 1 (catalog) | three-letter mnemonic, `SES` (ruled 2026-10-30) | One responsibility area, with a one-sentence scope in the legend | where an obligation belongs |
 | Capability | 1 (catalog) | family + number, `SES1` | A named grouping of outcomes with a scope; never carries work (ruled 2026-10-29) | which outcomes belong together |
 | Outcome | 1 (catalog) | capability + dotted number, `SES1.4` | One reviewable deliverable: statement, owner, `user_facing`, `governed_by`, `depends_on`, `modules` (the code paths it owns; ruled 2026-10-30). *Amended 2026-12-16* (§ 13.6): its record id is `OUT-nnnn-<slug>`, the code staying its catalog code; it carries a Markdown specification the operator approves, the approved commit and exact REQ set recorded in the ledger | what is delivered |
-| REQ | 1 (catalog) | `REQ-nnnn-<slug>`, area-free (W17, W30) | One atomic obligation: statement, kind (BEHAVIOR, SUPPORT, STRUCTURAL-FENCE), revision, `supersedes`; as a catalog REQ `member_of`, `derives_from`, `applies_to` for an NFR; as a repair REQ `held_on`, `problem_report`, `aligns_to` (§ 12; RP-12 ruling 45). *Amended 2026-12-07* (§ 13.1): the counter is `edits` (W28); the repair requirement is the FIX, and the repair fields above are the record of 2026-11-05 | what must be true |
+| REQ | 1 (catalog) | `REQ-nnnn-<slug>`, area-free (W17, W30) | One atomic obligation: statement, kind (BEHAVIOR, SUPPORT, STRUCTURAL-FENCE), revision, `supersedes`; as a catalog REQ `member_of`, `derives_from`, `applies_to` for an NFR; as a repair REQ `held_on`, `problem_report`, `aligns_to` (§ 12; RP-12 ruling 45). *Amended 2026-12-07* (§ 13.1): the counter is `edits` (W28); the repair requirement is the FIX, and the repair fields above are the record of 2026-11-05. *Amended 2026-12-20* (§ 13.1): a catalog REQ also carries `significant` and `decided_by` | what must be true |
 | FIX | 1 (catalog) | `FIX-nnnn-<slug>` (W16, W17) | *Added 2026-12-07* (§ 13.1): the repair requirement, with the REQ's shape and proof path; it lives in one repair order for its whole life and answers one GHI, with `supersedes` and `repeats` | what must hold again |
 | Feature file and steps | 1 | the outcome's code as a tag, `@SES1.4` | The executable behaviour of one user-facing outcome; each scenario tagged with the REQ it proves | proof of user-facing behaviour |
 | ADR | 1 | `ADR-nnnn-<slug>` (W71) | One architecture decision: context, alternatives, consequences, decision status, supersession links. *Amended 2026-12-07*: `proposed`, `Current` or `Retired`, counted by edition (W75, W82) | which choice was made |
@@ -96,6 +96,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
     RP-11's intake, not built.
   - *Ruled 2026-11-22* (taxonomy W6): the repair requirement becomes the FIX, in its own file, and
     `REQ` names a catalog requirement only.
+  - *Landed 2026-12-20* (§ 13.1): a catalog REQ carries `significant` and `decided_by`, both
+    required, held by `gz validate --catalog`.
 - **`fixes.json`**: ruled 2026-11-22 (taxonomy W6 to W9 and W13), not built.
   - One file of FIXes, each naming the repair `order` it lives in. That field never changes,
     because a FIX never moves.
@@ -454,6 +456,15 @@ refuses one is RP-2's, reading § 13.2's table against the identifier module (W3
 - A task's parent is the one REQ or FIX it drives; its start event records the order it ran
   under, and a validator holds the REQ or FIX to that order's list (W22). Larger work splits into
   more tasks (W37).
+
+**A catalog REQ's architectural significance.** *Ruled 2026-12-20* (the pilotage contract's
+§ Rulings of 2026-12-17 and 2026-12-20, operator *"A"*): an ADR records an architecture decision
+and an architecturally significant requirement (ASR) is one significant enough to force one. A
+catalog REQ carries two required fields: `significant`, a boolean, and `decided_by`, the ADR that
+decides it or null (W3's parent-in-a-field). `decided_by` is named only on a significant REQ and
+resolves through the identity seam as an outcome's `governed_by` does; a significant REQ whose
+decision is not yet made names none and is listed as an advisory, never refused. `gz validate
+--catalog` holds both rules.
 
 **The packages.**
 

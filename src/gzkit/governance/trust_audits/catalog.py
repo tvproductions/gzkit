@@ -39,8 +39,10 @@ from gzkit.governance.brief_path_validity import has_glob_chars
 from gzkit.governance.trust_audits.catalog_edges import (
     bdd_findings,
     coverage_gaps,
+    decision_findings,
     edge_findings,
     prd_needs,
+    undecided_asrs,
 )
 from gzkit.governance.trust_audits.catalog_forward import forward_rule_reading
 from gzkit.governance.trust_audits.catalog_sources import outcome_record_breaches
@@ -881,12 +883,18 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
         return errors
     config = GzkitConfig.load(project_root / ".gzkit.json")
     needs = _needs(project_root, config)
+    governs = _governs(project_root, config)
     errors = edge_findings(
-        catalog,
-        needs=frozenset(needs),
-        gates=_gates(project_root, config),
-        governs=_governs(project_root, config),
+        catalog, needs=frozenset(needs), gates=_gates(project_root, config), governs=governs
     )
+    # A significant REQ's deciding ADR (contract § Rulings of 2026-12-20, operator "A").
+    errors += decision_findings(catalog, governs=governs)
+    if undecided := undecided_asrs(catalog):
+        emit_advisory(
+            f"catalog-asr: {len(undecided)} architecturally significant REQ(s) name no deciding "
+            f"ADR yet: {', '.join(undecided)}. Name the ADR in decided_by once the decision is "
+            "made (contract § Rulings of 2026-12-20)."
+        )
     ledger = Ledger(project_root / config.paths.ledger)
     errors += _booked_findings(ledger, catalog) + _booked_req_findings(ledger, catalog)
     errors += _booked_order_findings(ledger, catalog)

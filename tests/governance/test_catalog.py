@@ -110,6 +110,8 @@ def _req(req_id: str, member_of: str = "OUT-0011-ses1-1") -> dict[str, object]:
         "revision": 1,
         "derives_from": ["FR-001"],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
 
 

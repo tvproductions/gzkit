@@ -49,6 +49,8 @@ _REQ = {
     "revision": 2,
     "derives_from": ["FR-001"],
     "applies_to": [],
+    "significant": False,
+    "decided_by": None,
 }
 
 

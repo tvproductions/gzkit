@@ -125,6 +125,8 @@ def _req(revision: int = 2) -> dict[str, object]:
         "revision": revision,
         "derives_from": [],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
 
 

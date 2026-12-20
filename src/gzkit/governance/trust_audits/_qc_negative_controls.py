@@ -2556,6 +2556,8 @@ def _nc_req(req_id: str, member_of: str, **fields: object) -> dict[str, object]:
         "revision": 1,
         "derives_from": ["FR-001"],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
     return base | fields
 

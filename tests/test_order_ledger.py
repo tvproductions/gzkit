@@ -325,7 +325,8 @@ class FreezeTests(_OrderCase):
         """Rulings 2 and 45: an order freezes only repair REQs held on its own package."""
         catalog_req = CatalogReq(
             id="REQ-0005-matcher", specialization="catalog", member_of="OUT-0011-ses1-1",
-            derives_from=(), applies_to=(), statement="s", kind="BEHAVIOR", revision=1,
+            derives_from=(), applies_to=(), significant=False, decided_by=None,
+            statement="s", kind="BEHAVIOR", revision=1,
             criteria=(Criterion(state_or_input="a", required_outcome="b", evidence="c"),),
         )  # fmt: skip
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, catalog_req)})

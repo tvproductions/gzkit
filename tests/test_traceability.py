@@ -1602,6 +1602,8 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             "revision": 1,
             "derives_from": [],
             "applies_to": [],
+            "significant": False,
+            "decided_by": None,
         }
         for kind, entries in (
             ("families", []),
@@ -1632,6 +1634,8 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
                 "revision": 1,
                 "derives_from": [],
                 "applies_to": [],
+                "significant": False,
+                "decided_by": None,
             }
             for kind, entries in (
                 ("families", []),

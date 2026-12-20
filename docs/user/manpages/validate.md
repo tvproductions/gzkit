@@ -3467,6 +3467,9 @@ Once the structure holds, the edge checks (RO-3 tranche 3):
   `.gzkit/manifest.json` declares, or `external:<slug>` from `externals.json`,
   and the dependencies between outcomes are acyclic;
 - `governed_by`: each id resolves to an ADR through the identity seam;
+- `decided_by`: a REQ names a deciding ADR only when it is marked `significant`, and
+  that ADR resolves through the identity seam; a significant REQ naming none yet is
+  listed by the `catalog-asr` advisory, which never changes the exit code;
 - `member_of`: each REQ names, by its `OUT-` id, an outcome `outcomes.json` holds;
 - `derives_from`: each entry is a live FR of the PRD under the configured PRD
   directory (an FR whose heading is followed by `**Retired` is not live) or a

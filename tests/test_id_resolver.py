@@ -398,6 +398,8 @@ class TestCatalogReqs(unittest.TestCase):
             "revision": 1,
             "derives_from": [],
             "applies_to": [],
+            "significant": False,
+            "decided_by": None,
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

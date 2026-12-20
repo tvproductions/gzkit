@@ -498,6 +498,8 @@ def _seat_catalog(root: Path) -> Catalog:
                 "revision": 1,
                 "derives_from": [],
                 "applies_to": [],
+                "significant": False,
+                "decided_by": None,
             }
         ],
         "externals": [],

@@ -112,6 +112,8 @@ def _req(req_id: str, revision: int = 2) -> CatalogReq:
         revision=revision,
         derives_from=("FR-001",),
         applies_to=(),
+        significant=False,
+        decided_by=None,
     )
 
 

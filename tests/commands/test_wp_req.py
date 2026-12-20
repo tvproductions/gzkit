@@ -32,6 +32,8 @@ _CATALOG_REQ = {
     "revision": 1,
     "derives_from": [],
     "applies_to": [],
+    "significant": False,
+    "decided_by": None,
 }
 _CRITERION = "the hook is generated|it imports a public name|the import ratchet test"
 

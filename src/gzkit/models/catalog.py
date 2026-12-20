@@ -255,6 +255,16 @@ class CatalogReq(ReqBase):
     )
     derives_from: tuple[str, ...] = Field(..., description="PRD FR ids or section 7 attributes.")
     applies_to: tuple[str, ...] = Field(..., description="Targets, for a Q-family NFR only.")
+    significant: bool = Field(
+        ...,
+        description="Architecturally significant: a requirement that forces an architecture "
+        "decision (contract § Rulings of 2026-12-17 and 2026-12-20).",
+    )
+    decided_by: str | None = Field(
+        ...,
+        description="The ADR that decides it, resolved through the identity seam; named only "
+        "on a significant REQ, null until its decision is made.",
+    )
 
 
 class RepairReq(ReqBase):

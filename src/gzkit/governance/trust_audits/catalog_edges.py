@@ -11,6 +11,9 @@ them from the project and runs these after the structure checks pass.
   outcome by its `OUT-` id, its code a label (contract § Rulings of 2026-12-17);
   `derives_from` names a live PRD FR or a § 7 attribute as `NFR-<slug>` derived
   from its heading (operator, "Derive from heading (Rec.)").
+* **Decisions**: a catalog REQ names its deciding ADR in `decided_by` only when it is
+  marked `significant`, the ADR resolving through the RO-2 seam; a significant REQ
+  naming none yet is listed for an advisory (contract § Rulings of 2026-12-20).
 * **Coverage report**: the PRD needs no REQ derives from, advisory until the
   catalog is populated.
 * **BDD alignment**: a user-facing outcome names a feature file carrying its code
@@ -196,6 +199,51 @@ def edge_findings(
             )
         )
     return errors
+
+
+def decision_findings(catalog: Catalog, *, governs: Callable[[str], bool]) -> list[ValidationError]:
+    """Check each catalog REQ's deciding ADR (contract § Rulings of 2026-12-17 and 2026-12-20).
+
+    An architecturally significant REQ names the ADR that decides it in `decided_by`, which
+    resolves through the RO-2 seam as `governed_by` does; a REQ not marked significant names
+    none. A significant REQ whose decision is not yet made is no finding: `undecided_asrs`
+    lists it for the advisory.
+
+    Returns:
+        One finding per breach kind, each naming its REQs; empty when every decision holds.
+
+    """
+    reqs = catalog.catalog_reqs()
+    errors: list[ValidationError] = []
+    named = [r for r in reqs if r.decided_by is not None]
+    if unmarked := [f"{r.id} -> {r.decided_by}" for r in named if not r.significant]:
+        errors.append(
+            _err(
+                "reqs",
+                "decided_by",
+                f"decided_by names an ADR on a REQ not marked significant: {', '.join(unmarked)}. "
+                "Only an architecturally significant REQ is decided by an ADR (contract § Rulings "
+                "of 2026-12-20); mark the REQ significant or set decided_by to null.",
+            )
+        )
+    if unresolved := [
+        f"{r.id} -> {r.decided_by}"
+        for r in named
+        if r.decided_by is not None and r.significant and not governs(r.decided_by)
+    ]:
+        errors.append(
+            _err(
+                "reqs",
+                "decided_by",
+                f"decided_by names no ADR the identity seam resolves: {', '.join(unresolved)}.",
+            )
+        )
+    return errors
+
+
+def undecided_asrs(catalog: Catalog) -> tuple[str, ...]:
+    """Return the ids of the significant catalog REQs that name no deciding ADR yet, in order."""
+    return tuple(r.id for r in catalog.catalog_reqs() if r.significant and r.decided_by is None)
 
 
 def coverage_gaps(catalog: Catalog, needs: Sequence[str]) -> list[str]:

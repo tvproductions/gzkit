@@ -83,6 +83,8 @@ def _req(
         revision=revision,
         derives_from=("FR-001",),
         applies_to=(),
+        significant=False,
+        decided_by=None,
     )
 
 

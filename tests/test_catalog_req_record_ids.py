@@ -38,6 +38,8 @@ def _catalog_req(req_id: str) -> dict[str, object]:
         "member_of": "OUT-0011-ses1-1",
         "derives_from": [],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
 
 

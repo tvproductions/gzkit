@@ -25,9 +25,13 @@ from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.governance.trust_audits.catalog_edges import (
     bdd_findings,
     coverage_gaps,
+    decision_findings,
     edge_findings,
     prd_needs,
+    undecided_asrs,
 )
+from gzkit.ledger import Ledger
+from gzkit.ledger_events import adr_created_event, obpi_created_event
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, External, Outcome
 from gzkit.traceability import CatalogBindings
 from tests.test_order_ledger import _raised
@@ -106,6 +110,8 @@ def _req(req_id: str, member_of: str = "OUT-0011-ses1-1", **fields: object) -> C
         "revision": 1,
         "derives_from": ["FR-001"],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
     return CatalogReq.model_validate(base | fields)
 
@@ -277,6 +283,62 @@ class TestBddAlignment(unittest.TestCase):
         self.assertEqual(self._fields(catalog, _bindings(scenarios=frozenset())), [])
 
 
+def _decisions(catalog: Catalog, governed: frozenset[str] = frozenset()) -> list[str | None]:
+    errors = decision_findings(catalog, governs=lambda adr: adr in governed)
+    return [error.field for error in errors]
+
+
+class TestDecidedBy(unittest.TestCase):
+    """A catalog REQ carries its significance and the ADR that decides it (§ Rulings of 2026-12-20).
+
+    Operator, 2026-12-20, "A": `significant` and `decided_by` are required; a significant REQ may
+    name no ADR yet (an advisory), a deciding ADR on a REQ not marked significant is refused, and
+    a supplied ADR resolves through the identity seam.
+    """
+
+    def test_both_fields_are_required(self):
+        # given a valid REQ's fields
+        fields = _req("REQ-0001-stamp").model_dump(mode="json")
+        for missing in ("significant", "decided_by"):
+            with self.subTest(missing=missing):
+                # when the REQ is read without one of them
+                raised = _raised(
+                    lambda missing=missing: CatalogReq.model_validate(
+                        {k: v for k, v in fields.items() if k != missing}
+                    )
+                )
+                # then it is refused
+                self.assertIsInstance(raised, ValueError)
+
+    def test_a_significant_req_names_an_adr_the_seam_resolves(self):
+        # given a significant REQ naming ADR-0.1.0 as its decider
+        catalog = _catalog(reqs=(_req("REQ-0001-stamp", significant=True, decided_by="ADR-0.1.0"),))
+        # when the seam resolves that ADR, and when it does not
+        resolved, unresolved = _decisions(catalog, frozenset({"ADR-0.1.0"})), _decisions(catalog)
+        # then only the unresolved one is a finding
+        self.assertEqual((resolved, unresolved), ([], ["decided_by"]))
+
+    def test_a_deciding_adr_on_a_req_not_marked_significant_is_refused(self):
+        # given a REQ not marked significant that names a deciding ADR the seam resolves
+        catalog = _catalog(reqs=(_req("REQ-0001-stamp", decided_by="ADR-0.1.0"),))
+        # when its decisions are checked
+        fields = _decisions(catalog, frozenset({"ADR-0.1.0"}))
+        # then the deciding ADR is refused
+        self.assertEqual(fields, ["decided_by"])
+
+    def test_a_significant_req_awaiting_its_decision_is_listed_not_refused(self):
+        # given a significant REQ with no deciding ADR yet, beside a REQ not marked significant
+        # and a significant REQ already decided by an ADR the seam resolves
+        awaiting = _req("REQ-0001-stamp", significant=True)
+        decided = _req("REQ-0003-decided", significant=True, decided_by="ADR-0.1.0")
+        catalog = _catalog(reqs=(awaiting, _req("REQ-0002-plain"), decided))
+        # when its decisions are checked and the undecided ones listed
+        fields = _decisions(catalog, frozenset({"ADR-0.1.0"}))
+        undecided = undecided_asrs(catalog)
+        # then nothing is refused and only the significant REQ awaiting its decision is listed
+        self.assertEqual((fields, undecided), ([], ("REQ-0001-stamp",)))
+
+
 class TestAuditOverAProject(unittest.TestCase):
     """`audit_catalog` reads the PRD, the manifest, the ledger, features and tests itself."""
 
@@ -348,6 +410,41 @@ class TestAuditOverAProject(unittest.TestCase):
                 outcome = _outcome("SES1.1", governed_by=[adr]).model_dump(mode="json")
                 self.write("outcomes", [outcome])
                 self.assertEqual([e.field for e in audit_catalog(self.root)], expected)
+
+    def test_decided_by_resolves_an_adr_the_ledger_records_and_refuses_an_obpi(self):
+        # given the ledger recording ADR-0.1.0-probe and an OBPI under it
+        ledger = Ledger(self.root / ".gzkit" / "ledger.jsonl")
+        ledger.append(adr_created_event("ADR-0.1.0-probe", "PRD-TEST-1.0.0", "lite"))
+        ledger.append(obpi_created_event("OBPI-0.1.0-01-probe", "ADR-0.1.0-probe"))
+        cases = (
+            ("ADR-0.1.0-probe", []),
+            ("OBPI-0.1.0-01-probe", ["decided_by"]),
+            # ADR-shaped but recorded nowhere: only the seam, not the id's spelling, refuses it
+            ("ADR-9.9.9-unrecorded", ["decided_by"]),
+        )
+        for adr, expected in cases:
+            with self.subTest(adr=adr):
+                req = _req("REQ-0001-stamp", kind="SUPPORT", significant=True, decided_by=adr)
+                self.write("reqs", [req.model_dump(mode="json")])
+                # when the catalog is audited through the identity seam
+                fields = [e.field for e in audit_catalog(self.root)]
+                # then only the ADR the seam resolves decides it
+                self.assertEqual(fields, expected)
+
+    def test_a_significant_req_with_no_deciding_adr_is_an_advisory(self):
+        # output-contract: the ruling (§ Rulings of 2026-12-20) names it an advisory
+        # given a significant REQ whose decision is not yet made
+        req = _req("REQ-0001-stamp", kind="SUPPORT", significant=True)
+        self.write("reqs", [req.model_dump(mode="json")])
+        stderr = io.StringIO()
+        # when the catalog is audited
+        with contextlib.redirect_stderr(stderr):
+            findings = audit_catalog(self.root)
+        # then nothing is refused and the advisory names the REQ
+        lines = [line for line in advisory_lines(stderr.getvalue()) if "catalog-asr" in line]
+        self.assertEqual(findings, [])
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("REQ-0001-stamp", lines[0])
 
     def test_the_coverage_report_lists_only_the_needs_no_req_derives_from(self):
         # output-contract: docs/user/manpages/validate.md, the advisory coverage report

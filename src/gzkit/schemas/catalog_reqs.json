@@ -82,6 +82,23 @@
           },
           "title": "Applies To",
           "type": "array"
+        },
+        "significant": {
+          "description": "Architecturally significant: a requirement that forces an architecture decision (contract § Rulings of 2026-12-17 and 2026-12-20).",
+          "title": "Significant",
+          "type": "boolean"
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The ADR that decides it, resolved through the identity seam; named only on a significant REQ, null until its decision is made.",
+          "title": "Decided By"
         }
       },
       "required": [
@@ -93,7 +110,9 @@
         "specialization",
         "member_of",
         "derives_from",
-        "applies_to"
+        "applies_to",
+        "significant",
+        "decided_by"
       ],
       "title": "CatalogReq",
       "type": "object"

@@ -68,6 +68,8 @@ _CATALOG_REQ = {
     "revision": 2,
     "derives_from": [],
     "applies_to": [],
+    "significant": False,
+    "decided_by": None,
 }
 
 

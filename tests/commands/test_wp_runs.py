@@ -47,6 +47,8 @@ def _req(req_id: str) -> dict[str, object]:
         "revision": 1,
         "derives_from": [],
         "applies_to": [],
+        "significant": False,
+        "decided_by": None,
     }
 
 
