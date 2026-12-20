@@ -9,7 +9,9 @@ an accepted departure from its *"does not populate them"* (amended 2026-12-20, c
 of 2026-12-20; operator, verbatim: *"Choose A. Amend the contract for this one outcome and record
 the specific departure from the drydock’s “does not populate” rule."*). RP-11's work needed to admit
 an outcome comes first; the operator then admits this outcome, and its one work package follows.
-Not the sea trial, not a repair through a GHI.
+Not a repair through a GHI. *Amended 2026-12-20*: booked as the sea trial's new work, open to
+revision when the drydock's repairs are done (contract § Rulings of 2026-12-20, *Finishing the drydock*;
+operator, verbatim: *"Yes, apply the amendment to the contract"*).
 **Route history:** held on 2026-12-19 for normal operations, once outcomes can be admitted
 (operator, verbatim: *"A. Hold implementation for normal operations, once outcomes can be admitted.
 Keep the assessed design available for feature intake at that point. I’m not selecting it as the

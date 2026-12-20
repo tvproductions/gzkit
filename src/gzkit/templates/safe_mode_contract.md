@@ -121,7 +121,7 @@ by `gz insights recurrence`.
 ## Exit — seaworthiness
 
 Numbered structural conditions, each read from its witness, then `gz mx exit`'s full-strength
-re-run, which holds the marker; the dock trial, then the sea trial in either approved form (best: a
+re-run, which holds the marker; then the sea trial in either approved form (best: a
 fresh project on the released wheel running one work package end to end; better: an increment of
 real work in the project itself through the restored structures); then the handback the operator
 ratifies (every blocking line cleared, every other line transferred to its holder, each order
