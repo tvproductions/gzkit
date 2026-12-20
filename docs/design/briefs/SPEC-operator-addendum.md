@@ -1,15 +1,23 @@
 # SPEC (draft): The Operator Addendum
 
 **Date:** 2026-12-19
-**Status:** Draft specification, held. A dated record of the read-only design assessment of
-2026-12-19, kept for feature intake (operator, verbatim: *"Hold it as a dated design record"*).
-Nothing here is built, and no implementation is authorized (*"No implementation now."*).
-**Route:** normal operations, once outcomes can be admitted (operator, verbatim: *"A. Hold
-implementation for normal operations, once outcomes can be admitted. Keep the assessed design
-available for feature intake at that point. I’m not selecting it as the sea trial or routing it as
-a repair."*). Not a drydock work package, not the sea trial, not a repair through a GHI.
-**Becomes:** at intake, the Markdown specification of an outcome admitted on the operator's word,
-for the operator's approval (`docs/governance/ieee/requirements-model.md` § 13.6).
+**Status:** Draft specification, awaiting admission. A dated record of the read-only design
+assessment of 2026-12-19 (operator, verbatim: *"Hold it as a dated design record"*). Nothing here
+is built. The addendum's work package starts only after the operator admits its outcome.
+**Route:** this drydock, as the one outcome of the harbor pilotage contract's § Mandate item 9,
+an accepted departure from its *"does not populate them"* (amended 2026-12-20, contract § Rulings
+of 2026-12-20; operator, verbatim: *"Choose A. Amend the contract for this one outcome and record
+the specific departure from the drydock’s “does not populate” rule."*). RP-11's work needed to admit
+an outcome comes first; the operator then admits this outcome, and its one work package follows.
+Not the sea trial, not a repair through a GHI.
+**Route history:** held on 2026-12-19 for normal operations, once outcomes can be admitted
+(operator, verbatim: *"A. Hold implementation for normal operations, once outcomes can be admitted.
+Keep the assessed design available for feature intake at that point. I’m not selecting it as the
+sea trial or routing it as a repair."*); superseded on 2026-12-20 by the route above (operator,
+verbatim: *"I want the Operator Addendum during drydock."*, then *"Keep my earlier hold in the
+spec’s history."*).
+**Becomes:** at admission, the Markdown specification of this outcome, for the operator's approval
+(`docs/governance/ieee/requirements-model.md` § 13.6).
 **Strengthens:** `gz-session-handoff`, `gz handoff resume`, `gz handoff decide`.
 **Code references:** as of commit `87e8f0cb80e6ce5f466ce4b72c9e2a978d92765f`; re-read them at
 intake, since the code moves.
