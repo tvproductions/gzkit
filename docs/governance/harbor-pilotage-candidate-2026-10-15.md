@@ -14,6 +14,7 @@ rows 2 and 4*): row 4's amendments to this contract, each cited below to its rec
 **AMENDED 2026-11-30** for the inspection method (§ Rulings of 2026-11-30).
 **AMENDED 2026-12-06** for the burn-down: what blocks, the seal, findings 1 to 8 and the regrade (§ Rulings of 2026-12-06).
 **AMENDED 2026-12-07** by W35's amendment, adopting the taxonomy walk's rulings W1 to W86 as canon and correcting this text (operator, verbatim: *"yes, ratified"*; § Rulings of 2026-12-07); items 14 to 16 the same day, the W14 fold's rulings: the taxonomy folded into the requirements model, a widening past the seal ruled knowingly, and a line for every placed correction.
+**AMENDED 2026-12-20** for one outcome, the Operator Addendum, delivered in this drydock as an accepted departure from *"does not populate them"*: § Mandate item 9 (operator, verbatim: *"Choose A. Amend the contract for this one outcome"*; § Rulings of 2026-12-20).
 Drafted 2026-10-15 in session `4fd13b45-724e-4433-ab23-fd6c5df2b932`.
 This file is the binding text; the campaign plan carries a pointer entry at
 [`build-to-1.0-campaign-2026-09-20.md`](build-to-1.0-campaign-2026-09-20.md)
@@ -75,7 +76,9 @@ reconfigured, retooled and restructured quickly, and it is turned off when that 
 
 This period is a drydock: the ship is out of the water so the structure can be repaired and
 realigned. It designs and lands the new structures and does not populate them (operator, verbatim:
-*"yes, repair and realign the structure, don't populate it"*). The new structures are the general
+*"yes, repair and realign the structure, don't populate it"*). *Amended 2026-12-20* (§ Rulings of
+2026-12-20): one outcome, the Operator Addendum, is populated in this drydock as a departure from
+that sentence the operator accepted (§ Mandate item 9). The new structures are the general
 arrangement below. Normal voyages, ordinary operations under them (work-package management,
 release management, the feature and requirement backlog), resume when safe mode is turned off.
 
@@ -391,6 +394,11 @@ static checks, the pytest ban, authorship). The bullets below read under that di
    each fact declared once where uv, Ruff and ty read it, Astral's tools used to the maximum,
    Python 3.14 with stdlib first (added 2026-10-19, operator: *"4. A we are in dry dock"*).
 8. Dispose of the in-flight work and hand back.
+9. Deliver one outcome in this drydock, the Operator Addendum, specified by
+   `docs/design/briefs/SPEC-operator-addendum.md`: admitted on the operator's word through RP-11's
+   entry verb, delivered by one work package, each order through Gate 5 (added 2026-12-20, § Rulings
+   of 2026-12-20). It is the one departure from § Purpose's *"does not populate them"*, and items 1
+   to 8 are unchanged by it.
 
 ## Records
 
@@ -2233,6 +2241,32 @@ as `OUT-0011-session-resume`. Its seven new held hexagon tests carried, each aut
 operator's *"A"*. The two canaries whose guards it changed, `requirements-catalog-edges` and
 `requirements-catalog-bdd`, still kill their mutants and are rebound for the operator's re-review.
 
+## Rulings of 2026-12-20
+
+**The Operator Addendum, in this drydock.** The design was held on 2026-12-19 for normal
+operations, once outcomes can be admitted (`docs/design/briefs/SPEC-operator-addendum.md`). The
+operator then asked for it now (verbatim: *"I want the Operator Addendum during drydock."*). Put:
+A, amend this contract for one outcome, admitted through RP-11's entry verb and delivered by one
+work package; B, a bootstrap-style exception, built by the operator and a working session with no
+package; C, a repair under a GitHub issue. Operator, verbatim: *"Choose A. Amend the contract for
+this one outcome and record the specific departure from the drydock’s “does not populate” rule.
+Keep my earlier hold in the spec’s history. Bring forward the RP-11 work needed to admit the
+outcome, then return to me for admission before starting the addendum package. Keep the event-type
+and CLI rulings separate. This amendment does not change the rest of drydock’s mandate."*
+
+- **Mandate item 9** is added: the one outcome, its admission and its one work package.
+- **The departure from specification, accepted.** Delivering this one outcome departs from § Purpose's
+  *"It designs and lands the new structures and does not populate them"* and from the doctrine's
+  *"does not load cargo"* (`safe-mode-doctrine.md` § The metaphor, *Drydock*). It covers the
+  Operator Addendum alone; no other outcome is populated under it, and the doctrine is not amended.
+  The handback names it among the departures the hangar accepted (§ List of discrepancies,
+  `RP-0008`'s line of this date).
+- **The sequence.** RP-11's work needed to admit an outcome is brought forward; the outcome is
+  admitted only on the operator's word, and the addendum's work package starts only after that
+  admission.
+- **Held apart.** The ruling admitting the new ledger event type and the ruling on the CLI change
+  stay separate rulings, put when the package reaches them.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -2890,6 +2924,7 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 
 - `open` **retired** — ADR-0.35.0's nine unlanded briefs and the four repudiated OBPIs (0.34.0-02, 0.0.24-04, 0.0.26-02, 0.35.0-09), withdrawn as superseded, each naming where its REQs went. Authority: RO-8 rulings 1 and 2. *Handed over at the handback* as RP-8's booked plan, cleared under civil rule, not at RP-8's close (§ Rulings of 2026-12-10).
 - `open` **replaced** — their obligations, by catalog REQs finished as work packages in the 0.35.0 Release Package. Authority: RO-8 ruling 1. *Handed over at the handback* as RP-8's booked plan, cleared under civil rule, not at RP-8's close (§ Rulings of 2026-12-10).
+- `open` **due by a named event** (added 2026-12-20, § Rulings of 2026-12-20) — the departure from § Purpose accepted that day, populating the one outcome of § Mandate item 9, has no structured record: the return to service package's record (`data/catalog/return_to_service.json`) holds no departures, and `gz wp change --rung departure` takes a work or repair package only. Due by the handback, which names it among the departures the hangar accepted, read from § Rulings of 2026-12-20; cleared when the handback carries it. Authority: operator, 2026-12-20, verbatim *"record the specific departure from the drydock’s “does not populate” rule"*.
 
 ### RP-0009 (RP-9) — the Astral toolchain {#rp-9-the-astral-toolchain}
 
