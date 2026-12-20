@@ -2267,6 +2267,23 @@ and CLI rulings separate. This amendment does not change the rest of drydock’s
 - **Held apart.** The ruling admitting the new ledger event type and the ruling on the CLI change
   stay separate rulings, put when the package reaches them.
 
+**The independent review of `8aba472f8`, step 1's outcome-names task.** A reviewer that took no part
+in the task found the conversion correct and complete, and three proof gaps where RP-11's admission
+builds: `outcome_transitioned`'s id pattern on read (F1), `Catalog.outcome_named` among several
+outcomes (F2) and the forward rule's set of held outcomes (F3), each mutant surviving. One reading
+was put (F4): does *"the output showing the code beside the id"* (§ Rulings of 2026-12-18) bind `gz
+wp new`? Put: A, its text confirmation shows the resolved outcome, `gz wp show` and `--json` as
+they are; B, `gz wp show` alone; C, every `gz wp` output, `--json` included. Operator, verbatim:
+*"A. When gz wp new creates an outcome-linked package, show the resolved OUT- ID and its code in the
+human-readable confirmation. Keep gz wp show and the JSON output contracts as they are."* On F1 to
+F3 and the rest, operator, verbatim: *"Address F1–F3 in one bounded follow-up before RP-11 builds on
+the conversion. Add focused evidence that a code is rejected when reading an outcome_transitioned
+row, that outcome lookup selects the right record and rejects an unknown one in a multi-outcome
+catalog, and that the forward rule uses the catalog’s IDs. Use existing tests and fixtures where
+they fit. Leave F5–F9 out of this move."* F5 to F9 are the edges control's field-set comparison,
+outcome names in finding messages, recovery prose on the touched refusals, a reviewer reading of
+three waiver reasons and a private helper imported across test modules.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

@@ -281,6 +281,45 @@ class TestAuditRefuses(unittest.TestCase):
         # the event names the order's package
         self.assertEqual(findings, [])
 
+    def test_an_event_names_an_outcome_by_the_id_the_catalog_holds(self):
+        """The audit reads the catalog's `OUT-` ids, never its codes (8aba472f8 review's F3).
+
+        Contract § Rulings of 2026-12-17: an event points at an outcome by its id, the code a
+        label; the forward rule's set of held outcomes is built from the catalog's ids.
+        """
+        # given the catalog holding outcome OUT-0011-ses1-1 (code SES1.1), admitted on an
+        # operator ruling the ledger books, as tests/governance/test_catalog.py's tree is
+        ruling = "2026-12-18T09:00:00.000000+00:00"
+        catalog = self.root / "data" / "catalog"
+        records = {
+            "families": {"code": "SES", "band": "product", "name": "f", "scope": "s"},
+            "capabilities": {
+                "code": "SES1", "family": "SES", "name": "c", "scope": "s", "retired": False,
+            },
+            "outcomes": {
+                "id": "OUT-0011-ses1-1", "code": "SES1.1", "capability": "SES1",
+                "source": {"door": "operator", "record": ruling}, "modules": ["src/gzkit/"],
+                "specification": None, "statement": "The operator can resume a session.",
+                "owner": "g0", "user_facing": False, "governed_by": [], "depends_on": [],
+                "feature": None, "retired": False,
+            },
+        }  # fmt: skip
+        for kind, record in records.items():
+            (catalog / f"{kind}.json").write_text(
+                json.dumps({"_doc": "Fixture.", kind: [record]}), encoding="utf-8"
+            )
+        booked = {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": ruling}
+        booked |= {"ts": "2026-12-18T09:00:01+00:00", "source": "operator"}
+        ledger = self.root / ".gzkit" / "ledger.jsonl"
+        findings: dict[str, list[str | None]] = {}
+        for name in ("OUT-0011-ses1-1", "SES1.1"):
+            rows = [booked, _row("task_started", _AFTER, outcome=name)]
+            ledger.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            # when the catalog is audited with one delivery event naming the outcome by name
+            findings[name] = [e.field for e in audit_catalog(self.root)]
+        # then the event naming the held id passes, and the one naming the code is refused
+        self.assertEqual(findings, {"OUT-0011-ses1-1": [], "SES1.1": ["delivery_events"]})
+
     def test_nothing_is_refused_when_every_event_is_named(self):
         ledger = self.root / ".gzkit" / "ledger.jsonl"
         row = _row("task_started", _AFTER, req_id="REQ-0.1.0-01-01")

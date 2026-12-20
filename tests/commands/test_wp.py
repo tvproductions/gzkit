@@ -136,13 +136,18 @@ class NewAndAttachTests(_WpCase):
         self.assertEqual(_store(), [])
 
     def test_new_reads_an_outcomes_short_form_to_its_id(self) -> None:
-        """`--outcome` takes the `OUT-` id or its short form (operator, 2026-12-18, "A")."""
+        """`--outcome` takes the `OUT-` id or its short form (operator, 2026-12-18, "A").
+
+        The confirmation shows the resolved id with its code beside it (operator, 2026-12-20, "A").
+        """
         # given
         args = ("new", "--kind", "work", "--slug", "resume")
         # when
-        self.gz(*args, "--outcome", "OUT-0011")
+        output = self.gz(*args, "--outcome", "OUT-0011")
         # then
         self.assertEqual([wp["outcome"] for wp in _store()], ["OUT-0011-ses1-1"])
+        # output-contract: the ruling names the confirmation's text form
+        self.assertIn("OUT-0011-ses1-1 (SES1.1)", output)
 
     def test_new_refuses_an_outcome_named_by_its_code(self) -> None:
         """The code is a label, never a name a record points by (§ Rulings of 2026-12-17)."""

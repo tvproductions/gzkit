@@ -276,7 +276,11 @@ def wp_new_cmd(
         raise PolicyBreachError(_gaps_message(gaps))
     _store(root, catalog, package, package.issues)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
-    fmt.emit(package if as_json else f"Wrote {package.id} ({package.kind}).")
+    # The confirmation shows the resolved outcome, its code beside its id (operator,
+    # 2026-12-20, "A"); the JSON record stays as stored.
+    outcome = catalog.outcome_named(package.outcome) if package.outcome is not None else None
+    delivers = f", delivering {outcome.id} ({outcome.code})" if outcome is not None else ""
+    fmt.emit(package if as_json else f"Wrote {package.id} ({package.kind}){delivers}.")
 
 
 def _outcome_by_id(catalog: Catalog, record: dict[str, object]) -> dict[str, object]:

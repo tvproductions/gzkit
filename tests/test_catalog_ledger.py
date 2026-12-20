@@ -22,6 +22,7 @@ from gzkit.events import OutcomeTransitionedEvent, ReqProofRecordedEvent, parse_
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, OutcomeSource, RepairReq
 from gzkit.ontology.corpus import project_corpus
+from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.booked_ts import assert_returns_the_committed_ts
 from tests.test_order_ledger import _raised
 
@@ -225,6 +226,62 @@ class OutcomeTransitionTests(_LedgerCase):
             catalog, self.ledger, "OUT-0021-ses2-1", "designing", evidence="e"
         )
         self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("queued", None))
+
+
+class OutcomeRowReadTests(_LedgerCase):
+    """A ledger row names its outcome by its `OUT-` id on read too, not only on write.
+
+    The writer refuses a code before the event model sees one, so the read side is held
+    here on its own: the typed event and the ledger schema (contract § Rulings of
+    2026-12-17; the 8aba472f8 review's F1, operator 2026-12-20).
+    """
+
+    def test_a_row_naming_its_outcome_by_its_code_is_refused_by_both_readers(self) -> None:
+        # given a booked transition, and the same row naming its outcome by its code
+        self.move("designing")
+        (row,) = _rows(self.path)
+        by_code = {**row, "outcome": "SES1.1"}
+        by_code_ledger = Path(self._dir.name) / "by-code.jsonl"
+        by_code_ledger.write_text(json.dumps(by_code) + "\n", encoding="utf-8")
+        # when the typed event reader and the ledger schema read each row
+        typed = parse_typed_event(row)
+        typed_refusal = _raised(lambda: parse_typed_event(by_code))
+        schema_on_id = [e for e in validate_ledger(self.path) if e.field == "outcome"]
+        schema_on_code = [e for e in validate_ledger(by_code_ledger) if e.field == "outcome"]
+        # then the id reads and the code is refused by each
+        self.assertIsInstance(typed, OutcomeTransitionedEvent)
+        self.assertIsInstance(typed_refusal, ValueError)
+        self.assertEqual(schema_on_id, [])
+        self.assertEqual(len(schema_on_code), 1, schema_on_code)
+
+
+class OutcomeNamedTests(unittest.TestCase):
+    """`Catalog.outcome_named` keys a record by its `OUT-` id or short form among several.
+
+    The 8aba472f8 review's F2 (operator, 2026-12-20): with one outcome held, a lookup
+    that ignored the number or the slug still found the only record.
+    """
+
+    def test_a_name_selects_its_own_record_and_an_unheld_name_selects_none(self) -> None:
+        # given a catalog holding two outcomes
+        catalog = Catalog(families=(), outcomes=(_outcome(), _outcome("SES1.2")), reqs=())
+        found = {
+            "OUT-0012-ses1-2": "OUT-0012-ses1-2",
+            "OUT-0012": "OUT-0012-ses1-2",
+            "OUT-0011": "OUT-0011-ses1-1",
+        }
+        unheld = ("OUT-0099", "OUT-0099-ses9-9", "OUT-0012-ses1-9", "SES1.2")
+        for name, expected in found.items():
+            with self.subTest(name=name):
+                # when the catalog is asked for the name
+                outcome = catalog.outcome_named(name)
+                # then the record the name keys answers
+                self.assertEqual(outcome.id if outcome is not None else None, expected)
+        for name in unheld:
+            with self.subTest(name=name):
+                # when the catalog is asked for a name no record answers to
+                # then none answers
+                self.assertIsNone(catalog.outcome_named(name))
 
 
 class CorpusAccountingTests(_LedgerCase):

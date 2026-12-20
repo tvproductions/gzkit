@@ -82,14 +82,16 @@ of its sequence (omit --number).
 ```
 
 A work package names its outcome by its `OUT-` id or short form; the code is a label, never a
-name a record points by (contract § Rulings of 2026-12-17 and 2026-12-18):
+name a record points by (contract § Rulings of 2026-12-17 and 2026-12-18). The confirmation
+shows the resolved outcome, its code beside its id; `--json` prints the record as stored
+(contract § Rulings of 2026-12-20):
 
 ```console
 $ uv run gz wp new --kind work --slug resume --outcome SES1.1
 --outcome SES1.1 names no outcome data/catalog/outcomes.json holds. Name it by
 its OUT- id or its short form, OUT-nnnn; its code is a label.
 $ uv run gz wp new --kind work --slug resume --outcome OUT-0011 --alteration "ALT-1:replaced:Rekey the matrix"
-Wrote WP-0002-resume (work).
+Wrote WP-0002-resume (work), delivering OUT-0011-session-resume (SES1.1).
 ```
 
 ## Exit codes
