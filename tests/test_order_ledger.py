@@ -71,7 +71,7 @@ def _package(wp_id: str, kind: str = "repair") -> WorkPackage:
     return WorkPackage(
         id=wp_id,
         kind=kind,  # ty: ignore[invalid-argument-type]
-        outcome=None if repair else "SES1.1",
+        outcome=None if repair else "OUT-0011-ses1-1",
         issues=(1301,) if wp_id == "RP-0001-stamp" else (1302,) if repair else (),
         lane="lite" if repair else None,
         modules=("src/stamp.py",) if repair else (),
