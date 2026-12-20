@@ -231,6 +231,23 @@ def _parentage_findings(catalog: Catalog) -> list[ValidationError]:
     ]
 
 
+def capability_breaches(catalog: Catalog) -> list[str]:
+    """Read the capability records against the catalog's own rules, as `gz catalog capability` must.
+
+    The checks `gz validate --catalog` runs on capabilities: a code is never reused, and each
+    capability names a family the legend holds and opens with its code (W3; RP-11 rulings 4 to
+    7). The writer reads the store through these before and after the edit.
+
+    Returns:
+        Each breach's message, empty when the capabilities hold.
+
+    """
+    codes = [held.code for held in catalog.capabilities]
+    found = _duplicates("capabilities", "Capability codes", codes) + _parentage_findings(catalog)
+    capabilities = f"data/{CATALOG_FILES['capabilities']}"
+    return [finding.message for finding in found if finding.artifact == capabilities]
+
+
 _REQ_RULINGS = (
     "RP-12 rulings 31 and 45 rule the repair requirement and `supersedes` "
     "(docs/governance/harbor-ro12-contractor-kit.md)."

@@ -79,6 +79,7 @@ First-stage intent routers. Pick the namespace that matches your intent, then in
 | Skill | Description |
 |-------|-------------|
 | [`/gz-arb`](gz-arb.md) | Wrap QA steps in ARB receipts for attestation evidence |
+| [`/gz-catalog`](gz-catalog.md) | Write a capability to the requirements catalog, on the operator's word |
 | [`/gz-check`](gz-check.md) | Run full quality checks in one pass |
 | [`/gz-chore-runner`](gz-chore-runner.md) | Run a gzkit chore end-to-end (show, plan, advise, fix, validate, run, audit) |
 | [`/gz-cli-audit`](gz-cli-audit.md) | Audit CLI documentation coverage and headings |

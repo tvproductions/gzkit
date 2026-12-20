@@ -1161,6 +1161,14 @@ uv run gz wp req new RP-0001-stamp --slug <slug> --statement "<what must hold ag
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1301
 ```
 
+A capability groups outcomes in the catalog and is written on the operator's word
+when its first real outcome needs it, its code the family's next number, never typed
+(RP-11 rulings 6 and 7):
+
+```bash
+uv run gz catalog capability --family SES --name "<name>" --scope "<one sentence>"
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has

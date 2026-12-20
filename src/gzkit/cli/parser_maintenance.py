@@ -19,6 +19,7 @@ from gzkit.cli.helpers import (
     build_epilog,
 )
 from gzkit.cli.helpers.attestor_default import default_attestor_from_config
+from gzkit.cli.parser_catalog import register_catalog_parsers
 from gzkit.cli.parser_handler_manifest import _lazy
 from gzkit.cli.parser_handoff import register_handoff_parsers
 from gzkit.cli.parser_wp import register_wp_parsers
@@ -43,6 +44,7 @@ def register_maintenance_parsers(
     register_handoff_parsers(commands)
     _register_canary_parsers(commands)
     register_wp_parsers(commands)
+    register_catalog_parsers(commands)
 
 
 def _register_canary_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:

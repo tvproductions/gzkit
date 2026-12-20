@@ -5,10 +5,10 @@ description: Use when the operator asks "how do I …?" or "what can I …?", or
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-11-28
+last_reviewed: 2026-12-20
 model: sonnet
 metadata:
-  skill-version: "1.1.2"
+  skill-version: "1.1.3"
 ---
 
 # gz-how
@@ -187,6 +187,7 @@ skill is missing here, so this list cannot fall behind the catalog.
 |---|---|
 | enter or leave the maintenance hangar | `gz-mx` |
 | run a repair or delivery as a work package | `gz-wp` |
+| write a capability to the requirements catalog (operator-invoked) | `gz-catalog` |
 
 ### Looking outward
 
