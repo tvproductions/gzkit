@@ -1,0 +1,98 @@
+"""The catalog store's record-level writer (RP-11 Path 1, 2026-12-20).
+
+Every writer of `data/catalog/outcomes.json` and `data/catalog/reqs.json` changes only the
+records it names: it reads the file as it stands, inserts a record whose id the file does not
+hold or sets one field on one record, stages the result beside the file and swaps it in. The
+records it does not name are carried through as the file holds them, so an unrelated edit is
+never lost and nothing is restored from git (operator, 2026-12-20: recover "without losing
+unrelated edits, duplicating records, or booking an event twice").
+
+A record already held in the form being written is kept, which makes a write safe to repeat;
+one held in another form is refused, and nothing is written. The verbs call these inside the
+ledger's one write lock (`Ledger.book_checked_act`), so no two writers interleave.
+"""
+
+import json
+from typing import TYPE_CHECKING, Any
+
+from gzkit.models.catalog import CATALOG_FILES
+from gzkit.registries import load_registry, registry_path
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from pathlib import Path
+
+
+class RecordConflictError(ValueError):
+    """A record the store holds in another form than the one being written; nothing written."""
+
+    def __init__(self, kind: str, ids: Sequence[str]) -> None:
+        """Hold the kind and the ids held otherwise."""
+        self.kind = kind
+        self.ids = tuple(ids)
+        super().__init__(
+            f"data/{CATALOG_FILES[kind]} holds {', '.join(self.ids)} in another form than the "
+            "one being written."
+        )
+
+
+def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
+    path = registry_path(project_root, CATALOG_FILES[kind])
+    staging = path.with_name(f"{path.name}.tmp")
+    staging.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
+    )
+    staging.replace(path)
+
+
+def write_records(
+    project_root: Path, kind: str, records: Sequence[Mapping[str, Any]]
+) -> tuple[str, ...]:
+    """Insert each record the file does not hold, keeping every other record as it stands.
+
+    Returns:
+        The ids inserted; a record already held in the same form is kept and not counted.
+
+    Raises:
+        RecordConflictError: A record's id is held in another form; nothing is written.
+
+    """
+    payload = dict(load_registry(project_root, CATALOG_FILES[kind]))
+    held = list(payload.get(kind) or [])
+    by_id = {str(entry.get("id")): entry for entry in held}
+    conflicts = [
+        str(r["id"]) for r in records if str(r["id"]) in by_id and by_id[str(r["id"])] != r
+    ]
+    if conflicts:
+        raise RecordConflictError(kind, conflicts)
+    inserted = [dict(r) for r in records if str(r["id"]) not in by_id]
+    if inserted:
+        payload[kind] = [*held, *inserted]
+        _swap_in(project_root, kind, payload)
+    return tuple(str(r["id"]) for r in inserted)
+
+
+def set_record_field(
+    project_root: Path, kind: str, record_id: str, field: str, value: object
+) -> bool:
+    """Set one field on one record, keeping every other record and field as it stands.
+
+    Returns:
+        True when the field changed; False when it already held the value.
+
+    Raises:
+        KeyError: The file holds no record with the id; nothing is written.
+
+    """
+    payload = dict(load_registry(project_root, CATALOG_FILES[kind]))
+    held = list(payload.get(kind) or [])
+    index = next((i for i, entry in enumerate(held) if entry.get("id") == record_id), None)
+    if index is None:
+        msg = f"data/{CATALOG_FILES[kind]} holds no record {record_id}."
+        raise KeyError(msg)
+    if held[index].get(field) == value:
+        return False
+    held[index] = {**held[index], field: value}
+    payload[kind] = held
+    _swap_in(project_root, kind, payload)
+    return True

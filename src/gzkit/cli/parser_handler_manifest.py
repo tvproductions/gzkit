@@ -86,6 +86,7 @@ _LAZY_HANDLERS: dict[str, str] = {
     "wp_req_new_cmd": "gzkit.commands.wp_req",
     # --- catalog group (parser_catalog, RP-11 ruling 7) ---
     "catalog_capability_cmd": "gzkit.commands.catalog",
+    "catalog_admit_cmd": "gzkit.commands.catalog_intake",
     # --- wp tag group (parser_wp_tag, RP-12 O3 task 2) ---
     "wp_tag_issue_cmd": "gzkit.commands.wp_tag",
     "wp_tag_show_cmd": "gzkit.commands.wp_tag",

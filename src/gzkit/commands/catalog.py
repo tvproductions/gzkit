@@ -40,7 +40,7 @@ def _refuse(failed: str, why: str) -> NoReturn:
     raise PolicyBreachError(msg)
 
 
-def _read_catalog(project_root: Path) -> Catalog:
+def read_catalog(project_root: Path) -> Catalog:
     """Read the catalog, refusing a store that already breaks its rules.
 
     Returns:
@@ -137,7 +137,7 @@ def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool)
     """
     ensure_initialized()
     root = get_project_root()
-    catalog = _read_catalog(root)
+    catalog = read_catalog(root)
     legend = sorted(held.code for held in catalog.families)
     if family not in legend:
         msg = (

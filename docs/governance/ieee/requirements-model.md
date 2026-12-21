@@ -83,7 +83,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
     letters ruled 2026-10-30.
 - **`outcomes.json`**: the catalog's outcomes.
   - Model `Outcome`; 0 held.
-  - Writer: the `catalog admit` verb, ruled under RP-11 ruling 1 and not built.
+  - Writer: `gz catalog admit`, RP-11 ruling 1, *landed 2026-12-20* (Path 1): the intake booked
+    on the ledger before the record is written, `--resume` finishing a failed store write.
   - *Amended 2026-12-16* (§ 13.6): each outcome's record id is `OUT-nnnn-<slug>`, its code beside it,
     with a Markdown specification the operator approves.
   - *Landed 2026-12-18* (the pilotage contract's § Rulings of 2026-12-17 and 2026-12-18): each
@@ -93,7 +94,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
 - **`reqs.json`**: the requirements.
   - Model `CatalogReq` or `RepairReq`, marked by `specialization`; 0 held.
   - Writer: `gz wp req new` for a repair requirement (RP-12 ruling 48). A catalog REQ's writer is
-    RP-11's intake, not built.
+    RP-11's intake, `gz catalog admit`, *landed 2026-12-20* (Path 1), each REQ booked as
+    `catalog_req_admitted` before it is written.
   - *Ruled 2026-11-22* (taxonomy W6): the repair requirement becomes the FIX, in its own file, and
     `REQ` names a catalog requirement only.
   - *Landed 2026-12-20* (§ 13.1): a catalog REQ carries `significant` and `decided_by`, both

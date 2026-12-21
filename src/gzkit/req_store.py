@@ -1,24 +1,22 @@
-"""The requirement store's writer for repair requirements (RP-12 O2 task 2).
+"""The requirement store's minting and staging (RP-12 O2 task 2; RP-11 Path 1).
 
 `data/catalog/reqs.json` holds both specializations in one `REQ-nnnn-<slug>` sequence
-(RP-12 ruling 45; requirements model § 13.2). `gz wp req new` writes repair
-requirements through this module (ruling 48); catalog requirements stay RP-11's
-intake. Every write is checked against the rules `gz validate --catalog` reads
-(`req_breaches`) before it reaches the file, and the store only grows: a change to
-an obligation is a new REQ carrying `supersedes` (ruling 31).
+(RP-12 ruling 45; requirements model § 13.2). `gz wp req new` mints and stages repair
+requirements through this module (ruling 48) and `gz catalog admit` mints catalog ones;
+both write record by record through `gzkit.models.catalog_store` inside the ledger's lock.
+Every write is checked against the rules `gz validate --catalog` reads (`req_breaches`)
+before it reaches the file, and the store only grows: a change to an obligation is a new
+REQ carrying `supersedes` (ruling 31).
 """
 
-import json
 from typing import TYPE_CHECKING
 
 from gzkit.core.domain.identifiers import ReqRecordId
 from gzkit.governance.trust_audits.catalog import req_breaches
 from gzkit.kernel import ValidationErrors
-from gzkit.models.catalog import CATALOG_FILES, Catalog, RepairReq
-from gzkit.registries import load_registry, registry_path
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from gzkit.models.catalog import Catalog, RepairReq
 
 
 class ReqStoreError(ValueError):
@@ -78,19 +76,3 @@ def stage_repair_req(catalog: Catalog, req: RepairReq) -> Catalog:
     if breaches := req_breaches(staged):
         raise ReqStoreError(breaches)
     return staged
-
-
-def write_reqs(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's requirements, keeping the file's `_doc` header.
-
-    Returns:
-        The path written.
-
-    """
-    name = CATALOG_FILES["reqs"]
-    doc = load_registry(project_root, name)["_doc"]
-    reqs = [req.model_dump(mode="json") for req in catalog.reqs]
-    path = registry_path(project_root, name)
-    text = json.dumps({"_doc": doc, "reqs": reqs}, indent=2, ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
-    return path

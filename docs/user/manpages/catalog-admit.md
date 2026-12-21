@@ -1,0 +1,143 @@
+# gz catalog admit
+
+Admit one outcome with its REQs into the requirements catalog, on the operator's word.
+
+## Usage
+
+```bash
+gz catalog admit --capability <CAP> --slug <slug> --statement <text> --owner <owner> \
+  --source <door>:<record> --module <path> [--module <path> ...] [--reqs <file.json>] [OPTIONS]
+gz catalog admit --resume <OUT-id> [--json]
+```
+
+## Options
+
+| Flag | Description |
+|------|-------------|
+| `--capability` | The capability's code, one `data/catalog/capabilities.json` holds and not retired. Required to admit |
+| `--slug` | The outcome id's last part, lowercase words joined by hyphens, frozen at minting. Required to admit |
+| `--statement` | What the outcome delivers. Required to admit |
+| `--owner` | Who owns the outcome. Required to admit |
+| `--source` | The door it enters by and the record behind it, as `<door>:<record>`: `feature_package`, `rnd_disposition`, `deferred_finding`, `operator` or `adr`. Required to admit |
+| `--module` | A literal path the outcome owns, its footprint. Repeatable; at least one required to admit |
+| `--user-facing` | A user observes the outcome (requirements model decision 10) |
+| `--governed-by` | An ADR whose decision governs the outcome. Repeatable |
+| `--depends-on` | An outcome `OUT-` id, gate or `external:<slug>` it relies on. Repeatable |
+| `--feature` | Its feature file, when user-facing |
+| `--reqs` | A JSON list of REQ drafts admitted with the outcome; omitted, the outcome enters with none |
+| `--resume` | Finish the booked admission of this `OUT-` id; takes no admission flag |
+| `--json` | Output the admitted outcome and its REQ ids, or the restored ids, as JSON |
+| `--quiet`, `-q` | Suppress non-error output |
+| `--verbose`, `-v` | Enable verbose output |
+| `--debug` | Enable debug mode with full tracebacks |
+
+## Description
+
+Intake is one act: admitting an outcome, and the requirements it carries, into the
+catalog (RP-11 ruling 1 and § Scope, `docs/governance/harbor-ro11-intake.md`). Admission
+is on the operator's word and is separate from work selection. An outcome may enter with
+no REQ; its specification's approval then needs at least one (operator, 2026-12-20).
+
+- **What is minted.** The outcome's record id `OUT-nnnn-<slug>` and its code, its
+  capability's code and the next dotted number (`RQW1.1`), counting every outcome the store
+  or the ledger names, a retired one included; each REQ's `REQ-nnnn-<slug>`, in the one
+  sequence. Nothing minted is typed.
+- **What is checked.** The catalog as it would stand with the admission is read through
+  every check `gz validate --catalog` runs, so a source that names no record, a module that
+  names no path or an ADR that does not resolve is refused before anything is booked. A
+  store that already breaks the catalog's rules refuses every admission.
+- **The REQ draft file.** A JSON list; each entry carries `slug`, `statement`, `criteria`
+  (each `state_or_input`, `required_outcome`, `evidence`), `kind` (`BEHAVIOR`, `SUPPORT`
+  or `STRUCTURAL-FENCE`) and `significant`, and optionally `derives_from`, `applies_to`,
+  `decided_by` and `supersedes`. Each REQ is admitted at revision 1, a member of the
+  outcome.
+- **The ledger first.** Inside the ledger's one lock the verb books the intake, the move
+  from no state to `queued`, carrying the outcome record and the REQ ids admitted with it,
+  and one `catalog_req_admitted` per REQ carrying its record; then it writes
+  `data/catalog/outcomes.json` and `data/catalog/reqs.json`, record by record, each file
+  staged beside itself and swapped in. Records it does not name are kept as they stand.
+- **An unfinished write.** If a store write fails after the booking, the admission stands
+  on the ledger and the verb names `--resume`. Until it is finished, every writer of the
+  two files refuses new work, so a re-run of the first call cannot mint a duplicate, and
+  `gz validate --catalog` reports it.
+- **`--resume`.** Restores exactly the records the ledger admitted, never minting and never
+  booking; it keeps every record it does not restore. When it cannot establish what was
+  admitted, or finds an admitted id held in another form, it stops and reports the
+  incomplete admission and writes nothing; it never finalizes it otherwise, as a zero-REQ
+  admission least of all (operator, 2026-12-20). On a finished admission it does nothing.
+
+The pool door's `Pulled` mark is not written: `gz validate --catalog` refuses the
+`feature_package` door until RP-4's feature package store exists.
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | The outcome was admitted, or the resume restored or found nothing to restore |
+| 1 | A required flag is missing or a resume carries an admission flag, or a catalog store is missing; nothing was booked or written |
+| 2 | Usage error |
+| 3 | A rule refused the admission, the store already breaks its rules, another write is unfinished, the store write failed after the booking, or the resume cannot restore as admitted |
+
+## Examples
+
+Observed in a scratch copy of this repository, its catalog holding the eleven families,
+the capability `RQW1` written first, and the operator's insight of 2026-12-21 on the ledger.
+The REQ draft file holds one REQ:
+
+```console
+$ uv run gz catalog admit --capability RQW1 --slug catalog-intake --statement "The operator admits an outcome and its REQs into the catalog." --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/gzkit/commands/catalog_intake.py --reqs reqs.json
+Admitted OUT-0001-catalog-intake (RQW1.1), queued, with
+REQ-0012-admit-books-before-it-writes.
+$ uv run gz catalog admit --capability RQW1 --slug catalog-approval --statement "The operator approves a specification." --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/gzkit/commands/catalog_lifecycle.py --json
+{
+  "outcome": {
+    "capability": "RQW1",
+    "code": "RQW1.2",
+    "depends_on": [],
+    "feature": null,
+    "governed_by": [],
+    "id": "OUT-0002-catalog-approval",
+    "modules": [
+      "src/gzkit/commands/catalog_lifecycle.py"
+    ],
+    "owner": "g0",
+    "retired": false,
+    "source": {
+      "door": "operator",
+      "record": "2026-12-21T05:35:22.914178+00:00"
+    },
+    "specification": null,
+    "statement": "The operator approves a specification.",
+    "user_facing": false
+  },
+  "reqs": []
+}
+$ uv run gz catalog admit --capability RQW9 --slug stray --statement "s." --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/
+--capability 'RQW9' is not in data/catalog/capabilities.json. An outcome is
+admitted under a capability the catalog holds, written first with `uv run gz
+catalog capability` on the operator's word (RP-11 ruling 7). Nothing was booked
+or written; correct the call and re-run `uv run gz catalog admit --capability
+<CAP> --slug <slug> --statement "<text>" --owner <owner> --source
+<door>:<record> --module <path> [--reqs <file.json>]`.
+```
+
+A REQ write that fails after the booking, here forced by a directory standing where the
+REQ file is staged, then removed, and the admission finished:
+
+```console
+$ uv run gz catalog admit --capability RQW1 --slug catalog-resume --statement "An admission is finished from the ledger." --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/gzkit/commands/catalog_intake.py --reqs reqs.json
+The admission is booked on the ledger, and the store write failed ([Errno 21] Is
+a directory:
+'<copy>/data/catalog/reqs.json.
+tmp'). Finish it with `uv run gz catalog admit --resume
+OUT-0003-catalog-resume`, which restores exactly what was admitted or stops.
+$ uv run gz catalog admit --resume OUT-0003-catalog-resume
+Restored REQ-0013-admit-books-before-it-writes as admitted; nothing was booked.
+$ uv run gz catalog admit --resume OUT-0001-catalog-intake
+OUT-0001-catalog-intake's admission is finished; nothing to restore.
+```
+
+## See also
+
+[`gz catalog capability`](catalog-capability.md), [`gz validate --catalog`](validate.md),
+[`gz wp req new`](wp-req-new.md)

@@ -1169,6 +1169,17 @@ when its first real outcome needs it, its code the family's next number, never t
 uv run gz catalog capability --family SES --name "<name>" --scope "<one sentence>"
 ```
 
+An outcome is admitted under a capability on the operator's word, with its REQs or with
+none, its ids and code minted; the ledger is written before the store, and a store write
+that fails is finished with `--resume`, which restores exactly what was admitted or stops
+(RP-11 ruling 1; Path 1):
+
+```bash
+uv run gz catalog admit --capability RQW1 --slug <slug> --statement "<what it delivers>" \
+  --owner g0 --source operator:<insight ts> --module <path> --reqs <reqs.json>
+uv run gz catalog admit --resume <OUT-id>
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has

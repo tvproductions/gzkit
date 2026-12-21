@@ -30,6 +30,12 @@ from typing import Literal
 from jsonschema import Draft202012Validator
 
 from gzkit.advisory import emit_advisory
+from gzkit.catalog_ledger import (
+    AdmissionGap,
+    admission_gaps,
+    stale_approvals,
+    unapplied_approvals,
+)
 from gzkit.config import GzkitConfig
 from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short, same_package
 from gzkit.core.id_resolver import IdResolutionError, load_identity_context, resolve
@@ -892,7 +898,21 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     errors = _schema_findings(project_root)
     if errors:
         return errors
-    catalog = load_catalog(project_root)
+    return catalog_findings(project_root, load_catalog(project_root), advise=True)
+
+
+def catalog_findings(
+    project_root: Path, catalog: Catalog, *, advise: bool = False
+) -> list[ValidationError]:
+    """Run every check after the schemas on a catalog already read, held or staged.
+
+    `gz validate --catalog` reads the store through it; a catalog writer reads the catalog as
+    it would stand once written, so it refuses what the check would (RP-11 Path 1).
+
+    Returns:
+        The structure findings, else the remaining check findings; empty when clean.
+
+    """
     errors = (
         _unreadable_issueless(project_root)
         if registry_path(project_root, HELD_ISSUELESS_NAME).is_file()
@@ -910,7 +930,7 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     )
     # A significant REQ's deciding ADR (contract § Rulings of 2026-12-20, operator "A").
     errors += decision_findings(catalog, governs=governs)
-    if undecided := undecided_asrs(catalog):
+    if advise and (undecided := undecided_asrs(catalog)):
         emit_advisory(
             f"catalog-asr: {len(undecided)} architecturally significant REQ(s) name no deciding "
             f"ADR yet: {', '.join(undecided)}. Name the ADR in decided_by once the decision is "
@@ -919,18 +939,71 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     ledger = Ledger(project_root / config.paths.ledger)
     errors += _booked_findings(ledger, catalog) + _booked_req_findings(ledger, catalog)
     errors += _booked_order_findings(ledger, catalog)
+    errors += unfinished_write_findings(catalog, ledger)
+    if advise and (stale := stale_approvals(catalog, ledger)):
+        emit_advisory(
+            f"catalog-approval: {len(stale)} outcome(s) changed their REQ set since their "
+            f"specification was approved: {', '.join(stale)}. Renew each with `uv run gz catalog "
+            "approve <OUT-id> --specification <path> --attestor <you> --operator-text "
+            '"<words>"` (requirements model § 13.6 correction 2).'
+        )
     errors += [
         _err("outcomes", breach)
         for breach in outcome_record_breaches(catalog, project_root, ledger)
     ]
     if any(outcome.user_facing for outcome in catalog.outcomes):
         errors += bdd_findings(catalog, scan_catalog_bindings(project_root))
-    if gaps := coverage_gaps(catalog, needs):
+    if advise and (gaps := coverage_gaps(catalog, needs)):
         emit_advisory(
             f"catalog-coverage: {len(gaps)} of {len(needs)} PRD needs have no deriving "
             f"REQ: {', '.join(gaps)}"
         )
     errors += _forward_rule_findings(project_root, config, catalog)
+    return errors
+
+
+_RESUME_WHY = (
+    "The ledger is written first and the store from it, so a failed store write leaves the "
+    "authorized change on the ledger (RP-11 Path 1, operator 2026-12-20)."
+)
+
+
+def _gap_message(gap: AdmissionGap) -> str:
+    if gap.unestablished or gap.divergent:
+        parts = []
+        if gap.unestablished:
+            parts.append(f"no admitted record of {', '.join(gap.unestablished)}")
+        if gap.divergent:
+            parts.append(f"{', '.join(gap.divergent)} held otherwise than admitted")
+        return (
+            f"Outcome {gap.outcome}'s admission is unfinished and cannot be restored as "
+            f"authorized: {'; '.join(parts)}. {_RESUME_WHY} A recovery never finalizes it "
+            "otherwise (operator, 2026-12-20): restore the store to the admitted records, or "
+            "put the incomplete admission to the operator."
+        )
+    return (
+        f"Outcome {gap.outcome}'s admission is unfinished: the store lacks "
+        f"{', '.join(gap.missing)}. {_RESUME_WHY} Finish it with `uv run gz catalog admit "
+        f"--resume {gap.outcome}`."
+    )
+
+
+def unfinished_write_findings(catalog: Catalog, ledger: Ledger) -> list[ValidationError]:
+    """Name every admission and approval the ledger booked and the store does not yet hold.
+
+    Returns:
+        One finding per unfinished admission and per unapplied approval.
+
+    """
+    errors = [_err("outcomes", _gap_message(gap)) for gap in admission_gaps(catalog, ledger)]
+    errors += [
+        _err(
+            "outcomes",
+            f"Outcome {outcome}'s specification field is not its newest approval's path. "
+            f"{_RESUME_WHY} Write it with `uv run gz catalog approve {outcome} --resume`.",
+        )
+        for outcome in unapplied_approvals(catalog, ledger)
+    ]
     return errors
 
 

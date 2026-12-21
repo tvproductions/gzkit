@@ -90,16 +90,18 @@ The lines are in the contract's § List of discrepancies under RO-11. Open lines
 
 ## Mode Contract
 
-`gz catalog capability` (landed 2026-12-20) and its user-invoked skill `gz-catalog`, stated here until
-RP-13 builds the declaration shapes (`.claude/rules/mode-contract.md`):
+`gz catalog capability` (landed 2026-12-20), `gz catalog admit` (landed 2026-12-20, Path 1) and their
+user-invoked skill `gz-catalog`, stated here until RP-13 builds the declaration shapes
+(`.claude/rules/mode-contract.md`):
 
-- **Behavior:** on at the operational condition, the hangar level and the drydock level alike. It is
-  a store writer, not a guard: it applies the catalog's capability rules inline before it writes,
-  and no standby level lowers it or is lowered by it.
+- **Behavior:** on at the operational condition, the hangar level and the drydock level alike. Each
+  is a store writer, not a guard: it applies the catalog's rules inline before it writes (the
+  capability rules, or every check `gz validate --catalog` runs), and no standby level lowers it or
+  is lowered by it.
 - **MEL entry:** none, since it is not a control a level demotes; the guards whose checks it calls
   (`requirements-catalog`, `requirements-catalog-parentage`) keep their own.
-- **Self-test:** its unit tests (`tests/commands/test_catalog_capability.py`) and the behave
-  scenarios in `features/catalog.feature`.
+- **Self-test:** their unit tests (`tests/commands/test_catalog_capability.py`,
+  `tests/commands/test_catalog_admit.py`) and the behave scenarios in `features/catalog.feature`.
 
 ## Witness
 

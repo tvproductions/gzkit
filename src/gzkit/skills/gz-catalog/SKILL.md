@@ -1,30 +1,36 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability to the requirements catalog through gz catalog capability.
+description: Use on the operator's word to write a capability or admit an outcome to the requirements catalog through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-21
 metadata:
-  skill-version: "0.1.1"
+  skill-version: "0.2.0"
 model: haiku
 ---
 
 # gz-catalog
 
-Write the requirements catalog's capability records with `gz catalog capability`
-(RP-11 rulings 1, 6 and 7, `docs/governance/harbor-ro11-intake.md`).
+Write the requirements catalog with `gz catalog`: its capability records with
+`gz catalog capability` (RP-11 rulings 6 and 7) and its outcomes with `gz catalog admit`
+(ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
 
 ## When
 
-A capability is written on the operator's word, when its first real outcome needs it
-(ruling 6): the entry verb refuses an outcome under a capability that has no record, so
-a mistyped code at admission cannot create one (ruling 7). Write one only when the
-operator names it; never write one to make an admission pass.
+Each verb runs on the operator's word, never to make another call pass.
+
+- A capability is written when its first real outcome needs it (ruling 6): the entry verb
+  refuses an outcome under a capability that has no record, so a mistyped code at
+  admission cannot create one (ruling 7).
+- An outcome is admitted when the operator names it, with its REQs or with none; its
+  specification's approval later needs at least one REQ (operator, 2026-12-20).
 
 ## Procedure
+
+### Write a capability
 
 1. Take the family, the name and the one-sentence scope from the operator, verbatim.
    The family is one of the legend's codes in `data/catalog/families.json`.
@@ -36,12 +42,37 @@ operator names it; never write one to make an admission pass.
    ```
 
 3. Read the minted code from the confirmation and report it to the operator. Exit 1
-   means the family is not in the legend or a catalog store is missing; exit 3 means a capability rule refused the
-   record or the store already breaks one. Each writes nothing; the message names the
-   recovery.
+   means the family is not in the legend or a catalog store is missing; exit 3 means a
+   capability rule refused the record or the store already breaks one. Each writes nothing;
+   the message names the recovery.
+
+### Admit an outcome
+
+1. Take from the operator the capability, the statement, the owner, the door and its
+   record, and the modules, verbatim; and each REQ's statement, criteria, kind and
+   significance, written into a JSON draft file (`docs/user/manpages/catalog-admit.md`
+   names its fields).
+2. Admit it. The `OUT-` id, the code and each `REQ-` id are minted, never typed; the
+   ledger is booked before the store is written.
+
+   ```bash
+   uv run gz catalog admit --capability <CAP> --slug <slug> --statement "<text>" \
+     --owner <owner> --source <door>:<record> --module <path> [--reqs <file.json>]
+   ```
+
+3. Report the minted ids. Exit 3 names what refused the admission and writes nothing. When
+   the message says the admission is booked and the store write failed, finish it:
+
+   ```bash
+   uv run gz catalog admit --resume <OUT-id>
+   ```
+
+   A resume restores exactly what the ledger admitted or stops; when it stops, put the
+   incomplete admission to the operator. Never finish it by hand-writing records, and never
+   finalize it with fewer REQs than were admitted.
 
 ## Ends
 
-The skill ends when the record is written, or refused with nothing written. It does not
-admit an outcome, edit or retire a capability, or book a ledger event; none exists for a
-capability record.
+The skill ends when the record is written or the outcome admitted, or the call is refused
+with nothing booked or written. It does not approve a specification, move an outcome, or
+edit or retire a capability or an outcome.
