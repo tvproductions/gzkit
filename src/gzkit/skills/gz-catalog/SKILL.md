@@ -1,14 +1,14 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability, admit an outcome or add a REQ to the requirements catalog through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome, add a REQ or move an outcome in the requirements catalog through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
 last_reviewed: 2026-12-21
 metadata:
-  skill-version: "0.3.0"
+  skill-version: "0.4.0"
 model: haiku
 ---
 
@@ -16,7 +16,8 @@ model: haiku
 
 Write the requirements catalog with `gz catalog`: its capability records with
 `gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
-their further REQs with `gz catalog req` (ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
+their further REQs with `gz catalog req`, and an outcome's moves with `gz catalog transition`
+(ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
 
 ## When
 
@@ -85,8 +86,18 @@ Each verb runs on the operator's word, never to make another call pass.
    `uv run gz catalog req --resume <REQ-id>`; when it stops, put it to the operator. A REQ
    added to an approved outcome leaves the approval stale until the operator renews it.
 
+### Move an outcome
+
+Pass the operator's words, verbatim, as the move's evidence. This verb moves an admitted
+outcome into `designing`, `blocked` or `deferred`, or back to a side state's origin; the
+refusal names the writer of any other state.
+
+```bash
+uv run gz catalog transition <OUT-id> --to designing --operator-text "<the operator's words>"
+```
+
 ## Ends
 
 The skill ends when the record is written or the outcome admitted, or the call is refused
-with nothing booked or written. It does not approve a specification, move an outcome, or
-edit or retire a capability or an outcome.
+with nothing booked or written. It does not approve a specification, or edit or retire a
+capability or an outcome.

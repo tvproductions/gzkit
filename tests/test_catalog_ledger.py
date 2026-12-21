@@ -169,6 +169,15 @@ class OutcomeTransitionTests(_LedgerCase):
         self.assertEqual((event.from_state, event.to_state), ("blocked", "designing"))
         self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("designing", None))
 
+    def test_a_side_state_returns_to_an_origin_another_writer_books(self) -> None:
+        """Leaving a side state returns to its origin, whichever writer first booked it."""
+        # given an outcome blocked from queued
+        self.move("blocked")
+        # when it returns to queued
+        event = self.move("queued")
+        # then the return is booked, though queued itself is booked by the admission
+        self.assertEqual((event.from_state, event.to_state), ("blocked", "queued"))
+
     def test_an_outcome_the_catalog_does_not_hold_is_refused(self) -> None:
         with self.assertRaises(CatalogLedgerError):
             record_outcome_transition(

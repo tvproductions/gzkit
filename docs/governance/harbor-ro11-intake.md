@@ -90,7 +90,7 @@ The lines are in the contract's § List of discrepancies under RO-11. Open lines
 
 ## Mode Contract
 
-`gz catalog capability` (landed 2026-12-20), `gz catalog admit` and `gz catalog req` (landed Path 1) and their
+`gz catalog capability` (landed 2026-12-20), `gz catalog admit`, `gz catalog req` and `gz catalog transition` (landed Path 1) and their
 user-invoked skill `gz-catalog`, stated here until RP-13 builds the declaration shapes
 (`.claude/rules/mode-contract.md`):
 
@@ -101,7 +101,7 @@ user-invoked skill `gz-catalog`, stated here until RP-13 builds the declaration 
 - **MEL entry:** none, since it is not a control a level demotes; the guards whose checks it calls
   (`requirements-catalog`, `requirements-catalog-parentage`) keep their own.
 - **Self-test:** their unit tests (`tests/commands/test_catalog_capability.py`,
-  `tests/commands/test_catalog_admit.py`, `tests/commands/test_catalog_req.py`) and the behave
+  `tests/commands/test_catalog_admit.py`, `tests/commands/test_catalog_req.py`, `tests/commands/test_catalog_transition.py`) and the behave
   scenarios in `features/catalog.feature`.
 
 ## Witness

@@ -152,13 +152,13 @@ def record_outcome_transition(
     if not evidence.strip():
         msg = "A transition names the ledger event that justifies it; evidence is empty."
         raise CatalogLedgerError(msg)
-    if to_state in _BOOKED_ELSEWHERE:
-        where = _BOOKED_ELSEWHERE[to_state]
-        msg = f"Outcome {outcome} does not move into {to_state} here; it is booked {where}."
-        raise CatalogLedgerError(msg)
 
     def compose(reading: Ledger) -> OutcomeTransitionedEvent:
         current, origin = outcome_state(reading, outcome)
+        if origin is None and to_state in _BOOKED_ELSEWHERE:
+            where = _BOOKED_ELSEWHERE[to_state]
+            msg = f"Outcome {outcome} does not move into {to_state} here; it is booked {where}."
+            raise CatalogLedgerError(msg)
         allowed = _allowed_moves(current, origin)
         if to_state not in allowed:
             msg = (

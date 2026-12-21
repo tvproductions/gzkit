@@ -9,6 +9,7 @@ Feature: The requirements catalog is written through gz catalog
     And the output contains "capability"
     And the output contains "admit"
     And the output contains "req"
+    And the output contains "transition"
 
   Scenario: a family's first capability takes its number one
     Given the workspace is initialized
@@ -35,5 +36,12 @@ Feature: The requirements catalog is written through gz catalog
     Given the workspace is initialized
     And the requirements catalog is seeded
     When I run the gz command "catalog req --outcome OUT-0009 --slug stray --statement One. --criterion s|o|e --kind BEHAVIOR"
+    Then the command exits with code 1
+    And the output contains "is no outcome data/catalog/outcomes.json holds"
+
+  Scenario: an outcome the catalog does not hold cannot move
+    Given the workspace is initialized
+    And the requirements catalog is seeded
+    When I run the gz command "catalog transition OUT-0009 --to designing --operator-text Go."
     Then the command exits with code 1
     And the output contains "is no outcome data/catalog/outcomes.json holds"

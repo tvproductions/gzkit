@@ -1189,6 +1189,14 @@ uv run gz catalog req --outcome <OUT-id> --slug <slug> --statement "<obligation>
 uv run gz catalog req --resume <REQ-id>
 ```
 
+An admitted outcome moves into `designing` when its specification is begun, and into
+`blocked` or `deferred` and back, on the operator's words; `specified` comes only from the
+approval:
+
+```bash
+uv run gz catalog transition <OUT-id> --to designing --operator-text "<the operator's words>"
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has

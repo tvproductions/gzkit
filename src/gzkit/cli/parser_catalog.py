@@ -40,6 +40,11 @@ _REQ_EXAMPLE = (
 )
 
 
+_TRANSITION_EXAMPLE = (
+    'gz catalog transition OUT-0001 --to designing --operator-text "Start its specification."'
+)
+
+
 def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     """Register ``gz catalog`` and its subcommands."""
     p_catalog = commands.add_parser(
@@ -179,6 +184,38 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
                 "supersedes": a.supersedes,
             },
             criteria=a.criterion,
+            as_json=a.as_json,
+        )
+    )
+
+    p_transition = catalog_commands.add_parser(
+        "transition",
+        help="Move an admitted outcome into designing or a side state",
+        description=(
+            "Book one lifecycle move for an admitted outcome on the operator's words: designing,\n"
+            "blocked or deferred, or the return to a side state's origin (requirements model\n"
+            "§ 13.6 correction 4). Other states have their own writers.\n"
+            "Exit 1 for an outcome the store does not hold; exit 3 when the grammar refuses it."
+        ),
+        epilog=build_epilog([_TRANSITION_EXAMPLE]),
+    )
+    p_transition.add_argument("outcome", help="The admitted outcome's OUT- id or short form")
+    p_transition.add_argument(
+        "--to",
+        dest="to_state",
+        required=True,
+        choices=("designing", "blocked", "deferred", "queued", "specified", "verified"),
+        help="The state to move into; a return names the side state's origin",
+    )
+    p_transition.add_argument(
+        "--operator-text", required=True, help="The operator's words, booked as evidence"
+    )
+    add_json_flag(p_transition)
+    p_transition.set_defaults(
+        func=lambda a: _lazy("catalog_transition_cmd")(
+            outcome=a.outcome,
+            to_state=a.to_state,
+            operator_text=a.operator_text,
             as_json=a.as_json,
         )
     )
