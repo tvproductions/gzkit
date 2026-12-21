@@ -8,6 +8,7 @@ Feature: The requirements catalog is written through gz catalog
     Then the command exits with code 0
     And the output contains "capability"
     And the output contains "admit"
+    And the output contains "req"
 
   Scenario: a family's first capability takes its number one
     Given the workspace is initialized
@@ -29,3 +30,10 @@ Feature: The requirements catalog is written through gz catalog
     When I run the gz command "catalog admit --capability SES9 --slug resume --statement One. --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/"
     Then the command exits with code 3
     And the output contains "is not in data/catalog/capabilities.json"
+
+  Scenario: a REQ into an outcome the catalog does not hold is a user error
+    Given the workspace is initialized
+    And the requirements catalog is seeded
+    When I run the gz command "catalog req --outcome OUT-0009 --slug stray --statement One. --criterion s|o|e --kind BEHAVIOR"
+    Then the command exits with code 1
+    And the output contains "is no outcome data/catalog/outcomes.json holds"

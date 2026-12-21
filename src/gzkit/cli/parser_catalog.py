@@ -33,6 +33,13 @@ _ADMIT_EXAMPLE = (
 )
 
 
+_REQ_EXAMPLE = (
+    "gz catalog req --outcome OUT-0001 --slug admit-books-first --statement "
+    '"An admission books before it writes." --criterion '
+    "'a failed store write|the rows stay booked|the ledger' --kind BEHAVIOR"
+)
+
+
 def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     """Register ``gz catalog`` and its subcommands."""
     p_catalog = commands.add_parser(
@@ -117,6 +124,61 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
             },
             source=a.source,
             reqs_file=a.reqs,
+            as_json=a.as_json,
+        )
+    )
+
+    p_req = catalog_commands.add_parser(
+        "req",
+        help="Admit one catalog REQ into an admitted outcome",
+        description=(
+            "Admit one catalog REQ into an outcome already admitted, at revision 1 (RP-11 Path\n"
+            "1). It is booked as catalog_req_admitted before data/catalog/reqs.json is written;\n"
+            "--resume finishes a booked admission.\n"
+            "Exit 1 for a missing outcome, store or flag; exit 3 when a rule refuses it."
+        ),
+        epilog=build_epilog([_REQ_EXAMPLE, "gz catalog req --resume REQ-0012"]),
+    )
+    p_req.add_argument("--outcome", help="The admitted outcome's OUT- id or short form")
+    p_req.add_argument("--slug", help="The REQ id's last part, frozen at minting")
+    p_req.add_argument("--statement", help="The obligation: effect and rationale")
+    p_req.add_argument(
+        "--criterion",
+        action="append",
+        default=[],
+        help="'<state>|<outcome>|<evidence>' (repeatable; at least one)",
+    )
+    p_req.add_argument(
+        "--kind", choices=("BEHAVIOR", "SUPPORT", "STRUCTURAL-FENCE"), help="The REQ's kind"
+    )
+    p_req.add_argument(
+        "--significant", action="store_true", help="Architecturally significant (an ASR)"
+    )
+    p_req.add_argument("--decided-by", help="The ADR deciding a significant REQ")
+    p_req.add_argument(
+        "--derives-from", action="append", default=[], help="A PRD need it derives from"
+    )
+    p_req.add_argument(
+        "--applies-to", action="append", default=[], help="A target, for a Q-family NFR"
+    )
+    p_req.add_argument("--supersedes", help="The REQ this one supersedes")
+    p_req.add_argument("--resume", help="Finish the booked admission of this REQ id")
+    add_json_flag(p_req)
+    p_req.set_defaults(
+        func=lambda a: _lazy("catalog_req_cmd")(
+            resume=a.resume,
+            outcome=a.outcome,
+            slug=a.slug,
+            record={
+                "statement": a.statement,
+                "kind": a.kind,
+                "significant": a.significant,
+                "decided_by": a.decided_by,
+                "derives_from": a.derives_from,
+                "applies_to": a.applies_to,
+                "supersedes": a.supersedes,
+            },
+            criteria=a.criterion,
             as_json=a.as_json,
         )
     )

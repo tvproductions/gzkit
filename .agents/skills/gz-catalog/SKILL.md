@@ -1,22 +1,22 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability or admit an outcome to the requirements catalog through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome or add a REQ to the requirements catalog through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
 last_reviewed: 2026-12-21
 metadata:
-  skill-version: "0.2.0"
+  skill-version: "0.3.0"
 model: haiku
 ---
 
 # gz-catalog
 
 Write the requirements catalog with `gz catalog`: its capability records with
-`gz catalog capability` (RP-11 rulings 6 and 7) and its outcomes with `gz catalog admit`
-(ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
+`gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
+their further REQs with `gz catalog req` (ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
 
 ## When
 
@@ -70,6 +70,20 @@ Each verb runs on the operator's word, never to make another call pass.
    A resume restores exactly what the ledger admitted or stops; when it stops, put the
    incomplete admission to the operator. Never finish it by hand-writing records, and never
    finalize it with fewer REQs than were admitted.
+
+### Add a REQ to an admitted outcome
+
+1. Take the REQ's statement, criteria, kind and significance from the operator, verbatim.
+2. Admit it; its id is minted, and it is booked before it is written.
+
+   ```bash
+   uv run gz catalog req --outcome <OUT-id> --slug <slug> --statement "<obligation>" \
+     --criterion "<state>|<outcome>|<evidence>" --kind <kind>
+   ```
+
+3. When the message says the admission is booked and the store write failed, finish it with
+   `uv run gz catalog req --resume <REQ-id>`; when it stops, put it to the operator. A REQ
+   added to an approved outcome leaves the approval stale until the operator renews it.
 
 ## Ends
 

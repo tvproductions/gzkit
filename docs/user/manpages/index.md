@@ -136,6 +136,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-nnnn-<slug>`, held on its repair package (RP-12 O2) |
 | [`gz catalog admit`](catalog-admit.md) | Admit an outcome with its REQs on the operator's word, booked before the store; `--resume` finishes one (RP-11 ruling 1) |
 | [`gz catalog capability`](catalog-capability.md) | Write a capability to the requirements catalog, its code the family's next (RP-11 ruling 7) |
+| [`gz catalog req`](catalog-req.md) | Admit one catalog REQ into an admitted outcome, booked before the store; `--resume` finishes one (RP-11 Path 1) |
 | [`gz handoff authorize`](handoff-authorize.md) | Deprecated alias for `gz handoff decide` |
 | [`gz handoff archive`](handoff-archive.md) | Move handoffs older than a threshold into `.gzkit/handoffs/archive/` (move-not-delete) |
 | [`gz insights remember`](insights-remember.md) | Append one schema-valid record to the insights store and its ledger pointer |

@@ -171,7 +171,13 @@ def _build_reqs(
     return tuple(reqs)
 
 
-def _check_staged(root: Path, catalog: Catalog, staged: Catalog) -> None:
+def check_staged(root: Path, catalog: Catalog, staged: Catalog) -> None:
+    """Refuse a write when the store already breaks the catalog's rules, or the write would.
+
+    Raises:
+        PolicyBreachError: The store already breaks a rule `gz validate --catalog` reads.
+
+    """
     if held := catalog_findings(root, catalog):
         msg = (
             "data/catalog/ already breaks the catalog's rules: "
@@ -291,7 +297,7 @@ def _prepare_admission(
     staged = catalog.model_copy(
         update={"outcomes": (*catalog.outcomes, admitted), "reqs": (*catalog.reqs, *reqs)}
     )
-    _check_staged(root, catalog, staged)
+    check_staged(root, catalog, staged)
     return Admission(admitted, reqs, f"admitted through the {door} door: {record}")
 
 

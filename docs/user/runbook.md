@@ -1180,6 +1180,15 @@ uv run gz catalog admit --capability RQW1 --slug <slug> --statement "<what it de
 uv run gz catalog admit --resume <OUT-id>
 ```
 
+A REQ found while the outcome's specification is written is admitted into it the same way,
+booked before it is written:
+
+```bash
+uv run gz catalog req --outcome <OUT-id> --slug <slug> --statement "<obligation>" \
+  --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR
+uv run gz catalog req --resume <REQ-id>
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has
