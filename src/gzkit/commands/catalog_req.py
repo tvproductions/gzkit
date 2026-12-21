@@ -128,7 +128,8 @@ def _admit(
         except PydanticValidationError as exc:
             detail = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
             _refuse(f"{detail}.", "A catalog REQ is ruled in requirements model § 12.")
-        check_staged(root, catalog, catalog.model_copy(update={"reqs": (*catalog.reqs, req)}))
+        staged = catalog.model_copy(update={"reqs": (*catalog.reqs, req)})
+        check_staged(root, catalog, staged, _RECOVER)
         return req
 
     written: list[CatalogReq] = []

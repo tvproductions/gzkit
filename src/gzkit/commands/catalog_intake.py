@@ -171,7 +171,7 @@ def _build_reqs(
     return tuple(reqs)
 
 
-def check_staged(root: Path, catalog: Catalog, staged: Catalog) -> None:
+def check_staged(root: Path, catalog: Catalog, staged: Catalog, recover: str = _RECOVER) -> None:
     """Refuse a write when the store already breaks the catalog's rules, or the write would.
 
     Raises:
@@ -188,7 +188,8 @@ def check_staged(root: Path, catalog: Catalog, staged: Catalog) -> None:
     if findings := catalog_findings(root, staged):
         _refuse(
             " ".join(f.message for f in findings),
-            "The catalog's rules refuse the admission (`gz validate --catalog`).",
+            "The catalog's rules refuse the write (`gz validate --catalog`).",
+            recover,
         )
 
 

@@ -81,4 +81,5 @@ REQ-0014-approval-needs-a-req's admission is finished; nothing to restore.
 
 ## See also
 
-[`gz catalog admit`](catalog-admit.md), [`gz validate --catalog`](validate.md)
+[`gz catalog admit`](catalog-admit.md), [`gz catalog approve`](catalog-approve.md),
+[`gz validate --catalog`](validate.md)

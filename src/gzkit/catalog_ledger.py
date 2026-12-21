@@ -81,11 +81,12 @@ class CatalogLedgerError(ValueError):
 
 
 class AdmissionGap(NamedTuple):
-    """An admission the ledger booked whose store write did not finish.
+    """An admission the ledger booked that the store does not hold as authorized.
 
     ``missing`` are the record ids the ledger names and the store lacks; ``divergent`` are
-    the ids the store holds in another form than the one admitted; ``unestablished`` are the
-    REQ ids the intake authorized with no admitted record to restore them from.
+    the ids the store holds in another form than the one admitted, read without the fields
+    another booked event governs; ``unestablished`` are the REQ ids the intake authorized with
+    no admitted record to restore them from.
     """
 
     outcome: str
@@ -525,6 +526,16 @@ def book_approval(
     return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
 
 
+#: The outcome fields another booked event governs after admission, so a stored record is read
+#: against its admitted form without them: the approval writes `specification`
+#: (`unapplied_approvals` holds it to the newest approval).
+_GOVERNED_ELSEWHERE = frozenset({"specification"})
+
+
+def _as_admitted(record: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in record.items() if key not in _GOVERNED_ELSEWHERE}
+
+
 def _intake_gap(
     outcome: str,
     intake: dict[str, Any],
@@ -534,7 +545,9 @@ def _intake_gap(
     authorized = tuple(str(r) for r in intake.get("reqs") or ())
     wanted = {outcome: dict(intake["record"])} | {r: records[r] for r in authorized if r in records}
     missing = tuple(i for i in wanted if i not in held)
-    divergent = tuple(i for i in wanted if i in held and held[i] != wanted[i])
+    divergent = tuple(
+        i for i in wanted if i in held and _as_admitted(held[i]) != _as_admitted(wanted[i])
+    )
     unestablished = tuple(r for r in authorized if r not in records)
     if missing or divergent or unestablished:
         return AdmissionGap(outcome, missing, divergent, unestablished)

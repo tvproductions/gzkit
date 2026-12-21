@@ -1,14 +1,14 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability, admit an outcome, add a REQ or move an outcome in the requirements catalog through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome, add a REQ, move an outcome or approve its specification through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
 last_reviewed: 2026-12-21
 metadata:
-  skill-version: "0.4.0"
+  skill-version: "0.5.0"
 model: haiku
 ---
 
@@ -16,8 +16,9 @@ model: haiku
 
 Write the requirements catalog with `gz catalog`: its capability records with
 `gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
-their further REQs with `gz catalog req`, and an outcome's moves with `gz catalog transition`
-(ruling 1; Path 1, `docs/governance/harbor-ro11-intake.md`).
+their further REQs with `gz catalog req`, an outcome's moves with `gz catalog transition` and
+its specification's approval with `gz catalog approve` (ruling 1; Path 1,
+`docs/governance/harbor-ro11-intake.md`).
 
 ## When
 
@@ -96,8 +97,26 @@ refusal names the writer of any other state.
 uv run gz catalog transition <OUT-id> --to designing --operator-text "<the operator's words>"
 ```
 
+### Approve a specification
+
+The operator approves; the agent records it. Run it only on the operator's words, the
+attestor always the human (`g0`), never an agent.
+
+1. Confirm the specification is committed under `docs/design/outcomes/` and the outcome
+   holds at least one REQ.
+2. Book the approval with the operator's words, verbatim. The first approval moves the
+   outcome into `specified`; a changed REQ set or document is renewed the same way.
+
+   ```bash
+   uv run gz catalog approve <OUT-id> --specification docs/design/outcomes/<file>.md \
+     --attestor g0 --operator-text "<the operator's words>"
+   ```
+
+3. When the message says the approval is booked and the field was not written, run
+   `uv run gz catalog approve <OUT-id> --resume`; it asks for no words.
+
 ## Ends
 
 The skill ends when the record is written or the outcome admitted, or the call is refused
-with nothing booked or written. It does not approve a specification, or edit or retire a
-capability or an outcome.
+with nothing booked or written. It does not edit, withdraw or retire a capability or an
+outcome, or move one into a state another path books.

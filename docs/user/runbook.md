@@ -1197,6 +1197,16 @@ approval:
 uv run gz catalog transition <OUT-id> --to designing --operator-text "<the operator's words>"
 ```
 
+Once its specification is committed under `docs/design/outcomes/` and its REQs cover the
+deliverable, the operator approves it; the first approval moves the outcome into
+`specified`, and a changed REQ set or document is renewed the same way:
+
+```bash
+uv run gz catalog approve <OUT-id> --specification docs/design/outcomes/<file>.md \
+  --attestor g0 --operator-text "<the operator's words>"
+uv run gz catalog approve <OUT-id> --resume
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has

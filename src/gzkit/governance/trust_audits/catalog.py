@@ -976,8 +976,8 @@ def _gap_message(gap: AdmissionGap) -> str:
         if gap.divergent:
             parts.append(f"{', '.join(gap.divergent)} held otherwise than admitted")
         return (
-            f"Outcome {gap.outcome}'s admission is unfinished and cannot be restored as "
-            f"authorized: {'; '.join(parts)}. {_RESUME_WHY} A recovery never finalizes it "
+            f"Outcome {gap.outcome}'s admission does not stand as authorized and cannot be "
+            f"restored: {'; '.join(parts)}. {_RESUME_WHY} A recovery never finalizes it "
             "otherwise (operator, 2026-12-20): restore the store to the admitted records, or "
             "put the incomplete admission to the operator."
         )

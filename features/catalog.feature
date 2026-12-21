@@ -10,6 +10,7 @@ Feature: The requirements catalog is written through gz catalog
     And the output contains "admit"
     And the output contains "req"
     And the output contains "transition"
+    And the output contains "approve"
 
   Scenario: a family's first capability takes its number one
     Given the workspace is initialized
@@ -45,3 +46,10 @@ Feature: The requirements catalog is written through gz catalog
     When I run the gz command "catalog transition OUT-0009 --to designing --operator-text Go."
     Then the command exits with code 1
     And the output contains "is no outcome data/catalog/outcomes.json holds"
+
+  Scenario: an approval names its committed specification
+    Given the workspace is initialized
+    And the requirements catalog is seeded
+    When I run the gz command "catalog approve OUT-0001 --specification design.md --attestor g0 --operator-text Approved."
+    Then the command exits with code 3
+    And the output contains "is not docs/design/outcomes/<file>.md"

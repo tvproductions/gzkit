@@ -1,4 +1,4 @@
-"""``gz catalog transition``: an admitted outcome's moves in its lifecycle (RP-11 Path 1).
+"""``gz catalog transition`` and ``gz catalog approve``: an outcome's lifecycle (RP-11 Path 1).
 
 The lifecycle is requirements model § 13.6 correction 4's, under the operator's
 "Return-to-origin (Rec.)" grammar of 2026-10-22. This verb books `designing` and the side
@@ -8,14 +8,46 @@ path (Path 3; operator, 2026-12-20: "Defer verified to Path 3"), `validated` nev
 derived, `released` the release path, `withdrawn` RP-5's withdrawal. The operator's words are
 booked as the move's evidence. It writes no store file; the read, the check and the booking
 share the ledger's lock.
+
+``gz catalog approve`` books the operator's approval of an outcome's specification
+(requirements model § 13.6 correction 2; the event's shape ruled 2026-12-17, operator "A";
+working name, operator 2026-12-20): the specification's path, the commit of the approved
+document, the outcome's REQ set at revisions (at least one), the attestor and the words. A first
+approval also books the move from `designing` into `specified`, citing it; a renewal books the
+approval alone. The approval is booked before the outcome's `specification` field is written,
+so a failed write never loses the operator's words; `--resume` writes the field from the newest
+approval, booking nothing and asking for no words (approved as drafted, operator 2026-12-20).
 """
 
-from gzkit.catalog_ledger import CatalogLedgerError, intakes, record_outcome_transition
+import re
+import subprocess
+from typing import TYPE_CHECKING
+
+from gzkit.catalog_ledger import (
+    Approval,
+    CatalogLedgerError,
+    approved_req_set,
+    book_approval,
+    intakes,
+    newest_approval,
+    record_outcome_transition,
+)
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.catalog import read_catalog
+from gzkit.commands.catalog_intake import check_staged, refuse_unfinished
 from gzkit.commands.common import ensure_initialized, get_project_root
-from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
+from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
+from gzkit.executables import resolve_argv
 from gzkit.ledger import Ledger
+from gzkit.models.catalog import OUTCOME_SPECIFICATION_PATTERN
+from gzkit.models.catalog_store import set_record_field
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pydantic import BaseModel
+
+    from gzkit.models.catalog import Catalog, Outcome
 
 
 def catalog_transition_cmd(
@@ -69,3 +101,177 @@ def catalog_transition_cmd(
         raise PolicyBreachError(msg) from exc
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(event if as_json else f"Moved {held.id} from {event.from_state} to {event.to_state}.")
+
+
+_APPROVE_RECOVER = (
+    "Nothing was booked; correct the call and re-run `uv run gz catalog approve <OUT-id> "
+    '--specification docs/design/outcomes/<file>.md --attestor <you> --operator-text "<words>"`.'
+)
+
+
+def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603 -- a read-only git argv this module builds
+            resolve_argv(["git", *args]),
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        msg = f"git could not run ({exc}); an approval names the committed document. Re-run."
+        raise PolicyBreachError(msg) from exc
+
+
+def approved_commit(root: Path, specification: str) -> str:
+    """Return the commit the specification stands at: committed, and unchanged since.
+
+    Returns:
+        The full id of the last commit that touched the document.
+
+    Raises:
+        PolicyBreachError: The path is not under docs/design/outcomes/, is not committed, or
+            differs from its last commit; nothing is booked.
+
+    """
+    if not re.fullmatch(OUTCOME_SPECIFICATION_PATTERN, specification):
+        msg = f"--specification {specification!r} is not docs/design/outcomes/<file>.md. "
+        raise PolicyBreachError(msg + _APPROVE_RECOVER)
+    tracked = _git(root, ["ls-files", "--error-unmatch", "--", specification])
+    changed = _git(root, ["status", "--porcelain", "--", specification]).stdout.strip()
+    if tracked.returncode != 0 or changed:
+        msg = (
+            f"{specification} is not committed as it stands. The operator approves a committed "
+            "document, and the ledger records its commit (requirements model § 13.6 correction "
+            "2): commit the specification, then re-run."
+        )
+        raise PolicyBreachError(msg)
+    return _git(root, ["log", "-1", "--format=%H", "--", specification]).stdout.strip()
+
+
+def _held_outcome(catalog: Catalog, outcome: str) -> Outcome:
+    held = catalog.outcome_named(outcome)
+    if held is None:
+        msg = (
+            f"{outcome!r} is no outcome data/catalog/outcomes.json holds. Name an admitted "
+            "outcome by its OUT- id or short form, then re-run."
+        )
+        raise ResourceNotFoundError(msg)
+    return held
+
+
+def catalog_approve_cmd(
+    *,
+    outcome: str,
+    resume: bool,
+    specification: str | None,
+    attestor: str | None,
+    operator_text: str | None,
+    as_json: bool,
+) -> None:
+    """Book the operator's approval of an outcome's specification, or finish one with resume.
+
+    Raises:
+        ValidationError: A resume carries approval flags, or an approval lacks one.
+
+    """
+    if resume:
+        if any(value is not None for value in (specification, attestor, operator_text)):
+            msg = "--resume takes no other flag; re-run `uv run gz catalog approve <id> --resume`."
+            raise ValidationError(msg)
+        _resume_approval(outcome, as_json=as_json)
+        return
+    flags = (("--specification", specification), ("--attestor", attestor))
+    flags += (("--operator-text", operator_text),)
+    if missing := [flag for flag, value in flags if value is None]:
+        msg = f"An approval needs {', '.join(missing)}. {_APPROVE_RECOVER}"
+        raise ValidationError(msg)
+    _approve(outcome, str(specification), str(attestor), str(operator_text), as_json=as_json)
+
+
+def _approve(
+    outcome: str, specification: str, attestor: str, operator_text: str, *, as_json: bool
+) -> None:
+    config = ensure_initialized()
+    root = get_project_root()
+    ledger = Ledger(root / config.paths.ledger)
+    commit = approved_commit(root, specification)
+
+    def prepare(reading: Ledger) -> Approval:
+        catalog = read_catalog(root)
+        refuse_unfinished(catalog, reading)
+        held = _held_outcome(catalog, outcome)
+        staged = catalog.model_copy(
+            update={
+                "outcomes": tuple(
+                    o.model_copy(update={"specification": specification}) if o.id == held.id else o
+                    for o in catalog.outcomes
+                )
+            }
+        )
+        check_staged(root, catalog, staged, _APPROVE_RECOVER)
+        return Approval(catalog, held.id, specification, commit, attestor, operator_text)
+
+    approved: list[Approval] = []
+
+    def write(asked: Approval) -> None:
+        approved.append(asked)
+        set_record_field(root, "outcomes", asked.outcome, "specification", asked.specification)
+
+    try:
+        booked = book_approval(ledger, prepare, then=write)
+    except CatalogLedgerError as exc:
+        msg = f"{exc} {_APPROVE_RECOVER}"
+        raise PolicyBreachError(msg) from exc
+    except (OSError, KeyError) as exc:
+        name = approved[0].outcome if approved else outcome
+        msg = (
+            f"The approval is booked on the ledger, and the specification field was not written "
+            f"({exc}). Write it with `uv run gz catalog approve {name} --resume`."
+        )
+        raise PolicyBreachError(msg) from exc
+    asked = approved[0]
+    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
+    if as_json:
+        fmt.emit([event.model_dump() for event in booked])
+        return
+    moved = " and moved it into specified" if len(booked) > 1 else ", a renewal"
+    reqs = approved_req_set(asked.catalog, asked.outcome)
+    fmt.emit(
+        f"Approved {asked.outcome}'s specification at {commit[:12]} with {len(reqs)} REQ(s){moved}."
+    )
+
+
+def _resume_approval(outcome: str, *, as_json: bool) -> None:
+    """Write the outcome's specification field from its newest approval; book nothing."""
+    config = ensure_initialized()
+    root = get_project_root()
+    ledger = Ledger(root / config.paths.ledger)
+    written: list[str] = []
+    named: list[str] = []
+
+    def compose(reading: Ledger) -> list[BaseModel]:
+        held = _held_outcome(read_catalog(root), outcome)
+        named.append(held.id)
+        approval = newest_approval(reading, held.id)
+        if approval is None:
+            msg = f"{held.id} has no approval on the ledger; only a booked approval is resumed."
+            raise PolicyBreachError(msg)
+        path = str(approval["specification"])
+        if set_record_field(root, "outcomes", held.id, "specification", path):
+            written.append(path)
+        return []
+
+    ledger.book_checked_act(compose)
+    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
+    if as_json:
+        fmt.emit({"outcome": named[0], "written": written})
+        return
+    fmt.emit(
+        f"Wrote {named[0]}'s specification field, {written[0]}, from its approval; nothing was "
+        "booked."
+        if written
+        else f"{named[0]}'s specification field already holds its approval's path."
+    )

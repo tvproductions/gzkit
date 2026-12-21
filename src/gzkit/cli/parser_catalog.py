@@ -45,6 +45,12 @@ _TRANSITION_EXAMPLE = (
 )
 
 
+_APPROVE_EXAMPLE = (
+    "gz catalog approve OUT-0001 --specification docs/design/outcomes/OUT-0001-intake.md "
+    '--attestor g0 --operator-text "<the operator\'s words>"'
+)
+
+
 def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     """Register ``gz catalog`` and its subcommands."""
     p_catalog = commands.add_parser(
@@ -80,7 +86,14 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
             family=a.family, name=a.name, scope=a.scope, as_json=a.as_json
         )
     )
+    _register_catalog_intake(catalog_commands)
+    _register_catalog_lifecycle(catalog_commands)
 
+
+def _register_catalog_intake(
+    catalog_commands: argparse._SubParsersAction[StableArgumentParser],
+) -> None:
+    """Register ``gz catalog admit`` and ``gz catalog req`` (RP-11 ruling 1; Path 1)."""
     p_admit = catalog_commands.add_parser(
         "admit",
         help="Admit an outcome with its REQs on the operator's word",
@@ -188,6 +201,11 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
         )
     )
 
+
+def _register_catalog_lifecycle(
+    catalog_commands: argparse._SubParsersAction[StableArgumentParser],
+) -> None:
+    """Register ``gz catalog transition`` and ``gz catalog approve`` (RP-11 Path 1)."""
     p_transition = catalog_commands.add_parser(
         "transition",
         help="Move an admitted outcome into designing or a side state",
@@ -215,6 +233,38 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
         func=lambda a: _lazy("catalog_transition_cmd")(
             outcome=a.outcome,
             to_state=a.to_state,
+            operator_text=a.operator_text,
+            as_json=a.as_json,
+        )
+    )
+
+    p_approve = catalog_commands.add_parser(
+        "approve",
+        help="Book the operator's approval of an outcome's specification",
+        description=(
+            "Book the operator's approval of an outcome's committed specification with its REQ\n"
+            "set, at least one (requirements model § 13.6 correction 2); the first approval\n"
+            "moves the outcome from designing into specified. --resume writes the field.\n"
+            "Exit 1 for a missing outcome, store or flag; exit 3 when a rule refuses it."
+        ),
+        epilog=build_epilog([_APPROVE_EXAMPLE, "gz catalog approve OUT-0001 --resume"]),
+    )
+    p_approve.add_argument("outcome", help="The admitted outcome's OUT- id or short form")
+    p_approve.add_argument(
+        "--specification", help="The committed specification under docs/design/outcomes/"
+    )
+    p_approve.add_argument("--attestor", help="The human approving it (never an agent)")
+    p_approve.add_argument("--operator-text", help="The operator's words, verbatim")
+    p_approve.add_argument(
+        "--resume", action="store_true", help="Write the specification field from the approval"
+    )
+    add_json_flag(p_approve)
+    p_approve.set_defaults(
+        func=lambda a: _lazy("catalog_approve_cmd")(
+            outcome=a.outcome,
+            resume=a.resume,
+            specification=a.specification,
+            attestor=a.attestor,
             operator_text=a.operator_text,
             as_json=a.as_json,
         )

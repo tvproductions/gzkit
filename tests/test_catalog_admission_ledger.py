@@ -341,6 +341,14 @@ class RecoveryReadTests(_Case):
         # then the REQ is unestablished, not presumed absent
         self.assertEqual(gaps[0].unestablished, ("REQ-0001-intake-1",))
 
+    def test_an_approved_outcome_whose_field_is_written_has_no_admission_gap(self) -> None:
+        # given an admitted outcome whose specification field the approval then wrote
+        self.admit(_req(1))
+        # when the gaps are read against the store holding the written field
+        gaps = admission_gaps(_catalog(_req(1), specification=_SPEC), self.ledger)
+        # then the field governed by the approval is no divergence from the admission
+        self.assertEqual(gaps, [])
+
     def test_an_approval_not_applied_and_a_stale_one_are_named(self) -> None:
         # given an approved outcome whose field was never written
         self.admit(_req(1))
