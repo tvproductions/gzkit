@@ -50,7 +50,7 @@ from gzkit.models.catalog_store import RecordConflictError, write_records
 from gzkit.req_store import next_req_id
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
     from pathlib import Path
 
 _RECOVER = (
@@ -401,6 +401,31 @@ def _restorable(catalog: Catalog, ledger: Ledger, outcome: str) -> tuple[list[di
     return outcomes, reqs
 
 
+def resolve_booked(names: Iterable[str], name: str) -> str | None:
+    """Return the booked id a full id or its short form `PREFIX-nnnn` names, or None.
+
+    Returns:
+        The one booked id the name keys.
+
+    """
+    return next((held for held in names if held == name or held.startswith(f"{name}-")), None)
+
+
+def new_breaches(root: Path, catalog: Catalog, staged: Catalog) -> list[str]:
+    """Return the breaches the staged catalog shows that the held one does not.
+
+    A recovery stops only on what restoring would itself break, compared finding for finding
+    rather than by the text of a message (the Path 1 review, 2026-12-21); the unfinished
+    write's own finding leaves with the restore.
+
+    Returns:
+        The new breaches' messages.
+
+    """
+    before = {finding.message for finding in catalog_findings(root, catalog)}
+    return [f.message for f in catalog_findings(root, staged) if f.message not in before]
+
+
 def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
     """Finish an unfinished admission from the ledger: restore, never mint, never book.
 
@@ -411,31 +436,32 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     restored: list[str] = []
+    named: list[str] = []
 
     def compose(reading: Ledger) -> list[BaseModel]:
         catalog = read_catalog(root)
-        if outcome not in intakes(reading):
+        booked = resolve_booked(intakes(reading), outcome)
+        if booked is None:
             _refuse(
                 f"{outcome} has no intake on the ledger.",
                 "Only a booked admission is resumed.",
                 "Nothing was written; name the OUT- id `gz validate --catalog` reports.",
             )
-        outcomes, reqs = _restorable(catalog, reading, outcome)
+        named.append(booked)
+        outcomes, reqs = _restorable(catalog, reading, booked)
         staged = catalog.model_copy(
             update={
                 "outcomes": (*catalog.outcomes, *(Outcome.model_validate(o) for o in outcomes)),
                 "reqs": (*catalog.reqs, *(CatalogReq.model_validate(r) for r in reqs)),
             }
         )
-        if findings := catalog_findings(root, staged):
-            unrelated = [f.message for f in findings if outcome not in f.message]
-            if unrelated:
-                msg = (
-                    f"Restoring {outcome}'s admission would leave the catalog breaking its rules: "
-                    + " ".join(unrelated)
-                    + " Nothing was written; repair the store and re-run the resume."
-                )
-                raise PolicyBreachError(msg)
+        if breaches := new_breaches(root, catalog, staged):
+            msg = (
+                f"Restoring {booked}'s admission would leave the catalog breaking its rules: "
+                + " ".join(breaches)
+                + " Nothing was written; repair the store and re-run the resume."
+            )
+            raise PolicyBreachError(msg)
         restored.extend(write_records(root, "outcomes", outcomes))
         restored.extend(write_records(root, "reqs", reqs))
         return []
@@ -443,10 +469,10 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
     ledger.book_checked_act(compose)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"outcome": outcome, "restored": restored})
+        fmt.emit({"outcome": named[0], "restored": restored})
         return
     fmt.emit(
         f"Restored {', '.join(restored)} as admitted; nothing was booked."
         if restored
-        else f"{outcome}'s admission is finished; nothing to restore."
+        else f"{named[0]}'s admission is finished; nothing to restore."
     )

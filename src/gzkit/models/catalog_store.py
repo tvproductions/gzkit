@@ -13,8 +13,10 @@ ledger's one write lock (`Ledger.book_checked_act`), so no two writers interleav
 """
 
 import json
+import os
 from typing import TYPE_CHECKING, Any
 
+from gzkit.durability import commit_directory_entry
 from gzkit.models.catalog import CATALOG_FILES
 from gzkit.registries import load_registry, registry_path
 
@@ -37,12 +39,20 @@ class RecordConflictError(ValueError):
 
 
 def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
+    """Stage the file beside itself, force it to disk, swap it in and commit the entry.
+
+    Synced before the rename, so a power loss never leaves the store empty in place of the
+    records the writer did not touch (the Path 1 review, 2026-12-21).
+    """
     path = registry_path(project_root, CATALOG_FILES[kind])
     staging = path.with_name(f"{path.name}.tmp")
-    staging.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
-    )
+    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    with staging.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
     staging.replace(path)
+    commit_directory_entry(path.parent)
 
 
 def write_records(

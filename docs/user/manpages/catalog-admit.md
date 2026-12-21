@@ -61,10 +61,12 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   two files refuses new work, so a re-run of the first call cannot mint a duplicate, and
   `gz validate --catalog` reports it.
 - **`--resume`.** Restores exactly the records the ledger admitted, never minting and never
-  booking; it keeps every record it does not restore. When it cannot establish what was
-  admitted, or finds an admitted id held in another form, it stops and reports the
-  incomplete admission and writes nothing; it never finalizes it otherwise, as a zero-REQ
-  admission least of all (operator, 2026-12-20). On a finished admission it does nothing.
+  booking; it keeps every record it does not restore, and takes the full id or its short
+  form `OUT-nnnn`. When it cannot establish what was admitted, or finds an admitted id held
+  in another form while the admission is unfinished, it stops and reports the incomplete
+  admission and writes nothing; it never finalizes it otherwise, as a zero-REQ admission
+  least of all (operator, 2026-12-20). An admission is finished once every id it authorized
+  stands in the store; record content after that belongs to the edit and revision rules.
 
 The pool door's `Pulled` mark is not written: `gz validate --catalog` refuses the
 `feature_package` door until RP-4's feature package store exists.

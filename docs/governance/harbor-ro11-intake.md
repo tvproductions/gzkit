@@ -73,7 +73,9 @@ REQ's `catalog_req_admitted` carries its record; an approval is booked before th
 `specification` field. A store write that fails leaves the authorized change on the ledger;
 every writer refuses new work while one is unfinished, and `--resume` finishes it from the
 ledger, never minting and never booking twice. A recovery that cannot establish the authorized
-set, or finds a record held otherwise than admitted, stops and reports.
+set, or finds a record held otherwise than admitted while the admission is unfinished, stops and
+reports. An admission is finished once every id it authorized stands in the store; record
+content after that belongs to the edit and revision rules (the path's review, 2026-12-21).
 
 **Tasks**, each one commit with its `Task:` trailer: 1, the ledger side; 2, `gz catalog admit`,
 the shared record writer and lock, and the checks; 3, `gz catalog req`; 4, `gz catalog

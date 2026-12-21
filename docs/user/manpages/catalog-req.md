@@ -49,9 +49,9 @@ at least one (operator, 2026-12-20).
   model § 13.6 correction 2).
 - If the store write fails after the booking, the verb names `--resume`; until it is
   finished, every writer of the catalog's outcome and REQ files refuses new work.
-  `--resume` writes exactly the admitted record, never minting and never booking; when the
-  store holds the id in another form it stops and writes nothing; on a finished admission it
-  does nothing.
+  `--resume` writes exactly the admitted record, never minting and never booking; once the
+  REQ's id stands in the store the admission is finished, and it writes nothing. `--resume`
+  takes the full id or its short form `REQ-nnnn`.
 
 ## Exit codes
 

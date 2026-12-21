@@ -2272,7 +2272,10 @@
           "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
         },
         "from_state": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "enum": [
             "queued",
             "designing",
@@ -2282,7 +2285,8 @@
             "released",
             "blocked",
             "deferred",
-            "withdrawn"
+            "withdrawn",
+            null
           ]
         },
         "to_state": {

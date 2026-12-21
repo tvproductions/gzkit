@@ -191,21 +191,35 @@ class AdmitRecoveryTests(_Case):
         # then nothing is written twice
         self.assertEqual(len(_store("reqs")), 2)
 
-    def test_a_record_held_otherwise_than_admitted_stops_the_resume(self) -> None:
-        # given an unfinished admission, and its REQ id written by hand in another form
+    def test_a_record_held_otherwise_while_unfinished_stops_the_resume(self) -> None:
+        # given an unfinished admission of two REQs, the first written by hand in another form
         _seed()
         blocker = self.fail_the_req_write()
-        self.gz(*_admission(reqs=self.drafts("first")), code=3)
+        self.gz(*_admission(reqs=self.drafts("first", "second")), code=3)
         blocker.rmdir()
+        first = _rows("catalog_req_admitted")[0]["record"] | {"statement": "Another one."}
         reqs = json.loads((_CATALOG / "reqs.json").read_text(encoding="utf-8"))
-        changed = _rows("catalog_req_admitted")[0]["record"] | {"statement": "Another one."}
-        reqs["reqs"] = [changed]
+        reqs["reqs"] = [first]
         (_CATALOG / "reqs.json").write_text(json.dumps(reqs), encoding="utf-8")
-        # when resume runs
-        output = self.gz("--resume", "OUT-0001-intake", code=3)
-        # then it stops and reports; the hand-written record stands
+        # when resume runs, by the short form
+        output = self.gz("--resume", "OUT-0001", code=3)
+        # then it stops and reports; the second REQ is not written and the first stands
         self.assertIn("not finalized", output)
-        self.assertEqual(_store("reqs"), [changed])
+        self.assertEqual(_store("reqs"), [first])
+
+    def test_an_edit_after_a_finished_admission_leaves_the_writers_working(self) -> None:
+        """The Path 1 review: an editorial revision after admission is no broken admission."""
+        # given a finished admission whose REQ then takes an editorial revision
+        _seed()
+        self.gz(*_admission(reqs=self.drafts("first")))
+        reqs = json.loads((_CATALOG / "reqs.json").read_text(encoding="utf-8"))
+        reqs["reqs"][0] |= {"revision": 2}
+        (_CATALOG / "reqs.json").write_text(json.dumps(reqs), encoding="utf-8")
+        # when another outcome is admitted
+        self.gz(*_admission(slug="second"))
+        # then it is admitted and the catalog passes its checks
+        self.assertEqual(len(_store("outcomes")), 2)
+        self.assertEqual(audit_catalog(Path.cwd()), [])
 
     def test_an_authorized_set_it_cannot_establish_stops_the_resume(self) -> None:
         # given an intake naming a REQ the ledger holds no admitted record of, nothing stored

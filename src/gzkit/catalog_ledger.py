@@ -81,12 +81,12 @@ class CatalogLedgerError(ValueError):
 
 
 class AdmissionGap(NamedTuple):
-    """An admission the ledger booked that the store does not hold as authorized.
+    """An admission the ledger booked whose store write did not finish.
 
-    ``missing`` are the record ids the ledger names and the store lacks; ``divergent`` are
-    the ids the store holds in another form than the one admitted, read without the fields
-    another booked event governs; ``unestablished`` are the REQ ids the intake authorized with
-    no admitted record to restore them from.
+    An admission is finished once every id it authorized stands in the store. While it is
+    not, ``missing`` are the ids the store lacks, ``divergent`` the ids it holds in another
+    form than admitted, and ``unestablished`` the REQ ids the intake authorized with no
+    admitted record to restore them from; either of the last two stops a recovery.
     """
 
     outcome: str
@@ -526,16 +526,6 @@ def book_approval(
     return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
 
 
-#: The outcome fields another booked event governs after admission, so a stored record is read
-#: against its admitted form without them: the approval writes `specification`
-#: (`unapplied_approvals` holds it to the newest approval).
-_GOVERNED_ELSEWHERE = frozenset({"specification"})
-
-
-def _as_admitted(record: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in record.items() if key not in _GOVERNED_ELSEWHERE}
-
-
 def _intake_gap(
     outcome: str,
     intake: dict[str, Any],
@@ -545,24 +535,22 @@ def _intake_gap(
     authorized = tuple(str(r) for r in intake.get("reqs") or ())
     wanted = {outcome: dict(intake["record"])} | {r: records[r] for r in authorized if r in records}
     missing = tuple(i for i in wanted if i not in held)
-    divergent = tuple(
-        i for i in wanted if i in held and _as_admitted(held[i]) != _as_admitted(wanted[i])
-    )
     unestablished = tuple(r for r in authorized if r not in records)
-    if missing or divergent or unestablished:
-        return AdmissionGap(outcome, missing, divergent, unestablished)
-    return None
+    if not missing and not unestablished:
+        # Finished: every authorized id stands. Record content then belongs to the edit and
+        # revision rules (an editorial revision, `decided_by` named, the approval's field),
+        # never to the admission (the Path 1 review, 2026-12-21).
+        return None
+    divergent = tuple(i for i in wanted if i in held and held[i] != wanted[i])
+    return AdmissionGap(outcome, missing, divergent, unestablished)
 
 
 def _lone_req_gap(
     req: str, record: dict[str, Any], held: dict[str, dict[str, Any]]
 ) -> AdmissionGap | None:
-    outcome = str(record.get("member_of"))
-    if req not in held:
-        return AdmissionGap(outcome, (req,), (), ())
-    if held[req] != record:
-        return AdmissionGap(outcome, (), (req,), ())
-    return None
+    if req in held:
+        return None
+    return AdmissionGap(str(record.get("member_of")), (req,), (), ())
 
 
 def admission_gaps(catalog: Catalog, ledger: Ledger) -> list[AdmissionGap]:

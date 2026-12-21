@@ -93,8 +93,8 @@ class CatalogReqRecoveryTests(_Case):
         self.assertEqual(len(_rows("catalog_req_admitted")), 1)
         self.assertEqual(audit_catalog(Path.cwd()), [])
 
-    def test_a_record_held_otherwise_than_admitted_stops_the_resume(self) -> None:
-        # given a REQ whose write failed and whose id was then written by hand otherwise
+    def test_a_resume_over_a_record_already_standing_writes_nothing(self) -> None:
+        # given a REQ whose write failed and whose id was then written by hand
         _seed()
         self.gz("admit", *_admission())
         blocker = _CATALOG / "reqs.json.tmp"
@@ -104,10 +104,10 @@ class CatalogReqRecoveryTests(_Case):
         changed = _rows("catalog_req_admitted")[0]["record"] | {"statement": "Another."}
         payload = {"_doc": "Fixture reqs.", "reqs": [changed]}
         (_CATALOG / "reqs.json").write_text(json.dumps(payload), encoding="utf-8")
-        # when resume runs
-        output = self.gz("req", "--resume", "REQ-0001-books-first", code=3)
-        # then it stops; the hand-written record stands
-        self.assertIn("not finalized", output)
+        # when resume runs, by the short form
+        output = self.gz("req", "--resume", "REQ-0001", code=0)
+        # then the id stands, so the admission is finished and nothing is overwritten
+        self.assertIn("finished", output)
         self.assertEqual(_store("reqs"), [changed])
 
 

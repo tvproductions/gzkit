@@ -313,14 +313,29 @@ class RecoveryReadTests(_Case):
             gaps, [AdmissionGap(_OUT, ("REQ-0001-intake-1", "REQ-0002-intake-2"), (), ())]
         )
 
-    def test_a_record_held_otherwise_than_admitted_is_divergent(self) -> None:
-        # given an admission whose stored REQ was changed by hand
-        self.admit(_req(1))
+    def test_a_record_held_otherwise_while_unfinished_is_divergent(self) -> None:
+        # given an admission of two REQs, one missing and the other changed by hand
+        self.admit(_req(1), _req(2))
         changed = _req(1).model_copy(update={"statement": "Another obligation."})
         # when the gaps are read
         gaps = admission_gaps(_catalog(changed), self.ledger)
-        # then the REQ is divergent
-        self.assertEqual(gaps, [AdmissionGap(_OUT, (), ("REQ-0001-intake-1",), ())])
+        # then the admission is unfinished: one missing, one divergent
+        self.assertEqual(
+            gaps, [AdmissionGap(_OUT, ("REQ-0002-intake-2",), ("REQ-0001-intake-1",), ())]
+        )
+
+    def test_edits_after_a_finished_admission_are_no_gap(self) -> None:
+        """The Path 1 review: record content after admission belongs to the edit rules."""
+        # given a finished admission whose REQ is then revised and decided, and whose
+        # outcome takes another module and its approved specification
+        self.admit(_req(1))
+        revised = _req(1, revision=2).model_copy(update={"decided_by": "ADR-0001-x"})
+        outcome = _outcome(_SPEC).model_copy(update={"modules": ("src/", "docs/")})
+        catalog = Catalog(families=(), outcomes=(outcome,), reqs=(revised,))
+        # when the gaps are read
+        gaps = admission_gaps(catalog, self.ledger)
+        # then none is reported
+        self.assertEqual(gaps, [])
 
     def test_an_authorized_req_with_no_admitted_record_is_unestablished(self) -> None:
         # given an intake naming a REQ the ledger holds no admitted record of

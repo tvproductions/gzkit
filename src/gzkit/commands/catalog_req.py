@@ -21,11 +21,16 @@ from pydantic import ValidationError as PydanticValidationError
 from gzkit.catalog_ledger import CatalogLedgerError, admitted_reqs, book_req_admission
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.catalog import read_catalog
-from gzkit.commands.catalog_intake import check_staged, refuse_unfinished
+from gzkit.commands.catalog_intake import (
+    check_staged,
+    new_breaches,
+    refuse_unfinished,
+    resolve_booked,
+)
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.domain.identifiers import SLUG_BODY
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
-from gzkit.governance.trust_audits.catalog import booked_req_ids, catalog_findings
+from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CatalogReq, Criterion
 from gzkit.models.catalog_store import RecordConflictError, write_records
@@ -161,40 +166,33 @@ def _resume(req: str, *, as_json: bool) -> None:
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     restored: list[str] = []
+    named: list[str] = []
 
     def compose(reading: Ledger) -> list[CatalogReq]:
-        admitted = admitted_reqs(reading).get(req)
-        if admitted is None:
+        records = admitted_reqs(reading)
+        booked = resolve_booked(records, req)
+        if booked is None:
             msg = f"{req} has no admission on the ledger; only a booked admission is resumed."
             raise PolicyBreachError(msg)
+        named.append(booked)
         catalog = read_catalog(root)
-        held = {r.id: r.model_dump(mode="json") for r in catalog.catalog_reqs()}
-        if req in held and held[req] != admitted:
-            msg = (
-                f"The admission of {req} is incomplete and is not finalized: the store holds it "
-                "otherwise than admitted. Restore the admitted record or put it to the operator. "
-                "Nothing was written."
-            )
-            raise PolicyBreachError(msg)
-        if req not in held:
+        if booked not in {r.id for r in catalog.reqs}:
             staged = catalog.model_copy(
-                update={"reqs": (*catalog.reqs, CatalogReq.model_validate(admitted))}
+                update={"reqs": (*catalog.reqs, CatalogReq.model_validate(records[booked]))}
             )
-            if findings := [
-                f.message for f in catalog_findings(root, staged) if req not in f.message
-            ]:
-                msg = f"Restoring {req} would break the catalog's rules: {' '.join(findings)}"
+            if breaches := new_breaches(root, catalog, staged):
+                msg = f"Restoring {booked} would break the catalog's rules: {' '.join(breaches)}"
                 raise PolicyBreachError(msg)
-            restored.extend(write_records(root, "reqs", [admitted]))
+            restored.extend(write_records(root, "reqs", [records[booked]]))
         return []
 
     ledger.book_checked_act(compose)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"req": req, "restored": restored})
+        fmt.emit({"req": named[0], "restored": restored})
         return
     fmt.emit(
-        f"Restored {req} as admitted; nothing was booked."
+        f"Restored {named[0]} as admitted; nothing was booked."
         if restored
-        else f"{req}'s admission is finished; nothing to restore."
+        else f"{named[0]}'s admission is finished; nothing to restore."
     )

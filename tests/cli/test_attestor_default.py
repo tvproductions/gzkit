@@ -70,6 +70,8 @@ _HUMAN_ACT = frozenset(
         "gz wp unblock",
         # RP-12 rulings 261 and 263: the operator's clear of an inspector's line is their act.
         "gz wp discrepancy clear",
+        # RP-11 Path 1: approving an outcome's specification is the operator's act (§ 13.6).
+        "gz catalog approve",
     }
 )
 
