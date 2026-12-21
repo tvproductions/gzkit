@@ -2263,7 +2263,6 @@
     "outcome_transitioned": {
       "required": [
         "outcome",
-        "from_state",
         "to_state",
         "evidence"
       ],
@@ -2278,15 +2277,12 @@
             "queued",
             "designing",
             "specified",
-            "planned",
-            "in_progress",
-            "implemented",
-            "reviewed",
             "verified",
             "validated",
             "released",
             "blocked",
-            "deferred"
+            "deferred",
+            "withdrawn"
           ]
         },
         "to_state": {
@@ -2295,15 +2291,12 @@
             "queued",
             "designing",
             "specified",
-            "planned",
-            "in_progress",
-            "implemented",
-            "reviewed",
             "verified",
             "validated",
             "released",
             "blocked",
-            "deferred"
+            "deferred",
+            "withdrawn"
           ]
         },
         "evidence": {
@@ -2315,6 +2308,73 @@
             "string",
             "null"
           ]
+        },
+        "record": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "reqs": {
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      }
+    },
+    "catalog_req_admitted": {
+      "required": [
+        "req",
+        "outcome",
+        "record"
+      ],
+      "properties": {
+        "req": {
+          "type": "string",
+          "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "outcome": {
+          "type": "string",
+          "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "record": {
+          "type": "object"
+        }
+      }
+    },
+    "outcome_specification_approved": {
+      "required": [
+        "outcome",
+        "specification",
+        "commit",
+        "reqs",
+        "attestor",
+        "operator_text"
+      ],
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "pattern": "^OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "specification": {
+          "type": "string",
+          "pattern": "^docs/design/outcomes/[A-Za-z0-9][A-Za-z0-9_-]*\\.md$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,64}$"
+        },
+        "reqs": {
+          "type": "array"
+        },
+        "attestor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": "string",
+          "min_length": 1
         }
       }
     },

@@ -5,6 +5,7 @@ The nested evidence models referenced by these events (``EventAnchor`` and
 the OBPI-receipt evidence payloads) live in :mod:`gzkit.event_evidence`.
 """
 
+import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, Self, cast, override
 
@@ -26,6 +27,7 @@ from gzkit.core.domain.identifiers import (
     DscRecordId,
     EntRecordId,
     OutRecordId,
+    ReqRecordId,
     RoRecordId,
     TagRecordId,
     WoRecordId,
@@ -462,6 +464,8 @@ SLUG_PATTERN = SLUG_BODY
 #: An outcome's record id, ``OUT-nnnn-<slug>``, by which an event names it, never its code
 #: (requirements model § 13.6; contract § Rulings of 2026-12-17).
 OUTCOME_RECORD_ID_PATTERN = OutRecordId.body()
+#: A catalog REQ's id, ``REQ-nnnn-<slug>``, the identifier module's form (§ 13.2).
+REQ_RECORD_ID_PATTERN = ReqRecordId.body()
 #: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
 TAG_ID_PATTERN = TagRecordId.body()
 #: An order's id inside another id, in the identifier module's forms: ``WO-`` or ``RO-nnnn-<slug>``.
@@ -1833,22 +1837,14 @@ class ReportPublishedEvent(_EventBase):
     predecessor: str | None
 
 
-#: Decision 4's outcome lifecycle, in order (docs/governance/ieee/requirements-model.md).
-LifecycleState = Literal[
-    "queued",
-    "designing",
-    "specified",
-    "planned",
-    "in_progress",
-    "implemented",
-    "reviewed",
-    "verified",
-    "validated",
-    "released",
-]
+#: The outcome lifecycle, in order: requirements model § 13.6 correction 4, which removed
+#: `planned`, `in_progress`, `implemented` and `reviewed` (operator, 2026-12-16: "approve").
+LifecycleState = Literal["queued", "designing", "specified", "verified", "validated", "released"]
 #: Decision 4's side states.
 SideState = Literal["blocked", "deferred"]
-OutcomeState = Literal[LifecycleState, SideState]
+#: The terminal state a withdrawal reaches, allowed only before `released` (§ 13.6 correction 4).
+TerminalState = Literal["withdrawn"]
+OutcomeState = Literal[LifecycleState, SideState, TerminalState]
 #: Decision 4's three proof verdicts; missing evidence is UNKNOWN, never a pass.
 ReqVerdict = Literal["SATISFIED", "UNSATISFIED", "UNKNOWN"]
 
@@ -1867,10 +1863,131 @@ class OutcomeTransitionedEvent(_EventBase):
         pattern=rf"^{OUTCOME_RECORD_ID_PATTERN}$",
         description="The catalog outcome's `OUT-` id",
     )
-    from_state: OutcomeState = Field(..., description="The state the ledger held before the move")
+    from_state: OutcomeState | None = Field(
+        None, description="The state the ledger held before the move; absent on the intake only"
+    )
     to_state: OutcomeState = Field(..., description="The state the outcome moved to")
     evidence: str = Field(..., min_length=1, description="The ledger event that justifies the move")
-    attestor: str | None = Field(None, description="The Gate 5 attestor; required into validated")
+    attestor: str | None = Field(None, description="Retired with § 13.6: validated is derived")
+    record: dict[str, Any] | None = Field(
+        None, description="The intake only: the outcome record as admitted"
+    )
+    reqs: tuple[str, ...] | None = Field(
+        None, description="The intake only: the REQ ids admitted with it, the authorized set"
+    )
+
+    @model_validator(mode="after")
+    def _intake_carries_what_was_admitted(self) -> Self:
+        """Hold the admitted record and REQ set to the intake, and only to it.
+
+        Null to `queued` on the first admission only (operator, 2026-12-20). The record and the
+        REQ set are booked before either store is written, so a recovery restores exactly the
+        authorized admission or stops (operator, 2026-12-20).
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: An intake without them, or another move with them.
+
+        """
+        intake = self.from_state is None
+        carried = self.record is not None and self.reqs is not None
+        if intake and (self.to_state != "queued" or not carried):
+            msg = "An intake moves null to queued and carries the admitted record and REQ set."
+            raise ValueError(msg)
+        if not intake and (self.record is not None or self.reqs is not None):
+            msg = "Only the intake carries an admitted record or REQ set."
+            raise ValueError(msg)
+        if intake and self.record is not None and self.record.get("id") != self.outcome:
+            msg = "The intake's record is the outcome it names."
+            raise ValueError(msg)
+        if self.reqs is not None and not all(
+            re.fullmatch(REQ_RECORD_ID_PATTERN, r) for r in self.reqs
+        ):
+            msg = "The intake's REQ set names each REQ by its `REQ-nnnn-<slug>` id."
+            raise ValueError(msg)
+        return self
+
+
+class CatalogReqAdmittedEvent(_EventBase):
+    """catalog_req_admitted event — a catalog REQ entered the catalog (RP-11, Path 1).
+
+    The event for adding a REQ (operator, 2026-12-20: "I approve catalog_req_admitted as the
+    event for adding a REQ"), booked with its outcome's intake or by itself, before the store
+    is written. It carries the REQ as admitted, so a recovery writes exactly that record.
+    ``id`` is the REQ's id.
+    """
+
+    event: Literal["catalog_req_admitted"]
+    req: str = Field(..., pattern=rf"^{REQ_RECORD_ID_PATTERN}$", description="The REQ's id")
+    outcome: str = Field(
+        ..., pattern=rf"^{OUTCOME_RECORD_ID_PATTERN}$", description="Its outcome's `OUT-` id"
+    )
+    record: dict[str, Any] = Field(..., description="The catalog REQ record as admitted")
+
+    @model_validator(mode="after")
+    def _record_is_the_req_admitted(self) -> Self:
+        """Hold the record to the REQ the event names, a member of the outcome it names.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: The record is another REQ, or a member of another outcome.
+
+        """
+        if self.record.get("id") != self.req or self.record.get("member_of") != self.outcome:
+            msg = "The admitted record is the REQ the event names, a member of its outcome."
+            raise ValueError(msg)
+        return self
+
+
+class OutcomeSpecificationApprovedEvent(_EventBase):
+    """outcome_specification_approved event — the operator approved an outcome's specification.
+
+    Requirements model § 13.6 correction 2; the shape ruled in the contract's § Rulings of
+    2026-12-17 (operator: "A"): the specification's path, the approved document's commit, the
+    exact REQ set as `REQ-id@revision`, the attestor and the operator's words. A renewal is
+    another such event, the newest in force; the move into `specified` is an
+    `outcome_transitioned` citing it. ``id`` is the outcome's `OUT-` id.
+    """
+
+    event: Literal["outcome_specification_approved"]
+    outcome: str = Field(
+        ..., pattern=rf"^{OUTCOME_RECORD_ID_PATTERN}$", description="The outcome's `OUT-` id"
+    )
+    specification: str = Field(
+        ...,
+        pattern=r"^docs/design/outcomes/[A-Za-z0-9][A-Za-z0-9_-]*\.md$",
+        description="The approved specification's path",
+    )
+    commit: str = Field(
+        ..., pattern=r"^[0-9a-f]{7,64}$", description="The commit the approved document is at"
+    )
+    reqs: tuple[str, ...] = Field(
+        ...,
+        min_length=1,
+        description="The approved REQ set, each `REQ-id@revision`; at least one (2026-12-20)",
+    )
+    attestor: str = Field(..., min_length=1, description="The human who approved it")
+    operator_text: str = Field(..., min_length=1, description="The operator's words, verbatim")
+
+    @model_validator(mode="after")
+    def _reqs_name_their_revision(self) -> Self:
+        """Hold each approved REQ to its `REQ-id@revision` form.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: A REQ named without its revision.
+
+        """
+        if not all(re.fullmatch(rf"{REQ_RECORD_ID_PATTERN}@[1-9][0-9]*", r) for r in self.reqs):
+            msg = "Each approved REQ is named as `REQ-nnnn-<slug>@<revision>`."
+            raise ValueError(msg)
+        return self
 
 
 class ReqProofRecordedEvent(_EventBase):
@@ -3156,6 +3273,8 @@ TypedLedgerEvent = Annotated[
     | SurfaceWeightRecalibratedEvent
     | ReportPublishedEvent
     | OutcomeTransitionedEvent
+    | CatalogReqAdmittedEvent
+    | OutcomeSpecificationApprovedEvent
     | ReqProofRecordedEvent
     | WorkPackageTransitionedEvent
     | WorkPackageChangedEvent

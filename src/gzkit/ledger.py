@@ -671,6 +671,48 @@ class Ledger:
         _stamp_back((row,), payloads, stamped)
         return _booked(event, row)
 
+    def book_checked_act[E: BaseModel](
+        self,
+        compose: Callable[[Ledger], Sequence[E]],
+        then: Callable[[list[E]], None] | None = None,
+    ) -> list[E]:
+        """Compose an act's events, book them as one write, then run *then*, all under ONE lock.
+
+        :meth:`book_checked` for an act of several rows, with a step after the booking: a
+        catalog writer books what was authorized and then writes the store from it, and no
+        other writer can read between the two (RP-11 Path 1, operator 2026-12-20). *compose*
+        reads the ledger it is given and returns the events to book, or none; it refuses by
+        raising, and a refusal writes nothing. The rows land all or none. *then* receives the
+        booked events; if it raises, the rows stay booked, the durable record a recovery
+        finishes from, and the exception propagates.
+
+        Neither *compose* nor *then* may write to this ledger: the lock is not re-entrant.
+
+        Args:
+            compose: Reads the ledger and returns the act's typed events, possibly none.
+            then: Runs after the rows are durable, still under the lock.
+
+        Returns:
+            The booked events, each carrying the ``ts`` the ledger committed.
+
+        """
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with exclusive_file_lock(self.path):
+            self._invalidate_cache()
+            events = list(compose(self))
+            rows = [ledger_row(event) for event in events]
+            booked: list[E] = []
+            if rows:
+                payloads, stamped = _payloads(rows)
+                self._write_locked(payloads, stamped)
+                self._invalidate_cache()
+                _stamp_back(rows, payloads, stamped)
+                booked = list(map(_booked, events, rows, strict=True))
+            if then is not None:
+                then(booked)
+        self._invalidate_cache()
+        return booked
+
     def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         """Append the events of one act as ONE write: one lock, one fsync, one rollback.
 

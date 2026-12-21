@@ -33,6 +33,7 @@ from gzkit.events import (
     BriefReconciledEvent,
     BriefReconcileDriftDetectedEvent,
     BriefReconcileDriftOverriddenEvent,
+    CatalogReqAdmittedEvent,
     ChoreDecommissionProcessedEvent,
     CloseoutInitiatedEvent,
     CompositionCandidateEmittedEvent,
@@ -84,6 +85,7 @@ from gzkit.events import (
     ObpiUnparkedEvent,
     ObpiWithdrawnEvent,
     OrderTransitionedEvent,
+    OutcomeSpecificationApprovedEvent,
     OutcomeTransitionedEvent,
     PatchReleaseEvent,
     PipelineLaunchedEvent,
@@ -405,6 +407,8 @@ _EVENT_MODELS: dict[str, type[BaseModel]] = {
     "report_published": ReportPublishedEvent,
     # The requirements catalog's Layer-2 records (drydock RO-3 tranche 2)
     "outcome_transitioned": OutcomeTransitionedEvent,
+    "catalog_req_admitted": CatalogReqAdmittedEvent,
+    "outcome_specification_approved": OutcomeSpecificationApprovedEvent,
     "req_proof_recorded": ReqProofRecordedEvent,
     # The work-package lifecycle and change ladder (drydock RO-5 tranche 1)
     "work_package_transitioned": WorkPackageTransitionedEvent,

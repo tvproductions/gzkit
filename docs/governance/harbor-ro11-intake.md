@@ -40,6 +40,50 @@ The contractor stops and waits on every structural question; the names of new ve
 *Landed 2026-12-18* (the contract's § Rulings of 2026-12-18): the outcome's `source`, `modules`,
 record id and specification, and `gz validate --catalog` holding each; the verbs are not yet built.
 
+## Path 1 (2026-12-20)
+
+The first of the five paths that finish the drydock (the contract's § Rulings of 2026-12-20,
+*Finishing the drydock*): RP-11's entry verb, the specification approval of requirements model
+§ 13.6 and the outcome lifecycle of its correction 4. One independent review closes it. The
+operator's words, verbatim, put in one sitting before it started:
+
+- *"gz catalog approve is a reasonable working name."*
+- *"Defer verified to Path 3. Use null → queued for first admission only. I'm okay with an
+  outcome entering queued with no REQs, provided specification approval requires at least one.
+  I approve catalog_req_admitted as the event for adding a REQ."*
+- *"The approval recovery is approved as drafted. For admission, make recovery preserve the
+  originally authorized outcome and REQ set. If it can't establish what that set was, stop and
+  report the incomplete admission. Never finalize it as a zero-REQ admission by default."*
+
+Already settled and built as ruled: the entry verb (ruling 1), the five doors and the source's
+shape, the deferred-finding door's condition, the specification's place, and the approval
+event's name and fields (the contract's § Rulings of 2026-12-17 and 2026-12-18).
+
+**The verbs.** `gz catalog admit` admits an outcome with its REQs, possibly none; `gz catalog
+req` admits one more REQ into an admitted outcome; `gz catalog transition` books `designing`
+and the side states; `gz catalog approve` books the approval, and on the first the move into
+`specified`. `verified` comes with Path 3, `validated` is derived, `released` comes with Path 5,
+and `withdrawn` with RP-5's withdrawal in Path 3.
+
+**Writes and recovery.** Each writer of `outcomes.json` and `reqs.json` reads, checks, books and
+writes inside the ledger's one lock, writes record by record (a file staged beside itself and
+swapped in, unrelated edits kept), and books only the events not yet booked. The ledger is
+written first: the intake carries the outcome record and the REQ ids admitted with it, and each
+REQ's `catalog_req_admitted` carries its record; an approval is booked before the
+`specification` field. A store write that fails leaves the authorized change on the ledger;
+every writer refuses new work while one is unfinished, and `--resume` finishes it from the
+ledger, never minting and never booking twice. A recovery that cannot establish the authorized
+set, or finds a record held otherwise than admitted, stops and reports.
+
+**Tasks**, each one commit with its `Task:` trailer: 1, the ledger side; 2, `gz catalog admit`,
+the shared record writer and lock, and the checks; 3, `gz catalog req`; 4, `gz catalog
+transition`; 5, `gz catalog approve`. Path 1 runs as tasks recorded here: the contract's ruling
+runs the remaining repairs through the new structure from Path 3.
+
+The pool door's `Pulled` mark (ruling 8) is not written: `gz validate --catalog` refuses the
+`feature_package` door until RP-4's feature package store exists, so no admission passes through
+it yet.
+
 ## Restoration (RO-11's list-of-discrepancies lines)
 
 The lines are in the contract's § List of discrepancies under RO-11. Open lines elsewhere that name a family by its letter read through the mapping in § Rulings of 2026-10-30 once tranche 1 lands.

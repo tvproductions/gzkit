@@ -116,6 +116,12 @@ declared in `data/config_registry.json` with its reader as owner.
 
 Each lands on all five registration surfaces with its isolated producer probe (ruling 3).
 
+*Amended 2026-12-20* (RP-11 Path 1, [`harbor-ro11-intake.md` § Path 1](harbor-ro11-intake.md#path-1-2026-12-20)):
+the lifecycle is requirements model § 13.6 correction 4's; `validated` is derived, so
+`attestor` is no longer required or written; the intake moves an outcome from no state to
+`queued` and carries the admitted record and REQ set; two events join, `catalog_req_admitted`
+and `outcome_specification_approved`.
+
 ## The witness
 
 One scope, `gz validate --catalog`, in the default `gz check`:

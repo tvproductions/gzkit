@@ -180,6 +180,14 @@ class TransitionMismatchError(ValueError):
         super().__init__("Transition record disagrees with the one-step move")
 
 
+class AdmissionMismatchError(ValueError):
+    """The admission record differs from the REQ or approval the probe booked."""
+
+    def __init__(self) -> None:
+        """Build the fixed message."""
+        super().__init__("Admission record disagrees with the record the probe booked")
+
+
 class ProofMismatchError(ValueError):
     """The REQ proof record differs from the REQ the catalog holds."""
 

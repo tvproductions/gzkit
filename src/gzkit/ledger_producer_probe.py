@@ -19,6 +19,7 @@ from gzkit.config import GzkitConfig, PathConfig
 from gzkit.events import (
     AcceptanceRecordedEvent,
     BaselinedReq,
+    CatalogReqAdmittedEvent,
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
     EntryBookedEvent,
@@ -28,6 +29,7 @@ from gzkit.events import (
     MxSessionLeaseRenewedEvent,
     ObpiLockLeaseExpiredEvent,
     OrderTransitionedEvent,
+    OutcomeSpecificationApprovedEvent,
     OutcomeTransitionedEvent,
     ReportPublishedEvent,
     ReqProofRecordedEvent,
@@ -47,6 +49,7 @@ from gzkit.ledger_producer_probe_errors import (
     AcceptancePopulationError,
     AcceptanceRecordCountError,
     AcceptanceSubjectError,
+    AdmissionMismatchError,
     ArchiveIndexLinkError,
     ExpiredLockEvictedError,
     LeaseExpiryEventTypeError,
@@ -580,7 +583,7 @@ def _single_row(ledger_path: Path) -> tuple[bytes, dict[str, object]]:
 
 
 def _probe_outcome_transition(root: Path) -> ProducerObservation:
-    """Move a seated outcome one step, then try a skip; one move booked, the skip refused."""
+    """Move a seated outcome one step, then try a standstill; one move booked, it refused."""
     from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
     from gzkit.ledger import Ledger  # noqa: PLC0415
 
@@ -592,9 +595,9 @@ def _probe_outcome_transition(root: Path) -> ProducerObservation:
     )
     _expect_refusal(
         lambda: catalog_ledger.record_outcome_transition(
-            catalog, ledger, _OUTCOME_ID, "verified", evidence=_AUTHOR
+            catalog, ledger, _OUTCOME_ID, "designing", evidence=_AUTHOR
         ),
-        "a transition that skips the lifecycle",
+        "a standstill the grammar refuses",
     )
     persisted, row = _single_row(ledger_path)
     event = parse_typed_event(row)
@@ -605,6 +608,112 @@ def _probe_outcome_transition(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="outcome_transitioned",
         producer="gzkit.catalog_ledger.record_outcome_transition",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _seat_admission(root: Path, *, with_req: bool) -> tuple[Catalog, Path]:
+    """Seat the catalog and book its outcome's intake, with or without its REQ."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+
+    catalog = _seat_catalog(root)
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    outcome = catalog.outcomes[0]
+    reqs = catalog.catalog_reqs() if with_req else ()
+    catalog_ledger.book_admission(
+        Ledger(ledger_path),
+        lambda _reading: catalog_ledger.Admission(outcome, tuple(reqs), _AUTHOR),
+        then=lambda _admission: None,
+    )
+    return catalog, ledger_path
+
+
+def _rows_of(ledger_path: Path, event_type: str) -> tuple[bytes, list[dict[str, object]]]:
+    persisted = ledger_path.read_bytes()
+    rows = [json.loads(line) for line in persisted.decode("utf-8").splitlines() if line.strip()]
+    return persisted, [row for row in rows if row.get("event") == event_type]
+
+
+def _probe_req_admission(root: Path) -> ProducerObservation:
+    """Admit a REQ into an admitted outcome, then admit it again; one booked, the repeat refused."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+
+    catalog, ledger_path = _seat_admission(root, with_req=False)
+    (req,) = catalog.catalog_reqs()
+    ledger = Ledger(ledger_path)
+
+    def admit() -> object:
+        return catalog_ledger.book_req_admission(
+            ledger, lambda _reading: req, then=lambda _req: None
+        )
+
+    admit()
+    _expect_refusal(admit, "a REQ admitted twice", reason="admitted already")
+    persisted, rows = _rows_of(ledger_path, "catalog_req_admitted")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, CatalogReqAdmittedEvent):
+        raise WriterEventTypeError
+    if (event.req, event.outcome, event.record) != (
+        req.id,
+        req.member_of,
+        req.model_dump(mode="json"),
+    ):
+        raise AdmissionMismatchError
+    return ProducerObservation(
+        event_type="catalog_req_admitted",
+        producer="gzkit.catalog_ledger.book_req_admission",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_specification_approval(root: Path) -> ProducerObservation:
+    """Approve a designing outcome's specification, then approve with no words; one booked."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+
+    catalog, ledger_path = _seat_admission(root, with_req=True)
+    ledger = Ledger(ledger_path)
+    catalog_ledger.record_outcome_transition(
+        catalog, ledger, _OUTCOME_ID, "designing", evidence=_AUTHOR
+    )
+
+    def approve(words: str) -> object:
+        asked = catalog_ledger.Approval(
+            catalog, _OUTCOME_ID, "docs/design/outcomes/probe.md", "0" * 7, _AUTHOR, words
+        )
+        return catalog_ledger.book_approval(
+            ledger, lambda _reading: asked, then=lambda _asked: None
+        )
+
+    approve(_STATEMENT)
+    _expect_refusal(lambda: approve(" "), "an approval with no words", reason="one is empty")
+    persisted, rows = _rows_of(ledger_path, "outcome_specification_approved")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, OutcomeSpecificationApprovedEvent):
+        raise WriterEventTypeError
+    if (event.outcome, event.reqs, event.attestor) != (
+        _OUTCOME_ID,
+        (f"{_CATALOG_REQ}@1",),
+        _AUTHOR,
+    ):
+        raise AdmissionMismatchError
+    if catalog_ledger.outcome_state(ledger, _OUTCOME_ID) != ("specified", None):
+        raise TransitionMismatchError
+    return ProducerObservation(
+        event_type="outcome_specification_approved",
+        producer="gzkit.catalog_ledger.book_approval",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -1887,6 +1996,8 @@ _PRODUCERS = {
     "mx_marker_repaired": "gzkit.commands.mx_cmd.mx_repair_cmd",
     "mx_session_bound": "gzkit.mx.rts.record_binding",
     "outcome_transitioned": "gzkit.catalog_ledger.record_outcome_transition",
+    "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
+    "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
     "req_proof_recorded": "gzkit.catalog_ledger.record_req_proof",
     "work_package_transitioned": "gzkit.work_package_ledger.record_work_package_transition",
     "work_package_changed": "gzkit.work_package_ledger.record_work_package_change",
@@ -1916,6 +2027,8 @@ _ROOT_PROBES = {
     "mx_marker_repaired": _probe_mx_marker_repair,
     "mx_session_bound": _probe_mx_session_binding,
     "outcome_transitioned": _probe_outcome_transition,
+    "catalog_req_admitted": _probe_req_admission,
+    "outcome_specification_approved": _probe_specification_approval,
     "req_proof_recorded": _probe_req_proof,
     "work_package_transitioned": _probe_work_package_transition,
     "work_package_changed": _probe_work_package_change,

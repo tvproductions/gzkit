@@ -831,6 +831,12 @@ the specification approval event and the lifecycle of correction 4 are not yet b
 at one, a catalog REQ's `member_of`, a work package's `outcome`, an outcome's `depends_on` and
 `outcome_transitioned`, its code a label; `gz wp new --outcome` takes the id or its short form,
 `OUT-nnnn`, and refuses the code (operator, *"A"*). A feature file's tag keeps the code, a label.
+*Landed 2026-12-20* (RP-11 Path 1, the operator's rulings of that day,
+[`harbor-ro11-intake.md` § Path 1](../harbor-ro11-intake.md#path-1-2026-12-20)): the lifecycle
+of correction 4, `withdrawn` its terminal state; the specification approval event,
+`outcome_specification_approved`, booked with the move into `specified` that cites it; the
+intake, null to `queued` on the first admission only, carrying the admitted record and REQ set;
+and `catalog_req_admitted`, the event for adding a REQ. `validated` is derived and never booked.
 
 ## Family schemes — the candidates, as drafted for selection
 

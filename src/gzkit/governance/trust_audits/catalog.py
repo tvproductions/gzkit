@@ -810,8 +810,8 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
     The minter reads ``history``, a voided row included, so a number never returns
     (GHI #1351; RP-12 ruling 176).
 
-    A REQ is named by its proof (`req_proof_recorded`), by a package's or an order's
-    freeze baseline, by a
+    A REQ is named by its admission (`catalog_req_admitted`, and its outcome's intake), by
+    its proof (`req_proof_recorded`), by a package's or an order's freeze baseline, by a
     dispatch's subject (`REQ-nnnn-<slug>@<revision>`) and by an unblock's exit (requirements
     model § 2: an id is never reused).
 
@@ -830,6 +830,10 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
             named.add(str(held.get("subject", "")).partition("@")[0])
         elif row.event == "work_package_unblocked" and held.get("req"):
             named.add(str(held["req"]))
+        elif row.event == "catalog_req_admitted":
+            named.add(str(held.get("req")))
+        elif row.event == "outcome_transitioned":
+            named |= {str(req) for req in held.get("reqs") or ()}
     return {req for req in named if re.match(REQ_ID_PATTERN, req)}
 
 

@@ -26,18 +26,7 @@ from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.booked_ts import assert_returns_the_committed_ts
 from tests.test_order_ledger import _raised
 
-_LIFECYCLE = (
-    "queued",
-    "designing",
-    "specified",
-    "planned",
-    "in_progress",
-    "implemented",
-    "reviewed",
-    "verified",
-    "validated",
-    "released",
-)
+_LIFECYCLE = ("queued", "designing", "specified", "verified", "validated", "released")
 
 
 def _outcome(code: str = "SES1.1") -> Outcome:
@@ -102,19 +91,10 @@ class _LedgerCase(unittest.TestCase):
     def tearDown(self) -> None:
         self._dir.cleanup()
 
-    def move(self, to_state: str, attestor: str | None = None) -> OutcomeTransitionedEvent:
+    def move(self, to_state: str) -> OutcomeTransitionedEvent:
         return record_outcome_transition(
-            _catalog(),
-            self.ledger,
-            "OUT-0011-ses1-1",
-            to_state,
-            evidence="evt-1",
-            attestor=attestor,
+            _catalog(), self.ledger, "OUT-0011-ses1-1", to_state, evidence="evt-1"
         )
-
-    def walk_to(self, state: str) -> None:
-        for step in _LIFECYCLE[1 : _LIFECYCLE.index(state) + 1]:
-            self.move(step, attestor="g0" if step == "validated" else None)
 
 
 class OutcomeTransitionTests(_LedgerCase):
@@ -137,58 +117,57 @@ class OutcomeTransitionTests(_LedgerCase):
         self.assertEqual(event, persisted)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("designing", None))
 
-    def test_the_whole_main_chain_walks_one_step_at_a_time(self) -> None:
-        self.walk_to("released")
-        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("released", None))
-        self.assertEqual(len(_rows(self.path)), len(_LIFECYCLE) - 1)
+    def test_each_state_another_writer_books_is_refused_here(self) -> None:
+        """§ 13.6 and Path 1: this writer books designing and the side states only."""
+        for to_state in ("queued", "specified", "verified", "validated", "released", "withdrawn"):
+            with self.subTest(to_state=to_state):
+                # given an outcome with no move
+                # when the writer is asked for a state another writer books
+                raised = _raised(lambda to_state=to_state: self.move(to_state))
+                # then it refuses and books nothing
+                self.assertIsInstance(raised, CatalogLedgerError)
+        self.assertEqual(_rows(self.path), [])
 
-    def test_a_skip_a_step_back_and_a_standstill_are_refused(self) -> None:
-        self.walk_to("planned")
-        for to_state in ("implemented", "specified", "planned", "queued"):
-            with self.subTest(to_state=to_state), self.assertRaises(CatalogLedgerError):
-                self.move(to_state)
-        self.assertEqual(len(_rows(self.path)), 3)
+    def test_a_standstill_and_a_step_back_are_refused(self) -> None:
+        # given an outcome in designing
+        self.move("designing")
+        for to_state in ("designing", "queued"):
+            with self.subTest(to_state=to_state):
+                # when it is asked to stay or go back
+                raised = _raised(lambda to_state=to_state: self.move(to_state))
+                # then it refuses
+                self.assertIsInstance(raised, CatalogLedgerError)
+        self.assertEqual(len(_rows(self.path)), 1)
 
-    def test_nothing_moves_out_of_released(self) -> None:
-        self.walk_to("released")
-        for to_state in ("blocked", "deferred", "validated", "queued"):
-            with self.subTest(to_state=to_state), self.assertRaises(CatalogLedgerError):
-                self.move(to_state)
-
-    def test_a_side_state_is_entered_from_queued_through_verified_only(self) -> None:
-        for state in _LIFECYCLE[:8]:
+    def test_a_side_state_is_entered_from_queued_and_designing(self) -> None:
+        for state in ("queued", "designing"):
             for side in ("blocked", "deferred"):
                 with self.subTest(state=state, side=side):
                     self.tearDown()
                     self.setUp()
-                    self.walk_to(state)
+                    # given an outcome in the state
+                    if state == "designing":
+                        self.move("designing")
+                    # when it enters the side state
                     self.move(side)
+                    # then the ledger reads the side state and its origin
                     self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), (side, state))
-        for state in ("validated", "released"):
-            with self.subTest(state=state):
-                self.tearDown()
-                self.setUp()
-                self.walk_to(state)
-                with self.assertRaises(CatalogLedgerError):
-                    self.move("blocked")
 
     def test_leaving_a_side_state_returns_only_to_its_origin(self) -> None:
-        self.walk_to("planned")
+        # given an outcome blocked from designing
+        self.move("designing")
         self.move("blocked")
-        for to_state in ("in_progress", "specified", "deferred", "queued"):
-            with self.subTest(to_state=to_state), self.assertRaises(CatalogLedgerError):
-                self.move(to_state)
-        event = self.move("planned")
-        self.assertEqual((event.from_state, event.to_state), ("blocked", "planned"))
-        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("planned", None))
-
-    def test_validated_requires_an_attestor(self) -> None:
-        self.walk_to("verified")
-        for attestor in (None, "", "  "):
-            with self.subTest(attestor=attestor), self.assertRaises(CatalogLedgerError):
-                self.move("validated", attestor=attestor)
-        event = self.move("validated", attestor="g0")
-        self.assertEqual(event.attestor, "g0")
+        for to_state in ("deferred", "queued"):
+            with self.subTest(to_state=to_state):
+                # when it is asked to go anywhere but its origin
+                raised = _raised(lambda to_state=to_state: self.move(to_state))
+                # then it refuses
+                self.assertIsInstance(raised, CatalogLedgerError)
+        # when it returns to its origin
+        event = self.move("designing")
+        # then the return is booked
+        self.assertEqual((event.from_state, event.to_state), ("blocked", "designing"))
+        self.assertEqual(outcome_state(self.ledger, "OUT-0011-ses1-1"), ("designing", None))
 
     def test_an_outcome_the_catalog_does_not_hold_is_refused(self) -> None:
         with self.assertRaises(CatalogLedgerError):

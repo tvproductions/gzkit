@@ -557,6 +557,8 @@ class CatalogProducerProbeTests(unittest.TestCase):
         for event_type, producer in (
             ("outcome_transitioned", "gzkit.catalog_ledger.record_outcome_transition"),
             ("req_proof_recorded", "gzkit.catalog_ledger.record_req_proof"),
+            ("catalog_req_admitted", "gzkit.catalog_ledger.book_req_admission"),
+            ("outcome_specification_approved", "gzkit.catalog_ledger.book_approval"),
         ):
             with self.subTest(event_type=event_type):
                 observation = probe_producer(event_type)
@@ -569,6 +571,8 @@ class CatalogProducerProbeTests(unittest.TestCase):
         for event_type, writer in (
             ("outcome_transitioned", "record_outcome_transition"),
             ("req_proof_recorded", "record_req_proof"),
+            ("catalog_req_admitted", "book_req_admission"),
+            ("outcome_specification_approved", "book_approval"),
         ):
             with (
                 self.subTest(event_type=event_type),
@@ -586,6 +590,18 @@ class CatalogProducerProbeTests(unittest.TestCase):
         self.assertEqual(observation.status, "failed")
         with patch.object(catalog_ledger, "VERDICTS", ("SATISFIED", "PASS")):
             observation = probe_producer("req_proof_recorded")
+        self.assertEqual(observation.status, "failed")
+        with patch.object(catalog_ledger, "admitted_reqs", return_value={}):
+            observation = probe_producer("catalog_req_admitted")
+        self.assertEqual(observation.status, "failed")
+        real_approval = catalog_ledger.compose_approval
+
+        def approve_without_words(catalog: Any, ledger: Any, outcome: str, **terms: Any) -> Any:
+            terms["operator_text"] = terms["operator_text"].strip() or "words"
+            return real_approval(catalog, ledger, outcome, **terms)
+
+        with patch.object(catalog_ledger, "compose_approval", approve_without_words):
+            observation = probe_producer("outcome_specification_approved")
         self.assertEqual(observation.status, "failed")
 
 

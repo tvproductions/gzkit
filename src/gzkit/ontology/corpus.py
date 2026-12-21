@@ -91,6 +91,9 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "brief_reconcile_drift_detected",
         "brief_reconcile_drift_overridden",
         "brief_reconciled",
+        # A catalog REQ's admission (RP-11 Path 1), dispositioned with outcome_transitioned:
+        # a REQ is not a node of this projection.
+        "catalog_req_admitted",
         "chore_decommission_processed",
         "composition_candidate_emitted",
         "composition_drift_detected",
@@ -162,6 +165,8 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         # The requirements catalog's delivery status and proof (drydock RO-3). An
         # outcome or a catalog REQ is not a node of this projection, so a move or a
         # verdict about one is no lineage between artifacts here.
+        # The operator's approval of an outcome's specification (§ 13.6), likewise no node.
+        "outcome_specification_approved",
         "outcome_transitioned",
         "patch-release",
         "pipeline_marker_purged",
