@@ -20,6 +20,7 @@ it was not asked to.
 """
 
 import json
+import re
 from typing import TYPE_CHECKING, Literal, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -404,11 +405,18 @@ def _restorable(catalog: Catalog, ledger: Ledger, outcome: str) -> tuple[list[di
 def resolve_booked(names: Iterable[str], name: str) -> str | None:
     """Return the booked id a full id or its short form `PREFIX-nnnn` names, or None.
 
+    A bare prefix names nothing, so `--resume OUT` never picks the first admission (the Path 1
+    re-review, 2026-12-21).
+
     Returns:
         The one booked id the name keys.
 
     """
-    return next((held for held in names if held == name or held.startswith(f"{name}-")), None)
+    short = re.fullmatch(r"[A-Z]+-\d+", name) is not None
+    return next(
+        (held for held in names if held == name or (short and held.startswith(f"{name}-"))),
+        None,
+    )
 
 
 def new_breaches(root: Path, catalog: Catalog, staged: Catalog) -> list[str]:

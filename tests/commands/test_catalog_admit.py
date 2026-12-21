@@ -243,6 +243,14 @@ class AdmitRecoveryTests(_Case):
         self.assertIn("not finalized", output)
         self.assertEqual(_store("outcomes"), [])
 
+    def test_a_bare_prefix_names_no_admission_to_resume(self) -> None:
+        # given a finished admission
+        _seed()
+        self.gz(*_admission())
+        # when resume names only the prefix
+        self.gz("--resume", "OUT", code=3)
+        # then it is refused rather than picking the first admission
+
     def test_resume_on_a_finished_admission_writes_nothing(self) -> None:
         # given a finished admission
         _seed()
