@@ -82,6 +82,16 @@ the shared record writer and lock, and the checks; 3, `gz catalog req`; 4, `gz c
 transition`; 5, `gz catalog approve`. Path 1 runs as tasks recorded here: the contract's ruling
 runs the remaining repairs through the new structure from Path 3.
 
+**Accepted 2026-12-21** (the contract's § Rulings of 2026-12-21; operator, verbatim: *"Accept
+Path 1."*). Landed in `663c25126`, `b202666ac`, `3f572b3ea`, `de9684aa6` and `fa654e0a8`, with the
+independent review's repairs in `17e817fb6` and `27c4ff382`. The review found one blocking
+defect, an admitted record compared to its admission for ever; it was repaired and the
+re-review confirmed it. The intake-edge, legend and capability-record lines are cleared. Carried:
+the 25 `@covers` findings of the command tests, kept visible until RP-11's REQs for the verbs
+are admitted; and the hand-written replacement case, into Path 3 with its verification
+criterion. The two unit-tier failures Path 1 caused passed on targeted reruns after the repairs;
+the full tier has not been rerun since.
+
 The pool door's `Pulled` mark (ruling 8) is not written: `gz validate --catalog` refuses the
 `feature_package` door until RP-4's feature package store exists, so no admission passes through
 it yet.

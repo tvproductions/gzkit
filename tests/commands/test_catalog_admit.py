@@ -247,9 +247,12 @@ class AdmitRecoveryTests(_Case):
         # given a finished admission
         _seed()
         self.gz(*_admission())
+        before = (_CATALOG / "outcomes.json").read_text(encoding="utf-8")
         # when resume names only the prefix
-        self.gz("--resume", "OUT", code=3)
-        # then it is refused rather than picking the first admission
+        output = self.gz("--resume", "OUT", code=3)
+        # then it is refused rather than picking the first admission, and nothing changes
+        self.assertIn("no intake on the ledger", output)
+        self.assertEqual((_CATALOG / "outcomes.json").read_text(encoding="utf-8"), before)
 
     def test_resume_on_a_finished_admission_writes_nothing(self) -> None:
         # given a finished admission
