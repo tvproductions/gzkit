@@ -2483,6 +2483,16 @@ refusals at the exit. The later ruling is followed, so `gz plan create` and `gz 
 still author until the exit, and the 45 test modules that set up through them change once,
 with RP-14's routing; the operator may rule otherwise.
 
+**RP-14 in three parts.** Put, in the chat session of 2026-12-22 and relayed to this one: before
+the proof, new work enters by work package, and the work package has what it needs to run to
+completion; at the exit, new OBPI work is refused; after the exit, before the 1.0 Release Package
+closes, live callers are migrated and `gz obpi` is removed. Operator, verbatim: *"a"*. Exit item
+12's move to civil rule (§ Rulings of 2026-12-20) stands. One condition precedes the build: `gz wp`
+is read as it stands, what a work package can do and what new work still lacks are put to the
+operator, and only the gap is built. That read found the no-pipeline line of 2026-10-31 out of date;
+it is reworded under `RP-0014`, leaving a lock out of the gap (operator, verbatim: *"yes, use that
+wording and commit the ruling"*).
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,
@@ -3030,7 +3040,7 @@ Each line is `open` until it is cleared with the alarms on (U10); a package clos
 
 ### RP-0014 (RP-14) — the forward migration {#rp-14-the-forward-migration}
 
-- `open` **blocks return to service** — the work package has no pipeline: `gz wp` carries no dispatch, block, unblock, acceptance, lock or completion surface, so § Exit item 10's sea trial has nothing of its own to run on. Authority: operator, 2026-10-31, *"a"* (§ Rulings of 2026-10-31).
+- `open` **blocks return to service** (reworded 2026-12-22, § Rulings of 2026-12-22; it had read *"the work package has no pipeline: `gz wp` carries no dispatch, block, unblock, acceptance, lock or completion surface, so § Exit item 10's sea trial has nothing of its own to run on"*) — New work cannot run at the order: `gz wp` carries dispatch, block, unblock, acceptance and completion for a work package in its older form and for a repair order, but refuses a work order. Cleared when a work order binding catalog REQs runs from opened to its Gate 5, and its package closes by the operator's separate act. Authority: operator, 2026-10-31, *"a"* (§ Rulings of 2026-10-31); the wording, operator, 2026-12-22, verbatim *"yes, use that wording and commit the ruling"*.
 - `open` **due by a named event** (regraded 2026-12-20, § Rulings of 2026-12-20; holder `RP-0014`, due by before the 1.0 Release Package closes; was *blocks return to service*; regraded 2026-12-06, § Rulings of 2026-12-06; disposition **replaced**) — `gz obpi` and every live surface naming OBPI, by their work-package successors, history excepted. Authority: operator, 2026-10-31, *"A"*.
 - `open` **blocks return to service** (split 2026-12-22 from the line above, § Rulings of 2026-12-22) — the surfaces every session loads still route new work to the OBPI (`AGENTS.md` § OBPI Acceptance Protocol; `gz-obpi-pipeline`), and nothing refuses new OBPI work. Cleared when the loaded surfaces send new work to the work package and, at the exit, every verb that creates new OBPI work refuses (`gz specify`, OBPI creation, a pipeline launch on a new brief, a new version-shaped ADR), history and the alias layer still reading; removing the OBPI surfaces stays the line above's, due by 1.0. Authority: operator, 2026-12-22, verbatim *"we want to not use obpi at all moving forward"*, then *"yes, refuse new OBPI work at exit"*.
 - `cleared` **replaced** — `gz obpi withdraw`, by a successor accepting legacy ids, before RO-8's withdrawal runs. Cleared by RO-14 tranche 1, act 7: `gz wp withdraw-legacy`; `gz obpi withdraw` itself leaves with tranche 3. Authority: the RO-14 specification, tranche 1.
