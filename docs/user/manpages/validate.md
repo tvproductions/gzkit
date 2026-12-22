@@ -3478,7 +3478,10 @@ Once the structure holds, the edge checks (RO-3 tranche 3):
 
 BDD alignment: a user-facing outcome names a feature file carrying its code as a
 feature tag, and each BEHAVIOR REQ under it has a scenario tagged with its id in
-that file and an `@covers` test.
+that file and an `@covers` test. A REQ owes both once its newest proof at its
+current revision is SATISFIED, and an outcome owes its feature file and every
+member's proof once it is `verified` (requirements model decision 10). Until then
+the `catalog-bdd` advisory lists what is missing, which never changes the exit code.
 
 The coverage report lists the PRD needs no REQ derives from. It is advisory and
 never changes the exit code.

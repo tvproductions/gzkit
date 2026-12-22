@@ -468,22 +468,96 @@ class TestAuditOverAProject(unittest.TestCase):
         self.write("externals", [{"slug": "github", "name": "GitHub", "scope": "Issues."}])
         self.assertEqual(audit_catalog(self.root), [])
 
-    def test_bdd_alignment_reads_the_projects_features_and_tests(self):
-        outcome = _outcome("SES1.1", user_facing=True, feature="features/resume.feature")
-        self.write("outcomes", [outcome.model_dump(mode="json")])
+    def _user_facing(self, **fields: object) -> None:
+        """Write user-facing SES1.1 with one BEHAVIOR REQ, and a feature carrying its code."""
+        base: dict[str, object] = {"user_facing": True, "feature": "features/resume.feature"}
+        self.write("outcomes", [_outcome("SES1.1", **(base | fields)).model_dump(mode="json")])
         self.write("reqs", [_req("REQ-0001-stamp").model_dump(mode="json")])
-        (self.root / "features").mkdir()
-        (self.root / "features" / "resume.feature").write_text(
-            "@SES1.1\nFeature: Resume\n\n"
-            "  @REQ-0001-stamp\n  Scenario: resumes\n    Given a handoff\n",
-            encoding="utf-8",
-        )
-        self.assertEqual([e.field for e in audit_catalog(self.root)], ["covers"])
+        self.feature("")
+
+    def feature(self, tag: str) -> None:
+        path = self.root / "features" / "resume.feature"
+        path.parent.mkdir(exist_ok=True)
+        text = f"@SES1.1\nFeature: Resume\n\n  {tag}\n  Scenario: resumes\n    Given a handoff\n"
+        path.write_text(text, encoding="utf-8")
+
+    def book(self, event: str, **fields: object) -> None:
+        row = {"schema": "gzkit.ledger.v1", "event": event, "ts": "2026-12-22T09:00:00+00:00"}
+        with (self.root / ".gzkit" / "ledger.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row | fields) + "\n")
+
+    def prove(self, verdict: str, *, revision: int = 1) -> None:
+        req = "REQ-0001-stamp"
+        fields = {"revision": revision, "commit": "0" * 7, "verdict": verdict, "evidence": "e"}
+        self.book("req_proof_recorded", id=req, req=req, **fields)
+
+    def move(self, from_state: str, to_state: str) -> None:
+        out = "OUT-0011-ses1-1"
+        fields = {"from_state": from_state, "to_state": to_state, "evidence": "e"}
+        self.book("outcome_transitioned", id=out, outcome=out, **fields)
+
+    def audited(self) -> tuple[list[str | None], list[str]]:
+        """Return the audit's finding fields and its BDD advisory lines."""
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            fields = [error.field for error in audit_catalog(self.root)]
+        lines = advisory_lines(stderr.getvalue())
+        return fields, [line for line in lines if "catalog-bdd" in line]
+
+    def test_an_unproven_req_and_an_unverified_outcome_are_listed_not_refused(self):
+        """Decision 10: the proof is owed at SATISFIED and `verified`, never at admission."""
+        # given a user-facing outcome with no feature file and an unproven BEHAVIOR REQ
+        self._user_facing(feature=None)
+        # when the catalog is audited
+        fields, advisory = self.audited()
+        # then nothing is refused and one advisory names the outcome and the REQ
+        self.assertEqual(fields, [])
+        self.assertEqual(len(advisory), 1, advisory)
+        self.assertIn("SES1.1", advisory[0])
+        self.assertIn("REQ-0001-stamp", advisory[0])
+
+    def test_a_satisfied_req_owes_its_scenario_and_its_covers_test(self):
+        # given a BEHAVIOR REQ recorded SATISFIED with neither binding
+        self._user_facing()
+        self.prove("SATISFIED")
+        # when each binding is supplied in turn, then the audit refuses only what is missing
+        self.assertEqual(self.audited()[0], ["scenario", "covers"])
+        self.feature("@REQ-0001-stamp")
+        self.assertEqual(self.audited()[0], ["covers"])
         (self.root / "tests").mkdir()
         (self.root / "tests" / "test_resume.py").write_text(
             '@covers("REQ-0001-stamp")\ndef test_resumes():\n    pass\n', encoding="utf-8"
         )
-        self.assertEqual(audit_catalog(self.root), [])
+        self.assertEqual(self.audited(), ([], []))
+
+    def test_only_the_newest_verdict_at_the_current_revision_is_satisfied(self):
+        for label, verdicts in (
+            ("an earlier revision", [("SATISFIED", 2)]),
+            ("a later verdict", [("SATISFIED", 1), ("UNSATISFIED", 1)]),
+            ("no proof", [("UNKNOWN", 1)]),
+        ):
+            with self.subTest(label=label):
+                # given a REQ whose standing verdict is not SATISFIED at revision 1
+                self._user_facing()
+                for verdict, revision in verdicts:
+                    self.prove(verdict, revision=revision)
+                # when the catalog is audited, then its bindings are not yet owed
+                self.assertEqual(self.audited()[0], [])
+
+    def test_a_verified_outcome_owes_its_feature_file_and_every_binding(self):
+        # given a verified user-facing outcome whose REQ has no recorded proof
+        self._user_facing()
+        self.move("reviewed", "verified")
+        # when the catalog is audited, then the REQ's bindings are owed
+        self.assertEqual(self.audited()[0], ["scenario", "covers"])
+        # and with no feature file, the file is owed; blocked from verified, it still is
+        self._user_facing(feature=None)
+        self.assertEqual(self.audited()[0], ["feature"])
+        self.move("verified", "blocked")
+        self.assertEqual(self.audited()[0], ["feature"])
+        # when it is reopened, then nothing is owed until it is verified again
+        self.move("blocked", "designing")
+        self.assertEqual(self.audited()[0], [])
 
 
 class TestNegativeControls(unittest.TestCase):

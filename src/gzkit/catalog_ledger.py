@@ -608,6 +608,45 @@ def stale_approvals(catalog: Catalog, ledger: Ledger) -> list[str]:
     )
 
 
+def verified_outcomes(catalog: Catalog, ledger: Ledger) -> frozenset[str]:
+    """Return the outcomes that stand at `verified` or past it, by `OUT-` id.
+
+    An outcome in a side state stands where it left; a reopened one is back at `designing`.
+
+    Returns:
+        The outcome ids.
+
+    """
+    reached = LIFECYCLE[LIFECYCLE.index("verified") :]
+    states = {outcome.id: outcome_state(ledger, outcome.id) for outcome in catalog.outcomes}
+    return frozenset(out for out, (state, origin) in states.items() if (origin or state) in reached)
+
+
+def satisfied_reqs(catalog: Catalog, ledger: Ledger) -> frozenset[str]:
+    """Return the catalog REQs whose newest proof at their current revision is SATISFIED.
+
+    A REQ with targets is SATISFIED only when every target is (requirements model § 8.1).
+
+    Returns:
+        The REQ ids.
+
+    """
+    newest = {
+        (row.extra.get("req"), row.extra.get("revision"), row.extra.get("target")): row.extra.get(
+            "verdict"
+        )
+        for row in ledger.query(event_type="req_proof_recorded")
+    }
+    return frozenset(
+        req.id
+        for req in catalog.catalog_reqs()
+        if all(
+            newest.get((req.id, req.revision, target)) == "SATISFIED"
+            for target in req.applies_to or (None,)
+        )
+    )
+
+
 def record_req_proof(
     catalog: Catalog,
     ledger: Ledger,

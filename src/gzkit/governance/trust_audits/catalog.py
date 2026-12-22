@@ -33,8 +33,10 @@ from gzkit.advisory import emit_advisory
 from gzkit.catalog_ledger import (
     AdmissionGap,
     admission_gaps,
+    satisfied_reqs,
     stale_approvals,
     unapplied_approvals,
+    verified_outcomes,
 )
 from gzkit.config import GzkitConfig
 from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short, same_package
@@ -43,6 +45,8 @@ from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
 from gzkit.governance.brief_path_validity import has_glob_chars
 from gzkit.governance.trust_audits.catalog_edges import (
+    bdd_awaited,
+    bdd_due,
     bdd_findings,
     coverage_gaps,
     decision_findings,
@@ -903,6 +907,25 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     return catalog_findings(project_root, load_catalog(project_root), advise=True)
 
 
+def _bdd_findings(
+    project_root: Path, catalog: Catalog, ledger: Ledger, *, advise: bool
+) -> list[ValidationError]:
+    """Refuse the BDD proof that is owed and list the rest (requirements model decision 10)."""
+    bindings = scan_catalog_bindings(project_root)
+    due = bdd_due(
+        catalog,
+        satisfied=satisfied_reqs(catalog, ledger),
+        verified=verified_outcomes(catalog, ledger),
+    )
+    if advise and (awaited := bdd_awaited(catalog, due, bindings)):
+        emit_advisory(
+            f"catalog-bdd: {len(awaited)} record(s) of user-facing outcomes await their feature "
+            f"file, tagged scenario or @covers test: {', '.join(awaited)}. Each is refused once "
+            "its REQ is SATISFIED or its outcome `verified` (requirements model decision 10)."
+        )
+    return bdd_findings(due, bindings)
+
+
 def catalog_findings(
     project_root: Path, catalog: Catalog, *, advise: bool = False
 ) -> list[ValidationError]:
@@ -954,7 +977,7 @@ def catalog_findings(
         for breach in outcome_record_breaches(catalog, project_root, ledger)
     ]
     if any(outcome.user_facing for outcome in catalog.outcomes):
-        errors += bdd_findings(catalog, scan_catalog_bindings(project_root))
+        errors += _bdd_findings(project_root, catalog, ledger, advise=advise)
     if advise and (gaps := coverage_gaps(catalog, needs)):
         emit_advisory(
             f"catalog-coverage: {len(gaps)} of {len(needs)} PRD needs have no deriving "

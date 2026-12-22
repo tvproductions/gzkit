@@ -133,6 +133,18 @@ class AdmitTests(_Case):
         self.assertEqual(intake["reqs"], [])
         self.assertEqual(_store("reqs"), [])
 
+    def test_a_user_facing_outcome_is_admitted_before_its_scenarios_exist(self) -> None:
+        """Requirements model decision 10: proof is owed at SATISFIED and `verified`."""
+        # given a capability, and a BEHAVIOR REQ no scenario or test can name before it is minted
+        _seed()
+        # when a user-facing outcome is admitted with it, naming a feature file not yet written
+        args = _admission(reqs=self.drafts("first"))
+        self.gz(*args, "--user-facing", "--feature", "features/intake.feature")
+        # then both are held and the catalog passes its checks
+        self.assertEqual([o["user_facing"] for o in _store("outcomes")], [True])
+        self.assertEqual([r["id"] for r in _store("reqs")], ["REQ-0001-first"])
+        self.assertEqual(audit_catalog(Path.cwd()), [])
+
     def test_a_capability_unheld_or_retired_is_refused_and_nothing_is_booked(self) -> None:
         for retired, capability in ((True, "RQW1"), (False, "RQW9")):
             with self.subTest(retired=retired, capability=capability):

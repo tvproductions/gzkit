@@ -134,6 +134,9 @@ One scope, `gz validate --catalog`, in the default `gz check`:
   empty that is every one of them, so the report is advisory until the catalog is populated.
 - **BDD alignment:** a user-facing outcome names a feature file carrying its code as a tag, and each
   BEHAVIOR REQ under it has a scenario tagged with its id there, alongside its `@covers` test.
+  *Corrected 2026-12-22* (operator, verbatim: *"yes, fix the check timing to match decision 10"*):
+  each is owed once the REQ is SATISFIED or the outcome `verified`, an advisory until then; as
+  built, it was owed at admission, which no user-facing outcome with a BEHAVIOR REQ could meet.
 - **Freeze lock:** a REQ in a frozen baseline is not edited except by a recorded reopening. Moved
   to RO-5 with its baseline event (ruling 6).
 - **Forward rule:** a delivery event of a type `data/catalog/delivery_events.json` lists, appended

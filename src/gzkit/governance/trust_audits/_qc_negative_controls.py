@@ -2824,7 +2824,8 @@ def _build_catalog_bdd() -> Path:
 
     User-facing SES1.1 names no feature; user-facing SES2.1's feature carries @SES2.1, and its
     BEHAVIOR REQ-0001-bdd has neither a tagged scenario nor an `@covers` test. REQ-0002-bdd
-    is a SUPPORT REQ under SES2.1, a decoy that needs neither binding.
+    is a SUPPORT REQ under SES2.1, a decoy that needs neither binding. SES1.1 is `verified`
+    and REQ-0001-bdd SATISFIED, so each proof is owed (requirements model decision 10).
 
     Returns:
         Path of the catalog fixture project root carrying the BDD alignment breaks.
@@ -2840,6 +2841,14 @@ def _build_catalog_bdd() -> Path:
     ]
     root = _catalog_project("catalog-bdd", outcomes, reqs)
     _write(root / "features" / "h2.feature", "@SES2.1\nFeature: H2\n\n  Scenario: s\n    Given g\n")
+    row: dict[str, object] = {"schema": "gzkit.ledger.v1", "ts": _NC_RULING_TS}
+    moved = {"event": "outcome_transitioned", "id": "OUT-0011-ses1-1", "evidence": "e"}
+    moved |= {"outcome": "OUT-0011-ses1-1", "from_state": "reviewed", "to_state": "verified"}
+    proven: dict[str, object] = {"event": "req_proof_recorded", "id": "REQ-0001-bdd"}
+    proven |= {"req": "REQ-0001-bdd", "revision": 1, "commit": "0" * 7}
+    proven |= {"verdict": "SATISFIED", "evidence": "e"}
+    ruling = row | {"event": "insight_recorded", "id": _NC_RULING_TS, "source": "operator"}
+    _write_jsonl(root / ".gzkit" / "ledger.jsonl", [ruling, row | moved, row | proven])
     return root
 
 

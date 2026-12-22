@@ -46,6 +46,9 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   every check `gz validate --catalog` runs, so a source that names no record, a module that
   names no path or an ADR that does not resolve is refused before anything is booked. A
   store that already breaks the catalog's rules refuses every admission.
+- **A user-facing outcome.** It may enter before its feature file, scenarios and `@covers`
+  tests exist; `gz validate --catalog` lists them until its REQs are SATISFIED or it is
+  `verified`, and refuses what is missing from then on (requirements model decision 10).
 - **The REQ draft file.** A JSON list; each entry carries `slug`, `statement`, `criteria`
   (each `state_or_input`, `required_outcome`, `evidence`), `kind` (`BEHAVIOR`, `SUPPORT`
   or `STRUCTURAL-FENCE`) and `significant`, and optionally `derives_from`, `applies_to`,

@@ -738,11 +738,20 @@ class TestOutcomeNames(_Tree):
         self.assertIn("SES1.2 -> SES1.1", by_code[0].message)
 
     def test_a_user_facing_outcome_counts_the_reqs_its_id_names(self):
-        # given
+        # given a user-facing outcome whose REQ is SATISFIED, so its proof is owed (decision 10)
         facing = _outcome("SES1.1", user_facing=True, feature="features/resume.feature")
         feature = self.root / "features" / "resume.feature"
         feature.parent.mkdir()
         feature.write_text("@SES1.1\nFeature: Resume\n", encoding="utf-8")
+        proof: dict[str, object] = {"schema": "gzkit.ledger.v1"}
+        proof |= {"event": "req_proof_recorded"}
+        proof |= {"id": "REQ-0001-stamp", "req": "REQ-0001-stamp", "revision": 1}
+        proof |= {"ts": "2026-12-22T09:00:00+00:00", "commit": "0" * 7}
+        proof |= {"verdict": "SATISFIED", "evidence": "e"}
+        ledger = self.root / ".gzkit" / "ledger.jsonl"
+        ledger.parent.mkdir(exist_ok=True)
+        with ledger.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(proof) + "\n")
         # when
         errors = self.audit_with([facing])
         # then

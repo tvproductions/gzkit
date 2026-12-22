@@ -18,7 +18,9 @@ them from the project and runs these after the structure checks pass.
   catalog is populated.
 * **BDD alignment**: a user-facing outcome names a feature file carrying its code
   as a tag, and each BEHAVIOR REQ under it has a scenario tagged with its id there
-  and an `@covers` test (operator, "Widen both bindings (Rec.)").
+  and an `@covers` test (operator, "Widen both bindings (Rec.)"). Each is owed once the
+  REQ is SATISFIED or the outcome `verified` (requirements model decision 10; operator,
+  2026-12-22) and listed for an advisory until then.
 
 The freeze lock is RO-5's (operator, "Leave to RO-5 (Rec.)").
 """
@@ -250,6 +252,53 @@ def coverage_gaps(catalog: Catalog, needs: Sequence[str]) -> list[str]:
     """Return the PRD needs no REQ derives from, in the PRD's order."""
     derived = {need for req in catalog.catalog_reqs() for need in req.derives_from}
     return [need for need in needs if need not in derived]
+
+
+def bdd_due(catalog: Catalog, *, satisfied: frozenset[str], verified: frozenset[str]) -> Catalog:
+    """Return the catalog cut to the outcomes and BEHAVIOR REQs whose BDD proof is owed.
+
+    A BEHAVIOR REQ owes its scenario and `@covers` test once it is SATISFIED, a user-facing
+    outcome its feature file and every member's proof once it is `verified` (requirements model
+    decision 10). A scenario stands in its outcome's feature file, so a SATISFIED REQ owes that
+    file too.
+
+    Returns:
+        The catalog `bdd_findings` refuses on; its other records are untouched.
+
+    """
+    reqs = tuple(
+        r
+        for r in catalog.catalog_reqs()
+        if r.kind == "BEHAVIOR" and (r.id in satisfied or r.member_of in verified)
+    )
+    owing = verified | {r.member_of for r in reqs}
+    outcomes = tuple(o for o in catalog.outcomes if o.id in owing)
+    return catalog.model_copy(update={"outcomes": outcomes, "reqs": reqs})
+
+
+def bdd_awaited(catalog: Catalog, due: Catalog, bindings: CatalogBindings) -> tuple[str, ...]:
+    """Return what BDD alignment still lacks and does not yet refuse, in the catalog's order.
+
+    Returns:
+        The code of each user-facing outcome with no feature file carrying it, and the id of
+        each BEHAVIOR REQ under one lacking its scenario or its `@covers` test.
+
+    """
+    owed = {o.id for o in due.outcomes} | {r.id for r in due.catalog_reqs()}
+    awaited: list[str] = []
+    for outcome in catalog.outcomes:
+        if not outcome.user_facing or outcome.retired:
+            continue
+        feature = outcome.feature or ""
+        if outcome.id not in owed and outcome.code not in bindings.feature_tags.get(feature, ()):
+            awaited.append(outcome.code)
+        proven = bindings.scenario_reqs.get(feature, frozenset()) & bindings.covered_reqs
+        awaited += [
+            r.id
+            for r in catalog.catalog_reqs()
+            if r.member_of == outcome.id and r.kind == "BEHAVIOR" and r.id not in proven | owed
+        ]
+    return tuple(awaited)
 
 
 def bdd_findings(catalog: Catalog, bindings: CatalogBindings) -> list[ValidationError]:
