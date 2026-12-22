@@ -90,6 +90,11 @@ _LAZY_HANDLERS: dict[str, str] = {
     "catalog_req_cmd": "gzkit.commands.catalog_req",
     "catalog_transition_cmd": "gzkit.commands.catalog_lifecycle",
     "catalog_approve_cmd": "gzkit.commands.catalog_lifecycle",
+    "adr_new_cmd": "gzkit.commands.adr_decision",
+    "adr_revise_cmd": "gzkit.commands.adr_decision",
+    "adr_approve_cmd": "gzkit.commands.adr_decision",
+    "adr_retire_cmd": "gzkit.commands.adr_decision",
+    "adr_show_cmd": "gzkit.commands.adr_decision",
     # --- wp tag group (parser_wp_tag, RP-12 O3 task 2) ---
     "wp_tag_issue_cmd": "gzkit.commands.wp_tag",
     "wp_tag_show_cmd": "gzkit.commands.wp_tag",

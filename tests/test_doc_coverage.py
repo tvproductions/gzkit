@@ -147,6 +147,33 @@ class TestDiscoverCommands(unittest.TestCase):
                 f"Expected inline-chained command '{cmd}' not found",
             )
 
+    def test_a_helper_sorted_before_its_group_reads_under_the_group(self) -> None:
+        # given a registrar helper whose module precedes the one binding its group
+        source = """
+def _register_helper(adr_commands):
+    p_new = adr_commands.add_parser("new")
+    p_new.set_defaults(func=lambda a: _lazy("adr_new_cmd")())
+
+def _build_parser():
+    parser = StableArgumentParser()
+    commands = parser.add_subparsers()
+    p_adr = commands.add_parser("adr")
+    adr_commands = p_adr.add_subparsers()
+    _register_helper(adr_commands)
+"""
+        # when the commands are discovered
+        names = {c.name for c in discover_commands(source)}
+        # then the helper's verb reads under its group, not at the root
+        self.assertIn("adr new", names)
+        self.assertNotIn("new", names)
+
+    def test_the_classic_adr_verbs_read_under_adr(self) -> None:
+        # given the real parser modules
+        # when the commands are discovered
+        # then each classic ADR verb reads under `adr`
+        for verb in ("new", "revise", "approve", "retire", "show"):
+            self.assertIn(f"adr {verb}", self.command_names)
+
     def test_excludes_group_parsers(self) -> None:
         # Group parsers (have add_subparsers called) must not be leaf commands
         groups = {

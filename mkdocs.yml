@@ -132,6 +132,11 @@ nav:
     - gz adr fidelity: user/manpages/adr-fidelity.md
     - gz adr covers-check: user/manpages/adr-covers-check.md
     - gz adr emit-receipt: user/manpages/adr-emit-receipt.md
+    - gz adr new: user/manpages/adr-new.md
+    - gz adr revise: user/manpages/adr-revise.md
+    - gz adr approve: user/manpages/adr-approve.md
+    - gz adr retire: user/manpages/adr-retire.md
+    - gz adr show: user/manpages/adr-show.md
     - gz covers: user/manpages/covers.md
     - gz flags: user/manpages/flags.md
     - gz flag explain: user/manpages/flag-explain.md

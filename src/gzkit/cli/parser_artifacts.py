@@ -18,6 +18,7 @@ from gzkit.cli.helpers import (
     build_epilog,
 )
 from gzkit.cli.helpers.attestor_default import default_attestor_from_config
+from gzkit.cli.parser_adr_decision import _register_adr_decision
 from gzkit.cli.parser_handler_manifest import _lazy
 from gzkit.cli.parser_obpi import register_obpi_parsers
 
@@ -952,6 +953,7 @@ def _register_adr_parsers(commands: argparse._SubParsersAction[StableArgumentPar
     p_adr_fidelity.set_defaults(
         func=lambda a: _lazy("adr_fidelity_cmd")(adr=a.adr, check_only=a.check)
     )
+    _register_adr_decision(adr_commands)
 
 
 def _register_task_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:

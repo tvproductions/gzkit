@@ -2,6 +2,16 @@
   "version": "1.0.0",
   "description": "Per-command documentation obligation manifest for gzkit CLI commands",
   "commands": {
+    "adr approve": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
     "adr audit-begin": {
       "surfaces": {
         "manpage": false,
@@ -82,6 +92,16 @@
       },
       "governance_relevant": true
     },
+    "adr new": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
     "adr promote": {
       "surfaces": {
         "manpage": true,
@@ -93,6 +113,36 @@
       "governance_relevant": true
     },
     "adr report": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
+    "adr retire": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
+    "adr revise": {
+      "surfaces": {
+        "manpage": true,
+        "index_entry": true,
+        "operator_runbook": true,
+        "governance_runbook": true,
+        "docstring": true
+      },
+      "governance_relevant": true
+    },
+    "adr show": {
       "surfaces": {
         "manpage": true,
         "index_entry": true,

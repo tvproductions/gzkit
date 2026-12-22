@@ -3,14 +3,23 @@ name: gz-plan
 description: Use to create an ADR, a pool ADR included, recording architecture intent and lane scope.
 category: adr-lifecycle
 metadata:
-  skill-version: "1.8.6"
+  skill-version: "1.9.0"
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-10-17
+last_reviewed: 2026-12-22
 model: opus
 ---
 
 # gz plan
+
+## The classic ADR comes first (2026-12-22)
+
+A new architecture decision is a classic ADR, written through `gz-adr-create` with
+`uv run gz adr new` and made Current only by the operator's approval of an edition (operator,
+2026-12-22: *"We need to return to the true purpose of an ADR."*). `gz plan create` below
+authors the version-shaped legacy ADR, which holds OBPI briefs; no new OBPI work starts after
+the drydock's exit (operator, 2026-12-22: *"yes, refuse new OBPI work at exit"*). Work itself
+goes to a work package, not into an ADR.
 
 ## Overview
 

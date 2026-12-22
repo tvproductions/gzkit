@@ -4,15 +4,25 @@ persona: main-session
 description: Use for "design X", "let's design", "brainstorm X" or "I want to build X"; a dialogue that produces ADR artifacts.
 category: adr-lifecycle
 metadata:
-  skill-version: "1.9.2"
+  skill-version: "1.10.0"
   govzero-framework-version: "v6"
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-10-17
+last_reviewed: 2026-12-22
 model: opus
 ---
 
 # gz-design
+
+## What the dialogue produces now (2026-12-22)
+
+A design dialogue's architecture decisions are classic ADRs, each written through
+`gz-adr-create` (`uv run gz adr new`) and made Current only by the operator's approval of an
+edition; the requirements it settles enter the catalog through `gz-catalog`, a significant one
+naming its deciding ADR in `decided_by` (operator, 2026-12-22: *"We need to return to the true
+purpose of an ADR. There is also the desire to designate ASRs as well."*). The version-shaped
+ADR and OBPI artifacts the steps below name are the legacy form; no new OBPI work starts after
+the drydock's exit.
 
 Collaborative design dialogue that exits into GovZero artifacts — not superpowers specs, not flat plans.
 

@@ -5,13 +5,21 @@ description: Use to promote a pool ADR (ADR-pool.*) into an active, versioned AD
 category: adr-lifecycle
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-10-17
+last_reviewed: 2026-12-22
 metadata:
-  skill-version: "1.8.4"
+  skill-version: "1.9.0"
 model: sonnet
 ---
 
 # gz adr promote
+
+## A pool entry's decision now (2026-12-22)
+
+A pool entry is a draft feature package (requirements model § 13.1, W71). A real architecture
+decision in it becomes a proposed classic ADR, written through `gz-adr-create`
+(`uv run gz adr new`), each citing the other (W75). Promotion below produces a version-shaped
+legacy ADR package; no new OBPI work starts after the drydock's exit (operator, 2026-12-22:
+*"yes, refuse new OBPI work at exit"*).
 
 ## Overview
 

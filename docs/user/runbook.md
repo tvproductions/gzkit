@@ -1207,6 +1207,29 @@ uv run gz catalog approve <OUT-id> --specification docs/design/outcomes/<file>.m
 uv run gz catalog approve <OUT-id> --resume
 ```
 
+A consequential architecture choice is recorded as a classic ADR, one decision per record,
+the catalog's peer (requirements model § 13.1). `gz adr new` writes it, `proposed`, as its
+first edition under `docs/design/decisions/`; fill in its sections and commit it. Only the
+operator's approval of that committed edition makes it Current: the ledger books the
+approval first and the edition's frontmatter mirrors it, so commit the frontmatter the
+approval writes, and finish a failed write with `--resume`. An editorial change is a new
+edition from `gz adr revise`, edited, committed and approved the same way; a different
+choice is a new ADR. Retirement records its reason and replacement. A significant catalog
+REQ names its decision with `gz catalog req --significant --decided-by <ADR>`, and
+`gz adr show` lists those ASRs with the decision's state:
+
+```bash
+uv run gz adr new --title "<title>" --slug <slug>
+# edit docs/design/decisions/ADR-nnnn-001-<slug>.md, then commit it
+uv run gz adr approve ADR-nnnn --edition 001 --attestor g0 --operator-text "<the operator's words>"
+uv run gz adr approve ADR-nnnn --resume
+uv run gz adr revise ADR-nnnn
+uv run gz adr retire ADR-nnnn --reason "<why>" --replaced-by <ADR> \
+  --attestor g0 --operator-text "<the operator's words>"
+uv run gz adr retire ADR-nnnn --resume
+uv run gz adr show ADR-nnnn
+```
+
 Freeze the order on its repair requirements once they are written, then record
 commencement. The freeze seals the repair package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has

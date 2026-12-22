@@ -207,6 +207,32 @@ def _handle_chained_add_parser(stmt: ast.Expr, state: _ParserState) -> None:
     state.leaf_commands.append(DiscoveredCommand(full_path, handler, stmt.lineno))
 
 
+def _seed_registrar_parameters(tree: ast.Module, body: list[ast.stmt], state: _ParserState) -> None:
+    """Give each registrar function's parameters the prefix of the group bound to them.
+
+    A parameter of a ``register_*`` or ``_register_*`` function is a subparser variable.
+    A registrar helper in its own module (parser_adr_decision.py's ``adr_commands``) can
+    sort before the module that binds its group, so one pass in file order read its verbs
+    at the root (``new`` for ``adr new``). Each parameter's prefix is resolved in a throwaway
+    pass first; only the parameters take it, so a name reused across modules (``p_req``, a
+    group in one and a leaf in another) is read in source order as before.
+    """
+    params = [
+        arg.arg
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+        and (node.name.startswith("register_") or node.name.startswith("_register_"))
+        for arg in node.args.args
+    ]
+    resolved = _ParserState(state.root_parser_name)
+    resolved.subparser_vars = dict.fromkeys(params, "")
+    for stmt in body:
+        if isinstance(stmt, ast.Assign):
+            _handle_assignment(stmt, resolved)
+    for name in params:
+        state.subparser_vars[name] = resolved.subparser_vars.get(name, "")
+
+
 def discover_commands(source: str) -> list[DiscoveredCommand]:
     """Discover all CLI leaf commands by AST-scanning parser source.
 
@@ -224,14 +250,7 @@ def discover_commands(source: str) -> list[DiscoveredCommand]:
 
     state = _ParserState(_find_root_parser_name(body))
 
-    # Register function parameters as subparser variables so that
-    # register_*_parsers(commands) calls are tracked correctly.
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and (
-            node.name.startswith("register_") or node.name.startswith("_register_")
-        ):
-            for arg in node.args.args:
-                state.subparser_vars[arg.arg] = ""
+    _seed_registrar_parameters(tree, body, state)
 
     for stmt in body:
         if isinstance(stmt, ast.Assign):

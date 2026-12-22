@@ -58,7 +58,9 @@ class DecisionReading(NamedTuple):
 
 def _approvals(ledger: Ledger, decision: str) -> list[AdrEditionApprovedEvent]:
     return [
-        AdrEditionApprovedEvent.model_validate({"event": row.event, "id": row.id, **row.extra})
+        AdrEditionApprovedEvent.model_validate(
+            {"event": row.event, "id": row.id, "ts": row.ts, **row.extra}
+        )
         for row in ledger.query(event_type="adr_edition_approved")
         if row.id == decision
     ]
@@ -66,7 +68,9 @@ def _approvals(ledger: Ledger, decision: str) -> list[AdrEditionApprovedEvent]:
 
 def _retirements(ledger: Ledger, decision: str) -> list[AdrRetiredEvent]:
     return [
-        AdrRetiredEvent.model_validate({"event": row.event, "id": row.id, **row.extra})
+        AdrRetiredEvent.model_validate(
+            {"event": row.event, "id": row.id, "ts": row.ts, **row.extra}
+        )
         for row in ledger.query(event_type="adr_retired")
         if row.id == decision
     ]
@@ -113,7 +117,18 @@ def compose_edition_approval(
     if reading.state == "Retired":
         msg = (
             f"{asked.decision} is Retired; a retired decision is never approved again. A "
-            "different choice is a new ADR: `gz adr new`."
+            "different choice is a new ADR: `uv run gz adr new`."
+        )
+        raise DecisionLedgerError(msg)
+    held = reading.approval
+    if held is not None and (held.edition, held.commit, held.body_sha256) == (
+        asked.edition,
+        asked.commit,
+        asked.body_sha256,
+    ):
+        msg = (
+            f"{asked.edition} at {asked.commit[:12]} is already the approval in force; an "
+            "approval identical to it books nothing new."
         )
         raise DecisionLedgerError(msg)
     return [
@@ -134,7 +149,7 @@ def book_edition_approval(
     ledger: Ledger,
     prepare: Callable[[Ledger], EditionApproval],
     *,
-    then: Callable[[AdrEditionApprovedEvent], None],
+    then: Callable[[AdrEditionApprovedEvent], object],
 ) -> AdrEditionApprovedEvent:
     """Book an edition's approval under the ledger's lock, then run the file write.
 
@@ -142,9 +157,12 @@ def book_edition_approval(
         The booked approval.
 
     """
+
+    def write(events: list[AdrEditionApprovedEvent]) -> None:
+        then(events[0])
+
     booked = ledger.book_checked_act(
-        lambda reading: compose_edition_approval(reading, prepare(reading)),
-        then=lambda events: then(events[0]),
+        lambda reading: compose_edition_approval(reading, prepare(reading)), then=write
     )
     return booked[0]
 
@@ -189,7 +207,7 @@ def book_retirement(
     ledger: Ledger,
     prepare: Callable[[Ledger], Retirement],
     *,
-    then: Callable[[AdrRetiredEvent], None],
+    then: Callable[[AdrRetiredEvent], object],
 ) -> AdrRetiredEvent:
     """Book a decision's retirement under the ledger's lock, then run the file write.
 
@@ -197,8 +215,11 @@ def book_retirement(
         The booked retirement.
 
     """
+
+    def write(events: list[AdrRetiredEvent]) -> None:
+        then(events[0])
+
     booked = ledger.book_checked_act(
-        lambda reading: compose_retirement(reading, prepare(reading)),
-        then=lambda events: then(events[0]),
+        lambda reading: compose_retirement(reading, prepare(reading)), then=write
     )
     return booked[0]

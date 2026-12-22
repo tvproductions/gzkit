@@ -34,6 +34,11 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz adr audit-check`](adr-audit-check.md) | Verify OBPI completeness/evidence for one ADR |
 | [`gz adr fidelity`](adr-fidelity.md) | Run ADR Fidelity Assertions against the running system |
 | [`gz adr covers-check`](adr-covers-check.md) | Verify ADR/OBPI @covers traceability in tests |
+| [`gz adr new`](adr-new.md) | Write a proposed classic ADR, one architecture decision, as its first edition under `docs/design/decisions/` (requirements model § 13.1) |
+| [`gz adr revise`](adr-revise.md) | Write a classic ADR's next edition for an editorial change; a different choice is a new ADR |
+| [`gz adr approve`](adr-approve.md) | Book the operator's approval of one committed edition, making the decision Current, booked before the frontmatter; `--resume` writes it |
+| [`gz adr retire`](adr-retire.md) | Book a classic ADR's retirement with its reason and replacement, booked before the frontmatter; `--resume` writes it |
+| [`gz adr show`](adr-show.md) | Show a classic ADR's state from the ledger, its editions and the ASRs whose `decided_by` names it |
 | [`gz flags`](flags.md) | Display all registered feature flags with current values |
 | [`gz flag explain`](flag-explain.md) | Inspect one flag: metadata, resolved value, staleness, linked ADR |
 | [`gz closeout`](closeout.md) | Present closeout paths/commands and record closeout initiation |

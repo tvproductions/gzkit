@@ -577,11 +577,6 @@
       "score": 25
     },
     {
-      "file": "src/gzkit/doc_coverage/scanner.py",
-      "function": "discover_commands",
-      "score": 18
-    },
-    {
       "file": "src/gzkit/eval/datasets.py",
       "function": "validate_dataset_json",
       "score": 21
