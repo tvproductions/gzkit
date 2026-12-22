@@ -530,6 +530,38 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0013-show-direction-at-resume",
+      "statement": "Resuming a handoff that carries the operator's direction shows that direction, in their exact words, beside the handoff's own next steps and marked as advisory until confirmed, so the agent can weigh the two together and never takes the direction as standing authorization.",
+      "criteria": [
+        {
+          "state_or_input": "`gz handoff resume` on a handoff with direction",
+          "required_outcome": "The direction appears beside the numbered next steps, word for word, labelled as the operator's and advisory until confirmed; the handoff's own steps are all still shown",
+          "evidence": "The resume output, holding both the recorded words and every authored step"
+        },
+        {
+          "state_or_input": "`gz handoff resume --json` on the same handoff",
+          "required_outcome": "Every recorded entry is listed, oldest first, with the words as recorded",
+          "evidence": "The parsed JSON compared with the ledger's entries"
+        },
+        {
+          "state_or_input": "Either form of resume",
+          "required_outcome": "Nothing is written: resume stays read-only",
+          "evidence": "The ledger and the handoff file, byte-identical before and after"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
