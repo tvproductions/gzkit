@@ -562,6 +562,38 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0014-announce-direction-at-session-start",
+      "statement": "The session-start text for a handoff that carries the operator's direction always says that direction is present, that it is advisory, and where to read it in full, even when the text is cut to its size limit, so a new session never starts from the agent's recommendations unaware that the operator has spoken.",
+      "criteria": [
+        {
+          "state_or_input": "A session starts on a handoff with direction, and the text fits its limit",
+          "required_outcome": "The direction appears in the operator's exact words above the advised steps, marked advisory until confirmed",
+          "evidence": "The rendered session-start text, with the direction placed before the first advised step"
+        },
+        {
+          "state_or_input": "The same start, with a direction or handoff long enough that the text is cut",
+          "required_outcome": "The text still says a direction is present and advisory, and names `uv run gz handoff resume` or the handoff's path for the full view",
+          "evidence": "The cut text, from a fixture longer than the limit"
+        },
+        {
+          "state_or_input": "Either start",
+          "required_outcome": "The text stays within its size limit",
+          "evidence": "The rendered length compared with the limit the code declares"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
