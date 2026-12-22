@@ -594,6 +594,43 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0015-no-direction-changes-nothing",
+      "statement": "A handoff with no recorded direction is written, resumed, announced at session start and decided exactly as it was before this feature, with no prompt, notice or extra step, so the operator who has nothing to add pays nothing for the feature.",
+      "criteria": [
+        {
+          "state_or_input": "`gz handoff create` with today's flags",
+          "required_outcome": "It needs no new flag, and the document and output are as before",
+          "evidence": "The rendered document and output compared with those of the version before the feature"
+        },
+        {
+          "state_or_input": "`gz handoff resume`, and the session-start text, on a handoff with no direction",
+          "required_outcome": "Neither mentions direction, and the text is as before",
+          "evidence": "Both outputs compared with the same earlier version's"
+        },
+        {
+          "state_or_input": "`gz handoff resume --json` on that handoff",
+          "required_outcome": "No key is added or dropped",
+          "evidence": "The set of JSON keys compared with today's, `turnover` included"
+        },
+        {
+          "state_or_input": "`gz handoff decide` on that handoff",
+          "required_outcome": "It asks for nothing new, and the booked event has the same keys",
+          "evidence": "The ledger row's keys compared with today's"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
