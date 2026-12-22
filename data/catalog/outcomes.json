@@ -1,4 +1,46 @@
 {
   "_doc": "The outcomes of the requirements catalog, each `OUT-nnnn-<slug>` beside its code (requirements model § 13.6) and a member of one capability in data/catalog/capabilities.json, named in its capability field (W3; docs/governance/ieee/requirements-model.md). Each names its source, the door it entered by and the record behind it, its modules, at least one literal path, and its specification, a Markdown file under docs/design/outcomes/ or null until specified (RP-11 rulings 1 and 2; the pilotage contract's § Rulings of 2026-12-17 and 2026-12-18). Empty by drydock RO-3's ruling (docs/governance/harbor-ro3-requirements-store.md, operator ruling 2026-10-21); an outcome is created by RO-11's entry verb and edited, moved, reopened or withdrawn by RO-5's (change orders of 2026-10-30). No lifecycle state is held here: delivery status lives only in the ledger (decision 3). Shape: src/gzkit/schemas/catalog_outcomes.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
-  "outcomes": []
+  "outcomes": [
+    {
+      "id": "OUT-0001-operator-addendum",
+      "code": "SES1.1",
+      "capability": "SES1",
+      "source": {
+        "door": "operator",
+        "record": "2026-12-22T09:51:03.116508+00:00"
+      },
+      "modules": [
+        "src/gzkit/events.py",
+        "src/gzkit/ledger_events.py",
+        "src/gzkit/ledger_producer_probe.py",
+        "src/gzkit/schemas/ledger.json",
+        "src/gzkit/governance/trust_audits/events.py",
+        "src/gzkit/ontology/corpus.py",
+        "src/gzkit/cli/parser_handoff.py",
+        "src/gzkit/commands/handoff.py",
+        "src/gzkit/handoff_api.py",
+        "src/gzkit/handoff_resume_gate.py",
+        "src/gzkit/session_start.py",
+        "scripts/session_orientation.py",
+        ".gzkit/skills/gz-session-handoff/",
+        "docs/user/manpages/handoff-resume.md",
+        "docs/user/manpages/handoff-decide.md",
+        "features/handoff_addendum.feature",
+        "tests/governance/test_handoff_api.py",
+        "tests/test_handoff_cli.py",
+        "tests/governance/test_handoff_resume_gate.py",
+        "tests/governance/test_session_start.py"
+      ],
+      "specification": null,
+      "statement": "The operator records direction on a finished handoff in their own words; the next session shows it beside the handoff's own steps, as advisory, and asks the operator to confirm it. A handoff with no direction resumes exactly as it does today.",
+      "owner": "g0",
+      "user_facing": true,
+      "governed_by": [
+        "ADR-0.0.65-handoff-system-consolidation"
+      ],
+      "depends_on": [],
+      "feature": "features/handoff_addendum.feature",
+      "retired": false
+    }
+  ]
 }
