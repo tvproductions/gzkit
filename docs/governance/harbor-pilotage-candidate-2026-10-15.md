@@ -2466,6 +2466,23 @@ part is ruled. The parts ruled so far:
   OBPI from `gz obpi`'s replacement, under `RP-0014`, the replacement itself staying due by 1.0.
   Left for its own part: the 25 `@covers` findings of Path 1's command tests.
 
+**Building, not ceremony.** Operator, verbatim: *"This feels like we're making this
+complicated. Just plan on putting everything into place, writing plausible tests for it, and
+then we take stock near to the end when it's time to stop maintenance and move on, right?"*
+The renegotiation stopped at the parts ruled above; the rest of its draft (the 25 `@covers`
+findings, the exit run's form, the rulings store, CI) is settled at that stock-take.
+
+**The ADR half landed.** Under the names the operator ruled (*"yes"*: editions under
+`docs/design/decisions/`, `gz adr new`, `revise`, `approve`, `retire`, `show`, and the events
+`adr_edition_approved` and `adr_retired`): the ledger side and resolution in `2060e8cee`, the
+verbs, their documentation and the authoring skills in `10241ccf4`, the crossover point of
+H4 (`harbor-classic-adr-change-order.md`). Identity's last compose site outside the seam went in
+`9b9f1fc28`. A disagreement named, not resolved by the agent: H4 (2026-11-08) refuses a new
+version-shaped ADR from the crossover commit; this day's ruling puts that refusal among the
+refusals at the exit. The later ruling is followed, so `gz plan create` and `gz adr promote`
+still author until the exit, and the 45 test modules that set up through them change once,
+with RP-14's routing; the operator may rule otherwise.
+
 ## Superseded on 2026-10-30 (record, not binding)
 
 § The general arrangement as it stood before the redraw of 2026-10-30, kept verbatim (operator,

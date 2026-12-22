@@ -155,6 +155,13 @@ Put to the operator one at a time; none is assumed. H1 to H6 were ruled on 2026-
 
 Every held ruling is ruled. What remains is the work itself, under its owning orders.
 
+*Landed 2026-12-22* (the pilotage contract's § Rulings of 2026-12-22, *The ADR half landed*):
+the classic ADR's ledger side and resolution (`2060e8cee`) and its verbs, `gz adr new`,
+`revise`, `approve`, `retire` and `show` (`10241ccf4`), the crossover point of H4: new
+decisions take sequential `ADR-nnnn-<slug>` ids from that commit. CO-6's producer is
+`adr_edition_approved`. The refusal of a new version-shaped ADR, which H4 put at the crossover,
+lands with the refusal of new OBPI work at the drydock's exit, as the operator ruled that day.
+
 *Forward note, 2026-12-07 (`RP-0002`'s opening; the contract's
 [§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07)).* H2 was
 made while RP-2 stood closed. With RP-2 reopened as `RP-0002` (W34), the operator ruled, verbatim
