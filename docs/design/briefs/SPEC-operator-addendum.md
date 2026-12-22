@@ -60,9 +60,10 @@ The verb refuses unless the path names the handoff a resume would select now. Th
 never written to.
 
 **Corrections.** A correction is a new event. The latest entry for a handoff is effective; earlier
-entries stay in the ledger as history. A correction is refused when the handoff no longer matches
-the digest recorded with its first entry, so every entry speaks to the same text. A correction
-recorded after the operator confirms is new direction and needs a new confirmation.
+entries stay in the ledger as history. Each entry carries the digest of the handoff as it stood when
+that entry was recorded, so recording again is never refused for a changed text: the new entry covers
+the text as it now stands (*corrected 2026-12-22*, § 9). A correction recorded after the operator
+confirms is new direction and needs a new confirmation.
 
 **Resume, read-only.**
 
@@ -78,8 +79,10 @@ recorded after the operator confirms is new direction and needs a new confirmati
 **Confirmation.** The operator confirms through `gz handoff decide`, its flags unchanged, with
 `--set-aside` for each advised step the direction overrides. Before booking, the agent re-reads the
 effective addendum; if it differs from what was shown, the agent presents the correction and asks
-for fresh confirmation. For a handoff with an addendum, `decide` refuses when the file no longer
-matches the digest the direction recorded. The confirmed entry is the effective one at booking,
+for fresh confirmation. For a handoff with an addendum, `decide` refuses `proceed` when the file no
+longer matches the digest of the entry in effect, until direction is recorded on the text as it now
+stands; `hold`, `pause` and `revert` authorize no work and are always booked (*corrected
+2026-12-22*, § 9). The confirmed entry is the effective one at booking,
 readable from the ledger's order, so the decision event needs no new field.
 
 **Without an addendum, nothing changes.** Each surface is held unchanged by a test:
@@ -97,8 +100,8 @@ against a 32 MB, 21,787-line ledger; a record, not a budget).
 
 ## 4. The digest guarantee
 
-The digest detects changes to the handoff made after the direction was recorded. Resume reports
-them, and `decide` refuses a confirmation when one is found. It does not establish what the
+The digest detects changes to the handoff made after the direction in effect was recorded. Resume
+reports them, and `decide` refuses `proceed` when one is found. It does not establish what the
 operator was shown before then: whether the text reviewed in the Workshop or in the agent's chat
 return matched the file, or that the full text was presented.
 
@@ -202,6 +205,14 @@ the rest are the operator's direct words.
   same thing it once was, what pool is meant?"*: a pool entry is now a draft feature package
   (`FP-nnnn-<slug>`, requirements model § 13, W71), which the tree cannot yet write, and the
   legacy `ADR-pool` file form awaits conversion under GHI #1435.
+
+### Rulings of 2026-12-22
+
+- A changed handoff (direct): the operator asked of the refusal of every decision on a changed
+  handoff, *"this seems odd"* and *"this prohibits the workshop?"*, then ruled *"yes, admit the
+  revised REQ and correct the spec"*. As designed, a handoff edited after direction was recorded took
+  neither a correction nor any decision. Recording again now covers the text as it stands, and only
+  `proceed` waits for it (`REQ-0017-changed-handoff-needs-fresh-direction`).
 
 ## 10. Evidence of the assessment
 

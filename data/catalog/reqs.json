@@ -663,6 +663,48 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0017-changed-handoff-needs-fresh-direction",
+      "statement": "When a handoff's text has changed since the operator's direction in effect was recorded, resume says so and `proceed` is refused until the operator records direction on the text as it now stands, so work never starts on text the operator's words were not given for, and the operator is never locked out.",
+      "criteria": [
+        {
+          "state_or_input": "Resume on a handoff with direction, its text unchanged, then changed",
+          "required_outcome": "Resume says which of the two is true",
+          "evidence": "Both resume outputs, before and after an edit"
+        },
+        {
+          "state_or_input": "`proceed` on the changed handoff",
+          "required_outcome": "It is refused, nothing is booked, and the refusal says the text changed and how to record direction again",
+          "evidence": "The exit code, an unchanged ledger, and the refusal's text"
+        },
+        {
+          "state_or_input": "Direction is recorded again on the changed handoff, then `proceed`",
+          "required_outcome": "Both are booked",
+          "evidence": "The two new ledger entries"
+        },
+        {
+          "state_or_input": "`hold`, `pause` or `revert` on the changed handoff",
+          "required_outcome": "It is booked",
+          "evidence": "The ledger entry for each"
+        },
+        {
+          "state_or_input": "The file differs only in line endings (CRLF against LF)",
+          "required_outcome": "It counts as unchanged",
+          "evidence": "The same handoff in both forms, with `proceed` booked"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
