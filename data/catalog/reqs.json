@@ -498,6 +498,38 @@
       "held_on": "RP-0012-contractor-kit",
       "problem_report": 1441,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0012-record-direction",
+      "statement": "The operator's direction on a finished handoff is held on the ledger in their exact words, against that handoff, and the handoff file is left as written, so the direction reaches the next session without being repeated and the agent's own report stays intact beside it.",
+      "criteria": [
+        {
+          "state_or_input": "Direction is recorded on the handoff a resume would select now",
+          "required_outcome": "The ledger holds one new entry naming that handoff, with the words exactly as given",
+          "evidence": "The entry read back from the ledger, compared with the input, including quotes, line breaks and `TODO`"
+        },
+        {
+          "state_or_input": "The same recording",
+          "required_outcome": "The handoff file is byte-identical before and after",
+          "evidence": "The file's bytes compared across the recording"
+        },
+        {
+          "state_or_input": "Direction is recorded on any other handoff",
+          "required_outcome": "It is refused, nothing is written, and the refusal names the handoff a resume would select",
+          "evidence": "The exit code, an unchanged ledger, and the handoff named in the refusal"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
