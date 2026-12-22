@@ -705,6 +705,38 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0018-recheck-before-booking",
+      "statement": "The session handoff skill has the agent name each material difference between the operator's direction and the handoff's own steps, and read the direction in effect again before booking the operator's confirmation; if it has changed since it was shown, the agent shows the new one and asks again, so the operator never confirms words other than those they meant.",
+      "criteria": [
+        {
+          "state_or_input": "The skill's RESUME steps, for a handoff with direction",
+          "required_outcome": "They tell the agent to name the material differences and ask the operator to confirm",
+          "evidence": "The RESUME section of `.gzkit/skills/gz-session-handoff/SKILL.md`"
+        },
+        {
+          "state_or_input": "The skill's step before `gz handoff decide`",
+          "required_outcome": "It tells the agent to read the direction again, and to show a changed one and ask again",
+          "evidence": "The same section"
+        },
+        {
+          "state_or_input": "The skill's mirrors",
+          "required_outcome": "They match the canonical skill",
+          "evidence": "The skill surface validation, passing"
+        }
+      ],
+      "kind": "SUPPORT",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "catalog",
+      "member_of": "OUT-0001-operator-addendum",
+      "derives_from": [
+        "FR-019"
+      ],
+      "applies_to": [],
+      "significant": false,
+      "decided_by": null
     }
   ]
 }
