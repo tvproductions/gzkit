@@ -2382,6 +2382,67 @@
         }
       }
     },
+    "adr_edition_approved": {
+      "required": [
+        "edition",
+        "path",
+        "commit",
+        "body_sha256",
+        "attestor",
+        "operator_text"
+      ],
+      "properties": {
+        "edition": {
+          "type": "string",
+          "pattern": "^ADR-(?:\\d{4}|[1-9]\\d{4,})-(?:\\d{3}|[1-9]\\d{3,})$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^docs/design/decisions/ADR-(?:\\d{4}|[1-9]\\d{4,})-(?:\\d{3}|[1-9]\\d{3,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.md$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,64}$"
+        },
+        "body_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "attestor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": "string",
+          "min_length": 1
+        }
+      }
+    },
+    "adr_retired": {
+      "required": [
+        "reason",
+        "attestor",
+        "operator_text"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "min_length": 1
+        },
+        "replaced_by": {
+          "type": ["string", "null"],
+          "pattern": "^ADR-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "attestor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": "string",
+          "min_length": 1
+        }
+      }
+    },
     "req_proof_recorded": {
       "required": [
         "req",

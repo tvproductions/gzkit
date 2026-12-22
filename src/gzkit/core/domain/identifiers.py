@@ -417,6 +417,17 @@ class AdrEdition(ValueObject):
             return _refusal(text, "an edition reference is padded to 4 and 3 digits and no further")
         return cls.create(number=number, edition=edition)
 
+    @classmethod
+    def body(cls) -> str:
+        """Return the edition reference's grammar for a reader to embed: no groups, no anchors.
+
+        Returns:
+            The pattern, admitting only the canonical spelling `parse` reads.
+
+        """
+        width = cls.EDITION_WIDTH
+        return rf"ADR-(?:\d{{4}}|[1-9]\d{{4,}})-(?:\d{{{width}}}|[1-9]\d{{{width},}})"
+
     @property
     def decision_short(self) -> str:
         """The short form of the decision this edition belongs to."""
@@ -430,6 +441,27 @@ class AdrEdition(ValueObject):
     def file_name(self, slug: str) -> str:
         """Return the edition's file name, `ADR-nnnn-nnn-<slug>.md`."""
         return f"{self.text}-{slug}.md"
+
+    @classmethod
+    def parse_file_name(cls, name: str) -> tuple[Self, str] | ValidationErrors:
+        """Read an edition's file name, `ADR-nnnn-nnn-<slug>.md`, to its edition and slug.
+
+        Returns:
+            The edition and the decision's slug, or a ``ValidationErrors`` value naming why
+            *name* is not an edition's file name.
+
+        """
+        match = re.fullmatch(rf"(?P<ref>ADR-\d{{4,}}-\d{{3,}})-(?P<slug>{SLUG_BODY})\.md", name)
+        if match is None:
+            return _refusal(name, "not an ADR edition's file name, ADR-nnnn-nnn-<slug>.md")
+        edition = cls.parse(match["ref"])
+        if isinstance(edition, ValidationErrors):
+            return edition
+        return edition, match["slug"]
+
+    def decision_id(self, slug: str) -> str:
+        """Return the decision's full id, `ADR-nnnn-<slug>`, that this edition belongs to."""
+        return f"{self.decision_short}-{slug}"
 
 
 class TagRecordId(SequentialRecordId):

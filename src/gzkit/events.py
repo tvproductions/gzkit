@@ -23,6 +23,8 @@ from pydantic import (
 
 from gzkit.core.domain.identifiers import (
     SLUG_BODY,
+    AdrEdition,
+    AdrRecordId,
     DispatchId,
     DscRecordId,
     EntRecordId,
@@ -466,6 +468,12 @@ SLUG_PATTERN = SLUG_BODY
 OUTCOME_RECORD_ID_PATTERN = OutRecordId.body()
 #: A catalog REQ's id, ``REQ-nnnn-<slug>``, the identifier module's form (§ 13.2).
 REQ_RECORD_ID_PATTERN = ReqRecordId.body()
+#: A classic ADR's decision id, ``ADR-nnnn-<slug>`` (W71), and one edition of it,
+#: ``ADR-nnnn-nnn`` (W82), in the identifier module's forms.
+ADR_DECISION_ID_PATTERN = AdrRecordId.body()
+ADR_EDITION_PATTERN = AdrEdition.body()
+#: Where a classic ADR's editions live (operator, 2026-12-22): one file per edition.
+ADR_EDITION_PATH_PATTERN = rf"^docs/design/decisions/{ADR_EDITION_PATTERN}-{SLUG_BODY}\.md$"
 #: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
 TAG_ID_PATTERN = TagRecordId.body()
 #: An order's id inside another id, in the identifier module's forms: ``WO-`` or ``RO-nnnn-<slug>``.
@@ -1990,6 +1998,90 @@ class OutcomeSpecificationApprovedEvent(_EventBase):
         return self
 
 
+class AdrEditionApprovedEvent(_EventBase):
+    """adr_edition_approved event — the operator made one edition of a classic ADR Current.
+
+    The classic ADR rulings of 2026-11-08 (CO-6; the settled design, *Approval*): separate,
+    explicit human approval of an identified edition, never approval of work, a completion or
+    a release. The edition's path, the commit it stands at and the SHA-256 of its body (the
+    text after its frontmatter) identify what was approved, so a later change to the decision
+    shows; the verb writes the edition's approval fields only after this event is booked
+    (operator, 2026-12-22). ``id`` is the decision's ``ADR-nnnn-<slug>``.
+    """
+
+    event: Literal["adr_edition_approved"]
+    edition: str = Field(
+        ..., pattern=rf"^{ADR_EDITION_PATTERN}$", description="The approved edition, ADR-nnnn-nnn"
+    )
+    path: str = Field(
+        ..., pattern=ADR_EDITION_PATH_PATTERN, description="The approved edition's file"
+    )
+    commit: str = Field(
+        ..., pattern=r"^[0-9a-f]{7,64}$", description="The commit the edition's file is at"
+    )
+    body_sha256: str = Field(
+        ..., pattern=r"^[0-9a-f]{64}$", description="SHA-256 of the edition's body as approved"
+    )
+    attestor: str = Field(..., min_length=1, description="The human who approved it")
+    operator_text: str = Field(..., min_length=1, description="The operator's words, verbatim")
+
+    @model_validator(mode="after")
+    def _edition_of_the_decision(self) -> Self:
+        """Hold the edition to the decision the event names.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: The id is no decision id, or the edition belongs to another decision.
+
+        """
+        if not re.fullmatch(ADR_DECISION_ID_PATTERN, self.id):
+            msg = "An approval names its decision by its ADR-nnnn-<slug> id."
+            raise ValueError(msg)
+        if not self.id.startswith(f"{self.edition.rsplit('-', 1)[0]}-"):
+            msg = "The approved edition is an edition of the decision the event names."
+            raise ValueError(msg)
+        return self
+
+
+class AdrRetiredEvent(_EventBase):
+    """adr_retired event — the operator retired a classic ADR (the settled design, *State*).
+
+    Retirement records its date (the event's ``ts``), its reason and its replacement, if any.
+    ``id`` is the decision's ``ADR-nnnn-<slug>``.
+    """
+
+    event: Literal["adr_retired"]
+    reason: str = Field(..., min_length=1, description="Why the decision no longer applies")
+    replaced_by: str | None = Field(
+        None,
+        pattern=rf"^{ADR_DECISION_ID_PATTERN}$",
+        description="The decision that replaces it, if any",
+    )
+    attestor: str = Field(..., min_length=1, description="The human who retired it")
+    operator_text: str = Field(..., min_length=1, description="The operator's words, verbatim")
+
+    @model_validator(mode="after")
+    def _names_a_decision(self) -> Self:
+        """Hold the retired id to a decision id, never its own replacement.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: The id is no decision id, or names itself as its replacement.
+
+        """
+        if not re.fullmatch(ADR_DECISION_ID_PATTERN, self.id):
+            msg = "A retirement names its decision by its ADR-nnnn-<slug> id."
+            raise ValueError(msg)
+        if self.replaced_by == self.id:
+            msg = "A decision is never its own replacement."
+            raise ValueError(msg)
+        return self
+
+
 class ReqProofRecordedEvent(_EventBase):
     """req_proof_recorded event — proof for one REQ at one revision (drydock RO-3).
 
@@ -3275,6 +3367,8 @@ TypedLedgerEvent = Annotated[
     | OutcomeTransitionedEvent
     | CatalogReqAdmittedEvent
     | OutcomeSpecificationApprovedEvent
+    | AdrEditionApprovedEvent
+    | AdrRetiredEvent
     | ReqProofRecordedEvent
     | WorkPackageTransitionedEvent
     | WorkPackageChangedEvent

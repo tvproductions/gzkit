@@ -18,6 +18,8 @@ from gzkit import acceptance_store, reports
 from gzkit.config import GzkitConfig, PathConfig
 from gzkit.events import (
     AcceptanceRecordedEvent,
+    AdrEditionApprovedEvent,
+    AdrRetiredEvent,
     BaselinedReq,
     CatalogReqAdmittedEvent,
     DiscrepancyClearedEvent,
@@ -51,6 +53,7 @@ from gzkit.ledger_producer_probe_errors import (
     AcceptanceSubjectError,
     AdmissionMismatchError,
     ArchiveIndexLinkError,
+    DecisionMismatchError,
     ExpiredLockEvictedError,
     LeaseExpiryEventTypeError,
     LeaseExpiryMismatchError,
@@ -714,6 +717,94 @@ def _probe_specification_approval(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="outcome_specification_approved",
         producer="gzkit.catalog_ledger.book_approval",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+_DECISION_ID = "ADR-0001-probe-decision"
+_DECISION_PATH = "docs/design/decisions/ADR-0001-001-probe-decision.md"
+
+
+def _probe_adr_edition_approval(root: Path) -> ProducerObservation:
+    """Approve one edition, then approve with no words; one booked, the second refused."""
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+    from gzkit.models import decision_ledger  # noqa: PLC0415 - the writer; import only when probed
+
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    ledger = Ledger(ledger_path)
+
+    def approve(words: str) -> object:
+        asked = decision_ledger.EditionApproval(
+            _DECISION_ID, "ADR-0001-001", _DECISION_PATH, "0" * 7, "0" * 64, _AUTHOR, words
+        )
+        return decision_ledger.book_edition_approval(
+            ledger, lambda _reading: asked, then=lambda _event: None
+        )
+
+    approve(_STATEMENT)
+    _expect_refusal(
+        lambda: approve(" "),
+        "an approval with no words",
+        refusal=decision_ledger.DecisionLedgerError,
+        reason="the operator's words",
+    )
+    persisted, rows = _rows_of(ledger_path, "adr_edition_approved")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, AdrEditionApprovedEvent):
+        raise WriterEventTypeError
+    if (event.id, event.edition, event.attestor) != (_DECISION_ID, "ADR-0001-001", _AUTHOR):
+        raise DecisionMismatchError
+    if decision_ledger.decision_state(ledger, _DECISION_ID).state != "Current":
+        raise DecisionMismatchError
+    return ProducerObservation(
+        event_type="adr_edition_approved",
+        producer="gzkit.models.decision_ledger.book_edition_approval",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_adr_retirement(root: Path) -> ProducerObservation:
+    """Retire a decision, then retire it again; one booked, the second refused."""
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+    from gzkit.models import decision_ledger  # noqa: PLC0415 - the writer; import only when probed
+
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    ledger = Ledger(ledger_path)
+
+    def retire() -> object:
+        asked = decision_ledger.Retirement(
+            _DECISION_ID, "No longer applies.", None, _AUTHOR, _STATEMENT
+        )
+        return decision_ledger.book_retirement(ledger, lambda _reading: asked, then=lambda _e: None)
+
+    retire()
+    _expect_refusal(
+        retire,
+        "a second retirement",
+        refusal=decision_ledger.DecisionLedgerError,
+        reason="already Retired",
+    )
+    persisted, rows = _rows_of(ledger_path, "adr_retired")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, AdrRetiredEvent):
+        raise WriterEventTypeError
+    if (event.id, event.replaced_by, event.attestor) != (_DECISION_ID, None, _AUTHOR):
+        raise DecisionMismatchError
+    if decision_ledger.decision_state(ledger, _DECISION_ID).state != "Retired":
+        raise DecisionMismatchError
+    return ProducerObservation(
+        event_type="adr_retired",
+        producer="gzkit.models.decision_ledger.book_retirement",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -1998,6 +2089,8 @@ _PRODUCERS = {
     "outcome_transitioned": "gzkit.catalog_ledger.record_outcome_transition",
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
+    "adr_edition_approved": "gzkit.models.decision_ledger.book_edition_approval",
+    "adr_retired": "gzkit.models.decision_ledger.book_retirement",
     "req_proof_recorded": "gzkit.catalog_ledger.record_req_proof",
     "work_package_transitioned": "gzkit.work_package_ledger.record_work_package_transition",
     "work_package_changed": "gzkit.work_package_ledger.record_work_package_change",
@@ -2029,6 +2122,8 @@ _ROOT_PROBES = {
     "outcome_transitioned": _probe_outcome_transition,
     "catalog_req_admitted": _probe_req_admission,
     "outcome_specification_approved": _probe_specification_approval,
+    "adr_edition_approved": _probe_adr_edition_approval,
+    "adr_retired": _probe_adr_retirement,
     "req_proof_recorded": _probe_req_proof,
     "work_package_transitioned": _probe_work_package_transition,
     "work_package_changed": _probe_work_package_change,

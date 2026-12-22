@@ -35,8 +35,10 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.artifact_prefix import active_prefix_matches
+from gzkit.core.domain.identifiers import AdrEdition, AdrRecordId
 from gzkit.core.models import IdKind, id_kind, spelled_chain, spelled_parent
 from gzkit.frontmatter import read_frontmatter
+from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, REQ_ID_PATTERN, load_catalog
 from gzkit.obpi_lifecycle import fold_renames
 from gzkit.registries import registry_path
@@ -116,6 +118,10 @@ class IdentityContext(BaseModel):
         description=(
             "Catalog REQ-nnnn-<slug> -> its outcome, or the repair package a repair REQ is held on"
         ),
+    )
+    decisions: dict[str, str] = Field(
+        default_factory=dict,
+        description="Classic ADR short form ADR-nnnn -> its decision id, ADR-nnnn-<slug>",
     )
 
 
@@ -224,8 +230,39 @@ def _resolve_req(identifier: str, context: IdentityContext) -> Resolution:
     )
 
 
+def _resolve_decision(identifier: str, context: IdentityContext) -> Resolution | None:
+    """Resolve a classic ADR, `ADR-nnnn-<slug>` or `ADR-nnnn`; None for any other id.
+
+    A classic ADR is read from its editions' files under `docs/design/decisions/`, the
+    decision's record (the classic ADR rulings of 2026-11-08, CO-2; operator, 2026-12-22).
+
+    Returns:
+        The decision, or None when *identifier* is not a classic ADR's form.
+
+    Raises:
+        IdResolutionError: The form is a classic ADR's, but no edition of it is on disk.
+
+    """
+    full = AdrRecordId.parse(identifier)
+    if isinstance(full, AdrRecordId):
+        short = full.short
+    else:
+        number = AdrRecordId.parse_short(identifier)
+        if isinstance(number, ValidationErrors):
+            return None
+        short = AdrRecordId.short_of(number)
+    held = context.decisions.get(short)
+    if held is None or (isinstance(full, AdrRecordId) and held != identifier):
+        msg = f"{identifier} names no ADR under docs/design/decisions/"
+        raise IdResolutionError(identifier, msg)
+    return Resolution(identifier=identifier, canonical_id=held, kind=IdKind.ADR, state="active")
+
+
 def resolve(identifier: str, context: IdentityContext) -> Resolution:
     """Return the artifact *identifier* names, or raise :class:`IdResolutionError`."""
+    decision = _resolve_decision(identifier, context)
+    if decision is not None:
+        return decision
     try:
         kind = id_kind(identifier)
     except ValueError as exc:
@@ -573,8 +610,29 @@ def load_identity_context(
             "brief_parents": brief_parents,
             "req_owners": {req: tuple(owners) for req, owners in req_owners.items()},
             "catalog_members": _catalog_members(project_root),
+            "decisions": decision_index(project_root, design_root),
         }
     )
+
+
+def decision_index(project_root: Path, design_root: str) -> dict[str, str]:
+    """Index the classic ADRs by short form, from their editions' file names.
+
+    Returns:
+        ``ADR-nnnn`` -> ``ADR-nnnn-<slug>`` for each decision with an edition on disk.
+
+    """
+    folder = project_root / design_root / "decisions"
+    if not folder.is_dir():
+        return {}
+    found: dict[str, str] = {}
+    for path in sorted(folder.glob("ADR-*.md")):
+        parsed = AdrEdition.parse_file_name(path.name)
+        if isinstance(parsed, ValidationErrors):
+            continue
+        edition, slug = parsed
+        found.setdefault(edition.decision_short, edition.decision_id(slug))
+    return found
 
 
 def _catalog_members(project_root: Path) -> dict[str, str]:

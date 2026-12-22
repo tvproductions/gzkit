@@ -167,6 +167,12 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         # verdict about one is no lineage between artifacts here.
         # The operator's approval of an outcome's specification (§ 13.6), likewise no node.
         "outcome_specification_approved",
+        # A classic ADR's approval and retirement (the classic ADR rulings of 2026-11-08;
+        # operator, 2026-12-22). A classic `ADR-nnnn-<slug>` is not a node of this
+        # projection, which materializes the legacy version-shaped ADRs, so neither
+        # event is lineage between artifacts here.
+        "adr_edition_approved",
+        "adr_retired",
         "outcome_transitioned",
         "patch-release",
         "pipeline_marker_purged",

@@ -188,6 +188,14 @@ class AdmissionMismatchError(ValueError):
         super().__init__("Admission record disagrees with the record the probe booked")
 
 
+class DecisionMismatchError(ValueError):
+    """The decision record differs from the approval or retirement the probe booked."""
+
+    def __init__(self) -> None:
+        """Build the fixed message."""
+        super().__init__("Decision record disagrees with the record the probe booked")
+
+
 class ProofMismatchError(ValueError):
     """The REQ proof record differs from the REQ the catalog holds."""
 
