@@ -129,7 +129,8 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
 
 Not yet in the store, though ruled:
 
-- the capability records, `capabilities.json` (RP-11 rulings 5 to 7);
+- the capability records, `capabilities.json` (RP-11 rulings 5 to 7); *landed 2026-12-17*, written by
+  `gz catalog capability` since 2026-12-20, its first record `SES1` since 2026-12-22;
 - the feature package, *"to be named when its store lands"*; *amended 2026-12-07*, `FP-nnnn-<slug>`
   (W33), in RP-4's store;
 - the return to service package (#1303); *amended 2026-12-07*, `RTS-nnnn-<slug>` (W32);

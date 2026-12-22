@@ -17,9 +17,11 @@ from unittest.mock import patch
 
 from pydantic import ValidationError as PydanticValidationError
 
+from gzkit.catalog_ledger import admitted_reqs, intakes
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.governance.trust_audits.catalog_sources import heading_anchors
+from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
     Capability,
@@ -904,7 +906,7 @@ class TestWorkPackages(_Tree):
 
 
 class TestLiveTree(unittest.TestCase):
-    """The repository's own catalog: the legend seeded, no outcome or catalog REQ admitted."""
+    """The repository's own catalog: the legend seeded, every record in it admitted."""
 
     def test_the_repository_passes_its_own_scope(self):
         self.assertEqual(audit_catalog(_REPO), [])
@@ -918,26 +920,19 @@ class TestLiveTree(unittest.TestCase):
         self.assertEqual(by_band, _RULED_BANDS)
 
     def test_no_outcome_or_catalog_req_is_authored_before_admission(self):
-        """RO-3 ruling 2: outcomes and catalog REQs land empty, and enter only through
-        admission (RP-11). Repair REQs are authored on their packages from RP-0012 on
-        (GHI #1441), and work packages from RO-5 tranche 5 on (the RO-9 witness); the
-        store's rules are read by the scope test above."""
+        """RO-3 ruling 2: outcomes and catalog REQs enter only through admission (RP-11),
+        which the ledger books before the store is written. Repair REQs are authored on
+        their packages from RP-0012 on (GHI #1441). The stores land empty in a fresh
+        project (`tests/test_catalog_seed.py`)."""
         # given
-        root = _REPO
+        ledger = Ledger(_REPO / ".gzkit" / "ledger.jsonl")
         # when
-        catalog = load_catalog(root)
+        catalog = load_catalog(_REPO)
         # then
-        self.assertEqual(catalog.outcomes, ())
-        self.assertEqual([r.id for r in catalog.reqs if isinstance(r, CatalogReq)], [])
-
-    def test_the_capability_store_lands_empty(self):
-        """RP-11 ruling 6: each capability is created when its first real outcome needs it."""
-        # given
-        root = _REPO
-        # when
-        catalog = load_catalog(root)
-        # then
-        self.assertEqual(catalog.capabilities, ())
+        outcomes = {outcome.id for outcome in catalog.outcomes}
+        reqs = {req.id for req in catalog.reqs if isinstance(req, CatalogReq)}
+        self.assertEqual(outcomes - set(intakes(ledger)), set())
+        self.assertEqual(reqs - set(admitted_reqs(ledger)), set())
 
     def test_each_file_is_a_declared_config_registry(self):
         from gzkit.governance.trust_audits.config_registry import audit_config_registry

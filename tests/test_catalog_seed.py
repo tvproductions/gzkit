@@ -48,11 +48,13 @@ class TestFreshProject(unittest.TestCase):
             self.assertEqual(scope.exit_code, 0, scope.output)
 
     def test_every_store_starts_empty(self) -> None:
+        """RP-11 ruling 6 among them: a capability waits for its first real outcome."""
         runner = CliRunner()
         with runner.isolated_filesystem():
             self.assertEqual(runner.invoke(main, _INIT).exit_code, 0)
             catalog = load_catalog(Path())
             self.assertEqual(catalog.work_packages, ())
+            self.assertEqual(catalog.capabilities, ())
             self.assertEqual(catalog.outcomes, ())
             self.assertEqual(catalog.reqs, ())
             self.assertEqual(catalog.externals, ())
