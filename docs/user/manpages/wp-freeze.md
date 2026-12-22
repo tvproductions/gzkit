@@ -37,6 +37,9 @@ freeze is refused with exit 3 and names [`gz wp order freeze`](wp-order-freeze.m
 where each order's freeze seals the package's footprint (ruling 56) and approves
 the alterations no earlier order's freeze approved (ruling 63).
 
+A work package that holds a work order refuses this freeze too, with exit 3: it stays
+`initiated` and the freeze is its order's (operator, RP-5, 2026-12-22).
+
 The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 A repair package must carry a valid footprint, as a brief must carry valid Allowed Paths (RO-14 ruling 24), and `gz wp order freeze` holds it to that: it exits 3 on a repair package with no `modules`, on a module that does not exist, on a generated vendor mirror, on a directory not ending `/`, and on a module with no literal root, such as `*.*` or `s*`. A new file is declared by its existing parent directory. The refusal names the recovery: a change order with `--drop-module` and `--module`. A work package reads its outcome's `modules`, so this does not apply to it. The freeze books the footprint on the ledger, which is what the airlock reads from then on.

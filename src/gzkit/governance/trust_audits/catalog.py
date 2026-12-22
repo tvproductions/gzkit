@@ -56,6 +56,7 @@ from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
     DELIVERY_EVENTS_FILE,
+    ORDER_ID_KINDS,
     ORDER_ID_PATTERN,
     PACKAGE_ID_KINDS,
     REQ_ID_PATTERN,
@@ -636,8 +637,8 @@ def order_breaches(catalog: Catalog) -> list[str]:
     """Read the order store against RP-12's rulings 43, 44 and 49.
 
     One id series, compared by number; each alias unique within its package; and each
-    order sitting in a repair package the catalog holds, since a work package keeps
-    its five states until RP-14 moves construction onto the order (ruling 44).
+    order sitting in a package the catalog holds, `WO-` in a work package and `RO-` in a
+    repair package (requirements model § 13.2; the RP-5 ruling of 2026-12-22).
 
     Returns:
         Each breach as a sentence naming its ruling, empty when the store holds.
@@ -653,16 +654,17 @@ def order_breaches(catalog: Catalog) -> list[str]:
     kinds = {package.id: package.kind for package in catalog.work_packages}
     for order in catalog.orders:
         kind = kinds.get(order.work_package)
-        if kind == "repair":
+        if kind is not None and isinstance(
+            ORDER_ID_KINDS[kind].parse(order.id), ORDER_ID_KINDS[kind]
+        ):
             continue
         breaches.append(
             f"Order {order.id} names {order.work_package}, which "
             f"data/{CATALOG_FILES['work_packages']} does not hold; an order sits in a package "
             "the catalog holds."
             if kind is None
-            else f"Order {order.id} sits in work package {order.work_package}; a work "
-            "package keeps its five states until RP-14 moves construction onto the order "
-            "(RP-12 ruling 44)."
+            else f"Order {order.id} sits in {kind} package {order.work_package}; a {kind} "
+            f"package's order is {ORDER_ID_KINDS[kind].forms()[0]} (requirements model § 13.2)."
         )
     return breaches
 

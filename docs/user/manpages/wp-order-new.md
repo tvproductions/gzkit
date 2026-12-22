@@ -50,10 +50,12 @@ is touched, so a refusal writes nothing.
   refuses a store missing an order the ledger names. The next id numbers past
   every order any ledger row names, a voided row included, as well as the store's,
   so an id is never reused (GHI #1351).
-- It sits in a repair package that is initiated and not closed: the package stays
+- It sits in a package that is initiated and not closed: the package stays
   open while its orders are found, and its close reads every order's Gate 5
-  (rulings 2, 44). A work package keeps its five states until RP-14 moves
-  construction onto the order, so an order on one is refused (ruling 44).
+  (rulings 2, 44). A repair package takes a repair order and a work package a work
+  order, whose freeze and Gate 5 sit at the order while the package stays
+  `initiated` (operator, RP-5, 2026-12-22). A work order opens and freezes today;
+  its dispatch, block and unblock are refused until RP-5 builds them.
 
 A refusal names the flag at fault, why, and the call to re-run, and writes
 nothing, in the store or the ledger. A store that breaks its rules before the
@@ -69,7 +71,7 @@ order with [`gz wp order close`](wp-order-close.md)
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated),
-work package `WP-0002-resume` and repair package `WP-0003-idle` (not initiated):
+work package `WP-0002-resume` (initiated) and repair package `WP-0003-idle` (not initiated):
 
 ```console
 $ uv run gz wp order new RP-0001-stamp --slug import --purpose "Restore the stamp generator's public import." --operator-text "open the import order" --alias O2
@@ -86,11 +88,7 @@ on the ledger (RP-12 ruling 52). Nothing was written; correct the call and
 re-run `uv run gz wp order new <WP-id> --slug <slug> --purpose <text>
 --operator-text <words>`.
 $ uv run gz wp order new WP-0002-resume --slug resume --purpose "Resume it." --operator-text "open it"
-Order RO-0002-resume sits in work package WP-0002-resume; a work package
-keeps its five states until RP-14 moves construction onto the order (RP-12
-ruling 44). The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
-Nothing was written; correct the call and re-run `uv run gz wp order new <WP-id>
---slug <slug> --purpose <text> --operator-text <words>`.
+Wrote WO-0001-resume in WP-0002-resume (work).
 $ uv run gz wp order new WP-0003-idle --slug idle --purpose "Idle." --operator-text "open it"
 Work package WP-0003-idle is not initiated. An order is written into a repair
 package that is initiated and not closed, since its close reads every order's
@@ -132,7 +130,7 @@ repair the store before writing again.
 | 0 | Written |
 | 1 | The work package is not in the store |
 | 2 | Usage error |
-| 3 | The record or its opening is refused: the slug, an empty field or `--operator-text`, an alias, the package's kind or its state, or a store missing a booked order; nothing written |
+| 3 | The record or its opening is refused: the slug, an empty field or `--operator-text`, an alias, the package's state, or a store missing a booked order; nothing written |
 
 ## See also
 

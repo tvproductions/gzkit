@@ -4,9 +4,10 @@ The verbs the operator named on 2026-11-05 (RP-12 ruling 47, *"a"*): a nested
 group on the work-package surface. `accept` waits on the order's own acceptance
 (ruling 60), and `close` is Gate 5 at the order (rulings 73 to 77). `new`
 writes an order's record with the next `RO-/WO-nnnn-<slug>` (ruling 43) through
-`gzkit.order_store`, into a repair package that is initiated and not closed
-(rulings 2, 44); `show` reads it with the kind of the package it sits in. The
-record is thin (ruling 46). A refusal of the rulings exits 3 and writes nothing,
+`gzkit.order_store`, into a package that is initiated and not closed (rulings 2,
+44; a work package by the operator's RP-5 ruling of 2026-12-22); `show` reads it
+with the kind of the package it sits in. The record is thin (ruling 46). A refusal of
+the rulings exits 3 and writes nothing,
 naming the flag at fault and the call to re-run; an unknown package or order
 exits 1. `new` books the order's opening on the
 operator's words before it writes the record (ruling 52), so a refusal writes
@@ -115,7 +116,7 @@ def _schema_errors(exc: PydanticValidationError) -> str:
 def open_package_refusal(
     ledger: Ledger, package: WorkPackage, what: str, why: str
 ) -> tuple[str, str] | None:
-    """Read whether a repair package is open to take ``what``, an order or a repair REQ.
+    """Read whether a package is open to take ``what``, an order or a repair REQ.
 
     ``why`` is the ruling that keeps the package open for it.
 
@@ -129,7 +130,7 @@ def open_package_refusal(
     return (
         f"Work package {package.id} is {state or 'not initiated'}.",
         (
-            f"{what} is written into a repair package that is initiated and not closed, "
+            f"{what} is written into a {package.kind} package that is initiated and not closed, "
             f"{why}; `uv run gz wp initiate {package.id} --operator-text <words>` initiates one."
         ),
     )
@@ -323,9 +324,10 @@ def wp_order_transition_cmd(
     ``fields`` are the ``OrderMove`` fields the verb's flags supplied; a freeze's
     ``baseline`` arrives as ``REQ-nnnn-<slug>@<revision>`` strings and its ``declared``
     controls as ``<kind>:<name>``, each resolved against the project's registries
-    (rulings 266, 268 and 269). A freeze seals the repair
-    package's footprint (ruling 56), so it is refused while that footprint does not
-    hold, and approves the package's alterations no earlier freeze approved (ruling
+    (rulings 266, 268 and 269). A freeze seals the
+    package's footprint (ruling 56), a work package's being its outcome's modules, so a
+    repair package's is refused while its footprint does not hold, and approves the
+    package's alterations no earlier freeze approved (ruling
     63); a commencement crosses the airlock inward on the package's slice (ruling 65).
     Commencement is the coordinator's unstamped call (ruling 144), refused from a
     subagent's call before anything is read; it waits on every tag issued on the

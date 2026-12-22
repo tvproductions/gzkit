@@ -858,6 +858,21 @@ def declared_modules(ledger: Ledger, package: WorkPackage) -> tuple[str, ...]:
     return package.modules if sealed is None else sealed
 
 
+def store_modules(catalog: Catalog, package: WorkPackage) -> tuple[str, ...]:
+    """Read the footprint the store declares for a package, which an order's freeze seals.
+
+    A repair package declares its own; a work package reads its outcome's (RO-14 act 6,
+    `gzkit.work_package_transit`), since an empty seal fences the whole tree (RP-12 ruling 147).
+
+    Returns:
+        The paths, in the order they were declared.
+
+    """
+    if package.kind == "repair":
+        return package.modules
+    return next(o.modules for o in catalog.outcomes if o.id == package.outcome)
+
+
 def _check_baselined(
     held: dict[str, CatalogReq | RepairReq], package: WorkPackage, entry: BaselinedReq
 ) -> None:
@@ -879,8 +894,20 @@ def _check_baselined(
         _refuse(f"{entry.req} is a member of {req.member_of}, not {package.outcome}.")
 
 
-def _check_frozen(catalog: Catalog, package: WorkPackage, move: TransitionRequest) -> None:
-    """Freeze: risk note and receipt, a baseline at the catalog's revisions, every alteration."""
+def _check_frozen(
+    catalog: Catalog, ledger: Ledger, package: WorkPackage, move: TransitionRequest
+) -> None:
+    """Freeze: risk note and receipt, a baseline at the catalog's revisions, every alteration.
+
+    A work package that holds an order never freezes: it has two states, `initiated` and
+    `closed`, and the freeze is its order's (operator, RP-5, 2026-12-22).
+    """
+    if orders := package_order_moves(ledger, package.id):
+        _refuse(
+            f"Work package {package.id} holds {', '.join(orders)}, so it stays initiated and "
+            "its orders freeze their own REQs (the operator's RP-5 ruling of 2026-12-22). Run "
+            "`uv run gz wp order freeze <order-id>` on the order instead."
+        )
     if not (move.risk_note or "").strip() or not (move.review_receipt or "").strip():
         _refuse("A freeze carries the risk note and the reviewer's nine-criteria receipt.")
     if package.kind == "work" and not move.baseline:
@@ -1068,7 +1095,7 @@ def _check_move(
     if move.to_state == "initiated" and not (move.operator_text or "").strip():
         _refuse(f"Work package {package.id} is initiated on the operator's words; none were given.")
     if move.to_state == "frozen":
-        _check_frozen(catalog, package, move)
+        _check_frozen(catalog, ledger, package, move)
     if move.to_state == "closed":
         _check_closed(ledger, package, move)
 

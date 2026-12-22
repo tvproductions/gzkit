@@ -1026,8 +1026,9 @@ frozen with a live Repair dispatch on it counts as in flight (RP-12 ruling 136).
 
 An order is the unit Gate 5 sits at, inside a work package (drydock RP-12 O2).
 Its record lives in `data/catalog/orders.json`, written only by `gz wp order new`,
-as `RO-/WO-nnnn-<slug>`; its kind is its package's, and it sits in a repair package
-until RP-14 moves construction onto the order. The verb books the order's opening,
+as `RO-/WO-nnnn-<slug>`; its kind is its package's, and it sits in an initiated
+repair or work package, a work order opening and freezing only until RP-5 builds
+its run. The verb books the order's opening,
 `order_transitioned` to `opened`, on the operator's words before it writes the
 record, so an order is born on the ledger:
 
@@ -1231,7 +1232,7 @@ uv run gz adr show ADR-nnnn
 ```
 
 Freeze the order on its repair requirements once they are written, then record
-commencement. The freeze seals the repair package's footprint, so a change order
+commencement. The freeze seals the package's footprint, so a change order
 may then only add a path. A requirement is refused when another live order has
 frozen it, an accepted order holding it until its Gate 5; when a proceed already
 delivered it at that revision, new work being a requirement that supersedes it;

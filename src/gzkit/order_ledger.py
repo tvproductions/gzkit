@@ -9,8 +9,10 @@ proceed on landed commits (REQ-0010-landed-close-on-final-point), with
 the decision, the attestor, the operator's verbatim words and the field the
 decision names, the others refused (ruling 73); a redirect names an order of the
 same package already opened and not frozen (ruling 75). A freeze carries the risk note,
-the reviewer's receipt and a baseline of the repair REQs held on the order's
-package (rulings 2, 45), each REQ in one live order's frozen baseline at a time,
+the reviewer's receipt and a baseline: a repair order's the repair REQs held on its
+package (rulings 2, 45), a work order's the catalog REQs of its package's outcome
+(requirements model § 13.1, W20 and W21), its package staying `initiated` (operator,
+RP-5, 2026-12-22); each REQ in one live order's frozen baseline at a time,
 an accepted order holding its REQs until its Gate 5 (rulings 53 and 82), never a
 REQ a proceed holds at that revision (ruling 81) nor a superseded REQ, the refusal
 naming each head of its chains (rulings 85 and 87), and never on an empty baseline
@@ -45,7 +47,7 @@ from gzkit.events import (
     OrderTransitionedEvent,
     WorkPackageDecision,
 )
-from gzkit.models.catalog import RepairReq
+from gzkit.models.catalog import CatalogReq, RepairReq
 from gzkit.mx.inspection_points import (
     final_point_id,
     final_signed,
@@ -60,12 +62,13 @@ from gzkit.work_package_ledger import (
     footprint_sealed,
     hold_refusal,
     package_held_reqs,
+    store_modules,
     work_package_state,
 )
 
 if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
-    from gzkit.models.catalog import Catalog, CatalogReq, Order, WorkPackage
+    from gzkit.models.catalog import Catalog, Order, WorkPackage
     from gzkit.work_package_run import CommitRead
 
 #: Each state's next state. A table rather than an order of states, so an edge is
@@ -335,25 +338,44 @@ def _live_holders(ledger: Ledger, order: Order) -> dict[str, str]:
     }
 
 
+def _check_bindable(req: CatalogReq | RepairReq, order: Order, package: WorkPackage) -> None:
+    """Hold a REQ to what the order binds: its package's repair REQs, or its outcome's REQs.
+
+    A repair order binds the repair REQs held on its package (RP-12 rulings 2 and 45); a
+    work order the catalog REQs of the outcome its package declares (W20, W21).
+    """
+    if package.kind == "work":
+        if isinstance(req, CatalogReq) and req.member_of == package.outcome:
+            return
+        where = f"a member of {req.member_of}" if isinstance(req, CatalogReq) else "a repair REQ"
+        _refuse(
+            f"{req.id} is {where}; work order {order.id} freezes only catalog REQs of "
+            f"{package.outcome}, the outcome its package {package.id} declares (requirements "
+            "model § 13.1, W20 and W21)."
+        )
+    if not isinstance(req, RepairReq) or req.held_on != order.work_package:
+        where = f"held on {req.held_on}" if isinstance(req, RepairReq) else "a catalog REQ"
+        _refuse(
+            f"{req.id} is {where}; order {order.id} freezes only the repair REQs held "
+            f"on its package {order.work_package} (RP-12 rulings 2 and 45)."
+        )
+
+
 def _check_entry(
     held: dict[str, CatalogReq | RepairReq],
     holders: dict[str, str],
     order: Order,
+    package: WorkPackage,
     entry: BaselinedReq,
 ) -> None:
-    """One baseline entry: the package's own repair REQ, outside every other live baseline."""
+    """One baseline entry: a REQ the order binds, outside every other live baseline."""
     req = held.get(entry.req)
     if req is None or req.revision != entry.revision:
         _refuse(f"{entry.req} at revision {entry.revision} is not a REQ the catalog holds.")
-    if not isinstance(req, RepairReq) or req.held_on != order.work_package:
-        where = f"held on {req.held_on}" if isinstance(req, RepairReq) else "a catalog REQ"
-        _refuse(
-            f"{entry.req} is {where}; order {order.id} freezes only the repair REQs held "
-            f"on its package {order.work_package} (RP-12 rulings 2 and 45)."
-        )
+    _check_bindable(req, order, package)
     if (holder := holders.get(entry.req)) not in {None, ""}:
         _refuse(
-            f"{entry.req} is in the frozen baseline of live order {holder}; a repair REQ "
+            f"{entry.req} is in the frozen baseline of live order {holder}; a REQ "
             "sits in one live order's baseline at a time, until that order is stopped or "
             "closed (RP-12 ruling 53); an accepted order holds it until its Gate 5 (ruling "
             "82). Freeze without it, or split it with a REQ that supersedes it."
@@ -361,7 +383,7 @@ def _check_entry(
 
 
 def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMove) -> None:
-    """Freeze: the note, the receipt, and a baseline of the package's own repair REQs."""
+    """Freeze: the note, the receipt, and a baseline of the REQs the order binds."""
     if landed_final_recorded(ledger, order.id):
         _refuse(
             f"Order {order.id}'s landed final point, {final_point_id(order.id)}, is recorded, "
@@ -370,18 +392,24 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
         )
     if not (move.risk_note or "").strip() or not (move.review_receipt or "").strip():
         _refuse("A freeze carries the risk note and the reviewer's nine-criteria receipt.")
+    package = _package(catalog, order)
     if not move.baseline:
+        binds, route = (
+            (f"catalog REQ of {package.outcome}", "Admit one with `uv run gz catalog req`")
+            if package.kind == "work"
+            else (f"repair REQ held on {package.id}", "Write one with `uv run gz wp req new`")
+        )
         _refuse(
-            f"Order {order.id} freezes at least one repair REQ held on {order.work_package}; "
+            f"Order {order.id} freezes at least one {binds}; "
             "an order frozen on nothing takes no dispatch and reaches no acceptance (RP-12 "
-            "ruling 61). Write one with `uv run gz wp req new`, then freeze on it."
+            f"ruling 61). {route}, then freeze on it."
         )
     held = {req.id: req for req in catalog.reqs}
     holders = _live_holders(ledger, order)
     delivered = set(package_held_reqs(ledger, order.work_package))
     successors = _req_successors(catalog)
     for entry in move.baseline:
-        _check_entry(held, holders, order, entry)
+        _check_entry(held, holders, order, package, entry)
         _check_not_superseded(successors, entry.req)
         if f"{entry.req}@{entry.revision}" in delivered:
             _refuse(
@@ -391,8 +419,7 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
                 "new` (rulings 50 and 83)."
             )
     _check_declared_controls(order, move)
-    package = _package(catalog, order)
-    _check_seal_grows(ledger, package)
+    _check_seal_grows(catalog, ledger, package)
     _check_alterations(ledger, order, package, move)
 
 
@@ -450,15 +477,17 @@ def _chain_heads(successors: dict[str, list[str]], req: str) -> list[str]:
     return heads
 
 
-def _check_seal_grows(ledger: Ledger, package: WorkPackage) -> None:
+def _check_seal_grows(catalog: Catalog, ledger: Ledger, package: WorkPackage) -> None:
     """Refuse a freeze whose store dropped a path the seal declares (RP-12 ruling 71)."""
     if not footprint_sealed(ledger, package.id):
         return
-    if dropped := [m for m in declared_modules(ledger, package) if m not in package.modules]:
+    stored = store_modules(catalog, package)
+    if dropped := [m for m in declared_modules(ledger, package) if m not in stored]:
+        store = "work_packages" if package.kind == "repair" else "outcomes"
         _refuse(
             f"{package.id}'s store dropped {', '.join(dropped)}, which an order's freeze "
             "sealed; a sealed footprint only grows (RP-12 rulings 56 and 71). Restore each "
-            "path in data/catalog/work_packages.json, then freeze again."
+            f"path in data/catalog/{store}.json, then freeze again."
         )
 
 
@@ -1045,7 +1074,7 @@ def _check_move(
     if package_state != "initiated":
         _refuse(
             f"Work package {order.work_package} is {package_state or 'not initiated'}; an order "
-            "moves only while its repair package is initiated and not closed, since the "
+            "moves only while its package is initiated and not closed, since the "
             "package's close reads every order's Gate 5 (RP-12 rulings 2 and 44)."
         )
     if move.to_state == "frozen":
@@ -1155,7 +1184,11 @@ def _transition_event(
             "work_package": order.work_package,
             "from_state": current,
             "evidence": move.evidence.strip(),
-            "modules": _package(catalog, order).modules if move.to_state == "frozen" else (),
+            "modules": (
+                store_modules(catalog, _package(catalog, order))
+                if move.to_state == "frozen"
+                else ()
+            ),
             # Ruling 184: acceptance books each carry it admitted, which Gate 5 reads.
             "carried": (
                 carry_standing(ledger, order.id).carried if move.to_state == "accepted" else ()

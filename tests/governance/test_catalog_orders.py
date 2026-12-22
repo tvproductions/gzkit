@@ -4,8 +4,9 @@
 `RO-/WO-nnnn-<slug>`, one grammar for both kinds, its kind read from its package
 (ruling 43); the catalog's record is thin, holding its id, its package, its
 aliases, its purpose and its procedure and no REQ list, since the `frozen`
-event is the binding (ruling 46); a work package keeps its five states
-until RP-14 moves construction onto the order (ruling 44).
+event is the binding (ruling 46); a work order sits in a work package and a
+repair order in a repair package (requirements model § 13.2; the operator's RP-5
+ruling of 2026-12-22).
 """
 
 import json
@@ -79,11 +80,16 @@ class TestOrderStore(_Tree):
         self.assertEqual([e.field for e in errors], ["orders"])
         self.assertIn("RP-0009-gone", errors[0].message)
 
-    def test_an_order_on_a_delivery_package_waits_for_rp14(self):
+    def test_a_work_order_on_a_work_package_the_catalog_holds_passes(self):
         self.write("orders", [_order("WO-0001-a", work_package="WP-0002-d")])
-        errors = self.audit()
-        self.assertEqual([e.field for e in errors], ["orders"])
-        self.assertIn("ruling 44", errors[0].message)
+        self.assertEqual(self.audit(), [])
+
+    def test_an_orders_id_is_its_packages_kind(self):
+        """Requirements model § 13.2: `WO-` in a work package, `RO-` in a repair package."""
+        for order_id, package in (("RO-0001-a", "WP-0002-d"), ("WO-0001-a", "RP-0001-x")):
+            with self.subTest(order_id=order_id):
+                self.write("orders", [_order(order_id, work_package=package)])
+                self.assertEqual(self.fields(), ["orders"])
 
     def test_an_order_breach_names_why_its_package_is_refused(self):
         # output-contract: a breach's what-failed part, RP-12 ruling 101
@@ -97,12 +103,11 @@ class TestOrderStore(_Tree):
                 ),
             ),
             (
-                "WO-0001-a",
+                "RO-0001-a",
                 "WP-0002-d",
                 (
-                    "Order WO-0001-a sits in work package WP-0002-d; a work package keeps "
-                    "its five states until RP-14 moves construction onto the order (RP-12 ruling "
-                    "44)."
+                    "Order RO-0001-a sits in work package WP-0002-d; a work package's order is "
+                    "WO-nnnn-<slug> (requirements model § 13.2)."
                 ),
             ),
         ):

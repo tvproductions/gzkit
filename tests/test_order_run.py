@@ -419,7 +419,7 @@ class BlockOnAnOrder(_OrderRun):
 
 
 class OrderOnADeliveryPackage(_OrderRun):
-    """A work package holds no orders, so a run verb refuses its --order (ruling 44)."""
+    """A work order's run is not built yet, so a run verb refuses its --order (RP-5)."""
 
     def test_each_run_verb_refuses_an_order_on_a_delivery_package_in_three_parts(self) -> None:
         # output-contract: guardrail-feedback-prose's three parts, RP-12 rulings 44 and 103
@@ -458,10 +458,11 @@ class OrderOnADeliveryPackage(_OrderRun):
         for verb, call in calls.items():
             with self.subTest(verb=verb):
                 self.assertEqual(
-                    self.refused("holds no orders", call),
-                    "Package WP-0005-feat is a work package and holds no orders; a "
-                    "work package keeps its five states until RP-14 moves construction onto "
-                    f"the order (RP-12 ruling 44). Re-run the call without --order {_ORDER}.",
+                    self.refused("not built yet", call),
+                    "Package WP-0005-feat is a work package, and a work order's dispatch, block "
+                    "and unblock are not built yet: its order opens and freezes only (RP-5, the "
+                    f"operator's ruling of 2026-12-22). Leave {_ORDER} as it stands until they "
+                    "land.",
                 )
 
 

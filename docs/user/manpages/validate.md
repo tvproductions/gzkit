@@ -3443,8 +3443,9 @@ The structure checks:
   REQ names one `reqs.json` holds (the 2026-10-28 amendment);
 - an order's number is used once, compared as a number (RP-12 ruling 43); its
   alias is unique within its package and never shaped as an order's or a
-  package's id (rulings 43, 49); it sits in a repair package `work_packages.json`
-  holds, a work package keeping its five states until RP-14 (ruling 44).
+  package's id (rulings 43, 49); it sits in a package `work_packages.json`
+  holds, `WO-` in a work package and `RO-` in a repair package (requirements
+  model § 13.2).
 
 - a repair REQ is held on a repair package `work_packages.json` holds and names
   a problem report that package carries; its `aligns_to` names a catalog REQ the

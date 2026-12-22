@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-09
 metadata:
-  skill-version: "0.43.0"
+  skill-version: "0.44.0"
 model: sonnet
 ---
 
@@ -126,12 +126,11 @@ operator on `--attestor g0 --operator-text "<their exact words>"` (rulings 221, 
 | `alteration` | operator | `--item <id>` (`--configuration-change` for a new one) |
 | `departure` | operator | `--item <id> --form deviation\|waiver --duration temporary\|permanent [--clear-by] [--stop <booking>]` |
 
-An order sits inside a package: the unit Gate 5 sits at (RP-12 O2). Write its
-record with the next `RO-/WO-nnnn-<slug>`; its kind is its package's. Only a repair
-package that is initiated and not closed takes one until RP-14, and an alias is
-unique within its package (rulings 43 to 49). The order is born on the ledger:
-the verb books its `order_transitioned` to `opened` on the operator's words
-before it writes the record (ruling 52):
+An order sits inside a package: the unit Gate 5 sits at (RP-12 O2). Write its record with
+the next `RO-/WO-nnnn-<slug>`; its kind is its package's, which is initiated and not closed.
+A work order opens and freezes only until RP-5 builds its run, its package staying `initiated`
+and never freezing itself. An alias is unique within its package (rulings 43 to 49). The
+verb books `order_transitioned` to `opened` on the operator's words first (ruling 52):
 
 ```bash
 uv run gz wp order new <WP-id> --slug <slug> --purpose "<what it restores>" \

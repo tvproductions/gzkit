@@ -2,9 +2,9 @@
 
 `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: `gz wp order new`
 writes an order's record with the next `RO-/WO-nnnn-<slug>` (rulings 43, 47), a thin
-record naming its package, aliases, purpose and procedure (ruling 46), on a
-repair package only until RP-14 (ruling 44). A refusal exits 3 and writes
-nothing; an unknown package or order exits 1.
+record naming its package, aliases, purpose and procedure (ruling 46), on an
+initiated repair package or, since the operator's RP-5 ruling of 2026-12-22, work
+package. A refusal exits 3 and writes nothing; an unknown package or order exits 1.
 """
 
 import argparse
@@ -22,6 +22,7 @@ from gzkit.cli.main import _build_parser
 from gzkit.dispatch_stamp import STAMP_ID_ENV, STAMP_ROOT_ENV
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.order_ledger import OrderLedgerError
+from gzkit.work_package_fence import fenced_packages
 from tests.commands.common import CliRunner, _quick_init
 from tests.test_order_ledger import _raised
 
@@ -43,7 +44,7 @@ def _package(wp_id: str, kind: str, issues: list[int]) -> dict[str, object]:
     }
 
 
-_OUTCOME = {
+_OUTCOME: dict[str, Any] = {
     "id": "OUT-0011-ses1-1",
     "code": "SES1.1",
     "capability": "SES1",
@@ -273,11 +274,6 @@ class OrderNewTests(_OrderCase):
         self.new("resume", package="WP-0002-resume", code=3)
         self.new("idle", package="RP-0003-idle", code=3)
         self.assertEqual(_ledger_rows(), before)
-
-    def test_an_order_on_a_delivery_package_is_refused_and_nothing_written(self) -> None:
-        output = self.new("resume", package="WP-0002-resume", code=3)
-        self.assertIn("ruling 44", output)
-        self.assertEqual(_orders(), [])
 
     def test_a_package_not_initiated_or_closed_takes_no_order(self) -> None:
         """Rulings 2 and 44: the package is open while its orders are found."""
@@ -648,6 +644,151 @@ class OrderLifecycleTests(_LifecycleCase):
         shown = self.json_of(self.gz("show", "RO-0001-import", "--json"))
         self.assertEqual(shown["state"], "frozen")
         self.assertEqual(shown["baseline"], {"REQ-0001-stamp": 1})
+
+
+def _catalog_req(req_id: str, outcome: str, revision: int = 1, **fields: object) -> dict[str, Any]:
+    return {
+        "id": req_id,
+        "specialization": "catalog",
+        "member_of": outcome,
+        "statement": "A resumed session names its next step, because it was lost.",
+        "criteria": [{"state_or_input": "a", "required_outcome": "b", "evidence": "c"}],
+        "kind": "BEHAVIOR",
+        "revision": revision,
+        "derives_from": [],
+        "applies_to": [],
+        "significant": False,
+        "decided_by": None,
+        **fields,
+    }
+
+
+class WorkOrderTests(_OrderCase):
+    """A work order under an initiated work package (the RP-5 ruling of 2026-12-22, W20, W21).
+
+    The package stays `initiated` while its order opens and freezes; the freeze binds
+    catalog REQs of the package's outcome at their current edit count.
+    """
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        catalog = Path("data") / "catalog"
+        other = {**_OUTCOME, "id": "OUT-0012-ses1-2", "code": "SES1.2", "modules": ["docs/"]}
+        packages = json.loads((catalog / "work_packages.json").read_text(encoding="utf-8"))
+        packages["work_packages"].append(_package("WP-0003-again", "work", []))
+        reqs = [
+            _catalog_req("REQ-0001-resume", _OUTCOME["id"], revision=3),
+            _catalog_req("REQ-0002-elsewhere", "OUT-0012-ses1-2"),
+            _catalog_req("REQ-0003-old", _OUTCOME["id"]),
+            _catalog_req("REQ-0004-new", _OUTCOME["id"], supersedes="REQ-0003-old"),
+        ]
+        self.store("outcomes", [_OUTCOME, other])
+        self.store("work_packages", packages["work_packages"])
+        self.store("reqs", reqs)
+        for package in ("WP-0002-resume", "WP-0003-again"):
+            self.wp("initiate", package, "--operator-text", "build it")
+        self.new("resume", package="WP-0002-resume")
+
+    def store(self, kind: str, entries: list[Any]) -> None:
+        path = Path("data") / "catalog" / f"{kind}.json"
+        path.write_text(json.dumps({"_doc": "Fixture catalog.", kind: entries}), encoding="utf-8")
+
+    def wp(self, *args: str, code: int = 0) -> str:
+        result = self.runner.invoke(main, ["wp", *args])
+        self.assertEqual(result.exit_code, code, result.output)
+        return " ".join(result.output.split())
+
+    def freeze(self, *reqs: str, order: str = "WO-0001-resume", code: int = 0) -> str:
+        named = [part for req in reqs for part in ("--baseline", req)]
+        rest = ("--risk-note", "R", "--review-receipt", "review-01", "--evidence", "E")
+        return self.gz("freeze", order, *named, *rest, code=code)
+
+    def refused(self, *reqs: str, order: str = "WO-0001-resume") -> str:
+        before = _ledger_rows()
+        output = self.freeze(*reqs, order=order, code=3)
+        self.assertEqual(_ledger_rows(), before)
+        return output
+
+    def test_an_initiated_work_package_takes_a_work_order(self) -> None:
+        self.assertEqual(
+            [(o["id"], o["work_package"]) for o in _orders()],
+            [("WO-0001-resume", "WP-0002-resume")],
+        )
+        opened = [r for r in _ledger_rows() if r["event"] == "order_transitioned"]
+        self.assertEqual([r["to_state"] for r in opened], ["opened"])
+        self.assertEqual([e for e in audit_catalog(Path.cwd()) if e.field == "orders"], [])
+
+    def test_the_freeze_books_the_req_at_its_edit_count_and_the_package_stays_initiated(
+        self,
+    ) -> None:
+        self.freeze("REQ-0001-resume@3")
+        rows = _ledger_rows()
+        frozen = [r for r in rows if r["event"] == "order_transitioned"][-1]
+        self.assertEqual(frozen["to_state"], "frozen")
+        self.assertEqual(frozen["baseline"], [{"req": "REQ-0001-resume", "revision": 3}])
+        moves = [
+            r["to_state"]
+            for r in rows
+            if r["event"] == "work_package_transitioned" and r["work_package"] == "WP-0002-resume"
+        ]
+        self.assertEqual(moves, ["initiated"])
+
+    def test_the_freeze_seals_the_outcomes_modules_so_the_fence_never_takes_the_tree(self) -> None:
+        """An empty seal fences every write (RP-12 ruling 147); the outcome's paths are sealed."""
+        self.freeze("REQ-0001-resume@3")
+        (fence,) = fenced_packages(Path.cwd())
+        self.assertEqual((fence.order, fence.footprint), ("WO-0001-resume", ("src/",)))
+        self.assertTrue(fence.holds("src/session.py"))
+        self.assertFalse(fence.holds("docs/session.md"))
+
+    def test_a_later_freeze_is_refused_once_the_outcome_dropped_a_sealed_path(self) -> None:
+        """RP-12 ruling 71 read on the outcome, whose record holds a work package's paths."""
+        self.freeze("REQ-0001-resume@3")
+        self.new("second", package="WP-0002-resume")
+        self.store("outcomes", [{**_OUTCOME, "modules": ["docs/"]}])
+        output = self.refused("REQ-0004-new@1", order="WO-0002-second")
+        self.assertIn("src/", output)
+        self.assertIn("data/catalog/outcomes.json", output)
+
+    def test_a_req_off_its_edit_count_or_outside_the_outcome_is_refused(self) -> None:
+        for req, why in (
+            ("REQ-0001-resume@2", "is not a REQ the catalog holds"),
+            ("REQ-0002-elsewhere@1", "OUT-0012-ses1-2"),
+            ("REQ-0003-old@1", "superseded by REQ-0004-new"),
+        ):
+            with self.subTest(req=req):
+                self.assertIn(why, self.refused(req))
+
+    def test_a_repair_req_is_refused_in_a_work_order(self) -> None:
+        self.wp(
+            "req", "new", "RP-0001-stamp", "--slug", "stamp", "--statement", "It imports.",
+            "--criterion", "an import|ok|a test", "--kind", "BEHAVIOR", "--problem-report", "1301",
+        )  # fmt: skip
+        self.assertIn("a repair REQ", self.refused("REQ-0005-stamp@1"))
+
+    def test_an_empty_baseline_names_the_catalog_not_the_repair_verb(self) -> None:
+        output = self.refused()
+        self.assertIn("catalog REQ", output)
+        self.assertNotIn("gz wp req new", output)
+
+    def test_one_open_order_binds_a_catalog_req_at_a_time_across_packages(self) -> None:
+        """W21: the second order may sit in another package that declares the same outcome."""
+        self.freeze("REQ-0001-resume@3")
+        self.new("again", package="WP-0003-again")
+        self.assertIn(
+            "live order WO-0001-resume", self.refused("REQ-0001-resume@3", order="WO-0002-again")
+        )
+
+    def test_a_package_holding_an_order_never_freezes_itself(self) -> None:
+        """The operator's ruling: the package has two states, and freeze is the order's."""
+        before = _ledger_rows()
+        output = self.wp(
+            "freeze", "WP-0002-resume", "--baseline", "REQ-0001-resume@3", "--risk-note", "R",
+            "--review-receipt", "review-01", "--evidence", "E", code=3,
+        )  # fmt: skip
+        self.assertIn("uv run gz wp order freeze", output)
+        self.assertEqual(_ledger_rows(), before)
 
 
 class OrderRedirectNamesTests(_LifecycleCase):

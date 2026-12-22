@@ -1,6 +1,6 @@
 # gz wp order freeze
 
-Freeze an opened order's REQ baseline, seal its repair package's footprint,
+Freeze an opened order's REQ baseline, seal its package's footprint,
 approve the package's alterations due at this freeze and declare the controls the
 order restores untagged.
 
@@ -34,11 +34,13 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
 `closed` is Gate 5 at the order, [`gz wp order close`](wp-order-close.md).
 
 - The freeze carries the risk note, the reviewer's receipt and the baseline. Each
-  baseline entry is a repair REQ held on the order's own package, at the revision
-  the catalog holds (RP-12 rulings 2 and 45), and the baseline holds at least one:
+  baseline entry is a REQ at the revision the catalog holds, its edit count: a
+  repair order's is a repair REQ held on its own package (RP-12 rulings 2 and 45), a
+  work order's a catalog REQ of the outcome its work package declares (requirements
+  model § 13.1, W20 and W21). The baseline holds at least one:
   an order frozen on nothing could take no dispatch and reach no acceptance
   (ruling 61).
-- A repair REQ sits in one live order's frozen baseline at a time. A REQ another
+- A REQ sits in one live order's frozen baseline at a time. A REQ another
   order's freeze holds is refused until that order is stopped or closed (ruling
   53); an accepted order holds it until its Gate 5, so no second order freezes it
   while the first awaits the operator (ruling 82).
@@ -57,10 +59,10 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   (`src/`) to a footprint path is refused by the write hook, even with the MX
   hangar open, and by the commit guard, while a write outside it passes; an order
   frozen on an empty seal holds the whole tree (rulings 116, 145 to 147).
-- The freeze seals the repair package's footprint: the event records the
-  package's paths, and from then on `gz wp show` and the acceptance fence read the
+- The freeze seals the package's footprint, which a repair package declares and a
+  work package reads from its outcome's `modules`: the event records the paths, and from then on `gz wp show` and the acceptance fence read the
   latest order freeze plus the change orders after it, never the store, and a
-  change order may no longer drop a path (ruling 56). The package must declare a
+  change order may no longer drop a path (ruling 56). A repair package must declare a
   footprint that holds, as a package's own freeze requires (RO-14 ruling 24). A
   path the package's own work moved or deleted still holds, as at `gz wp change`,
   so a later order seals it again; once sealed, a missing path the package never
@@ -85,7 +87,9 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   point grammar does not admit (it starts with a letter or digit and holds only
   letters, digits, `.`, `_`, `:` and `-`), a name no registry holds, or a control
   declared twice is refused.
-- The order's repair package must be initiated and not closed (rulings 2 and 44).
+- The order's package must be initiated and not closed (rulings 2 and 44). A work
+  package stays `initiated` while its orders freeze, and one that holds an order
+  refuses its own `gz wp freeze` (operator, RP-5, 2026-12-22).
 
 A refusal names what failed, why, and the call to re-run, and writes nothing.
 
@@ -116,7 +120,7 @@ REQ `RO-0001-import` holds, nor freeze on nothing:
 
 ```console
 $ uv run gz wp order freeze RO-0002-matcher --baseline REQ-0001-import@1 --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence 'nine-criteria review'
-REQ-0001-import is in the frozen baseline of live order RO-0001-import; a repair REQ sits
+REQ-0001-import is in the frozen baseline of live order RO-0001-import; a REQ sits
 in one live order's baseline at a time, until that order is stopped or closed
 (RP-12 ruling 53); an accepted order holds it until its Gate 5 (ruling 82).
 Freeze without it, or split it with a REQ that supersedes it. Nothing was

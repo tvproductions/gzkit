@@ -673,6 +673,11 @@ ruled one; where code holds another, the paragraph *Today* names it.
   work sits on its orders keeps a freeze of its own is put at RP-5's order opening (W80, W84).
   *Amended 2026-12-16* (§ 13.6): a work package holds no REQ baseline of its own, its orders
   freezing theirs; which of RP-5's states it keeps is still RP-5's to rule.
+  *Ruled 2026-12-22* (operator, verbatim: *"A. The work package has two states, `initiated`
+  and `closed`. It stays `initiated` while its orders progress. Freeze and Gate 5 happen at
+  the order. Package close is my separate act."*): `initiated → closed`. Built that day: a work
+  order opens and freezes, and a package holding one refuses its own freeze. The five-state
+  form still runs on a package holding no order until RP-5 removes it.
 - **Return to service package**: open while the flag is open, closed by the operator's
   return-to-service words (W32, W48). **Feature package**: `draft` until every listed outcome is
   admitted, then out of draft, closed by its value attestation (W36, W73, W74).

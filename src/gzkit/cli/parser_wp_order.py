@@ -81,7 +81,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         description=(
             "Write a new order's record with the next RO-/WO-nnnn-<slug> in the one\n"
             "series and book its opening on the operator's words (RP-12 ruling 52).\n"
-            "It sits in a repair package until RP-14 (RP-12 ruling 44)."
+            "It sits in an initiated package: RO- in a repair package, WO- in a work package."
         ),
         epilog=build_epilog(
             [
@@ -124,10 +124,11 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         "freeze",
         help="Freeze an opened order's REQ baseline and seal its package's footprint",
         description=(
-            "Freeze an opened order: its REQ baseline of the package's own repair REQs,\n"
+            "Freeze an opened order: its REQ baseline, a repair order's the repair REQs held\n"
+            "on its package, a work order's the catalog REQs of its package's outcome,\n"
             "the risk note, the reviewer's receipt and every planned alteration no\n"
             "earlier order's freeze approved, and each control it restores untagged.\n"
-            "The freeze seals the repair package's footprint (RP-12 rulings 53, 56,\n"
+            "The freeze seals the package's footprint (RP-12 rulings 53, 56,\n"
             "63, 266, 268 and 269)."
         ),
         epilog=build_epilog(
