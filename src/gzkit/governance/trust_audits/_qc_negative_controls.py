@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from gzkit.acceptance import REVIEW_SCHEMA
-from gzkit.core.domain.identifiers import DispatchId, kind_table
+from gzkit.core.domain.identifiers import DispatchId, OutRecordId, kind_table
 from gzkit.enforcement import create_fixture_tempdir, enforces, get_enforcement_registry
 from gzkit.events import TagHungEvent, TagIssuedEvent
 from gzkit.executables import resolve_executable
@@ -2527,8 +2527,9 @@ def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object
 
 def _nc_outcome(code: str, **fields: object) -> dict[str, object]:
     number = int("".join(ch for ch in code if ch.isdigit()))
+    record = OutRecordId(number=number, slug=code.lower().replace(".", "-"))
     base: dict[str, object] = {
-        "id": f"OUT-{number:04d}-{code.lower().replace('.', '-')}",
+        "id": record.text,
         "code": code,
         "capability": code.partition(".")[0],
         "source": {"door": "operator", "record": _NC_RULING_TS},
