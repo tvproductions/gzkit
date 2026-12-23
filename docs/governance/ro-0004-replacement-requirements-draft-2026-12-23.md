@@ -2,7 +2,7 @@
 
 # RO-0004: replacements for four requirements (draft, 2026-12-23)
 
-**Draft for the operator. Nothing here is written to the catalog, booked or frozen.** The independent nine-criteria review of `REQ-0019` to `REQ-0023` (receipt `arb-step-specreview-d697c219d1a14e43a55fefa7a836ba3f`) passed `REQ-0023` and failed the other four on seven findings, B1 to B7. This draft replaces those four. `REQ-0023-catalog-resume-refuses-altered` stands as approved.
+**Draft for the operator. Nothing here is written to the catalog, booked or frozen.** The independent nine-criteria review of `REQ-0019` to `REQ-0023` (receipt `arb-step-specreview-d697c219d1a14e43a55fefa7a836ba3f`) passed `REQ-0023` and failed the other four on seven findings, B1 to B7. This draft replaces those four. `REQ-0023-catalog-resume-refuses-altered` stands as approved. A second review, of this draft (receipt `arb-step-specreview-22b4605ed11a417bb3ae92ace779c162`), closed B1 to B7, passed the third, the fourth and `REQ-0023`, and failed the first two on three new findings, N1 to N3; the text below is corrected for them. A third review (receipt `arb-step-specreview-e5655cff03fc4d62bdffbdae177f24a4`) passed all five with no blocking finding and closed all ten. It read the four sections below word for word, so any change to them needs another.
 
 **Route.** RP-12 ruling 48: until the edit verb exists, *"an unfrozen repair REQ written in error is left unbound and a corrected one written beside it"*. Each replacement would carry `--supersedes`, so the record names its successor and no order can freeze the old one. All four are `BEHAVIOR`, held on `RP-0005-work-packages`, answering #1455. The next free ids are expected to be `REQ-0024` to `REQ-0027`.
 
@@ -26,27 +26,31 @@
 
 ## 1. `catalog-edit-on-record`, superseding `REQ-0019-catalog-edit-recorded`
 
-**Statement.** An admitted outcome, catalog requirement or repair requirement is edited only through `gz catalog edit`, which records the field, the content before and after, who made the edit and who approved it. An edit to a requirement's statement or criteria is an editorial clarification with the obligation unchanged; it raises the counter by one and resets neither proof nor the fix-cycle count. A changed obligation is a new requirement that supersedes the old. Every stored record is read against its last booked form, its recorded start as changed since by the recorded acts of the catalog's own verbs, and a record in any other form fails `gz validate --catalog`. Rationale: every change to what was promised has a history, and none quietly discards evidence or a bound.
+**Statement.** An admitted outcome, catalog requirement or repair requirement is edited only through `gz catalog edit`, which records the field, the content before and after, who made the edit and who approved it. An edit to a requirement's statement or criteria is an editorial clarification with the obligation unchanged; it raises the counter, the field stored as `revision`, by one and resets neither proof nor the fix-cycle count. A changed obligation is a new requirement that supersedes the old. An edit that would break a rule of the catalog, or leave an approval owed that nobody could give, is refused. Every stored record is read against its last booked form, its recorded start as changed since by the recorded acts of the catalog's own verbs, and a record in any other form fails `gz validate --catalog`. Rationale: every change to what was promised has a history, and none quietly discards evidence or a bound.
 
 | # | State or input | Required outcome | Evidence |
 |---|---|---|---|
-| 1 | A record no lock holds, an editable field, new content and a named approver | The store holds the new content, and one `catalog_edited` event holds the subject, field, before, after, editor and approver | `tests/commands/test_catalog_edit.py` |
+| 1 | A record no lock holds and whose start is not marked *unverified*, an editable field, new content no criterion below refuses, and a named approver | The store holds the new content, and one `catalog_edited` event holds the subject, field, before, after, editor and approver | `tests/commands/test_catalog_edit.py` |
 | 2 | A clarification of a requirement's statement or criteria | The counter rises by one; a SATISFIED proof still reads SATISFIED; the specification approval in force stays in force | `tests/commands/test_catalog_edit.py` |
 | 3 | An edit to any other editable field. These are the only ones: `member_of`, `derives_from`, `applies_to`, `significant` and `decided_by` of a catalog requirement; `aligns_to` of a repair requirement; `statement`, `modules`, `user_facing`, `owner`, `depends_on`, `governed_by` and `feature` of an outcome | It is recorded and raises no counter | `tests/commands/test_catalog_edit.py` |
 | 4 | An edit to any field criteria 2 and 3 do not name, `retired`, `specification`, `source`, `kind`, the counter and `held_on` among them | Refused, naming the route that changes it, or that none does; nothing is written | `tests/commands/test_catalog_edit.py`, over every field of the three record models |
-| 5 | An edit to an approved outcome's statement, or a `member_of` edit that takes a requirement out of or into an approved outcome | The approval of each outcome affected is due for renewal, and the renewal is accepted even when its specification and commit are unchanged | `tests/commands/test_catalog_edit.py` |
-| 6 | No approver, unchanged content, or a record the catalog does not hold | Refused; nothing is written | `tests/commands/test_catalog_edit.py` |
-| 7 | A requirement at the fix-cycle bound whose counter then rises, by the verb or by hand | The next implementing dispatch is still refused; only a superseding requirement starts a clean count | `tests/test_work_package_run.py` |
-| 8 | A stored record, a repair requirement included, that differs from its last booked form, a hand-raised counter included | `gz validate --catalog` fails, naming the record and the field | `tests/governance/test_catalog.py` |
-| 9 | A record whose `specification` was set by `gz catalog approve`, or whose `retired` was set by `gz catalog withdraw` | No finding | `tests/governance/test_catalog.py` |
-| 10 | A repair requirement written by `gz wp req new` | Its start is booked before the store changes. If the store write then fails, `gz validate --catalog` names it, and a resume writes the booked record without booking again, or refuses if another value is stored | `tests/commands/test_wp_req.py` |
-| 11 | Every repair requirement already in the store when this lands, however many | Each has a start on the ledger, established from verified history and never by copying its current value. One whose start cannot be substantiated is brought to the operator, and its earliest committed content is booked marked *unverified* | `tests/governance/test_catalog.py`, and for each record the history its start was verified against |
-| 12 | A record whose start is marked *unverified* | `gz validate --catalog` names it on every run and does not fail for that; every catalog writer stays usable; an edit to that record is refused; a hand edit to it fails the check. The mark clears only on the operator's recorded words | `tests/governance/test_catalog.py` |
-| 13 | Two edits, or an edit and a freeze, racing on one record | They run under the ledger's one write lock, and the later is checked against what the earlier wrote | `tests/commands/test_catalog_edit.py` |
+| 5 | An edit to an approved outcome's statement, or a `member_of` edit that takes a requirement out of or into an approved outcome, each approved outcome affected being in `designing`, `specified` or `verified` | The approval of each is due for renewal, and the renewal is accepted even when its specification and commit are unchanged | `tests/commands/test_catalog_edit.py` |
+| 6 | The same edits where an approved outcome affected is in any other state, or would be left with no requirement | Refused, naming the outcome and its state; nothing is written | `tests/commands/test_catalog_edit.py`, over every other state |
+| 7 | A `member_of` edit into an outcome that is `validated`, `released` or `withdrawn`, the states that take no new requirement | Refused, naming the outcome and its state; nothing is written | `tests/commands/test_catalog_edit.py` |
+| 8 | New content that would make `gz validate --catalog` fail: an outcome the catalog does not hold, a `depends_on` cycle and a module naming no path among them | Refused with the finding it would cause; nothing is written | `tests/commands/test_catalog_edit.py` |
+| 9 | No approver, unchanged content, or a record the catalog does not hold | Refused; nothing is written | `tests/commands/test_catalog_edit.py` |
+| 10 | A requirement at the fix-cycle limit whose counter then rises, by the verb or by hand, both where the run in hand goes on and where a later freeze takes the requirement at the raised counter | The next implementing dispatch is still refused; only a superseding requirement starts a clean count | `tests/test_work_package_run.py` |
+| 11 | A stored record, a repair requirement included, that differs from its last booked form, a hand-raised counter included | `gz validate --catalog` fails, naming the record and the field | `tests/governance/test_catalog.py` |
+| 12 | A record whose `specification` was set by `gz catalog approve`, or whose `retired` was set by `gz catalog withdraw` | No finding | `tests/governance/test_catalog.py` |
+| 13 | A repair requirement written by `gz wp req new` | Its start is booked before the store changes. If the store write then fails, `gz validate --catalog` names it, and a resume writes the booked record without booking again, or refuses if another value is stored | `tests/commands/test_wp_req.py` |
+| 14 | Every repair requirement already in the store when this lands, however many | Each has a start on the ledger, established from verified history and never by copying its current value. One whose start cannot be substantiated is brought to the operator, and its earliest committed content is booked marked *unverified* | `tests/governance/test_catalog.py`, and for each record the history its start was verified against |
+| 15 | A record whose start is marked *unverified* | `gz validate --catalog` names it on every run and does not fail for that; every catalog writer stays usable; an edit to that record is refused; a hand edit to it fails the check | `tests/governance/test_catalog.py` |
+| 16 | The operator accepts an *unverified* start, on their recorded words and an attestor; and the same with either missing | The first clears the mark, books both, changes no content, and the record is then edited as any other; the second is refused and nothing is written | `tests/commands/test_catalog_edit.py` |
+| 17 | Any two of an edit, a freeze of either kind, a landed close, a reopening and a withdrawal, racing on one record or its outcome | They run under the ledger's one write lock, and the later is checked against what the earlier wrote | `tests/commands/test_catalog_edit.py` |
 
 ## 2. `catalog-lock-on-binding`, superseding `REQ-0020-catalog-freeze-lock`
 
-**Statement.** From the moment a requirement is bound, by an order's freeze, by a work package's own freeze while `gz wp freeze` still takes one, or by a landed close that names it, no field of it can be edited, and the lock holds after that order or package closes. While any member of an outcome is bound, the outcome's statement, modules and user-facing flag cannot be edited. Only a reopening unlocks a catalog requirement or those outcome fields. A repair requirement belongs to no outcome, so it stays locked, and a change to it is a requirement that supersedes it. A withdrawal locks an outcome and all its requirements, bound or not, for good. Rationale: work is judged against what was bound.
+**Statement.** From the moment a requirement is bound, by an order's freeze, by a work package's own freeze while `gz wp freeze` still takes one, or by a landed close that names it, no field of it can be edited, and the lock holds after that order or package closes, and after that verb stops taking one. While any member of an outcome is bound, the outcome's statement, modules and user-facing flag cannot be edited. Only a reopening unlocks a catalog requirement or those outcome fields. A repair requirement belongs to no outcome, so it stays locked, and a change to it is a requirement that supersedes it. A withdrawal locks an outcome and all its requirements, bound or not, for good. Rationale: work is judged against what was bound.
 
 | # | State or input | Required outcome | Evidence |
 |---|---|---|---|
@@ -55,12 +59,14 @@
 | 3 | An edit to `statement`, `modules` or `user_facing` of an outcome with a bound member | Refused, naming the reopening; nothing is written | `tests/commands/test_catalog_edit.py` |
 | 4 | An edit to `owner`, `depends_on`, `governed_by` or `feature` of that outcome | Accepted and recorded | `tests/commands/test_catalog_edit.py` |
 | 5 | The freezing order then closes, by each of proceed, redirect, pause and terminate, or the freezing package closes | The lock still holds | `tests/commands/test_catalog_edit.py` |
-| 6 | A ledger holding an edit booked after the record was bound, by a freeze of either kind or a landed close, with no reopening between that names that requirement; or after its outcome was withdrawn | `gz validate --catalog` fails, naming the edit and what locked the record | `tests/governance/test_catalog.py` |
-| 7 | A requirement that nothing binds, in an outcome that is not withdrawn | The edit is accepted | `tests/commands/test_catalog_edit.py` |
+| 6 | A ledger holding a booked edit that the lock refused at the moment it was booked. Each is its own case: a bound catalog requirement with no later reopening naming it; a bound repair requirement; an outcome's `statement`, `modules` or `user_facing` with a member bound and no later reopening of that outcome; any of these after a reopening, while an order or package not yet closed still holds the requirement or, for the outcome's fields, any member; an outcome or any of its requirements after its withdrawal | `gz validate --catalog` fails, naming the edit and what locked the record | `tests/governance/test_catalog.py`, one test per case |
+| 7 | A ledger holding an edit the lock allowed when it was booked: criterion 4's, criterion 9's, and one after a reopening that named the requirement, once nothing live holds it | No finding, whatever binds the record afterwards | `tests/governance/test_catalog.py` |
+| 8 | A `member_of` edit that would move an unbound requirement into a withdrawn outcome | Refused, naming the withdrawal; nothing is written | `tests/commands/test_catalog_edit.py` |
+| 9 | A requirement that nothing binds, in an outcome that is not withdrawn, and an edit no other rule refuses | The edit is accepted | `tests/commands/test_catalog_edit.py` |
 
 ## 3. `catalog-reopen-named`, superseding `REQ-0021-catalog-reopen-outcome`
 
-**Statement.** `gz catalog reopen` returns an outcome with a bound requirement to `designing` on the operator's words, naming the requirements to change and why, and unlocks only those requirements and the outcome's own locked fields. What is on record of an earlier release stays. The `reopen` exit at the fix-cycle bound is accepted only when the act it names is on record: for a catalog requirement, a reopening that names it; for a repair requirement, which has no outcome to reopen, a repair requirement that supersedes it. Rationale: a locked record opens by the operator's act alone, and an exit reports an act that happened.
+**Statement.** `gz catalog reopen` returns an outcome with a bound requirement to `designing` on the operator's words, naming the requirements to change and why, and unlocks only those requirements and the outcome's own locked fields. What is on record of an earlier release stays. The `reopen` exit at the fix-cycle limit is accepted only when the act it names is on record: for a catalog requirement, a reopening that names it; for a repair requirement, which has no outcome to reopen, a repair requirement that supersedes it. Rationale: a locked record opens by the operator's act alone, and an exit reports an act that happened.
 
 | # | State or input | Required outcome | Evidence |
 |---|---|---|---|
@@ -69,10 +75,10 @@
 | 3 | An order or package not yet closed still holds a named requirement in its frozen baseline, or holds any member of the outcome | The edit to that requirement, or to the outcome's own locked fields, stays refused until it closes | `tests/commands/test_catalog_reopen.py` |
 | 4 | A later freeze binds a member of the reopened outcome | That requirement and the outcome's fields lock again | `tests/commands/test_catalog_reopen.py` |
 | 5 | A reopened outcome whose specification, commit and requirement set match its last approval | A new approval is owed and accepted | `tests/commands/test_catalog_reopen.py` |
-| 6 | A missing name, reason, words or attestor; a requirement of another outcome; an outcome with nothing bound; a withdrawn outcome | Refused; nothing is written | `tests/commands/test_catalog_reopen.py` |
-| 7 | `gz wp unblock --exit reopen` on a catalog requirement at the bound, with no reopening naming it since the stop | Refused, naming `gz catalog reopen`; with one on record, accepted | `tests/test_work_package_run.py`, reaching the bound, the reopening and the exit through the verbs, never on ledger rows written for the test |
+| 6 | A missing name, reason, words or attestor; a named requirement of another outcome, or one that nothing binds; an outcome with nothing bound; a withdrawn outcome | Refused; nothing is written | `tests/commands/test_catalog_reopen.py` |
+| 7 | `gz wp unblock --exit reopen` on a catalog requirement at the fix-cycle limit, with no reopening naming it since the stop | Refused, naming `gz catalog reopen`; with one on record, accepted | `tests/test_work_package_run.py`, reaching the limit, the reopening and the exit through the verbs, never on ledger rows written for the test |
 | 8 | The same exit on a repair requirement with no requirement superseding it written since the stop | Refused, naming `gz wp req new --supersedes`; with one on record, accepted | `tests/test_work_package_run.py` |
-| 9 | After either exit | The original requirement is still at its bound; the superseding one starts clean | `tests/test_work_package_run.py` |
+| 9 | After either exit | The original requirement is still at its limit; the superseding one starts clean | `tests/test_work_package_run.py` |
 
 ## 4. `catalog-withdraw-undelivered`, superseding `REQ-0022-catalog-withdraw-outcome`
 
@@ -84,7 +90,7 @@
 | 2 | An open package names the outcome | Refused, naming the package and each of its orders still open; nothing is written | `tests/commands/test_catalog_withdraw.py` |
 | 3 | An order closes as terminate, then its package closes | Neither moves the outcome; the withdrawal is then accepted | `tests/commands/test_catalog_withdraw.py`, on ledger rows written for the test; this proves the withdrawal rule only, and is not evidence of a real package close, which is demonstrated when RP-14 supplies that close |
 | 4 | An outcome now `released`, one released and then reopened, one already withdrawn, or missing words or attestor | Refused; nothing is written | `tests/commands/test_catalog_withdraw.py` |
-| 5 | After withdrawal: an edit to it or to any of its requirements, bound or not; a move; a reopening; a new requirement; a new package naming it; the initiation of a package written before the withdrawal | Each is refused; its requirements still name it as their outcome | `tests/commands/test_catalog_withdraw.py` |
+| 5 | After withdrawal: an edit to it or to any of its requirements, bound or not; a move; a reopening; a new requirement; a requirement moved in from another outcome; a new package naming it; the initiation of a package written before the withdrawal | Each is refused; its requirements still name it as their outcome | `tests/commands/test_catalog_withdraw.py` |
 | 6 | After withdrawal, the next outcome admitted under the same capability | It takes a new code; the withdrawn one is never minted again | `tests/commands/test_catalog_withdraw.py` |
 | 7 | A withdrawal racing a new package, or the initiation of one, on the same outcome | They run under the ledger's one write lock, and the later is refused on what the earlier wrote | `tests/commands/test_catalog_withdraw.py` |
 
@@ -94,23 +100,28 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 
 | Finding | Settled by | Where |
 |---|---|---|
-| B1: approvals and withdrawals reported as illegal changes | `REQ-0023` criterion 6, as approved | 1, statement and criteria 8 and 9 |
+| B1: approvals and withdrawals reported as illegal changes | `REQ-0023` criterion 6, as approved | 1, statement and criteria 11 and 12 |
 | B2: `retired`, `specification` and `source` open to edit | RP-5 ruling 7 and the approval rule; the editable fields are now a closed list | 1, criteria 3 and 4 |
-| B3: "the eleven", and a start that cannot be proven | Decision 1, ruled A | 1, criteria 10 to 12 |
-| B4: landed closes locked and unlocked at once | `REQ-0020` criterion 2, as approved | 2, statement and criteria 2, 6 and 7 |
+| B3: "the eleven", and a start that cannot be proven | Decision 1, ruled A | 1, criteria 13 to 16 |
+| B4: landed closes locked and unlocked at once | `REQ-0020` criterion 2, as approved | 2, statement and criteria 2, 6 and 9 |
 | B5: a package's own freeze unseen | Decision 2, ruled A with B to follow | 2, criteria 1, 5 and 6; 3, criteria 1, 3 and 7 |
 | B6: a released outcome reopened, then withdrawn | RP-5 ruling 7 | 4, statement and criteria 1 and 4 |
-| B7: edits after a withdrawal | `REQ-0022` criterion 5, as approved | 2, statement and criteria 6 and 7; 4, criterion 5 |
+| B7: edits after a withdrawal | `REQ-0022` criterion 5, as approved | 2, statement and criteria 6 and 9; 4, criterion 5 |
+| N1: what an edit may write was never limited | The catalog's own rules, and the states that take no new requirement (`_ADMITS_REQS`) | 1, statement and criteria 7 and 8; 2, criterion 8; 4, criterion 5 |
+| N2: a renewal owed in a state that takes no approval | The approval grammar (`_APPROVABLE`), and its need of at least one requirement | 1, criteria 5 and 6 |
+| N3: the replay missed edits the verb refuses | RP-5 tranche 6: the lock is enforced by the verb and replayed by the check | 2, criteria 6 and 7 |
 
 **Additions that are the agent's own,** from the reviewer's minor notes. Strike any you do not want:
 
 - Renewing an approval with nothing else changed (1, criterion 5; 3, criterion 5). Today's code refuses it, so a renewal would be owed that nobody could give.
 - `aligns_to` as the one other editable field of a repair requirement (1, criterion 3).
-- Finishing a `gz wp req new` whose store write failed (1, criterion 10).
-- No edit to a record while its start is unverified (1, criterion 12).
+- Finishing a `gz wp req new` whose store write failed (1, criterion 13).
+- No edit to a record while its start is unverified (1, criterion 15), and the act that clears the mark (1, criterion 16).
 - The outcome's own fields also wait for live work to close (3, criterion 3).
 - A package never initiated does not hold a withdrawal, and cannot be initiated after one (4, statement and criterion 5).
 - A withdrawal racing a new package (4, criterion 7), the class #1451 names.
+
+- Refusing, rather than queueing, an edit that would make an approval due in a state that takes none (1, criterion 6). The state changes first, then the edit is made.
 
 **Notes not taken up:**
 
@@ -119,6 +130,23 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 - *The order's purpose and #1455 name the original four.* No verb edits an order. Its freeze would name the five it binds, and a comment on #1455 would record the replacements.
 - *RP-5 ruling 4 has a kind change raise the counter.* The dated note the order already plans beside ruling 4 would cover it.
 
+- *Outcomes that depend on a withdrawn one.* The record stays, so the link still resolves. What a dependant should then do is outside this order.
+- *`REQ-0023` says a verb's change is "never reported", and its criterion 8 reports an unfinished one.* The criterion is the specific rule and you approved both; it is left as it is.
+- *Unnamed acts.* The resume of `gz wp req new`, the act that books the existing starts and the act that clears the mark have no names yet. Names of new verbs are yours, asked at the start of the build.
+
+## Carried to the build, from the third review
+
+Eight minor notes, none blocking. The requirement text is left as reviewed; these go into the order's risk note at the freeze and the closing reviewer's brief:
+
+- **A stored record with no start on the ledger,** written by hand or already in an adopter's store. The first requirement's statement makes it fail the check, but no criterion plants the case, so an implementation could skip it and pass. The build must test it.
+- One case of the first requirement's criterion 10, the counter raised by the verb while a run goes on, can be shown only on a fixture, because the lock refuses that edit.
+- A reopened requirement moved to another outcome is still bound, so it locks that outcome's fields until it is reopened too.
+- The tests of the lock's criterion 7 should also cover an outcome's own fields, before any member is bound and after a reopening.
+- `validated` is derived, never booked, so tests of it show the literal state only.
+- Accepting an *unverified* start on a record that has since been altered leaves the check failing.
+- The first requirement's criterion 6 governs where it and criterion 5 both fit.
+- Two acts still need names, as listed above.
+
 ## What follows approval
 
-The catalog writes the four replacements. The five the order would then bind (these four and `REQ-0023`) need a new nine-criteria review, since four of them would be new text. No new path is needed in the package's footprint beyond the test files already pending. Freeze and implementation stay separate.
+The catalog writes the four replacements. The third review is the nine-criteria review of the five the order would then bind (these four and `REQ-0023`), as long as the catalog text matches the text reviewed. No new path is needed in the package's footprint beyond the test files already pending. Freeze and implementation stay separate.

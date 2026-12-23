@@ -124,7 +124,7 @@ A real piece of new work can run from the catalog to a closed package.
 | 3033 | RP-0005 | No command edits, reopens or withdraws a catalog record; no freeze lock (`RO-0004`) |
 | 3035 | RP-0005 | A work package names one outcome, not a declared list |
 | 3036 | RP-0005 | The package's change types cut to the four ruled |
-| 3043 | RP-0014 | A work order cannot run to its Gate 5 |
+| 3043 | RP-0014 | A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package |
 | 3045 | RP-0014 | Loaded instructions still send new work to the OBPI, and nothing refuses it |
 | 3048 | RP-0014 | The `reopen` exit is unchecked, and a hand-raised counter resets the rework count (`RO-0004`) |
 | 3056 | RP-0014 | Acceptance gaps on the work package |
