@@ -5,9 +5,9 @@
 **Draft. Not in force.** The binding text is still [the contract](harbor-pilotage-candidate-2026-10-15.md). This draft states the current agreement from start to finish, then shows what it did with the old text. It was read against all of that contract's current sections, its rulings from October 17 to December 22 and its register. Its superseded sections and passage log were not re-read, because the draft leaves them as history.
 
 - **The proposed contract** runs from § Purpose to § Passage log.
-- **For your review** follows it: nine decisions, the readings made, where every open line goes, and where every old section goes.
+- **For your review** follows it: nine decisions, the first ruled on 2026-12-23 and eight open, the readings made, where every open line goes, and where every old section goes.
 
-*[Decision: …]* marks wording that depends on one of the nine; the text shows the recommended answer.
+*[Decision: …]* marks wording that depends on one still open; the text shows the recommended answer.
 
 ---
 
@@ -41,7 +41,7 @@ This contract is the specification of the return to service package `RTS-0001-ha
 **How work is done.**
 
 - One commit per task, with its `Task:` trailer. A task runs the tests it writes. Heavier checks wait for the operator's call, and each report says what ran.
-- Each order is closed by one independent review at its end, by a reviewer who did none of its work, and then by the operator's Gate 5. *[Decision: independent review]*
+- Each order takes two reviews. Before its freeze, a nine-criteria review checks the requirements it will bind. At its end, one independent reviewer who did none of its work covers specification, quality and adversarial evidence in one consolidated review. The required inspections, the final one included, stay as separate evidence, and the operator's Gate 5 then closes the order.
 - An order restores every safeguard it disconnected, to the old state or the new one, before it closes.
 
 **The scope is sealed.** The packages are `RP-0000` to `RP-0015`; no other repair package is added. A new finding blocks return to service only if it makes an exit condition, or a planned package's own witness, read false. Everything else becomes a GitHub issue for civil rule. Until exit, no R&D run opens and no scope is widened, except to repair a blocking finding or by a ruling that names the exception.
@@ -247,10 +247,10 @@ Afterward, a finding is handled under its issue when every alarm can stay on. Wh
 
 ## For your review: decisions
 
-Each is a place where rulings conflict or leave something open. None has been settled in the draft without a mark.
+Each is a place where rulings conflict or leave something open. The first is ruled; the other eight are open, and none has been settled in the draft without a mark.
 
-**1. Independent review.** On 2026-12-20 you ruled that each order is closed by *one* independent review and that the per-task reviewer is retired. The runtime asks for more: a nine-criteria review before the freeze, three reviews of the proof (specification, quality and adversarial), and a final inspection. `RO-0004` meets this first.
-- **A (recommended):** the nine-criteria review stays, because it reads the requirements and not the work; then one independent reviewer covers the rest in a single pass at the end. The runtime may need a change to accept that, which would come back to you.
+**1. Independent review. Ruled A on 2026-12-23,** for the remaining drydock paths (operator, verbatim: *"Choose A. Keep the nine-criteria requirements review before freeze. At the end, have one independent reviewer cover specification, quality, and adversarial evidence in one consolidated review."* and *"Keep the required inspection evidence and my Gate 5 decision."*). The runtime cannot take a consolidated review yet; its change waits for your word. The question as put: on 2026-12-20 you ruled that each order is closed by *one* independent review and that the per-task reviewer is retired. The runtime asks for more: a nine-criteria review before the freeze, three reviews of the proof (specification, quality and adversarial), and a final inspection. `RO-0004` meets this first.
+- **A (ruled):** the nine-criteria review stays, because it reads the requirements and not the work; then one independent reviewer covers the rest in a single pass at the end. The runtime may need a change to accept that, which would come back to you.
 - **B:** the runtime's reviews stand as built, and the ruling is amended.
 
 **2. Blocking lines that wait on deferred work.** Lines 3007 and 3023 block return to service, but part of each clears only when every past unit is minted as a record. That minting (line 3005) is due after the handback, so neither can clear in time.

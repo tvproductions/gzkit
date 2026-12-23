@@ -377,7 +377,7 @@ static checks, the pytest ban, authorship). The bullets below read under that di
   isolation is the Navy's tag-out*, operator: *"A"*).
   *Amended 2026-12-20* (§ Rulings of 2026-12-20, *Finishing the drydock*): the remaining build runs as
   five paths, each one repair order closed by one independent review at its end, by a reviewer that did
-  none of its work; the per-task reviewer is retired. Each path's naming and structure questions are put
+  none of its work; the per-task reviewer is retired. *Ruled 2026-12-23* for the remaining paths (operator, verbatim: *"Choose A. Keep the nine-criteria requirements review before freeze. At the end, have one independent reviewer cover specification, quality, and adversarial evidence in one consolidated review."*): the required inspections and the operator's Gate 5 stay. Each path's naming and structure questions are put
   to the operator in one sitting before it starts.
 
 ## Mandate
