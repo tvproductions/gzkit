@@ -934,6 +934,59 @@
       "held_on": "RP-0005-work-packages",
       "problem_report": 1455,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0023-catalog-resume-refuses-altered",
+      "statement": "Every stored outcome and catalog requirement is read against its last booked form: its admission, as changed since by the catalog's own verbs. When a store write failed and the record was then written by hand in another form, `gz validate --catalog` names the record, and `gz catalog admit --resume` and `gz catalog req --resume` refuse and write nothing. A record changed through a catalog verb is never reported, and every catalog writer stays usable. Rationale: a resume restores what was admitted, so it must never report a hand-written substitute as finished.",
+      "criteria": [
+        {
+          "state_or_input": "A catalog requirement whose admission is booked and whose store write failed, its id then written by hand in another form",
+          "required_outcome": "`gz validate --catalog` fails, naming the record and each field that differs",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_admit.py`"
+        },
+        {
+          "state_or_input": "The same record, then `gz catalog admit --resume` on its outcome",
+          "required_outcome": "Refused, naming the record and the fields; the ledger and every catalog file are byte for byte as before",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_admit.py`"
+        },
+        {
+          "state_or_input": "The same record, then `gz catalog req --resume` on it, whether it was admitted with its outcome or by itself",
+          "required_outcome": "Refused, naming the record and the fields; the ledger and every catalog file are byte for byte as before",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_req.py`"
+        },
+        {
+          "state_or_input": "An outcome record written by hand in another form after its own store write failed",
+          "required_outcome": "The same finding and the same refusal by `gz catalog admit --resume`",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_admit.py`"
+        },
+        {
+          "state_or_input": "The same requirement in its admitted form, then edited through the catalog's edit verb",
+          "required_outcome": "`gz validate --catalog` reports nothing for it; both resume commands report the admission finished; admitting an outcome, admitting a requirement and a further edit are each accepted",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_edit.py`"
+        },
+        {
+          "state_or_input": "A record changed by another verb's own write: `specification` by `gz catalog approve`, `retired` by the withdraw verb",
+          "required_outcome": "No finding, and no writer or resume is refused because of it",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_withdraw.py`"
+        },
+        {
+          "state_or_input": "A record missing from the store: one never edited, and one edited through the verb and then deleted by hand",
+          "required_outcome": "The resume restores the first exactly as admitted and the second in its last booked form; nothing is booked",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_req.py`"
+        },
+        {
+          "state_or_input": "An edit or a withdrawal that is booked and whose store write then failed",
+          "required_outcome": "`gz validate --catalog` names it. The same verb's `--resume` never books again. If the stored value is the one expected before the booking, it writes the booked form. If the booked form is already stored, it reports completion and writes nothing. If any other value is stored, it refuses, names the record and the fields, and overwrites nothing.",
+          "evidence": "a unit test on a temporary catalog and ledger, in `tests/commands/test_catalog_edit.py`"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
     }
   ]
 }
