@@ -11,18 +11,18 @@
 - **Last booked form:** a record's recorded start, as changed since by the recorded acts of the catalog's own verbs: an edit, a specification approval, a withdrawal. It is the form `REQ-0023` reads against.
 - **Bound:** a requirement is bound when an order's freeze or a work package's own freeze holds it, or a landed close names it.
 
-## Two decisions for the operator
+## Two decisions, both ruled
 
-**Decision 1 (finding B3): a record whose start cannot be proven.** The original text covered *"the eleven already in the store"*. There are now sixteen repair requirements with no start on the ledger, and these four would make twenty. What the first eleven held before their first commits is unresolved.
+**Decision 1 (finding B3): a record whose start cannot be proven. Ruled A on 2026-12-23** (operator, verbatim: *"a"*)**.** The original text covered *"the eleven already in the store"*. There are now sixteen repair requirements with no start on the ledger, and these four would make twenty. What the first eleven held before their first commits is unresolved.
 
-- **A (recommended, and drafted):** book the earliest committed content as the start, marked *unverified*. The check names it on every run without failing, so other catalog work continues, and any later hand edit to it still fails. The mark clears only on the operator's words.
+- **A (ruled, and drafted):** book the earliest committed content as the start, marked *unverified*. The check names it on every run without failing, so other catalog work continues, and any later hand edit to it still fails. The mark clears only on the operator's words.
 - **B:** book nothing for it. The check names it, but a later hand edit to it goes unseen.
 - **C:** the check fails until the operator rules on each. Until then, every catalog writer that runs the full check is refused.
 
-**Decision 2 (finding B5): a package's own freeze.** The requirements model says a work package holds no baseline of its own, but `gz wp freeze` still freezes one for a work package with no orders.
+**Decision 2 (finding B5): a package's own freeze. Ruled A on 2026-12-23, as a temporary measure, with B to follow** (operator, verbatim: *"yes, approve it with the line 3043 addition"*)**.** The requirements model says a work package holds no baseline of its own, but `gz wp freeze` still freezes one for a work package with no orders.
 
-- **A (recommended, and drafted):** the lock counts either freeze. Nothing bound escapes, whichever path is used.
-- **B:** `gz wp freeze` stops taking a baseline. That matches the model, but it removes the only path a work package can run on today, because a work order's dispatch, block and unblock are not built.
+- **A (ruled, and drafted):** the lock counts either freeze. Nothing bound escapes, whichever path is used. The package half is temporary: contract line 3043 now clears only once `gz wp freeze` no longer freezes requirements for a work package.
+- **B (follows A, under line 3043):** `gz wp freeze` stops taking a baseline. That matches the model, but it removes the only path a work package can run on today, because a work order's dispatch, block and unblock are not built.
 
 ## 1. `catalog-edit-on-record`, superseding `REQ-0019-catalog-edit-recorded`
 
@@ -46,7 +46,7 @@
 
 ## 2. `catalog-lock-on-binding`, superseding `REQ-0020-catalog-freeze-lock`
 
-**Statement.** From the moment a requirement is bound, by an order's freeze, by a work package's own freeze or by a landed close that names it, no field of it can be edited, and the lock holds after that order or package closes. While any member of an outcome is bound, the outcome's statement, modules and user-facing flag cannot be edited. Only a reopening unlocks a catalog requirement or those outcome fields. A repair requirement belongs to no outcome, so it stays locked, and a change to it is a requirement that supersedes it. A withdrawal locks an outcome and all its requirements, bound or not, for good. Rationale: work is judged against what was bound.
+**Statement.** From the moment a requirement is bound, by an order's freeze, by a work package's own freeze while `gz wp freeze` still takes one, or by a landed close that names it, no field of it can be edited, and the lock holds after that order or package closes. While any member of an outcome is bound, the outcome's statement, modules and user-facing flag cannot be edited. Only a reopening unlocks a catalog requirement or those outcome fields. A repair requirement belongs to no outcome, so it stays locked, and a change to it is a requirement that supersedes it. A withdrawal locks an outcome and all its requirements, bound or not, for good. Rationale: work is judged against what was bound.
 
 | # | State or input | Required outcome | Evidence |
 |---|---|---|---|
@@ -96,9 +96,9 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 |---|---|---|
 | B1: approvals and withdrawals reported as illegal changes | `REQ-0023` criterion 6, as approved | 1, statement and criteria 8 and 9 |
 | B2: `retired`, `specification` and `source` open to edit | RP-5 ruling 7 and the approval rule; the editable fields are now a closed list | 1, criteria 3 and 4 |
-| B3: "the eleven", and a start that cannot be proven | **Decision 1** | 1, criteria 10 to 12 |
+| B3: "the eleven", and a start that cannot be proven | Decision 1, ruled A | 1, criteria 10 to 12 |
 | B4: landed closes locked and unlocked at once | `REQ-0020` criterion 2, as approved | 2, statement and criteria 2, 6 and 7 |
-| B5: a package's own freeze unseen | **Decision 2** | 2, criteria 1, 5 and 6; 3, criteria 1, 3 and 7 |
+| B5: a package's own freeze unseen | Decision 2, ruled A with B to follow | 2, criteria 1, 5 and 6; 3, criteria 1, 3 and 7 |
 | B6: a released outcome reopened, then withdrawn | RP-5 ruling 7 | 4, statement and criteria 1 and 4 |
 | B7: edits after a withdrawal | `REQ-0022` criterion 5, as approved | 2, statement and criteria 6 and 7; 4, criterion 5 |
 
