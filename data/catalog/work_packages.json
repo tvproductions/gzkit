@@ -196,7 +196,9 @@
       "id": "RP-0005-work-packages",
       "kind": "repair",
       "outcome": null,
-      "issues": [],
+      "issues": [
+        1455
+      ],
       "lane": "heavy",
       "modules": [
         "data/catalog/work_packages.json",

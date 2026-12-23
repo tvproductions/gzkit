@@ -737,6 +737,203 @@
       "applies_to": [],
       "significant": false,
       "decided_by": null
+    },
+    {
+      "id": "REQ-0019-catalog-edit-recorded",
+      "statement": "An admitted outcome, catalog requirement or repair requirement is edited only through `gz catalog edit`, which records the field, the content before and after, who made the edit and who approved it. An edit to a requirement's statement or criteria is an editorial clarification with the obligation unchanged; it raises the counter by one and resets neither proof nor the fix-cycle count. A changed obligation is a new requirement that supersedes the old. A record changed any other way fails `gz validate --catalog`. Rationale: every change to what was promised has a history, and none quietly discards evidence or a bound.",
+      "criteria": [
+        {
+          "state_or_input": "An unlocked record, a field, new content and a named approver",
+          "required_outcome": "The store holds the new content, and one `catalog_edited` event holds the subject, field, before, after, editor and approver",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "A clarification of a requirement's statement or criteria",
+          "required_outcome": "The counter rises by one; a SATISFIED proof still reads SATISFIED; the specification approval in force stays in force",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "An edit to another editable field: `member_of`, `derives_from`, `applies_to`, `significant` or `decided_by` of a requirement, or a field of an outcome",
+          "required_outcome": "It is recorded and raises no counter; an edit to an approved outcome's statement makes its approval due for renewal",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "An edit to a requirement's kind, or to any record's id, or to an outcome's code or capability",
+          "required_outcome": "Refused, naming the route: a superseding requirement, or withdrawal and a new admission; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "No approver, unchanged content, or a record the catalog does not hold",
+          "required_outcome": "Refused; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "A requirement at the fix-cycle bound whose counter then rises, by the verb or by hand",
+          "required_outcome": "The next implementing dispatch is still refused; only a superseding requirement starts a clean count",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/test_work_package_run.py"
+        },
+        {
+          "state_or_input": "A stored record, a repair requirement included, that differs from its recorded start plus its recorded edits, a hand-raised counter included",
+          "required_outcome": "`gz validate --catalog` fails, naming the record and the field",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/governance/test_catalog.py"
+        },
+        {
+          "state_or_input": "A repair requirement written by `gz wp req new`, and the eleven already in the store",
+          "required_outcome": "Its starting record is on the ledger, so criterion 7 covers it. The eleven's starting records are established from verified history, never by copying their current values; a record whose starting state cannot be substantiated is brought to the operator, not booked as if verified",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/governance/test_catalog.py, and, for the eleven, the history each starting record was verified against"
+        },
+        {
+          "state_or_input": "Two edits, or an edit and an order's freeze, racing on one record",
+          "required_outcome": "They run under the ledger's one write lock, and the later is checked against what the earlier wrote",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0020-catalog-freeze-lock",
+      "statement": "From the moment an order freezes a requirement, and after that order closes, no field of the requirement can be edited, and its outcome's statement, modules and user-facing flag cannot be edited. Only a reopening unlocks a catalog requirement or those outcome fields. A repair requirement belongs to no outcome, so it stays locked, and a change to it is a requirement that supersedes it. The lock reads the orders' freezes, since a package holds no baseline of its own. Rationale: work is judged against what was frozen.",
+      "criteria": [
+        {
+          "state_or_input": "An edit to any field of a catalog requirement in an order's frozen baseline, `member_of` included",
+          "required_outcome": "Refused, naming the order and `gz catalog reopen`; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "An edit to a repair requirement in a frozen baseline, or named by a landed close",
+          "required_outcome": "Refused, naming a superseding requirement; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "An edit to `statement`, `modules` or `user_facing` of an outcome with a frozen member",
+          "required_outcome": "Refused, naming the reopening; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "An edit to `owner`, `depends_on`, `governed_by` or `feature` of that outcome",
+          "required_outcome": "Accepted and recorded",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "The freezing order then closes, by each of proceed, redirect, pause and terminate",
+          "required_outcome": "The lock still holds",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        },
+        {
+          "state_or_input": "A ledger holding an edit booked after the freeze with no reopening between",
+          "required_outcome": "`gz validate --catalog` fails, naming the edit and the order",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/governance/test_catalog.py"
+        },
+        {
+          "state_or_input": "A requirement no order has frozen",
+          "required_outcome": "The edit is accepted",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_edit.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0021-catalog-reopen-outcome",
+      "statement": "`gz catalog reopen` returns an outcome with a frozen requirement to `designing` on the operator's words, naming the requirements to change and why, and unlocks only those. The `reopen` exit at the fix-cycle bound is accepted only when the act it names is on record: for a catalog requirement, a reopening that names it; for a repair requirement, which has no outcome to reopen, a repair requirement that supersedes it. Rationale: a locked record opens by the operator's act alone, and an exit reports an act that happened.",
+      "criteria": [
+        {
+          "state_or_input": "An outcome with a frozen requirement, in any state but `withdrawn`, `released` included; the requirements named, why, the operator's words and an attestor",
+          "required_outcome": "The outcome moves to `designing`; its `outcome_transitioned` event holds all four; its release record is unchanged",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_reopen.py"
+        },
+        {
+          "state_or_input": "After it, an edit to a named requirement or to the outcome's own locked fields, and an edit to a member not named",
+          "required_outcome": "The first two are accepted; the third is refused",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_reopen.py"
+        },
+        {
+          "state_or_input": "A live order's frozen baseline still holds a named requirement",
+          "required_outcome": "Its edit stays refused until that order closes",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_reopen.py"
+        },
+        {
+          "state_or_input": "An order later freezes a member of the reopened outcome",
+          "required_outcome": "That requirement and the outcome's fields lock again",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_reopen.py"
+        },
+        {
+          "state_or_input": "A missing name, reason, words or attestor; a requirement of another outcome; an outcome with nothing frozen; a withdrawn outcome",
+          "required_outcome": "Refused; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_reopen.py"
+        },
+        {
+          "state_or_input": "`gz wp unblock --exit reopen` on a catalog requirement with no reopening naming it since the stop",
+          "required_outcome": "Refused, naming `gz catalog reopen`; with one on record, accepted",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/test_work_package_run.py"
+        },
+        {
+          "state_or_input": "The same exit on a repair requirement with no requirement superseding it written since the stop",
+          "required_outcome": "Refused, naming `gz wp req new --supersedes`; with one on record, accepted",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/test_work_package_run.py"
+        },
+        {
+          "state_or_input": "After either exit",
+          "required_outcome": "The original requirement is still at its bound; the superseding one starts clean",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/test_work_package_run.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0022-catalog-withdraw-outcome",
+      "statement": "`gz catalog withdraw` moves a whole outcome to the terminal state `withdrawn` and sets it retired, on the operator's words, from any state before `released`, once no open package names it. No order's Gate 5 decision withdraws an outcome. Terminating an order leaves the outcome in place; withdrawal is a separate act of the operator after the package closes. Its requirements stay its members, locked. Rationale: an outcome that will not be delivered leaves by one act of the operator, with its history whole.",
+      "criteria": [
+        {
+          "state_or_input": "An outcome in any state before `released`, `blocked` and `deferred` included; no open package naming it; the operator's words and an attestor",
+          "required_outcome": "The state is `withdrawn`, `retired` is true, and the event holds the words and attestor",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_withdraw.py"
+        },
+        {
+          "state_or_input": "An open package names the outcome",
+          "required_outcome": "Refused, naming the package and each of its orders still open; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_withdraw.py"
+        },
+        {
+          "state_or_input": "An order closes as terminate, then its package closes",
+          "required_outcome": "Neither moves the outcome; the withdrawal is then accepted",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_withdraw.py, on ledger rows written for the test; this proves the withdrawal rule only, and is not evidence of a real package close, which is demonstrated when RP-14 supplies that close"
+        },
+        {
+          "state_or_input": "A released outcome, one already withdrawn, or missing words or attestor",
+          "required_outcome": "Refused; nothing is written",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_withdraw.py"
+        },
+        {
+          "state_or_input": "After withdrawal: an edit to it or its requirements, a move, a reopening, a new requirement, a new package naming it, or a new admission under its code",
+          "required_outcome": "Each is refused; its requirements still name it as their outcome",
+          "evidence": "a unit test on a temporary catalog and ledger, in tests/commands/test_catalog_withdraw.py"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
     }
   ]
 }
