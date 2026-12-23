@@ -76,6 +76,11 @@ from gzkit.events import CheckTier, WorkPackageUnblockedEvent
 from gzkit.ledger import Ledger, LedgerEvent, ledger_row
 from gzkit.ledger_events import acceptance_recorded_event
 from gzkit.models.catalog import load_catalog
+from gzkit.mx.closing_review import (
+    closing_review_blockers,
+    refuse_uncovered_closing,
+    takes_closing_review,
+)
 from gzkit.mx.discrepancies import InspectorFinding, InspectorRejection, inspector_rejection_lines
 from gzkit.mx.inspection_points import unsigned_points
 from gzkit.mx.record_rows import open_inspector_lines
@@ -800,6 +805,7 @@ def record_review(
     review = _with_check_tier(review, binding.check_tier, binding.point)
     # New imports only: replaying history must never reinterpret a recorded review.
     refuse_uncited_approval(root, review, history.proofs, receipt)
+    refuse_uncovered_closing(root, ledger, obpi_id, review, receipt)
     booked = _inspector_rows(root, ledger, obpi_id, review, binding, read_session=read_session)
     ledger.append_many(
         [_acceptance_row(obpi_id, "review", receipt, binding)]
@@ -1195,6 +1201,25 @@ def _declared_single_driver(root: Path, obpi_id: str) -> bool:
     return single_driver_declaration(root, obpi_id) is not None
 
 
+def _required_stages(
+    root: Path, obpi_id: str, stage: Literal["stage2", "stage4"], *, closing: bool
+) -> tuple[Literal["adversarial"], ...] | None:
+    """Read which review stages the reducer asks for proof by proof, None meaning its own.
+
+    A declared single driver has no second reviewer to ask. A drydock order asks for none
+    here: its one closing receipt is read whole, by `closing_review_blockers`.
+
+    Returns:
+        The stages, or None for every stage the reducer requires.
+
+    """
+    if closing:
+        return ()
+    if _declared_single_driver(root, obpi_id):
+        return () if stage == "stage2" else ("adversarial",)
+    return None
+
+
 def acceptance_status(
     root: Path,
     obpi_id: str,
@@ -1234,10 +1259,7 @@ def acceptance_status(
                 ),
                 open_findings=(),
             )
-        declared_single_driver = _declared_single_driver(root, obpi_id)
-        required_stages = None
-        if declared_single_driver:
-            required_stages = () if stage == "stage2" else ("adversarial",)
+        closing = stage == "stage4" and takes_closing_review(root, acceptance_ledger(root), obpi_id)
         status = assess_readiness(
             current,
             history.proofs,
@@ -1246,9 +1268,10 @@ def acceptance_status(
             stage=stage,
             author_id=history.contract.author_id,
             obligation_ids=obligation_ids,
-            required_review_stages=required_stages,
+            required_review_stages=_required_stages(root, obpi_id, stage, closing=closing),
         )
         live_blockers = [
+            *(closing_review_blockers(current, history.proofs, history.reviews) if closing else ()),
             *_live_proof_blockers(root, current, history.proofs, obligation_ids, dispatch_scope),
             *_point_blockers(root, obpi_id),
         ]

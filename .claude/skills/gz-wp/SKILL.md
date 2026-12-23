@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-23
 metadata:
-  skill-version: "0.44.0"
+  skill-version: "0.45.0"
 model: sonnet
 ---
 
@@ -263,13 +263,15 @@ uv run gz wp unblock <WP-id> --order <order-id> --answer <answer> [<evidence>] [
 uv run gz wp unblock <WP-id> --order <order-id> --lift --attestor g0 --operator-text "<their exact words>"
 ```
 
-Acceptance runs on the order, its obligations the order's frozen REQs and its proofs and
-reviews under its id; accept refuses until it reads ready, every owed (I) point is signed
-(243; the final comes after, at Gate 5) and the package's sealed footprint holds, the order and requirement stores aside (ruling 66), and a refusal names every blocker,
-the footprint among them (ruling 88). A stopped order is excused, but whether it read ready
-is booked, the fact its Gate 5 reads (rulings 60, 84); a tag the order hung and nobody
-cleared holds every order, stopped or not (refusal 6, ruling 142). Accept crosses the
-airlock outward:
+A drydock order (`RTS-0001`) takes no spec or quality review of its own: one `adversarial` receipt closes it,
+approving and covering every requirement in all three parts, its reviewer booked as one `SpecReviewer`
+dispatch and run under `gz arb step --max-output-chars -1` (the `wp-acceptance` manpage). Acceptance runs on
+the order, its obligations the order's frozen REQs and its proofs and reviews under its id; accept refuses
+until it reads ready, every owed (I) point is signed (243; the final comes after, at Gate 5) and the package's
+sealed footprint holds, the order and requirement stores aside (ruling 66), and a refusal names every blocker,
+the footprint among them (ruling 88). A stopped order is excused, but whether it read ready is booked, the
+fact its Gate 5 reads (rulings 60, 84); a tag the order hung and nobody cleared holds every order, stopped or
+not (refusal 6, ruling 142). Accept crosses the airlock outward:
 
 ```bash
 uv run gz wp acceptance <order-id> init --author <implementing session>

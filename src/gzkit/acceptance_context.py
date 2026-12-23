@@ -21,11 +21,13 @@ from gzkit.acceptance_execution import canonical_obligations, digest_components,
 from gzkit.acceptance_grounds import MIN_EXCERPT_CHARS
 from gzkit.acceptance_store import (
     Contract,
+    acceptance_ledger,
     acceptance_status,
     load_history,
     owed_ids,
     resolve_brief,
 )
+from gzkit.mx.closing_review import closing_review_lines, takes_closing_review
 
 if TYPE_CHECKING:
     from gzkit.req_kind_support import ScopeDispatcher
@@ -113,6 +115,9 @@ class ReviewContext(AcceptanceModel):
     blockers: tuple[str, ...] = Field(description="Required evidence still missing at capture")
     open_findings: tuple[str, ...] = Field(description="Mapped finding IDs requiring closure")
     obligation_ids: tuple[str, ...] = Field(description="Requested canonical review scope")
+    closing_review: bool = Field(
+        default=False, description="Whether one consolidated review closes this order"
+    )
 
 
 class ReviewSubject(AcceptanceModel):
@@ -176,6 +181,7 @@ def build_review_context(
         obligation_ids=obligation_ids
         if obligation_ids is not None
         else tuple(item.id for item in obligations),
+        closing_review=takes_closing_review(root, acceptance_ledger(root), obpi_id),
         **status.model_dump(),
     )
     if input_digest(root, brief) != before:
@@ -275,6 +281,7 @@ def acceptance_review_frame(stage: str, serialized: str) -> list[str]:
         "The response schema below comes from the same model used by the importer.",
         "Do not recompute the supplied input identity in a different process environment.",
         "Independently judge proof adequacy, approvals, mapped findings, and repair closure.",
+        *(closing_review_lines() if context.closing_review and stage == "adversarial" else ()),
         "The example grants no approval. Populate accepted_proof_ids only after your review.",
         "Verdicts retain history; explicit approvals and mapped closures govern readiness.",
         "Auxiliary observations are non-blocking; required defects they expose stay mapped.",

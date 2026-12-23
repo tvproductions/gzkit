@@ -140,6 +140,24 @@ class Ground(AcceptanceModel):
     excerpt: str = Field(min_length=1, description="Text copied verbatim from that source")
 
 
+class Coverage(AcceptanceModel):
+    """What a consolidated closing review examined on one obligation (operator, 2026-12-23)."""
+
+    obligation_id: str = Field(min_length=1, description="The requirement covered")
+    specification: str = Field(description="What it asks, and whether the work meets it")
+    quality: str = Field(description="Judgment of its design, tests and maintainability")
+    adversarial: str = Field(description="How the reviewer tried to break it, and the result")
+
+    @field_validator("specification", "quality", "adversarial")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        """Refuse a blank part, which covers nothing."""
+        if not value.strip():
+            msg = "is blank; the closing review covers all three parts of every requirement"
+            raise ValueError(msg)
+        return value
+
+
 class ReviewJudgment(AcceptanceModel):
     """Reviewer-owned judgment fields, shared by transport and persisted records."""
 
@@ -171,6 +189,10 @@ class ReviewJudgment(AcceptanceModel):
     grounds: tuple[Ground, ...] = Field(
         default=(),
         description="Excerpts the reviewer read that ground its approvals (GHI #994)",
+    )
+    coverage: tuple[Coverage, ...] = Field(
+        default=(),
+        description="A consolidated closing review's three parts, one entry per obligation",
     )
     verification_gaps: tuple[str, ...] = Field(
         default=(),

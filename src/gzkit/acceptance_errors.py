@@ -293,3 +293,31 @@ class HumanReviewRulingError(ValueError):
     def __init__(self) -> None:
         """Build the fixed refusal message."""
         super().__init__("Human review requires the operator's verbatim ruling")
+
+
+class ClosingReviewCoverageError(ValueError):
+    """A drydock order's closing review approves a requirement it does not cover."""
+
+    def __init__(self, order_id: str, missing: list[str]) -> None:
+        """Build the refusal message from ``order_id`` and ``missing``."""
+        self.order_id = order_id
+        self.missing = missing
+        super().__init__(
+            f"The closing review of {order_id} approves with no `coverage` entry for "
+            f"{', '.join(missing)}. One review closes a drydock order, so it covers "
+            "specification, quality and adversarial evidence for every requirement (operator, "
+            "2026-12-23). Nothing was recorded; return the review with each entry"
+        )
+
+
+class ClosingReviewTruncatedError(ValueError):
+    """A drydock order's closing review was cut when its receipt was stored."""
+
+    def __init__(self, order_id: str) -> None:
+        """Build the refusal message from ``order_id``."""
+        self.order_id = order_id
+        super().__init__(
+            f"The closing review of {order_id} is on a receipt that kept only the end of the "
+            "reviewer's output. Nothing was recorded; run the review again with `uv run gz arb "
+            "step --name <name> --max-output-chars -1 -- <reviewer command>`"
+        )
