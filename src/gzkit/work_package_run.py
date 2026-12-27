@@ -796,7 +796,8 @@ def dispatch_line(dispatch_id: str) -> str:
     """Compose the line the runtime puts in a dispatched agent's prompt (ruling 35).
 
     Returns:
-        The line, which the stamp hook reads from the subagent's first record.
+        The line, which the stamp hook reads from the subagent's prompt, its transcript's
+        first record past any attachments.
 
     """
     return f"{DISPATCH_LINE_PREFIX}{dispatch_id}"

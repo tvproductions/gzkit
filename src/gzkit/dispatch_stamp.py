@@ -855,12 +855,26 @@ def powershell_names_gz(command: str) -> bool:
 
 
 def _first_record(path: Path) -> dict[str, Any] | None:
+    """Read a transcript's first record past the attachments the harness writes ahead of it.
+
+    Claude Code 2.1.348 and later write `attachment` records before the prompt (measured
+    2026-12-27). Only those are passed over; the callers hold what follows to the prompt.
+
+    Returns:
+        The record, or None when the transcript is unreadable or holds no other record.
+
+    """
     try:
         with path.open(encoding="utf-8") as handle:
-            record = json.loads(handle.readline())
+            for line in handle:
+                record = json.loads(line)
+                if not isinstance(record, dict):
+                    return None
+                if record.get("type") != "attachment":
+                    return record
     except OSError, UnicodeDecodeError, json.JSONDecodeError:
         return None
-    return record if isinstance(record, dict) else None
+    return None
 
 
 def _prompt_text(record: dict[str, Any]) -> str:
@@ -878,8 +892,8 @@ def _subagent_prompt(payload: Mapping[str, Any], agent_id: str) -> str | None:
     """Read the subagent's prompt from its own transcript (ruling 35).
 
     Returns:
-        The prompt its first record carries, or None when the transcript is
-        missing or unreadable, or its first record is not this agent's prompt.
+        The prompt its first record past any attachments carries, or None when the
+        transcript is missing or unreadable, or that record is not this agent's prompt.
 
     """
     transcript = payload.get("transcript_path")
@@ -1095,7 +1109,7 @@ def end_hook_output(payload: Mapping[str, Any], project_root: Path) -> None:
     """Book a dispatch's end when its subagent stops (RP-12 ruling 115).
 
     `SubagentStop` carries the subagent's `agent_id` and its own transcript as
-    `agent_transcript_path`, whose first record is its prompt (§ The
+    `agent_transcript_path`, whose first record past any attachments is its prompt (§ The
     `SubagentStop` probe), so the dispatch line is read from there directly. A
     subagent killed by `TaskStop` fires no `SubagentStop`; its dispatch ends by
     its void (ruling 118). An end unbooked leaves the dispatch live, and a

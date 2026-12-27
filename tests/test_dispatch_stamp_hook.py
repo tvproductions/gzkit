@@ -2,10 +2,11 @@
 
 On a subagent's Bash call (the payload carries ``agent_id``) whose command names
 ``gz`` or ``gzkit``, the hook reads the subagent's own transcript, beside the
-parent's as ``<session>/subagents/agent-<agent_id>.jsonl``; its first record is
-the prompt, where the dispatch line names the dispatch. The ledger says which root
-that dispatch intends, and the command is rewritten through ``updatedInput`` to
-carry the root and the id in its environment, with no permission decision. A
+parent's as ``<session>/subagents/agent-<agent_id>.jsonl``; its first record past
+any attachments is the prompt, where the dispatch line names the dispatch. The
+ledger says which root that dispatch intends, and the command is rewritten through
+``updatedInput`` to carry the root and the id in its environment, with no
+permission decision. A
 transcript or dispatch that cannot be read stamps no root, so every verb refuses
 (ruling 17); the main session's calls and every other command pass untouched.
 """
@@ -40,6 +41,9 @@ if TYPE_CHECKING:
 
 _AGENT = "a0123456789abcdef"
 _DISPATCH = "D-0123456789abcdef"
+
+#: What Claude Code writes ahead of a subagent's prompt (measured 2026-12-27, 2.1.357).
+_ATTACHMENT = {"agentId": _AGENT, "type": "attachment", "attachment": {"type": "queued_command"}}
 
 
 def _raised(act: Callable[[], object]) -> Exception | None:
@@ -167,6 +171,12 @@ class _Session(unittest.TestCase):
         later = {"agentId": agent, "type": "assistant", "message": {"content": "ok"}}
         text = json.dumps(first) + "\n" + json.dumps(later) + "\n"
         (self.subagents / f"agent-{_AGENT}.jsonl").write_text(text, encoding="utf-8")
+
+    def _lead(self, *records: dict[str, Any]) -> None:
+        """Write *records* ahead of what the subagent's transcript holds."""
+        path = self.subagents / f"agent-{_AGENT}.jsonl"
+        lead = "".join(json.dumps(record) + "\n" for record in records)
+        path.write_text(lead + path.read_text(encoding="utf-8"), encoding="utf-8")
 
     def _payload(self, command: str, *, agent: str | None = _AGENT) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -438,6 +448,34 @@ class TheStamp(_Session):
             {STAMP_ROOT_ENV: self.intended.as_posix(), STAMP_ID_ENV: _DISPATCH},
         )
 
+    def test_a_prompt_behind_attachment_records_is_read(self) -> None:
+        self._book()
+        self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}\nDo the work.")
+        self._lead(*[_ATTACHMENT] * 6)
+        stamped = self._stamped()
+        self.assertEqual(stamped[STAMP_ROOT_ENV], self.intended.as_posix())
+        self.assertEqual(stamped[STAMP_ID_ENV], _DISPATCH)
+
+    def test_an_attachments_own_text_and_agent_are_never_read(self) -> None:
+        self._book()
+        other = "D-fedcba9876543210"
+        self._book(other)
+        carried = {"type": "queued_command", "prompt": f"GZKIT-DISPATCH: {other}"}
+        attachment = {**_ATTACHMENT, "agentId": "b0123456789abcdef", "attachment": carried}
+        self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
+        self._lead(attachment)
+        stamped = self._stamped()
+        self.assertEqual(stamped[STAMP_ROOT_ENV], self.intended.as_posix())
+        self.assertEqual(stamped[STAMP_ID_ENV], _DISPATCH)
+
+    def test_a_dispatch_line_in_an_attachment_alone_binds_nothing(self) -> None:
+        self._book()
+        carried = {"type": "queued_command", "prompt": f"GZKIT-DISPATCH: {_DISPATCH}"}
+        self._prompt("Do the work.")
+        self._lead({**_ATTACHMENT, "attachment": carried})
+        self.assertEqual(self._stamped()[STAMP_ID_ENV], "")
+        self.assertEqual(self._claims(), [])
+
     def test_the_rewrite_keeps_the_input_and_makes_no_permission_decision(self) -> None:
         """Ruling 34: no permissionDecision, so the operator's settings still rule."""
         self._book()
@@ -570,6 +608,21 @@ class TheEnd(_Session):
         self.assertEqual(len(ends), 1)
         self.assertEqual((ends[0]["dispatch_id"], ends[0]["agent_id"]), (_DISPATCH, _AGENT))
         self.assertEqual(self._claims(), [])
+
+    def test_a_prompt_behind_attachment_records_books_the_end(self) -> None:
+        self._book()
+        self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}\nDo the work.")
+        self._lead(*[_ATTACHMENT] * 6)
+        self._end(self._stopped())
+        ended = [row["dispatch_id"] for row in self._events("dispatch_ended")]
+        self.assertEqual(ended, [_DISPATCH])
+
+    def test_no_end_when_any_other_record_precedes_the_prompt(self) -> None:
+        self._book()
+        self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}\nDo the work.")
+        self._lead(_ATTACHMENT, {"agentId": _AGENT, "type": "assistant"})
+        self._end(self._stopped())
+        self.assertEqual(self._events("dispatch_ended"), [])
 
     def test_a_resumed_subagent_whose_dispatch_ended_is_stamped_no_root(self) -> None:
         """Ruling 160: an end holds like a void, though SendMessage resumes the subagent.
@@ -880,6 +933,42 @@ class NoRootIsStamped(_Session):
         record = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
         record["type"] = "assistant"
         path.write_text(json.dumps(record) + "\n", encoding="utf-8")
+        self._assert_no_root()
+
+    def test_any_other_record_between_the_attachments_and_the_prompt(self) -> None:
+        self._book()
+        for other in ({"agentId": _AGENT, "type": "system"}, {"agentId": _AGENT}, {}):
+            with self.subTest(other=other):
+                self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
+                self._lead(_ATTACHMENT, other)
+                self._assert_no_root()
+
+    def test_a_prompt_of_another_agent_behind_attachments(self) -> None:
+        self._book()
+        self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}", agent="b0123456789abcdef")
+        self._lead(_ATTACHMENT)
+        self._assert_no_root()
+
+    def test_a_bad_line_between_the_attachments_and_a_valid_prompt(self) -> None:
+        self._book()
+        path = self.subagents / f"agent-{_AGENT}.jsonl"
+        for bad in ("{not json", '["x"]', ""):
+            with self.subTest(bad=bad):
+                self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
+                lead = json.dumps(_ATTACHMENT) + "\n" + bad + "\n"
+                path.write_text(lead + path.read_text(encoding="utf-8"), encoding="utf-8")
+                self._assert_no_root()
+
+    def test_a_transcript_of_attachments_alone(self) -> None:
+        self._book()
+        path = self.subagents / f"agent-{_AGENT}.jsonl"
+        path.write_text(json.dumps(_ATTACHMENT) + "\n", encoding="utf-8")
+        self._assert_no_root()
+
+    def test_an_unreadable_record_behind_an_attachment(self) -> None:
+        self._book()
+        path = self.subagents / f"agent-{_AGENT}.jsonl"
+        path.write_text(json.dumps(_ATTACHMENT) + "\n{not json\n", encoding="utf-8")
         self._assert_no_root()
 
     def test_a_dispatch_booked_twice_with_different_roots(self) -> None:
