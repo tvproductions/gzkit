@@ -134,6 +134,12 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 - *`REQ-0023` says a verb's change is "never reported", and its criterion 8 reports an unfinished one.* The criterion is the specific rule and you approved both; it is left as it is.
 - *Unnamed acts.* The resume of `gz wp req new`, the act that books the existing starts and the act that clears the mark have no names yet. Names of new verbs are yours, asked at the start of the build.
 
+**Named at the start of the build, 2026-12-27** (operator, choosing the recommended option each time, verbatim: *"A"*, *"A"*, *"A"*):
+
+- The resume of a repair requirement's write: `gz wp req new <WP-id> --resume <REQ-id>`.
+- The act that books an existing repair requirement's start: `gz wp req record-start <REQ-id> --commit <sha> [--unverified]`.
+- The operator's act that clears the *unverified* mark: `gz wp req accept-start <REQ-id> --attestor <human> --operator-text "<words>"`.
+
 ## Carried to the build, from the third review
 
 Eight minor notes, none blocking. The requirement text is left as reviewed; these go into the order's risk note at the freeze and the closing reviewer's brief:
