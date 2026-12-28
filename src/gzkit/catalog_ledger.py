@@ -1234,21 +1234,25 @@ def reopened_since(ledger: Ledger, req: str, since: str) -> bool:
     return any(req in reopening[1] for reopening in named if reopening is not None)
 
 
-def superseded_since(ledger: Ledger, req: str, since: str) -> bool:
-    """Read whether a repair requirement superseding *req* was written after *since*.
+def successors_started_since(ledger: Ledger, req: str, since: str) -> list[str]:
+    """Read the repair requirements superseding *req* whose writing started after *since*.
 
     A start `gz wp req record-start` booked names the commit it was read from: that
     requirement was written before its start was booked, so it is not one written since.
+    A start is booked before the store is written, so one whose store write failed is here
+    too; `unfinished_starts` tells it apart.
 
     Returns:
-        True when one was.
+        Their ids, in the order booked.
 
     """
-    return any(
-        row.extra["record"].get("supersedes") == req and row.extra.get("commit") is None
+    return [
+        str(row.extra["req"])
         for row in ledger.query(event_type="repair_req_started", stream="evidence")
         if row.ts > since
-    )
+        and row.extra["record"].get("supersedes") == req
+        and row.extra.get("commit") is None
+    ]
 
 
 def locked_edits(catalog: Catalog, ledger: Ledger) -> list[tuple[LedgerEvent, EditLock]]:

@@ -1116,6 +1116,7 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
             stamped=called_by_subagent,
             mx_session_id=None if called_by_subagent else _coordinator_mark(root, ledger, fields),
             commits=GitCommitReader(root),
+            prepare=lambda _reading: _context()[1],
         )
     except (ValueError, CommitsUnreadableError) as exc:
         raise PolicyBreachError(str(exc)) from exc

@@ -44,13 +44,13 @@ from datetime import UTC, datetime
 from functools import cache
 from itertools import starmap
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, get_args
+from typing import TYPE_CHECKING, NamedTuple, NoReturn, Protocol, cast, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
-from gzkit.catalog_ledger import reopened_since, superseded_since
+from gzkit.catalog_ledger import reopened_since, successors_started_since, unfinished_starts
 from gzkit.core.domain.identifiers import DispatchId, same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
@@ -71,7 +71,6 @@ from gzkit.events import (
     WorkPackageUnblockedEvent,
     stop_route,
 )
-from gzkit.ledger import Ledger, ledger_row
 from gzkit.models.catalog import RepairReq
 from gzkit.mx.inspection_points import BookedReview, booked_review
 from gzkit.mx.record_rows import open_inspector_lines
@@ -102,7 +101,7 @@ from gzkit.work_package_ledger import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
 
-    from gzkit.ledger import LedgerEvent
+    from gzkit.ledger import Ledger, LedgerEvent
     from gzkit.models.catalog import Catalog, Order, WorkPackage
 
 IMPLEMENTER = "Implementer"
@@ -1388,6 +1387,30 @@ def _check_departure(package: WorkPackage, ledger: Ledger, req: str, blocked_at:
         _refuse(f"No waiver on {req} is recorded since the block; `gz wp change` records it.")
 
 
+def _check_superseded(catalog: Catalog, ledger: Ledger, held: RepairReq, blocked_at: str) -> None:
+    """Refuse a reopen exit with no requirement superseding *held* written since the block.
+
+    A start is booked before the store is written, so a successor counts once the store
+    holds it too; one whose store write failed is finished by its resume first.
+    """
+    started = successors_started_since(ledger, held.id, blocked_at)
+    unfinished = unfinished_starts(catalog, ledger)
+    if any(successor not in unfinished for successor in started):
+        return
+    if started:
+        successor = started[-1]
+        _refuse(
+            f"{successor}, superseding {held.id}, has its start on the ledger and no record in "
+            "the store, so it is not written yet (REQ-0026). Finish it with `uv run gz wp req "
+            f"new {unfinished[successor]} --resume {successor}`, then take the exit."
+        )
+    _refuse(
+        f"No requirement superseding {held.id} is written since the block, and a repair "
+        "requirement changes only so (REQ-0026). On the operator's word, write it with "
+        f"`uv run gz wp req new {held.held_on} --supersedes {held.id}`, then take the exit."
+    )
+
+
 def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, blocked_at: str) -> None:
     """Refuse a reopen exit whose act is not on record since the block (REQ-0026).
 
@@ -1397,12 +1420,7 @@ def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, blocked_at: str
         _refuse(f"{req} has reopened once; only departure, hold and terminate remain.")
     held = next((entry for entry in catalog.reqs if entry.id == req), None)
     if isinstance(held, RepairReq):
-        if not superseded_since(ledger, req, blocked_at):
-            _refuse(
-                f"No requirement superseding {req} is written since the block, and a repair "
-                "requirement changes only so (REQ-0026). On the operator's word, write it with "
-                f"`uv run gz wp req new {held.held_on} --supersedes {req}`, then take the exit."
-            )
+        _check_superseded(catalog, ledger, held, blocked_at)
     elif not reopened_since(ledger, req, blocked_at):
         outcome = held.member_of if held is not None else "<OUT-id>"
         _refuse(
@@ -2174,17 +2192,17 @@ def _evidence(
     return {cited: EVIDENCE_RESOLVERS[cited](ledger, package, hold, request, commits)}
 
 
-def _record_lift(
-    ledger: Ledger, package: WorkPackage, hold: Hold, request: UnblockRequest
+def _lift_event(
+    package: WorkPackage, hold: Hold, request: UnblockRequest
 ) -> WorkPackageUnblockedEvent:
-    """Book the operator's lift of a stop, without a resolution (RP-12 rulings 222 and 223).
+    """Compose the operator's lift of a stop, without a resolution (RP-12 rulings 222 and 223).
 
     Any standing stop, whatever its trigger or resolver, the commander's override: on the
     attestor and the operator's words alone, refused beside an answer, an exit or any
     evidence; a call stamped as a subagent's is refused before this is reached (ruling 17).
 
     Returns:
-        The event booked, its lift mark in place of an answer.
+        The event to book, its lift mark in place of an answer.
 
     """
     named = f"The operator's lift of the {hold.trigger} stop"
@@ -2217,7 +2235,7 @@ def _record_lift(
             recovery=f"Run {hold.operator_lift()}.",
         )
     )
-    event = WorkPackageUnblockedEvent.model_validate(
+    return WorkPackageUnblockedEvent.model_validate(
         {
             "event": "work_package_unblocked",
             "id": hold.order or package.id,
@@ -2228,7 +2246,6 @@ def _record_lift(
             "covered": (),
         }
     )
-    return ledger.book(event)
 
 
 def _open_stop(ledger: Ledger, package: WorkPackage, order: str | None) -> Hold:
@@ -2258,6 +2275,7 @@ def record_work_package_unblock(
     stamped: bool = False,
     mx_session_id: str | None = None,
     commits: CommitReader | None = None,
+    prepare: Callable[[Ledger], Catalog] | None = None,
 ) -> WorkPackageUnblockedEvent:
     """Book a stop's resolution, or refuse and write nothing (RP-12 rulings 13, 213 to 217).
 
@@ -2267,30 +2285,25 @@ def record_work_package_unblock(
     the open MX session the command read from the marker, the coordinator's mark. An
     escalate or a remedy authorized clears nothing; every other answer clears the stop.
     ``request.lift`` books the operator's lift instead, which ends any stop without a
-    resolution (rulings 222 and 223). A buy-back's unblock and its clears are booked in
-    one ledger write.
+    resolution (rulings 222 and 223).
+
+    The reading, the checks and the booking are one act under the ledger's write lock, so
+    no evidence changes between its check and the row that rests on it (REQ-0026).
+    *prepare* reads the catalog again inside the lock; without it the unblock is checked
+    against *catalog*. A buy-back's unblock and its clears are booked in one ledger write.
 
     Returns:
         The event booked.
 
     """
     call = _UnblockCall(request, stamped, mx_session_id, commits)
-    package, hold = _unblock_hold(catalog, ledger, call)
-    if request.lift:
-        return _record_lift(ledger, package, hold, request)
-    fields, bought = _resolution(catalog, ledger, package, hold, call)
-    event = WorkPackageUnblockedEvent.model_validate(fields)
-    # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
-    # is the one the mark resolved.
-    clears = (
-        _buy_back_clears(hold, bought, str(mx_session_id))
-        if event.answer == "buy-back" and bought is not None
-        else []
-    )
-    # One write: an unblock without its clears would end the stop and strand the lines.
-    rows = ledger.append_many([ledger_row(event)] + [ledger_row(clear) for clear in clears])
-    # The event is frozen; the copy carries the ts its row committed (GHI #1420).
-    return event.model_copy(update={"ts": rows[0].ts})
+
+    def compose(reading: Ledger) -> list[WorkPackageUnblockedEvent | DiscrepancyClearedEvent]:
+        held = catalog if prepare is None else prepare(reading)
+        return _unblock_events(held, reading, call)
+
+    unblock, *_clears = ledger.book_checked_act(compose)
+    return cast("WorkPackageUnblockedEvent", unblock)
 
 
 class _UnblockCall(NamedTuple):
@@ -2300,6 +2313,31 @@ class _UnblockCall(NamedTuple):
     stamped: bool
     mx_session_id: str | None
     commits: CommitReader | None
+
+
+def _unblock_events(
+    catalog: Catalog, ledger: Ledger, call: _UnblockCall
+) -> list[WorkPackageUnblockedEvent | DiscrepancyClearedEvent]:
+    """Check an unblock and compose its rows. Called under the ledger's lock.
+
+    Returns:
+        The unblock, then the clears a buy-back books with it: an unblock without its
+        clears would end the stop and strand the lines.
+
+    """
+    package, hold = _unblock_hold(catalog, ledger, call)
+    if call.request.lift:
+        return [_lift_event(package, hold, call.request)]
+    fields, bought = _resolution(catalog, ledger, package, hold, call)
+    event = WorkPackageUnblockedEvent.model_validate(fields)
+    # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
+    # is the one the mark resolved.
+    clears = (
+        _buy_back_clears(hold, bought, str(call.mx_session_id))
+        if event.answer == "buy-back" and bought is not None
+        else []
+    )
+    return [event, *clears]
 
 
 def _unblock_hold(catalog: Catalog, ledger: Ledger, call: _UnblockCall) -> tuple[WorkPackage, Hold]:

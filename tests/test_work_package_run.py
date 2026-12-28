@@ -7,12 +7,15 @@ exit. The replayed sequences are the dispatch rows of
 `OBPI-0.35.0-15-pipeline-run-position`, the run #1200 measured.
 """
 
+import contextlib
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import ClassVar, override
+from typing import TYPE_CHECKING, ClassVar, override
+from unittest.mock import patch
 
-from gzkit.catalog_ledger import superseded_since
+from gzkit import ledger as ledger_module
+from gzkit.catalog_ledger import successors_started_since
 from gzkit.events import (
     BaselinedReq,
     OutcomeTransitionedEvent,
@@ -57,10 +60,13 @@ from gzkit.work_package_run import (
     run_position,
 )
 from tests.booked_ts import assert_returns_the_committed_ts
-from tests.commands.test_catalog_admit import _bytes, _rows
-from tests.commands.test_catalog_edit import _LockCase
+from tests.commands.test_catalog_admit import _CATALOG, _bytes, _drop, _rows
+from tests.commands.test_catalog_edit import _OUT, _correct, _LockCase
 from tests.commands.test_wp_order_run import _CommencedOrder
 from tests.test_order_ledger import _raised
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
 
 _NAMES = {"I": "Implementer", "S": "SpecReviewer", "Q": "QualityReviewer", "D": "SingleDriver"}
 #: Task 1 and Task 2 up to the first unblock, as the ledger holds them.
@@ -1136,6 +1142,31 @@ _MARK = ("--attestor", "g0", "--operator-text", "The operator's words.")
 _ESCALATE = ("--trigger", "operator-decision", "--reason", "R.", "--next-action", "Rule on it.")
 
 
+@contextlib.contextmanager
+def _landing_first(act: Callable[[], None]) -> Generator[list[bool]]:
+    """Run *act* once, as the ledger's write lock is first asked for and before it is taken.
+
+    What another writer lands there is seen only by a check that reads inside the lock.
+
+    Yields:
+        A list holding True once *act* has run.
+
+    """
+    lock = ledger_module.exclusive_file_lock
+    landed: list[bool] = []
+
+    @contextlib.contextmanager
+    def raced(path: Path) -> Generator[None]:
+        if not landed:
+            landed.append(True)
+            act()
+        with lock(path):
+            yield
+
+    with patch.object(ledger_module, "exclusive_file_lock", raced):
+        yield landed
+
+
 class CatalogReopenExit(_LockCase):
     """REQ-0026: the exit reports a reopening of the outcome, every act through its verb."""
 
@@ -1195,6 +1226,20 @@ class CatalogReopenExit(_LockCase):
         self.assertEqual(_rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
 
     @covers(_REOPEN_REQ)
+    def test_a_reopening_voided_just_before_the_booking_refuses_the_exit(self) -> None:
+        """Criterion 7: the check reads the ledger under the lock the exit is booked in."""
+        # given a reopening that names the requirement since the stop
+        self.stop_at_the_limit()
+        self.reopen(self._REQS[0])
+        # when it is voided once the exit is under way, before the exit takes the write lock
+        with _landing_first(lambda: _correct("outcome_transitioned", _OUT, "void")) as landed:
+            output = self.take_the_exit(code=3)
+        # then the exit is refused, and books nothing
+        self.assertEqual(landed, [True])
+        self.assertIn(f"No reopening naming {self._REQS[0]}", output)
+        self.assertEqual(_rows("work_package_unblocked"), [])
+
+    @covers(_REOPEN_REQ)
     def test_after_the_exit_the_requirement_is_at_its_limit_and_its_successor_starts_clean(
         self,
     ) -> None:
@@ -1230,10 +1275,11 @@ class RepairReopenExit(_CommencedOrder):
             self.wp("dispatch", *self._RUN, *words)
         self.wp("block", *self._RUN, *_ESCALATE)
 
-    def write(self, slug: str, *supersedes: str) -> None:
+    def write(self, slug: str, *supersedes: str, code: int = 0) -> None:
         self.wp(
             "req", "new", "RP-0001-stamp", "--slug", slug, "--statement", "It imports.",
             "--criterion", "s|o|e", "--kind", "BEHAVIOR", "--problem-report", "1301", *supersedes,
+            code=code,
         )  # fmt: skip
 
     def take_the_exit(self, code: int = 0) -> str:
@@ -1261,6 +1307,37 @@ class RepairReopenExit(_CommencedOrder):
         self.assertEqual(self.rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
 
     @covers(_REOPEN_REQ)
+    def test_a_successor_whose_store_write_failed_is_none_written_until_its_resume(self) -> None:
+        """Criterion 8: a start is booked before the store holds the requirement."""
+        # given a successor whose start is booked and whose store write failed
+        self.stop_at_the_limit()
+        blocker = _CATALOG / "reqs.json.tmp"
+        blocker.mkdir()
+        self.write("again", "--supersedes", self._REPAIR_REQ, code=3)
+        blocker.rmdir()
+        self.assertEqual(self.rows("repair_req_started")[-1]["req"], "REQ-0002-again")
+        # when the exit is taken, then it is refused, naming the resume, and books nothing
+        before = _bytes()
+        output = self.take_the_exit(code=3)
+        self.assertIn("gz wp req new RP-0001-stamp --resume REQ-0002-again", output)
+        self.assertEqual(_bytes(), before)
+        # and once the resume wrote it, the exit is accepted
+        self.wp("req", "new", "RP-0001-stamp", "--resume", "REQ-0002-again")
+        self.take_the_exit()
+        self.assertEqual(self.rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
+
+    @covers(_REOPEN_REQ)
+    def test_the_exit_reads_the_catalog_under_the_lock_it_is_booked_in(self) -> None:
+        """Criterion 8: a store the successor left after the call began is read as it stands."""
+        self.stop_at_the_limit()
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        with _landing_first(lambda: _drop("REQ-0002-again")) as landed:
+            output = self.take_the_exit(code=3)
+        self.assertEqual(landed, [True])
+        self.assertIn("--resume REQ-0002-again", output)
+        self.assertEqual(self.rows("work_package_unblocked"), [])
+
+    @covers(_REOPEN_REQ)
     def test_a_start_booked_for_a_requirement_already_written_is_none_written_since(self) -> None:
         """Criterion 8: `gz wp req record-start` books what a commit held before."""
         ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
@@ -1274,7 +1351,10 @@ class RepairReopenExit(_CommencedOrder):
                         record=record, commit=commit,
                     )
                 )  # fmt: skip
-                self.assertIs(superseded_since(ledger, self._REPAIR_REQ, since), written)
+                self.assertEqual(
+                    successors_started_since(ledger, self._REPAIR_REQ, since),
+                    ["REQ-0002-old"] if written else [],
+                )
 
     @covers(_REOPEN_REQ)
     def test_after_the_exit_the_requirement_is_at_its_limit_and_its_successor_starts_clean(

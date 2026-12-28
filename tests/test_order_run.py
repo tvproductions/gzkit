@@ -59,6 +59,7 @@ from tests.test_order_ledger import (
     _OrderCase,
     _package,
     _raised,
+    _repair_req,
     _rows,
 )
 from tests.test_stop_record import decision_owed
@@ -352,15 +353,18 @@ class BlockOnAnOrder(_OrderRun):
         self.unblocked("hold")
         event = self.block()
         self.assertEqual((event.exits_used, event.held), (("hold",), ("REQ-0001-stamp@1",)))
-        # The exit reports a requirement that supersedes the one at the bound (REQ-0026).
-        record = {"id": "REQ-0009-again", "specialization": "repair"}
-        record["supersedes"] = "REQ-0001-stamp"
+        # The exit reports a requirement that supersedes the one at the bound, its start booked
+        # and its record in the store (REQ-0026).
+        again = _repair_req("REQ-0009-again", _PACKAGE).model_copy(
+            update={"supersedes": "REQ-0001-stamp"}
+        )
         self.ledger.book(
             RepairReqStartedEvent(
-                event="repair_req_started", id="REQ-0009-again", req="REQ-0009-again",
-                record=record,
+                event="repair_req_started", id=again.id, req=again.id,
+                record=again.model_dump(mode="json"),
             )
         )  # fmt: skip
+        self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, again)})
         self.assertIsNone(_raised(lambda: self.unblock(exit_taken="reopen", req="REQ-0001-stamp")))
         self.assertEqual(self.block().reopened, ("REQ-0001-stamp",))
 
