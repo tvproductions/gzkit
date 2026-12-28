@@ -4,6 +4,21 @@ GZKit is out of service for repair, since 2026-10-20. This page replaces the nor
 
 **The job: finish the five paths, pass the sea trial, return to service.** Take the next item, build it, commit it, move on.
 
+## Stay aligned
+
+This comes before every other rule.
+
+- **Before the work,** say in plain words what gzkit will be able to do, what you will leave alone, and how the operator will know it worked. The operator corrects it in their own words.
+- **While deciding,** ask one question at a time. Never offer lettered choices for names, structure or what belongs to what: show the whole picture, and the operator answers in their own words. After five rulings in one sitting, stop. Say what they add up to, and wait for the operator to confirm or correct it.
+- **Before Gate 5,** write one page in plain words, with no gzkit shorthand:
+  1. What can gzkit do now that it could not before?
+  2. Show it with one real command.
+  3. What could break?
+  4. What did we accept or save for later?
+  5. What should the operator look at first?
+
+  Then compare the page with what you said before the work, and name every difference.
+
 ## What we are building
 
 A replacement for the ADR-to-OBPI process, working end to end:
@@ -76,7 +91,7 @@ Also: no pytest, and no `--no-verify`. No control is deleted; one switched off h
 ## Working with the operator
 
 - Settle what the rulings or the code already answer, and say which you used.
-- Bring only structural choices: the facts, at most three options and a recommendation, one question at a time.
+- Bring only structural choices, put as § Stay aligned says: the whole picture and a recommendation, never lettered options. Any other choice gets at most three options.
 - Search `uv run gz handoff rulings --search "<text>"` before asking, so nothing ruled is asked twice.
 - Initiating a package, admitting an outcome, Gate 5, the lease and the exit wait for the operator's word.
 
