@@ -19,6 +19,7 @@ from gzkit.acceptance_execution import canonical_obligations, input_digest
 from gzkit.acceptance_store import (
     acceptance_status,
     load_history,
+    record_human_review,
     record_proof,
     record_review,
     resolve_brief,
@@ -286,6 +287,47 @@ class TestOneReceiptClosesTheWholeOrder(_DrydockOrder):
     def test_a_refuted_receipt_closes_nothing_whatever_it_approves(self) -> None:
         self.open_drydock()
         self.receipt(*self.prove(), verdict="refuted")
+        self.assertFalse(self.status().ready)
+
+    def rule(self) -> None:
+        """Record the operator's ruling on the findings and proofs as they stand."""
+        record_human_review(
+            self.root, _ORDER, attestor="g0", ruling="I accept it.",
+            dispatch_scope=dispatch_validator_scope,
+        )  # fmt: skip
+
+    def test_the_operators_ruling_closes_what_an_independent_review_examined(self) -> None:
+        self.open_drydock()
+        proofs = self.prove()
+        self.review(proofs[0])
+        self.receipt(*proofs, verdict="refuted")
+        self.assertFalse(self.status().ready)
+        self.rule()
+        status = self.status()
+        self.assertEqual((status.ready, status.blockers, status.open_findings), (True, (), ()))
+
+    def test_the_operators_ruling_holds_on_proof_run_again_after_the_review(self) -> None:
+        self.open_drydock()
+        self.receipt(*self.prove(), verdict="refuted")
+        self.prove()
+        self.rule()
+        self.assertTrue(self.status().ready)
+
+    def test_the_operators_ruling_stands_in_for_no_review(self) -> None:
+        self.open_drydock()
+        proofs = self.prove()
+        self.rule()
+        self.assertFalse(self.status().ready)
+        # nor for one that left a requirement out
+        self.receipt(proofs[0], verdict="refuted")
+        self.rule()
+        self.assertFalse(self.status().ready)
+
+    def test_a_ruling_made_before_the_review_closes_nothing(self) -> None:
+        self.open_drydock()
+        proofs = self.prove()
+        self.rule()
+        self.receipt(*proofs, verdict="refuted")
         self.assertFalse(self.status().ready)
 
     def test_the_order_is_accepted_on_the_one_receipt_alone(self) -> None:

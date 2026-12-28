@@ -29,6 +29,8 @@ if TYPE_CHECKING:
 
 #: The one return to service package the ruling names; a later drydock needs its own ruling.
 RULED_RTS = "RTS-0001-harbor-pilotage"
+#: How the receipt id of an operator's ruling begins. The runtime mints it; no reviewer types one.
+OPERATOR_RECEIPT = "human-"
 
 
 def takes_closing_review(root: Path, ledger: Ledger, order_id: str) -> bool:
@@ -100,6 +102,10 @@ def closing_review_blockers(
     or with no `coverage`, stay on the record and neither help nor hinder; their open findings
     are the reducer's blockers, and so is a review by the implementer.
 
+    The operator's recorded ruling (`human-review`) closes the order too, where one independent
+    review before it covered every requirement, whatever that review's verdict: the operator
+    accepts what a review found, and never stands in for one (operator, 2026-12-28).
+
     Returns:
         One blocker naming what the nearest receipt leaves out, or none.
 
@@ -108,11 +114,18 @@ def closing_review_blockers(
     current = {proof.obligation_id: aliases[proof.id] for proof in proofs}
     owed = {item.id for item in obligations}
     gaps: list[set[str]] = []
+    examined: set[str] = set()
     for review in reviews:
-        if review.stage != "adversarial" or review.verdict != "accepted":
+        if review.stage != "adversarial":
+            continue
+        covered = {item.obligation_id for item in review.coverage}
+        if review.receipt_id.startswith(OPERATOR_RECEIPT):
+            covered = examined
+        elif owed <= covered:
+            examined = covered
+        if review.verdict != "accepted":
             continue
         approved = {aliases.get(key) for key in review.accepted_proof_ids}
-        covered = {item.obligation_id for item in review.coverage}
         gaps.append({key for key in owed if current.get(key) not in approved or key not in covered})
     missing = min(gaps, key=len, default=owed)
     if not missing:

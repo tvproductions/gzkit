@@ -298,7 +298,10 @@
         "tests/commands/test_catalog_reopen.py",
         "tests/commands/test_catalog_withdraw.py",
         "docs/user/manpages/catalog-reopen.md",
-        "docs/user/manpages/catalog-withdraw.md"
+        "docs/user/manpages/catalog-withdraw.md",
+        "src/gzkit/mx/closing_review.py",
+        "tests/commands/test_wp_closing_review.py",
+        "docs/user/manpages/wp-acceptance.md"
       ],
       "initial_conditions": "NA: RP-0005 hangs no tag-out line item. Its tranche 4 kept the brief-lane validators connected over frozen legacy briefs (operator, 2026-10-28: \"Leave them connected (Recommended)\"), and its § List of discrepancies lines record no isolation (read 2026-12-09).",
       "procedure": "Its repair orders: the six docs/governance/harbor-ro5-work-packages.md § Tranches, each minted at the minting's act 5 an RO- in RP-0005, or, where it is construction, a WO- in a work package (W80). Tranches 1 to 4 landed 2026-10-28 (20c584676, b43ea337c, 33ccaea12, f3331166a). Tranche 5, the witness, flew WP-01 (now RP-0009-astral-toolchain) from 2026-10-28 (7f61ab1ae, a6840df77) and closed with that package's Gate 5 on 2026-10-29 (af1e7dbcf). Tranche 6, the catalog verbs after entry, is open and lands directly after RP-0011. The page's revision of 2026-12-07 (W35) is also open: the declared outcomes list, the four-rung WorkPackageRung and *task card* out. Its store-kind rename landed 2026-12-09 as one task (b7648b698).",
