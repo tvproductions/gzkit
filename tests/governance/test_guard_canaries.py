@@ -29,6 +29,7 @@ from gzkit import guard_canary as gc
 from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
+from gzkit.models.catalog import load_catalog
 from gzkit.mx.alarms import alarms_off
 from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
 from gzkit.registries import registry_path
@@ -517,6 +518,32 @@ class TestACanaryRunIsNeverNested(unittest.TestCase):
         copy_root, marker = seen
         self.assertEqual(json.loads(marker), [[str(root.resolve()), copy_root]])
         self.assertIsNone(after)
+
+
+class TestTheCopyIsAProject(unittest.TestCase):
+    def test_a_designated_test_that_covers_a_catalog_requirement_loads(self):
+        """`@covers` reads the catalog of the project it finds itself in, here the copy."""
+        req = load_catalog(_ROOT).reqs[0].id
+        script = (
+            "import sys; sys.path[:0] = ['src', '.']; "
+            f"from gzkit.traceability import covers; covers({req!r})"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp)
+            gc._copy_tree(_ROOT, copy)
+            loaded = subprocess.run(  # noqa: S603 -- a fixed argv this test builds
+                [
+                    sys.executable,
+                    "-c",
+                    script,
+                ],
+                cwd=copy,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+        self.assertEqual(loaded.returncode, 0, loaded.stderr)
 
 
 class TestRunsCanBeNarrowed(unittest.TestCase):

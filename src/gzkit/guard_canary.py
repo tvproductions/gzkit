@@ -447,7 +447,12 @@ def _project_reviewer(project_root: Path, claims: set[str], attestor: str) -> No
 
 
 def _copy_tree(project_root: Path, destination: Path) -> None:
-    """Copy what a test run needs into *destination*, leaving bytecode behind."""
+    """Copy what a test run needs into *destination*, leaving bytecode behind.
+
+    The empty `.gzkit/` marks the copy as a project root, so `@covers` finds the catalog the
+    copy holds and a designated test's module loads.
+    """
+    (destination / ".gzkit").mkdir()
     config_dir = registry_path(project_root, _CANARY_REGISTRY).parent
     for source in (*(project_root / name for name in _COPIED), config_dir):
         shutil.copytree(
