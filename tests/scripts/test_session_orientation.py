@@ -109,6 +109,17 @@ class TestRenderEmitsAllSections(unittest.TestCase):
         section = rendered.split("## Skill-awareness re-injection", 1)[1]
         self.assertIn("`gz-how`", section)
 
+    def test_session_start_names_the_drydock_page_while_it_stands(self):
+        """The normal contract is not named while the drydock's page replaces it."""
+        for page, named, absent in (
+            (True, "AGENTS.override.md", "AGENTS.md § Behavior Rules"),
+            (False, "AGENTS.md § Behavior Rules", "AGENTS.override.md"),
+        ):
+            with self.subTest(page=page):
+                rendered = self.mod.render({"drydock_page": page}, self.now)
+                self.assertIn(named, rendered)
+                self.assertNotIn(absent, rendered)
+
     def test_sections_appear_in_canonical_order(self):
         empty_state = {
             "remote_state": None,

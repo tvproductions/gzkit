@@ -108,6 +108,10 @@ POST_COMPACTION_NOTE = (
     "Below 50% context, re-read AGENTS.md § Behavior Rules and the active OBPI brief."
 )
 
+# While the drydock's page stands in for AGENTS.md, session start names that page.
+DRYDOCK_PAGE = "AGENTS.override.md"
+DRYDOCK_NOTE = f"Below 50% context, re-read {DRYDOCK_PAGE}."
+
 # The agent picks skills on its own; the flow guide helps only if it is named at
 # the moment of choosing (GHI #1106).
 SKILL_SELECTION_NOTE = "When no skill clearly matches, or two look alike, consult `gz-how` first."
@@ -1459,6 +1463,7 @@ def collect_state(repo_root: Path, now: datetime) -> dict[str, Any]:
         "adr_pipeline": collect_adr_pipeline(repo_root),
         "chore_staleness": collect_chore_staleness(),
         "unreviewed_canaries": collect_unreviewed_canaries(repo_root),
+        "drydock_page": (repo_root / DRYDOCK_PAGE).is_file(),
         "mx_hangar": collect_mx_hangar(repo_root, now),
         "hook_delivery": collect_hook_delivery(repo_root),
         "position": collect_position(repo_root, now),
@@ -1652,7 +1657,8 @@ def render(state: dict[str, Any], now: datetime) -> str:
     _render_unreviewed_canaries(lines, state.get("unreviewed_canaries"))
 
     lines.append("## Skill-awareness re-injection")
-    lines.append(f"- {POST_COMPACTION_NOTE}")
+    note = DRYDOCK_NOTE if state.get("drydock_page") else POST_COMPACTION_NOTE
+    lines.append(f"- {note}")
     lines.append(f"- {SKILL_SELECTION_NOTE}")
     lines.append("")
 

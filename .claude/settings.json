@@ -237,5 +237,13 @@
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false
-  }
+  },
+  "claudeMdExcludes": [
+    "**/gzkit/CLAUDE.md",
+    "**/gzkit/AGENTS.md",
+    "**/gzkit/.claude/rules/**",
+    "**/.claude/worktrees/*/CLAUDE.md",
+    "**/.claude/worktrees/*/AGENTS.md",
+    "**/.claude/worktrees/*/.claude/rules/**"
+  ]
 }
