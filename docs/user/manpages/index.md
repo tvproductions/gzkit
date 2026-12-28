@@ -148,6 +148,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz catalog reopen`](catalog-reopen.md) | Return an outcome to designing on the operator's words, unlocking the bound requirements named (REQ-0026) |
 | [`gz catalog req`](catalog-req.md) | Admit one catalog REQ into an admitted outcome, booked before the store; `--resume` finishes one (RP-11 Path 1) |
 | [`gz catalog transition`](catalog-transition.md) | Move an admitted outcome into designing or a side state, or back to its origin, on the operator's words (RP-11 Path 1) |
+| [`gz catalog withdraw`](catalog-withdraw.md) | Withdraw an outcome never released, for good, on the operator's words, once no open package names it; `--resume` finishes a failed store write (REQ-0027) |
 | [`gz handoff authorize`](handoff-authorize.md) | Deprecated alias for `gz handoff decide` |
 | [`gz handoff archive`](handoff-archive.md) | Move handoffs older than a threshold into `.gzkit/handoffs/archive/` (move-not-delete) |
 | [`gz insights remember`](insights-remember.md) | Append one schema-valid record to the insights store and its ledger pointer |

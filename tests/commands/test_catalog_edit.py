@@ -1758,54 +1758,6 @@ class EditedAfterAdmissionTests(_UnwrittenCase):
         self.assertEqual(audit_catalog(Path.cwd()), [])
 
 
-class ChangedByAnotherVerbTests(_LockCase):
-    """REQ-0023 criterion 6: a field another verb writes is no alteration of the record.
-
-    `gz catalog withdraw` comes with REQ-0027, so the withdrawal here is its ledger row and the
-    `retired` it sets; these tests move to `tests/commands/test_catalog_withdraw.py` with it.
-    """
-
-    @covers(_RESUME)
-    def test_an_approved_outcome_refuses_no_writer_and_no_resume(self) -> None:
-        self.approved()
-        self.assertEqual(self.held(_OUT)["specification"], _SPEC)
-        self.no_reader_refuses(_OUT, _SECOND)
-        self.edit(_OUT, "statement", "A clearer promise.")
-        self.approve()
-
-    @covers(_RESUME)
-    def test_a_withdrawn_outcome_refuses_no_writer_and_no_resume(self) -> None:
-        self.withdraw_other()
-        self.assertTrue(self.held(_OTHER)["retired"])
-        self.no_reader_refuses(_OTHER, _THIRD)
-
-    def no_reader_refuses(self, outcome: str, member: str) -> None:
-        """Read, resume and write beside *outcome*, which another verb changed."""
-        # the check finds nothing, and both resumes find the admissions finished
-        self.gz("validate", "--catalog")
-        self.assertEqual(audit_catalog(Path.cwd()), [])
-        before = _bytes()
-        for resume in (("admit", "--resume", outcome), ("req", "--resume", member)):
-            self.assertIn("admission is finished", self.gz("catalog", *resume))
-        self.assertEqual(_bytes(), before)
-        # a member missing from the store is restored by either, the changed outcome untouched
-        stood = self.held(outcome), self.held(member)
-        for resume in (("admit", "--resume", outcome), ("req", "--resume", member)):
-            with self.subTest(resume=resume):
-                _drop(member)
-                self.assertIn("Restored", self.gz("catalog", *resume))
-                self.assertEqual((self.held(outcome), self.held(member)), stood)
-        # and each writer is taken
-        self.gz("catalog", "admit", *_admission("later", reqs=self.drafts("fifth")))
-        self.gz(
-            "catalog", "req", "--outcome", _OUT, "--slug", "sixth", "--statement", "S.",
-            "--criterion", "s|o|e", "--kind", "BEHAVIOR",
-        )  # fmt: skip
-        self.edit(_FIRST, "statement", "Clearer.")
-        self.gz("catalog", "transition", "OUT-0003", "--to", "designing", "--operator-text", "Go.")
-        self.assertEqual(audit_catalog(Path.cwd()), [])
-
-
 class _ResumeCase(_EditCase):
     def resume(self, record: str, *flags: str, code: int = 0) -> str:
         """Resume an edit, and assert that nothing was booked."""
@@ -2064,6 +2016,88 @@ class ResumedEditTests(_ResumeCase):
         self.failed_edit(_FIRST, "statement", "Clearest.")
         printed = json.loads(self.resume(_FIRST, "--json"))
         self.assertEqual(printed, {"record": _FIRST, "written": ["revision", "statement"]})
+
+
+class ResumedWithdrawalTests(_ResumeCase):
+    """REQ-0023 criterion 8: a booked withdrawal whose store write failed is finished once."""
+
+    def withdraw(self, *flags: str, code: int = 0) -> str:
+        return self.gz("catalog", "withdraw", _OUT, *flags, code=code)
+
+    def finish(self, code: int = 0) -> str:
+        """Resume the withdrawal, and assert that nothing was booked."""
+        ledger = _LEDGER.read_bytes()
+        output = self.withdraw("--resume", code=code)
+        self.assertEqual(_LEDGER.read_bytes(), ledger)
+        return output
+
+    def finish_writes_nothing(self, code: int = 0) -> str:
+        before = _bytes()
+        output = self.finish(code)
+        self.assertEqual(_bytes(), before)
+        return output
+
+    def failed_withdrawal(self) -> str:
+        """Withdraw through the verb with the outcome file unwritable."""
+        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker.mkdir()
+        output = self.withdraw("--attestor", "g0", "--operator-text", "Withdraw it.", code=3)
+        blocker.rmdir()
+        self.assertIn("is booked on the ledger", output)
+        self.assertEqual(_rows("outcome_transitioned")[-1]["to_state"], "withdrawn")
+        self.assertFalse(self.held(_OUT)["retired"])
+        return output
+
+    @covers(_RESUME)
+    def test_the_expected_value_is_written_as_booked_and_then_reported_finished(self) -> None:
+        # given an outcome edited, then withdrawn, whose store write failed
+        self.edit(_OUT, "owner", "the crew")
+        stood = [*_store("outcomes"), *_store("reqs")]
+        resume = f"gz catalog withdraw {_OUT} --resume"
+        self.assertIn(resume, self.failed_withdrawal())
+        # then the check names the record, the field and the resume, and no other writer goes on
+        found = self.gz("validate", "--catalog", code=3)
+        self.assertIn(f"{_OUT} differs from its last booked form in retired.", found)
+        self.assertIn(resume, found)
+        self.assertIn(resume, self.edit(_THIRD, "statement", "Clearer.", code=3))
+        # when it is resumed, then `retired` is written and nothing else is touched
+        self.finish()
+        expected = [r | {"retired": True} if r["id"] == _OUT else r for r in stood]
+        self.assertEqual([*_store("outcomes"), *_store("reqs")], expected)
+        self.assertEqual(audit_catalog(Path.cwd()), [])
+        # and once it is stored, completion alone is reported
+        self.assertIn("finished", self.finish_writes_nothing())
+
+    @covers(_RESUME)
+    def test_any_other_value_is_refused_naming_the_record_and_the_fields(self) -> None:
+        self.failed_withdrawal()
+        for changed, fields in (
+            ({"owner": "By hand."}, "owner, retired"),
+            ({"owner": "By hand.", "retired": True}, "owner"),
+            ({"owner": "g0", "retired": 0}, "retired"),
+        ):
+            with self.subTest(changed=changed):
+                self.by_hand(_OUT, **changed)
+                output = self.finish_writes_nothing(code=3)
+                self.assertIn(f"{_OUT} differs from its last booked form in {fields}.", output)
+                self.assertNotIn("catalog withdraw", output)
+
+    @covers(_RESUME)
+    def test_an_outcome_missing_from_the_store_names_the_resume_that_restores_it(self) -> None:
+        self.failed_withdrawal()
+        _drop(_OUT)
+        self.assertIn(f"gz catalog admit --resume {_OUT}", self.finish_writes_nothing(code=3))
+        self.gz("catalog", "admit", "--resume", _OUT)
+        self.assertTrue(self.held(_OUT)["retired"])
+        self.assertEqual(audit_catalog(Path.cwd()), [])
+
+    @covers(_RESUME)
+    def test_a_resume_with_no_withdrawal_or_with_another_flag_is_refused(self) -> None:
+        self.assertIn("no withdrawal on the ledger", self.finish_writes_nothing(code=3))
+        before = _bytes()
+        self.withdraw("--resume", "--attestor", "g0", code=1)
+        self.gz("catalog", "withdraw", "OUT-0099", "--resume", code=1)
+        self.assertEqual(_bytes(), before)
 
 
 class OtherValueTests(_ResumeCase):

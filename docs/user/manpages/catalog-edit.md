@@ -78,7 +78,8 @@ An edit to any other field is refused, naming the route that changes it or that 
   freeze, by a work package's own freeze, or by a landed close that names it. No field of a
   bound requirement is edited, nor the `statement`, `modules` or `user_facing` of an outcome
   with a bound member, and the lock holds after that order or package closes. A repair
-  requirement stays locked: supersede it. A withdrawn outcome and every requirement in it are
+  requirement stays locked: supersede it. An outcome withdrawn by
+  [`gz catalog withdraw`](catalog-withdraw.md) and every requirement in it are
   locked for good, and none moves into it. An outcome's `owner`, `depends_on`, `governed_by`
   and `feature` stay editable until a withdrawal. The lock is read before the field, the
   content and the catalog's rules, so an edit of a locked record is refused for the lock

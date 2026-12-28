@@ -1131,6 +1131,8 @@ def _form_recovery(gap: FormGap, booked: BookedForm) -> str:
     """Name the step that brings each differing field back, and the edit only where one may."""
     if gap.edit_unwritten:
         return f"finish the edit with `uv run gz catalog edit {gap.name} --resume`"
+    if gap.withdrawal_unwritten:
+        return f"finish the withdrawal with `uv run gz catalog withdraw {gap.name} --resume`"
     approved = _approval_writes(gap, booked)
     unbooked = [field for field in gap.fields if field not in booked.record]
     written = {*unbooked, *(("specification",) if approved else ())}

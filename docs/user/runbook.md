@@ -1227,6 +1227,16 @@ uv run gz catalog reopen <OUT-id> --req <REQ-id> --reason "<why it changes>" \
   --attestor g0 --operator-text "<the operator's words>"
 ```
 
+An outcome that will not be delivered is withdrawn on your words, once every package naming it
+is closed. It is terminal: the outcome and its requirements stay in the catalog, locked. One ever
+released is never withdrawn, and closing an order or package withdraws nothing (REQ-0027).
+`--resume` finishes a withdrawal booked whose store write failed:
+
+```bash
+uv run gz catalog withdraw <OUT-id> --attestor g0 --operator-text "<the operator's words>"
+uv run gz catalog withdraw <OUT-id> --resume
+```
+
 An admitted outcome moves into `designing` when its specification is begun, and into
 `blocked` or `deferred` and back, on the operator's words; `specified` comes only from the
 approval:

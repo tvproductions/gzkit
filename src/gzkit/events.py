@@ -1862,7 +1862,8 @@ class OutcomeTransitionedEvent(_EventBase):
 
     Written only by ``gzkit.catalog_ledger``, whose writers derive ``from_state`` from the
     ledger and refuse a move the ruled grammar does not allow. A reopening is a move into
-    `designing` that names in ``reopened`` the requirements it unlocks (REQ-0026).
+    `designing` that names in ``reopened`` the requirements it unlocks (REQ-0026); a
+    withdrawal is the move into `withdrawn` (REQ-0027).
     ``id`` is the outcome's `OUT-` id, never its code (contract § Rulings of 2026-12-17).
     """
 
@@ -1877,7 +1878,7 @@ class OutcomeTransitionedEvent(_EventBase):
     )
     to_state: OutcomeState = Field(..., description="The state the outcome moved to")
     evidence: str = Field(..., min_length=1, description="The ledger event that justifies the move")
-    attestor: str | None = Field(None, description="The human whose act a reopening is")
+    attestor: str | None = Field(None, description="The human whose act it is")
     reopened: tuple[str, ...] | None = Field(
         None, description="A reopening only: the ids of the requirements it unlocks"
     )
@@ -1947,6 +1948,27 @@ class OutcomeTransitionedEvent(_EventBase):
             raise ValueError(msg)
         if not all((v or "").strip() for v in (self.reason, self.operator_text, self.attestor)):
             msg = "A reopening records why, the operator's words and who attests them."
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _withdrawal_holds_the_words_and_the_attestor(self) -> Self:
+        """Hold a withdrawal to the operator's words and attestor, never after a release (REQ-0027).
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: A withdrawal that lacks either, or of a released or withdrawn outcome.
+
+        """
+        if self.to_state != "withdrawn":
+            return self
+        if self.from_state in {"released", "withdrawn"}:
+            msg = "A withdrawal moves an outcome never released and not yet withdrawn."
+            raise ValueError(msg)
+        if not all((v or "").strip() for v in (self.operator_text, self.attestor)):
+            msg = "A withdrawal records the operator's words and who attests them."
             raise ValueError(msg)
         return self
 

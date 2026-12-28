@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Literal, NoReturn, TypeGuard, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.attestor import OperatorActRefusal, operator_mark, stamped_act_refusal
+from gzkit.catalog_ledger import outcome_state
 from gzkit.core.domain.identifiers import same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
@@ -939,6 +940,43 @@ def package_order_moves(ledger: Ledger, work_package: str) -> dict[str, dict[str
     return latest
 
 
+def open_work_naming(catalog: Catalog, ledger: Ledger, outcome: str) -> tuple[str, ...]:
+    """Name each open package that delivers an outcome, with its orders still open (REQ-0027).
+
+    A package is open from its initiation to its close, so one never initiated holds nothing.
+
+    Returns:
+        One phrase per open package, empty when none is open.
+
+    """
+    named = []
+    for package in catalog.work_packages:
+        if package.outcome != outcome:
+            continue
+        if work_package_state(ledger, package.id) in {None, "closed"}:
+            continue
+        moves = package_order_moves(ledger, package.id)
+        orders = [order for order, move in moves.items() if move["to_state"] != "closed"]
+        held = f"its open orders {', '.join(orders)}" if orders else "none of its orders open"
+        named.append(f"package {package.id}, {held}")
+    return tuple(named)
+
+
+def withdrawn_outcome_refusal(ledger: Ledger, package: WorkPackage) -> str | None:
+    """Say that a package's outcome is withdrawn, so none is written or initiated (REQ-0027).
+
+    Returns:
+        The refusal, or None.
+
+    """
+    if package.outcome is None or outcome_state(ledger, package.outcome)[0] != "withdrawn":
+        return None
+    return (
+        f"Outcome {package.outcome} is withdrawn, so no package delivers it (REQ-0027). What "
+        "is still wanted is a new outcome, admitted with `uv run gz catalog admit`."
+    )
+
+
 def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
     """Read the repair REQs that hold in a package (RP-12 ruling 78).
 
@@ -1094,6 +1132,10 @@ def _check_move(
         _refuse(f"A move to {move.to_state} carries no Gate 5 attestor.")
     if move.to_state == "initiated" and not (move.operator_text or "").strip():
         _refuse(f"Work package {package.id} is initiated on the operator's words; none were given.")
+    if move.to_state == "initiated":
+        refusal = withdrawn_outcome_refusal(ledger, package)
+        if refusal is not None:
+            _refuse(refusal)
     if move.to_state == "frozen":
         _check_frozen(catalog, ledger, package, move)
     if move.to_state == "closed":

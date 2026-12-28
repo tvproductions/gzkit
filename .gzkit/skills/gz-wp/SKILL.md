@@ -7,7 +7,7 @@ lifecycle_state: active
 owner: gzkit-governance
 last_reviewed: 2026-12-28
 metadata:
-  skill-version: "0.47.0"
+  skill-version: "0.48.0"
 model: sonnet
 ---
 
@@ -50,7 +50,7 @@ A repair package moves only `initiated` to `closed`: steps 2 to 5 are its orders
 own freeze, commence, accept and acceptance refuse and name the order's verb (RP-12 ruling 44).
 
 1. **Initiate on the operator's words.** Only the operator initiates a work
-   package. Pass their words verbatim; never author them.
+   package. Pass their words verbatim; never author them. A withdrawn outcome takes no package.
    `uv run gz wp initiate <WP-id> --operator-text "<their exact words>"`
 2. **Freeze after the independent review.** A reviewer who did not write the baseline checks each
    REQ against the nine criteria; the operator approves every planned alteration.

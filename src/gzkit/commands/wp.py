@@ -70,6 +70,7 @@ from gzkit.work_package_ledger import (
     record_work_package_transition,
     stamped_change_refusal,
     standing_stop,
+    withdrawn_outcome_refusal,
     work_package_lane,
     work_package_state,
 )
@@ -246,12 +247,48 @@ def wp_new_cmd(
     which arrive as ``ID:change:description`` specs. ``number`` writes a held drydock
     package at the number § 13.3 holds (the minting's act 3).
 
+    A work package is read, checked and written under the ledger's one lock, so a withdrawal of
+    its outcome is seen or waits (REQ-0027 criterion 7). A repair package names no outcome, and
+    its `gh` calls would hold the lock, so it is written outside it.
+    """
+    root, _, ledger = _context()
+    written: list[tuple[Catalog, WorkPackage]] = []
+
+    def compose(reading: Ledger) -> list[BaseModel]:
+        written.append(_write_new(root, reading, record, alterations, number))
+        return []
+
+    if _kind(record) == "work":
+        ledger.book_checked_act(compose)
+    else:
+        compose(ledger)
+    catalog, package = written[0]
+    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
+    # The confirmation shows the resolved outcome, its code beside its id (operator,
+    # 2026-12-20, "A"); the JSON record stays as stored.
+    outcome = catalog.outcome_named(package.outcome) if package.outcome is not None else None
+    delivers = f", delivering {outcome.id} ({outcome.code})" if outcome is not None else ""
+    fmt.emit(package if as_json else f"Wrote {package.id} ({package.kind}){delivers}.")
+
+
+def _write_new(
+    root: Path,
+    ledger: Ledger,
+    record: dict[str, object],
+    alterations: list[str],
+    number: int | None,
+) -> tuple[Catalog, WorkPackage]:
+    """Read the catalog, then mint, check and write one new package's record.
+
+    Returns:
+        The catalog as read, and the package written.
+
     Raises:
         PolicyBreachError: The record breaks its schema or a rule `gz validate --catalog`
-            reads; nothing is written.
+            reads, or its outcome is withdrawn; nothing is written.
 
     """
-    root, catalog, ledger = _context()
+    catalog = load_catalog(root)
     record = _outcome_by_id(catalog, record)
     booked = booked_work_package_ids(ledger, stream="history")
     try:
@@ -275,13 +312,10 @@ def wp_new_cmd(
     gaps = module_gaps(root, package.modules) if package.kind == "repair" else []
     if gaps and not footprint_breaches(package):
         raise PolicyBreachError(_gaps_message(gaps))
+    if (refusal := withdrawn_outcome_refusal(ledger, package)) is not None:
+        raise PolicyBreachError(refusal)
     _store(root, catalog, package, package.issues)
-    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
-    # The confirmation shows the resolved outcome, its code beside its id (operator,
-    # 2026-12-20, "A"); the JSON record stays as stored.
-    outcome = catalog.outcome_named(package.outcome) if package.outcome is not None else None
-    delivers = f", delivering {outcome.id} ({outcome.code})" if outcome is not None else ""
-    fmt.emit(package if as_json else f"Wrote {package.id} ({package.kind}){delivers}.")
+    return catalog, package
 
 
 def _outcome_by_id(catalog: Catalog, record: dict[str, object]) -> dict[str, object]:

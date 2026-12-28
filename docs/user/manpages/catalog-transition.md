@@ -39,7 +39,7 @@ Every other state has its own writer, and asking for one here is refused, naming
 | `verified` | the work path, Path 3 (operator, 2026-12-20) |
 | `validated` | never: it is derived (§ 13.6 correction 2) |
 | `released` | the release record, with the release path |
-| `withdrawn` | RP-5's withdrawal, with the work path |
+| `withdrawn` | the withdrawal, [`gz catalog withdraw`](catalog-withdraw.md) |
 
 The outcome must have been admitted, its intake on the ledger. The verb writes no store file;
 the read, the check and the booking share the ledger's lock.
@@ -75,4 +75,5 @@ booked; re-run `uv run gz catalog transition <OUT-id> --to <state>
 
 ## See also
 
-[`gz catalog admit`](catalog-admit.md), [`gz catalog req`](catalog-req.md)
+[`gz catalog admit`](catalog-admit.md), [`gz catalog req`](catalog-req.md),
+[`gz catalog withdraw`](catalog-withdraw.md)

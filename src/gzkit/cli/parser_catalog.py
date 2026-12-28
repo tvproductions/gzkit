@@ -51,6 +51,11 @@ _REOPEN_EXAMPLE = (
 )
 
 
+_WITHDRAW_EXAMPLE = (
+    'gz catalog withdraw OUT-0001 --attestor g0 --operator-text "<the operator\'s words>"'
+)
+
+
 _APPROVE_EXAMPLE = (
     "gz catalog approve OUT-0001 --specification docs/design/outcomes/OUT-0001-intake.md "
     '--attestor g0 --operator-text "<the operator\'s words>"'
@@ -273,7 +278,7 @@ def _register_catalog_edit(
 def _register_catalog_lifecycle(
     catalog_commands: argparse._SubParsersAction[StableArgumentParser],
 ) -> None:
-    """Register ``gz catalog transition``, ``reopen`` and ``approve`` (RP-11 Path 1; REQ-0026)."""
+    """Register ``gz catalog transition``, ``reopen``, ``withdraw`` and ``approve``."""
     p_transition = catalog_commands.add_parser(
         "transition",
         help="Move an admitted outcome into designing or a side state",
@@ -336,6 +341,34 @@ def _register_catalog_lifecycle(
             outcome=a.outcome,
             reqs=a.reqs,
             reason=a.reason,
+            attestor=a.attestor,
+            operator_text=a.operator_text,
+            as_json=a.as_json,
+        )
+    )
+
+    p_withdraw = catalog_commands.add_parser(
+        "withdraw",
+        help="Withdraw an outcome that was never released, for good",
+        description=(
+            "Move an outcome never released to the terminal withdrawn on the operator's words,\n"
+            "once no open package names it, and set it retired (REQ-0027). It and its\n"
+            "requirements stay in the catalog, locked. --resume writes a failed store write.\n"
+            "Exit 1 for a missing outcome, store or flag; exit 3 when a rule refuses it."
+        ),
+        epilog=build_epilog([_WITHDRAW_EXAMPLE, "gz catalog withdraw OUT-0001 --resume"]),
+    )
+    p_withdraw.add_argument("outcome", help="The admitted outcome's OUT- id or short form")
+    p_withdraw.add_argument("--attestor", help="The human withdrawing it (never an agent)")
+    p_withdraw.add_argument("--operator-text", help="The operator's words, verbatim")
+    p_withdraw.add_argument(
+        "--resume", action="store_true", help="Write the retired field from the withdrawal"
+    )
+    add_json_flag(p_withdraw)
+    p_withdraw.set_defaults(
+        func=lambda a: _lazy("catalog_withdraw_cmd")(
+            outcome=a.outcome,
+            resume=a.resume,
             attestor=a.attestor,
             operator_text=a.operator_text,
             as_json=a.as_json,

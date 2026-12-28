@@ -74,6 +74,8 @@ _HUMAN_ACT = frozenset(
         "gz catalog approve",
         # REQ-0026: reopening an outcome's bound requirements is the operator's act.
         "gz catalog reopen",
+        # REQ-0027: withdrawing an outcome is the operator's act.
+        "gz catalog withdraw",
         # REQ-0024: accepting a repair REQ's unverified start is the operator's act.
         "gz wp req accept-start",
     }

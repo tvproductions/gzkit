@@ -5,7 +5,7 @@ Return an outcome to `designing` on the operator's words, unlocking the bound re
 ## Usage
 
 ```bash
-gz catalog reopen <OUT-id> --req <REQ-id> [--req <REQ-id>]... --reason <why> --attestor <human> --operator-text <words> [OPTIONS]
+gz catalog reopen <OUT-id> --req <REQ-id> ... --reason <why> --attestor <human> --operator-text <words> [OPTIONS]
 ```
 
 ## Options
@@ -34,7 +34,8 @@ What an order's freeze, a work package's own freeze or a landed close binds is l
   the attestor; its `evidence` names what binds each requirement. The state is read and the
   event booked inside the ledger's one lock. No catalog file is written, and nothing on record
   of an earlier approval, close or release changes.
-- **From which state.** Any but `withdrawn`: `released` and `designing` included.
+- **From which state.** Any but `withdrawn`, which [`gz catalog withdraw`](catalog-withdraw.md) books for
+  good: `released` and `designing` included.
 - **What unlocks.** Each requirement named, and the outcome's own `statement`, `modules` and
   `user_facing`. A bound requirement not named stays locked. Make each change with
   `gz catalog edit`.

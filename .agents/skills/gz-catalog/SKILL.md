@@ -1,14 +1,14 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability, admit an outcome, add a REQ, edit a record, move or reopen an outcome or approve its specification through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome, add a REQ, edit a record, move, reopen or withdraw an outcome or approve its specification through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
 last_reviewed: 2026-12-28
 metadata:
-  skill-version: "0.7.0"
+  skill-version: "0.8.0"
 model: haiku
 ---
 
@@ -18,7 +18,7 @@ Write the requirements catalog with `gz catalog`: its capability records with
 `gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
 their further REQs with `gz catalog req`, a change to either with `gz catalog edit`
 (REQ-0024), an outcome's moves with `gz catalog transition`, its reopening with
-`gz catalog reopen` (REQ-0026) and
+`gz catalog reopen` (REQ-0026), its withdrawal with `gz catalog withdraw` (REQ-0027) and
 its specification's approval with `gz catalog approve` (ruling 1; Path 1,
 `docs/governance/harbor-ro11-intake.md`).
 
@@ -142,6 +142,20 @@ outcome's own locked fields unlock, once no open order or package holds them; th
 locks them again. Then make each change with `gz catalog edit`. Exit 3 names what refused it,
 a withdrawn outcome, another outcome's REQ or one nothing binds, and books nothing.
 
+### Withdraw an outcome
+
+The operator withdraws; the agent records it, on their words alone, the attestor always the human
+(`g0`). It is terminal: nothing brings the outcome back.
+
+```bash
+uv run gz catalog withdraw <OUT-id> --attestor g0 --operator-text "<the operator's words>"
+```
+
+Exit 3 names what refused it. An open package naming the outcome closes first, its orders before
+it; closing them withdraws nothing. An outcome ever released is never withdrawn: retiring it is
+a new outcome. When the message says the withdrawal is booked and the store write failed, run
+`uv run gz catalog withdraw <OUT-id> --resume`, which asks for no words.
+
 ### Move an outcome
 
 Pass the operator's words, verbatim, as the move's evidence. This verb moves an admitted
@@ -173,5 +187,5 @@ attestor always the human (`g0`), never an agent.
 ## Ends
 
 The skill ends when the record is written or the outcome admitted, or the call is refused
-with nothing booked or written. It does not edit or retire a capability, withdraw an
-outcome, or move one into a state another path books.
+with nothing booked or written. It does not edit or retire a capability, or
+move an outcome into a state another path books.

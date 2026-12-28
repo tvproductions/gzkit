@@ -3,8 +3,7 @@
 `docs/governance/harbor-ro3-requirements-store.md` § The events: an outcome's
 delivery status and a REQ's proof live only in the ledger (decisions 3 and 4 of
 `docs/governance/ieee/requirements-model.md`), and each is booked by one library
-function here. `gz catalog admit`, `gz catalog req`, `gz catalog transition` and
-`gz catalog approve` call them (RP-11 Path 1, 2026-12-20).
+function here, which the `gz catalog` verbs call (RP-11 Path 1, 2026-12-20).
 
 The lifecycle is requirements model § 13.6 correction 4's: `queued → designing →
 specified → verified → validated → released`, with `blocked`, `deferred` and the
@@ -21,7 +20,7 @@ read from the ledger, never taken from the caller. Each state has one writer:
   (contract § Rulings of 2026-12-17);
 - `verified` with the work path (Path 3; operator, 2026-12-20: "Defer verified to Path
   3"); `validated` never, being derived (§ 13.6 correction 2); `released` with the
-  release path; `withdrawn` with RP-5's after-entry verbs (Path 3).
+  release path; `withdrawn`, terminal, by a withdrawal, `book_withdrawal` (REQ-0027).
 
 Admission books before it writes: the intake carries the outcome record and the REQ ids
 admitted with it, and each REQ's `catalog_req_admitted` carries its record, so the
@@ -79,7 +78,7 @@ _BOOKED_ELSEWHERE = {
     "verified": "with the work path, Path 3 (operator, 2026-12-20)",
     "validated": "never: it is derived (§ 13.6 correction 2)",
     "released": "by the release record, with the release path (Path 5)",
-    "withdrawn": "by RP-5's withdrawal, with the work path (Path 3)",
+    "withdrawn": "by the withdrawal, `gz catalog withdraw` (REQ-0027)",
 }
 
 #: The states an approval is booked from: a first approval from `designing`, a renewal after.
@@ -113,10 +112,12 @@ class AdmissionGap(NamedTuple):
     unestablished: tuple[str, ...]
 
 
-def _moves(ledger: Ledger, outcome: str) -> list[LedgerEvent]:
+def _moves(
+    ledger: Ledger, outcome: str, stream: Literal["live", "evidence"] = "live"
+) -> list[LedgerEvent]:
     return [
         row
-        for row in ledger.query(event_type="outcome_transitioned")
+        for row in ledger.query(event_type="outcome_transitioned", stream=stream)
         if row.extra.get("outcome") == outcome
     ]
 
@@ -124,13 +125,16 @@ def _moves(ledger: Ledger, outcome: str) -> list[LedgerEvent]:
 def outcome_state(ledger: Ledger, outcome: str) -> tuple[OutcomeState, OutcomeState | None]:
     """Return the outcome's current state and, in a side state, the state it left.
 
-    An outcome with no `outcome_transitioned` event is `queued`.
+    An outcome with no `outcome_transitioned` event is `queued`. A withdrawal is terminal: only
+    a void takes it away, so a discharged one still stands (operator, 2026-12-27).
 
     Returns:
         Tuple of the state the last transition moved to and, when that is a side state, the state it
         moved from (None otherwise); ("queued", None) when the outcome has never transitioned.
 
     """
+    if any(row.extra["to_state"] == "withdrawn" for row in _moves(ledger, outcome, "evidence")):
+        return "withdrawn", None
     moves = _moves(ledger, outcome)
     if not moves:
         return "queued", None
@@ -259,6 +263,15 @@ class FormGap(NamedTuple):
         """
         before = self.booked.before_edit if self.booked is not None else None
         return before is not None and not differing_fields(self.stored, before)
+
+    @property
+    def withdrawal_unwritten(self) -> bool:
+        """Read whether a booked withdrawal's `retired` is all the store lacks (REQ-0023).
+
+        `gz catalog withdraw --resume` writes it then, and in no other case.
+        """
+        booked = self.booked is not None and self.booked.record.get("retired") is True
+        return booked and self.fields == ("retired",) and self.stored.get("retired") is False
 
 
 #: The events a record's form is replayed from, and the field each names the record in.
@@ -1128,6 +1141,87 @@ def book_reopening(
     return ledger.book_checked(lambda reading: _compose_reopening(reading, prepare(reading)))
 
 
+class Withdrawal(NamedTuple):
+    """One withdrawal as asked: the outcome, on whose words, and the open work that names it.
+
+    ``open_work`` is `work_package_ledger.open_work_naming`'s reading under the same lock.
+    """
+
+    outcome: str
+    attestor: str
+    operator_text: str
+    open_work: tuple[str, ...]
+
+
+def _compose_withdrawal(ledger: Ledger, asked: Withdrawal) -> OutcomeTransitionedEvent:
+    """Compose a withdrawal, or refuse it (REQ-0027). Called under the ledger's lock.
+
+    Returns:
+        The event to book.
+
+    Raises:
+        CatalogLedgerError: A fact is empty, the outcome is withdrawn, never admitted or was
+            ever released, or an open package names it.
+
+    """
+    outcome = asked.outcome
+    if not asked.attestor.strip() or not asked.operator_text.strip():
+        msg = "A withdrawal records the operator's words and who attests them; one is empty."
+        raise CatalogLedgerError(msg)
+    current, _ = outcome_state(ledger, outcome)
+    if current == "withdrawn":
+        msg = f"Outcome {outcome} is withdrawn already; a withdrawal is booked once."
+        raise CatalogLedgerError(msg)
+    if outcome not in intakes(ledger):
+        msg = f"Outcome {outcome} has no intake on the ledger; it was never admitted."
+        raise CatalogLedgerError(msg)
+    moves = _moves(ledger, outcome, "evidence")
+    if any("released" in {row.extra.get("from_state"), row.extra["to_state"]} for row in moves):
+        msg = (
+            f"Outcome {outcome} was released, and what was released is never withdrawn, even "
+            "after a reopening. Retiring shipped behavior is a new outcome (RP-5 ruling 7), "
+            "admitted with `uv run gz catalog admit`."
+        )
+        raise CatalogLedgerError(msg)
+    if asked.open_work:
+        msg = (
+            f"Outcome {outcome} is named by open work: {'; '.join(asked.open_work)}. It is "
+            "withdrawn once every package naming it is closed."
+        )
+        raise CatalogLedgerError(msg)
+    return OutcomeTransitionedEvent.model_validate(
+        {
+            "event": "outcome_transitioned",
+            "id": outcome,
+            "outcome": outcome,
+            "from_state": current,
+            "to_state": "withdrawn",
+            "evidence": "never released, and no open package names it",
+            "attestor": asked.attestor.strip(),
+            "operator_text": asked.operator_text,
+        }
+    )
+
+
+def book_withdrawal(
+    ledger: Ledger, prepare: Callable[[Ledger], Withdrawal], *, then: Callable[[str], None]
+) -> OutcomeTransitionedEvent:
+    """Move an outcome never released to `withdrawn`, then write it retired (REQ-0027).
+
+    *prepare* reads the catalog and the open work under the ledger's one lock; *then* writes the
+    store for the outcome it is given, inside the same lock, after the booking.
+
+    Returns:
+        The booked event.
+
+    """
+    (booked,) = ledger.book_checked_act(
+        lambda reading: [_compose_withdrawal(reading, prepare(reading))],
+        then=lambda events: then(events[0].outcome),
+    )
+    return booked
+
+
 def reopened_since(ledger: Ledger, req: str, since: str) -> bool:
     """Read whether a reopening booked after *since*, a row's ts, names the requirement.
 
@@ -1429,12 +1523,17 @@ def unapplied_approvals(catalog: Catalog, ledger: Ledger) -> list[str]:
 def stale_approvals(catalog: Catalog, ledger: Ledger) -> list[str]:
     """Return the approved outcomes whose approval is due for renewal, by `renewal_due`.
 
+    A withdrawn outcome takes no approval, so it owes none.
+
     Returns:
         The outcome ids, sorted.
 
     """
     return sorted(
-        outcome.id for outcome in catalog.outcomes if renewal_due(catalog, ledger, outcome.id)
+        outcome.id
+        for outcome in catalog.outcomes
+        if renewal_due(catalog, ledger, outcome.id)
+        and outcome_state(ledger, outcome.id)[0] != "withdrawn"
     )
 
 

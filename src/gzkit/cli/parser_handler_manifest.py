@@ -93,6 +93,7 @@ _LAZY_HANDLERS: dict[str, str] = {
     "catalog_edit_cmd": "gzkit.commands.catalog_edit",
     "catalog_transition_cmd": "gzkit.commands.catalog_lifecycle",
     "catalog_reopen_cmd": "gzkit.commands.catalog_lifecycle",
+    "catalog_withdraw_cmd": "gzkit.commands.catalog_lifecycle",
     "catalog_approve_cmd": "gzkit.commands.catalog_lifecycle",
     "adr_new_cmd": "gzkit.commands.adr_decision",
     "adr_revise_cmd": "gzkit.commands.adr_decision",

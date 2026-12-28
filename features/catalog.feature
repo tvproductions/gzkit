@@ -13,6 +13,7 @@ Feature: The requirements catalog is written through gz catalog
     And the output contains "approve"
     And the output contains "edit"
     And the output contains "reopen"
+    And the output contains "withdraw"
 
   Scenario: a family's first capability takes its number one
     Given the workspace is initialized
