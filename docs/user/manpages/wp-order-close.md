@@ -109,6 +109,18 @@ another decision, or on a frozen, commenced or accepted order, is refused. An or
 whose landed final point is recorded is never frozen, and still closes as a
 `terminate`. A git that cannot be read refuses the close.
 
+A landed close reads each REQ it names under the ledger's write lock against its last booked
+form (`REQ-0024-catalog-edit-on-record`). It is refused, naming the REQ and each field that
+differs, when the store holds another form: a hand edit, or an edit booked whose store write
+failed. It is refused too when the REQ has no start on the ledger, naming `gz wp req
+record-start`. Take the step the refusal names, run `gz validate --catalog`, then close again.
+A start marked unverified that matches the store does not refuse.
+
+A landed close binds each REQ it names (`REQ-0025-catalog-lock-on-binding`): from then on no
+field of it can be edited. Each is a repair REQ, so it stays locked, and a change to it is a REQ
+that supersedes it. What an order's own freeze bound stays locked after the close, whatever the
+decision.
+
 A refusal names what failed, why, and the call to re-run, and books nothing.
 
 ## Examples
@@ -259,7 +271,7 @@ The close, read from the fixture's ledger (keys as the writer books them):
 | 0 | Closed |
 | 1 | The order is not in the store |
 | 2 | Usage error |
-| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, any decision but pause while a carried tag hangs, or any decision but pause before the final point is signed; a landed close off `proceed` or `opened`, its final point absent, unsigned or signed for other commits or REQs, a commit off `main`, committed at or after the opening, given twice or named by another landed close, no `--req` or a REQ another package holds, not current, superseded, held or in another live baseline, or a git that cannot be read; nothing booked |
+| 3 | The close is refused: a subagent's call, a booked order that lost its record, the lifecycle, the order's block, the package's state, a proceed on an order that delivered nothing or on a REQ another proceed holds, missing words or decision, a decision's field missing or another's given, a redirect's successor, any decision but pause while a carried tag hangs, or any decision but pause before the final point is signed; a landed close off `proceed` or `opened`, its final point absent, unsigned or signed for other commits or REQs, a commit off `main`, committed at or after the opening, given twice or named by another landed close, no `--req` or a REQ another package holds, not current, superseded, held or in another live baseline, a REQ in another form than its last booked one or with no start on the ledger, or a git that cannot be read; nothing booked |
 
 ## See also
 

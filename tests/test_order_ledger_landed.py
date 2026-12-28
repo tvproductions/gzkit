@@ -38,6 +38,7 @@ from gzkit.work_package_ledger import package_held_reqs
 from gzkit.work_package_run import BlockRequest, inspector_stop_event
 from tests.commands.common import CliRunner, _isolated_git_env, _quick_init
 from tests.commands.test_wp_order import _seed_catalog
+from tests.governance.test_catalog import seat_starts
 from tests.mx.inspected import inspection_receipt
 from tests.test_order_ledger import _catalog, _order, _OrderCase, _repair_req
 
@@ -790,6 +791,7 @@ class LandedCloseCliTests(unittest.TestCase):
         store = Path("data") / "catalog" / "reqs.json"
         store.write_text(json.dumps({"_doc": "Fixture.", "reqs": [req]}), encoding="utf-8")
         RepairReq.model_validate(req)
+        seat_starts(Path.cwd())
         self.sha = _repo(Path.cwd())
         for args in (
             ["wp", "initiate", _PACKAGE, "--operator-text", "open it"],

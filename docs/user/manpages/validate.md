@@ -3453,6 +3453,39 @@ The structure checks:
   repair REQ's names a repair REQ (RP-12 rulings 31, 45, 50). The edge, coverage
   and BDD checks read catalog REQs only.
 
+The replay (REQ-0024): every stored outcome and REQ is read against its last booked
+form, its start as changed since by the catalog's own verbs: an edit, a specification
+approval, a withdrawal. Its start is its admission or, for a repair REQ, its
+`repair_req_started`. A record in any other form fails, naming the record, each field
+that differs and the content the ledger holds, a `revision` raised by hand included, and
+the step that brings it back: `gz catalog edit <id> --resume` where the store holds the form
+the record's newest edit was booked on, `gz catalog approve <OUT-id> --resume` for an
+unwritten `specification`, and otherwise restoring it by hand, a key the ledger does not hold
+taken out.
+An act `gz ledger correct` marks `discharged` still counts in that form, and a `void` one
+does not; a stored record with no start on the ledger fails too, naming the verb that books
+one. A start marked unverified is named by the `catalog-start` advisory on every run, which
+never changes the exit code.
+
+A booked record the store lacks is named with the resume that restores it, though a stored
+`supersedes`, `aligns_to` or work package points at it. When several are
+missing together, the resumes run in the order named restore them all, though they point at one
+another (REQ-0023). An admission with an altered record beside a missing one is named with no
+resume, since the resume would refuse; bring the altered record back first. The schemas are read
+first. Where a file fails its schema, the replay alone runs beside that finding and reads each
+booked record as the file holds it, so a record with a value of the wrong type, `"1"` for `1`,
+a missing key or an extra one is still named with each field that differs. The resumes of `gz
+catalog admit`, `req` and `edit` refuse until the file is corrected.
+
+The lock's replay (REQ-0025): every booked edit is judged by what bound its record at the
+edit's own row, by place on the ledger and never by timestamp or by what is bound now. An
+edit of a bound REQ, of the `statement`, `modules` or `user_facing` of an outcome with a
+bound member, or of a withdrawn outcome or any REQ in it fails, naming the edit, what locked
+the record and the `gz ledger correct` call that voids it. An edit the lock allowed when it
+was booked stays allowed, whatever binds the record later. An act `gz ledger correct` marks
+`void` before the edit locked nothing, and a voided edit is not judged; a `discharged` act did
+happen, so it still locks, and a discharged edit is still judged.
+
 A catalog missing a file fails as a tree defect, never an empty store (GHI
 #1067), and a reader of it is pointed at `uv run gz init`, whose repair mode
 seeds each absent `data/catalog/` file.
@@ -3462,7 +3495,9 @@ are read against the store: a package the ledger has booked must keep its record
 and so must a REQ the ledger names in a proof, a freeze baseline, a dispatch or an
 unblock, so neither id is reused.
 
-Once the structure holds, the edge checks (RO-3 tranche 3):
+While the structure breaks a rule, the check still names every record that differs from the
+ledger or that the store lacks; the edge, BDD, coverage and forward checks wait. Once the
+structure holds, the edge checks (RO-3 tranche 3):
 
 - `depends_on`: each entry is an outcome's `OUT-` id, `gate:<n>` for a gate
   `.gzkit/manifest.json` declares, or `external:<slug>` from `externals.json`,
@@ -3478,8 +3513,8 @@ Once the structure holds, the edge checks (RO-3 tranche 3):
 
 BDD alignment: a user-facing outcome names a feature file carrying its code as a
 feature tag, and each BEHAVIOR REQ under it has a scenario tagged with its id in
-that file and an `@covers` test. A REQ owes both once its newest proof at its
-current revision is SATISFIED, and an outcome owes its feature file and every
+that file and an `@covers` test. A REQ owes both once its newest proof
+is SATISFIED, whatever counter it was booked at, and an outcome owes its feature file and every
 member's proof once it is `verified` (requirements model decision 10). Until then
 the `catalog-bdd` advisory lists what is missing, which never changes the exit code.
 
@@ -3510,7 +3545,8 @@ an outcome when its `outcome` field holds a code `outcomes.json` holds, and a wo
 package when its `work_package` field holds an id `work_packages.json` holds; a
 TASK id never names its REQ by spelling. An event that names none but carries an
 OBPI or ADR id is frozen legacy work and passes. Events before the cutover are
-never read. The freeze lock is RO-5's verbs'.
+never read. The freeze lock is held in two places: `gz catalog edit` refuses an edit of a
+locked record, and this check judges every booked edit by the same lock.
 
 **Usage:**
 
@@ -3549,7 +3585,7 @@ issue #1183):
 | Code | Meaning | Recovery |
 |------|---------|----------|
 | 0 | The catalog matches its schemas, structure, edge and BDD alignment checks | — |
-| 3 | A catalog file is missing, unparseable or off its schema, repeats a code or id, holds an outcome in a family the legend lacks, has an edge that does not resolve or a dependency cycle, a user-facing outcome out of BDD alignment, a work package off RO-5's rulings, or a booked work package missing from the store | Correct the file the finding names, then re-run `gz validate --catalog` |
+| 3 | A catalog file is missing, unparseable or off its schema, repeats a code or id, holds an outcome in a family the legend lacks, has an edge that does not resolve or a dependency cycle, a user-facing outcome out of BDD alignment, a work package off RO-5's rulings, a booked work package missing from the store, or an outcome or REQ that is not its last booked form | Correct the file the finding names, then re-run `gz validate --catalog` |
 
 Runs in the default `gz check` pipeline as **Requirements catalog**.
 

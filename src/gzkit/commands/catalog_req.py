@@ -10,7 +10,8 @@ As admission does, the verb books first: `catalog_req_admitted`, carrying the RE
 (operator, 2026-12-20: "I approve catalog_req_admitted as the event for adding a REQ"), then
 the record is written inside the same lock. A REQ added to an approved outcome makes the
 approval stale until it is renewed (requirements model § 13.6 correction 2). A failed store
-write is finished by `--resume`, which writes exactly the admitted record or stops.
+write is finished by `--resume`, which writes exactly the admitted record, as changed since by
+the catalog's own verbs, or stops; a record held in another form is refused (REQ-0023).
 """
 
 import re
@@ -18,12 +19,19 @@ from typing import NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
 
-from gzkit.catalog_ledger import CatalogLedgerError, admitted_reqs, book_req_admission
+from gzkit.catalog_ledger import (
+    CatalogLedgerError,
+    admitted_reqs,
+    book_req_admission,
+    booked_forms,
+)
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.catalog import read_catalog
 from gzkit.commands.catalog_intake import (
     check_staged,
     new_breaches,
+    refuse_altered,
+    refuse_broken,
     refuse_unfinished,
     resolve_booked,
 )
@@ -45,19 +53,28 @@ _RECOVER = (
 _REQ_FLAGS = ("--outcome", "--slug", "--statement", "--criterion", "--kind")
 
 
-def _refuse(failed: str, why: str) -> NoReturn:
-    msg = f"{failed} {why} {_RECOVER}"
+def _refuse(failed: str, why: str, recover: str = _RECOVER) -> NoReturn:
+    msg = f"{failed} {why} {recover}"
     raise PolicyBreachError(msg)
 
 
-def _criteria(specs: list[str]) -> list[Criterion]:
+def read_criteria(
+    specs: list[str], *, flag: str = "--criterion", recover: str = _RECOVER
+) -> list[Criterion]:
+    """Read each `<state>|<outcome>|<evidence>` into a criterion, refusing any other form.
+
+    Returns:
+        The criteria, in the order given.
+
+    """
     criteria = []
     for spec in specs:
         parts = [part.strip() for part in spec.split("|")]
         if len(parts) != 3 or not all(parts):  # noqa: PLR2004 -- the three parts ruled
             _refuse(
-                f"--criterion {spec!r} is not three non-empty parts joined by '|'.",
+                f"{flag} {spec!r} is not three non-empty parts joined by '|'.",
                 "A criterion names its state or input, required outcome and evidence.",
+                recover,
             )
         state, outcome, evidence = parts
         criteria.append(
@@ -98,7 +115,7 @@ def catalog_req_cmd(
         raise ValidationError(msg)
     if not _SLUG.match(str(slug)):
         _refuse(f"--slug {slug!r} is not lowercase words joined by hyphens.", "See § 13.2.")
-    _admit(str(outcome), str(slug), record, _criteria(criteria), as_json=as_json)
+    _admit(str(outcome), str(slug), record, read_criteria(criteria), as_json=as_json)
 
 
 def _admit(
@@ -169,21 +186,23 @@ def _resume(req: str, *, as_json: bool) -> None:
     named: list[str] = []
 
     def compose(reading: Ledger) -> list[CatalogReq]:
-        records = admitted_reqs(reading)
-        booked = resolve_booked(records, req)
+        booked = resolve_booked(admitted_reqs(reading), req)
         if booked is None:
             msg = f"{req} has no admission on the ledger; only a booked admission is resumed."
             raise PolicyBreachError(msg)
         named.append(booked)
+        refuse_altered(root, reading, {booked}, booked)
         catalog = read_catalog(root)
+        refuse_broken(root, booked)
         if booked not in {r.id for r in catalog.reqs}:
-            staged = catalog.model_copy(
-                update={"reqs": (*catalog.reqs, CatalogReq.model_validate(records[booked]))}
-            )
-            if breaches := new_breaches(root, catalog, staged):
-                msg = f"Restoring {booked} would break the catalog's rules: {' '.join(breaches)}"
+            record = booked_forms(reading)[booked].record
+            if breaches := new_breaches(root, reading, catalog, {booked}):
+                msg = (
+                    f"Restoring {booked} would break the catalog's rules: {' '.join(breaches)} "
+                    "Nothing was written; repair the store and re-run the resume."
+                )
                 raise PolicyBreachError(msg)
-            restored.extend(write_records(root, "reqs", [records[booked]]))
+            restored.extend(write_records(root, "reqs", [record]))
         return []
 
     ledger.book_checked_act(compose)
@@ -192,7 +211,7 @@ def _resume(req: str, *, as_json: bool) -> None:
         fmt.emit({"req": named[0], "restored": restored})
         return
     fmt.emit(
-        f"Restored {named[0]} as admitted; nothing was booked."
+        f"Restored {named[0]} as last booked; nothing was booked."
         if restored
         else f"{named[0]}'s admission is finished; nothing to restore."
     )

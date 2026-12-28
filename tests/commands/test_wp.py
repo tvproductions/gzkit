@@ -23,6 +23,7 @@ from gzkit.traceability import covers
 from gzkit.work_package_github import WorkPackageGithubError
 from gzkit.work_package_store import stage
 from tests.commands.common import CliRunner, _quick_init
+from tests.governance.test_catalog import seat_starts
 
 _OUTCOME = {
     "id": "OUT-0011-ses1-1",
@@ -81,6 +82,7 @@ def _seed_catalog() -> None:
     ):
         text = json.dumps({"_doc": "Fixture catalog.", kind: entries})
         (catalog / f"{kind}.json").write_text(text, encoding="utf-8")
+    seat_starts(Path.cwd())
 
 
 def _store() -> list[dict[str, Any]]:

@@ -54,6 +54,8 @@ from ._qc_nc_entrypoints import (
     _ep_astral_discipline_deferred_annotations,
     _ep_campaign_credit_citations,
     _ep_canon_relative_links,
+    _ep_catalog_booked_form,
+    _ep_catalog_lock,
     _ep_catalog_orders,
     _ep_catalog_outcome_identity,
     _ep_catalog_outcome_sources,
@@ -2503,11 +2505,32 @@ def _catalog_project(
         "## 6. Functional Requirements\n\n### FR-001: One\n\nOne.\n\n### FR-002: Two\n\nTwo.\n",
     )
     _write(root / ".gzkit" / "manifest.json", json.dumps({"gates": {"heavy": [1, 2, 3, 4, 5]}}))
-    ruling = {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": _NC_RULING_TS}
-    _write_jsonl(
-        root / ".gzkit" / "ledger.jsonl", [ruling | {"ts": _NC_RULING_TS, "source": "operator"}]
-    )
+    ruling: dict[str, object] = {"schema": "gzkit.ledger.v1", "event": "insight_recorded"}
+    ruling |= {"id": _NC_RULING_TS}
+    rows = [ruling | {"ts": _NC_RULING_TS, "source": "operator"}, *_nc_starts(outcomes, reqs)]
+    _write_jsonl(root / ".gzkit" / "ledger.jsonl", rows)
     return root
+
+
+def _nc_starts(
+    outcomes: list[dict[str, object]], reqs: list[dict[str, object]]
+) -> list[dict[str, object]]:
+    """Book each record's start as stored, so no control's record reads as hand-written."""
+    base: dict[str, object] = {"schema": "gzkit.ledger.v1", "ts": _NC_RULING_TS}
+    rows = [
+        base
+        | {"event": "outcome_transitioned", "id": outcome["id"], "outcome": outcome["id"]}
+        | {"to_state": "queued", "evidence": "e", "record": outcome, "reqs": []}
+        for outcome in outcomes
+    ]
+    for req in reqs:
+        started = {"id": req["id"], "req": req["id"], "record": req}
+        if req["specialization"] == "repair":
+            rows.append(base | started | {"event": "repair_req_started"})
+        else:
+            admitted = {"event": "catalog_req_admitted", "outcome": req["member_of"]}
+            rows.append(base | started | admitted)
+    return rows
 
 
 #: The operator's ruling each control's outcomes are admitted on, booked in its ledger.
@@ -2808,7 +2831,7 @@ def _build_catalog_outcome_sources() -> Path:
         {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": ts, "ts": ts, "source": by}
         for ts, by in ((_NC_RULING_TS, "operator"), (_NC_AGENT_TS, "agent"))
     ]
-    _write_jsonl(root / ".gzkit" / "ledger.jsonl", rows)
+    _write_jsonl(root / ".gzkit" / "ledger.jsonl", [*rows, *_nc_starts(outcomes, [])])
     return root
 
 
@@ -2848,7 +2871,100 @@ def _build_catalog_bdd() -> Path:
     proven |= {"req": "REQ-0001-bdd", "revision": 1, "commit": "0" * 7}
     proven |= {"verdict": "SATISFIED", "evidence": "e"}
     ruling = row | {"event": "insight_recorded", "id": _NC_RULING_TS, "source": "operator"}
-    _write_jsonl(root / ".gzkit" / "ledger.jsonl", [ruling, row | moved, row | proven])
+    booked = [ruling, *_nc_starts(outcomes, reqs), row | moved, row | proven]
+    _write_jsonl(root / ".gzkit" / "ledger.jsonl", booked)
+    return root
+
+
+def _build_catalog_booked_form() -> Path:
+    """Plant a stored record out of its last booked form in each way there is (REQ-0024).
+
+    SES1.1's owner and REQ-0001-nc's counter are changed by hand, and REQ-0002-nc has no start on
+    the ledger. SES1.2 was edited on the record, so a finding naming it is a decoy firing.
+
+    Returns:
+        The project root.
+
+    """
+    outcomes = [_nc_outcome("SES1.1"), _nc_outcome("SES1.2")]
+    reqs = [_nc_req("REQ-0001-nc", "OUT-0011-ses1-1"), _nc_req("REQ-0002-nc", "OUT-0011-ses1-1")]
+    root = _catalog_project("catalog-booked-form", outcomes, [reqs[0]])
+    edited: dict[str, object] = {"schema": "gzkit.ledger.v1", "event": "catalog_edited"}
+    edited |= {"id": "OUT-0012-ses1-2", "subject": "OUT-0012-ses1-2", "ts": _NC_RULING_TS}
+    edited |= {"field": "owner", "before": "g0", "after": "crew", "editor": "e", "approver": "a"}
+    with (root / ".gzkit" / "ledger.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(edited) + "\n")
+    held: dict[str, list[dict[str, object]]] = {
+        "outcomes": [outcomes[0] | {"owner": "by hand"}, outcomes[1] | {"owner": "crew"}],
+        "reqs": [reqs[0] | {"revision": 2}, reqs[1]],
+    }
+    for kind, entries in held.items():
+        payload = json.dumps({"_doc": "Negative control.", kind: entries})
+        _write(root / "data" / "catalog" / f"{kind}.json", payload)
+    return root
+
+
+def _build_catalog_lock() -> Path:
+    """Plant a booked edit of each kind of record its lock refused (REQ-0025).
+
+    An order froze REQ-0001-nc and REQ-0002-nc, a repair REQ, and closed; each is then edited, as
+    is the statement of their outcome SES1.1. SES1.2 is withdrawn and its owner then edited.
+    SES1.1's owner, and REQ-0003-nc before the freeze that binds it, were edited as the lock
+    allows, so a finding naming either edit is a decoy firing.
+
+    Returns:
+        The project root.
+
+    """
+    outcomes = [_nc_outcome("SES1.1"), _nc_outcome("SES1.2")]
+    reqs = [
+        _nc_req("REQ-0001-nc", "OUT-0011-ses1-1"),
+        _nc_repair_req("REQ-0002-nc", "RP-0001-nc", 7),
+        _nc_req("REQ-0003-nc", "OUT-0011-ses1-1"),
+    ]
+    root = _catalog_project("catalog-lock", outcomes, reqs)
+    package = {"_doc": "Negative control.", "work_packages": [_nc_work_package("RP-0001-nc", 7)]}
+    _write(root / "data" / "catalog" / "work_packages.json", json.dumps(package))
+    order = {"_doc": "Negative control.", "orders": [_nc_order("RO-0001-nc", "RP-0001-nc", [])]}
+    _write(root / "data" / "catalog" / "orders.json", json.dumps(order))
+    base: dict[str, object] = {"schema": "gzkit.ledger.v1", "ts": _NC_RULING_TS}
+
+    def edited(subject: str, field: str, after: object) -> dict[str, object]:
+        row = base | {"event": "catalog_edited", "id": subject, "subject": subject}
+        return row | {"field": field, "after": after, "editor": "e", "approver": "a"}
+
+    moved = base | {"event": "order_transitioned", "id": "RO-0001-nc", "order": "RO-0001-nc"}
+    moved |= {"work_package": "RP-0001-nc", "evidence": "e"}
+    baseline = [{"req": req["id"], "revision": 1} for req in reqs]
+    withdrawn = base | {"event": "outcome_transitioned", "id": "OUT-0012-ses1-2"}
+    withdrawn |= {"outcome": "OUT-0012-ses1-2", "to_state": "withdrawn", "evidence": "e"}
+    rows = [
+        edited("REQ-0003-nc", "applies_to", ["linux"]),
+        moved | {"to_state": "frozen", "baseline": baseline},
+        moved | {"to_state": "closed", "decision": "proceed"},
+        edited("REQ-0001-nc", "applies_to", ["linux"]),
+        edited("REQ-0002-nc", "aligns_to", "REQ-0001-nc"),
+        edited("OUT-0011-ses1-1", "statement", "Moved after the shot."),
+        edited("OUT-0011-ses1-1", "owner", "crew"),
+        withdrawn,
+        edited("OUT-0012-ses1-2", "owner", "crew"),
+    ]
+    with (root / ".gzkit" / "ledger.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write("".join(json.dumps(row) + "\n" for row in rows))
+    held: dict[str, list[dict[str, object]]] = {
+        "outcomes": [
+            outcomes[0] | {"statement": "Moved after the shot.", "owner": "crew"},
+            outcomes[1] | {"owner": "crew", "retired": True},
+        ],
+        "reqs": [
+            reqs[0] | {"applies_to": ["linux"]},
+            reqs[1] | {"aligns_to": "REQ-0001-nc"},
+            reqs[2] | {"applies_to": ["linux"]},
+        ],
+    }
+    for kind, entries in held.items():
+        payload = json.dumps({"_doc": "Negative control.", kind: entries})
+        _write(root / "data" / "catalog" / f"{kind}.json", payload)
     return root
 
 
@@ -3792,6 +3908,18 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_catalog_outcome_sources,
         _ep_catalog_outcome_sources,
         "Outcome SES1.3 names 'DSC-0009-unbooked'",
+    ),
+    (
+        "requirements-catalog-booked-form",
+        _build_catalog_booked_form,
+        _ep_catalog_booked_form,
+        "OUT-0011-ses1-1 differs from its last booked form in owner",
+    ),
+    (
+        "requirements-catalog-lock",
+        _build_catalog_lock,
+        _ep_catalog_lock,
+        "The edit of REQ-0001-nc's applies_to booked at",
     ),
     (
         "requirements-catalog-bdd",

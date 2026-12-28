@@ -28,26 +28,39 @@ authorized admission is durable before either store changes, and a recovery rest
 exactly it or stops (operator, 2026-12-20). The composers here return the events to
 book and write nothing; the verb books them under the ledger's one lock.
 
+A record's last booked form is its start, as changed since by the recorded acts of the
+catalog's own verbs: an edit, a specification approval, a withdrawal (REQ-0024). Its start
+is its admission or, for a repair requirement, its `repair_req_started`. `booked_forms`
+replays it, and `gz validate --catalog` reads every stored record against it.
+
+What is bound is locked (REQ-0025): `edit_lock` reads from the ledger's rows what refuses an
+edit, for the verb as the ledger stands and for the check as it stood at each edit's own row.
+
 Every writer takes the parsed catalog and the ledger as parameters, so the caller
 decides which project it acts on.
 """
 
-from typing import TYPE_CHECKING, Any, NamedTuple, get_args
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
+from gzkit.core.domain.identifiers import package_short
 from gzkit.events import (
+    CatalogEditedEvent,
     CatalogReqAdmittedEvent,
     LifecycleState,
     OutcomeSpecificationApprovedEvent,
     OutcomeState,
     OutcomeTransitionedEvent,
+    RepairReqStartAcceptedEvent,
+    RepairReqStartedEvent,
     ReqProofRecordedEvent,
     ReqVerdict,
     SideState,
 )
-from gzkit.models.catalog import Catalog, CatalogReq, Outcome
+from gzkit.ledger_corrections import CORRECTION_EVENT, evidence_events
+from gzkit.models.catalog import Catalog, CatalogReq, Outcome, RepairReq
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from gzkit.ledger import Ledger, LedgerEvent
 
@@ -80,12 +93,16 @@ class CatalogLedgerError(ValueError):
     """A catalog event the ruled grammar refuses; nothing was written."""
 
 
+class RecordLockedError(CatalogLedgerError):
+    """An edit the lock refuses, which no other call of the edit would pass (REQ-0025)."""
+
+
 class AdmissionGap(NamedTuple):
     """An admission the ledger booked whose store write did not finish.
 
     An admission is finished once every id it authorized stands in the store. While it is
     not, ``missing`` are the ids the store lacks, ``divergent`` the ids it holds in another
-    form than admitted, and ``unestablished`` the REQ ids the intake authorized with no
+    form than last booked, and ``unestablished`` the REQ ids the intake authorized with no
     admitted record to restore them from; either of the last two stops a recovery.
     """
 
@@ -190,7 +207,7 @@ def intakes(ledger: Ledger) -> dict[str, dict[str, Any]]:
     """
     return {
         str(row.extra["outcome"]): row.extra
-        for row in ledger.query(event_type="outcome_transitioned")
+        for row in ledger.query(event_type="outcome_transitioned", stream="evidence")
         if row.extra.get("from_state") is None and row.extra.get("record") is not None
     }
 
@@ -204,7 +221,223 @@ def admitted_reqs(ledger: Ledger) -> dict[str, dict[str, Any]]:
     """
     return {
         str(row.extra["req"]): dict(row.extra["record"])
-        for row in ledger.query(event_type="catalog_req_admitted")
+        for row in ledger.query(event_type="catalog_req_admitted", stream="evidence")
+    }
+
+
+class BookedForm(NamedTuple):
+    """A record's last booked form, and whether its start is marked unverified.
+
+    ``before_edit`` is the form its newest edit was booked on, or None when none was.
+    """
+
+    record: dict[str, Any]
+    unverified: bool
+    before_edit: dict[str, Any] | None
+
+
+class FormGap(NamedTuple):
+    """A stored record that is not its last booked form.
+
+    ``fields`` are the fields that differ; ``booked`` is None when the ledger holds no start
+    for the record at all. ``stored`` is the form that was compared, and ``model`` what the
+    record is, by its booked form where it has one.
+    """
+
+    name: str
+    model: type[Outcome | CatalogReq | RepairReq]
+    booked: BookedForm | None
+    fields: tuple[str, ...]
+    stored: Mapping[str, Any]
+
+    @property
+    def edit_unwritten(self) -> bool:
+        """Read whether the store holds the form its newest edit was booked on (REQ-0023).
+
+        `gz catalog edit --resume` writes the booked form then, and in no other case.
+        """
+        before = self.booked.before_edit if self.booked is not None else None
+        return before is not None and not differing_fields(self.stored, before)
+
+
+#: The events a record's form is replayed from, and the field each names the record in.
+_NAMED_IN = {
+    "outcome_transitioned": "outcome",
+    "outcome_specification_approved": "outcome",
+    "catalog_req_admitted": "req",
+    "repair_req_started": "req",
+    "repair_req_start_accepted": "req",
+    "catalog_edited": "subject",
+}
+
+#: The fields an edit may change, by record model: a closed list (REQ-0024 criteria 2 and 3).
+EDITABLE: dict[type[Outcome | CatalogReq | RepairReq], tuple[str, ...]] = {
+    Outcome: (
+        "statement",
+        "modules",
+        "user_facing",
+        "owner",
+        "depends_on",
+        "governed_by",
+        "feature",
+    ),
+    CatalogReq: (
+        "statement",
+        "criteria",
+        "member_of",
+        "derives_from",
+        "applies_to",
+        "significant",
+        "decided_by",
+    ),
+    RepairReq: ("statement", "criteria", "aligns_to"),
+}
+
+#: The requirement fields whose edit is a clarification, which raises the counter.
+_COUNTED = ("statement", "criteria")
+
+
+def edited_fields(record: Mapping[str, Any], field: str, content: object) -> dict[str, Any]:
+    """Return what an edit of one field writes: the field, and the counter it raises.
+
+    A clarification of a requirement's statement or criteria raises its counter, the field
+    stored as `revision`, by one; no other edit raises it (REQ-0024).
+
+    Returns:
+        The changed fields and their content.
+
+    """
+    counted = field in _COUNTED and "revision" in record
+    return {field: content} | ({"revision": record["revision"] + 1} if counted else {})
+
+
+def _booked_change(row: LedgerEvent, record: Mapping[str, Any]) -> dict[str, Any]:
+    """Read what one recorded act of the catalog's own verbs changed in a record."""
+    if row.event == "catalog_edited":
+        return edited_fields(record, str(row.extra["field"]), row.extra.get("after"))
+    if row.event == "outcome_specification_approved":
+        return {"specification": row.extra["specification"]}
+    return {"retired": True} if row.extra.get("to_state") == "withdrawn" else {}
+
+
+def booked_forms(ledger: Ledger) -> dict[str, BookedForm]:
+    """Replay every record's last booked form from the ledger, keyed by record id.
+
+    A discharged act was true when it was written, so it still counts; a voided one never
+    happened, and does not. Every reader of these acts against the store reads them so.
+
+    Returns:
+        Each started record's form; a record the ledger never started is absent.
+
+    """
+    return _replayed_forms(ledger.query(stream="evidence"))
+
+
+def _replayed_forms(rows: Iterable[LedgerEvent]) -> dict[str, BookedForm]:
+    records: dict[str, dict[str, Any]] = {}
+    unverified: set[str] = set()
+    before_edit: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if row.event not in _NAMED_IN:
+            continue
+        held = row.extra
+        name = str(held.get(_NAMED_IN[row.event]))
+        if held.get("record") is not None:
+            records[name] = dict(held["record"])
+            if held.get("unverified"):
+                unverified.add(name)
+        elif row.event == "repair_req_start_accepted":
+            unverified.discard(name)
+        elif name in records:
+            if row.event == "catalog_edited":
+                before_edit[name] = dict(records[name])
+            records[name] |= _booked_change(row, records[name])
+    return {
+        name: BookedForm(record, name in unverified, before_edit.get(name))
+        for name, record in records.items()
+    }
+
+
+def _same_json(one: object, other: object) -> bool:
+    """Compare two JSON values; Python alone reads `0 == False` and `1 == True`."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        return one.keys() == other.keys() and all(_same_json(v, other[k]) for k, v in one.items())
+    if isinstance(one, list) and isinstance(other, list):
+        return len(one) == len(other) and all(map(_same_json, one, other, strict=True))
+    return isinstance(one, bool) == isinstance(other, bool) and one == other
+
+
+def _model_of(form: Mapping[str, Any]) -> type[Outcome | CatalogReq | RepairReq]:
+    """Read which record a form is of: a requirement alone carries a `specialization`."""
+    if "specialization" not in form:
+        return Outcome
+    return RepairReq if form["specialization"] == "repair" else CatalogReq
+
+
+#: What an absent field reads as, unless its model gives it a default: no JSON value.
+_ABSENT = object()
+
+
+def differing_fields(stored: Mapping[str, Any], booked: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return the fields two forms of a record hold differently, sorted.
+
+    Returns:
+        The field names; an absent field reads as its model's default, or else as no value.
+
+    """
+    fields = _model_of(booked).model_fields
+    absent = {name: field.default for name, field in fields.items() if not field.is_required()}
+    return tuple(
+        sorted(
+            f
+            for f in {*stored, *booked}
+            if not _same_json(
+                stored.get(f, absent.get(f, _ABSENT)), booked.get(f, absent.get(f, _ABSENT))
+            )
+        )
+    )
+
+
+def catalog_forms(catalog: Catalog) -> list[dict[str, Any]]:
+    """Return every outcome's and requirement's form as the catalog read it."""
+    return [record.model_dump(mode="json") for record in (*catalog.outcomes, *catalog.reqs)]
+
+
+def form_gaps(stored: Iterable[Mapping[str, Any]], ledger: Ledger) -> list[FormGap]:
+    """Read each stored form of a record against its last booked form (REQ-0024).
+
+    ``stored`` is the catalog's own forms (`catalog_forms`), or the entries as the files hold
+    them. The catalog's are read after conversion, where `"1"` is 1, and only where a model
+    reads them at all, so a resume compares the entries (REQ-0023).
+
+    Returns:
+        One gap per record in another form, or with no start on the ledger.
+
+    """
+    forms = booked_forms(ledger)
+    gaps = []
+    for form in stored:
+        name = str(form.get("id"))
+        booked = forms.get(name)
+        if booked is None:
+            gaps.append(FormGap(name, _model_of(form), None, (), form))
+        elif fields := differing_fields(form, booked.record):
+            gaps.append(FormGap(name, _model_of(booked.record), booked, fields, form))
+    return gaps
+
+
+def unfinished_starts(catalog: Catalog, ledger: Ledger) -> dict[str, str]:
+    """Return the repair requirements the ledger started and the store lacks.
+
+    Returns:
+        Each REQ id to the package it is held on.
+
+    """
+    held = {req.id for req in catalog.reqs}
+    return {
+        name: str(form.record["held_on"])
+        for name, form in booked_forms(ledger).items()
+        if form.record.get("specialization") == "repair" and name not in held
     }
 
 
@@ -326,8 +559,13 @@ def approved_req_set(catalog: Catalog, outcome: str) -> tuple[str, ...]:
     )
 
 
-def newest_approval(ledger: Ledger, outcome: str) -> dict[str, Any] | None:
-    """Return the approval in force for the outcome, the newest, or None.
+def newest_approval(
+    ledger: Ledger, outcome: str, *, stream: Literal["live", "evidence"] = "live"
+) -> dict[str, Any] | None:
+    """Return the outcome's newest approval, or None: the one in force, or the one last booked.
+
+    ``live`` reads the approval in force. ``evidence`` counts a discharged one too, as the
+    booked form does, for a reader of the `specification` field it wrote.
 
     Returns:
         The newest `outcome_specification_approved` row's fields, or None.
@@ -335,10 +573,53 @@ def newest_approval(ledger: Ledger, outcome: str) -> dict[str, Any] | None:
     """
     rows = [
         row.extra
-        for row in ledger.query(event_type="outcome_specification_approved")
+        for row in ledger.query(event_type="outcome_specification_approved", stream=stream)
         if row.extra.get("outcome") == outcome
     ]
     return rows[-1] if rows else None
+
+
+def _req_ids(named: Sequence[str]) -> set[str]:
+    """Drop each `REQ-id@revision`'s counter, which an approval does not depend on."""
+    return {entry.partition("@")[0] for entry in named}
+
+
+def _changes_promise(edit: Mapping[str, Any], outcome: str) -> bool:
+    if edit.get("field") == "member_of":
+        return outcome in {edit.get("before"), edit.get("after")}
+    return edit.get("field") == "statement" and edit.get("subject") == outcome
+
+
+def _edited_since_approval(ledger: Ledger, outcome: str) -> bool:
+    """Read whether an edit changed what the outcome's approval in force covers."""
+    in_force = {id(row) for row in ledger.query(event_type="outcome_specification_approved")}
+    due = False
+    for row in ledger.query(stream="evidence"):
+        if id(row) in in_force and row.extra["outcome"] == outcome:
+            due = False
+        elif row.event == "catalog_edited" and _changes_promise(row.extra, outcome):
+            due = True
+    return due
+
+
+def renewal_due(catalog: Catalog, ledger: Ledger, outcome: str) -> bool:
+    """Read whether the outcome's approval in force no longer covers what it promises.
+
+    The REQ set changed (requirements model § 13.6 correction 2), or an edit since changed
+    the outcome's statement or took a requirement out of or into it. A counter that rose is
+    a clarification, and leaves the approval in force (REQ-0024).
+
+    Returns:
+        True when a renewal is due; False for an outcome never approved.
+
+    """
+    approval = newest_approval(ledger, outcome)
+    if approval is None:
+        return False
+    approved = _req_ids(approval.get("reqs") or ())
+    return approved != _req_ids(approved_req_set(catalog, outcome)) or _edited_since_approval(
+        ledger, outcome
+    )
 
 
 def compose_approval(
@@ -355,7 +636,8 @@ def compose_approval(
 
     Called under the ledger's lock. The REQ set is the outcome's member REQs at their
     revisions, at least one (operator, 2026-12-20). A renewal, from `specified` or
-    `verified`, books the approval alone.
+    `verified`, books the approval alone, and a renewal that is due is taken at an unchanged
+    specification and commit (REQ-0024).
 
     Returns:
         The events to book, the approval first.
@@ -387,11 +669,11 @@ def compose_approval(
         )
         raise CatalogLedgerError(msg)
     in_force = newest_approval(ledger, outcome)
-    if in_force is not None and (
-        in_force.get("specification"),
-        in_force.get("commit"),
-        tuple(in_force.get("reqs") or ()),
-    ) == (specification, commit, reqs):
+    if (
+        in_force is not None
+        and (in_force.get("specification"), in_force.get("commit")) == (specification, commit)
+        and not renewal_due(catalog, ledger, outcome)
+    ):
         msg = f"Outcome {outcome} is approved already at {commit} with this REQ set."
         raise CatalogLedgerError(msg)
     approval = OutcomeSpecificationApprovedEvent.model_validate(
@@ -526,22 +808,448 @@ def book_approval(
     return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
 
 
+class CatalogEdit(NamedTuple):
+    """One edit as asked: the catalog as it would stand, and what changes, by and for whom."""
+
+    staged: Catalog
+    subject: str
+    field: str
+    before: object
+    after: object
+    editor: str
+    approver: str
+
+
+def _outcomes_repromised(edit: CatalogEdit) -> tuple[str, ...]:
+    """Name the outcomes whose promise the edit changes: the one restated, or both moved between."""
+    if edit.field == "member_of":
+        return str(edit.before), str(edit.after)
+    restated = edit.field == "statement" and edit.staged.outcome_named(edit.subject) is not None
+    return (edit.subject,) if restated else ()
+
+
+def _check_promise(ledger: Ledger, edit: CatalogEdit) -> None:
+    """Refuse an edit that leaves an approval owed that nobody could give (REQ-0024).
+
+    Raises:
+        CatalogLedgerError: An outcome takes no new requirement, or an approved one could not
+            be approved again.
+
+    """
+    if edit.field == "member_of":
+        state, _ = outcome_state(ledger, str(edit.after))
+        if state not in _ADMITS_REQS:
+            msg = f"Outcome {edit.after} is {state}, which takes no new requirement."
+            raise CatalogLedgerError(msg)
+    for outcome in _outcomes_repromised(edit):
+        if newest_approval(ledger, outcome) is None:
+            continue
+        state, _ = outcome_state(ledger, outcome)
+        if state not in _APPROVABLE:
+            msg = (
+                f"Outcome {outcome} is approved and is {state}, which takes no approval; the "
+                f"edit would leave its renewal owed. An approval is renewed from "
+                f"{', '.join(_APPROVABLE)}: move the outcome first, then edit."
+            )
+            raise CatalogLedgerError(msg)
+        if not approved_req_set(edit.staged, outcome):
+            msg = (
+                f"Outcome {outcome} is approved and is {state}; the edit would leave it no "
+                "requirement, and an approval needs at least one. Add one with `gz catalog "
+                "req` first."
+            )
+            raise CatalogLedgerError(msg)
+
+
+class EditLock(NamedTuple):
+    """What locks a record against an edit, and how a change to it is made instead."""
+
+    why: str
+    way: str
+
+
+class _Holder(NamedTuple):
+    """An order or a package that binds requirements: what it is, and the verb that closes it."""
+
+    kind: str
+    field: str
+    close: str
+
+
+class _Binding(NamedTuple):
+    """One act that bound a requirement: its row's place on the ledger, and who made it."""
+
+    at: int
+    by: str
+
+
+class _Bindings(NamedTuple):
+    """What the ledger's rows bind, free and withdraw, by id without a revision.
+
+    ``bound`` is each requirement's newest binding, ``live`` the order or package not yet
+    closed whose frozen baseline holds it, and ``reopened`` the place of the newest reopening
+    of each outcome and naming each requirement.
+    """
+
+    bound: dict[str, _Binding]
+    live: dict[str, str]
+    reopened: dict[str, int]
+    withdrawn: set[str]
+
+
+#: The events that bind a requirement, by an order and by a package.
+_HOLDERS = {
+    "order_transitioned": _Holder("order", "order", "gz wp order close"),
+    "work_package_transitioned": _Holder("package", "work_package", "gz wp close"),
+}
+
+#: The outcome fields its bound members are judged against (RP-5 ruling 5 of 2026-10-31).
+_JUDGED_AGAINST = ("statement", "modules", "user_facing")
+
+
+def _read_outcome_move(read: _Bindings, at: int, held: Mapping[str, Any]) -> None:
+    """Add what one outcome transition withdraws or reopens."""
+    if held.get("to_state") == "withdrawn":
+        read.withdrawn.add(str(held["outcome"]))
+    elif held.get("to_state") == "designing" and held.get("reopened"):
+        named = {str(held["outcome"]), *_req_ids(held["reopened"])}
+        read.reopened.update(dict.fromkeys(named, at))
+
+
+def _read_holder(
+    read: _Bindings,
+    frozen: dict[str, dict[str, str]],
+    at: int,
+    holder: _Holder,
+    held: Mapping[str, Any],
+) -> None:
+    """Add what one freeze or landed close binds, and whether its holder is still live."""
+    freeze = held.get("to_state") == "frozen"
+    name = str(held[holder.field])
+    by = f"{holder.kind} {name}'s {'freeze' if freeze else 'landed close'}"
+    entries = held.get("baseline" if freeze else "landed_reqs") or ()
+    reqs = [str(entry["req"]) for entry in entries]
+    read.bound.update(dict.fromkeys(reqs, _Binding(at, by)))
+    # A row may carry a package's old name, so one package is one holder by its short form.
+    key = package_short(name) or name if holder.kind == "package" else name
+    if freeze:
+        label = f"{holder.kind} {name}, not yet closed (`uv run {holder.close} {name}`)"
+        frozen[key] = dict.fromkeys(reqs, label)
+    else:
+        frozen.pop(key, None)
+
+
+def _bindings(rows: Iterable[LedgerEvent]) -> _Bindings:
+    """Read what binds each requirement: a freeze of either kind, or a landed close naming it.
+
+    A reopening is an `outcome_transitioned` into `designing` whose `reopened` names the
+    requirements it unlocks (RP-5 ruling 8; REQ-0026); a withdrawal is one into `withdrawn`.
+
+    Returns:
+        The bindings as the rows leave them.
+
+    """
+    read = _Bindings({}, {}, {}, set())
+    frozen: dict[str, dict[str, str]] = {}
+    for at, row in enumerate(rows):
+        holder = _HOLDERS.get(row.event)
+        if row.event == "outcome_transitioned":
+            _read_outcome_move(read, at, row.extra)
+        elif holder is not None and row.extra.get("to_state") in {"frozen", "closed"}:
+            _read_holder(read, frozen, at, holder, row.extra)
+    for baseline in frozen.values():
+        read.live.update(baseline)
+    return read
+
+
+def _binding_lock(read: _Bindings, req: str, outcome: str, unlocks: str) -> EditLock | None:
+    """Read whether a bound requirement still locks *unlocks*: itself, or its outcome's fields."""
+    if read.reopened.get(unlocks, -1) < read.bound[req].at:
+        return EditLock(
+            f"{read.bound[req].by} binds {req}",
+            f"Only a reopening on the operator's words unlocks it: `gz catalog reopen {outcome}`"
+            + ("." if unlocks == outcome else f", naming {req}."),
+        )
+    if req in read.live:
+        return EditLock(
+            f"{req} is still in the frozen baseline of {read.live[req]}",
+            "The reopening on record (`gz catalog reopen`) unlocks it once that closes.",
+        )
+    return None
+
+
+def _withdrawal_lock(read: _Bindings, outcome: str) -> EditLock | None:
+    """Read whether *outcome* is withdrawn, which locks it, what is in it and any move into it."""
+    if outcome not in read.withdrawn:
+        return None
+    return EditLock(
+        f"outcome {outcome} is withdrawn, which locks it and its requirements for good",
+        "Nothing unlocks it: what is still wanted is a new outcome, admitted with `uv run "
+        "gz catalog admit`.",
+    )
+
+
+def edit_lock(
+    rows: Sequence[LedgerEvent], catalog: Catalog, subject: str, field: str, after: object = None
+) -> EditLock | None:
+    """Read what locks a record against an edit, from the ledger's evidence rows (REQ-0025).
+
+    A bound requirement is locked in every field, and its outcome in the fields the work is
+    judged against. A reopening later than the binding unlocks a catalog requirement it names,
+    and its outcome's fields, once no order or package not yet closed holds them. Nothing
+    unlocks a repair requirement, or a withdrawn outcome and what is in it. A move into a
+    withdrawn outcome is refused for that only when no binding locks the requirement. *catalog*
+    only says what kind a requirement with no start on the ledger is, and which outcome it is in.
+
+    Returns:
+        The lock, or None when nothing refuses the edit.
+
+    """
+    read = _bindings(rows)
+    forms = _replayed_forms(rows)
+    stored = next((req for req in catalog.reqs if req.id == subject), None)
+    record = stored.model_dump(mode="json") if stored is not None else {}
+    if subject in forms:
+        record |= forms[subject].record
+    outcome = str(record.get("member_of") or subject)
+    if (withdrawal := _withdrawal_lock(read, outcome)) is not None:
+        return withdrawal
+    if subject in read.bound:
+        if record.get("specialization") == "repair":
+            return EditLock(
+                f"{read.bound[subject].by} binds {subject}",
+                "Nothing unlocks a repair requirement: a change to it is a requirement that "
+                f"supersedes it, `uv run gz wp req new <WP-id> --supersedes {subject}`.",
+            )
+        if (binding := _binding_lock(read, subject, outcome, subject)) is not None:
+            return binding
+    if field == "member_of":
+        return _withdrawal_lock(read, str(after))
+    if field not in _JUDGED_AGAINST:
+        return None
+    members = (r for r in read.bound if r in forms and forms[r].record.get("member_of") == subject)
+    locks = (_binding_lock(read, req, subject, subject) for req in members)
+    return next((lock for lock in locks if lock is not None), None)
+
+
+def locked_edits(catalog: Catalog, ledger: Ledger) -> list[tuple[LedgerEvent, EditLock]]:
+    """Judge each booked edit by the lock as it stood when the edit was booked (REQ-0025).
+
+    What stood is the rows before the edit's own, with the corrections among them applied: the
+    place on the ledger, never a timestamp, and never what a later row binds, frees or corrects.
+    Only a void takes a row away: what it voids never happened, so a voided act locks nothing
+    and a voided edit is not judged. A discharged row did happen (operator, 2026-12-27).
+
+    Returns:
+        Each edit the lock refused, with the lock that refused it.
+
+    """
+    read_by_the_lock = {*_NAMED_IN, *_HOLDERS, CORRECTION_EVENT}
+    history = [row for row in ledger.query(stream="history") if row.event in read_by_the_lock]
+    standing = {id(row) for row in ledger.query(event_type="catalog_edited", stream="evidence")}
+    refused = []
+    for at, row in enumerate(history):
+        if id(row) not in standing:
+            continue
+        edit = row.extra
+        before = evidence_events(history[:at])
+        subject, field = str(edit["subject"]), str(edit["field"])
+        lock = edit_lock(before, catalog, subject, field, edit.get("after"))
+        if lock is not None:
+            refused.append((row, lock))
+    return refused
+
+
+def refuse_locked(
+    ledger: Ledger, catalog: Catalog, subject: str, field: str, after: object
+) -> None:
+    """Refuse an edit of a locked record, whatever else is wrong with it (REQ-0025).
+
+    Called under the ledger's lock, before the edit is read any further.
+
+    Raises:
+        RecordLockedError: The record is locked against an edit of that field.
+
+    """
+    lock = edit_lock(ledger.query(stream="evidence"), catalog, subject, field, after)
+    if lock is not None:
+        msg = f"{subject}'s {field} is locked: {lock.why} (REQ-0025). {lock.way}"
+        raise RecordLockedError(msg)
+
+
+def compose_edit(ledger: Ledger, edit: CatalogEdit) -> list[CatalogEditedEvent]:
+    """Compose one edit's `catalog_edited`, or refuse it (REQ-0024), the lock first.
+
+    Called under the ledger's lock. The caller has held the content to the record's model and
+    the catalog's rules.
+
+    Returns:
+        The one event to book.
+
+    Raises:
+        CatalogLedgerError: The record is locked, the editor or approver is empty, the content
+            is unchanged, the record has no start or an unverified one, or the edit would leave
+            an approval owed that nobody could give; nothing is written.
+
+    """
+    refuse_locked(ledger, edit.staged, edit.subject, edit.field, edit.after)
+    if not edit.editor.strip() or not edit.approver.strip():
+        msg = "An edit names its editor and its approver; one is empty."
+        raise CatalogLedgerError(msg)
+    if edit.before == edit.after:
+        msg = f"{edit.subject}'s {edit.field} holds that content already."
+        raise CatalogLedgerError(msg)
+    form = booked_forms(ledger).get(edit.subject)
+    if form is None:
+        msg = f"{edit.subject} has no start on the ledger, so no edit of it can be replayed."
+        raise CatalogLedgerError(msg)
+    if form.unverified:
+        msg = (
+            f"{edit.subject}'s start is marked unverified, and an edit would build on it. The "
+            f"operator accepts it first: `uv run gz wp req accept-start {edit.subject} "
+            '--attestor <human> --operator-text "<words>"`.'
+        )
+        raise CatalogLedgerError(msg)
+    _check_promise(ledger, edit)
+    return [
+        CatalogEditedEvent.model_validate(
+            {
+                "event": "catalog_edited",
+                "id": edit.subject,
+                "subject": edit.subject,
+                "field": edit.field,
+                "before": edit.before,
+                "after": edit.after,
+                "editor": edit.editor.strip(),
+                "approver": edit.approver.strip(),
+            }
+        )
+    ]
+
+
+def book_edit(
+    ledger: Ledger,
+    prepare: Callable[[Ledger], CatalogEdit],
+    *,
+    then: Callable[[CatalogEdit], None],
+) -> CatalogEditedEvent:
+    """Book one edit, then write the store, under the ledger's one lock (REQ-0024).
+
+    Returns:
+        The booked event.
+
+    """
+    staged: list[CatalogEdit] = []
+
+    def compose(reading: Ledger) -> list[CatalogEditedEvent]:
+        edit = prepare(reading)
+        staged.append(edit)
+        return compose_edit(reading, edit)
+
+    (booked,) = ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    return booked
+
+
+class ReqStart(NamedTuple):
+    """A repair requirement's start as asked: its record, and the commit it was read from."""
+
+    req: RepairReq
+    commit: str | None = None
+    unverified: bool = False
+
+
+def book_req_start(
+    ledger: Ledger,
+    prepare: Callable[[Ledger], ReqStart],
+    *,
+    then: Callable[[ReqStart], None],
+) -> RepairReqStartedEvent:
+    """Book a repair requirement's start, then run *then*, under the ledger's one lock.
+
+    `gz wp req new` writes the store in *then*, from what was booked; `gz wp req
+    record-start` writes nothing, since the record stands already.
+
+    A requirement that has a start already is refused, and nothing is written.
+
+    Returns:
+        The booked event.
+
+    """
+    staged: list[ReqStart] = []
+
+    def compose(reading: Ledger) -> list[RepairReqStartedEvent]:
+        start = prepare(reading)
+        staged.append(start)
+        if start.req.id in booked_forms(reading):
+            msg = f"{start.req.id} has a start on the ledger already; a requirement starts once."
+            raise CatalogLedgerError(msg)
+        return [
+            RepairReqStartedEvent.model_validate(
+                {
+                    "event": "repair_req_started",
+                    "id": start.req.id,
+                    "req": start.req.id,
+                    "record": start.req.model_dump(mode="json"),
+                    "commit": start.commit,
+                    "unverified": start.unverified,
+                }
+            )
+        ]
+
+    (booked,) = ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    return booked
+
+
+def book_start_acceptance(
+    ledger: Ledger, req: str, *, attestor: str, operator_text: str
+) -> RepairReqStartAcceptedEvent:
+    """Book the operator's acceptance of an unverified start, which changes no content.
+
+    An empty mark, or a requirement whose start is not marked unverified, is refused, and
+    nothing is written.
+
+    Returns:
+        The booked event.
+
+    """
+
+    def compose(reading: Ledger) -> RepairReqStartAcceptedEvent:
+        if not attestor.strip() or not operator_text.strip():
+            msg = "An acceptance records the human who accepted the start and their words."
+            raise CatalogLedgerError(msg)
+        form = booked_forms(reading).get(req)
+        if form is None or not form.unverified:
+            msg = f"{req} has no start marked unverified on the ledger, so none is accepted."
+            raise CatalogLedgerError(msg)
+        return RepairReqStartAcceptedEvent.model_validate(
+            {
+                "event": "repair_req_start_accepted",
+                "id": req,
+                "req": req,
+                "attestor": attestor.strip(),
+                "operator_text": operator_text,
+            }
+        )
+
+    return ledger.book_checked(compose)
+
+
 def _intake_gap(
     outcome: str,
     intake: dict[str, Any],
     held: dict[str, dict[str, Any]],
-    records: dict[str, dict[str, Any]],
+    forms: dict[str, BookedForm],
 ) -> AdmissionGap | None:
     authorized = tuple(str(r) for r in intake.get("reqs") or ())
-    wanted = {outcome: dict(intake["record"])} | {r: records[r] for r in authorized if r in records}
+    wanted = {i: forms[i].record for i in (outcome, *authorized) if i in forms}
     missing = tuple(i for i in wanted if i not in held)
-    unestablished = tuple(r for r in authorized if r not in records)
+    unestablished = tuple(r for r in authorized if r not in forms)
     if not missing and not unestablished:
         # Finished: every authorized id stands. Record content then belongs to the edit and
         # revision rules (an editorial revision, `decided_by` named, the approval's field),
         # never to the admission (the Path 1 review, 2026-12-21).
         return None
-    divergent = tuple(i for i in wanted if i in held and held[i] != wanted[i])
+    divergent = tuple(i for i in wanted if i in held and differing_fields(held[i], wanted[i]))
     return AdmissionGap(outcome, missing, divergent, unestablished)
 
 
@@ -556,8 +1264,9 @@ def _lone_req_gap(
 def admission_gaps(catalog: Catalog, ledger: Ledger) -> list[AdmissionGap]:
     """Read every booked admission against the store: what the store lacks or holds otherwise.
 
-    The intake's REQ set is the authorized set; each member's record is its
-    `catalog_req_admitted`. A REQ admitted by itself is read the same way.
+    The intake's REQ set is the authorized set; each record is read in its last booked form, so
+    what an edit, an approval or a withdrawal changed since is no divergence (REQ-0023). A REQ
+    admitted by itself is read the same way.
 
     Returns:
         One gap per admission whose store write did not finish; empty when every one did.
@@ -568,8 +1277,9 @@ def admission_gaps(catalog: Catalog, ledger: Ledger) -> list[AdmissionGap]:
     }
     records = admitted_reqs(ledger)
     booked = intakes(ledger)
+    forms = booked_forms(ledger)
     covered = {str(r) for intake in booked.values() for r in intake.get("reqs") or ()}
-    gaps = [_intake_gap(outcome, intake, held, records) for outcome, intake in booked.items()]
+    gaps = [_intake_gap(outcome, intake, held, forms) for outcome, intake in booked.items()]
     gaps += [
         _lone_req_gap(req, record, held) for req, record in records.items() if req not in covered
     ]
@@ -585,26 +1295,21 @@ def unapplied_approvals(catalog: Catalog, ledger: Ledger) -> list[str]:
     """
     unapplied = []
     for outcome in catalog.outcomes:
-        approval = newest_approval(ledger, outcome.id)
+        approval = newest_approval(ledger, outcome.id, stream="evidence")
         if approval is not None and approval.get("specification") != outcome.specification:
             unapplied.append(outcome.id)
     return sorted(unapplied)
 
 
 def stale_approvals(catalog: Catalog, ledger: Ledger) -> list[str]:
-    """Return the approved outcomes whose REQ set changed since their newest approval.
-
-    Requirements model § 13.6 correction 2: the approval is renewed when the REQ set changes.
+    """Return the approved outcomes whose approval is due for renewal, by `renewal_due`.
 
     Returns:
         The outcome ids, sorted.
 
     """
     return sorted(
-        outcome.id
-        for outcome in catalog.outcomes
-        if (approval := newest_approval(ledger, outcome.id)) is not None
-        and tuple(approval.get("reqs") or ()) != approved_req_set(catalog, outcome.id)
+        outcome.id for outcome in catalog.outcomes if renewal_due(catalog, ledger, outcome.id)
     )
 
 
@@ -623,27 +1328,24 @@ def verified_outcomes(catalog: Catalog, ledger: Ledger) -> frozenset[str]:
 
 
 def satisfied_reqs(catalog: Catalog, ledger: Ledger) -> frozenset[str]:
-    """Return the catalog REQs whose newest proof at their current revision is SATISFIED.
+    """Return the catalog REQs whose newest proof is SATISFIED.
 
-    A REQ with targets is SATISFIED only when every target is (requirements model § 8.1).
+    A REQ with targets is SATISFIED only when every target is (requirements model § 8.1). The
+    counter a proof was booked at is not read: a raised one is a clarification with the
+    obligation unchanged, so it resets no proof (REQ-0024).
 
     Returns:
         The REQ ids.
 
     """
     newest = {
-        (row.extra.get("req"), row.extra.get("revision"), row.extra.get("target")): row.extra.get(
-            "verdict"
-        )
+        (row.extra.get("req"), row.extra.get("target")): row.extra.get("verdict")
         for row in ledger.query(event_type="req_proof_recorded")
     }
     return frozenset(
         req.id
         for req in catalog.catalog_reqs()
-        if all(
-            newest.get((req.id, req.revision, target)) == "SATISFIED"
-            for target in req.applies_to or (None,)
-        )
+        if all(newest.get((req.id, target)) == "SATISFIED" for target in req.applies_to or (None,))
     )
 
 

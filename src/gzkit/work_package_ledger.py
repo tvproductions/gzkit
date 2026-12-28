@@ -1101,12 +1101,36 @@ def _check_move(
 
 
 def record_work_package_transition(
-    catalog: Catalog, ledger: Ledger, move: TransitionRequest
+    catalog: Catalog,
+    ledger: Ledger,
+    move: TransitionRequest,
+    *,
+    prepare: Callable[[Ledger], Catalog] | None = None,
 ) -> WorkPackageTransitionedEvent:
     """Book one lifecycle move for a work package, or refuse it and write nothing.
 
+    The checks and the write are one act under the ledger's write lock. *prepare* reads the
+    catalog again inside it, so a freeze is checked against an edit booked since the caller
+    read the store (REQ-0024 criterion 17); without it the move is checked against *catalog*.
+
     Returns:
         The event booked.
+
+    """
+    return ledger.book_checked(
+        lambda current: _transition_event(
+            catalog if prepare is None else prepare(current), current, move
+        )
+    )
+
+
+def _transition_event(
+    catalog: Catalog, ledger: Ledger, move: TransitionRequest
+) -> WorkPackageTransitionedEvent:
+    """Check *move* against the ledger as it stands and compose its event; refuse by raising.
+
+    Returns:
+        The event to book.
 
     """
     package = _package(catalog, move.work_package)
@@ -1119,7 +1143,7 @@ def record_work_package_transition(
         _refuse(refusal)
     _check_move(catalog, ledger, package, move)
     fields = move.model_dump(exclude_unset=True)
-    event = WorkPackageTransitionedEvent.model_validate(
+    return WorkPackageTransitionedEvent.model_validate(
         {
             **fields,
             "event": "work_package_transitioned",
@@ -1147,7 +1171,6 @@ def record_work_package_transition(
             ),
         }
     )
-    return ledger.book(event)
 
 
 def block_refusal(ledger: Ledger, work_package: str) -> str | None:

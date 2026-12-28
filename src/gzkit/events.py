@@ -1951,6 +1951,81 @@ class CatalogReqAdmittedEvent(_EventBase):
         return self
 
 
+class CatalogEditedEvent(_EventBase):
+    """catalog_edited event — one field of an admitted record changed (REQ-0024).
+
+    The one event for every catalog edit (RP-5 ruling 3 of 2026-10-31): the record, the
+    field, the content before and after, who made the edit and who approved it, booked before
+    the store changes. A requirement's counter rises by one with an edit to its statement or
+    criteria, read from the field, never carried. ``id`` is the record's id.
+    """
+
+    event: Literal["catalog_edited"]
+    subject: str = Field(
+        ...,
+        pattern=rf"^(?:{OUTCOME_RECORD_ID_PATTERN}|{REQ_RECORD_ID_PATTERN})$",
+        description="The outcome or requirement edited",
+    )
+    field: str = Field(..., min_length=1, description="The field edited")
+    before: Any = Field(None, description="The content before; null when it held none")
+    after: Any = Field(None, description="The content after; null when it was cleared")
+    editor: str = Field(..., min_length=1, description="Who made the edit")
+    approver: str = Field(..., min_length=1, description="Who approved it")
+
+
+class RepairReqStartedEvent(_EventBase):
+    """repair_req_started event — a repair requirement's first form is on record (REQ-0024).
+
+    Booked by `gz wp req new` before the store is written, or by `gz wp req record-start`
+    for a requirement written before starts were booked, which names the commit it was read
+    from. ``unverified`` marks one whose start the history cannot substantiate. ``id`` is the
+    REQ's id.
+    """
+
+    event: Literal["repair_req_started"]
+    req: str = Field(..., pattern=rf"^{REQ_RECORD_ID_PATTERN}$", description="The REQ's id")
+    record: dict[str, Any] = Field(..., description="The repair REQ record as it started")
+    commit: str | None = Field(
+        None,
+        pattern=r"^[0-9a-f]{40,64}$",
+        description="The commit the start was read from; absent when written with the REQ",
+    )
+    unverified: bool = Field(
+        default=False, description="True until the operator accepts a start nothing proves"
+    )
+
+    @model_validator(mode="after")
+    def _record_is_the_req_started(self) -> Self:
+        """Hold the record to the REQ named, and the mark to a start read from a commit.
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: The record is another REQ, or a mark names no commit.
+
+        """
+        if self.record.get("id") != self.req or self.record.get("specialization") != "repair":
+            msg = "The record started is the repair REQ the event names."
+            raise ValueError(msg)
+        if self.unverified and self.commit is None:
+            msg = "An unverified start names the commit it was read from."
+            raise ValueError(msg)
+        return self
+
+
+class RepairReqStartAcceptedEvent(_EventBase):
+    """repair_req_start_accepted event — the operator accepted an unverified start (REQ-0024).
+
+    It clears the mark and changes no content. ``id`` is the REQ's id.
+    """
+
+    event: Literal["repair_req_start_accepted"]
+    req: str = Field(..., pattern=rf"^{REQ_RECORD_ID_PATTERN}$", description="The REQ's id")
+    attestor: str = Field(..., min_length=1, description="The human who accepted it")
+    operator_text: str = Field(..., min_length=1, description="The operator's words, verbatim")
+
+
 class OutcomeSpecificationApprovedEvent(_EventBase):
     """outcome_specification_approved event — the operator approved an outcome's specification.
 
@@ -3366,6 +3441,9 @@ TypedLedgerEvent = Annotated[
     | ReportPublishedEvent
     | OutcomeTransitionedEvent
     | CatalogReqAdmittedEvent
+    | CatalogEditedEvent
+    | RepairReqStartedEvent
+    | RepairReqStartAcceptedEvent
     | OutcomeSpecificationApprovedEvent
     | AdrEditionApprovedEvent
     | AdrRetiredEvent

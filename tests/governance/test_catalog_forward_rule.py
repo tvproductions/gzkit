@@ -310,10 +310,14 @@ class TestAuditRefuses(unittest.TestCase):
             )
         booked = {"schema": "gzkit.ledger.v1", "event": "insight_recorded", "id": ruling}
         booked |= {"ts": "2026-12-18T09:00:01+00:00", "source": "operator"}
+        # its admission on the ledger, the start the audit reads the stored record against
+        admitted = _row("outcome_transitioned", "2026-12-18T09:00:02+00:00", id="OUT-0011-ses1-1")
+        admitted |= {"outcome": "OUT-0011-ses1-1", "to_state": "queued", "evidence": "e"}
+        admitted |= {"record": records["outcomes"], "reqs": []}
         ledger = self.root / ".gzkit" / "ledger.jsonl"
         findings: dict[str, list[str | None]] = {}
         for name in ("OUT-0011-ses1-1", "SES1.1"):
-            rows = [booked, _row("task_started", _AFTER, outcome=name)]
+            rows = [booked, admitted, _row("task_started", _AFTER, outcome=name)]
             ledger.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
             # when the catalog is audited with one delivery event naming the outcome by name
             findings[name] = [e.field for e in audit_catalog(self.root)]

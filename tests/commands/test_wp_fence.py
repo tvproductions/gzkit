@@ -31,6 +31,7 @@ from gzkit.work_package_fence import (
     work_package_write_message,
 )
 from tests.commands.common import CliRunner, _quick_init
+from tests.governance.test_catalog import seat_starts
 from tests.mx.held import open_marker
 from tests.test_order_ledger import _raised
 from tests.test_stop_record import decision_owed
@@ -118,6 +119,7 @@ def _seed_store() -> None:
     ):
         text = json.dumps({"_doc": "Fixture catalog.", kind: entries})
         (catalog / f"{kind}.json").write_text(text, encoding="utf-8")
+    seat_starts(Path.cwd())
 
 
 def _seat_frozen_order(modules: list[str]) -> None:

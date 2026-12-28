@@ -107,6 +107,8 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     "requirements-catalog-parentage": POPULATION_NONE,
     "requirements-catalog-outcome-identity": POPULATION_NONE,
     "requirements-catalog-outcome-sources": POPULATION_NONE,
+    "requirements-catalog-booked-form": POPULATION_NONE,
+    "requirements-catalog-lock": POPULATION_NONE,
     "requirements-catalog-repair-reqs": POPULATION_NONE,
     # Reads the ledger's open MX sessions; the members are whatever sessions are
     # open, never a set another surface declares (GHI #1257).

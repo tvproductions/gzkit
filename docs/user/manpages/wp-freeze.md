@@ -40,6 +40,21 @@ the alterations no earlier order's freeze approved (ruling 63).
 A work package that holds a work order refuses this freeze too, with exit 3: it stays
 `initiated` and the freeze is its order's (operator, RP-5, 2026-12-22).
 
+Each REQ of the baseline, and the outcome it is in, is read under the ledger's write lock
+against its last booked form (`REQ-0024-catalog-edit-on-record`). The freeze is refused with
+exit 3, naming the record and each field that differs, when the store holds another form: a
+hand edit, or an edit booked whose store write failed. It is refused too when the record has no
+start on the ledger. Take the step the refusal names, run `gz validate --catalog`, then freeze
+again.
+
+This freeze binds each REQ of the baseline (`REQ-0025-catalog-lock-on-binding`). From then on no
+field of it can be edited, nor the `statement`, `modules` or `user_facing` of the outcome it is
+in, and closing the package by any decision unlocks nothing.
+
+<!-- gz-validate-skip: command-shape -->
+Only `gz catalog reopen` unlocks a bound catalog REQ or those outcome fields, once no order or
+package still open holds them (REQ-0025).
+
 The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
 
 A repair package must carry a valid footprint, as a brief must carry valid Allowed Paths (RO-14 ruling 24), and `gz wp order freeze` holds it to that: it exits 3 on a repair package with no `modules`, on a module that does not exist, on a generated vendor mirror, on a directory not ending `/`, and on a module with no literal root, such as `*.*` or `s*`. A new file is declared by its existing parent directory. The refusal names the recovery: a change order with `--drop-module` and `--module`. A work package reads its outcome's `modules`, so this does not apply to it. The freeze books the footprint on the ledger, which is what the airlock reads from then on.
@@ -72,7 +87,7 @@ order instead.
 | 0 | The move was booked |
 | 1 | The work package is not in `data/catalog/work_packages.json` |
 | 2 | Usage error |
-| 3 | The lifecycle or the move's own rules refuse it; nothing was written |
+| 3 | The lifecycle or the move's own rules refuse it, or a REQ of the baseline or its outcome is in another form than its last booked one or has no start on the ledger; nothing was written |
 
 ## See also
 

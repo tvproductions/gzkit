@@ -39,7 +39,7 @@ working name of 2026-12-20.
 - **First approval or renewal.** From `designing`, the approval and the move into
   `specified`, citing it, are booked in one write. From `specified` or `verified` the
   approval is a renewal, booked alone, the newest in force. An approval identical to the one
-  in force, the same document commit and REQ set, is refused.
+  in force, the same document commit and REQ set, is refused unless a renewal is due.
 - **The ledger first.** Inside the ledger's one lock the approval is booked before the
   outcome's `specification` field is written, record by record, so the operator's words are
   never lost to a failed file write.
@@ -47,8 +47,13 @@ working name of 2026-12-20.
   every writer of the catalog's outcome and REQ files refuses new work, and
   `gz validate --catalog` reports it. `--resume` writes the field from the newest approval,
   booking nothing and asking for no words; when the field already holds it, it does nothing.
+  An approval marked `discharged` by `gz ledger correct` still counts as the newest here, since
+  it did write the field; a `void` one does not.
 - **A stale approval.** A REQ added after the approval leaves the REQ set the approval
-  named behind; `gz validate --catalog` advises renewing it.
+  named behind, and so does a [`gz catalog edit`](catalog-edit.md) to the outcome's statement
+  or one that moves a REQ out of or into it; `gz validate --catalog` advises renewing it, and
+  the renewal is taken even at an unchanged document and commit. A raised `revision` is a
+  clarification and makes no approval stale (REQ-0024).
 
 ## Exit codes
 

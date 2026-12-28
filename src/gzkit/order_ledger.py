@@ -67,6 +67,8 @@ from gzkit.work_package_ledger import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from gzkit.ledger import Ledger, LedgerEvent
     from gzkit.models.catalog import Catalog, Order, WorkPackage
     from gzkit.work_package_run import CommitRead
@@ -1130,6 +1132,7 @@ def record_order_transition(
     move: OrderMove,
     *,
     commits: LandedCommitReader | None = None,
+    prepare: Callable[[Ledger], Catalog] | None = None,
 ) -> OrderTransitionedEvent:
     """Book one lifecycle move for an order, or refuse it and write nothing.
 
@@ -1142,18 +1145,23 @@ def record_order_transition(
     The checks and the write are one act under the ledger's write lock: checked before
     the lock, two writers each passed on a reading the other's row made stale, and two
     orders closed on one landed commit or a freeze booked on a REQ a landed close had
-    just come to hold (RO-0002 review round 2; GHI #1451 moves the other writers).
+    just come to hold (RO-0002 review round 2; GHI #1451 moves the other writers). *prepare*
+    reads the catalog again inside the lock, so a freeze or a landed close is checked against
+    an edit booked since the caller read the store (REQ-0024 criterion 17); without it the
+    move is checked against *catalog*.
 
     Returns:
         The event booked.
 
     """
-    order = _order(catalog, move.order)
     if not move.evidence.strip():
         _refuse("A transition names what justifies it; evidence is empty.")
-    return ledger.book_checked(
-        lambda current: _transition_event(catalog, current, order, move, commits)
-    )
+
+    def compose(current: Ledger) -> OrderTransitionedEvent:
+        held = catalog if prepare is None else prepare(current)
+        return _transition_event(held, current, _order(held, move.order), move, commits)
+
+    return ledger.book_checked(compose)
 
 
 def _transition_event(

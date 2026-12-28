@@ -7,6 +7,8 @@ the scope runs in `gz check`, the legend's eleven families pass and a malformed
 entry fails.
 """
 
+import contextlib
+import io
 import json
 import re
 import unittest
@@ -17,7 +19,10 @@ from unittest.mock import patch
 
 from pydantic import ValidationError as PydanticValidationError
 
+from gzkit.advisory import advisory_lines
 from gzkit.catalog_ledger import admitted_reqs, intakes
+from gzkit.commands.catalog_intake import check_staged
+from gzkit.core.exceptions import PolicyBreachError
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
 from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.governance.trust_audits.catalog_sources import heading_anchors
@@ -33,6 +38,7 @@ from gzkit.models.catalog import (
     load_catalog,
 )
 from gzkit.schemas import load_schema
+from gzkit.traceability import covers
 from tests.test_order_ledger import _raised
 
 if TYPE_CHECKING:
@@ -147,6 +153,42 @@ def _departure(dfs_id: str, duration: str = "temporary", **fields: object) -> di
     return {**base, **fields}
 
 
+#: The stamp of every start `seat_starts` books, by which it finds them to book them again.
+_SEATED_TS = "2026-12-18T08:59:59+00:00"
+
+
+def _start_row(record: dict[str, object]) -> dict[str, object]:
+    """Book *record*'s start as the verb that admits its kind of record does."""
+    row: dict[str, object] = {"schema": "gzkit.ledger.v1", "ts": _SEATED_TS, "id": record["id"]}
+    kind = record.get("specialization")
+    if kind is None:
+        moved = {"event": "outcome_transitioned", "outcome": record["id"], "to_state": "queued"}
+        return row | moved | {"evidence": "e", "record": record, "reqs": []}
+    started = row | {"req": record["id"], "record": record}
+    if kind == "repair":
+        return started | {"event": "repair_req_started"}
+    return started | {"event": "catalog_req_admitted", "outcome": record.get("member_of")}
+
+
+def seat_starts(root: Path) -> None:
+    """Book every stored outcome and REQ as it now stands, so none reads as hand-written.
+
+    A fixture writes records a project would have admitted. The starts it booked for records it
+    has since replaced are taken out, so a test may write a store more than once.
+    """
+    records: list[dict[str, object]] = []
+    for kind in ("outcomes", "reqs"):
+        path = root / "data" / "catalog" / f"{kind}.json"
+        if path.is_file():
+            records += json.loads(path.read_text(encoding="utf-8"))[kind]
+    path = root / ".gzkit" / "ledger.jsonl"
+    path.parent.mkdir(exist_ok=True)
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    kept = [line for line in lines if line and json.loads(line).get("ts") != _SEATED_TS]
+    starts = [json.dumps(_start_row(record)) for record in records if "id" in record]
+    path.write_text("".join(f"{line}\n" for line in [*starts, *kept]), encoding="utf-8")
+
+
 class _Tree(unittest.TestCase):
     """A temp project with a valid catalog; each test breaks one thing."""
 
@@ -183,6 +225,8 @@ class _Tree(unittest.TestCase):
     def write(self, kind: str, entries: Sequence[object]) -> None:
         payload = {"_doc": "Fixture catalog.", kind: entries}
         self.write_raw(kind, json.dumps(payload))
+        if kind in {"outcomes", "reqs"}:
+            seat_starts(self.root)
 
     def write_raw(self, kind: str, text: str) -> None:
         (self.root / "data" / "catalog" / f"{kind}.json").write_text(text, encoding="utf-8")
@@ -532,8 +576,13 @@ class TestOutcomeRecords(_Tree):
         # then
         for name, errors in found.items():
             with self.subTest(reused=name):
-                self.assertEqual([e.field for e in errors], ["outcomes"])
+                self.assertEqual({e.field for e in errors}, {"outcomes"})
+                self.assertIn("appear more than once", errors[0].message)
                 self.assertIn("OUT-0011", errors[0].message)
+        # and the second copy of one id is in another form than the one booked, which the check
+        # names beside the repeated id (REQ-0023 criterion 4)
+        self.assertEqual([len(found["id"]), len(found["number"])], [2, 1])
+        self.assertIn("OUT-0011-ses1-1 differs from its last booked form", found["id"][1].message)
 
     def test_an_outcome_module_that_names_no_literal_path_fails(self):
         """The repair footprint's shape (RP-11 ruling 1): each module names a literal path."""
@@ -912,6 +961,737 @@ class TestWorkPackages(_Tree):
         self.assertIn("RP-0007-gone", errors[0].message)
         self.write("work_packages", [_wp("RP-0007-gone")])
         self.assertEqual(audit_catalog(self.root), [])
+
+
+_ON_RECORD = "REQ-0024-catalog-edit-on-record"
+_REPAIR_ID = "REQ-0002-import"
+
+
+class _BookedTree(_Tree):
+    """A tree whose every record's start is booked, changed by an edit's row or by hand."""
+
+    @override
+    def setUp(self) -> None:
+        """Hold an outcome, a catalog REQ and a repair REQ, each with its start booked."""
+        super().setUp()
+        self.write("work_packages", [_wp("RP-0001-x")])
+        catalog_fields = {"member_of", "derives_from", "applies_to", "significant", "decided_by"}
+        repair = {k: v for k, v in _req(_REPAIR_ID).items() if k not in catalog_fields}
+        repair |= {"specialization": "repair", "held_on": "RP-0001-x", "problem_report": 1183}
+        repair |= {"aligns_to": None, "supersedes": None}
+        self.records = {"outcomes": [_outcome("SES1.1")], "reqs": [_req("REQ-0001-stamp"), repair]}
+        self.write("reqs", self.records["reqs"])
+        self.assertEqual(self.audit(), [])
+
+    def by_hand(self, name: str, **fields: object) -> None:
+        """Change a stored record and book nothing, as an editor on the file would."""
+        for kind, records in self.records.items():
+            changed = [r | fields if r["id"] == name else r for r in records]
+            self.records[kind] = changed
+            self.write_raw(kind, json.dumps({"_doc": "Fixture catalog.", kind: changed}))
+
+    def edit(self, name: str, field: str, after: object, **stamp: str) -> None:
+        """Book an edit's row and write what it changed, as `gz catalog edit` does."""
+        self.book_row(
+            "catalog_edited", name, subject=name, field=field, before=None, after=after,
+            editor="agent", approver="g0", **stamp,
+        )  # fmt: skip
+        self.by_hand(name, **{field: after})
+
+    def only_finding(self) -> ValidationError:
+        """Audit the tree and return its one finding; any other count fails, never errors."""
+        found = self.audit()
+        self.assertEqual(len(found), 1, [error.message for error in found])
+        return found[0]
+
+
+class TestBookedForm(_BookedTree):
+    """REQ-0024: every stored record is read against its last booked form."""
+
+    def advisories(self) -> list[str]:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(self.audit(), [])
+        return [line for line in advisory_lines(stderr.getvalue()) if "catalog-start" in line]
+
+    @covers(_ON_RECORD)
+    def test_a_hand_edit_fails_naming_the_record_and_each_field(self) -> None:
+        """Criterion 11, a hand-raised counter and a repair REQ among them."""
+        for name, changed in (
+            ("OUT-0011-ses1-1", {"owner": "by hand"}),
+            ("OUT-0011-ses1-1", {"statement": "By hand.", "modules": ["docs/"]}),
+            ("REQ-0001-stamp", {"revision": 2}),
+            ("REQ-0001-stamp", {"derives_from": []}),
+            (_REPAIR_ID, {"statement": "By hand."}),
+            (_REPAIR_ID, {"revision": 2}),
+        ):
+            with self.subTest(record=name, fields=sorted(changed)):
+                held = {kind: list(records) for kind, records in self.records.items()}
+                self.by_hand(name, **changed)
+                finding = self.only_finding()
+                self.assertTrue(finding.message.startswith(f"{name} differs"), finding.message)
+                self.assertIn(f"in {', '.join(sorted(changed))}.", finding.message)
+                self.assertEqual(finding.field, "outcomes" if "OUT-" in name else "reqs")
+                self.records = held
+                self.by_hand(name)
+
+    @covers(_ON_RECORD)
+    def test_a_stored_record_with_no_start_on_the_ledger_fails(self) -> None:
+        """The statement: *every* stored record, one written by hand or before starts included."""
+        path = self.root / ".gzkit" / "ledger.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        routes = {
+            "OUT-0011-ses1-1": "gz catalog admit",
+            "REQ-0001-stamp": "gz catalog req",
+            _REPAIR_ID: "gz wp req record-start",
+        }
+        for name, route in routes.items():
+            with self.subTest(record=name):
+                kept = [line for line in lines if json.loads(line)["id"] != name]
+                path.write_text("".join(f"{line}\n" for line in kept), encoding="utf-8")
+                finding = self.only_finding()
+                self.assertTrue(finding.message.startswith(f"{name} has no start"))
+                self.assertIn(route, finding.message)
+
+    @covers(_ON_RECORD)
+    def test_an_edit_on_the_record_passes_and_the_next_hand_edit_fails(self) -> None:
+        """The statement: the form is the start *as changed since* by the recorded acts."""
+        self.edit("OUT-0011-ses1-1", "owner", "the crew")
+        self.edit("REQ-0001-stamp", "derives_from", [])
+        self.edit(_REPAIR_ID, "statement", "Clearer.")
+        # a clarification that did not raise the counter is not the form the ledger holds
+        finding = self.only_finding()
+        self.assertIn(f"{_REPAIR_ID} differs from its last booked form in revision.",
+                      finding.message)  # fmt: skip
+        self.by_hand(_REPAIR_ID, revision=2)
+        self.assertEqual(self.audit(), [])
+        self.by_hand("OUT-0011-ses1-1", owner="g0")
+        finding = self.only_finding()
+        self.assertIn("OUT-0011-ses1-1 differs from its last booked form in owner.",
+                      finding.message)  # fmt: skip
+
+    @covers(_ON_RECORD)
+    def test_a_field_an_approval_or_a_withdrawal_wrote_is_no_finding(self) -> None:
+        """Criterion 12, and its converse: the same value with no act behind it fails."""
+        name, path = "OUT-0011-ses1-1", "docs/design/outcomes/OUT-0011-ses1-1.md"
+        (self.root / path).parent.mkdir(parents=True)
+        (self.root / path).write_text("# SES1.1\n", encoding="utf-8")
+        for field, value in (("specification", path), ("retired", True)):
+            with self.subTest(field=field, act="none"):
+                self.by_hand(name, **{field: value})
+                finding = self.only_finding()
+                self.assertIn(f"in {field}.", finding.message)
+                self.by_hand(name, **{field: _outcome("SES1.1")[field]})
+        self.book_row(
+            "outcome_specification_approved", name, outcome=name, specification=path,
+            commit="0" * 7, reqs=["REQ-0001-stamp@1"], attestor="g0", operator_text="Yes.",
+        )  # fmt: skip
+        self.by_hand(name, specification=path)
+        self.assertEqual(self.audit(), [])
+        # The withdrawal's row stands for its verb, which REQ-0027 builds.
+        self.book_row(
+            "outcome_transitioned", name, outcome=name, from_state="specified",
+            to_state="withdrawn", evidence="e",
+        )  # fmt: skip
+        self.by_hand(name, retired=True)
+        self.assertEqual(self.audit(), [])
+
+    def mark_unverified(self) -> None:
+        path = self.root / ".gzkit" / "ledger.jsonl"
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            if row["event"] == "repair_req_started":
+                row |= {"commit": "0" * 40, "unverified": True}
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+    @covers(_ON_RECORD)
+    def test_an_unverified_start_is_named_on_every_run_and_fails_none(self) -> None:
+        """Criterion 15."""
+        self.assertEqual(self.advisories(), [])
+        self.mark_unverified()
+        for _run in range(2):
+            (line,) = self.advisories()
+            self.assertIn(_REPAIR_ID, line)
+        self.book_row(
+            "repair_req_start_accepted", _REPAIR_ID, req=_REPAIR_ID, attestor="g0",
+            operator_text="Yes.",
+        )  # fmt: skip
+        self.assertEqual(self.advisories(), [])
+
+    @covers(_ON_RECORD)
+    def test_a_hand_edit_to_an_unverified_record_fails_accepted_or_not(self) -> None:
+        """Criterion 15; an acceptance changes no content, so it clears no hand edit."""
+        self.mark_unverified()
+        self.by_hand(_REPAIR_ID, statement="By hand.")
+        finding = self.only_finding()
+        self.assertIn(f"{_REPAIR_ID} differs", finding.message)
+        self.book_row(
+            "repair_req_start_accepted", _REPAIR_ID, req=_REPAIR_ID, attestor="g0",
+            operator_text="Yes.",
+        )  # fmt: skip
+        finding = self.only_finding()
+        self.assertIn(f"{_REPAIR_ID} differs", finding.message)
+
+    @covers(_ON_RECORD)
+    def test_every_catalog_writer_stays_usable_beside_an_unverified_start(self) -> None:
+        """Criterion 15: a writer refuses what the check finds, and the check finds nothing."""
+        self.mark_unverified()
+        catalog = load_catalog(self.root)
+        self.assertIsNone(_raised(lambda: check_staged(self.root, catalog, catalog)))
+        # and the same writer is refused on the hand edit the mark does not excuse
+        self.by_hand(_REPAIR_ID, statement="By hand.")
+        held = load_catalog(self.root)
+        raised = _raised(lambda: check_staged(self.root, held, held))
+        self.assertIsInstance(raised, PolicyBreachError)
+
+    @covers(_ON_RECORD)
+    def test_every_stored_repair_req_needs_its_own_start_and_is_read_against_it(self) -> None:
+        """Criterion 14: however many, each is held to its own start, none to the store's value."""
+        base = self.records["reqs"][1]
+        many = [base | {"id": f"REQ-{n:04d}-import"} for n in range(2, 7)]
+        self.records["reqs"] = [self.records["reqs"][0], *many]
+        self.write_raw("reqs", json.dumps({"_doc": "F.", "reqs": self.records["reqs"]}))
+        unstarted = [e.message.split()[0] for e in self.audit()]
+        self.assertEqual(unstarted, [str(req["id"]) for req in many[1:]])
+        for req in many[1:]:
+            self.book_row(
+                "repair_req_started", str(req["id"]), req=req["id"], record=req, commit="1" * 40
+            )
+        self.assertEqual(self.audit(), [])
+        self.by_hand("REQ-0006-import", statement="By hand.")
+        self.assertEqual([e.message.split()[0] for e in self.audit()], ["REQ-0006-import"])
+
+    @covers(_ON_RECORD)
+    def test_the_control_catches_its_fixture(self) -> None:
+        claims = {r.claim_id: r for r in production_enforcement_registry()}
+        result = _run_single_claim(claims["requirements-catalog-booked-form"])
+        self.assertEqual(result.outcome, "PASS", result.message)
+
+
+_LOCK = "REQ-0025-catalog-lock-on-binding"
+_BOUND, _FREE, _ELSEWHERE = "REQ-0001-stamp", "REQ-0003-free", "REQ-0004-elsewhere"
+_HOME, _AWAY = "OUT-0011-ses1-1", "OUT-0012-ses1-2"
+_ORDER, _OWN = "WO-0001-build", "WP-0002-build"
+
+
+class _LockTree(_BookedTree):
+    """Records, orders and packages the lock is replayed over.
+
+    The rows stand for the verbs that book them; the reopening's and the withdrawal's are the
+    form REQ-0026 and REQ-0027 build.
+    """
+
+    @override
+    def setUp(self) -> None:
+        """Hold two outcomes, an unbound REQ beside each bound one, and the orders that bind."""
+        super().setUp()
+        self.write("work_packages", [_wp("RP-0001-x"), _wp(_OWN, "work")])
+        order = {"aliases": [], "purpose": "P.", "procedure": "NA"}
+        orders = {_ORDER: _OWN, "WO-0003-later": _OWN, "RO-0002-stamp": "RP-0001-x"}
+        self.write("orders", [order | {"id": o, "work_package": p} for o, p in orders.items()])
+        self.records["outcomes"].append(_outcome("SES1.2"))
+        self.records["reqs"] += [_req(_FREE), _req(_ELSEWHERE, _AWAY)]
+        for kind, records in self.records.items():
+            self.write(kind, records)
+        self.assertEqual(self.audit(), [])
+        self.seated = (self.root / ".gzkit" / "ledger.jsonl").read_bytes()
+        self.seated_records = {kind: list(records) for kind, records in self.records.items()}
+
+    def order(self, state: str, *reqs: str, name: str = _ORDER, **fields: object) -> None:
+        """Book an order's move: a freeze on *reqs*, or a close that names them landed."""
+        field = {"frozen": "baseline", "closed": "landed_reqs"}[state]
+        package = "RP-0001-x" if name.startswith("RO-") else _OWN
+        named = [{"req": req, "revision": 1} for req in reqs]
+        moved = {"order": name, "work_package": package, "to_state": state, "evidence": "e"}
+        self.book_row("order_transitioned", name, **(moved | {field: named} | fields))
+
+    def package(self, state: str, *reqs: str, name: str = _OWN) -> None:
+        named = [{"req": req, "revision": 1} for req in reqs]
+        self.book_row(
+            "work_package_transitioned", name, work_package=name, to_state=state, evidence="e",
+            baseline=named,
+        )  # fmt: skip
+
+    def reopen(self, *reqs: str, outcome: str = _HOME) -> None:
+        self.book_row(
+            "outcome_transitioned", outcome, outcome=outcome, from_state="specified",
+            to_state="designing", evidence="e", reopened=list(reqs), attestor="g0",
+            operator_text="Reopen it.",
+        )  # fmt: skip
+
+    def withdraw(self, outcome: str) -> None:
+        self.book_row(
+            "outcome_transitioned", outcome, outcome=outcome, from_state="queued",
+            to_state="withdrawn", evidence="e", attestor="g0", operator_text="Withdraw it.",
+        )  # fmt: skip
+        self.by_hand(outcome, retired=True)
+
+    def void_last(self, event: str) -> None:
+        self.correct_last(event, "void")
+
+    def correct_last(self, event: str, disposition: str) -> None:
+        """Correct the newest row of *event*, as `gz ledger correct` does."""
+        text = (self.root / ".gzkit" / "ledger.jsonl").read_text(encoding="utf-8")
+        row = [r for r in map(json.loads, text.splitlines()) if r["event"] == event][-1]
+        self.book_row(
+            "ledger_event_corrected", row["id"], ts="2099-01-01T00:00:00+00:00",
+            subject_event=event, subject_id=row["id"], subject_ts=row["ts"],
+            disposition=disposition, cause="agent-error", attestor="g0", reason="booked in error",
+        )  # fmt: skip
+
+    def assert_locked(self, name: str, field: str, *locks: str) -> None:
+        """Assert one finding, on that edit, naming what locked the record."""
+        finding = self.only_finding()
+        self.assertTrue(
+            finding.message.startswith(f"The edit of {name}'s {field} booked at 2026-12-18T"),
+            finding.message,
+        )
+        self.assertEqual(finding.field, "outcomes" if name.startswith("OUT-") else "reqs")
+        for lock in locks:
+            self.assertIn(lock, finding.message)
+
+    def restart(self) -> None:
+        """Put the tree back as it was set up, for a test's next case."""
+        (self.root / ".gzkit" / "ledger.jsonl").write_bytes(self.seated)
+        self.records = {kind: list(records) for kind, records in self.seated_records.items()}
+        for name in (_HOME, _BOUND):
+            self.by_hand(name)
+
+    def unstarted(self, name: str) -> list[str]:
+        """Drop the start of *name* from the ledger, as one no verb recorded.
+
+        Returns:
+            The findings that name a booked edit.
+
+        """
+        path = self.root / ".gzkit" / "ledger.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [r for r in lines if (json.loads(r).get("record") or {}).get("id") != name]
+        path.write_text("".join(kept), encoding="utf-8")
+        return [error.message for error in self.audit() if "The edit of" in error.message]
+
+    def move(self, kind: str, state: str) -> None:
+        """Book the frozen order's or package's own move into a state past its freeze."""
+        named = {"work_package": _OWN} | ({"order": _ORDER} if kind == "order" else {})
+        event = {"order": "order_transitioned", "package": "work_package_transitioned"}[kind]
+        holder = named.get("order", _OWN)
+        self.book_row(event, holder, **named, to_state=state, evidence="e")
+
+
+class TestLockReplay(_LockTree):
+    """REQ-0025: each booked edit is judged against the ledger as it stood at its own row."""
+
+    @covers(_LOCK)
+    def test_an_edit_of_a_bound_requirement_no_reopening_names_fails(self) -> None:
+        """Criterion 6, its first case, by either freeze."""
+        cases = (
+            ("order", lambda: self.order("frozen", _BOUND)),
+            ("package", lambda: self.package("frozen", _BOUND)),
+            ("closed", lambda: (self.order("frozen", _BOUND), self.order("closed"))),
+            ("reopened before", lambda: (self.reopen(_BOUND), self.order("frozen", _BOUND),
+                                         self.order("closed"))),
+            ("another named", lambda: (self.order("frozen", _BOUND, _FREE), self.order("closed"),
+                                       self.reopen(_FREE))),
+            ("a plain move", lambda: (self.order("frozen", _BOUND), self.order("closed"),
+                                      self.reopen())),
+            ("bound again", lambda: (self.order("frozen", _BOUND), self.order("closed"),
+                                     self.reopen(_BOUND),
+                                     self.order("frozen", _BOUND, name="WO-0003-later"),
+                                     self.order("closed", name="WO-0003-later"))),
+        )  # fmt: skip
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                self.edit(_BOUND, "applies_to", ["linux"])
+                holder = {"package": _OWN, "bound again": "WO-0003-later"}.get(name, _ORDER)
+                self.assert_locked(_BOUND, "applies_to", holder, "gz catalog reopen")
+
+    @covers(_LOCK)
+    def test_an_edit_of_a_bound_repair_requirement_fails(self) -> None:
+        """Criterion 6: by a freeze or a landed close, and no reopening ever opens one."""
+        stamp = "RO-0002-stamp"
+        cases = (
+            ("frozen", lambda: self.order("frozen", _REPAIR_ID, name=stamp)),
+            ("landed", lambda: self.order("closed", _REPAIR_ID, name=stamp, decision="proceed")),
+            ("reopened", lambda: (self.order("frozen", _REPAIR_ID, name=stamp),
+                                  self.order("closed", name=stamp), self.reopen(_REPAIR_ID))),
+        )  # fmt: skip
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                self.edit(_REPAIR_ID, "aligns_to", _BOUND)
+                self.assert_locked(_REPAIR_ID, "aligns_to", stamp, f"--supersedes {_REPAIR_ID}")
+
+    @covers(_LOCK)
+    def test_an_edit_of_a_bound_repair_requirement_with_no_start_names_its_successor(self) -> None:
+        """Criteria 2 and 6: the store says what kind it is when the ledger holds no start."""
+        self.order("frozen", _REPAIR_ID, name="RO-0002-stamp")
+        self.edit(_REPAIR_ID, "aligns_to", _BOUND)
+        (locked,) = self.unstarted(_REPAIR_ID)
+        self.assertIn(f"--supersedes {_REPAIR_ID}", locked)
+        self.assertNotIn("gz catalog reopen", locked)
+
+    @covers(_LOCK)
+    def test_an_edit_of_a_bound_catalog_requirement_with_no_start_names_the_reopening(
+        self,
+    ) -> None:
+        """Criteria 1 and 6: having no start makes it no repair requirement."""
+        self.order("frozen", _BOUND)
+        self.edit(_BOUND, "applies_to", ["linux"])
+        (locked,) = self.unstarted(_BOUND)
+        self.assertIn(f"`gz catalog reopen {_HOME}`, naming {_BOUND}.", locked)
+        self.assertNotIn("--supersedes", locked)
+
+    @covers(_LOCK)
+    def test_an_edit_of_an_outcomes_judged_fields_with_a_member_bound_fails(self) -> None:
+        """Criterion 6: no later reopening of that outcome, another's among them."""
+        cases = tuple(
+            (f"{field} {when}", lambda f=field, v=value, r=reopened: (
+                self.order("frozen", _BOUND), self.order("closed"),
+                *([self.reopen(_ELSEWHERE, outcome=_AWAY)] if r else []), self.edit(_HOME, f, v)))
+            for field, value in (("statement", "Other."), ("modules", ["docs/"]),
+                                 ("user_facing", True))
+            for when, reopened in (("bound", False), ("another reopened", True))
+        )  # fmt: skip
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                field = name.partition(" ")[0]
+                if field == "user_facing":
+                    locked = [e.message for e in self.audit() if "The edit of" in e.message]
+                    self.assertEqual(len(locked), 1, locked)
+                    self.assertIn(f"{_HOME}'s user_facing", locked[0])
+                    continue
+                self.assert_locked(_HOME, field, _ORDER, _BOUND, f"gz catalog reopen {_HOME}")
+
+    @covers(_LOCK)
+    def test_a_move_into_designing_that_names_no_requirement_is_no_reopening(self) -> None:
+        """Criterion 6: an outcome back from `blocked` is not reopened."""
+        self.order("frozen", _BOUND)
+        self.order("closed")
+        self.reopen()
+        self.edit(_HOME, "statement", "Other.")
+        self.assert_locked(_HOME, "statement", _ORDER, f"gz catalog reopen {_HOME}")
+
+    @covers(_LOCK)
+    def test_an_edit_after_a_reopening_fails_while_live_work_holds_the_requirement(self) -> None:
+        """Criterion 6: an order, one a stopping exit stopped, or a package not yet closed."""
+        stopped = {"order": _ORDER, "work_package": _OWN, "exit_taken": "terminate"}
+        cases = (
+            ("order", lambda: self.order("frozen", _BOUND)),
+            ("stopped", lambda: (self.order("frozen", _BOUND),
+                                 self.book_row("work_package_unblocked", _OWN, **stopped))),
+            ("package", lambda: self.package("frozen", _BOUND)),
+        )  # fmt: skip
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                self.reopen(_BOUND)
+                self.edit(_BOUND, "applies_to", ["linux"])
+                holder = _OWN if name == "package" else _ORDER
+                self.assert_locked(_BOUND, "applies_to", holder, "not yet closed")
+
+    @covers(_LOCK)
+    def test_an_outcomes_edit_after_its_reopening_fails_while_live_work_holds_any_member(
+        self,
+    ) -> None:
+        """Criterion 6: the member held is one the reopening did not name."""
+        self.order("frozen", _BOUND)
+        self.order("closed")
+        self.order("frozen", _FREE, name="WO-0003-later")
+        self.reopen(_BOUND)
+        self.edit(_HOME, "statement", "Other.")
+        self.assert_locked(_HOME, "statement", "WO-0003-later", _FREE, "not yet closed")
+
+    @covers(_LOCK)
+    def test_an_order_or_package_past_its_freeze_is_not_yet_closed(self) -> None:
+        """Criterion 6: after a reopening, one `commenced` or `accepted` holds what it froze."""
+        for kind, holder in (("order", _ORDER), ("package", _OWN)):
+            for states in (("commenced",), ("commenced", "accepted")):
+                with self.subTest(kind=kind, state=states[-1]):
+                    self.restart()
+                    {"order": self.order, "package": self.package}[kind]("frozen", _BOUND)
+                    for state in states:
+                        self.move(kind, state)
+                    self.reopen(_BOUND)
+                    self.edit(_BOUND, "applies_to", ["linux"])
+                    self.assert_locked(_BOUND, "applies_to", holder, "not yet closed")
+
+    @covers(_LOCK)
+    def test_an_outcomes_edit_after_its_reopening_fails_while_a_live_package_holds_a_member(
+        self,
+    ) -> None:
+        """Criterion 6: a package's own freeze holds the outcome's three fields as an order's."""
+        fields = {"statement": "Other.", "modules": ["docs/"], "user_facing": True}
+        for field, after in fields.items():
+            with self.subTest(field=field):
+                self.restart()
+                self.package("frozen", _FREE)
+                self.reopen(_BOUND)
+                self.edit(_HOME, field, after)
+                locked = [e.message for e in self.audit() if "The edit of" in e.message]
+                self.assertEqual(len(locked), 1, locked)
+                for named in (f"{_HOME}'s {field}", _OWN, _FREE, "not yet closed"):
+                    self.assertIn(named, locked[0])
+
+    @covers(_LOCK)
+    def test_a_requirement_moved_into_an_outcome_is_locked_by_its_later_withdrawal(self) -> None:
+        """Criterion 6: the outcome it is in when the edit is booked, not the one it entered."""
+        self.edit(_FREE, "member_of", _AWAY)
+        self.withdraw(_AWAY)
+        self.assertEqual(self.audit(), [])
+        self.edit(_FREE, "applies_to", ["linux"])
+        self.assert_locked(_FREE, "applies_to", f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_later_reopening_row_lifts_no_withdrawal(self) -> None:
+        """Criterion 6 and the statement: a withdrawal locks for good."""
+        for record, field, after in (
+            (_AWAY, "owner", "the crew"),
+            (_ELSEWHERE, "applies_to", ["linux"]),
+        ):
+            with self.subTest(record=record):
+                self.restart()
+                self.withdraw(_AWAY)
+                self.reopen(_ELSEWHERE, outcome=_AWAY)
+                self.edit(record, field, after)
+                self.assert_locked(record, field, f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_an_edit_of_a_withdrawn_outcome_or_what_is_in_it_fails(self) -> None:
+        """Criterion 6: any field of either, bound or not, and a requirement moved into it."""
+        cases = (
+            ("outcome", _AWAY, "owner", "the crew"),
+            ("requirement", _ELSEWHERE, "applies_to", ["linux"]),
+            ("moved in", _FREE, "member_of", _AWAY),
+        )
+        for name, record, field, after in cases:
+            with self.subTest(case=name):
+                self.restart()
+                self.withdraw(_AWAY)
+                self.edit(record, field, after)
+                self.assert_locked(record, field, f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_bound_requirement_moved_into_a_withdrawn_outcome_names_what_binds_it(self) -> None:
+        """Criterion 6: what locked the record is its binding, by either freeze."""
+        for kind, holder in (("order", _ORDER), ("package", _OWN)):
+            with self.subTest(kind=kind):
+                self.restart()
+                {"order": self.order, "package": self.package}[kind]("frozen", _BOUND)
+                self.withdraw(_AWAY)
+                self.edit(_BOUND, "member_of", _AWAY)
+                binds = f"{kind} {holder}'s freeze binds {_BOUND}"
+                self.assert_locked(_BOUND, "member_of", binds, f"gz catalog reopen {_HOME}")
+
+    @covers(_LOCK)
+    def test_a_freed_requirement_moved_into_a_withdrawn_outcome_names_the_withdrawal(self) -> None:
+        """Criterion 6: a reopening frees it of its binding, and of no withdrawal."""
+        self.order("frozen", _BOUND)
+        self.order("closed")
+        self.reopen(_BOUND)
+        self.withdraw(_AWAY)
+        self.edit(_BOUND, "member_of", _AWAY)
+        self.assert_locked(_BOUND, "member_of", f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_reopened_requirement_moved_away_locks_the_outcome_it_joins(self) -> None:
+        """Carried from the third review: until that outcome is reopened too."""
+        self.order("frozen", _BOUND)
+        self.order("closed")
+        self.reopen(_BOUND)
+        self.edit(_BOUND, "member_of", _AWAY)
+        self.edit(_HOME, "statement", "Other.")
+        self.assertEqual(self.audit(), [])
+        path = self.root / ".gzkit" / "ledger.jsonl"
+        ledger = path.read_bytes()
+        self.edit(_AWAY, "statement", "Other.")
+        self.assert_locked(_AWAY, "statement", _ORDER, _BOUND, f"gz catalog reopen {_AWAY}")
+        path.write_bytes(ledger)
+        self.reopen(_BOUND, outcome=_AWAY)
+        self.edit(_AWAY, "statement", "Other.")
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_an_edit_the_lock_allowed_is_no_finding_whatever_binds_it_later(self) -> None:
+        """Criterion 7."""
+        fields = {"owner": "the crew", "depends_on": [_AWAY], "governed_by": [], "feature": None}
+        opened = lambda: (self.order("frozen", _BOUND), self.order("closed"),  # noqa: E731
+                          self.reopen(_BOUND))  # fmt: skip
+        cases = (
+            ("criterion 4", lambda: (self.order("frozen", _BOUND),
+                                     *(self.edit(_HOME, f, v) for f, v in fields.items()))),
+            ("criterion 9", lambda: self.edit(_BOUND, "applies_to", ["linux"])),
+            ("beside a bound one", lambda: (self.order("frozen", _FREE),
+                                            self.edit(_BOUND, "applies_to", ["linux"]))),
+            ("the outcome before", lambda: (self.edit(_HOME, "statement", "Other."),
+                                            self.edit(_HOME, "modules", ["docs/"]))),
+            ("reopened", lambda: (opened(), self.edit(_BOUND, "applies_to", ["linux"]))),
+            ("package reopened", lambda: (self.package("frozen", _BOUND), self.package("closed"),
+                                          self.reopen(f"{_BOUND}@1"),
+                                          self.edit(_BOUND, "applies_to", ["linux"]))),
+            ("package closed by its short name", lambda: (
+                self.package("frozen", _BOUND), self.package("closed", name="WP-0002"),
+                self.reopen(_BOUND), self.edit(_BOUND, "applies_to", ["linux"]))),
+            ("the outcome reopened", lambda: (opened(), self.edit(_HOME, "statement", "Other."),
+                                              self.edit(_HOME, "modules", ["docs/"]))),
+        )  # fmt: skip
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                self.assertEqual(self.audit(), [])
+                # when the record is bound afterwards, on a row whose clock reads earlier
+                self.order("frozen", _BOUND, name="WO-0003-later", ts="2020-01-01T00:00:00+00:00")
+                # then the edit still stands
+                self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_an_edit_is_judged_by_what_stood_at_its_row_not_by_a_later_correction(self) -> None:
+        """Criteria 6 and 7: a correction booked after the edit changes neither answer."""
+        reopened = lambda: (self.order("frozen", _BOUND), self.order("closed"),  # noqa: E731
+                            self.reopen(_BOUND), self.edit(_BOUND, "applies_to", ["linux"]),
+                            self.void_last("outcome_transitioned"))  # fmt: skip
+        frozen = lambda: (self.order("frozen", _BOUND),  # noqa: E731
+                          self.edit(_BOUND, "applies_to", ["linux"]),
+                          self.void_last("order_transitioned"))  # fmt: skip
+        freed = lambda: (self.order("frozen", _BOUND),  # noqa: E731
+                         self.void_last("order_transitioned"),
+                         self.edit(_BOUND, "applies_to", ["linux"]))  # fmt: skip
+        cases = (("reopening voided", reopened), ("freeze voided before", freed))
+        for name, rows in cases:
+            with self.subTest(case=name):
+                self.restart()
+                rows()
+                self.assertEqual(self.audit(), [])
+        with self.subTest(case="freeze voided after"):
+            self.restart()
+            frozen()
+            self.assert_locked(_BOUND, "applies_to", _ORDER)
+
+    @covers(_LOCK)
+    def test_the_finding_is_cleared_by_the_correction_it_names(self) -> None:
+        """Criterion 6: the recovery is runnable, and it leaves the record as it was bound."""
+        self.order("frozen", _BOUND)
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.assert_locked(
+            _BOUND, "applies_to",
+            f"gz ledger correct --subject-event catalog_edited --subject-id {_BOUND}",
+        )  # fmt: skip
+        self.void_last("catalog_edited")
+        self.by_hand(_BOUND, applies_to=[])
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_the_control_catches_its_fixture(self) -> None:
+        claims = {r.claim_id: r for r in production_enforcement_registry()}
+        self.assertIn("requirements-catalog-lock", claims)
+        result = _run_single_claim(claims["requirements-catalog-lock"])
+        self.assertEqual(result.outcome, "PASS", result.message)
+
+
+class TestLockCorrections(_LockTree):
+    """REQ-0025, as ruled 2026-12-27: only a void unlocks, and a discharged act did happen."""
+
+    @covers(_LOCK)
+    def test_a_discharged_freeze_still_binds(self) -> None:
+        """Criterion 6, under the ruling of 2026-12-27: a discharged one did happen."""
+        self.order("frozen", _BOUND)
+        self.correct_last("order_transitioned", "discharged")
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.assert_locked(_BOUND, "applies_to", _ORDER)
+
+    @covers(_LOCK)
+    def test_a_voided_freeze_binds_nothing(self) -> None:
+        """Criterion 7, under the ruling of 2026-12-27: a voided one never happened."""
+        self.order("frozen", _BOUND)
+        self.void_last("order_transitioned")
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_a_discharged_landed_close_still_binds(self) -> None:
+        """Criterion 6, under the ruling of 2026-12-27: a discharged one did happen."""
+        stamp = "RO-0002-stamp"
+        self.order("closed", _REPAIR_ID, name=stamp, decision="proceed")
+        self.correct_last("order_transitioned", "discharged")
+        self.edit(_REPAIR_ID, "aligns_to", _BOUND)
+        self.assert_locked(_REPAIR_ID, "aligns_to", stamp)
+
+    @covers(_LOCK)
+    def test_a_voided_landed_close_binds_nothing(self) -> None:
+        """Criterion 7, under the ruling of 2026-12-27: a voided one never happened."""
+        stamp = "RO-0002-stamp"
+        self.order("closed", _REPAIR_ID, name=stamp, decision="proceed")
+        self.void_last("order_transitioned")
+        self.edit(_REPAIR_ID, "aligns_to", _BOUND)
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_a_discharged_withdrawal_still_locks(self) -> None:
+        """Criterion 6, under the ruling of 2026-12-27: a discharged one did happen."""
+        self.withdraw(_AWAY)
+        self.correct_last("outcome_transitioned", "discharged")
+        self.edit(_ELSEWHERE, "applies_to", ["linux"])
+        self.assert_locked(_ELSEWHERE, "applies_to", f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_voided_withdrawal_locks_nothing(self) -> None:
+        """Criterion 7, under the ruling of 2026-12-27: a voided one never happened."""
+        self.withdraw(_AWAY)
+        self.void_last("outcome_transitioned")
+        self.by_hand(_AWAY, retired=False)
+        self.edit(_ELSEWHERE, "applies_to", ["linux"])
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_a_discharged_reopening_still_unlocked(self) -> None:
+        """Criterion 7: the reopening did happen."""
+        self.order("frozen", _BOUND)
+        self.order("closed")
+        self.reopen(_BOUND)
+        self.correct_last("outcome_transitioned", "discharged")
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_a_discharged_close_still_closed_the_order(self) -> None:
+        """Criterion 7: nothing live holds a requirement whose order did close."""
+        self.order("frozen", _BOUND)
+        self.order("closed", ts="2026-12-18T09:00:02+00:00")
+        self.correct_last("order_transitioned", "discharged")
+        self.reopen(_BOUND)
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.assertEqual(self.audit(), [])
+
+    @covers(_LOCK)
+    def test_a_discharged_start_still_says_which_outcome_a_requirement_is_in(self) -> None:
+        """Criterion 6: the withdrawal of that outcome locks it."""
+        self.correct_last("catalog_req_admitted", "discharged")
+        self.withdraw(_AWAY)
+        self.edit(_ELSEWHERE, "applies_to", ["linux"])
+        self.assert_locked(_ELSEWHERE, "applies_to", f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_discharged_move_still_says_which_outcome_a_requirement_is_in(self) -> None:
+        """Criterion 6: the withdrawal of the outcome it moved into locks it."""
+        self.edit(_FREE, "member_of", _AWAY)
+        self.correct_last("catalog_edited", "discharged")
+        self.withdraw(_AWAY)
+        self.edit(_FREE, "applies_to", ["linux"], ts="2026-12-18T09:00:02+00:00")
+        self.assert_locked(_FREE, "applies_to", f"{_AWAY} is withdrawn")
+
+    @covers(_LOCK)
+    def test_a_discharged_edit_is_still_judged(self) -> None:
+        """Criterion 6: it did change a locked record, and a voided one changed nothing."""
+        self.order("frozen", _BOUND)
+        self.edit(_BOUND, "applies_to", ["linux"])
+        self.correct_last("catalog_edited", "discharged")
+        self.assert_locked(_BOUND, "applies_to", _ORDER)
 
 
 class TestLiveTree(unittest.TestCase):

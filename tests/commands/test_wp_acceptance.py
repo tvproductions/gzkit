@@ -42,6 +42,7 @@ from gzkit.events import WorkPackageUnblockedEvent
 from gzkit.ledger import ledger_row
 from gzkit.work_package_fence import fenced_packages
 from tests.commands.common import CliRunner, _quick_init
+from tests.governance.test_catalog import seat_starts
 from tests.test_acceptance_execution import SELECTOR, ExecutionFixture
 from tests.test_order_ledger import _raised
 
@@ -112,6 +113,7 @@ def _seed(packages: list[dict[str, object]], reqs: list[dict[str, object]]) -> N
     ):
         text = json.dumps({"_doc": "Fixture catalog.", kind: entries})
         (catalog / f"{kind}.json").write_text(text, encoding="utf-8")
+    seat_starts(Path.cwd())
 
 
 def _req(revision: int = 2) -> dict[str, object]:

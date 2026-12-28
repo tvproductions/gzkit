@@ -11,6 +11,7 @@ Feature: The requirements catalog is written through gz catalog
     And the output contains "req"
     And the output contains "transition"
     And the output contains "approve"
+    And the output contains "edit"
 
   Scenario: a family's first capability takes its number one
     Given the workspace is initialized
@@ -39,6 +40,20 @@ Feature: The requirements catalog is written through gz catalog
     When I run the gz command "catalog req --outcome OUT-0009 --slug stray --statement One. --criterion s|o|e --kind BEHAVIOR"
     Then the command exits with code 1
     And the output contains "is no outcome data/catalog/outcomes.json holds"
+
+  Scenario: a record the catalog does not hold is not edited
+    Given the workspace is initialized
+    And the requirements catalog is seeded
+    When I run the gz command "catalog edit OUT-0009 --field owner --value crew --editor agent --approver g0"
+    Then the command exits with code 1
+    And the output contains "is no outcome or requirement data/catalog/ holds"
+
+  Scenario: an edit names who approved it
+    Given the workspace is initialized
+    And the requirements catalog is seeded
+    When I run the gz command "catalog edit OUT-0009 --field owner --value crew --editor agent"
+    Then the command exits with code 1
+    And the output contains "An edit needs --approver"
 
   Scenario: an outcome the catalog does not hold cannot move
     Given the workspace is initialized

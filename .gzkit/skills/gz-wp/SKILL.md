@@ -5,16 +5,15 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-23
+last_reviewed: 2026-12-27
 metadata:
-  skill-version: "0.45.0"
+  skill-version: "0.46.0"
 model: sonnet
 ---
 
 # gz-wp
 
-Run a work package through its record, lifecycle and change ladder with `gz wp`
-(drydock RO-5, `docs/governance/harbor-ro5-work-packages.md`; RP-12's contractor kit).
+Run a work package through its record, lifecycle and change ladder with `gz wp` (drydock RO-5, `docs/governance/harbor-ro5-work-packages.md`; RP-12's contractor kit).
 
 ## The record
 
@@ -35,8 +34,7 @@ and an order by id, short form or retired `ORD-` id; the ledger books the stored
 
 ## Objective quality evidence
 
-The OQE is required from initiation (amendment 1). Record each receipt, commit
-or path as the work produces it, so the record stands without explanation:
+The OQE is required from initiation (amendment 1). Record each receipt, commit or path as the work produces it, so the record stands without explanation:
 `uv run gz wp evidence <WP-id> --oqe "<entry>"`. Entries are append-only.
 
 ## An issue's close
@@ -47,17 +45,15 @@ The last issue's close never closes the package; it closes only through Gate 5.
 
 ## The lifecycle
 
-One step at a time. A work package moves `initiated`, `frozen`, `commenced`,
-`accepted`, `closed`. A repair package moves only `initiated` to `closed`: steps 2
-to 5 are its orders' (below), and its own freeze, commence, accept and acceptance
-refuse and name the order's verb (RP-12 ruling 44).
+One step at a time. A work package moves `initiated`, `frozen`, `commenced`, `accepted`, `closed`.
+A repair package moves only `initiated` to `closed`: steps 2 to 5 are its orders' (below), and its
+own freeze, commence, accept and acceptance refuse and name the order's verb (RP-12 ruling 44).
 
 1. **Initiate on the operator's words.** Only the operator initiates a work
    package. Pass their words verbatim; never author them.
    `uv run gz wp initiate <WP-id> --operator-text "<their exact words>"`
-2. **Freeze after the independent review.** A reviewer who did not write the
-   baseline checks each REQ against the nine criteria; the operator approves
-   every planned alteration.
+2. **Freeze after the independent review.** A reviewer who did not write the baseline checks each
+   REQ against the nine criteria; the operator approves every planned alteration.
    `uv run gz wp freeze <WP-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note "<note>" --review-receipt <id> --approve-alteration <id> --evidence <id>`
 3. **Commence** once every surface the package works has its tag hung:
    `uv run gz wp commence <WP-id> --evidence <what was checked>`. This crosses the
@@ -137,13 +133,17 @@ uv run gz wp order new <WP-id> --slug <slug> --purpose "<what it restores>" \
   --operator-text "<the operator's words>" [--alias O<n>]
 ```
 
-A repair requirement is held on its open repair package and answers an issue the
-package carries; write it with the next `REQ-nnnn-<slug>`, naming the slug (rulings 45, 48). A change to
-its obligation is a new REQ carrying `--supersedes`, never an edit (ruling 31):
+A repair requirement is held on its open repair package and answers an issue the package carries;
+write it with the next `REQ-nnnn-<slug>`, naming the slug (rulings 45, 48). A change to its
+obligation is a new REQ carrying `--supersedes`, never an edit (ruling 31); a clarification is
+`uv run gz catalog edit` (`gz-catalog`). A REQ with no start takes one from the commit that first
+held it; one history cannot prove goes to the operator first, then `--unverified` (REQ-0024):
 
 ```bash
 uv run gz wp req new <WP-id> --slug <slug> --statement "<what must hold again>" \
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report <n>
+uv run gz wp req record-start <REQ-id> --commit <sha> [--unverified]
+uv run gz wp req accept-start <REQ-id> --attestor g0 --operator-text "<the operator's words>"
 ```
 
 Once its repair requirements are written, freeze the order on at least one of them, then

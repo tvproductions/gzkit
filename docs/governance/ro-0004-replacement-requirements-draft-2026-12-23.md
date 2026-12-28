@@ -148,6 +148,8 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 
 **A ledger correction and the lock, ruled 2026-12-27** (operator, verbatim: *"A"*, to "only a void unlocks"): a voided freeze, landed close or withdrawal never bound or withdrew anything, so it locks nothing. A discharged one did happen, and the lock holds. Options put: A, this; B, neither unlocks; C, both do.
 
+**A voided admission and membership, ruled 2026-12-28** (operator, verbatim: *"A"*, to "It doesn't belong"): a catalog requirement whose admission is voided was never admitted, so it is no member of its outcome while the void stands. It does not lock the outcome's `statement`, `modules` or `user_facing` under `REQ-0025`, and its leaving a withdrawn outcome is no locked edit. A freeze that named it did happen, so the requirement itself stays locked. Criterion 6 judges an edit by what stood when it was booked. **Known limit:** an edit booked around the verb while the admission is void is not reported as locked, then or after the admission is reinstated; the check fails for the missing start until then. `gz catalog edit` refuses every such edit. Raised by the final review of `REQ-0025`, which read it the other way. Options put: A, this; B, it belongs and the gap is waived; C, it belongs and a new requirement fixes it first.
+
 ## Carried to the build, from the third review
 
 Eight minor notes, none blocking. The requirement text is left as reviewed; these go into the order's risk note at the freeze and the closing reviewer's brief:

@@ -278,7 +278,8 @@ class TestRepairReqStore(_Tree):
 
     def test_one_sequence_across_both_specializations(self):
         self.write("reqs", [_req("REQ-0001-stamp"), _repair_req("REQ-0001-stamp")])
-        self.assertEqual(self.fields(), ["reqs"])
+        # the repeated number, and the second copy in another form than the one booked (REQ-0023)
+        self.assertEqual(self.fields(), ["reqs", "reqs"])
 
     def test_the_catalog_edge_checks_read_catalog_reqs_only(self):
         """A repair REQ has no outcome, so `member_of` and `derives_from` never read it."""

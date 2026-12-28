@@ -906,6 +906,34 @@
       "binding_sha256": "5304a02d724acd30e10a513eedd2211f6746610a083a15adfef1503ed697830d",
       "authority": "docs/governance/harbor-ro11-intake.md (RP-11 ruling 2; the contract's § Rulings of 2026-12-17 and 2026-12-18)",
       "proposed_by": "claude-code session 2026-12-18"
+    },
+    {
+      "claim_id": "requirements-catalog-booked-form",
+      "guard": "gzkit.catalog_ledger:form_gaps",
+      "failing_test": "tests.governance.test_catalog.TestBookedForm.test_a_hand_edit_fails_naming_the_record_and_each_field",
+      "mutation": {
+        "find": "        elif fields := differing_fields(form, booked.record):\n",
+        "replace": "        elif fields := ():\n",
+        "label": "a stored record that differs from its last booked form passes"
+      },
+      "binding_sha256": "e29613fed38247b890c7ab2e5c29e2c34ffa5fa0621535e25b82b8777ecbd96a",
+      "authority": "REQ-0024-catalog-edit-on-record, criterion 11 (RP-5 ruling 3 of 2026-10-31, docs/governance/harbor-ro5-work-packages.md)",
+      "proposed_by": "claude-code session 2026-12-27",
+      "reviewed_by": "g0"
+    },
+    {
+      "claim_id": "requirements-catalog-lock",
+      "guard": "gzkit.catalog_ledger:edit_lock",
+      "failing_test": "tests.governance.test_catalog.TestLockReplay.test_an_edit_of_a_bound_requirement_no_reopening_names_fails",
+      "mutation": {
+        "find": "    if subject in read.bound:\n",
+        "replace": "    if False:\n",
+        "label": "an edit of a bound requirement passes"
+      },
+      "binding_sha256": "b3b9044cf5a25f826a2fe02390dbd2321b88346c7eda3226429144b909bf84c3",
+      "authority": "REQ-0025-catalog-lock-on-binding, criterion 6 (RP-5 ruling 5 of 2026-10-31, docs/governance/harbor-ro5-work-packages.md)",
+      "proposed_by": "claude-code session 2026-12-27",
+      "reviewed_by": "g0"
     }
   ]
 }

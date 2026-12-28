@@ -14,6 +14,7 @@ from unittest import mock
 
 from gzkit.cli import main
 from tests.commands.common import CliRunner, _quick_init
+from tests.governance.test_catalog import seat_starts
 
 _FIRST = "WP-0001-older"
 _SECOND = "WP-0002-later"
@@ -98,6 +99,7 @@ def _seed_store() -> None:
     ):
         text = json.dumps({"_doc": "Fixture catalog.", kind: entries})
         (catalog / f"{kind}.json").write_text(text, encoding="utf-8")
+    seat_starts(Path.cwd())
 
 
 class _RunsCase(unittest.TestCase):

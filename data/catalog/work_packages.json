@@ -292,7 +292,9 @@
         "docs/user/manpages/wp-freeze.md",
         "docs/user/manpages/wp-order-close.md",
         "docs/governance/ieee/requirements-model.md",
-        "docs/governance/harbor-ro14-obpi-forward-migration.md"
+        "docs/governance/harbor-ro14-obpi-forward-migration.md",
+        "tests/governance/test_catalog_repair_reqs.py",
+        "src/gzkit/governance/trust_audits/catalog_edges.py"
       ],
       "initial_conditions": "NA: RP-0005 hangs no tag-out line item. Its tranche 4 kept the brief-lane validators connected over frozen legacy briefs (operator, 2026-10-28: \"Leave them connected (Recommended)\"), and its § List of discrepancies lines record no isolation (read 2026-12-09).",
       "procedure": "Its repair orders: the six docs/governance/harbor-ro5-work-packages.md § Tranches, each minted at the minting's act 5 an RO- in RP-0005, or, where it is construction, a WO- in a work package (W80). Tranches 1 to 4 landed 2026-10-28 (20c584676, b43ea337c, 33ccaea12, f3331166a). Tranche 5, the witness, flew WP-01 (now RP-0009-astral-toolchain) from 2026-10-28 (7f61ab1ae, a6840df77) and closed with that package's Gate 5 on 2026-10-29 (af1e7dbcf). Tranche 6, the catalog verbs after entry, is open and lands directly after RP-0011. The page's revision of 2026-12-07 (W35) is also open: the declared outcomes list, the four-rung WorkPackageRung and *task card* out. Its store-kind rename landed 2026-12-09 as one task (b7648b698).",
@@ -300,7 +302,16 @@
       "system_restoration": "The RP-0005 lines of the contract's § List of discrepancies (docs/governance/harbor-pilotage-candidate-2026-10-15.md § RP-0005), all graded blocks return to service. Open: the brief-lane validators (restored), the checklist-count step at its three sites (retired), the catalog forward rule made fail-closed (reconnected), and new work's OBPI briefs (replaced by work packages). Also open, with no disposition: no catalog verb after entry, the package kind, the single `outcome` field, WorkPackageRung's six values, *task card* in four places, and matrix row A2's missing forward note. Cleared 2026-12-09: WP-01's retired terms.",
       "oqe": [],
       "alterations": [],
-      "departures": []
+      "departures": [
+        {
+          "id": "DFS-1",
+          "description": "Waive criteria 1 and 4 of REQ-0023-catalog-resume-refuses-altered in one case: a hand-written value that passes the catalog file's schema and that the model refuses. gz validate --catalog fails there (exit 1, 'Unexpected error') and names neither the record nor its fields. A superseding requirement in a later order carries the fix (GHI #1455).",
+          "form": "waiver",
+          "duration": "temporary",
+          "clear_by": "a requirement that supersedes REQ-0023, delivered by a later order, holds",
+          "req": "REQ-0023-catalog-resume-refuses-altered"
+        }
+      ]
     },
     {
       "id": "RP-0006-canon-retirement",

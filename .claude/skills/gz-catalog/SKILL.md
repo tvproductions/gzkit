@@ -1,14 +1,14 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability, admit an outcome, add a REQ, move an outcome or approve its specification through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome, add a REQ, edit a record, move an outcome or approve its specification through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-27
 metadata:
-  skill-version: "0.5.0"
+  skill-version: "0.6.0"
 model: haiku
 ---
 
@@ -16,7 +16,8 @@ model: haiku
 
 Write the requirements catalog with `gz catalog`: its capability records with
 `gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
-their further REQs with `gz catalog req`, an outcome's moves with `gz catalog transition` and
+their further REQs with `gz catalog req`, a change to either with `gz catalog edit`
+(REQ-0024), an outcome's moves with `gz catalog transition` and
 its specification's approval with `gz catalog approve` (ruling 1; Path 1,
 `docs/governance/harbor-ro11-intake.md`).
 
@@ -71,7 +72,8 @@ Each verb runs on the operator's word, never to make another call pass.
 
    A resume restores exactly what the ledger admitted or stops; when it stops, put the
    incomplete admission to the operator. Never finish it by hand-writing records, and never
-   finalize it with fewer REQs than were admitted.
+   finalize it with fewer REQs than were admitted. When several records are missing together,
+   run the resumes `uv run gz validate --catalog` names, in its order.
 
 ### Add a REQ to an admitted outcome
 
@@ -86,6 +88,44 @@ Each verb runs on the operator's word, never to make another call pass.
 3. When the message says the admission is booked and the store write failed, finish it with
    `uv run gz catalog req --resume <REQ-id>`; when it stops, put it to the operator. A REQ
    added to an approved outcome leaves the approval stale until the operator renews it.
+
+### Edit a record
+
+Every change to an outcome, a catalog REQ or a repair REQ goes through this verb; a hand edit
+fails `uv run gz validate --catalog`.
+
+1. Take the new content from the operator, and who approved it. If the obligation changes,
+   stop: that is a new REQ carrying `--supersedes`, never an edit.
+2. Edit one field. Repeat `--value` for each entry of a list or criterion, which together
+   replace the ones held; `--clear` empties a list or optional field.
+
+   ```bash
+   uv run gz catalog edit <OUT-id|REQ-id> --field <field> --value "<content>" \
+     --editor <who> --approver <who>
+   ```
+
+3. Exit 3 names what refused it: a field no edit changes, with its route; the finding the
+   content would cause; an outcome whose approval could not be renewed; or a lock, as below. An edit to an
+   approved outcome's statement or REQ set leaves its renewal due, as below. When the message
+   says the edit is booked and the store write failed, never edit again; finish it:
+
+   ```bash
+   uv run gz catalog edit <OUT-id|REQ-id> --resume
+   ```
+
+   It writes the booked form or stops. When it stops, put the content it names to the operator
+   to restore.
+
+A lock (REQ-0025) means work is judged against the record: a freeze or a landed close binds the
+requirement, or its outcome is withdrawn. Report what the refusal names and stop; closing the
+order or package does not unlock it.
+
+<!-- gz-validate-skip: command-shape -->
+Only `gz catalog reopen`, the operator's act, opens a bound catalog REQ, or the `statement`,
+`modules` and `user_facing` of the outcome it is in.
+
+A bound repair REQ never opens: a change to it is a new REQ, on the operator's word, with
+`uv run gz wp req new <WP-id> --supersedes <REQ-id>`.
 
 ### Move an outcome
 
@@ -118,5 +158,5 @@ attestor always the human (`g0`), never an agent.
 ## Ends
 
 The skill ends when the record is written or the outcome admitted, or the call is refused
-with nothing booked or written. It does not edit, withdraw or retire a capability or an
+with nothing booked or written. It does not edit or retire a capability, withdraw an
 outcome, or move one into a state another path books.

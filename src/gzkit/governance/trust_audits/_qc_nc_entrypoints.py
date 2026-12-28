@@ -1374,10 +1374,10 @@ def _ep_catalog_parentage(root: Path) -> list[ValidationError]:
 
 
 def _ep_catalog_outcome_identity(root: Path) -> list[ValidationError]:
-    """All three planted identity breaches must fire, and nothing else.
+    """All three planted identity breaches must fire, and the second copy's own form.
 
     Returns:
-        The three findings, or nothing when one is missing or a decoy fired.
+        The four findings, or nothing when one is missing or a decoy fired.
 
     """
     from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
@@ -1387,6 +1387,7 @@ def _ep_catalog_outcome_identity(root: Path) -> list[ValidationError]:
         "Outcome ids OUT-0011-ses1-1 appear more than once",
         "Outcome id numbers OUT-0011 appear more than once",
         "Outcomes SES1.3 ('s*/x.py') declare a module",
+        "OUT-0011-ses1-1 differs from its last booked form in",
     )
     caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
     on_store = all(error.field == "outcomes" for error in errors)
@@ -1417,6 +1418,47 @@ def _ep_catalog_outcome_sources(root: Path) -> list[ValidationError]:
     decoy = any("SES1.1" in error.message for error in errors)
     on_store = all(error.field == "outcomes" for error in errors)
     clean = on_store and not decoy and len(errors) == len(planted)
+    return errors if caught == [1] * len(planted) and clean else []
+
+
+def _ep_catalog_booked_form(root: Path) -> list[ValidationError]:
+    """All three planted records out of their booked form must fire, and the edited one must not.
+
+    Returns:
+        The three findings, or nothing when one is missing or a decoy fired.
+
+    """
+    from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
+
+    errors = audit_catalog(root)
+    planted = (
+        "OUT-0011-ses1-1 differs from its last booked form in owner",
+        "REQ-0001-nc differs from its last booked form in revision",
+        "REQ-0002-nc has no start on the ledger",
+    )
+    caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
+    clean = len(errors) == len(planted)
+    return errors if caught == [1] * len(planted) and clean else []
+
+
+def _ep_catalog_lock(root: Path) -> list[ValidationError]:
+    """All four planted edits of a locked record must fire, and the two allowed ones must not.
+
+    Returns:
+        The four findings, or nothing when one is missing or a decoy fired.
+
+    """
+    from gzkit.governance.trust_audits.catalog import audit_catalog  # noqa: PLC0415
+
+    errors = audit_catalog(root)
+    planted = (
+        "The edit of REQ-0001-nc's applies_to booked at",
+        "The edit of REQ-0002-nc's aligns_to booked at",
+        "The edit of OUT-0011-ses1-1's statement booked at",
+        "The edit of OUT-0012-ses1-2's owner booked at",
+    )
+    caught = [sum(error.message.startswith(p) for error in errors) for p in planted]
+    clean = len(errors) == len(planted)
     return errors if caught == [1] * len(planted) and clean else []
 
 

@@ -51,11 +51,17 @@ _APPROVE_EXAMPLE = (
 )
 
 
+_EDIT_EXAMPLE = (
+    'gz catalog edit REQ-0012 --field statement --value "An admission books first." '
+    "--editor claude-code --approver g0"
+)
+
+
 def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     """Register ``gz catalog`` and its subcommands."""
     p_catalog = commands.add_parser(
         "catalog",
-        help="The requirements catalog: capabilities, admission and approval",
+        help="The requirements catalog: capabilities, admission, edits, approval",
         description=(
             "Commands over the requirements catalog in data/catalog/ (RP-11 ruling 1).\n"
             "A capability and an admission are written on the operator's word."
@@ -87,6 +93,7 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
         )
     )
     _register_catalog_intake(catalog_commands)
+    _register_catalog_edit(catalog_commands)
     _register_catalog_lifecycle(catalog_commands)
 
 
@@ -197,6 +204,61 @@ def _register_catalog_intake(
                 "supersedes": a.supersedes,
             },
             criteria=a.criterion,
+            as_json=a.as_json,
+        )
+    )
+
+
+def _register_catalog_edit(
+    catalog_commands: argparse._SubParsersAction[StableArgumentParser],
+) -> None:
+    """Register ``gz catalog edit`` (REQ-0024; RP-5's rulings of 2026-10-31)."""
+    p_edit = catalog_commands.add_parser(
+        "edit",
+        help="Edit one field of an admitted outcome or REQ, on the record",
+        description=(
+            "Edit one field of an outcome, a catalog REQ or a repair REQ. It is booked as\n"
+            "catalog_edited, with who made it and who approved it, before data/catalog/ is\n"
+            "written (REQ-0024). An edit to a REQ's statement or criteria is a clarification\n"
+            "and raises its counter; a changed obligation is a new REQ that supersedes it.\n"
+            "--resume finishes a booked edit whose store write failed, booking nothing.\n"
+            "Exit 1 for a missing record or flag; exit 3 when a rule refuses it."
+        ),
+        epilog=build_epilog(
+            [
+                _EDIT_EXAMPLE,
+                "gz catalog edit OUT-0001 --field depends_on --clear ...",
+                "gz catalog edit REQ-0012 --resume",
+            ]
+        ),
+    )
+    p_edit.add_argument("record", help="The outcome's or REQ's id or short form")
+    p_edit.add_argument("--field", help="The field to edit, one of a closed list")
+    p_edit.add_argument(
+        "--value",
+        dest="values",
+        action="append",
+        default=[],
+        help="The new content; repeat it for each entry of a list or criterion",
+    )
+    p_edit.add_argument(
+        "--clear", action="store_true", help="Empty a list or an optional field instead"
+    )
+    p_edit.add_argument("--editor", help="Who makes the edit")
+    p_edit.add_argument("--approver", help="Who approved it")
+    p_edit.add_argument(
+        "--resume", action="store_true", help="Write the booked edit whose store write failed"
+    )
+    add_json_flag(p_edit)
+    p_edit.set_defaults(
+        func=lambda a: _lazy("catalog_edit_cmd")(
+            record=a.record,
+            field=a.field,
+            values=a.values,
+            clear=a.clear,
+            editor=a.editor,
+            approver=a.approver,
+            resume=a.resume,
             as_json=a.as_json,
         )
     )

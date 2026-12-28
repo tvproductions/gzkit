@@ -10,15 +10,19 @@ exits 3 and writes nothing; an unknown package exits 1. The slug is the caller's
 (requirements model § 13.2; contract § Rulings of 2026-12-08, operator "A").
 """
 
+import contextlib
 import json
+import subprocess
 import unittest
 from pathlib import Path
 from typing import Any, override
 from unittest.mock import patch
 
 from gzkit.cli import main
+from gzkit.executables import resolve_executable
 from gzkit.governance.trust_audits.catalog import audit_catalog
-from tests.commands.common import CliRunner, _quick_init
+from gzkit.traceability import covers
+from tests.commands.common import CliRunner, _init_git_repo, _isolated_git_env, _quick_init
 from tests.commands.test_wp_order import _OUTCOME, _package
 from tests.test_order_ledger import _raised
 
@@ -143,7 +147,9 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(written["aligns_to"], "REQ-0004-resume")
         self.assertEqual(written["revision"], 1)
         self.assertEqual(written["criteria"][0]["required_outcome"], "it imports a public name")
-        self.assertEqual([e for e in audit_catalog(Path.cwd()) if e.field == "reqs"], [])
+        # The fixture's catalog REQ was never admitted, which the check now names (REQ-0024).
+        named = [e.message.split()[0] for e in audit_catalog(Path.cwd()) if e.field == "reqs"]
+        self.assertEqual(named, ["REQ-0004-resume"])
 
     def test_a_new_req_may_supersede_one_the_store_holds(self) -> None:
         """Ruling 31: a change to the obligation is a new REQ carrying `supersedes`."""
@@ -199,11 +205,11 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_id_the_ledger_names_is_never_minted_again(self) -> None:
-        """Requirements model § 2: an id removed from the file is still booked."""
-        self.new()
-        path = Path("data") / "catalog" / "reqs.json"
-        held = {"_doc": "Fixture catalog.", "reqs": _reqs()[:-1]}
-        path.write_text(json.dumps(held), encoding="utf-8")
+        """Requirements model § 2: an id the file lacks and a ledger row names is still booked.
+
+        The row is a proof alone. A REQ the verb wrote and the file then lost has its start on
+        the ledger, so a further write waits on its resume (REQ-0024), the case below.
+        """
         proof = {
             "schema": "gzkit.ledger.v1",
             "event": "req_proof_recorded",
@@ -310,6 +316,210 @@ class ReqNewTests(_ReqCase):
         self.assertIn("RP-0009-ghost", output)
         self.assertIn("work_packages.json", output)
         self.assertEqual(len(_reqs()), 1)
+
+
+_ON_RECORD = "REQ-0024-catalog-edit-on-record"
+_STORE = Path("data") / "catalog" / "reqs.json"
+_LEDGER = Path(".gzkit") / "ledger.jsonl"
+
+
+def _rows(event: str) -> list[dict[str, Any]]:
+    rows = [json.loads(line) for line in _LEDGER.read_text("utf-8").splitlines() if line]
+    return [row for row in rows if row["event"] == event]
+
+
+def _store_reqs(reqs: list[dict[str, Any]]) -> None:
+    _STORE.write_text(json.dumps({"_doc": "Fixture catalog.", "reqs": reqs}), encoding="utf-8")
+
+
+def _named(req: str) -> list[str]:
+    """The check's findings that name *req*."""
+    return [e.message for e in audit_catalog(Path.cwd()) if req in e.message]
+
+
+class ReqStartTests(_ReqCase):
+    """Criterion 13: a repair REQ's start is booked before the store changes."""
+
+    @covers(_ON_RECORD)
+    def test_the_start_is_booked_as_written(self) -> None:
+        self.new()
+        (row,) = _rows("repair_req_started")
+        self.assertEqual((row["req"], row["record"]), ("REQ-0005-import", _reqs()[-1]))
+        self.assertFalse(row["unverified"])
+        self.assertEqual(_named("REQ-0005-import"), [])
+
+    @covers(_ON_RECORD)
+    def test_a_failed_store_write_is_named_and_finished_by_a_resume(self) -> None:
+        # given a REQ whose store write fails
+        blocker = _STORE.with_name("reqs.json.tmp")
+        blocker.mkdir()
+        output = self.new(code=3)
+        # then its start is booked, the store is as it was, and the resume is named by both
+        again = "gz wp req new RP-0001-stamp --resume REQ-0005-import"
+        self.assertIn(again, output)
+        self.assertEqual(len(_rows("repair_req_started")), 1)
+        self.assertEqual(len(_reqs()), 1)
+        self.assertIn(again, " ".join(_named("REQ-0005-import")))
+        # when a new REQ is asked for meanwhile, then it is refused and nothing is booked
+        blocker.rmdir()
+        self.assertIn(again, self.new(code=3))
+        # when the resume runs, twice, by the short form too
+        first = self.gz("new", "RP-0001-stamp", "--resume", "REQ-0005-import")
+        second = self.gz("new", "RP-0001", "--resume", "REQ-0005")
+        # then the booked record is written once and nothing more is booked
+        self.assertIn("Restored REQ-0005-import", first)
+        self.assertIn("nothing to restore", second)
+        (row,) = _rows("repair_req_started")
+        self.assertEqual(_reqs()[1:], [row["record"]])
+        self.assertEqual(_named("REQ-0005-import"), [])
+
+    @covers(_ON_RECORD)
+    def test_a_resume_refuses_another_value_stored_and_overwrites_nothing(self) -> None:
+        # given a failed write whose id was then written by hand in another form
+        blocker = _STORE.with_name("reqs.json.tmp")
+        blocker.mkdir()
+        self.new(code=3)
+        blocker.rmdir()
+        changed = _rows("repair_req_started")[0]["record"] | {"statement": "By hand."}
+        _store_reqs([*_reqs(), changed])
+        before = (_STORE.read_bytes(), _LEDGER.read_bytes())
+        # when the resume runs
+        output = self.gz("new", "RP-0001-stamp", "--resume", "REQ-0005-import", code=3)
+        # then it is refused, naming the record and the field
+        self.assertIn("REQ-0005-import", output)
+        self.assertIn("statement", output)
+        self.assertEqual((_STORE.read_bytes(), _LEDGER.read_bytes()), before)
+
+    @covers(_ON_RECORD)
+    def test_a_resume_names_a_req_started_on_the_package_and_nothing_else(self) -> None:
+        self.new()
+        before = (_STORE.read_bytes(), _LEDGER.read_bytes())
+        self.gz("new", "RP-0001-stamp", "--resume", "REQ-0009-ghost", code=3)
+        self.gz("new", "RP-0003-idle", "--resume", "REQ-0005-import", code=3)
+        self.gz("new", "RP-0001-stamp", "--resume", "REQ-0005-import", "--slug", "x", code=1)
+        self.gz("new", "RP-0001-stamp", "--slug", "x", code=1)
+        self.assertEqual((_STORE.read_bytes(), _LEDGER.read_bytes()), before)
+
+    @covers(_ON_RECORD)
+    def test_an_id_whose_start_was_voided_is_never_minted_again(self) -> None:
+        """Requirements model § 2: the start alone names the id, and a void unnames nothing."""
+        # given a REQ the verb wrote, its start then voided and its record taken out
+        self.new()
+        (row,) = _rows("repair_req_started")
+        _void(row)
+        _store_reqs(_reqs()[:-1])
+        # when another is written, then it takes the next number
+        self.new()
+        self.assertEqual([req["id"] for req in _reqs()], ["REQ-0004-resume", "REQ-0006-import"])
+
+
+class RecordStartTests(_ReqCase):
+    """Criterion 14: an existing repair REQ starts from its history, never its current value."""
+
+    _REQ_ID = "REQ-0005-import"
+
+    @override
+    def setUp(self) -> None:
+        """Commit a repair REQ as written before starts were booked, then edit it by hand."""
+        super().setUp()
+        _init_git_repo(Path.cwd(), seed_file="README.md")
+        self.before = self.git("rev-parse", "HEAD")
+        self.new()
+        rows = [json.loads(line) for line in _LEDGER.read_text("utf-8").splitlines() if line]
+        kept = [json.dumps(row) + "\n" for row in rows if row["event"] != "repair_req_started"]
+        _LEDGER.write_text("".join(kept), encoding="utf-8")
+        self.first = _reqs()[-1]
+        self.early = self.commit("written")
+        _store_reqs([_reqs()[0], self.first | {"statement": "Changed by hand."}])
+        self.late = self.commit("changed")
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(  # noqa: S603 -- git argv this test builds
+            [resolve_executable("git"), *args],
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=_isolated_git_env(),
+        ).stdout.strip()
+
+    def commit(self, message: str) -> str:
+        self.git("add", str(_STORE))
+        self.git("commit", "-q", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def start(self, commit: str, *extra: str, code: int = 0) -> str:
+        return self.gz("record-start", self._REQ_ID, "--commit", commit, *extra, code=code)
+
+    @covers(_ON_RECORD)
+    def test_the_start_is_the_committed_record_never_the_stored_one(self) -> None:
+        # when the start is recorded from the commit that first held it, named by its short id
+        stored = _STORE.read_bytes()
+        self.start(self.early[:10])
+        # then the ledger holds that commit's record, and the hand edit since then is named
+        (row,) = _rows("repair_req_started")
+        self.assertEqual((row["commit"], row["unverified"]), (self.early, False))
+        self.assertEqual(row["record"], self.first)
+        self.assertEqual(_STORE.read_bytes(), stored)
+        found = _named(self._REQ_ID)
+        self.assertEqual(len(found), 1, found)
+        finding = found[0]
+        self.assertIn("in statement.", finding)
+
+    @covers(_ON_RECORD)
+    def test_a_commit_holding_another_form_or_none_is_refused(self) -> None:
+        before = _LEDGER.read_bytes()
+        for label, commit, why in (
+            ("a later form", self.late, self.early[:12]),
+            ("before it was written", self.before, "holds no REQ-0005-import"),
+            ("no commit", "f" * 40, "is no commit"),
+        ):
+            with self.subTest(label=label):
+                self.assertIn(why, self.start(commit, code=3))
+        self.assertEqual(_LEDGER.read_bytes(), before)
+
+    @covers(_ON_RECORD)
+    def test_an_unsubstantiated_start_is_booked_marked_and_never_twice(self) -> None:
+        output = self.start(self.early, "--unverified")
+        self.assertIn("marked unverified", output)
+        (row,) = _rows("repair_req_started")
+        self.assertTrue(row["unverified"])
+        self.assertIn("starts once", self.start(self.early, code=3))
+        self.assertEqual(len(_rows("repair_req_started")), 1)
+
+    @covers(_ON_RECORD)
+    def test_only_a_stored_repair_req_takes_a_start(self) -> None:
+        for req in ("REQ-0004-resume", "REQ-0009-ghost"):
+            with self.subTest(req=req):
+                self.gz("record-start", req, "--commit", self.early, code=1)
+        self.assertEqual(_rows("repair_req_started"), [])
+
+    @covers(_ON_RECORD)
+    def test_a_shallow_clone_shows_no_earliest_form(self) -> None:
+        (Path(".git") / "shallow").write_text(f"{self.late}\n", encoding="utf-8")
+        self.assertIn("shallow", self.start(self.late, code=3))
+        self.assertEqual(_rows("repair_req_started"), [])
+
+    @covers(_ON_RECORD)
+    def test_a_project_below_its_repositorys_root_reads_its_own_store(self) -> None:
+        # given the project moved whole into a directory of its repository, and committed there
+        project = Path("project")
+        entries = [entry for entry in Path.cwd().iterdir() if entry.name != ".git"]
+        project.mkdir()
+        for entry in entries:
+            entry.rename(project / entry.name)
+        self.enterContext(contextlib.chdir(project))
+        _store_reqs([_reqs()[0], self.first])
+        commit = self.commit("moved")
+        # when the start is recorded from that commit
+        result = self.runner.invoke(
+            main, ["wp", "req", "record-start", self._REQ_ID, "--commit", commit]
+        )
+        # then the commit's record is read, not looked for at the repository's root
+        self.assertEqual(result.exit_code, 0, result.output)
+        (row,) = _rows("repair_req_started")
+        self.assertEqual((row["commit"], row["record"]), (commit, self.first))
 
 
 if __name__ == "__main__":

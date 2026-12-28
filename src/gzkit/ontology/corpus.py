@@ -94,6 +94,8 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         # A catalog REQ's admission (RP-11 Path 1), dispositioned with outcome_transitioned:
         # a REQ is not a node of this projection.
         "catalog_req_admitted",
+        # An edit to an admitted record (REQ-0024), dispositioned with its admission.
+        "catalog_edited",
         "chore_decommission_processed",
         "composition_candidate_emitted",
         "composition_drift_detected",
@@ -184,6 +186,9 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "pipeline_stage_transition",
         "project_init",
         "red_receipt_emitted",
+        # A repair REQ's start and the acceptance of one (REQ-0024): no node of this projection.
+        "repair_req_start_accepted",
+        "repair_req_started",
         "req_proof_recorded",  # Catalog REQ proof; dispositioned with outcome_transitioned.
         # `red_commit_receipt_emitted` (GHI #1152) is its commit-keyed sibling:
         # evidence about a commit's tests, never a governance artifact, so no edge.

@@ -1154,12 +1154,23 @@ uv run gz wp discrepancy show --all --json
 ```
 
 A repair requirement states what must hold again after the repair. It lives in
-`data/catalog/reqs.json` beside the catalog's, written only by `gz wp req new`
+`data/catalog/reqs.json` beside the catalog's, written first by `gz wp req new`
 on an open repair package, and names the issue it answers:
 
 ```bash
 uv run gz wp req new RP-0001-stamp --slug <slug> --statement "<what must hold again>" \
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR --problem-report 1301
+```
+
+Its start is booked before the store is written, and `--resume` finishes a store write that
+failed. A repair requirement written before starts were booked takes one from the commit that
+first held it, never from the store; one its history cannot prove is marked unverified until
+the operator accepts it (REQ-0024):
+
+```bash
+uv run gz wp req new RP-0001-stamp --resume <REQ-id>
+uv run gz wp req record-start <REQ-id> --commit <sha>
+uv run gz wp req accept-start <REQ-id> --attestor g0 --operator-text "<the operator's words>"
 ```
 
 A capability groups outcomes in the catalog and is written on the operator's word
@@ -1189,6 +1200,22 @@ uv run gz catalog req --outcome <OUT-id> --slug <slug> --statement "<obligation>
   --criterion "<state>|<outcome>|<evidence>" --kind BEHAVIOR
 uv run gz catalog req --resume <REQ-id>
 ```
+
+An admitted outcome or requirement, a repair requirement included, is edited one field at a
+time, naming who made the edit and who approved it. A hand edit fails
+`gz validate --catalog`. An edit to a requirement's statement or criteria clarifies it; a
+changed obligation is a new requirement that supersedes it (REQ-0024). Once a freeze or a landed
+close binds a requirement, neither it nor what its outcome promises is edited (REQ-0025):
+
+```bash
+uv run gz catalog edit <OUT-id|REQ-id> --field <field> --value "<content>" \
+  --editor <who> --approver g0
+uv run gz catalog edit <OUT-id|REQ-id> --resume
+```
+
+`--resume` finishes an edit booked whose store write failed. It books nothing, and refuses a
+record that was since written by hand in another form (REQ-0023). When several records are
+missing from the store together, run the resumes `gz validate --catalog` names, in its order.
 
 An admitted outcome moves into `designing` when its specification is begun, and into
 `blocked` or `deferred` and back, on the operator's words; `specified` comes only from the

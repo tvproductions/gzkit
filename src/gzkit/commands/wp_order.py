@@ -21,6 +21,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.acceptance_store import acceptance_blockers, round_bound_refusal
 from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.catalog_intake import read_as_booked
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.tag_surfaces import ProjectSurfaces
 from gzkit.commands.validate_cmd import dispatch_validator_scope
@@ -368,7 +369,12 @@ def wp_order_transition_cmd(
         }
     )
     try:
-        event = record_order_transition(catalog, ledger, move)
+        event = record_order_transition(
+            catalog,
+            ledger,
+            move,
+            prepare=lambda reading: read_as_booked(root, reading, move.baseline),
+        )
     except (OrderLedgerError, TagOutError, DiscrepancyError) as exc:
         _refuse_move(to_state, str(exc))
     _emit_move(event, cross_airlock(root, ledger, package, event.to_state), as_json=as_json)
@@ -531,7 +537,13 @@ def wp_order_close_cmd(
     try:
         # Git is read for a landed close alone (REQ-0010); every other close reads none.
         reader = {"commits": GitCommitReader(root)} if move.landed else {}
-        event = record_order_transition(catalog, ledger, move, **reader)
+        event = record_order_transition(
+            catalog,
+            ledger,
+            move,
+            prepare=lambda reading: read_as_booked(root, reading, move.landed_reqs),
+            **reader,
+        )
     except (OrderLedgerError, CommitsUnreadableError) as exc:
         _refuse_move("closed", str(exc))
     _emit_move(event, None, as_json=as_json)

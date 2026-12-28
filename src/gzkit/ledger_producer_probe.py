@@ -21,6 +21,7 @@ from gzkit.events import (
     AdrEditionApprovedEvent,
     AdrRetiredEvent,
     BaselinedReq,
+    CatalogEditedEvent,
     CatalogReqAdmittedEvent,
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
@@ -33,6 +34,8 @@ from gzkit.events import (
     OrderTransitionedEvent,
     OutcomeSpecificationApprovedEvent,
     OutcomeTransitionedEvent,
+    RepairReqStartAcceptedEvent,
+    RepairReqStartedEvent,
     ReportPublishedEvent,
     ReqProofRecordedEvent,
     TagClearanceAuthorizedEvent,
@@ -672,6 +675,101 @@ def _probe_req_admission(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="catalog_req_admitted",
         producer="gzkit.catalog_ledger.book_req_admission",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_catalog_edit(root: Path) -> ProducerObservation:
+    """Edit an admitted REQ, then repeat the edit; one booked, the unchanged content refused."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+
+    catalog, ledger_path = _seat_admission(root, with_req=True)
+    ledger = Ledger(ledger_path)
+
+    def edit(before: str) -> object:
+        asked = catalog_ledger.CatalogEdit(
+            catalog, _CATALOG_REQ, "statement", before, "Clearer.", _AUTHOR, _AUTHOR
+        )
+        return catalog_ledger.book_edit(ledger, lambda _reading: asked, then=lambda _edit: None)
+
+    edit(_STATEMENT)
+    _expect_refusal(lambda: edit("Clearer."), "unchanged content", reason="already")
+    persisted, rows = _rows_of(ledger_path, "catalog_edited")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, CatalogEditedEvent):
+        raise WriterEventTypeError
+    form = catalog_ledger.booked_forms(ledger)[_CATALOG_REQ].record
+    if (event.before, event.after, form["statement"], form["revision"]) != (
+        _STATEMENT,
+        "Clearer.",
+        "Clearer.",
+        2,
+    ):
+        raise AdmissionMismatchError
+    return ProducerObservation(
+        event_type="catalog_edited",
+        producer="gzkit.catalog_ledger.book_edit",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_req_start(root: Path, event_type: str = "repair_req_started") -> ProducerObservation:
+    """Start a repair REQ unverified and accept it, each twice; one of each, the repeats refused."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+    from gzkit.models.catalog import Criterion, RepairReq  # noqa: PLC0415
+
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    ledger = Ledger(ledger_path)
+    req = RepairReq(
+        id="REQ-0002-producer-probe",
+        specialization="repair",
+        held_on=_REPAIR_PACKAGE,
+        problem_report=_ISSUE,
+        statement=_STATEMENT,
+        criteria=(Criterion(state_or_input="s", required_outcome="o", evidence="e"),),
+        kind="SUPPORT",
+        revision=1,
+    )
+
+    def start() -> object:
+        asked = catalog_ledger.ReqStart(req, "0" * 40, unverified=True)
+        return catalog_ledger.book_req_start(
+            ledger, lambda _reading: asked, then=lambda _start: None
+        )
+
+    def accept() -> object:
+        return catalog_ledger.book_start_acceptance(
+            ledger, req.id, attestor=_AUTHOR, operator_text=_STATEMENT
+        )
+
+    start()
+    _expect_refusal(start, "a REQ started twice", reason="starts once")
+    if not catalog_ledger.booked_forms(ledger)[req.id].unverified:
+        raise AdmissionMismatchError
+    accept()
+    _expect_refusal(accept, "a start with no mark to clear", reason="none is accepted")
+    form = catalog_ledger.booked_forms(ledger)[req.id]
+    if form.unverified or form.record != req.model_dump(mode="json"):
+        raise AdmissionMismatchError
+    persisted, rows = _rows_of(ledger_path, event_type)
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, RepairReqStartedEvent | RepairReqStartAcceptedEvent):
+        raise WriterEventTypeError
+    return ProducerObservation(
+        event_type=event_type,
+        producer=_PRODUCERS[event_type],
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -2088,6 +2186,9 @@ _PRODUCERS = {
     "mx_session_bound": "gzkit.mx.rts.record_binding",
     "outcome_transitioned": "gzkit.catalog_ledger.record_outcome_transition",
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
+    "catalog_edited": "gzkit.catalog_ledger.book_edit",
+    "repair_req_started": "gzkit.catalog_ledger.book_req_start",
+    "repair_req_start_accepted": "gzkit.catalog_ledger.book_start_acceptance",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
     "adr_edition_approved": "gzkit.models.decision_ledger.book_edition_approval",
     "adr_retired": "gzkit.models.decision_ledger.book_retirement",
@@ -2121,6 +2222,9 @@ _ROOT_PROBES = {
     "mx_session_bound": _probe_mx_session_binding,
     "outcome_transitioned": _probe_outcome_transition,
     "catalog_req_admitted": _probe_req_admission,
+    "catalog_edited": _probe_catalog_edit,
+    "repair_req_started": _probe_req_start,
+    "repair_req_start_accepted": lambda root: _probe_req_start(root, "repair_req_start_accepted"),
     "outcome_specification_approved": _probe_specification_approval,
     "adr_edition_approved": _probe_adr_edition_approval,
     "adr_retired": _probe_adr_retirement,

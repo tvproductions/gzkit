@@ -84,10 +84,13 @@ _LAZY_HANDLERS: dict[str, str] = {
     "mx_rts_bind_cmd": "gzkit.commands.mx_rts",
     # --- wp req group (parser_wp_req, RP-12 O2 task 2) ---
     "wp_req_new_cmd": "gzkit.commands.wp_req",
+    "wp_req_record_start_cmd": "gzkit.commands.wp_req",
+    "wp_req_accept_start_cmd": "gzkit.commands.wp_req",
     # --- catalog group (parser_catalog, RP-11 ruling 7) ---
     "catalog_capability_cmd": "gzkit.commands.catalog",
     "catalog_admit_cmd": "gzkit.commands.catalog_intake",
     "catalog_req_cmd": "gzkit.commands.catalog_req",
+    "catalog_edit_cmd": "gzkit.commands.catalog_edit",
     "catalog_transition_cmd": "gzkit.commands.catalog_lifecycle",
     "catalog_approve_cmd": "gzkit.commands.catalog_lifecycle",
     "adr_new_cmd": "gzkit.commands.adr_decision",

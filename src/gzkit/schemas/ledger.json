@@ -2347,6 +2347,80 @@
         }
       }
     },
+    "catalog_edited": {
+      "required": [
+        "subject",
+        "field",
+        "editor",
+        "approver"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "pattern": "^(?:OUT-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*|REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$"
+        },
+        "field": {
+          "type": "string",
+          "min_length": 1
+        },
+        "before": {},
+        "after": {},
+        "editor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "approver": {
+          "type": "string",
+          "min_length": 1
+        }
+      }
+    },
+    "repair_req_started": {
+      "required": [
+        "req",
+        "record"
+      ],
+      "properties": {
+        "req": {
+          "type": "string",
+          "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "record": {
+          "type": "object"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "unverified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "repair_req_start_accepted": {
+      "required": [
+        "req",
+        "attestor",
+        "operator_text"
+      ],
+      "properties": {
+        "req": {
+          "type": "string",
+          "pattern": "^REQ-(?:\\d{4}|[1-9]\\d{4,})-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "attestor": {
+          "type": "string",
+          "min_length": 1
+        },
+        "operator_text": {
+          "type": "string",
+          "min_length": 1
+        }
+      }
+    },
     "outcome_specification_approved": {
       "required": [
         "outcome",

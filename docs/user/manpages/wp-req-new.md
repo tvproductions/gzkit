@@ -6,6 +6,7 @@ Write one repair requirement with the next id, held on its repair package.
 
 ```bash
 gz wp req new <WP-id> --slug <slug> --statement <text> --criterion <STATE|OUTCOME|EVIDENCE> --kind <kind> --problem-report <issue> [OPTIONS]
+gz wp req new <WP-id> --resume <REQ-id> [--json]
 ```
 
 ## Options
@@ -13,13 +14,14 @@ gz wp req new <WP-id> --slug <slug> --statement <text> --criterion <STATE|OUTCOM
 | Flag | Description |
 |------|-------------|
 | `WP-id` | The repair package the REQ is held on. Required |
-| `--slug` | The id's last part, lowercase words joined by hyphens and opening with a letter, frozen at minting. Required |
-| `--statement` | Effect and rationale. Required |
-| `--criterion` | One acceptance criterion, its state or input, required outcome and evidence joined by `\|`. Required, repeatable |
-| `--kind` | `BEHAVIOR`, `SUPPORT` or `STRUCTURAL-FENCE`, the proof channel that binds it. Required |
-| `--problem-report` | The GitHub issue the REQ answers, one the package carries. Required |
+| `--slug` | The id's last part, lowercase words joined by hyphens and opening with a letter, frozen at minting. Required to write one |
+| `--statement` | Effect and rationale. Required to write one |
+| `--criterion` | One acceptance criterion, its state or input, required outcome and evidence joined by `\|`. Required to write one, repeatable |
+| `--kind` | `BEHAVIOR`, `SUPPORT` or `STRUCTURAL-FENCE`, the proof channel that binds it. Required to write one |
+| `--problem-report` | The GitHub issue the REQ answers, one the package carries. Required to write one |
 | `--aligns-to` | A catalog REQ of design the repair aligns to |
 | `--supersedes` | The REQ this one supersedes, which stays whole |
+| `--resume` | Finish the booked write of this REQ id; takes no other flag |
 | `--json` | Output the REQ as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -53,12 +55,17 @@ A store that breaks its rules before the call refuses every write, naming its
 findings and pointing to `uv run gz validate --catalog`, since the fault is the
 store's and not the call's.
 
-The verb writes repair REQs only; catalog REQs are RP-11's intake. Nothing edits
-a REQ once written. A change to its obligation is a new REQ carrying
-`--supersedes`, and `revision` counts editorial amendments only (ruling 31). The
-verb that edits a REQ before an order freezes it is RP-5's tranche 6, ruled to
-land after RP-11; until it does, a REQ written in error is left unbound and a
-corrected one written beside it (ruling 48's stated limit).
+Inside the ledger's one lock the verb books `repair_req_started`, carrying the REQ
+as written, before `data/catalog/reqs.json` changes (REQ-0024). If the store write
+then fails, `gz validate --catalog` names the REQ and every writer of the catalog's
+outcome and REQ files refuses new work until `--resume` finishes it: it writes
+exactly the booked record, never minting and never booking, or refuses when the
+store holds the id in another form.
+
+The verb writes repair REQs only; catalog REQs are RP-11's intake. A written REQ's
+text is clarified only through `gz catalog edit`, which counts the edit in
+`revision`; a change to its obligation is a new REQ carrying `--supersedes`
+(ruling 31).
 
 ## Examples
 
@@ -135,12 +142,13 @@ The second REQ as written to `data/catalog/reqs.json`:
 
 | Code | Meaning |
 |------|---------|
-| 0 | Written |
-| 1 | The work package is not in the store |
+| 0 | Written, or the resume restored or found nothing to restore |
+| 1 | The work package is not in the store, a required flag is missing, or a resume carries another flag |
 | 2 | Usage error |
-| 3 | The REQ is refused: the slug, a criterion, a field, the package's kind or state, the problem report, `--aligns-to`, `--supersedes`, or a store already breaking its rules; nothing written |
+| 3 | The REQ is refused: the slug, a criterion, a field, the package's kind or state, the problem report, `--aligns-to`, `--supersedes`, a store already breaking its rules or another write unfinished, nothing written; the store write failed after the booking; or the resume cannot restore as booked |
 
 ## See also
 
+[`gz catalog edit`](catalog-edit.md), [`gz wp req record-start`](wp-req-record-start.md),
 [`gz wp order new`](wp-order-new.md), [`gz wp new`](wp-new.md),
 [`gz validate --catalog`](validate.md)

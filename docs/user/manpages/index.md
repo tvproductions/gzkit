@@ -139,9 +139,12 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp entry book`](wp-entry-book.md) | Book a maintenance-record entry, as the stamped call of the dispatch that did the work (RP-12 O4) |
 | [`gz wp entry show`](wp-entry-show.md) | Show the maintenance record: every entry, with its order's Gate 5 (RP-12 O4) |
 | [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-nnnn-<slug>`, held on its repair package (RP-12 O2) |
+| [`gz wp req record-start`](wp-req-record-start.md) | Book an existing repair requirement's start from the commit that holds it (REQ-0024) |
+| [`gz wp req accept-start`](wp-req-accept-start.md) | Clear the unverified mark on a repair requirement's start, on the operator's words (REQ-0024) |
 | [`gz catalog admit`](catalog-admit.md) | Admit an outcome with its REQs on the operator's word, booked before the store; `--resume` finishes one (RP-11 ruling 1) |
 | [`gz catalog approve`](catalog-approve.md) | Book the operator's approval of an outcome's committed specification with its REQ set, booked before the field; `--resume` writes it (requirements model § 13.6) |
 | [`gz catalog capability`](catalog-capability.md) | Write a capability to the requirements catalog, its code the family's next (RP-11 ruling 7) |
+| [`gz catalog edit`](catalog-edit.md) | Edit one field of an admitted outcome or requirement, booked before the store (REQ-0024) |
 | [`gz catalog req`](catalog-req.md) | Admit one catalog REQ into an admitted outcome, booked before the store; `--resume` finishes one (RP-11 Path 1) |
 | [`gz catalog transition`](catalog-transition.md) | Move an admitted outcome into designing or a side state, or back to its origin, on the operator's words (RP-11 Path 1) |
 | [`gz handoff authorize`](handoff-authorize.md) | Deprecated alias for `gz handoff decide` |

@@ -20,6 +20,7 @@ from gzkit.work_package_run import read_dispatch_id
 from tests.commands.test_wp_acceptance import _PACKAGE as _DELIVERY
 from tests.commands.test_wp_acceptance import _REQ, _PackageCase
 from tests.commands.test_wp_order_run import _CommencedOrder
+from tests.governance.test_catalog import seat_starts
 from tests.mx.inspected import sign_final
 
 _PACKAGE = "RP-0001-stamp"
@@ -385,6 +386,7 @@ class PackageRunOutputContract(_PackageCase):
     @override
     def setUp(self) -> None:
         super().setUp()
+        seat_starts(self.root)
         self._commence()
         for role in ("Implementer", "SpecReviewer", "Implementer", "Implementer"):
             self._wp("dispatch", _DELIVERY, "--role", role, "--model", "m", "--req", _REQ)
@@ -454,6 +456,7 @@ class PackageDispatchOutputContract(_PackageCase):
     @override
     def setUp(self) -> None:
         super().setUp()
+        seat_starts(self.root)
         self._commence()
 
     def test_a_package_dispatch_names_the_package_alone(self) -> None:

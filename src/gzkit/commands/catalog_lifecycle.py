@@ -109,7 +109,16 @@ _APPROVE_RECOVER = (
 )
 
 
-def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+def read_git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run one read-only git command in the project.
+
+    Returns:
+        The finished process, whatever its exit code.
+
+    Raises:
+        PolicyBreachError: git could not run.
+
+    """
     try:
         return subprocess.run(  # noqa: S603 -- a read-only git argv this module builds
             resolve_argv(["git", *args]),
@@ -121,7 +130,7 @@ def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
             check=False,
         )
     except OSError as exc:
-        msg = f"git could not run ({exc}); an approval names the committed document. Re-run."
+        msg = f"git could not run ({exc}); the call reads committed history. Re-run once it does."
         raise PolicyBreachError(msg) from exc
 
 
@@ -139,8 +148,8 @@ def approved_commit(root: Path, specification: str) -> str:
     if not re.fullmatch(OUTCOME_SPECIFICATION_PATTERN, specification):
         msg = f"--specification {specification!r} is not docs/design/outcomes/<file>.md. "
         raise PolicyBreachError(msg + _APPROVE_RECOVER)
-    tracked = _git(root, ["ls-files", "--error-unmatch", "--", specification])
-    changed = _git(root, ["status", "--porcelain", "--", specification]).stdout.strip()
+    tracked = read_git(root, ["ls-files", "--error-unmatch", "--", specification])
+    changed = read_git(root, ["status", "--porcelain", "--", specification]).stdout.strip()
     if tracked.returncode != 0 or changed:
         msg = (
             f"{specification} is not committed as it stands. The operator approves a committed "
@@ -148,7 +157,7 @@ def approved_commit(root: Path, specification: str) -> str:
             "2): commit the specification, then re-run."
         )
         raise PolicyBreachError(msg)
-    return _git(root, ["log", "-1", "--format=%H", "--", specification]).stdout.strip()
+    return read_git(root, ["log", "-1", "--format=%H", "--", specification]).stdout.strip()
 
 
 def _held_outcome(catalog: Catalog, outcome: str) -> Outcome:
@@ -255,7 +264,7 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
     def compose(reading: Ledger) -> list[BaseModel]:
         held = _held_outcome(read_catalog(root), outcome)
         named.append(held.id)
-        approval = newest_approval(reading, held.id)
+        approval = newest_approval(reading, held.id, stream="evidence")
         if approval is None:
             msg = f"{held.id} has no approval on the ledger; only a booked approval is resumed."
             raise PolicyBreachError(msg)

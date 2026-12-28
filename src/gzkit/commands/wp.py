@@ -32,6 +32,7 @@ from gzkit.acceptance_store import (
     round_bound_refusal,
 )
 from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.catalog_intake import read_as_booked
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.open_session import open_session_id
 from gzkit.commands.validate_cmd import dispatch_validator_scope
@@ -392,8 +393,12 @@ def wp_transition_cmd(
     if baseline is not None:
         fields = {**fields, "baseline": [_baselined(entry) for entry in baseline]}
     try:
+        move = TransitionRequest.model_validate(fields)
         event = record_work_package_transition(
-            catalog, ledger, TransitionRequest.model_validate(fields)
+            catalog,
+            ledger,
+            move,
+            prepare=lambda reading: read_as_booked(root, reading, move.baseline),
         )
     except (WorkPackageLedgerError, ValueError) as exc:
         raise PolicyBreachError(str(exc)) from exc

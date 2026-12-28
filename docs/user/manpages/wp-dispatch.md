@@ -38,10 +38,11 @@ those rows (GHI #1200, `docs/governance/harbor-ro14-obpi-forward-migration.md`).
 The bound counts against a frozen subject: a REQ of the package's or the order's
 baseline at its revision. A carried issue is never a subject; `--issue` is retired
 and is a usage error (RP-12 ruling 64). The count
-follows a REQ at its revision across packages, so a new package or order at that
-revision starts where the last stopped. No verb raises a REQ's revision (RP-12
-ruling 83), so past the bound new work is a REQ that supersedes it, whose count
-starts clean (rulings 50 and 89).
+follows the REQ, whatever its revision, across packages, so a new package or order
+starts where the last stopped. An edit made with [`gz catalog edit`](catalog-edit.md)
+raises the revision and resets no count, and neither does a revision raised by hand
+(`REQ-0024-catalog-edit-on-record`). Past the bound new work is a REQ that supersedes
+it, and only that starts a clean count (rulings 50 and 89).
 
 A subject's first implementing dispatch is free. After it, any review (`SpecReviewer` or `QualityReviewer`) in the
 package arms every subject the package has started, a review of a subject arms it

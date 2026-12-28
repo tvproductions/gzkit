@@ -34,6 +34,7 @@ from gzkit.ledger import Ledger
 from gzkit.ledger_events import adr_created_event, obpi_created_event
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, External, Outcome
 from gzkit.traceability import CatalogBindings
+from tests.governance.test_catalog import seat_starts
 from tests.test_order_ledger import _raised
 
 _PRD = textwrap.dedent(
@@ -370,6 +371,8 @@ class TestAuditOverAProject(unittest.TestCase):
         path = self.root / "data" / "catalog" / f"{kind}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"_doc": "Fixture.", kind: entries}), encoding="utf-8")
+        if kind in {"outcomes", "reqs"}:
+            seat_starts(self.root)
 
     def test_a_project_whose_edges_resolve_passes(self):
         self.assertEqual(audit_catalog(self.root), [])
@@ -530,19 +533,24 @@ class TestAuditOverAProject(unittest.TestCase):
         )
         self.assertEqual(self.audited(), ([], []))
 
-    def test_only_the_newest_verdict_at_the_current_revision_is_satisfied(self):
+    def test_only_the_newest_verdict_is_satisfied_at_whatever_counter(self):
+        """REQ-0024: a raised counter is a clarification, so no reader depends on its value."""
         for label, verdicts in (
-            ("an earlier revision", [("SATISFIED", 2)]),
             ("a later verdict", [("SATISFIED", 1), ("UNSATISFIED", 1)]),
+            ("a later verdict at an earlier counter", [("SATISFIED", 2), ("UNSATISFIED", 1)]),
             ("no proof", [("UNKNOWN", 1)]),
         ):
             with self.subTest(label=label):
-                # given a REQ whose standing verdict is not SATISFIED at revision 1
+                # given a REQ whose newest verdict is not SATISFIED
                 self._user_facing()
                 for verdict, revision in verdicts:
                     self.prove(verdict, revision=revision)
                 # when the catalog is audited, then its bindings are not yet owed
                 self.assertEqual(self.audited()[0], [])
+        # given its newest verdict SATISFIED at another counter than the store's
+        self.prove("SATISFIED", revision=2)
+        # when the catalog is audited, then the proof stands and its bindings are owed
+        self.assertEqual(self.audited()[0], ["scenario", "covers"])
 
     def test_a_verified_outcome_owes_its_feature_file_and_every_binding(self):
         # given a verified user-facing outcome whose REQ has no recorded proof

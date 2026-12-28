@@ -46,9 +46,25 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   while the first awaits the operator (ruling 82).
 - A REQ a proceed holds (ruling 78) is delivered at that revision, so it is never
   frozen again there (ruling 81); new work on it is a REQ that supersedes it,
-  written with [`gz wp req new`](wp-req-new.md) (rulings 50 and 83). No verb raises
-  a REQ's revision, so a revision above 1 comes only from a hand edit of
-  `data/catalog/reqs.json` (ruling 83).
+  written with [`gz wp req new`](wp-req-new.md) (rulings 50 and 83). Only an edit made
+  with [`gz catalog edit`](catalog-edit.md) before anything binds the REQ raises its
+  revision, so no edit makes a delivered REQ freezable again (REQ-0025).
+- Each REQ of the baseline, and the outcome a catalog REQ is in, is read under the ledger's
+  write lock against its last booked form (`REQ-0024-catalog-edit-on-record`). The freeze is
+  refused, naming the record and each field that differs, when the store holds another form: a
+  hand edit, or an edit booked whose store write failed. It is refused too when the record has
+  no start on the ledger. Take the step the refusal names: restore the content, finish
+  an unwritten edit with `gz catalog edit <id> --resume`, write an approved `specification`
+  with `gz catalog approve <OUT-id> --resume`, or book the start. Then run
+  `gz validate --catalog`, then freeze again. A start marked unverified that matches the store
+  does not refuse.
+- The freeze binds each REQ of the baseline (`REQ-0025-catalog-lock-on-binding`). From then on
+  no field of it can be edited, nor the `statement`, `modules` or `user_facing` of the outcome
+  it is in, and closing the order by any decision unlocks nothing. A repair REQ stays locked,
+  and a change to it is a REQ that supersedes it.
+<!-- gz-validate-skip: command-shape -->
+- Only `gz catalog reopen` unlocks a bound catalog REQ or those outcome fields, once no order
+  or package still open holds them (REQ-0025).
 - A REQ another REQ in the store supersedes is retired whole (ruling 31), so it is
   never frozen, alone or beside the REQ that supersedes it (ruling 85). The
   refusal names every REQ to freeze instead: each head of its chains, which
@@ -221,7 +237,7 @@ The freeze it booked, read from the fixture's ledger:
 | 0 | Frozen |
 | 1 | The order, or its work package, is not in the store |
 | 2 | Usage error |
-| 3 | The freeze is refused: a booked order has lost its record, an empty baseline or a baseline entry, the lifecycle, the order's block, the package's state or footprint, a store that dropped a sealed path, a REQ another live order holds or a proceed holds, a superseded REQ, approvals other than the alterations due, or a declared control of no ruled kind, unresolved or declared twice; nothing written |
+| 3 | The freeze is refused: a booked order has lost its record, an empty baseline or a baseline entry, the lifecycle, the order's block, the package's state or footprint, a store that dropped a sealed path, a REQ another live order holds or a proceed holds, a superseded REQ, a REQ or its outcome in another form than its last booked one or with no start on the ledger, approvals other than the alterations due, or a declared control of no ruled kind, unresolved or declared twice; nothing written |
 
 ## See also
 

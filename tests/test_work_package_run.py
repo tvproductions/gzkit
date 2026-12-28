@@ -24,6 +24,7 @@ from gzkit.models.catalog import (
     WorkPackage,
 )
 from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.traceability import covers
 from gzkit.work_package_ledger import (
     ChangeRequest,
     TransitionRequest,
@@ -57,6 +58,7 @@ _NAMES = {"I": "Implementer", "S": "SpecReviewer", "Q": "QualityReviewer", "D": 
 _REPLAY_TASK_1 = "IIISQI"
 _REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH = "IISQSISQQSISQ"
 
+_COUNTER_REQ = "REQ-0024-catalog-edit-on-record"
 _FIRST = "WP-0001-resume"
 _REPAIR = "RP-0002-astral"
 _SECOND = "WP-0003-again"
@@ -213,7 +215,7 @@ class CountFixCycles(unittest.TestCase):
                     ("P", "RO-0001-x", role),
                     ("P", "REQ-0001-stamp@1", "Implementer"),
                 ]
-                self.assertEqual(count_fix_cycles(rows)["REQ-0001-stamp@1"], 0)
+                self.assertEqual(count_fix_cycles(rows)["REQ-0001-stamp"], 0)
 
     def test_a_craftsman_dispatch_is_never_counted_as_a_cycle(self) -> None:
         """RP-12 ruling 132: a repeated craftsman dispatch after a review is no fix cycle."""
@@ -518,7 +520,7 @@ class Dispatch(_Run):
 
 
 class AcrossPackages(_Run):
-    """The count follows the REQ at its revision (ruling 15)."""
+    """The count follows the REQ across packages, at every counter (ruling 15; REQ-0024)."""
 
     def test_a_new_package_at_the_same_revision_starts_where_the_last_stopped(self) -> None:
         self._reach_the_bound()
@@ -538,15 +540,44 @@ class AcrossPackages(_Run):
             self._dispatch("SpecReviewer", _SECOND)
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
-    def test_a_raised_revision_starts_clean(self) -> None:
+    @covers(_COUNTER_REQ)
+    def test_a_later_freeze_at_a_raised_counter_keeps_the_count(self) -> None:
+        """REQ-0024 criterion 10: a raised counter is a clarification and resets no bound."""
+        # given a REQ at its limit, whose counter then rises and a later freeze takes it there
         self._reach_the_bound()
         self._block()
         self._unblock("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
         self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
-        self.assertIsNone(_raised(lambda: self._dispatch("Implementer", _SECOND)))
+        # when the next implementing dispatch is asked for, then it is still refused
+        self._refused(
+            "bound", "work_package_dispatched", lambda: self._dispatch("Implementer", _SECOND)
+        )
+        # and the later package's block reads the requirement at its limit
+        self._block(_SECOND)
+        self.assertEqual(self._rows("work_package_blocked")[-1]["at_bound"], ["REQ-0001-stamp@3"])
+
+    @covers(_COUNTER_REQ)
+    def test_a_counter_raised_while_the_run_goes_on_keeps_the_count(self) -> None:
+        """REQ-0024 criterion 10: the run in hand goes on at its frozen baseline."""
+        # given a REQ at its limit, whose counter rises in the store, by the verb or by hand
+        self._reach_the_bound()
+        self.catalog = _catalog(revision=3)
+        # when the run goes on, then the next implementing dispatch is still refused
+        self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
+
+    @covers(_COUNTER_REQ)
+    def test_only_a_superseding_requirement_starts_a_clean_count(self) -> None:
+        """REQ-0024 criterion 10."""
+        # given a REQ at its limit and a requirement that supersedes it
+        self._reach_the_bound()
+        successor = _req("REQ-0003-again", 1).model_copy(update={"supersedes": "REQ-0001-stamp"})
+        self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, successor)})
+        self._commence(_SECOND, ("REQ-0003-again",), revision=1)
+        # when it is dispatched, then its count starts clean and takes the whole bound
+        self._reach_the_bound(_SECOND, "REQ-0003-again")
         rows = self._rows("work_package_dispatched")
-        self.assertEqual(rows[-1]["subject"], "REQ-0001-stamp@3")
+        self.assertEqual(rows[-1]["subject"], "REQ-0003-again@1")
 
     def test_reopen_is_once_per_requirement_across_packages(self) -> None:
         self._reach_the_bound()
@@ -554,7 +585,7 @@ class AcrossPackages(_Run):
         self._unblock("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
         self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
-        self.assertIsNone(_raised(lambda: self._reach_the_bound(_SECOND)))
+        # The count follows the REQ past its raised counter (REQ-0024), so it is at the bound.
         self._block(_SECOND)
         self.assertEqual(self._rows("work_package_blocked")[-1]["reopened"], ["REQ-0001-stamp"])
         self._refused(

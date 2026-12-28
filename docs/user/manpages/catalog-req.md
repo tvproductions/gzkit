@@ -40,7 +40,9 @@ at least one (operator, 2026-12-20).
 - The REQ is minted `REQ-nnnn-<slug>` in the one sequence, at revision 1, a member of the
   outcome. The outcome must be admitted, with its intake on the ledger, and in a state that
   takes a REQ: `queued` through `verified`, or blocked or deferred from one.
-- The catalog as it would stand is read through every check `gz validate --catalog` runs.
+- The catalog as it would stand is read through every check `gz validate --catalog` runs. A
+  store that already breaks the catalog's rules refuses the REQ; an outcome or requirement
+  whose content is at fault is corrected with [`gz catalog edit`](catalog-edit.md).
 - Inside the ledger's one lock the verb books `catalog_req_admitted`, carrying the REQ as
   admitted, then writes `data/catalog/reqs.json` record by record, keeping every other
   record as it stands.
@@ -49,9 +51,18 @@ at least one (operator, 2026-12-20).
   model § 13.6 correction 2).
 - If the store write fails after the booking, the verb names `--resume`; until it is
   finished, every writer of the catalog's outcome and REQ files refuses new work.
-  `--resume` writes exactly the admitted record, never minting and never booking; once the
-  REQ's id stands in the store the admission is finished, and it writes nothing. `--resume`
-  takes the full id or its short form `REQ-nnnn`.
+  `--resume` writes the record exactly as admitted, never minting and never booking. A REQ
+  edited since and then missing from the store is written in its last booked form. A REQ the
+  store holds in that form is finished, and nothing is written. One held in any other form is
+  refused, naming the REQ and each field that differs, and nothing is overwritten
+  (`REQ-0023-catalog-resume-refuses-altered`). `--resume` takes the full id or its short form
+  `REQ-nnnn`.
+- As [`gz catalog admit --resume`](catalog-admit.md) does, it reads a value that only converts
+  to the booked one as another value, names a record whose keys or types are wrong with its
+  fields, refuses an id the store holds more than once and any
+  catalog file that fails its schema, and refuses a restore that would itself break a rule. An
+  outcome the ledger holds booked and the store still lacks stops nothing: its own resume
+  restores it.
 
 ## Exit codes
 
@@ -60,7 +71,7 @@ at least one (operator, 2026-12-20).
 | 0 | The REQ was admitted, or the resume restored or found nothing to restore |
 | 1 | A required flag is missing or a resume carries another flag, the outcome is not in the store, or a catalog store is missing; nothing was booked or written |
 | 2 | Usage error |
-| 3 | A rule refused the REQ, the outcome has no intake or takes no REQ, another write is unfinished, the store write failed after the booking, or the resume cannot restore as admitted |
+| 3 | A rule refused the REQ, the outcome has no intake or takes no REQ, another write is unfinished, the store write failed after the booking, or the resume finds the REQ in another form than its last booked one or held more than once, finds a catalog file that fails its schema, or cannot restore the REQ without breaking a rule |
 
 ## Examples
 

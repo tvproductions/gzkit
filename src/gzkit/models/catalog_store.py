@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from gzkit.durability import commit_directory_entry
 from gzkit.models.catalog import CATALOG_FILES
-from gzkit.registries import load_registry, registry_path
+from gzkit.registries import RegistryError, load_registry, registry_path
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -53,6 +53,27 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
         os.fsync(handle.fileno())
     staging.replace(path)
     commit_directory_entry(path.parent)
+
+
+def stored_entries(project_root: Path) -> list[dict[str, Any]]:
+    """Read each outcome and requirement as its file holds it, before any model reads it.
+
+    A file that cannot be read as records, and an entry that is no record with an id, are left
+    to the schemas and to the catalog's reader, which refuse them.
+
+    Returns:
+        The entries, each file's in its order; an id held twice is there twice.
+
+    """
+    entries: list[object] = []
+    for kind in ("outcomes", "reqs"):
+        try:
+            payload = load_registry(project_root, CATALOG_FILES[kind])
+        except RegistryError:
+            continue
+        held = payload.get(kind) if isinstance(payload, dict) else None
+        entries += held if isinstance(held, list) else []
+    return [e for e in entries if isinstance(e, dict) and isinstance(e.get("id"), str)]
 
 
 def write_records(
@@ -90,6 +111,18 @@ def set_record_field(
     Returns:
         True when the field changed; False when it already held the value.
 
+    """
+    return set_record_fields(project_root, kind, record_id, {field: value})
+
+
+def set_record_fields(
+    project_root: Path, kind: str, record_id: str, fields: Mapping[str, object]
+) -> bool:
+    """Set fields on one record in one write, keeping every other record and field.
+
+    Returns:
+        True when a field changed; False when each already held its value.
+
     Raises:
         KeyError: The file holds no record with the id; nothing is written.
 
@@ -100,9 +133,10 @@ def set_record_field(
     if index is None:
         msg = f"data/{CATALOG_FILES[kind]} holds no record {record_id}."
         raise KeyError(msg)
-    if held[index].get(field) == value:
+    changed = {**held[index], **fields}
+    if changed == held[index]:
         return False
-    held[index] = {**held[index], field: value}
+    held[index] = changed
     payload[kind] = held
     _swap_in(project_root, kind, payload)
     return True

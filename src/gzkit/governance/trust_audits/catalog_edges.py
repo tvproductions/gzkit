@@ -22,7 +22,8 @@ them from the project and runs these after the structure checks pass.
   REQ is SATISFIED or the outcome `verified` (requirements model decision 10; operator,
   2026-12-22) and listed for an advisory until then.
 
-The freeze lock is RO-5's (operator, "Leave to RO-5 (Rec.)").
+The freeze lock is no check here (operator, "Leave to RO-5 (Rec.)"): `edit_lock` in
+`gzkit.catalog_ledger` holds it, for `gz catalog edit` and `gz validate --catalog` (REQ-0025).
 """
 
 import re

@@ -16,8 +16,12 @@ the manifest's gates, the ledger, the features and the tests this module reads.
 Tranche 4's forward rule then reads the delivery events since the cutover in
 `data/catalog/delivery_events.json` and announces the ones naming no REQ or
 outcome (`gzkit.governance.trust_audits.catalog_forward`). RO-5 tranche 1 adds
-the work-package store's checks and reads its two events against it; the freeze
-lock is RO-5's verbs'. RP-12 O2 adds the order store's checks (rulings 43 to 47).
+the work-package store's checks and reads its two events against it. RP-12 O2 adds
+the order store's checks (rulings 43 to 47).
+REQ-0024 adds the replay: every stored outcome and requirement is read against its last
+booked form, so a hand edit fails. REQ-0025 adds the lock's: `gz catalog edit` refuses an edit
+of a locked record, and every booked edit is judged here by the same lock, as it stood when the
+edit was booked.
 """
 
 import json
@@ -25,17 +29,26 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.advisory import emit_advisory
 from gzkit.catalog_ledger import (
+    EDITABLE,
     AdmissionGap,
+    BookedForm,
+    FormGap,
     admission_gaps,
+    booked_forms,
+    catalog_forms,
+    form_gaps,
+    locked_edits,
     satisfied_reqs,
     stale_approvals,
     unapplied_approvals,
+    unfinished_starts,
     verified_outcomes,
 )
 from gzkit.config import GzkitConfig
@@ -67,16 +80,21 @@ from gzkit.models.catalog import (
     WORK_PACKAGE_ID_PATTERN,
     Catalog,
     ContractSpecification,
+    Outcome,
     RepairReq,
     WorkPackage,
     load_catalog,
     load_delivery_events,
 )
+from gzkit.models.catalog_store import stored_entries
 from gzkit.order_ledger import booked_order_ids
 from gzkit.registries import RegistryError, load_registry, registry_path
 from gzkit.schemas import load_schema
 from gzkit.traceability import scan_catalog_bindings
 from gzkit.work_package_ledger import booked_work_package_ids
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 _TYPE = "catalog"
 _RECOVER = (
@@ -95,8 +113,13 @@ def _err(kind: str, message: str) -> ValidationError:
     )
 
 
-def _schema_findings(project_root: Path) -> list[ValidationError]:
-    """Read each file through the seam and validate it against its committed schema."""
+def schema_findings(project_root: Path) -> list[ValidationError]:
+    """Read each file through the seam and validate it against its committed schema.
+
+    Returns:
+        One finding per file that cannot be read or does not match.
+
+    """
     errors: list[ValidationError] = []
     for kind, name in CATALOG_FILES.items():
         try:
@@ -822,7 +845,8 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
     The minter reads ``history``, a voided row included, so a number never returns
     (GHI #1351; RP-12 ruling 176).
 
-    A REQ is named by its admission (`catalog_req_admitted`, and its outcome's intake), by
+    A REQ is named by its admission (`catalog_req_admitted`, and its outcome's intake) or, a
+    repair REQ, its start (`repair_req_started`), by
     its proof (`req_proof_recorded`), by a package's or an order's freeze baseline, by a
     dispatch's subject (`REQ-nnnn-<slug>@<revision>`) and by an unblock's exit (requirements
     model § 2: an id is never reused).
@@ -842,7 +866,7 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
             named.add(str(held.get("subject", "")).partition("@")[0])
         elif row.event == "work_package_unblocked" and held.get("req"):
             named.add(str(held["req"]))
-        elif row.event == "catalog_req_admitted":
+        elif row.event in {"catalog_req_admitted", "repair_req_started"}:
             named.add(str(held.get("req")))
         elif row.event == "outcome_transitioned":
             named |= {str(req) for req in held.get("reqs") or ()}
@@ -897,14 +921,37 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     forward rule is a finding since RO-5 tranche 4.
 
     Returns:
-        The schema findings, else the structure findings, else the remaining check findings
-        including the forward rule; empty when the catalog is clean.
+        The schema findings and, beside them, each entry in another form than its last booked
+        one; else what `catalog_findings` finds; empty when the catalog is clean.
 
     """
-    errors = _schema_findings(project_root)
+    errors = schema_findings(project_root)
     if errors:
-        return errors
+        return errors + _entry_findings(project_root)
+    _advise_unverified(project_root)
     return catalog_findings(project_root, load_catalog(project_root), advise=True)
+
+
+def _entry_findings(project_root: Path) -> list[ValidationError]:
+    """Name each entry of a booked record in another form, though no model reads it (REQ-0023)."""
+    config = GzkitConfig.load(project_root / ".gzkit.json")
+    ledger = Ledger(project_root / config.paths.ledger)
+    booked = booked_forms(ledger)
+    entries = [entry for entry in stored_entries(project_root) if entry["id"] in booked]
+    return booked_form_findings(entries, ledger)
+
+
+def _advise_unverified(project_root: Path) -> None:
+    """Name every repair REQ whose start is marked unverified, on every run (REQ-0024)."""
+    config = GzkitConfig.load(project_root / ".gzkit.json")
+    forms = booked_forms(Ledger(project_root / config.paths.ledger))
+    if marked := sorted(name for name, form in forms.items() if form.unverified):
+        emit_advisory(
+            f"catalog-start: {len(marked)} repair REQ(s) hold a start marked unverified: "
+            f"{', '.join(marked)}. None is edited until the operator accepts its start with "
+            "`uv run gz wp req accept-start <REQ-id> --attestor <human> --operator-text "
+            '"<words>"` (REQ-0024).'
+        )
 
 
 def _bdd_findings(
@@ -926,16 +973,11 @@ def _bdd_findings(
     return bdd_findings(due, bindings)
 
 
-def catalog_findings(
-    project_root: Path, catalog: Catalog, *, advise: bool = False
-) -> list[ValidationError]:
-    """Run every check after the schemas on a catalog already read, held or staged.
-
-    `gz validate --catalog` reads the store through it; a catalog writer reads the catalog as
-    it would stand once written, so it refuses what the check would (RP-11 Path 1).
+def structure_findings(project_root: Path, catalog: Catalog) -> list[ValidationError]:
+    """Run the checks that stand first: while one finds anything, no edge or later check runs.
 
     Returns:
-        The structure findings, else the remaining check findings; empty when clean.
+        The catalog's structure findings; empty when it holds.
 
     """
     errors = (
@@ -944,33 +986,85 @@ def catalog_findings(
         else []
     )
     errors += _structure_findings(catalog, held_issueless(project_root))
-    errors += return_to_service_findings(catalog, project_root)
-    if errors:
-        return errors
+    return errors + return_to_service_findings(catalog, project_root)
+
+
+def reference_findings(project_root: Path, catalog: Catalog) -> list[ValidationError]:
+    """Check that every edge and deciding ADR resolves; one finding may name several records.
+
+    Returns:
+        The findings of `edge_findings` and `decision_findings`.
+
+    """
     config = GzkitConfig.load(project_root / ".gzkit.json")
-    needs = _needs(project_root, config)
+    needs, gates = frozenset(_needs(project_root, config)), _gates(project_root, config)
     governs = _governs(project_root, config)
-    errors = edge_findings(
-        catalog, needs=frozenset(needs), gates=_gates(project_root, config), governs=governs
-    )
+    errors = edge_findings(catalog, needs=needs, gates=gates, governs=governs)
     # A significant REQ's deciding ADR (contract § Rulings of 2026-12-20, operator "A").
-    errors += decision_findings(catalog, governs=governs)
+    return errors + decision_findings(catalog, governs=governs)
+
+
+def ledger_findings(
+    catalog: Catalog, ledger: Ledger, *, staged: bool = False
+) -> list[ValidationError]:
+    """Read where the store and the ledger disagree.
+
+    A ``staged`` catalog is not read against the last booked forms, as `catalog_findings` says.
+
+    Returns:
+        Every booked record the store lacks, unfinished write, edit booked around the lock and
+        record in another form than its last booked one.
+
+    """
+    errors = _booked_findings(ledger, catalog) + _booked_req_findings(ledger, catalog)
+    errors += _booked_order_findings(ledger, catalog)
+    errors += unfinished_write_findings(catalog, ledger)
+    errors += locked_edit_findings(catalog, ledger)
+    return errors if staged else errors + booked_form_findings(catalog_forms(catalog), ledger)
+
+
+def catalog_findings(
+    project_root: Path,
+    catalog: Catalog,
+    *,
+    advise: bool = False,
+    staged: bool = False,
+    past_structure: bool = False,
+) -> list[ValidationError]:
+    """Run every check after the schemas on a catalog already read, held or staged.
+
+    `gz validate --catalog` reads the store through it; a catalog writer reads the catalog as
+    it would stand once written, so it refuses what the check would (RP-11 Path 1). A
+    ``staged`` catalog holds a change the ledger does not hold yet, so it alone is not read
+    against the last booked forms. ``past_structure`` reads the remaining checks though a
+    structure finding stands, for a resume to judge the records it restores on all of them.
+
+    Returns:
+        The structure findings and, beside them, where the store and the ledger differ
+        (REQ-0023), the edge, BDD and forward checks waiting on the structure; every finding
+        when there are none or when ``past_structure``; empty when clean.
+
+    """
+    config = GzkitConfig.load(project_root / ".gzkit.json")
+    ledger = Ledger(project_root / config.paths.ledger)
+    structure = structure_findings(project_root, catalog)
+    if structure and not past_structure:
+        return structure + ledger_findings(catalog, ledger, staged=staged)
+    needs = _needs(project_root, config)
+    errors = structure + reference_findings(project_root, catalog)
     if advise and (undecided := undecided_asrs(catalog)):
         emit_advisory(
             f"catalog-asr: {len(undecided)} architecturally significant REQ(s) name no deciding "
             f"ADR yet: {', '.join(undecided)}. Name the ADR in decided_by once the decision is "
             "made (contract § Rulings of 2026-12-20)."
         )
-    ledger = Ledger(project_root / config.paths.ledger)
-    errors += _booked_findings(ledger, catalog) + _booked_req_findings(ledger, catalog)
-    errors += _booked_order_findings(ledger, catalog)
-    errors += unfinished_write_findings(catalog, ledger)
+    errors += ledger_findings(catalog, ledger, staged=staged)
     if advise and (stale := stale_approvals(catalog, ledger)):
         emit_advisory(
-            f"catalog-approval: {len(stale)} outcome(s) changed their REQ set since their "
-            f"specification was approved: {', '.join(stale)}. Renew each with `uv run gz catalog "
-            "approve <OUT-id> --specification <path> --attestor <you> --operator-text "
-            '"<words>"` (requirements model § 13.6 correction 2).'
+            f"catalog-approval: {len(stale)} outcome(s) changed their statement or REQ set "
+            f"since their specification was approved: {', '.join(stale)}. Renew each with "
+            "`uv run gz catalog approve <OUT-id> --specification <path> --attestor <you> "
+            '--operator-text "<words>"` (requirements model § 13.6 correction 2).'
         )
     errors += [
         _err("outcomes", breach)
@@ -999,12 +1093,12 @@ def _gap_message(gap: AdmissionGap) -> str:
         if gap.unestablished:
             parts.append(f"no admitted record of {', '.join(gap.unestablished)}")
         if gap.divergent:
-            parts.append(f"{', '.join(gap.divergent)} held otherwise than admitted")
+            parts.append(f"{', '.join(gap.divergent)} not in its last booked form")
         return (
             f"Outcome {gap.outcome}'s admission is unfinished and cannot be restored as "
             f"authorized: {'; '.join(parts)}. {_RESUME_WHY} A recovery never finalizes it "
-            "otherwise (operator, 2026-12-20): restore the store to the admitted records, or "
-            "put the incomplete admission to the operator."
+            "otherwise (operator, 2026-12-20): bring each record the store holds to its last "
+            "booked form, or put the incomplete admission to the operator."
         )
     return (
         f"Outcome {gap.outcome}'s admission is unfinished: the store lacks "
@@ -1013,14 +1107,126 @@ def _gap_message(gap: AdmissionGap) -> str:
     )
 
 
-def unfinished_write_findings(catalog: Catalog, ledger: Ledger) -> list[ValidationError]:
-    """Name every admission and approval the ledger booked and the store does not yet hold.
+def _approval_writes(gap: FormGap, booked: BookedForm) -> bool:
+    """Read whether `gz catalog approve --resume` writes the specification that differs.
+
+    It reads the store first, so a stored value the model refuses is restored by hand.
 
     Returns:
-        One finding per unfinished admission and per unapplied approval.
+        True when the ledger holds a specification and the stored one is another path or none.
+
+    """
+    if "specification" not in gap.fields or booked.record.get("specification") is None:
+        return False
+    held = {f: gap.stored[f] for f in ("specification",) if f in gap.stored}
+    others = {f: value for f, value in booked.record.items() if f != "specification"}
+    try:
+        Outcome.model_validate(others | held)
+    except PydanticValidationError:
+        return False
+    return True
+
+
+def _form_recovery(gap: FormGap, booked: BookedForm) -> str:
+    """Name the step that brings each differing field back, and the edit only where one may."""
+    if gap.edit_unwritten:
+        return f"finish the edit with `uv run gz catalog edit {gap.name} --resume`"
+    approved = _approval_writes(gap, booked)
+    unbooked = [field for field in gap.fields if field not in booked.record]
+    written = {*unbooked, *(("specification",) if approved else ())}
+    rest = [field for field in gap.fields if field not in written]
+    steps = [f"restore {', '.join(rest) if written else 'it'}"] if rest else []
+    if unbooked:
+        steps.append(f"take out {', '.join(unbooked)}")
+    if approved:
+        steps.append(f"write specification with `uv run gz catalog approve {gap.name} --resume`")
+    if any(field in EDITABLE[gap.model] for field in rest):
+        steps.append(f"make a change with `uv run gz catalog edit {gap.name}`")
+    return ", and ".join(steps)
+
+
+def _form_message(gap: FormGap) -> str:
+    name = gap.name
+    if gap.booked is not None:
+        record = gap.booked.record
+        held = {field: record[field] for field in gap.fields if field in record}
+        holds = [json.dumps(held, ensure_ascii=False)] if held else []
+        holds += [f"no {field}" for field in gap.fields if field not in record]
+        return (
+            f"{name} differs from its last booked form in {', '.join(gap.fields)}. A record "
+            "changes only through a verb that books the change first (REQ-0024), so this is a "
+            "hand edit, or a booked change whose store write failed. The ledger holds "
+            f"{' and '.join(holds)}: {_form_recovery(gap, gap.booked)}."
+        )
+    if gap.model is RepairReq:
+        return (
+            f"{name} has no start on the ledger. Every record is read against the form it "
+            "started in (REQ-0024). Book the start from the commit that first held it: `uv run "
+            f"gz wp req record-start {name} --commit <sha>`."
+        )
+    verb = "admit" if gap.model is Outcome else "req"
+    return (
+        f"{name} has no start on the ledger: it was never admitted. Every record is read against "
+        "the form it was admitted in (REQ-0024). Take it out of the store and admit it with "
+        f"`uv run gz catalog {verb}`."
+    )
+
+
+def booked_form_findings(
+    stored: Iterable[Mapping[str, Any]], ledger: Ledger
+) -> list[ValidationError]:
+    """Refuse a stored outcome or REQ that is not its last booked form (REQ-0024).
+
+    ``stored`` is each record's form, as `form_gaps` reads it.
+
+    Returns:
+        One finding per record, naming it and each field that differs.
+
+    """
+    return [
+        _err("outcomes" if gap.model is Outcome else "reqs", _form_message(gap))
+        for gap in form_gaps(stored, ledger)
+    ]
+
+
+def locked_edit_findings(catalog: Catalog, ledger: Ledger) -> list[ValidationError]:
+    """Refuse a booked edit of a record that was locked when it was booked (REQ-0025).
+
+    Returns:
+        One finding per edit, naming it and what locked the record.
+
+    """
+    return [
+        _err(
+            "reqs" if catalog.outcome_named(row.id) is None else "outcomes",
+            f"The edit of {row.id}'s {row.extra['field']} booked at {row.ts} changed a locked "
+            f"record: {lock.why} (REQ-0025). `gz catalog edit` refuses it, so the row was booked "
+            "around the verb. Void it with `uv run gz ledger correct --subject-event "
+            f"catalog_edited --subject-id {row.id} --subject-ts {row.ts} --disposition void "
+            "--cause agent-error --reason <text> --attestor <human>`, then restore the store to "
+            f"the content `uv run gz validate --catalog` names. {lock.way}",
+        )
+        for row, lock in locked_edits(catalog, ledger)
+    ]
+
+
+def unfinished_write_findings(catalog: Catalog, ledger: Ledger) -> list[ValidationError]:
+    """Name every admission, start and approval the ledger booked and the store lacks.
+
+    Returns:
+        One finding per unfinished admission, per unwritten repair REQ and per unapplied
+        approval.
 
     """
     errors = [_err("outcomes", _gap_message(gap)) for gap in admission_gaps(catalog, ledger)]
+    errors += [
+        _err(
+            "reqs",
+            f"Repair REQ {req} is booked and the store lacks it. {_RESUME_WHY} Finish it with "
+            f"`uv run gz wp req new {package} --resume {req}`.",
+        )
+        for req, package in unfinished_starts(catalog, ledger).items()
+    ]
     errors += [
         _err(
             "outcomes",

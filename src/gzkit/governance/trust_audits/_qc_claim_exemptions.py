@@ -191,6 +191,11 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # RP-11's outcome record (§ 13.6; rulings of 2026-12-17 and -18); no table or flag admits one.
     "requirements-catalog-outcome-identity": EXEMPTS_NONE,
     "requirements-catalog-outcome-sources": EXEMPTS_NONE,
+    # REQ-0024's replay of each record's last booked form; an unverified start is still held
+    # to its form, and no table or flag admits a finding.
+    "requirements-catalog-booked-form": EXEMPTS_NONE,
+    # REQ-0025's replay of the lock over each booked edit; no table or flag admits a finding.
+    "requirements-catalog-lock": EXEMPTS_NONE,
     # RP-12 O2's repair-requirement checks; no table or flag admits a finding.
     "requirements-catalog-repair-reqs": EXEMPTS_NONE,
     # Runs the MX hangar's hardening guards over the ledger's open sessions. No

@@ -45,7 +45,8 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
 - **What is checked.** The catalog as it would stand with the admission is read through
   every check `gz validate --catalog` runs, so a source that names no record, a module that
   names no path or an ADR that does not resolve is refused before anything is booked. A
-  store that already breaks the catalog's rules refuses every admission.
+  store that already breaks the catalog's rules refuses every admission; an outcome or
+  requirement whose content is at fault is corrected with [`gz catalog edit`](catalog-edit.md).
 - **A user-facing outcome.** It may enter before its feature file, scenarios and `@covers`
   tests exist; `gz validate --catalog` lists them until its REQs are SATISFIED or it is
   `verified`, and refuses what is missing from then on (requirements model decision 10).
@@ -63,13 +64,28 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   on the ledger and the verb names `--resume`. Until it is finished, every writer of the
   two files refuses new work, so a re-run of the first call cannot mint a duplicate, and
   `gz validate --catalog` reports it.
-- **`--resume`.** Restores exactly the records the ledger admitted, never minting and never
-  booking; it keeps every record it does not restore, and takes the full id or its short
-  form `OUT-nnnn`. When it cannot establish what was admitted, or finds an admitted id held
-  in another form while the admission is unfinished, it stops and reports the incomplete
-  admission and writes nothing; it never finalizes it otherwise, as a zero-REQ admission
-  least of all (operator, 2026-12-20). An admission is finished once every id it authorized
-  stands in the store; record content after that belongs to the edit and revision rules.
+- **`--resume`.** Restores exactly the records the ledger admitted, each in its last booked
+  form when a catalog verb changed it since, never minting and never booking; it keeps every
+  record it does not restore, and takes the full id or its short form `OUT-nnnn`. When it
+  cannot establish what was admitted, or finds the outcome or a REQ admitted into it held in
+  another form than its last booked one, it stops, names the record and each field that
+  differs, and writes nothing (`REQ-0023-catalog-resume-refuses-altered`); it never finalizes
+  it otherwise, as a zero-REQ admission least of all (operator, 2026-12-20). An admission is
+  finished once every id it authorized stands in the store in that form.
+
+  Each record is read as its file holds it: a value that only converts to the booked one,
+  `"1"` for `1` or `0` for `false`, is another value, and a record with a missing key, an extra
+  one or a value of the wrong type is still named with its fields. An id the store holds more than once is
+  refused by name, and so is a resume over any catalog file that fails its schema.
+
+  When several records are missing together, run the resumes `gz validate --catalog` names, in
+  its order. A restored record may point at one the ledger holds booked and the store still
+  lacks: that one's own resume brings it back. A restore that would itself break a rule is
+  refused with the finding, and writes nothing: the record points at what the ledger does not
+  hold, its capability is gone, another outcome holds its code or number, its specification
+  file does not exist, a user-facing outcome would then owe a feature file, scenario or test it
+  lacks, or another record's hand-edited reference to it would close a cycle or name the wrong
+  kind of record. A finding that reads the same without the restore stops nothing.
 
 The pool door's `Pulled` mark is not written: `gz validate --catalog` refuses the
 `feature_package` door until RP-4's feature package store exists.
@@ -81,7 +97,7 @@ The pool door's `Pulled` mark is not written: `gz validate --catalog` refuses th
 | 0 | The outcome was admitted, or the resume restored or found nothing to restore |
 | 1 | A required flag is missing or a resume carries an admission flag, or a catalog store is missing; nothing was booked or written |
 | 2 | Usage error |
-| 3 | A rule refused the admission, the store already breaks its rules, another write is unfinished, the store write failed after the booking, or the resume cannot restore as admitted |
+| 3 | A rule refused the admission, the store already breaks its rules, another write is unfinished, the store write failed after the booking, or the resume finds a record in another form than its last booked one or held more than once, finds a catalog file that fails its schema, or cannot restore as admitted without breaking a rule |
 
 ## Examples
 
@@ -137,7 +153,8 @@ a directory:
 tmp'). Finish it with `uv run gz catalog admit --resume
 OUT-0003-catalog-resume`, which restores exactly what was admitted or stops.
 $ uv run gz catalog admit --resume OUT-0003-catalog-resume
-Restored REQ-0013-admit-books-before-it-writes as admitted; nothing was booked.
+Restored REQ-0013-admit-books-before-it-writes as last booked; nothing was
+booked.
 $ uv run gz catalog admit --resume OUT-0001-catalog-intake
 OUT-0001-catalog-intake's admission is finished; nothing to restore.
 ```

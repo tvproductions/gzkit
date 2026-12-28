@@ -24,6 +24,7 @@ from gzkit.governance.trust_audits.catalog import audit_catalog
 from gzkit.order_ledger import OrderLedgerError
 from gzkit.work_package_fence import fenced_packages
 from tests.commands.common import CliRunner, _quick_init
+from tests.governance.test_catalog import seat_starts
 from tests.test_order_ledger import _raised
 
 
@@ -686,6 +687,7 @@ class WorkOrderTests(_OrderCase):
         self.store("outcomes", [_OUTCOME, other])
         self.store("work_packages", packages["work_packages"])
         self.store("reqs", reqs)
+        seat_starts(Path.cwd())
         for package in ("WP-0002-resume", "WP-0003-again"):
             self.wp("initiate", package, "--operator-text", "build it")
         self.new("resume", package="WP-0002-resume")
@@ -747,6 +749,8 @@ class WorkOrderTests(_OrderCase):
         self.freeze("REQ-0001-resume@3")
         self.new("second", package="WP-0002-resume")
         self.store("outcomes", [{**_OUTCOME, "modules": ["docs/"]}])
+        # booked as stored, so what refuses is the dropped path and not a hand edit (REQ-0024)
+        seat_starts(Path.cwd())
         output = self.refused("REQ-0004-new@1", order="WO-0002-second")
         self.assertIn("src/", output)
         self.assertIn("data/catalog/outcomes.json", output)
@@ -799,7 +803,7 @@ class OrderRedirectNamesTests(_LifecycleCase):
         self.new("matcher")
         handed: list[Any] = []
 
-        def record(_catalog: object, _ledger: object, move: Any) -> None:
+        def record(_catalog: object, _ledger: object, move: Any, **_reads: object) -> None:
             handed.append(move)
             msg = "captured"
             raise OrderLedgerError(msg)

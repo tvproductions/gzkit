@@ -6,16 +6,16 @@ repair: the bound the pipeline only declared is held here, on the production
 path, from `work_package_dispatched` rows.
 
 The bound counts against a frozen subject, never a free label (ruling 14): a
-REQ of the package's or the order's baseline at its revision. A repair package's
-run is its orders' (RP-12 ruling 44), so its dispatch, block and unblock name the
-order, and a carried issue is never a subject (RP-12 ruling 64).
-The count follows the subject across packages (ruling 15), so a new package at
-the same revision starts where the last one stopped. No verb raises a REQ's
-revision, so past the bound new work is a REQ that supersedes it, whose count
-starts clean (RP-12 rulings 83 and 89). A subject's first dispatch is free, a review
-anywhere in its package arms it, and each later implementing dispatch is a fix
-cycle (ruling 16). The cycle past `MAX_REVIEW_FIX_CYCLES` is refused whatever was
-ruled (ruling 6).
+REQ of the package's or the order's baseline. A repair package's run is its orders'
+(RP-12 ruling 44), so its dispatch, block and unblock name the order, and a carried
+issue is never a subject (RP-12 ruling 64).
+The count follows the requirement across packages (ruling 15) and at every counter:
+a raised `revision` is an editorial clarification and resets no count (REQ-0024), so
+a new package starts where the last one stopped. Past the bound new work is a REQ
+that supersedes it, whose count starts clean (RP-12 rulings 83 and 89). A subject's
+first dispatch is free, a review anywhere in its package arms it, and each later
+implementing dispatch is a fix cycle (ruling 16). The cycle past
+`MAX_REVIEW_FIX_CYCLES` is refused whatever was ruled (ruling 6).
 
 An unblock must name an exit when its block found a subject newly at the bound
 (ruling 12). A hold stops only those subjects (ruling 17) and leaves them open to
@@ -437,7 +437,10 @@ def run_positions(catalog: Catalog, ledger: Ledger) -> list[RunPosition]:
 
 
 def count_fix_cycles(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
-    """Count each subject's fix cycles from `(package, subject, role)` rows, oldest first.
+    """Count each requirement's fix cycles from `(package, subject, role)` rows, oldest first.
+
+    A subject `REQ-id@revision` is counted as its requirement, since a raised counter resets
+    no count (REQ-0024); an order, which carries no counter, is its own subject.
 
     A subject's first implementing dispatch is free. After it, a review anywhere in
     the package arms every subject that package has started (ruling 16), a review of
@@ -447,14 +450,15 @@ def count_fix_cycles(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
     dispatch is not a review and arms nothing (RP-12 ruling 132).
 
     Returns:
-        Each subject's fix cycles.
+        Each requirement's fix cycles, keyed by its id without a revision.
 
     """
     cycles: dict[str, int] = {}
     started: set[str] = set()
     armed: set[str] = set()
     in_package: dict[str, set[str]] = {}
-    for package, subject, role in rows:
+    for package, named, role in rows:
+        subject = _requirement(named)
         cycles.setdefault(subject, 0)
         started_here = in_package.setdefault(package, set())
         if role in _REVIEWING:
@@ -475,6 +479,10 @@ def count_fix_cycles(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
 
 def _req_subject(req: str, revision: int) -> str:
     return f"{req}@{revision}"
+
+
+def _requirement(subject: str) -> str:
+    return subject.partition("@")[0]
 
 
 def _require_order(package: WorkPackage, order: str | None, verb: str) -> None:
@@ -770,7 +778,7 @@ def record_work_package_dispatch(
         if request.order is not None:
             _check_not_stopped(ledger, package.id, request.order)
         rows = [*_dispatch_rows(ledger), (package.id, subject, request.role)]
-        if count_fix_cycles(rows)[subject] > MAX_REVIEW_FIX_CYCLES:
+        if count_fix_cycles(rows)[_requirement(subject)] > MAX_REVIEW_FIX_CYCLES:
             _refuse(
                 f"{subject} has used the bound of {MAX_REVIEW_FIX_CYCLES} fix cycles; no "
                 f"further repair cycle runs. Block and take an exit: {', '.join(EXITS)}."
@@ -1251,7 +1259,7 @@ def _block_event(
     )
     subjects = list(starmap(_req_subject, sorted(baseline.items())))
     counted = count_fix_cycles(_dispatch_rows(ledger))
-    cycles = {subject: counted.get(subject, 0) for subject in subjects}
+    cycles = {subject: counted.get(_requirement(subject), 0) for subject in subjects}
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
     reach, resolver = stop_route(request.trigger, order)
@@ -1265,7 +1273,7 @@ def _block_event(
             "next_operator_action": request.next_action.strip(),
             "fix_cycles": cycles,
             "refutations": {
-                subject: refutations.get(subject.partition("@")[0], 0) for subject in cycles
+                subject: refutations.get(_requirement(subject), 0) for subject in cycles
             },
             "bound": MAX_REVIEW_FIX_CYCLES,
             "at_bound": [

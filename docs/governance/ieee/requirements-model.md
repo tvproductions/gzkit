@@ -176,7 +176,9 @@ this split: its ROADMAP is the catalog, its BACKLOG is the ledger.
 `queued → designing → specified → planned → in_progress → implemented → reviewed → verified → validated → released`,
 with the side states `blocked` and `deferred`. Each transition needs a named ledger event as its
 evidence. `verified` means every member REQ is SATISFIED at its current revision and review findings
-are resolved. Only a Gate 5 human attestation on the outcome, made after reading the inspector's
+are resolved. *Note 2026-12-28* ([RP-12 ruling 31](../harbor-ro12-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ is
+SATISFIED by its newest proof whatever its `revision`, which counts clarifications and resets no
+proof. Only a Gate 5 human attestation on the outcome, made after reading the inspector's
 report, moves `verified` to `validated`. It is one act, recorded at the close of the outcome's work
 package, and that close moves the outcome (operator ruling 2026-10-29, *"A"*; the drydock
 contract's § Rulings of 2026-10-29). *Amended 2026-11-03* (§ 12): Gate 5 sits at the work order,
@@ -231,7 +233,9 @@ accounting for each order's result and any unfinished work.
 A work package delivers exactly one outcome. It freezes that outcome's REQ set as its baseline,
 carries the task cards that execute it, and closes by the 100% rule: every REQ in the baseline
 SATISFIED at its current revision or moved out by a recorded disposition, and nothing landed that no
-REQ asked for. The outcome outlives its work packages: a reopened outcome takes a new work package,
+REQ asked for. *Note 2026-12-28* ([RP-12 ruling 31](../harbor-ro12-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ's
+`revision` counts clarifications and resets no proof, so a REQ proven before a clarification is
+still SATISFIED. The outcome outlives its work packages: a reopened outcome takes a new work package,
 with a ledger record naming the REQs that changed and why, and the first package's record stays
 intact. A small feature is itself the outcome; no redundant layer is created to hold it. This
 replaces the general arrangement's "a work package selects the REQs sharing one contract": an

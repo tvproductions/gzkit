@@ -558,6 +558,9 @@ class CatalogProducerProbeTests(unittest.TestCase):
             ("outcome_transitioned", "gzkit.catalog_ledger.record_outcome_transition"),
             ("req_proof_recorded", "gzkit.catalog_ledger.record_req_proof"),
             ("catalog_req_admitted", "gzkit.catalog_ledger.book_req_admission"),
+            ("catalog_edited", "gzkit.catalog_ledger.book_edit"),
+            ("repair_req_started", "gzkit.catalog_ledger.book_req_start"),
+            ("repair_req_start_accepted", "gzkit.catalog_ledger.book_start_acceptance"),
             ("outcome_specification_approved", "gzkit.catalog_ledger.book_approval"),
         ):
             with self.subTest(event_type=event_type):
@@ -572,6 +575,9 @@ class CatalogProducerProbeTests(unittest.TestCase):
             ("outcome_transitioned", "record_outcome_transition"),
             ("req_proof_recorded", "record_req_proof"),
             ("catalog_req_admitted", "book_req_admission"),
+            ("catalog_edited", "book_edit"),
+            ("repair_req_started", "book_req_start"),
+            ("repair_req_start_accepted", "book_start_acceptance"),
             ("outcome_specification_approved", "book_approval"),
         ):
             with (
@@ -594,6 +600,17 @@ class CatalogProducerProbeTests(unittest.TestCase):
         with patch.object(catalog_ledger, "admitted_reqs", return_value={}):
             observation = probe_producer("catalog_req_admitted")
         self.assertEqual(observation.status, "failed")
+        real_forms = catalog_ledger.booked_forms
+
+        def verified_forms(ledger: Any) -> Any:
+            return {k: form._replace(unverified=False) for k, form in real_forms(ledger).items()}
+
+        with patch.object(catalog_ledger, "booked_forms", verified_forms):
+            observation = probe_producer("repair_req_start_accepted")
+        self.assertEqual(observation.status, "failed")
+        with patch.object(catalog_ledger, "booked_forms", return_value={}):
+            for event_type in ("catalog_edited", "repair_req_started"):
+                self.assertEqual(probe_producer(event_type).status, "failed", event_type)
         real_approval = catalog_ledger.compose_approval
 
         def approve_without_words(catalog: Any, ledger: Any, outcome: str, **terms: Any) -> Any:
