@@ -140,6 +140,14 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 - The act that books an existing repair requirement's start: `gz wp req record-start <REQ-id> --commit <sha> [--unverified]`.
 - The operator's act that clears the *unverified* mark: `gz wp req accept-start <REQ-id> --attestor <human> --operator-text "<words>"`.
 
+**The ledger names, ruled 2026-12-27** (operator, verbatim: *"A"*, to keeping all three):
+
+- `repair_req_started`: the event recording a repair requirement's first form.
+- `repair_req_start_accepted`: the event recording the operator's acceptance of an *unverified* start.
+- `reopened`: the field of `outcome_transitioned` listing the requirements a reopening unlocks.
+
+**A ledger correction and the lock, ruled 2026-12-27** (operator, verbatim: *"A"*, to "only a void unlocks"): a voided freeze, landed close or withdrawal never bound or withdrew anything, so it locks nothing. A discharged one did happen, and the lock holds. Options put: A, this; B, neither unlocks; C, both do.
+
 ## Carried to the build, from the third review
 
 Eight minor notes, none blocking. The requirement text is left as reviewed; these go into the order's risk note at the freeze and the closing reviewer's brief:
