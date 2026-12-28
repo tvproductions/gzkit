@@ -96,6 +96,8 @@
 
 Each evidence entry is a unit test on a temporary catalog and ledger, in the file named.
 
+**A package written and never initiated, ruled 2026-12-28** (operator, verbatim: *"A"*, to "Do you rule A, that a package written but never initiated does not block a withdrawal?"): `REQ-0027` criterion 7's *"the later is refused on what the earlier wrote"* holds where what the earlier wrote blocks the later. A withdrawal that wins refuses the new package and the initiation; an initiation that wins refuses the withdrawal. A package only written is not open (criteria 1 and 2, and the statement), so the withdrawal that follows it is accepted, and that package's initiation is then refused. Raised by the order's closing review, finding `ro0004-withdrawal-race-allows-both-package-write-and-withdrawal`. Options put: A, this; B, a written package blocks a withdrawal too, by a new requirement.
+
 ## Where each finding went
 
 | Finding | Settled by | Where |
