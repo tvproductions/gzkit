@@ -98,6 +98,23 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 
 **A package written and never initiated, ruled 2026-12-28** (operator, verbatim: *"A"*, to "Do you rule A, that a package written but never initiated does not block a withdrawal?"): `REQ-0027` criterion 7's *"the later is refused on what the earlier wrote"* holds where what the earlier wrote blocks the later. A withdrawal that wins refuses the new package and the initiation; an initiation that wins refuses the withdrawal. A package only written is not open (criteria 1 and 2, and the statement), so the withdrawal that follows it is accepted, and that package's initiation is then refused. Raised by the order's closing review, finding `ro0004-withdrawal-race-allows-both-package-write-and-withdrawal`. Options put: A, this; B, a written package blocks a withdrawal too, by a new requirement.
 
+## What this work is for, confirmed 2026-12-28
+
+Written late, after the build and three reviews, and confirmed by the operator (verbatim: *"confirm, I like how requirements are tool-managed."*). The page before Gate 5 is compared with this.
+
+**What gzkit will be able to do.** Once a requirement is in the catalog, the operator can manage it through commands, with every change on the record:
+
+- Edit it, with a note of who changed what and who approved it.
+- Trust that it locks once work is judged against it.
+- Reopen it on the operator's word, naming what may change and why.
+- Withdraw an outcome that will never ship, unless a package for it is already underway. One that was only written down doesn't count.
+
+**What is left alone.** The one outcome already in the catalog isn't touched. The later paths aren't started. The missing list of 11 unverified requirements and the case waived for `REQ-0023` wait for a small follow-up order, whose two requirements the operator has approved.
+
+**How the work finishes.** RO-0004 stays whole and doesn't restart. Reviews are over after three rounds. Only a problem that could happen in normal use, or damage the ledger or the sign-off, holds it up. The rest go to the operator as one list.
+
+**How the operator will know it worked.** One plain page with a real command to run, before the sign-off is asked for.
+
 ## Where each finding went
 
 | Finding | Settled by | Where |
