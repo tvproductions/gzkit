@@ -2578,6 +2578,13 @@ class WorkPackageBlockedEvent(_EventBase):
         pattern=f"^{DISPATCH_ID_PATTERN}$",
         description="The performer whose stamped call booked the stop (ruling 207)",
     )
+    unwritten: tuple[str, ...] = Field(
+        (),
+        description=(
+            "On an operator's decision owed, the repair REQs superseding a baseline REQ that "
+            "were started and not in the store at the stop (REQ-0026); empty on a block before it"
+        ),
+    )
 
     @model_validator(mode="after")
     def _stop_fits_its_trigger(self) -> Self:

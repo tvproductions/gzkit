@@ -132,6 +132,63 @@ class WithdrawalTests(_WithdrawCase):
         self.assertEqual(self.states(), ["queued", "withdrawn"])
 
     @covers(_REQ)
+    def test_a_discharged_initiation_still_holds_it(self) -> None:
+        """Criterion 2: only a void takes an act away (operator, 2026-12-27)."""
+        self.work_package()
+        _correct("work_package_transitioned", _WORK, "discharged")
+        self.assertIn(f"package {_WORK}, none of its orders open", self.refused_withdrawal())
+
+    @covers(_REQ)
+    def test_a_voided_initiation_does_not_hold_it(self) -> None:
+        """Criterion 1: the package was never initiated."""
+        self.work_package()
+        _correct("work_package_transitioned", _WORK, "void")
+        self.withdraw()
+        self.assertEqual(self.states(), ["queued", "withdrawn"])
+
+    @covers(_REQ)
+    def test_a_discharged_package_close_does_not_hold_it(self) -> None:
+        """Criterion 1: the package did close."""
+        self.work_package()
+        self.close("package", _WORK, "terminate")
+        _correct("work_package_transitioned", _WORK, "discharged")
+        self.withdraw()
+        self.assertEqual(self.states(), ["queued", "withdrawn"])
+
+    @covers(_REQ)
+    def test_a_voided_package_close_still_holds_it(self) -> None:
+        """Criterion 2: the package never closed."""
+        self.work_package()
+        self.close("package", _WORK, "terminate")
+        _correct("work_package_transitioned", _WORK, "void")
+        self.assertIn(f"package {_WORK}, none of its orders open", self.refused_withdrawal())
+
+    @covers(_REQ)
+    def test_the_refusal_names_an_order_whose_opening_was_discharged_not_voided(self) -> None:
+        """Criterion 2."""
+        self.work_package()
+        for slug in ("first", "second"):
+            self.open_order(_WORK, slug)
+        _correct("order_transitioned", "WO-0001-first", "discharged")
+        _correct("order_transitioned", "WO-0002-second", "void")
+        output = self.refused_withdrawal()
+        self.assertIn(f"package {_WORK}, its open orders WO-0001-first", output)
+        self.assertNotIn("WO-0002-second", output)
+
+    @covers(_REQ)
+    def test_the_refusal_names_an_order_whose_close_was_voided_not_discharged(self) -> None:
+        """Criterion 2."""
+        self.work_package()
+        for slug in ("first", "second"):
+            self.open_order(_WORK, slug)
+        for order, disposition in (("WO-0001-first", "discharged"), ("WO-0002-second", "void")):
+            self.close("order", order, "terminate")
+            _correct("order_transitioned", order, disposition)
+        output = self.refused_withdrawal()
+        self.assertIn(f"package {_WORK}, its open orders WO-0002-second", output)
+        self.assertNotIn("WO-0001-first", output)
+
+    @covers(_REQ)
     def test_a_terminated_order_and_its_packages_close_move_nothing(self) -> None:
         """Criterion 3, on closes booked as ledger rows written for this test.
 

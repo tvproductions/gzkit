@@ -741,8 +741,13 @@ def work_package_lane(catalog: Catalog, work_package: str) -> str:
     return "heavy" if outcome.user_facing else "lite"
 
 
-def work_package_state(ledger: Ledger, work_package: str) -> str | None:
+def work_package_state(
+    ledger: Ledger, work_package: str, *, stream: Literal["live", "evidence"] = "live"
+) -> str | None:
     """Read the package's lifecycle state from the ledger.
+
+    ``live`` reads the state in force. ``evidence`` counts a discharged move too, since that
+    move did happen and only a void takes it away (operator, 2026-12-27).
 
     Returns:
         The state its last `work_package_transitioned` moved it to, or None before
@@ -751,7 +756,7 @@ def work_package_state(ledger: Ledger, work_package: str) -> str | None:
     """
     moves = [
         row
-        for row in ledger.query(event_type="work_package_transitioned")
+        for row in ledger.query(event_type="work_package_transitioned", stream=stream)
         if same_package(row.extra.get("work_package"), work_package)
     ]
     return moves[-1].extra["to_state"] if moves else None
@@ -924,17 +929,20 @@ def _check_frozen(
         )
 
 
-def package_order_moves(ledger: Ledger, work_package: str) -> dict[str, dict[str, object]]:
+def package_order_moves(
+    ledger: Ledger, work_package: str, *, stream: Literal["live", "evidence"] = "live"
+) -> dict[str, dict[str, object]]:
     """Read the latest move of each order in a package, from its `order_transitioned` rows.
 
     Every order is born on the ledger (RP-12 ruling 52), so the rows alone name them.
+    ``stream`` selects the reading as `work_package_state`'s does.
 
     Returns:
         Each order's id to its latest move's fields, in the order the orders were opened.
 
     """
     latest: dict[str, dict[str, object]] = {}
-    for row in ledger.query(event_type="order_transitioned"):
+    for row in ledger.query(event_type="order_transitioned", stream=stream):
         if same_package(row.extra.get("work_package"), work_package):
             latest[str(row.extra["order"])] = row.extra
     return latest
@@ -944,6 +952,8 @@ def open_work_naming(catalog: Catalog, ledger: Ledger, outcome: str) -> tuple[st
     """Name each open package that delivers an outcome, with its orders still open (REQ-0027).
 
     A package is open from its initiation to its close, so one never initiated holds nothing.
+    Both are acts, so a discharged one still counts and a voided one does not (operator,
+    2026-12-27); its orders are read the same way.
 
     Returns:
         One phrase per open package, empty when none is open.
@@ -953,9 +963,9 @@ def open_work_naming(catalog: Catalog, ledger: Ledger, outcome: str) -> tuple[st
     for package in catalog.work_packages:
         if package.outcome != outcome:
             continue
-        if work_package_state(ledger, package.id) in {None, "closed"}:
+        if work_package_state(ledger, package.id, stream="evidence") in {None, "closed"}:
             continue
-        moves = package_order_moves(ledger, package.id)
+        moves = package_order_moves(ledger, package.id, stream="evidence")
         orders = [order for order, move in moves.items() if move["to_state"] != "closed"]
         held = f"its open orders {', '.join(orders)}" if orders else "none of its orders open"
         named.append(f"package {package.id}, {held}")

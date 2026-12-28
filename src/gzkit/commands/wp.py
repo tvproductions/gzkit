@@ -1022,7 +1022,12 @@ def wp_block_cmd(
     try:
         block = BlockRequest.model_validate({**request, "reason": reason})
         event = record_work_package_block(
-            catalog, ledger, block, refutations=refutations, stamped_id=stamped_dispatch_id
+            catalog,
+            ledger,
+            block,
+            refutations=refutations,
+            stamped_id=stamped_dispatch_id,
+            prepare=lambda _reading: _context()[1],
         )
     except ValueError as exc:
         raise PolicyBreachError(str(exc)) from exc

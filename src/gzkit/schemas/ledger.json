@@ -3065,6 +3065,9 @@
             "null"
           ],
           "pattern": "^D-[0-9a-f]{16}$"
+        },
+        "unwritten": {
+          "type": "array"
         }
       }
     },

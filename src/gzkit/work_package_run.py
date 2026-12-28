@@ -50,7 +50,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
-from gzkit.catalog_ledger import reopened_since, successors_started_since, unfinished_starts
+from gzkit.catalog_ledger import (
+    catalog_forms,
+    form_gaps,
+    reopened_since,
+    successors_started_since,
+    unfinished_starts,
+    unwritten_successors,
+)
 from gzkit.core.domain.identifiers import DispatchId, same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
@@ -71,6 +78,7 @@ from gzkit.events import (
     WorkPackageUnblockedEvent,
     stop_route,
 )
+from gzkit.governance.trust_audits.catalog import booked_form_findings
 from gzkit.models.catalog import RepairReq
 from gzkit.mx.inspection_points import BookedReview, booked_review
 from gzkit.mx.record_rows import open_inspector_lines
@@ -1170,6 +1178,7 @@ def record_work_package_block(
     paused_find: bool = False,
     stamped_id: str | None = None,
     by_tag_clear: bool = False,
+    prepare: Callable[[Ledger], Catalog] | None = None,
 ) -> WorkPackageBlockedEvent:
     """Book a stop: the package or order awaits its resolver, with the runtime's own facts.
 
@@ -1184,23 +1193,33 @@ def record_work_package_block(
     `refutations` is the acceptance runtime's own count, keyed by obligation.
     The stop's reach and resolver are read from its trigger, never typed (ruling 207).
 
+    The reading and the booking are one act under the ledger's write lock, so what the stop
+    says the store did not hold is so when it is booked (REQ-0026). *prepare* reads the
+    catalog again inside the lock; without it the stop is composed on *catalog*.
+
     Returns:
         The event booked.
 
     """
-    package = _package(catalog, request.work_package)
-    order = _stop_order(ledger, package, request, stamped_id=stamped_id, by_tag_clear=by_tag_clear)
-    event = _block_event(
-        catalog,
-        ledger,
-        package,
-        request,
-        order,
-        refutations=refutations,
-        paused_find=paused_find,
-        finder=stamped_id or None,
-    )
-    return ledger.book(event)
+
+    def compose(reading: Ledger) -> WorkPackageBlockedEvent:
+        held = catalog if prepare is None else prepare(reading)
+        package = _package(held, request.work_package)
+        order = _stop_order(
+            reading, package, request, stamped_id=stamped_id, by_tag_clear=by_tag_clear
+        )
+        return _block_event(
+            held,
+            reading,
+            package,
+            request,
+            order,
+            refutations=refutations,
+            paused_find=paused_find,
+            finder=stamped_id or None,
+        )
+
+    return ledger.book_checked(compose)
 
 
 def inspector_stop_event(
@@ -1267,6 +1286,8 @@ def _block_event(
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
     reach, resolver = stop_route(request.trigger, order)
+    # The operator's decision owed is the one stop an exit answers (`_check_exits`).
+    takes_exit = request.trigger == "operator-decision"
     return WorkPackageBlockedEvent.model_validate(
         {
             "event": "work_package_blocked",
@@ -1293,6 +1314,7 @@ def _block_event(
             "resolver": resolver,
             "surface": (request.surface or "").strip() or None if reach == "surface" else None,
             "dispatch_id": finder,
+            "unwritten": unwritten_successors(catalog, ledger, baseline) if takes_exit else (),
         }
     )
 
@@ -1387,31 +1409,44 @@ def _check_departure(package: WorkPackage, ledger: Ledger, req: str, blocked_at:
         _refuse(f"No waiver on {req} is recorded since the block; `gz wp change` records it.")
 
 
-def _check_superseded(catalog: Catalog, ledger: Ledger, held: RepairReq, blocked_at: str) -> None:
+def _check_superseded(
+    catalog: Catalog, ledger: Ledger, held: RepairReq, block: LedgerEvent
+) -> None:
     """Refuse a reopen exit with no requirement superseding *held* written since the block.
 
     A start is booked before the store is written, so a successor counts once the store
-    holds it too; one whose store write failed is finished by its resume first.
+    holds it too, in its last booked form. One started before the block counts so only where
+    the block says the store did not hold it then; a block before REQ-0026 says so of none.
     """
-    started = successors_started_since(ledger, held.id, blocked_at)
-    unfinished = unfinished_starts(catalog, ledger)
-    if any(successor not in unfinished for successor in started):
-        return
-    if started:
-        successor = started[-1]
+    unwritten = block.extra.get("unwritten") or ()
+    started = successors_started_since(ledger, held.id, block.ts, unwritten)
+    if not started:
         _refuse(
-            f"{successor}, superseding {held.id}, has its start on the ledger and no record in "
-            "the store, so it is not written yet (REQ-0026). Finish it with `uv run gz wp req "
-            f"new {unfinished[successor]} --resume {successor}`, then take the exit."
+            f"No requirement superseding {held.id} is written since the block, and a repair "
+            "requirement changes only so (REQ-0026). On the operator's word, write it with "
+            f"`uv run gz wp req new {held.held_on} --supersedes {held.id}`, then take the exit."
         )
+    stored = [form for form in catalog_forms(catalog) if form["id"] in started]
+    differing = {gap.name for gap in form_gaps(stored, ledger)}
+    if {form["id"] for form in stored} - differing:
+        return
+    successor = started[-1]
+    if successor in differing:
+        findings = booked_form_findings([f for f in stored if f["id"] == successor], ledger)
+        _refuse(
+            f"{' '.join(finding.message for finding in findings)} Until then no requirement "
+            f"superseding {held.id} is written since the block (REQ-0026); once `uv run gz "
+            "validate --catalog` passes, take the exit."
+        )
+    held_on = unfinished_starts(catalog, ledger)[successor]
     _refuse(
-        f"No requirement superseding {held.id} is written since the block, and a repair "
-        "requirement changes only so (REQ-0026). On the operator's word, write it with "
-        f"`uv run gz wp req new {held.held_on} --supersedes {held.id}`, then take the exit."
+        f"{successor}, superseding {held.id}, has its start on the ledger and no record in "
+        "the store, so it is not written yet (REQ-0026). Finish it with `uv run gz wp req "
+        f"new {held_on} --resume {successor}`, then take the exit."
     )
 
 
-def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, blocked_at: str) -> None:
+def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, block: LedgerEvent) -> None:
     """Refuse a reopen exit whose act is not on record since the block (REQ-0026).
 
     A repair requirement has no outcome to reopen: its act is one that supersedes it.
@@ -1420,8 +1455,8 @@ def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, blocked_at: str
         _refuse(f"{req} has reopened once; only departure, hold and terminate remain.")
     held = next((entry for entry in catalog.reqs if entry.id == req), None)
     if isinstance(held, RepairReq):
-        _check_superseded(catalog, ledger, held, blocked_at)
-    elif not reopened_since(ledger, req, blocked_at):
+        _check_superseded(catalog, ledger, held, block)
+    elif not reopened_since(ledger, req, block.ts):
         outcome = held.member_of if held is not None else "<OUT-id>"
         _refuse(
             f"No reopening naming {req} is on record since the block, and the exit reports one "
@@ -1678,7 +1713,7 @@ def _check_exits(
     if request.exit_taken == "departure":
         _check_departure(package, ledger, str(request.req), block.ts)
     if request.exit_taken == "reopen":
-        _check_reopening(catalog, ledger, str(request.req), block.ts)
+        _check_reopening(catalog, ledger, str(request.req), block)
     return covered
 
 

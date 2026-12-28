@@ -60,7 +60,7 @@ from gzkit.ledger_corrections import CORRECTION_EVENT, evidence_events
 from gzkit.models.catalog import Catalog, CatalogReq, Outcome, RepairReq
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 
     from gzkit.ledger import Ledger, LedgerEvent
 
@@ -1234,13 +1234,18 @@ def reopened_since(ledger: Ledger, req: str, since: str) -> bool:
     return any(req in reopening[1] for reopening in named if reopening is not None)
 
 
-def successors_started_since(ledger: Ledger, req: str, since: str) -> list[str]:
+def successors_started_since(
+    ledger: Ledger, req: str, since: str, unwritten: Collection[str] = ()
+) -> list[str]:
     """Read the repair requirements superseding *req* whose writing started after *since*.
+
+    One in *unwritten* started earlier and the store did not hold it at *since*, as the stop
+    booked then says (`unwritten_successors`), so its writing was not over and it is read too.
 
     A start `gz wp req record-start` booked names the commit it was read from: that
     requirement was written before its start was booked, so it is not one written since.
     A start is booked before the store is written, so one whose store write failed is here
-    too; `unfinished_starts` tells it apart.
+    too; the store tells it apart.
 
     Returns:
         Their ids, in the order booked.
@@ -1249,9 +1254,29 @@ def successors_started_since(ledger: Ledger, req: str, since: str) -> list[str]:
     return [
         str(row.extra["req"])
         for row in ledger.query(event_type="repair_req_started", stream="evidence")
-        if row.ts > since
+        if (row.ts > since or row.extra["req"] in unwritten)
         and row.extra["record"].get("supersedes") == req
         and row.extra.get("commit") is None
+    ]
+
+
+def unwritten_successors(catalog: Catalog, ledger: Ledger, reqs: Iterable[str]) -> list[str]:
+    """Read the started successors of *reqs* that the store holds no superseding record of.
+
+    A stop books them, since no row says when a store write ended (REQ-0026). A successor
+    the store holds in another form that still supersedes the requirement is not among them:
+    it may have been written in full and changed since, so it is not read as unwritten.
+
+    Returns:
+        Their ids, by requirement, in the order booked.
+
+    """
+    held = {(record.id, record.supersedes) for record in catalog.reqs}
+    return [
+        successor
+        for req in reqs
+        for successor in successors_started_since(ledger, req, "")
+        if (successor, req) not in held
     ]
 
 
