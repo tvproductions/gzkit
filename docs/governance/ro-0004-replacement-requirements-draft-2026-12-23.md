@@ -98,6 +98,8 @@ Each evidence entry is a unit test on a temporary catalog and ledger, in the fil
 
 **A package written and never initiated, ruled 2026-12-28** (operator, verbatim: *"A"*, to "Do you rule A, that a package written but never initiated does not block a withdrawal?"): `REQ-0027` criterion 7's *"the later is refused on what the earlier wrote"* holds where what the earlier wrote blocks the later. A withdrawal that wins refuses the new package and the initiation; an initiation that wins refuses the withdrawal. A package only written is not open (criteria 1 and 2, and the statement), so the withdrawal that follows it is accepted, and that package's initiation is then refused. Raised by the order's closing review, finding `ro0004-withdrawal-race-allows-both-package-write-and-withdrawal`. Options put: A, this; B, a written package blocks a withdrawal too, by a new requirement.
 
+**A known limit of the reopen exit, accepted 2026-12-28** (operator, verbatim: *"I choose A"*, to "Accept it for now"): `REQ-0026` criterion 8 fails in one case. A successor's store write fails, its start is voided, the stop is booked, and the start is then reinstated and the write finished; the exit refuses it as not written since the stop. It books nothing false, and writing another successor gets past it. Raised by the third closing review, finding `ro0004-reopen-exit-refuses-successor-written-after-reinstatement`, and listed as `DSC-0020`.
+
 ## What this work is for, confirmed 2026-12-28
 
 Written late, after the build and three reviews, and confirmed by the operator (verbatim: *"confirm, I like how requirements are tool-managed."*). The page before Gate 5 is compared with this.
