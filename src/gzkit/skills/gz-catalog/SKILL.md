@@ -1,14 +1,14 @@
 ---
 name: gz-catalog
 persona: main-session
-description: Use on the operator's word to write a capability, admit an outcome, add a REQ, edit a record, move an outcome or approve its specification through gz catalog.
+description: Use on the operator's word to write a capability, admit an outcome, add a REQ, edit a record, move or reopen an outcome or approve its specification through gz catalog.
 category: governance-infrastructure
 lifecycle_state: active
 disable-model-invocation: true
 owner: gzkit-governance
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 metadata:
-  skill-version: "0.6.0"
+  skill-version: "0.7.0"
 model: haiku
 ---
 
@@ -17,7 +17,8 @@ model: haiku
 Write the requirements catalog with `gz catalog`: its capability records with
 `gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
 their further REQs with `gz catalog req`, a change to either with `gz catalog edit`
-(REQ-0024), an outcome's moves with `gz catalog transition` and
+(REQ-0024), an outcome's moves with `gz catalog transition`, its reopening with
+`gz catalog reopen` (REQ-0026) and
 its specification's approval with `gz catalog approve` (ruling 1; Path 1,
 `docs/governance/harbor-ro11-intake.md`).
 
@@ -120,12 +121,26 @@ A lock (REQ-0025) means work is judged against the record: a freeze or a landed 
 requirement, or its outcome is withdrawn. Report what the refusal names and stop; closing the
 order or package does not unlock it.
 
-<!-- gz-validate-skip: command-shape -->
-Only `gz catalog reopen`, the operator's act, opens a bound catalog REQ, or the `statement`,
-`modules` and `user_facing` of the outcome it is in.
+Only a reopening, the operator's act, opens a bound catalog REQ, or the `statement`, `modules`
+and `user_facing` of the outcome it is in, as below.
 
 A bound repair REQ never opens: a change to it is a new REQ, on the operator's word, with
 `uv run gz wp req new <WP-id> --supersedes <REQ-id>`.
+
+### Reopen an outcome
+
+The operator reopens; the agent records it, on their words alone, the attestor always the human
+(`g0`). Take from them which bound REQs change and why.
+
+```bash
+uv run gz catalog reopen <OUT-id> --req <REQ-id> [--req <REQ-id>] --reason "<why>" \
+  --attestor g0 --operator-text "<the operator's words>"
+```
+
+The outcome returns to `designing` and owes a new approval. Only the REQs named and the
+outcome's own locked fields unlock, once no open order or package holds them; the next freeze
+locks them again. Then make each change with `gz catalog edit`. Exit 3 names what refused it,
+a withdrawn outcome, another outcome's REQ or one nothing binds, and books nothing.
 
 ### Move an outcome
 

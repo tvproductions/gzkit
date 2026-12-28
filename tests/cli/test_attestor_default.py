@@ -72,6 +72,8 @@ _HUMAN_ACT = frozenset(
         "gz wp discrepancy clear",
         # RP-11 Path 1: approving an outcome's specification is the operator's act (§ 13.6).
         "gz catalog approve",
+        # REQ-0026: reopening an outcome's bound requirements is the operator's act.
+        "gz catalog reopen",
         # REQ-0024: accepting a repair REQ's unverified start is the operator's act.
         "gz wp req accept-start",
     }

@@ -1860,8 +1860,9 @@ ReqVerdict = Literal["SATISFIED", "UNSATISFIED", "UNKNOWN"]
 class OutcomeTransitionedEvent(_EventBase):
     """outcome_transitioned event — a catalog outcome moved in its lifecycle (drydock RO-3).
 
-    Written only by ``gzkit.catalog_ledger.record_outcome_transition``, which derives
-    ``from_state`` from the ledger and refuses a move the ruled grammar does not allow.
+    Written only by ``gzkit.catalog_ledger``, whose writers derive ``from_state`` from the
+    ledger and refuse a move the ruled grammar does not allow. A reopening is a move into
+    `designing` that names in ``reopened`` the requirements it unlocks (REQ-0026).
     ``id`` is the outcome's `OUT-` id, never its code (contract § Rulings of 2026-12-17).
     """
 
@@ -1876,7 +1877,12 @@ class OutcomeTransitionedEvent(_EventBase):
     )
     to_state: OutcomeState = Field(..., description="The state the outcome moved to")
     evidence: str = Field(..., min_length=1, description="The ledger event that justifies the move")
-    attestor: str | None = Field(None, description="Retired with § 13.6: validated is derived")
+    attestor: str | None = Field(None, description="The human whose act a reopening is")
+    reopened: tuple[str, ...] | None = Field(
+        None, description="A reopening only: the ids of the requirements it unlocks"
+    )
+    reason: str | None = Field(None, description="Why a reopening's requirements change")
+    operator_text: str | None = Field(None, description="The operator's words, verbatim")
     record: dict[str, Any] | None = Field(
         None, description="The intake only: the outcome record as admitted"
     )
@@ -1914,6 +1920,33 @@ class OutcomeTransitionedEvent(_EventBase):
             re.fullmatch(REQ_RECORD_ID_PATTERN, r) for r in self.reqs
         ):
             msg = "The intake's REQ set names each REQ by its `REQ-nnnn-<slug>` id."
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _reopening_says_what_why_and_by_whom(self) -> Self:
+        """Hold a reopening to all four of its facts (REQ-0026).
+
+        Returns:
+            The event, unchanged.
+
+        Raises:
+            ValueError: A reopening that moves elsewhere than `designing`, names no requirement
+                by its id, or lacks why, the operator's words or the attestor.
+
+        """
+        if self.reopened is None:
+            return self
+        if self.to_state != "designing" or self.from_state in {None, "withdrawn"}:
+            msg = "A reopening moves an admitted outcome, never a withdrawn one, into designing."
+            raise ValueError(msg)
+        if not self.reopened or not all(
+            re.fullmatch(REQ_RECORD_ID_PATTERN, r) for r in self.reopened
+        ):
+            msg = "A reopening names each requirement it unlocks by its `REQ-nnnn-<slug>` id."
+            raise ValueError(msg)
+        if not all((v or "").strip() for v in (self.reason, self.operator_text, self.attestor)):
+            msg = "A reopening records why, the operator's words and who attests them."
             raise ValueError(msg)
         return self
 

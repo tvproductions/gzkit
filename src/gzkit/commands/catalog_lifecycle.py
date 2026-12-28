@@ -1,4 +1,4 @@
-"""``gz catalog transition`` and ``gz catalog approve``: an outcome's lifecycle (RP-11 Path 1).
+"""``gz catalog transition``, ``reopen`` and ``approve``: an outcome's lifecycle (RP-11 Path 1).
 
 The lifecycle is requirements model § 13.6 correction 4's, under the operator's
 "Return-to-origin (Rec.)" grammar of 2026-10-22. This verb books `designing` and the side
@@ -8,6 +8,11 @@ path (Path 3; operator, 2026-12-20: "Defer verified to Path 3"), `validated` nev
 derived, `released` the release path, `withdrawn` RP-5's withdrawal. The operator's words are
 booked as the move's evidence. It writes no store file; the read, the check and the booking
 share the ledger's lock.
+
+``gz catalog reopen`` returns an outcome with a bound requirement to `designing`, from any state
+but `withdrawn`, on the operator's words (RP-5 ruling 6 of 2026-10-31; REQ-0026). It names the
+requirements to change and why, and unlocks those and the outcome's own locked fields until a
+later binding. It writes no store file: `gz catalog edit` makes each change.
 
 ``gz catalog approve`` books the operator's approval of an outcome's specification
 (requirements model § 13.6 correction 2; the event's shape ruled 2026-12-17, operator "A";
@@ -26,15 +31,17 @@ from typing import TYPE_CHECKING
 from gzkit.catalog_ledger import (
     Approval,
     CatalogLedgerError,
+    Reopening,
     approved_req_set,
     book_approval,
+    book_reopening,
     intakes,
     newest_approval,
     record_outcome_transition,
 )
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.catalog import read_catalog
-from gzkit.commands.catalog_intake import check_staged, refuse_unfinished
+from gzkit.commands.catalog_intake import check_staged, refuse_unfinished, resolve_booked
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
 from gzkit.executables import resolve_argv
@@ -101,6 +108,62 @@ def catalog_transition_cmd(
         raise PolicyBreachError(msg) from exc
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(event if as_json else f"Moved {held.id} from {event.from_state} to {event.to_state}.")
+
+
+def _named_reqs(catalog: Catalog, names: list[str]) -> tuple[str, ...]:
+    """Resolve each requirement named, by its id or its short form, once each and in order."""
+    held = [req.id for req in catalog.reqs]
+    named = {name: resolve_booked(held, name) for name in names}
+    if unheld := [name for name, req in named.items() if req is None]:
+        msg = (
+            f"{', '.join(map(repr, unheld))} is no requirement data/catalog/reqs.json holds. "
+            "Nothing was booked; name each by its REQ- id or short form, then re-run `uv run "
+            "gz catalog reopen`."
+        )
+        raise ResourceNotFoundError(msg)
+    return tuple(dict.fromkeys(req for req in named.values() if req is not None))
+
+
+def catalog_reopen_cmd(
+    *,
+    outcome: str,
+    reqs: list[str],
+    reason: str,
+    attestor: str,
+    operator_text: str,
+    as_json: bool,
+) -> None:
+    """Return an outcome to `designing` and unlock the bound requirements named (REQ-0026).
+
+    Raises:
+        PolicyBreachError: The outcome is withdrawn or never admitted, a requirement named is
+            another outcome's or is not bound, or a fact is empty; nothing is booked.
+
+    """
+    config = ensure_initialized()
+    root = get_project_root()
+
+    def prepare(_reading: Ledger) -> Reopening:
+        catalog = read_catalog(root)
+        held = _held_outcome(catalog, outcome)
+        return Reopening(held.id, _named_reqs(catalog, reqs), reason, attestor, operator_text)
+
+    try:
+        event = book_reopening(Ledger(root / config.paths.ledger), prepare)
+    except CatalogLedgerError as exc:
+        msg = (
+            f"{exc} REQ-0026 rules the reopening. Nothing was booked; `uv run gz catalog reopen "
+            '<OUT-id> --req <REQ-id> --reason "<why>" --attestor <human> --operator-text '
+            '"<words>"` takes a requirement of that outcome which something binds.'
+        )
+        raise PolicyBreachError(msg) from exc
+    fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
+    named = ", ".join(event.reopened or ())
+    fmt.emit(
+        event
+        if as_json
+        else f"Reopened {event.outcome} from {event.from_state} to designing, naming {named}."
+    )
 
 
 _APPROVE_RECOVER = (

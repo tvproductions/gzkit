@@ -1217,6 +1217,16 @@ uv run gz catalog edit <OUT-id|REQ-id> --resume
 record that was since written by hand in another form (REQ-0023). When several records are
 missing from the store together, run the resumes `gz validate --catalog` names, in its order.
 
+When a bound requirement must change, reopen its outcome on your words, naming each requirement
+to change and why. It returns to `designing` from any state but `withdrawn` and owes a new
+approval. Only the requirements named and the outcome's own locked fields unlock, once no open
+order or package holds them, and the next freeze locks them again (REQ-0026):
+
+```bash
+uv run gz catalog reopen <OUT-id> --req <REQ-id> --reason "<why it changes>" \
+  --attestor g0 --operator-text "<the operator's words>"
+```
+
 An admitted outcome moves into `designing` when its specification is begun, and into
 `blocked` or `deferred` and back, on the operator's words; `specified` comes only from the
 approval:
@@ -1335,7 +1345,8 @@ issue with `gz wp resolve`, and the last one's close never closes the package,
 which closes once its orders have closed through your Gate 5 at each order. A
 REQ may use two fix cycles; the next is refused whatever you rule, and a block
 at that bound clears only by naming an exit: `reopen`, `departure`, `hold` or
-`terminate`.
+`terminate`. A `reopen` waits on its act, booked since the block: `gz catalog reopen` for a
+catalog REQ, `gz wp req new --supersedes` for a repair REQ.
 
 When the store accretes, declutter it with the governed move-not-delete
 retention verb — `gz handoff archive` relocates handoffs older than the

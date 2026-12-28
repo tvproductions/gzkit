@@ -2313,6 +2313,24 @@
             "null"
           ]
         },
+        "reopened": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operator_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "record": {
           "type": [
             "object",

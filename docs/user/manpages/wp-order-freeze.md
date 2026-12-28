@@ -62,8 +62,7 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   no field of it can be edited, nor the `statement`, `modules` or `user_facing` of the outcome
   it is in, and closing the order by any decision unlocks nothing. A repair REQ stays locked,
   and a change to it is a REQ that supersedes it.
-<!-- gz-validate-skip: command-shape -->
-- Only `gz catalog reopen` unlocks a bound catalog REQ or those outcome fields, once no order
+- Only [`gz catalog reopen`](catalog-reopen.md) unlocks a bound catalog REQ or those outcome fields, once no order
   or package still open holds them (REQ-0025).
 - A REQ another REQ in the store supersedes is retired whole (ruling 31), so it is
   never frozen, alone or beside the REQ that supersedes it (ruling 85). The

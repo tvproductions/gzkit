@@ -101,7 +101,7 @@ names one exit, and no exit opens a further repair cycle:
 
 | Exit | Meaning |
 |------|---------|
-| `reopen` | The REQ at the bound changes through a reopening, which takes a new package. Usable once per requirement, across packages. The package takes no further repair. The exit names the reopening and performs none. The new work is a REQ that supersedes this one (RP-12 rulings 83 and 89): [`gz catalog edit`](catalog-edit.md) only clarifies a REQ, and the revision it raises gives no clean count of fix cycles (REQ-0024) |
+| `reopen` | The REQ at the bound changes through a reopening, which takes a new package. Usable once per requirement, across packages. The package takes no further repair. The exit reports an act on record since the block and performs none (REQ-0026): for a catalog REQ, a [`gz catalog reopen`](catalog-reopen.md) naming it; for a repair REQ, which has no outcome to reopen, a REQ written with [`gz wp req new --supersedes`](wp-req-new.md) that supersedes it. Without one the exit is refused, naming the verb. The new work is a REQ that supersedes this one (RP-12 rulings 83 and 89): [`gz catalog edit`](catalog-edit.md) only clarifies a REQ, and the revision it raises gives no clean count of fix cycles (REQ-0024) |
 | `departure` | A bounded claim on the REQ at the bound, a waiver recorded through `gz wp change --rung departure` since the block. The package carries on; the REQ takes no further repair |
 | `hold` | The block clears; the subjects at the bound take no further repair, other subjects continue, and a held subject stays open to a later exit |
 | `terminate` | The package takes no further repair and closes through Gate 5: a work package by `gz wp close --decision terminate`; with `--order`, the order stops and closes by `gz wp order close --decision terminate`, its repair package closing with no decision of its own once its orders have (RP-12 ruling 76) |
@@ -122,6 +122,7 @@ takes no exit, and any exit is refused with exit 3: a stop on a closed order sto
 nothing (ruling 199). Its remedy lets a `Restoration` dispatch clear the tag in
 position, and the clear is the tag correction's evidence.
 
+After a `reopen` exit the REQ stays at its limit, and one that supersedes it starts clean.
 A requirement that reaches the bound again after a reopening has only `departure`,
 `hold` and `terminate`.
 

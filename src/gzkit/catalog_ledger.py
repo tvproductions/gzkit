@@ -15,7 +15,8 @@ read from the ledger, never taken from the caller. Each state has one writer:
 
 - `queued`, the intake, by the admission (null to `queued`, the first admission only;
   operator, 2026-12-20);
-- `designing` and the side states, by `record_outcome_transition`;
+- `designing` and the side states, by `record_outcome_transition`; `designing` again from any
+  state but `withdrawn`, by a reopening, `book_reopening` (REQ-0026);
 - `specified`, by the specification approval, which books the move citing itself
   (contract § Rulings of 2026-12-17);
 - `verified` with the work path (Path 3; operator, 2026-12-20: "Defer verified to Path
@@ -590,15 +591,31 @@ def _changes_promise(edit: Mapping[str, Any], outcome: str) -> bool:
     return edit.get("field") == "statement" and edit.get("subject") == outcome
 
 
-def _edited_since_approval(ledger: Ledger, outcome: str) -> bool:
-    """Read whether an edit changed what the outcome's approval in force covers."""
+def _reopening_of(row: LedgerEvent) -> tuple[str, set[str]] | None:
+    """Read a reopening: its outcome, and the requirements it names by id without a revision.
+
+    Returns:
+        None for any other row, a move into `designing` that names no requirement among them.
+
+    """
+    held = row.extra
+    if row.event != "outcome_transitioned" or held.get("to_state") != "designing":
+        return None
+    named = held.get("reopened")
+    return (str(held["outcome"]), _req_ids(named)) if named else None
+
+
+def _changed_since_approval(ledger: Ledger, outcome: str) -> bool:
+    """Read whether an edit or a reopening came after the outcome's approval in force."""
     in_force = {id(row) for row in ledger.query(event_type="outcome_specification_approved")}
     due = False
     for row in ledger.query(stream="evidence"):
         if id(row) in in_force and row.extra["outcome"] == outcome:
             due = False
-        elif row.event == "catalog_edited" and _changes_promise(row.extra, outcome):
-            due = True
+        elif row.event == "catalog_edited":
+            due = due or _changes_promise(row.extra, outcome)
+        elif (reopening := _reopening_of(row)) is not None:
+            due = due or reopening[0] == outcome
     return due
 
 
@@ -606,8 +623,9 @@ def renewal_due(catalog: Catalog, ledger: Ledger, outcome: str) -> bool:
     """Read whether the outcome's approval in force no longer covers what it promises.
 
     The REQ set changed (requirements model § 13.6 correction 2), or an edit since changed
-    the outcome's statement or took a requirement out of or into it. A counter that rose is
-    a clarification, and leaves the approval in force (REQ-0024).
+    the outcome's statement or took a requirement out of or into it, or the outcome was
+    reopened since (REQ-0026). A counter that rose is a clarification, and leaves the
+    approval in force (REQ-0024).
 
     Returns:
         True when a renewal is due; False for an outcome never approved.
@@ -617,7 +635,7 @@ def renewal_due(catalog: Catalog, ledger: Ledger, outcome: str) -> bool:
     if approval is None:
         return False
     approved = _req_ids(approval.get("reqs") or ())
-    return approved != _req_ids(approved_req_set(catalog, outcome)) or _edited_since_approval(
+    return approved != _req_ids(approved_req_set(catalog, outcome)) or _changed_since_approval(
         ledger, outcome
     )
 
@@ -907,13 +925,13 @@ _HOLDERS = {
 _JUDGED_AGAINST = ("statement", "modules", "user_facing")
 
 
-def _read_outcome_move(read: _Bindings, at: int, held: Mapping[str, Any]) -> None:
+def _read_outcome_move(read: _Bindings, at: int, row: LedgerEvent) -> None:
     """Add what one outcome transition withdraws or reopens."""
-    if held.get("to_state") == "withdrawn":
-        read.withdrawn.add(str(held["outcome"]))
-    elif held.get("to_state") == "designing" and held.get("reopened"):
-        named = {str(held["outcome"]), *_req_ids(held["reopened"])}
-        read.reopened.update(dict.fromkeys(named, at))
+    if row.extra.get("to_state") == "withdrawn":
+        read.withdrawn.add(str(row.extra["outcome"]))
+    elif (reopening := _reopening_of(row)) is not None:
+        outcome, named = reopening
+        read.reopened.update(dict.fromkeys({outcome, *named}, at))
 
 
 def _read_holder(
@@ -954,7 +972,7 @@ def _bindings(rows: Iterable[LedgerEvent]) -> _Bindings:
     for at, row in enumerate(rows):
         holder = _HOLDERS.get(row.event)
         if row.event == "outcome_transitioned":
-            _read_outcome_move(read, at, row.extra)
+            _read_outcome_move(read, at, row)
         elif holder is not None and row.extra.get("to_state") in {"frozen", "closed"}:
             _read_holder(read, frozen, at, holder, row.extra)
     for baseline in frozen.values():
@@ -1030,6 +1048,113 @@ def edit_lock(
     members = (r for r in read.bound if r in forms and forms[r].record.get("member_of") == subject)
     locks = (_binding_lock(read, req, subject, subject) for req in members)
     return next((lock for lock in locks if lock is not None), None)
+
+
+class Reopening(NamedTuple):
+    """One reopening as asked: the outcome, the requirements to change, why and on whose words."""
+
+    outcome: str
+    reqs: tuple[str, ...]
+    reason: str
+    attestor: str
+    operator_text: str
+
+
+def _compose_reopening(ledger: Ledger, asked: Reopening) -> OutcomeTransitionedEvent:
+    """Compose a reopening, or refuse it (REQ-0026). Called under the ledger's lock.
+
+    A member is read from its last booked form, as the lock reads it, so a requirement whose
+    admission is voided is no member (operator, 2026-12-28).
+
+    Returns:
+        The event to book.
+
+    Raises:
+        CatalogLedgerError: No requirement is named, a fact is empty, the outcome is withdrawn
+            or never admitted, or a requirement is not its member or is not bound.
+
+    """
+    if not asked.reqs:
+        msg = "A reopening names the requirements to change; none is named."
+        raise CatalogLedgerError(msg)
+    if not all(v.strip() for v in (asked.reason, asked.attestor, asked.operator_text)):
+        msg = "A reopening records why, the operator's words and who attests them; one is empty."
+        raise CatalogLedgerError(msg)
+    rows = ledger.query(stream="evidence")
+    read = _bindings(rows)
+    if (withdrawal := _withdrawal_lock(read, asked.outcome)) is not None:
+        msg = f"It is not reopened: {withdrawal.why}. {withdrawal.way}"
+        raise CatalogLedgerError(msg)
+    if asked.outcome not in intakes(ledger):
+        msg = f"Outcome {asked.outcome} has no intake on the ledger; it was never admitted."
+        raise CatalogLedgerError(msg)
+    forms = _replayed_forms(rows)
+    for req in asked.reqs:
+        if req not in forms or forms[req].record.get("member_of") != asked.outcome:
+            msg = f"{req} is no requirement of outcome {asked.outcome}, whose own it reopens."
+            raise CatalogLedgerError(msg)
+        if req not in read.bound:
+            msg = f"Nothing binds {req}, so it is not locked: edit it with `gz catalog edit`."
+            raise CatalogLedgerError(msg)
+    return OutcomeTransitionedEvent.model_validate(
+        {
+            "event": "outcome_transitioned",
+            "id": asked.outcome,
+            "outcome": asked.outcome,
+            "from_state": outcome_state(ledger, asked.outcome)[0],
+            "to_state": "designing",
+            "evidence": "; ".join(f"{read.bound[req].by} binds {req}" for req in asked.reqs),
+            "reopened": list(asked.reqs),
+            "reason": asked.reason.strip(),
+            "attestor": asked.attestor.strip(),
+            "operator_text": asked.operator_text,
+        }
+    )
+
+
+def book_reopening(
+    ledger: Ledger, prepare: Callable[[Ledger], Reopening]
+) -> OutcomeTransitionedEvent:
+    """Return an outcome with a bound requirement to `designing`, on the operator's words.
+
+    It unlocks the requirements it names and the outcome's own locked fields, once no order or
+    package not yet closed holds them, until a later binding (REQ-0026). *prepare* reads the
+    catalog under the ledger's one lock; no store file is written.
+
+    Returns:
+        The booked event.
+
+    """
+    return ledger.book_checked(lambda reading: _compose_reopening(reading, prepare(reading)))
+
+
+def reopened_since(ledger: Ledger, req: str, since: str) -> bool:
+    """Read whether a reopening booked after *since*, a row's ts, names the requirement.
+
+    Returns:
+        True when one does; a voided one never happened.
+
+    """
+    moves = ledger.query(event_type="outcome_transitioned", stream="evidence")
+    named = (_reopening_of(row) for row in moves if row.ts > since)
+    return any(req in reopening[1] for reopening in named if reopening is not None)
+
+
+def superseded_since(ledger: Ledger, req: str, since: str) -> bool:
+    """Read whether a repair requirement superseding *req* was written after *since*.
+
+    A start `gz wp req record-start` booked names the commit it was read from: that
+    requirement was written before its start was booked, so it is not one written since.
+
+    Returns:
+        True when one was.
+
+    """
+    return any(
+        row.extra["record"].get("supersedes") == req and row.extra.get("commit") is None
+        for row in ledger.query(event_type="repair_req_started", stream="evidence")
+        if row.ts > since
+    )
 
 
 def locked_edits(catalog: Catalog, ledger: Ledger) -> list[tuple[LedgerEvent, EditLock]]:

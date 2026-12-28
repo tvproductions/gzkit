@@ -51,8 +51,7 @@ This freeze binds each REQ of the baseline (`REQ-0025-catalog-lock-on-binding`).
 field of it can be edited, nor the `statement`, `modules` or `user_facing` of the outcome it is
 in, and closing the package by any decision unlocks nothing.
 
-<!-- gz-validate-skip: command-shape -->
-Only `gz catalog reopen` unlocks a bound catalog REQ or those outcome fields, once no order or
+Only [`gz catalog reopen`](catalog-reopen.md) unlocks a bound catalog REQ or those outcome fields, once no order or
 package still open holds them (REQ-0025).
 
 The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.

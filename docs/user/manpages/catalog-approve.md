@@ -51,7 +51,8 @@ working name of 2026-12-20.
   it did write the field; a `void` one does not.
 - **A stale approval.** A REQ added after the approval leaves the REQ set the approval
   named behind, and so does a [`gz catalog edit`](catalog-edit.md) to the outcome's statement
-  or one that moves a REQ out of or into it; `gz validate --catalog` advises renewing it, and
+  or one that moves a REQ out of or into it, and a [`gz catalog reopen`](catalog-reopen.md)
+  of the outcome (REQ-0026); `gz validate --catalog` advises renewing it, and
   the renewal is taken even at an unchanged document and commit. A raised `revision` is a
   clarification and makes no approval stale (REQ-0024).
 

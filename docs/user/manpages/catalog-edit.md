@@ -87,9 +87,8 @@ An edit to any other field is refused, naming the route that changes it or that 
   requirement asked to move into a withdrawn outcome is refused for its binding.
 - **A corrected binding.** A freeze, landed close or withdrawal that `gz ledger correct` marks
   `void` never happened, so it locks nothing. A `discharged` one did happen, and the lock holds.
-<!-- gz-validate-skip: command-shape -->
-- **A reopening.** Only `gz catalog reopen`, on the operator's words, unlocks a bound catalog
-  requirement it names and its outcome's fields, once no order or package still open holds
+- **A reopening.** Only [`gz catalog reopen`](catalog-reopen.md), on the operator's words,
+  unlocks a bound catalog requirement it names and its outcome's fields, once no order or package still open holds
   them.
 - **An unverified start.** A repair requirement whose start is marked unverified takes no edit
   until the operator accepts it with `gz wp req accept-start`.

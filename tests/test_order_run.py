@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING, cast, override
 
-from gzkit.events import BaselinedReq, OrderTransitionedEvent
+from gzkit.events import BaselinedReq, OrderTransitionedEvent, RepairReqStartedEvent
 from gzkit.ledger import ledger_row
 from gzkit.order_ledger import (
     OrderLedgerError,
@@ -352,6 +352,15 @@ class BlockOnAnOrder(_OrderRun):
         self.unblocked("hold")
         event = self.block()
         self.assertEqual((event.exits_used, event.held), (("hold",), ("REQ-0001-stamp@1",)))
+        # The exit reports a requirement that supersedes the one at the bound (REQ-0026).
+        record = {"id": "REQ-0009-again", "specialization": "repair"}
+        record["supersedes"] = "REQ-0001-stamp"
+        self.ledger.book(
+            RepairReqStartedEvent(
+                event="repair_req_started", id="REQ-0009-again", req="REQ-0009-again",
+                record=record,
+            )
+        )  # fmt: skip
         self.assertIsNone(_raised(lambda: self.unblock(exit_taken="reopen", req="REQ-0001-stamp")))
         self.assertEqual(self.block().reopened, ("REQ-0001-stamp",))
 

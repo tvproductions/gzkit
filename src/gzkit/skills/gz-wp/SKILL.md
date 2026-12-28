@@ -5,9 +5,9 @@ description: Use to create, attach issues to, move, change, add evidence to or r
 category: governance-infrastructure
 lifecycle_state: active
 owner: gzkit-governance
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 metadata:
-  skill-version: "0.46.0"
+  skill-version: "0.47.0"
 model: sonnet
 ---
 
@@ -105,8 +105,8 @@ Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bou
    runtime writes the count; you may add a recommendation among the exits.
 3. **The operator rules:**
    `uv run gz wp unblock <WP-id> --attestor g0 --operator-text "<their exact words>" --exit <exit>`.
-   `reopen` and `departure` add `--req REQ-nnnn-<slug>`, the REQ at the bound, and a waiver
-   is recorded through `gz wp change` since the block first. `hold` and `terminate` name no REQ.
+   `reopen` and `departure` add `--req <REQ-id>`, the REQ at the bound, once their act is booked:
+   a waiver by `gz wp change`; `gz catalog reopen`, or for a repair REQ `gz wp req new --supersedes`.
 
 ## The change ladder
 

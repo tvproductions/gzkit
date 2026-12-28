@@ -10,9 +10,15 @@ exit. The replayed sequences are the dispatch rows of
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import override
+from typing import ClassVar, override
 
-from gzkit.events import BaselinedReq, WorkPackageDispatchedEvent
+from gzkit.catalog_ledger import superseded_since
+from gzkit.events import (
+    BaselinedReq,
+    OutcomeTransitionedEvent,
+    RepairReqStartedEvent,
+    WorkPackageDispatchedEvent,
+)
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     Catalog,
@@ -51,6 +57,9 @@ from gzkit.work_package_run import (
     run_position,
 )
 from tests.booked_ts import assert_returns_the_committed_ts
+from tests.commands.test_catalog_admit import _bytes, _rows
+from tests.commands.test_catalog_edit import _LockCase
+from tests.commands.test_wp_order_run import _CommencedOrder
 from tests.test_order_ledger import _raised
 
 _NAMES = {"I": "Implementer", "S": "SpecReviewer", "Q": "QualityReviewer", "D": "SingleDriver"}
@@ -59,6 +68,7 @@ _REPLAY_TASK_1 = "IIISQI"
 _REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH = "IISQSISQQSISQ"
 
 _COUNTER_REQ = "REQ-0024-catalog-edit-on-record"
+_REOPEN_REQ = "REQ-0026-catalog-reopen-named"
 _FIRST = "WP-0001-resume"
 _REPAIR = "RP-0002-astral"
 _SECOND = "WP-0003-again"
@@ -326,6 +336,18 @@ class _Run(unittest.TestCase):
             ),
         )
 
+    def _take(self, exit_taken: str, req: str | None = None) -> None:
+        """Take an exit; a reopen reports a reopening on record since the block (REQ-0026)."""
+        if exit_taken == "reopen":
+            self.ledger.book(
+                OutcomeTransitionedEvent(
+                    event="outcome_transitioned", id="OUT-0011-ses1-1", outcome="OUT-0011-ses1-1",
+                    from_state="specified", to_state="designing", evidence="e",
+                    reopened=(str(req),), reason="r", attestor="g0", operator_text="Reopen it.",
+                )
+            )  # fmt: skip
+        self._unblock(exit_taken, req)
+
     def _depart(self, item: str = "DFS-1") -> None:
         record_work_package_change(
             self.catalog,
@@ -378,7 +400,7 @@ class Dispatch(_Run):
                 self.setUp()
                 self._reach_the_bound()
                 self._block()
-                self._unblock(exit_taken, req)
+                self._take(exit_taken, req)
                 with self.assertRaises(WorkPackageLedgerError):
                     self._dispatch("Implementer")
 
@@ -412,7 +434,7 @@ class Dispatch(_Run):
                 self.setUp()
                 self._reach_the_bound()
                 self._block()
-                self._unblock(exit_taken, req)
+                self._take(exit_taken, req)
                 self._refused(
                     exit_taken,
                     "work_package_dispatched",
@@ -546,7 +568,7 @@ class AcrossPackages(_Run):
         # given a REQ at its limit, whose counter then rises and a later freeze takes it there
         self._reach_the_bound()
         self._block()
-        self._unblock("reopen", "REQ-0001-stamp")
+        self._take("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
         self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
         # when the next implementing dispatch is asked for, then it is still refused
@@ -582,7 +604,7 @@ class AcrossPackages(_Run):
     def test_reopen_is_once_per_requirement_across_packages(self) -> None:
         self._reach_the_bound()
         self._block()
-        self._unblock("reopen", "REQ-0001-stamp")
+        self._take("reopen", "REQ-0001-stamp")
         self.catalog = _catalog(revision=3)
         self._commence(_SECOND, ("REQ-0001-stamp",), revision=3)
         # The count follows the REQ past its raised counter (REQ-0024), so it is at the bound.
@@ -826,7 +848,7 @@ class Unblock(_Run):
                 self.assertEqual(
                     self._rows("work_package_blocked")[1]["held"], ["REQ-0001-stamp@2"]
                 )
-                self._unblock(exit_taken, req)
+                self._take(exit_taken, req)
                 with self.assertRaisesRegex(WorkPackageLedgerError, exit_taken):
                     self._dispatch("Implementer", req="REQ-0002-import")
 
@@ -1106,3 +1128,175 @@ class DispatchVoid(_Run):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+#: The roles that take a requirement to its limit: a free dispatch and every fix cycle.
+_TO_THE_LIMIT = (*("Implementer", "SpecReviewer") * MAX_REVIEW_FIX_CYCLES, "Implementer")
+_MARK = ("--attestor", "g0", "--operator-text", "The operator's words.")
+_ESCALATE = ("--trigger", "operator-decision", "--reason", "R.", "--next-action", "Rule on it.")
+
+
+class CatalogReopenExit(_LockCase):
+    """REQ-0026: the exit reports a reopening of the outcome, every act through its verb."""
+
+    _WORK = "WP-0002-build"
+    _REQS: ClassVar[tuple[str, str]] = ("REQ-0001-first", "REQ-0002-second")
+
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        self.work_package()
+        self.commence(self._WORK, *self._REQS)
+
+    def commence(self, package: str, *reqs: str) -> None:
+        baseline = [part for req in reqs for part in ("--baseline", f"{req}@1")]
+        self.gz("wp", "freeze", package, *baseline, *self._FREEZE)
+        self.gz("wp", "commence", package, "--evidence", "e")
+
+    def dispatch(self, role: str, req: str, package: str = _WORK, code: int = 0) -> str:
+        words = ("--role", role, "--model", "m", "--req", req)
+        return self.gz("wp", "dispatch", package, *words, code=code)
+
+    def stop_at_the_limit(self) -> None:
+        """Take the first requirement to its limit, and block the package on the operator."""
+        for role in _TO_THE_LIMIT:
+            self.dispatch(role, self._REQS[0])
+        self.assertIn("bound", self.dispatch("Implementer", self._REQS[0], code=3))
+        self.gz("wp", "block", self._WORK, *_ESCALATE)
+
+    def reopen(self, req: str) -> None:
+        self.gz("catalog", "reopen", "OUT-0001", "--req", req, "--reason", "It is wrong.", *_MARK)
+
+    def take_the_exit(self, code: int = 0) -> str:
+        call = ("wp", "unblock", self._WORK, "--exit", "reopen", "--req", self._REQS[0], *_MARK)
+        return self.gz(*call, code=code)
+
+    def assert_exit_refused(self) -> None:
+        before = _bytes()
+        output = self.take_the_exit(code=3)
+        self.assertIn(f"gz catalog reopen OUT-0001-intake --req {self._REQS[0]}", output)
+        self.assertEqual(_bytes(), before)
+
+    @covers(_REOPEN_REQ)
+    def test_the_exit_waits_on_a_reopening_that_names_the_requirement_since_the_stop(
+        self,
+    ) -> None:
+        """Criterion 7."""
+        # given a reopening that named it before the stop
+        self.reopen(self._REQS[0])
+        self.stop_at_the_limit()
+        # when the exit is taken, then it is refused, and so it is after another's reopening
+        self.assert_exit_refused()
+        self.reopen(self._REQS[1])
+        self.assert_exit_refused()
+        # and once a reopening names it, the exit is accepted
+        self.reopen(self._REQS[0])
+        self.take_the_exit()
+        self.assertEqual(_rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
+
+    @covers(_REOPEN_REQ)
+    def test_after_the_exit_the_requirement_is_at_its_limit_and_its_successor_starts_clean(
+        self,
+    ) -> None:
+        """Criterion 9, for a catalog requirement."""
+        # given the exit taken on a reopening, then a new package on the outcome
+        self.stop_at_the_limit()
+        self.reopen(self._REQS[0])
+        self.take_the_exit()
+        self.gz(
+            "catalog", "req", "--outcome", "OUT-0001", "--slug", "again", "--statement", "Again.",
+            "--criterion", "s|o|e", "--kind", "BEHAVIOR", "--supersedes", self._REQS[0],
+        )  # fmt: skip
+        self.gz("wp", "new", "--kind", "work", "--slug", "again", "--outcome", "OUT-0001-intake")
+        self.gz("wp", "initiate", "WP-0003-again", "--operator-text", "open it")
+        self.commence("WP-0003-again", self._REQS[0], "REQ-0004-again")
+        # when each is dispatched there, then the first is still refused at its limit
+        output = self.dispatch("Implementer", self._REQS[0], "WP-0003-again", code=3)
+        self.assertIn("bound", output)
+        # and the one that supersedes it takes the whole bound
+        for role in _TO_THE_LIMIT:
+            self.dispatch(role, "REQ-0004-again", "WP-0003-again")
+
+
+class RepairReopenExit(_CommencedOrder):
+    """REQ-0026: a repair requirement has no outcome, so the exit reports its successor."""
+
+    _REPAIR_REQ = "REQ-0001-stamp"
+    _RUN = ("RP-0001-stamp", "--order", "RO-0001-import")
+
+    def stop_at_the_limit(self) -> None:
+        for role in _TO_THE_LIMIT:
+            words = ("--role", role, "--model", "m", "--req", self._REPAIR_REQ)
+            self.wp("dispatch", *self._RUN, *words)
+        self.wp("block", *self._RUN, *_ESCALATE)
+
+    def write(self, slug: str, *supersedes: str) -> None:
+        self.wp(
+            "req", "new", "RP-0001-stamp", "--slug", slug, "--statement", "It imports.",
+            "--criterion", "s|o|e", "--kind", "BEHAVIOR", "--problem-report", "1301", *supersedes,
+        )  # fmt: skip
+
+    def take_the_exit(self, code: int = 0) -> str:
+        call = ("unblock", *self._RUN, "--exit", "reopen", "--req", self._REPAIR_REQ, *_MARK)
+        return self.wp(*call, code=code)
+
+    def assert_exit_refused(self) -> None:
+        output = self.take_the_exit(code=3)
+        self.assertIn(f"gz wp req new RP-0001-stamp --supersedes {self._REPAIR_REQ}", output)
+        self.assertEqual(self.rows("work_package_unblocked"), [])
+
+    @covers(_REOPEN_REQ)
+    def test_the_exit_waits_on_a_requirement_superseding_it_written_since_the_stop(self) -> None:
+        """Criterion 8."""
+        # given one that superseded it before the stop
+        self.write("early", "--supersedes", self._REPAIR_REQ)
+        self.stop_at_the_limit()
+        # when the exit is taken, then it is refused, and so it is beside one superseding nothing
+        self.assert_exit_refused()
+        self.write("beside")
+        self.assert_exit_refused()
+        # and once one written since supersedes it, the exit is accepted
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        self.take_the_exit()
+        self.assertEqual(self.rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
+
+    @covers(_REOPEN_REQ)
+    def test_a_start_booked_for_a_requirement_already_written_is_none_written_since(self) -> None:
+        """Criterion 8: `gz wp req record-start` books what a commit held before."""
+        ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
+        since = self.rows("repair_req_started")[-1]["ts"]
+        record = {"id": "REQ-0002-old", "specialization": "repair", "supersedes": self._REPAIR_REQ}
+        for commit, written in (("0" * 40, False), (None, True)):
+            with self.subTest(commit=commit):
+                ledger.book(
+                    RepairReqStartedEvent(
+                        event="repair_req_started", id="REQ-0002-old", req="REQ-0002-old",
+                        record=record, commit=commit,
+                    )
+                )  # fmt: skip
+                self.assertIs(superseded_since(ledger, self._REPAIR_REQ, since), written)
+
+    @covers(_REOPEN_REQ)
+    def test_after_the_exit_the_requirement_is_at_its_limit_and_its_successor_starts_clean(
+        self,
+    ) -> None:
+        """Criterion 9, for a repair requirement."""
+        # given the exit taken on a requirement that supersedes it
+        self.stop_at_the_limit()
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        self.take_the_exit()
+        # when the order is blocked again, then the count of the first still stands at its limit
+        self.wp("block", *self._RUN, *_ESCALATE)
+        counted = self.rows("work_package_blocked")[-1]["fix_cycles"]
+        self.assertEqual(counted, {f"{self._REPAIR_REQ}@1": MAX_REVIEW_FIX_CYCLES})
+        # and no order may take it up, while the one that supersedes it takes the whole bound
+        order = "RO-0002-again"
+        self.new("again")
+        bind = ("--risk-note", "R.", "--review-receipt", "v", "--evidence", "e")
+        output = self.gz("freeze", order, "--baseline", f"{self._REPAIR_REQ}@1", *bind, code=3)
+        self.assertIn("REQ-0002-again", output)
+        self.gz("freeze", order, "--baseline", "REQ-0002-again@1", *bind)
+        self.gz("commence", order, "--evidence", "e", "--no-isolation", "Edits a doc.")
+        for role in _TO_THE_LIMIT:
+            words = ("--role", role, "--model", "m", "--req", "REQ-0002-again")
+            self.wp("dispatch", "RP-0001-stamp", "--order", order, *words)

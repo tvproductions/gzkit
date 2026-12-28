@@ -22,7 +22,10 @@ An unblock must name an exit when its block found a subject newly at the bound
 a later exit; `terminate` is the full stop. `reopen` is usable once per
 requirement, across packages, and stops the package, as `terminate` does. The exits
 name the act and do not perform
-it: `gz wp change` records a departure before the unblock, and the close follows.
+it: `gz wp change` records a departure before the unblock, and the close follows. A
+`reopen` needs its act on record since the stop too (REQ-0026): for a catalog
+requirement a `gz catalog reopen` naming it, for a repair one a requirement that
+supersedes it.
 
 A run's position is replayed from those same rows (the specification's ruling
 18), so the row that books a dispatch is the row that records the boundary and
@@ -47,6 +50,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance import BuyBack
 from gzkit.attestor import OperatorActRefusal, OperatorMark, operator_mark, stamped_act_refusal
+from gzkit.catalog_ledger import reopened_since, superseded_since
 from gzkit.core.domain.identifiers import DispatchId, same_package
 from gzkit.events import (
     ANSWER_EVIDENCE,
@@ -68,6 +72,7 @@ from gzkit.events import (
     stop_route,
 )
 from gzkit.ledger import Ledger, ledger_row
+from gzkit.models.catalog import RepairReq
 from gzkit.mx.inspection_points import BookedReview, booked_review
 from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.tag_rows import tag_issues
@@ -1383,6 +1388,31 @@ def _check_departure(package: WorkPackage, ledger: Ledger, req: str, blocked_at:
         _refuse(f"No waiver on {req} is recorded since the block; `gz wp change` records it.")
 
 
+def _check_reopening(catalog: Catalog, ledger: Ledger, req: str, blocked_at: str) -> None:
+    """Refuse a reopen exit whose act is not on record since the block (REQ-0026).
+
+    A repair requirement has no outcome to reopen: its act is one that supersedes it.
+    """
+    if _reopened(ledger, req):
+        _refuse(f"{req} has reopened once; only departure, hold and terminate remain.")
+    held = next((entry for entry in catalog.reqs if entry.id == req), None)
+    if isinstance(held, RepairReq):
+        if not superseded_since(ledger, req, blocked_at):
+            _refuse(
+                f"No requirement superseding {req} is written since the block, and a repair "
+                "requirement changes only so (REQ-0026). On the operator's word, write it with "
+                f"`uv run gz wp req new {held.held_on} --supersedes {req}`, then take the exit."
+            )
+    elif not reopened_since(ledger, req, blocked_at):
+        outcome = held.member_of if held is not None else "<OUT-id>"
+        _refuse(
+            f"No reopening naming {req} is on record since the block, and the exit reports one "
+            f"(REQ-0026). On the operator's words, run `uv run gz catalog reopen {outcome} "
+            f'--req {req} --reason "<why>" --attestor <human> --operator-text "<words>"`, then '
+            "take the exit."
+        )
+
+
 def _check_exit_applies(package: WorkPackage, exit_taken: str, subjects: list[str]) -> None:
     """Refuse an exit with nothing at the bound, `terminate` excepted.
 
@@ -1605,6 +1635,8 @@ def _check_exits(
     hold: Hold,
     answer: str,
     request: UnblockRequest,
+    *,
+    catalog: Catalog,
 ) -> list[str]:
     """Check the exit, the operator's ruling at the fix-cycle bound alone (RO-14 ruling 12).
 
@@ -1627,8 +1659,8 @@ def _check_exits(
     )
     if request.exit_taken == "departure":
         _check_departure(package, ledger, str(request.req), block.ts)
-    if request.exit_taken == "reopen" and _reopened(ledger, str(request.req)):
-        _refuse(f"{request.req} has reopened once; only departure, hold and terminate remain.")
+    if request.exit_taken == "reopen":
+        _check_reopening(catalog, ledger, str(request.req), block.ts)
     return covered
 
 
@@ -2246,7 +2278,7 @@ def record_work_package_unblock(
     package, hold = _unblock_hold(catalog, ledger, call)
     if request.lift:
         return _record_lift(ledger, package, hold, request)
-    fields, bought = _resolution(ledger, package, hold, call)
+    fields, bought = _resolution(catalog, ledger, package, hold, call)
     event = WorkPackageUnblockedEvent.model_validate(fields)
     # The buy-back answer is the inspector's alone (STOP_ANSWERS, unescalated), so its read
     # is the one the mark resolved.
@@ -2294,7 +2326,7 @@ def _unblock_hold(catalog: Catalog, ledger: Ledger, call: _UnblockCall) -> tuple
 
 
 def _resolution(
-    ledger: Ledger, package: WorkPackage, hold: Hold, call: _UnblockCall
+    catalog: Catalog, ledger: Ledger, package: WorkPackage, hold: Hold, call: _UnblockCall
 ) -> tuple[dict[str, object], BuyBackRead | None]:
     """Check an answer's mark, exits and evidence against the stop it resolves.
 
@@ -2309,7 +2341,7 @@ def _resolution(
     mark, bought = _check_mark(
         ledger, hold, answer, request, stamped=call.stamped, mx_session_id=call.mx_session_id
     )
-    covered = _check_exits(package, ledger, hold, answer, request)
+    covered = _check_exits(package, ledger, hold, answer, request, catalog=catalog)
     evidence = _evidence(
         ledger,
         package,

@@ -45,6 +45,12 @@ _TRANSITION_EXAMPLE = (
 )
 
 
+_REOPEN_EXAMPLE = (
+    'gz catalog reopen OUT-0001 --req REQ-0012 --reason "Its evidence names the wrong test." '
+    '--attestor g0 --operator-text "<the operator\'s words>"'
+)
+
+
 _APPROVE_EXAMPLE = (
     "gz catalog approve OUT-0001 --specification docs/design/outcomes/OUT-0001-intake.md "
     '--attestor g0 --operator-text "<the operator\'s words>"'
@@ -61,7 +67,7 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
     """Register ``gz catalog`` and its subcommands."""
     p_catalog = commands.add_parser(
         "catalog",
-        help="The requirements catalog: capabilities, admission, edits, approval",
+        help="The requirements catalog: capabilities, admission, edits, moves, approval",
         description=(
             "Commands over the requirements catalog in data/catalog/ (RP-11 ruling 1).\n"
             "A capability and an admission are written on the operator's word."
@@ -267,7 +273,7 @@ def _register_catalog_edit(
 def _register_catalog_lifecycle(
     catalog_commands: argparse._SubParsersAction[StableArgumentParser],
 ) -> None:
-    """Register ``gz catalog transition`` and ``gz catalog approve`` (RP-11 Path 1)."""
+    """Register ``gz catalog transition``, ``reopen`` and ``approve`` (RP-11 Path 1; REQ-0026)."""
     p_transition = catalog_commands.add_parser(
         "transition",
         help="Move an admitted outcome into designing or a side state",
@@ -295,6 +301,42 @@ def _register_catalog_lifecycle(
         func=lambda a: _lazy("catalog_transition_cmd")(
             outcome=a.outcome,
             to_state=a.to_state,
+            operator_text=a.operator_text,
+            as_json=a.as_json,
+        )
+    )
+
+    p_reopen = catalog_commands.add_parser(
+        "reopen",
+        help="Reopen an outcome to change bound requirements it names",
+        description=(
+            "Return an outcome with a bound requirement to designing, on the operator's words,\n"
+            "naming the requirements to change and why (REQ-0026). It unlocks those and the\n"
+            "outcome's own locked fields, once no open order or package holds them.\n"
+            "Exit 1 for a record the store does not hold; exit 3 when a rule refuses it."
+        ),
+        epilog=build_epilog([_REOPEN_EXAMPLE]),
+    )
+    p_reopen.add_argument("outcome", help="The admitted outcome's OUT- id or short form")
+    p_reopen.add_argument(
+        "--req",
+        dest="reqs",
+        action="append",
+        required=True,
+        help="A bound requirement of the outcome to change (repeatable)",
+    )
+    p_reopen.add_argument("--reason", required=True, help="Why they change")
+    p_reopen.add_argument(
+        "--attestor", required=True, help="The human reopening it (never an agent)"
+    )
+    p_reopen.add_argument("--operator-text", required=True, help="The operator's words, verbatim")
+    add_json_flag(p_reopen)
+    p_reopen.set_defaults(
+        func=lambda a: _lazy("catalog_reopen_cmd")(
+            outcome=a.outcome,
+            reqs=a.reqs,
+            reason=a.reason,
+            attestor=a.attestor,
             operator_text=a.operator_text,
             as_json=a.as_json,
         )
