@@ -541,6 +541,7 @@ class TestTheCopyIsAProject(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
+                errors="replace",
                 check=False,
             )
         self.assertEqual(loaded.returncode, 0, loaded.stderr)
