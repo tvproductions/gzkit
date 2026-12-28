@@ -39,6 +39,14 @@ Current position: `uv run gz handoff resume`. Each line's detail: `docs/governan
 
 Between those points there are no per-task reviews, no failing test first, no `gz check` and no guard canaries.
 
+How review ends:
+
+- A later review checks the fixes and what they touched. It does not start over on the whole order.
+- A finding blocks if it can happen in normal use, or can damage the ledger or Gate 5. The reviewer reports every other finding without a requirement id, so that it does not block. Those go to the operator as one list, with a recommendation for each, before Gate 5. He rules: fix, accept or save for later.
+- Three rounds is the limit. At the limit, do not offer or recommend another round. Offer: accept, waive, redesign or stop.
+
+In drydock this overrides earlier rulings on closing findings where they disagree.
+
 ## What you find along the way
 
 - If it stops the task, fix it.
