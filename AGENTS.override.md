@@ -9,7 +9,7 @@ GZKit is out of service for repair, since 2026-10-20. This page replaces the nor
 This comes before every other rule.
 
 - **Before the work,** say in plain words what gzkit will be able to do, what you will leave alone, and how the operator will know it worked. The operator corrects it in their own words.
-- **While deciding,** ask one question at a time. Never offer lettered choices for names, structure or what belongs to what: show the whole picture, and the operator answers in their own words. After five rulings in one sitting, stop. Say what they add up to, and wait for the operator to confirm or correct it.
+- **While deciding,** ask one question at a time and explain it in full: what is being decided, what each choice leads to, and what else it touches. Lettered choices are fine after that explanation. For names, structure or what belongs to what, show the whole picture first. After five rulings in one sitting, stop. Say what they add up to, and wait for the operator to confirm or correct it.
 - **Before Gate 5,** write one page in plain words, with no gzkit shorthand:
   1. What can gzkit do now that it could not before?
   2. Show it with one real command.
@@ -91,7 +91,7 @@ Also: no pytest, and no `--no-verify`. No control is deleted; one switched off h
 ## Working with the operator
 
 - Settle what the rulings or the code already answer, and say which you used.
-- Bring only structural choices, put as § Stay aligned says: the whole picture and a recommendation, never lettered options. Any other choice gets at most three options.
+- Bring only structural choices, explained as § Stay aligned says: the whole picture first, then at most three options, lettered if that helps, and a recommendation.
 - Search `uv run gz handoff rulings --search "<text>"` before asking, so nothing ruled is asked twice.
 - Initiating a package, admitting an outcome, Gate 5, the lease and the exit wait for the operator's word.
 
