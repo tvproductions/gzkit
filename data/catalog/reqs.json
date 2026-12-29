@@ -1249,6 +1249,118 @@
       "held_on": "RP-0005-work-packages",
       "problem_report": 1455,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0028-write-finish-recorded",
+      "statement": "Every write to the outcome and requirement stores that follows a booked act books its finish on the ledger, so the record says when a save ended and nothing has to guess. The finish names the records written and is booked under the same lock, after the files are safely in place.",
+      "criteria": [
+        {
+          "state_or_input": "an admission, a lone requirement admission, a specification approval, an edit, a withdrawal or a new repair requirement is booked and its file write succeeds",
+          "required_outcome": "the ledger holds one finish row after the act, naming each record written",
+          "evidence": "a test drives each verb and reads the rows in order"
+        },
+        {
+          "state_or_input": "the file write fails",
+          "required_outcome": "no finish is booked, the act stays booked, and the refusal still names the resume",
+          "evidence": "a test makes the write fail for each verb and reads the ledger"
+        },
+        {
+          "state_or_input": "a resume writes a record its booked act left unwritten",
+          "required_outcome": "the finish is booked for that record",
+          "evidence": "a test resumes a failed write for each verb that has a resume"
+        },
+        {
+          "state_or_input": "a resume finds the record written as booked and no finish booked for its newest act",
+          "required_outcome": "the finish is booked and the verb says so; a second resume books nothing",
+          "evidence": "a test runs the resume twice"
+        },
+        {
+          "state_or_input": "an act was booked before the first finish row on the ledger",
+          "required_outcome": "it reads as finished when it was booked, and no old row is changed",
+          "evidence": "a test reads a ledger holding old acts and one finish"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0029-reopen-reads-finish",
+      "statement": "The reopen exit reads when a successor requirement was first written from its finish row, and guesses nothing. A successor counts when its first finish is later than the stop. This answers DSC-0017 and DSC-0020.",
+      "criteria": [
+        {
+          "state_or_input": "a successor was written in full before the stop, then removed and restored after it",
+          "required_outcome": "the reopen exit refuses it as not written since the stop",
+          "evidence": "a test removes and restores the record around a stop"
+        },
+        {
+          "state_or_input": "a successor was started before the stop, its write failed, and a resume finished it after the stop",
+          "required_outcome": "the reopen exit takes it",
+          "evidence": "a test fails the write, stops the order, resumes and reopens"
+        },
+        {
+          "state_or_input": "a successor whose write failed had its start voided before the stop, then reinstated and finished by a resume after it",
+          "required_outcome": "the reopen exit takes it",
+          "evidence": "a test voids, stops, reinstates, resumes and reopens"
+        },
+        {
+          "state_or_input": "a stop is booked",
+          "required_outcome": "it no longer lists successors as unwritten, and a stop booked before this change that lists some still reads",
+          "evidence": "a test books a stop and reads an old row"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0030-malformed-catalog-still-advises",
+      "statement": "gz validate --catalog names every repair requirement whose start is marked unverified on every run, a run that fails on a malformed catalog file included. It extends criterion 15 of REQ-0024-catalog-edit-on-record, which stands.",
+      "criteria": [
+        {
+          "state_or_input": "a catalog file breaks its schema and a repair requirement holds a start marked unverified",
+          "required_outcome": "the check exits 3 with the schema finding and still prints the advisory naming the requirement",
+          "evidence": "a test breaks one file and reads both"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0031-hand-value-names-record",
+      "statement": "When a value written by hand passes a catalog file schema and the record model refuses it, gz validate --catalog names the record and its fields in place of an unexpected error. It extends criteria 1 and 4 of REQ-0023-catalog-resume-refuses-altered, which stands.",
+      "criteria": [
+        {
+          "state_or_input": "a stored record holds a value the schema passes and the model refuses",
+          "required_outcome": "the check exits 3 with a finding naming the record and each field in another form than last booked, and no unexpected error",
+          "evidence": "a test writes such a value and reads the finding"
+        },
+        {
+          "state_or_input": "the refused value is in a record with no booked form, or in another catalog file",
+          "required_outcome": "the check exits 3 with a finding naming the file and what the model refused",
+          "evidence": "a test writes such a value in a work package record"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
     }
   ]
 }
