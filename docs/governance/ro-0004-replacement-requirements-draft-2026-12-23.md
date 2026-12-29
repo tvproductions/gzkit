@@ -187,3 +187,80 @@ Eight minor notes, none blocking. The requirement text is left as reviewed; thes
 ## What follows approval
 
 The catalog writes the four replacements. The third review is the nine-criteria review of the five the order would then bind (these four and `REQ-0023`), as long as the catalog text matches the text reviewed. No new path is needed in the package's footprint beyond the test files already pending. Freeze and implementation stay separate.
+
+## The plain page before sign-off (2026-12-29)
+
+**1. What can gzkit do now that it could not before?**
+
+Once a requirement is in the catalog, you can manage it by command, and every change goes on the record:
+
+- **Edit it.** The record keeps what changed, who changed it and who approved it.
+- **Trust the lock.** Once work is judged against a requirement, it can no longer be edited.
+- **Reopen it.** On your words, naming which requirements may change and why. Nothing else unlocks. A repair requirement is never reopened; a new one replaces it.
+- **Withdraw an outcome that will never ship.** On your words, for good. Refused if it ever shipped, or if a package for it is underway.
+
+If someone changes a catalog file by hand, the catalog check says so. While we are in drydock it warns and does not block.
+
+**2. Show it with one real command.**
+
+This tries to weaken a requirement that is already locked. It is safe to run:
+
+```bash
+uv run gz catalog edit REQ-0024 --field statement --value "Something easier." --editor g0 --approver g0
+```
+
+Run on 2026-12-29, gzkit refused it, named the order that locked the requirement, said how to replace the requirement instead, and wrote nothing.
+
+**3. What could break?**
+
+- **These commands are new to real use.** Edit, reopen and withdraw have run in tests and temporary projects, never on your real catalog.
+- **A save that fails halfway is the weak spot.** gzkit notes that a save is starting, but never that it finished, so after a failure it sometimes has to guess. Reopening broke here in all three reviews. The known cases left refuse something they should allow, or need someone to have edited a file by hand.
+- **Renewing an approval with a different specification document is refused.** You could meet this in ordinary use. It was there before this work.
+
+**4. What did we accept or save for later?**
+
+- **Accepted by you:** one rare case where the way out of a stopped repair is refused after a failed save. Writing another replacement requirement gets past it.
+- **Waived by you:** a check that undoes code to see if a test fails. It was stopped before it finished, so it shows nothing either way. You ruled that checks of this kind are chores and never hold up an order.
+- **Taken out of this sign-off by you:** the requirement about finishing interrupted saves safely. It is built, with one gap: some values written by hand get past it.
+- **Saved, with your approval:** a small follow-up order with two requirements. One closes that gap. The other keeps the list of 11 unverified requirements showing when a catalog file is malformed.
+- **For you to rule on:** the list below.
+
+**5. What should you look at first?**
+
+Run the command above, and read whether the refusal makes sense to you. Then read the first row of the list below.
+
+### Compared with what was said before the work
+
+The statement above was confirmed on 2026-12-28, after the build, so this is a weaker comparison than it should be. The four abilities match it. So does what was left alone: the outcome already in the catalog is untouched, and no later path was started. The differences:
+
+1. **The rule for finishing a review changed.** It now counts your recorded ruling on a last finding, once an independent reviewer has covered every requirement. You allowed this. It affects later orders too.
+2. **The tool that tests our safety checks was repaired,** because this work's tests could not load in it.
+3. **One planned check was not finished.** The order promised it at the start, and you waived it on 2026-12-29.
+
+**Did the design change?** No. The part changed is the requirements catalog and its record. It follows the rule set before the work: every change goes on the record before the files change, and the lock is a command that refuses. Recording when a save finishes would change the design. That has not been done, and comes to you as its own question.
+
+### The findings that do not block, with a recommendation for each
+
+None is recommended for fixing before the sign-off. None does damage in normal use, and any code change puts the order's proofs out of date. *Save* means it stays on the list with a new due date; nothing is added to the follow-up order. Items 1 to 6 and 8 to 13 are past the date they were given.
+
+| Item | What is wrong | Recommendation |
+|---|---|---|
+| 2 | Renewing an approval with a different specification document is refused | **Save, first in line:** the one you are likeliest to meet |
+| 1 | An edit accepts blank or repeated content in some fields | Save |
+| 3 | The number of a cancelled outcome might be used again (read in the code, not tried) | Save |
+| 4 | Some older pages still describe the old rule for edits and proof | Save |
+| 5, 8 | Three parts of editing and locking work but have no test | Save |
+| 6 | A safety-check test could not load | Looks fixed by `75e9a3b3b`. Confirm, then clear |
+| 7 | One safety-check test names a test that no longer exists | Save for the exit work |
+| 9 | Two messages about a cancelled requirement contradict each other | Save |
+| 10 | Finishing a save accepts a value of the wrong type, such as "1" for 1. The catalog check catches it | Accept |
+| 11 | A deleted repair requirement that has a replacement cannot be restored by command | Save |
+| 12 | A record is not restored while a package naming it has another fault. Fixing that fault first works | Accept |
+| 13 | Two rare dead ends, after a deleted record or an unreadable file | Accept |
+| 21, in place of 14 | The one-page drydock instructions must be replaced for normal service before the exit. The old files do not all return | Do at the exit. It blocks return to service, not this order |
+| 15 | One refusal names the wrong command | Save |
+| 16, 18 | Three manual pages leave out a new behavior | Save |
+| 17, 20 | gzkit does not record when a save finishes | Decide with the design question. You have already accepted 20 |
+| 19 | A closed package might read as open again after a correction (read in the code, not tried) | Save |
+
+Item numbers are the `DSC-` numbers on the list of discrepancies.
