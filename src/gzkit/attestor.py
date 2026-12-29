@@ -7,9 +7,8 @@ project, so gzkit's own handle and an adopter's never mix: each repository's
 
 An operator's act, a rung of the change ladder, an answer or a lift of a stop, a repair
 package's close or return to service, carries the attestor and the operator's words
-verbatim and is refused on a subagent's stamped call (RP-12 rulings 32 and 221 to 225).
-`operator_mark` is the one check every such act reads, so the refusals' wording and the
-stripping of the words agree.
+verbatim and is refused on a subagent's stamped call. `operator_mark` is the one check
+every such act reads, so the refusals' wording and the stripping of the words agree.
 """
 
 from pathlib import Path
@@ -47,7 +46,7 @@ def attestor_hint(project_root: Path | None = None) -> str:
 
 
 class OperatorMark(BaseModel):
-    """The operator's mark on their act, each part stripped and non-blank (RP-12 ruling 225)."""
+    """The operator's mark on their act, each part stripped and non-blank."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -65,15 +64,15 @@ class OperatorActRefusal(BaseModel):
 
 
 def stamped_act_refusal(act: str) -> str:
-    """Say that an operator's act is refused on a subagent's stamped call (rulings 17, 32).
+    """Say that an operator's act is refused on a subagent's stamped call.
 
     Returns:
         The refusal, its subject ``act``.
 
     """
     return (
-        f"{act} is the operator's act, and this call is stamped as a subagent's (RP-12 "
-        "rulings 17 and 32): no dispatched agent records it. Report it in the handback; the "
+        f"{act} is the operator's act, and this call is stamped as a subagent's: no dispatched "
+        "agent records it. Report it in the handback; the "
         "main session records it on the operator's words."
     )
 
@@ -86,14 +85,14 @@ def operator_mark(
     stamped: bool,
     recovery: str,
 ) -> OperatorMark | OperatorActRefusal:
-    """Read the operator's mark on an act, the stamped call refused first (RP-12 225).
+    """Read the operator's mark on an act, the stamped call refused first.
 
     ``act`` names the act as the refusal's subject ("A departure change"); ``recovery``
     is the step that records it again with both marks.
 
     Returns:
-        The stripped mark, or the refusal: a call stamped as a subagent's (rulings 17 and
-        32), else an attestor or words blank (rulings 32 and 225).
+        The stripped mark, or the refusal: a call stamped as a subagent's, else an attestor or words
+        blank.
 
     """
     if stamped:
@@ -103,7 +102,7 @@ def operator_mark(
         return OperatorActRefusal(
             message=(
                 f"{act} is the operator's act: it carries --attestor and the operator's words "
-                "verbatim in --operator-text, both non-blank (RP-12 rulings 32 and 225). "
+                "verbatim in --operator-text, both non-blank. "
                 f"{recovery}"
             ),
             stamped=False,

@@ -9,7 +9,7 @@ regularly running /clear during multi-task sessions"*).
 **Binding without a gate.** The fix is to seed the turn, not to add a second
 refusal: the entry edge already blocks hard, and doubling down on the edge that
 was never the problem is what made the lifecycle lopsided in the first place.
-The text this module builds reaches the agent on ONE channel (drydock RO-1
+The text this module builds reaches the agent on ONE channel (RP-0001
 act a, operator ruling 2026-10-17): where the project carries the orientation
 script, its handoff section hosts this body; elsewhere the advisement hook
 emits it as ``additionalContext``. The ``initialUserMessage`` copy, a
@@ -56,7 +56,7 @@ __all__ = [
 ]
 
 #: The project orientation script. Where it exists, its handoff section hosts this
-#: advisement and no second hook delivers it (drydock RO-1 act a, 2026-10-17).
+#: advisement and no second hook delivers it (RP-0001 act a, 2026-10-17).
 ORIENTATION_SCRIPT = "scripts/session_orientation.py"
 
 

@@ -61,7 +61,7 @@ Agent Self-Reporting middleware: wrap QA commands (ruff, ty, unittest, coverage)
      Use `gz arb ty` when you need the raw `ty` output without ARB receipt
      emission, or to pass custom `ty` flags directly.
    - `uv run gz arb pair --commit <sha> --point <red point>` — a restored code
-     control's red-green pair for its red-witness inspection (RP-12 ruling 274):
+     control's red-green pair for its red-witness inspection:
      the red run on `gz arb red --commit`, the green run the commit's own tests,
      each receipted, and a pair receipt `gz wp inspect --pair-receipt` takes; exit 1
      unless paired

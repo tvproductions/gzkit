@@ -29,7 +29,7 @@ gz wp discrepancy record --slug <slug> --grade <grade> --source <source> \
 
 ## Description
 
-The list of discrepancies is ledger events, rendered as a view (RP-12 ruling 9):
+The list of discrepancies is ledger events, rendered as a view:
 one `discrepancy_recorded` event per line, cleared later by a
 `discrepancy_cleared` event with its evidence (`gz wp discrepancy clear`).
 `docs/governance/RP-0012-contractor-kit.md` § Rulings holds the rulings cited
@@ -37,24 +37,21 @@ here.
 
 - A line is graded `blocks-return-to-service`, which holds the repair package's
   return to service, or `due-by-event`, due by an event `--due-by` names in text,
-  such as `O9's carry`; nothing checks that the event has come (rulings 9 and 179).
+  such as `O9's carry`; nothing checks that the event has come.
 - Every line is on an order of a repair package initiated and not closed, the
   order in any state but closed and never unopened; a blocked order and an order
-  stopped by an exit still take lines, a discrepancy often being what holds one
-  (ruling 178). A line with no order waits on O9's carry.
+  stopped by an exit still take lines, a discrepancy often being what holds one. A line with no order waits on O9's carry.
 - The coordinator's unstamped call names `--order` and records any source but an
   inspector's rejection, which the import of a refuted (I) review alone books, one
-  line per finding (`gz wp acceptance <order-id> review --receipt`, rulings 251 and
-  256); it may cite a
-  `--tag` issued on that order, the carry ruling 171 reads (rulings 114 and 172).
+  line per finding (`gz wp acceptance <order-id> review --receipt`); it may cite a
+  `--tag` issued on that order, the carry the ruling reads.
 - A performer's stamped call records a find in the work: the call is stamped with
   the live `Implementer`, `SingleDriver` or `Restoration` dispatch `--dispatch`
-  names, and the order is read from that dispatch, never typed (rulings 1, 130,
-  172 and 175). It names no `--order` and cites no `--tag`.
+  names, and the order is read from that dispatch, never typed. It names no `--order` and cites no `--tag`.
 - A subagent's call stamped with no dispatch id is refused: neither the
-  coordinator nor a dispatched performer makes it (rulings 1 and 172).
+  coordinator nor a dispatched performer makes it.
 - The line's id is the next `DSC-nnnn-<slug>`, numbered past every line the
-  ledger's history names, a voided one included (rulings 169 and 176). The open MX
+  ledger's history names, a voided one included. The open MX
   session is recorded with it; with no session open the line is refused, and a
   marker present but unreadable, unbound or exiting is refused with the repair its
   cause names.
@@ -84,7 +81,7 @@ A `due-by-event` line with no `--due-by`, exit 3:
 $ uv run gz wp discrepancy record --order RO-0001-import --source left-broken \
     --slug size-gate --grade due-by-event --description 'The size gate stays advisory.'
 --due-by is required on a line graded due by a named event, and names the event
-in text, such as `O9's carry` (RP-12 ruling 179). Record it again with the
+in text, such as `O9's carry`. Record it again with the
 event.
 ```
 
@@ -95,7 +92,7 @@ $ uv run gz wp discrepancy record --source inspector-rejection --order RO-0001-i
     --slug x --grade blocks-return-to-service --description d
 An inspector's rejection is booked by the import of the refuted (I) review
 alone, one line per finding, from its bound QAI dispatch; `gz wp discrepancy
-record` books it from no caller (RP-12 rulings 172 and 251). Import the
+record` books it from no caller. Import the
 inspector's review: `uv run gz wp acceptance <order-id> review --receipt
 <arb-run-id>`.
 ```

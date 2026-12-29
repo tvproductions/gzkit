@@ -8,8 +8,8 @@ Configures:
 
 Core layer code logs through stdlib ``logging`` only: ``logging.getLogger(name)``,
 with an event name as the message and its fields in ``extra=``. All handler and
-formatter configuration lives here in the CLI layer. structlog did this until RO-9
-tranche 6 (operator, by selection: "Replace with stdlib (Rec.)").
+formatter configuration lives here in the CLI layer. structlog did this until RP-0009 (operator, by
+selection: "Replace with stdlib (Rec.)").
 """
 
 import json

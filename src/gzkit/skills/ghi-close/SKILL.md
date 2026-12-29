@@ -398,7 +398,7 @@ Four-phase protocol: **read**, **execute**, **verify**, **close**.
    )"
    ```
 
-9a. **Record the close against its repair package** (RO-5 ruling 10). When a work package carries the issue (`gz wp show <WP-ID>`; an attached issue carries the `repair` label and the package's comment), run `uv run gz wp resolve <WP-ID> <N> --commit <fix-sha> --reviewer <the Review line's reviewer>`. The last issue's close leaves the package open: it closes only through Gate 5 (`gz wp close`), so report the open issues `resolve` prints and stop there.
+9a. **Record the close against its repair package**. When a work package carries the issue (`gz wp show <WP-ID>`; an attached issue carries the `repair` label and the package's comment), run `uv run gz wp resolve <WP-ID> <N> --commit <fix-sha> --reviewer <the Review line's reviewer>`. The last issue's close leaves the package open: it closes only through Gate 5 (`gz wp close`), so report the open issues `resolve` prints and stop there.
 
 10. **Propagate and stop.** Record the close through the permitted surfaces; preserve append-only history and operator-only brief-edit rules. Report references requiring another authorized workflow rather than initiating it. Once accounting and guarded sync finish, stop; do not draw a discovered sibling automatically.
 

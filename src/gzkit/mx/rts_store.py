@@ -1,11 +1,10 @@
-"""The return to service store's one writer (the minting's act 4, task 3).
+"""The return to service store's one writer (the minting's act 4).
 
-`data/catalog/return_to_service.json` is edited only through `gz mx rts` (contract
-§ Rulings of 2026-12-10, act 4 decision 3), and this module is what it calls. Every
-write is checked against the rules `gz validate --catalog` reads
-(`return_to_service_breaches`) before it reaches the file, and a carry against the
-ledger's closures, so a verb can never leave the store in a state the scope refuses.
-The carried set only grows.
+`data/catalog/return_to_service.json` is edited only through `gz mx rts` (contract §
+Rulings of 2026-12-10), and this module is what it calls. Every write is checked against
+the rules `gz validate --catalog` reads (`return_to_service_breaches`) before it reaches
+the file, and a carry against the ledger's closures, so a verb can never leave the store
+in a state the scope refuses. The carried set only grows.
 """
 
 import json
@@ -72,7 +71,7 @@ def carry_refusals(
         Each refusal as a sentence naming its ruling, empty when the carry may proceed.
 
     """
-    ruling = "(contract § Rulings of 2026-12-10, act 4 decision 3)"
+    ruling = "(contract § Rulings of 2026-12-10)"
     if rts_id in closed:
         return [
             (

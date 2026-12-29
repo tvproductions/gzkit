@@ -5,7 +5,7 @@ rule the real tree happens not to exercise is still witnessed. The rules are rea
 from `docs/governance/hexagonal-architecture.md` § The dependency rules and
 § Messages and decorators; the change order's three named controls are the
 out-of-region import, the `Entity` outside `core/domain`, and the handler with no
-use-case `Protocol` (RP-15 tranche 6, § Witness).
+use-case `Protocol` (§ Witness).
 """
 
 import textwrap

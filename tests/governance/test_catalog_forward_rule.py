@@ -1,13 +1,12 @@
-"""The forward rule, its delivery-event registry and cutover: RO-3 tranche 4.
+"""The forward rule, its delivery-event registry and cutover: RP-0003.
 
-`docs/governance/RP-0003-requirements-store.md` § Tranches row 4: an undeclared
-delivery event after the cutover is refused; legacy events are not read. Ruling
-4 kept it advisory until RO-5; RO-5 tranche 4 made it fail-closed with frozen
-legacy exempt (operator, 2026-10-28: "Fail-closed, legacy exempt (Recommended)"):
-an event naming an OBPI or ADR id passes, and any other names a REQ, an outcome
-or a held work package. Rulings of 2026-10-22: the nine measured types, naming
-by the identity seam's grammars over the event's values, and the cutover as a
-timestamp in `data/catalog/delivery_events.json`.
+`docs/governance/RP-0003-requirements-store.md` § Tranches row 4: an undeclared delivery
+event after the cutover is refused; legacy events are not read. The ruling kept it
+advisory until RP-0005; RP-0005 made it fail-closed with frozen legacy exempt (operator,
+2026-10-28: "Fail-closed, legacy exempt (Recommended)"): an event naming an OBPI or ADR
+id passes, and any other names a REQ, an outcome or a held work package. Rulings of
+2026-10-22: the nine measured types, naming by the identity seam's grammars over the
+event's values, and the cutover as a timestamp in `data/catalog/delivery_events.json`.
 """
 
 import json
@@ -97,7 +96,7 @@ class TestNaming(unittest.TestCase):
 
 
 class TestLegacyAndWorkPackage(unittest.TestCase):
-    """RO-5 tranche 4: frozen OBPI and ADR work passes; new work names its package."""
+    """Frozen OBPI and ADR work passes; new work names its package."""
 
     def test_an_obpi_or_adr_id_in_any_value_marks_frozen_legacy(self):
         for fields in (
@@ -202,7 +201,7 @@ class TestRegistry(unittest.TestCase):
 
 
 class TestAuditRefuses(unittest.TestCase):
-    """The audit refuses the unnamed events as one finding (RO-5 tranche 4)."""
+    """The audit refuses the unnamed events as one finding."""
 
     @override
     def setUp(self) -> None:

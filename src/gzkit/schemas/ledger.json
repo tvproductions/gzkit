@@ -3255,7 +3255,7 @@
               }
             }
           },
-          "because": "An order's acceptance books whether it read ready, the fact its Gate 5 reads, and the order writer refuses an accepted move that books none (RP-12 rulings 84 and 86, docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; accept an order only through `uv run gz wp order accept <order-id> --evidence <text>`, which books it."
+          "because": "An order's acceptance books whether it read ready, the fact its Gate 5 reads, and the order writer refuses an accepted move that books none (docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; accept an order only through `uv run gz wp order accept <order-id> --evidence <text>`, which books it."
         },
         {
           "when": {
@@ -3290,7 +3290,7 @@
               }
             }
           },
-          "because": "An order closes only through Gate 5 at the order: a decision, an attestor and the operator's verbatim words (RP-12 rulings 30 and 73, docs/governance/RP-0012-contractor-kit.md; AGENTS.md § Attestation). The ledger is append-only -- do not edit the row; close an order only through `uv run gz wp order close <order-id> --decision <decision> --attestor g0 --attestation-text \"<the operator's words>\"`."
+          "because": "An order closes only through Gate 5 at the order: a decision, an attestor and the operator's verbatim words (docs/governance/RP-0012-contractor-kit.md; AGENTS.md § Attestation). The ledger is append-only -- do not edit the row; close an order only through `uv run gz wp order close <order-id> --decision <decision> --attestor g0 --attestation-text \"<the operator's words>\"`."
         },
         {
           "when": {
@@ -3310,7 +3310,7 @@
               }
             }
           },
-          "because": "A proceed at Gate 5 carries its residual risk, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision proceed --residual-risk <text>` with the Gate 5 fields."
+          "because": "A proceed at Gate 5 carries its residual risk, the field the decision names, and the order writer refuses one without it (docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision proceed --residual-risk <text>` with the Gate 5 fields."
         },
         {
           "when": {
@@ -3330,7 +3330,7 @@
               }
             }
           },
-          "because": "A redirect at Gate 5 carries the opened order it redirects to, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision redirect --superseded-by <text>` with the Gate 5 fields."
+          "because": "A redirect at Gate 5 carries the opened order it redirects to, the field the decision names, and the order writer refuses one without it (docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision redirect --superseded-by <text>` with the Gate 5 fields."
         },
         {
           "when": {
@@ -3350,7 +3350,7 @@
               }
             }
           },
-          "because": "A pause at Gate 5 carries its revisit condition, the field the decision names, and the order writer refuses one without it (RP-12 rulings 73 and 75, docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision pause --revisit-condition <text>` with the Gate 5 fields."
+          "because": "A pause at Gate 5 carries its revisit condition, the field the decision names, and the order writer refuses one without it (docs/governance/RP-0012-contractor-kit.md). The ledger is append-only -- do not edit the row; close the order through `uv run gz wp order close <order-id> --decision pause --revisit-condition <text>` with the Gate 5 fields."
         }
       ]
     },

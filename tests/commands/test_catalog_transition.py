@@ -1,4 +1,4 @@
-"""``gz catalog transition``: an admitted outcome's moves (RP-11 Path 1).
+"""``gz catalog transition``: an admitted outcome's moves.
 
 Requirements model § 13.6 correction 4's lifecycle under the return-to-origin grammar: this
 verb books `designing`, `blocked`, `deferred` and the return to a side state's origin, on the

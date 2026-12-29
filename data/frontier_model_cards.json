@@ -51,7 +51,7 @@
         "docs/governance/advisory-rules-audit.md",
         "CLAUDE.md"
       ],
-      "notes": "Consumed 2026-09-24 under GHI #1089 with Anthropic's Prompting Claude Opus 5.5 guide (T2, read 2026-09-24). Evidence map: docs/governance/opus-5-5-system-card-analysis-2026-09-23.md. Supersedes the Opus 5 card (2026-07-24), rotated out. Effort calibration in opus-tuning.md is measured on THIS model and expires with it. The prior entry listed .gzkit/rules/governance-core.md, folded into AGENTS.md on 2026-09-17; trust-doctrine.md and model-regression-taxonomy.md were live consumers it did not list.",
+      "notes": "Consumed 2026-09-24 under GHI #1089 with Anthropic's Prompting Claude Opus 5.5 guide (read 2026-09-24). Evidence map: docs/governance/opus-5-5-system-card-analysis-2026-09-23.md. Supersedes the Opus 5 card (2026-07-24), rotated out. Effort calibration in opus-tuning.md is measured on THIS model and expires with it. The prior entry listed .gzkit/rules/governance-core.md, folded into AGENTS.md on 2026-09-17; trust-doctrine.md and model-regression-taxonomy.md were live consumers it did not list.",
       "local_path": "data/system_cards/anthropic-claude-opus-5-5-2026-09-22.pdf"
     },
     {

@@ -409,7 +409,7 @@ class TestPyprojectTomlSkillsInclude(unittest.TestCase):
 
         The REQ records that OBPI-01 left `pyproject.toml` untouched; this test
         guards the later state, reading the hatchling include glob until uv_build
-        replaced it on 2026-10-22 (RO-9 tranche 3).
+        replaced it on 2026-10-22.
         """
         from gzkit.governance.trust_audits.distribution import wheel_shipped_files
 

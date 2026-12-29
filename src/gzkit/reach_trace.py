@@ -2,7 +2,7 @@
 
 ``gz arb red --commit`` reverted every hunk against every test module its commit
 touched. A module that never executes a hunk's lines cannot fail because of them,
-so running it grades nothing and only costs time; RO-9 tranche 1's 57 hunks took
+so running it grades nothing and only costs time; RP-0009's 57 hunks took
 a 992 s serial run each and could not finish. This module records, once per
 module, the lines that module executes and the files it reads, so each mutant runs
 against only the modules that reach it.

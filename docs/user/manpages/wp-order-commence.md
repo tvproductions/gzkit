@@ -23,29 +23,28 @@ gz wp order commence <order-id> --evidence <text> [OPTIONS]
 ## Description
 
 Books the order's `order_transitioned` from `frozen` to `commenced`
-(`docs/governance/RP-0012-contractor-kit.md`, RP-12 O2 task 3). The lifecycle
+(`docs/governance/RP-0012-contractor-kit.md`). The lifecycle
 moves one step at a time, so an order that is not frozen is refused, and its
-repair package must be initiated and not closed (rulings 2 and 44).
+repair package must be initiated and not closed.
 
 Commencement waits on the tag-out log. The order commences only once every tag
 issued on it (`gz wp tag issue`) is hung by its Repair dispatch (`gz wp tag
 hang`), so no work runs on a surface not yet isolated; the refusal names each tag
-not hung (ruling 108). Each hung tag's hanging point then waits on an accepted
+not hung. Each hung tag's hanging point then waits on an accepted
 (I) review with no finding, minted by [`gz wp inspect`](wp-inspect.md) and imported
 into the frozen order's acceptance, so no work runs on an isolation no inspector
-has checked; the refusal names each unsigned point (rulings 14, 243 and 248). An
+has checked; the refusal names each unsigned point. An
 order with no tag issued commences only on the
 coordinator's stated reason, `--no-isolation "<why>"`, recorded on the
-`commenced` event; with a tag issued the option is refused (ruling 117). An order
+`commenced` event; with a tag issued the option is refused. An order
 a `terminate` or `reopen` exit stopped does no work, so it commences without its
-tags or a statement (ruling 143). Commencing lifts the frozen order's fence on
-its footprint (ruling 116). Commencement is the coordinator's act from the
-main session: a call stamped as a subagent's is refused before anything is read
-(ruling 144).
+tags or a statement. Commencing lifts the frozen order's fence on
+its footprint. Commencement is the coordinator's act from the
+main session: a call stamped as a subagent's is refused before anything is read.
 
 Commencing crosses the airlock inward on the repair package's slice: it books one
 `airlock_in` for the package and prints what it read, as
-[`gz wp commence`](wp-commence.md) does for a package (ruling 65). The airlock
+[`gz wp commence`](wp-commence.md) does for a package. The airlock
 reports and refuses nothing here.
 
 A refusal names what failed, why, and the call to re-run, and writes nothing.
@@ -64,7 +63,7 @@ order commence <order-id> --evidence <text> [--no-isolation <why>]`.
 $ uv run gz wp order commence RO-0001-import --evidence tags-hung
 Order RO-0001-import has no tag issued. An order commences once every surface it
 isolates has its tag hung, or on the coordinator's stated reason that it
-isolates nothing (RP-12 rulings 108 and 117). Issue its tags with `uv run gz wp
+isolates nothing. Issue its tags with `uv run gz wp
 tag issue RO-0001-import`, or commence it with `--no-isolation "<why>"`. Nothing
 was written; correct the call and re-run `uv run gz wp order commence <order-id>
 --evidence <text> [--no-isolation <why>]`.
@@ -83,7 +82,7 @@ dispatch booked on it. Before the hang, and after it:
 $ uv run gz wp order commence RO-0001-import --evidence tags-hung
 Order RO-0001-import has tag(s) issued and not hung: TAG-0001-stamp-hook. It
 commences only once every tag issued on it is hung, so no work runs on a surface
-not yet isolated (RP-12 ruling 108). Book a Repair dispatch on the frozen order
+not yet isolated. Book a Repair dispatch on the frozen order
 (`uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model
 <tier>`) and have its subagent run `uv run gz wp tag hang <TAG-id> --dispatch
 D-<id>` for each, then commence. Nothing was written; correct the call and

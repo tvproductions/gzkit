@@ -24,7 +24,7 @@ inside the gzkit package, so every project that installs gzkit runs this gate:
 lint, format, typecheck, every validator, the smoke tier, and `Test (changed)`,
 the tests the change touches. It drops `Test` (the whole unit tier), `Behave`,
 `Docs build`, `Preflight` (GHI #1088, #1191) and
-`Supply chain audit` (RO-9 tranche 5). The pre-push hook runs this scope.
+`Supply chain audit`. The pre-push hook runs this scope.
 
 `Test (changed)` selects test modules two ways: a changed test module exactly,
 and, for a changed production module, every test module whose filename contains
@@ -54,7 +54,7 @@ advisory. It needs the network, and offline uv refuses to audit, so the step
 fails rather than passing. A project with no `uv.lock` is refused with exit 3.
 An advisory named in `[tool.uv.audit] ignore` or `ignore-until-fixed` in
 `pyproject.toml` is admitted. The per-change gate drops it because its verdict
-moves with the advisory databases rather than with the change (RO-9 tranche 5).
+moves with the advisory databases rather than with the change.
 
 The `--fast` flag was retired on 2026-10-11 (GHI #1191): the default scope took
 its shape, so it named nothing the default did not.
@@ -151,8 +151,7 @@ When drift exists, `gz check` appends an advisory section after the blocking che
 While a Maintenance Hangar is open (`.gzkit/mx.json`), a step that reports a policy breach
 (exit 3) is demoted to advisory: the gate passes, and the step is not waived. A step whose guard
 is in `gate5_invariants`, or which `gz check` pins at `CRITICAL` (the level table in
-`src/gzkit/commands/quality.py`, the `Handoff turnover replay` step among them, RP-12 ruling
-295), is never demoted. Demotion is announced, never silent (GHI #843): after the blocking results, `gz check`
+`src/gzkit/commands/quality.py`, the `Handoff turnover replay` step among them), is never demoted. Demotion is announced, never silent (GHI #843): after the blocking results, `gz check`
 prints each demoted step with the `[MX advisory]` notice and every line the step reported.
 Observed 2026-10-22 on a planted seam bypass:
 

@@ -2,7 +2,7 @@
 
 `docs/governance/ieee/requirements-model.md` § 13.2 lists every record kind with its forms and
 minimum widths; `gzkit.core.domain.identifiers` holds one class per kind and derives the table of
-kinds from them (W14, W34). This scope reads the model's table and compares it, row by row and in
+kinds from them. This scope reads the model's table and compares it, row by row and in
 order, with :func:`gzkit.core.domain.identifiers.kind_table`: the kinds, each form written in
 backticks in the Form cell, and each number in the Minimum width cell (``none`` reads as no width).
 A drift on either side fails, so neither the canon nor the code can move alone (RP-0002; operator,

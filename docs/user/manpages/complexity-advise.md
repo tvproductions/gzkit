@@ -25,8 +25,7 @@ table at `.gzkit/rules/complexity-thresholds.json` (ADR-0.0.28), measures
 per-function `lizard_ccn` (Lizard's cyclomatic score, read in-process
 through `gzkit.complexity.lizard_adapter`) for every Python file under
 `<path>`, and runs the OBPI-0.0.29-02 :class:`DiagnosisEngine` against each
-band crossing. Radon's `cc_visit` and `radon_cc` were retired in RO-9
-tranche 4 (GHI #1183). A function whose body sits on its `def` line is not measured: Lizard skips it, and the verb prints `not measured: <file>:<line> <name> ...` on stderr for it rather than inventing a score. Stdout and `--json` are unchanged.
+band crossing. Radon's `cc_visit` and `radon_cc` were retired in RP-0009 (GHI #1183). A function whose body sits on its `def` line is not measured: Lizard skips it, and the verb prints `not measured: <file>:<line> <name> ...` on stderr for it rather than inventing a score. Stdout and `--json` are unchanged.
 
 For every crossing, the engine emits an `AdvisorDiagnosis` carrying:
 

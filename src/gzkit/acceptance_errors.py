@@ -130,45 +130,45 @@ class CallerSuppliedReviewTierError(ValueError):
 
 
 class CallerSuppliedReviewCheckTierError(ValueError):
-    """A review payload supplies the check tier its dispatch record decides (RP-12 ruling 15)."""
+    """A review payload supplies the check tier its dispatch record decides."""
 
     def __init__(self) -> None:
         """Build the fixed refusal message."""
         super().__init__(
             "A review's check tier, second person or inspection, is read from the reviewer's "
-            "dispatch record and never supplied by the review (RP-12 rulings 15 and 238); "
+            "dispatch record and never supplied by the review; "
             "drop `check_tier` from the review object."
         )
 
 
 class CallerSuppliedReviewPointError(ValueError):
-    """A review payload names the (I) point its QAI dispatch decides (RP-12 ruling 244)."""
+    """A review payload names the (I) point its QAI dispatch decides."""
 
     def __init__(self) -> None:
         """Build the fixed refusal message."""
         super().__init__(
             "The (I) point an inspection signs is its QAI dispatch's subject, booked at import "
-            "and never named by the review (RP-12 ruling 244); drop `point` from the review "
+            "and never named by the review; drop `point` from the review "
             "object."
         )
 
 
 class AcceptanceBeforeCommencementError(ValueError):
-    """A frozen order's acceptance takes a record other than an inspection (RP-12 ruling 248)."""
+    """A frozen order's acceptance takes a record other than an inspection."""
 
     def __init__(self, order: str, record: str) -> None:
         """Build the refusal from the frozen order and the record refused."""
         self.order, self.record = order, record
         super().__init__(
             f"Order {order} is frozen, and its acceptance admits init, an inspection-stage "
-            f"review and status alone; {record} waits until the order commences (RP-12 "
-            f"rulings 60 and 248). Commence it with `uv run gz wp order commence {order} "
+            f"review and status alone; {record} waits until the order commences. Commence it "
+            f"with `uv run gz wp order commence {order} "
             "--evidence <ref>` once each tag's hanging point is inspected."
         )
 
 
 class ReviewStageTierError(ValueError):
-    """A review's stage disagrees with its dispatch's check tier (RP-12 ruling 247)."""
+    """A review's stage disagrees with its dispatch's check tier."""
 
     def __init__(self, obpi_id: str, stage: str, check_tier: str) -> None:
         """Build the refusal from the review's subject, its stage and the tier it bound."""
@@ -180,13 +180,13 @@ class ReviewStageTierError(ValueError):
         )
         super().__init__(
             f"The review on {obpi_id} carries the {stage!r} stage, and its check tier is "
-            f"{check_tier}: it takes {wanted} (RP-12 ruling 247). Re-run the review with the "
+            f"{check_tier}: it takes {wanted}. Re-run the review with the "
             "stage its dispatch signs."
         )
 
 
 class ReviewDispatchUnreadError(ValueError):
-    """A repair order's review receipt names no dispatch, or two (RP-12 ruling 238)."""
+    """A repair order's review receipt names no dispatch, or two."""
 
     def __init__(self, order: str) -> None:
         """Build the refusal message from ``order``."""
@@ -194,7 +194,7 @@ class ReviewDispatchUnreadError(ValueError):
         super().__init__(
             f"A review on repair order {order} is bound to its reviewer's dispatch by the one "
             "`GZKIT-DISPATCH:` line its receipt's recorded command carries, and this command "
-            "carries none or two different ones (RP-12 rulings 238 and 239). Re-run the review "
+            "carries none or two different ones. Re-run the review "
             "with the dispatch line `gz wp dispatch` printed in the reviewer's prompt."
         )
 
@@ -207,13 +207,13 @@ class ReviewDispatchUnknownError(ValueError):
         self.order, self.dispatch_id = order, dispatch_id
         super().__init__(
             f"The review on repair order {order} names dispatch {dispatch_id}, which the "
-            "ledger does not hold or which is voided (RP-12 ruling 238). Book the reviewer's "
+            "ledger does not hold or which is voided. Book the reviewer's "
             "dispatch with `uv run gz wp dispatch`, and re-run the review under its line."
         )
 
 
 class ReviewDispatchRoleError(ValueError):
-    """A repair order's review names a dispatch whose role reviews nothing (RP-12 ruling 238)."""
+    """A repair order's review names a dispatch whose role reviews nothing."""
 
     def __init__(self, order: str, dispatch_id: str, role: str) -> None:
         """Build the refusal message from ``order``, ``dispatch_id`` and ``role``."""
@@ -221,13 +221,13 @@ class ReviewDispatchRoleError(ValueError):
         super().__init__(
             f"The review on repair order {order} names dispatch {dispatch_id}, a {role} "
             "dispatch, and that role reviews nothing: a review is signed by a SpecReviewer or "
-            "QualityReviewer dispatch, second person, or a QAI dispatch, inspection (RP-12 "
-            "ruling 238). Re-run the review under a reviewer's dispatch line."
+            "QualityReviewer dispatch, second person, or a QAI dispatch, inspection. Re-run the "
+            "review under a reviewer's dispatch line."
         )
 
 
 class ReviewDispatchOrderError(ValueError):
-    """A repair order's review names another order's or package's dispatch (RP-12 ruling 241)."""
+    """A repair order's review names another order's or package's dispatch."""
 
     def __init__(
         self, order: str, dispatch_id: str, package: str, dispatched_on: str | None
@@ -239,7 +239,7 @@ class ReviewDispatchOrderError(ValueError):
             f"The review on repair order {order} names dispatch {dispatch_id}, dispatched on "
             f"{package} order {dispatched_on or '(none)'}, and a review is signed only by a "
             "dispatch on its "
-            "own order and package (RP-12 ruling 241). Dispatch a reviewer on this order and "
+            "own order and package. Dispatch a reviewer on this order and "
             "re-run the review under its line."
         )
 
@@ -252,8 +252,8 @@ class ReviewDispatchSpentError(ValueError):
         self.order, self.dispatch_id = order, dispatch_id
         super().__init__(
             f"The review on repair order {order} names dispatch {dispatch_id}, which already "
-            "signed a booked review, and a reviewer dispatch signs one review (RP-12 ruling "
-            "241). Dispatch a reviewer for this round and re-run the review under its line."
+            "signed a booked review, and a reviewer dispatch signs one review. Dispatch a "
+            "reviewer for this round and re-run the review under its line."
         )
 
 
@@ -266,8 +266,8 @@ class ReviewOrderPackageUnknownError(ValueError):
         super().__init__(
             f"The review names order {order}, whose package "
             f"{package or '(none on the ledger)'} the catalog does not hold, so its binding "
-            "cannot be read and is refused rather than read as second person (RP-12 ruling "
-            "240). Restore the package to data/catalog/work_packages.json."
+            "cannot be read and is refused rather than read as second person. Restore the "
+            "package to data/catalog/work_packages.json."
         )
 
 

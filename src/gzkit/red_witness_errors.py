@@ -1,4 +1,4 @@
-"""Typed RED-witness failures (RO-9, TRY003).
+"""Typed RED-witness failures (TRY003).
 
 Kept beside :mod:`gzkit.red_witness` because that module was over the
 600-line module size limit then in ``.gzkit/rules/pythonic.md``.

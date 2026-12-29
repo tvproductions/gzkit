@@ -191,7 +191,7 @@ Before an ADR transitions to **Accepted** status:
 
 Legacy ADR Feature Checklists were developed using a two-step decomposition protocol, kept here as the record of how they were sized:
 
-1.  **Step 1: Baseline Structural Template (Rule of Three, legacy)**: Legacy heavy and foundation ADRs were scaffolded into three baseline checklist items: Registry/Interface, Core Execution, and Lifecycle/Operations. The [OBPI Decomposition Matrix](obpi-decomposition-matrix.md) was rekeyed on 2026-10-28 (drydock RO-5 ruling 9) to size outcomes and task cards, detached from lane and kind.
+1.  **Step 1: Baseline Structural Template (Rule of Three, legacy)**: Legacy heavy and foundation ADRs were scaffolded into three baseline checklist items: Registry/Interface, Core Execution, and Lifecycle/Operations. The [OBPI Decomposition Matrix](obpi-decomposition-matrix.md) was rekeyed on 2026-10-28 (drydock the ruling) to size outcomes and task cards, detached from lane and kind.
 2.  **Step 2: Refining Overlay (Matrix of Four)**: Apply the principles defined in the [OBPI Decomposition Matrix](obpi-decomposition-matrix.md) (Single-Narrative, Testability, State Anchor, Surface Boundary) to each baseline unit. If a unit violates a principle, it MUST be further decomposed into multiple checklist items.
 
 **Rationale:** The Feature Checklist is the governance contract for the ADR. OBPIs are the execution units for that contract. High-granularity decomposition prevents "god-object" briefs and oversized verification batches. Drift between the checklist and the briefs creates un-auditable scope and violates the principle of layered trust.

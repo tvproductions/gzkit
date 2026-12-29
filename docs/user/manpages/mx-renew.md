@@ -26,7 +26,7 @@ gz mx renew --attestor ATTESTOR
 - Claims the `mx-session` lock afresh for the same session, so its TTL starts again, and
   writes one `mx_session_lease_renewed` ledger event carrying `renewed_at`. The lock is
   held by the MX session id, never the harness session that renews it, which a `/clear`
-  replaces (RP-12 rulings 3 and 149).
+  replaces.
 - Runs **no guard**. The marker is untouched and the session stays open.
 - The lease guard (`gz validate --mx-hardening`) measures the lease from the last renewal,
   and the next lease expiry is booked once more only if the renewed lease also runs out.

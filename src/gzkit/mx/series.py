@@ -1,12 +1,11 @@
-"""One id series read from the ledger's history (RP-12 rulings 111, 169 and 176).
+"""One id series read from the ledger's history.
 
-A tag, a maintenance-record entry and a discrepancy are each minted in one series
-read from the ledger, their only store (rulings 4, 8, 111 and 169), in their kind's
-form from the identifier module, `PREFIX-<n>-<slug>` padded to its minimum width
-(requirements model § 13.2, W30, W34). The series is numbered past every number the
-ledger's history names, a voided row and a two-digit row included, so a number never
-returns (ruling 176): ruling 170 has a commit subject name its entry, and a reissued
-number would point to two acts.
+A tag, a maintenance-record entry and a discrepancy are each minted in one series read
+from the ledger, their only store, in their kind's form from the identifier module,
+`PREFIX-<n>-<slug>` padded to its minimum width (requirements model § 13.2). The series
+is numbered past every number the ledger's history names, a voided row and a two-digit
+row included, so a number never returns: the ruling has a commit subject name its entry,
+and a reissued number would point to two acts.
 """
 
 import re

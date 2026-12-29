@@ -12,18 +12,16 @@ it runs *after* the exit guards have proven gz green, so importing
 matching ``mx_session_closed`` event's ``ts`` (exit anchor). At exit time the
 close is not yet written, so assembly runs against the still-open window.
 
-The log is the maintenance record's view at exit (RP-12 ruling 166,
-`docs/governance/RP-0012-contractor-kit.md`): the session's `entry_booked`
-entries, by order, each with the window commits whose subjects name it (ruling
-170) through `gzkit.mx.entries.landings`, written in the record's one entry block
-(ruling 191). Every window commit that names no entry the record holds is listed
-as unrecorded work, and one naming an entry the record does not hold says so
-(ruling 189); the commit list stays beside them. A record that cannot be read
-refuses the assembly, so the exit takes no signature over it (ruling 190), as does a
-ledger that cannot be read (ruling 204), and a git that cannot be read is named in
-``commits_unread``, on which the assembly's entry point refuses the exit (ruling 193).
-Commits are read through `gzkit.mx.git_commits`, the one git reader both of the
-record's views call.
+The log is the maintenance record's view at exit
+(`docs/governance/RP-0012-contractor-kit.md`): the session's `entry_booked` entries, by
+order, each with the window commits whose subjects name it through
+`gzkit.mx.entries.landings`, written in the record's one entry block. Every window
+commit that names no entry the record holds is listed as unrecorded work, and one naming
+an entry the record does not hold says so; the commit list stays beside them. A record
+that cannot be read refuses the assembly, so the exit takes no signature over it, as
+does a ledger that cannot be read, and a git that cannot be read is named in
+``commits_unread``, on which the assembly's entry point refuses the exit. Commits are
+read through `gzkit.mx.git_commits`, the one git reader both of the record's views call.
 """
 
 import json
@@ -104,7 +102,7 @@ class FixEntry(LandingCommit):
 
 
 class UnrecordedWork(BaseModel):
-    """A window commit that names no entry the session's record holds (rulings 166 and 189)."""
+    """A window commit that names no entry the session's record holds."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -139,12 +137,12 @@ class MxLog(BaseModel):
         default_factory=list, description="The window commits no held entry accounts for"
     )
     commits_unread: str | None = Field(
-        None, description="Why git could not be read, the exit's refusal (ruling 193)"
+        None, description="Why git could not be read, the exit's refusal"
     )
 
 
 class LedgerUnreadableError(RuntimeError):
-    """The ledger could not be read, so the exit takes no signature (RP-12 ruling 204)."""
+    """The ledger could not be read, so the exit takes no signature."""
 
 
 def _read_ledger_lines(root: Path) -> list[dict[str, Any]]:
@@ -173,7 +171,7 @@ def _git_commits_since(root: Path, since_ts: str, until_ts: str | None) -> list[
     """Return the commits in (since_ts, until_ts] as FixEntries, the subject as git reads it.
 
     `gzkit.mx.git_commits.git_log`'s `CommitsUnreadableError` propagates when git
-    cannot be read (ruling 193).
+    cannot be read.
 
     Returns:
         One fix entry per commit in the window, newest first.
@@ -200,7 +198,7 @@ def _git_commits_since(root: Path, since_ts: str, until_ts: str | None) -> list[
 
 
 def _unrecorded(commits: list[FixEntry], held: set[str]) -> list[UnrecordedWork]:
-    """List the commits no held entry accounts for, naming what each cites (rulings 166, 189).
+    """List the commits no held entry accounts for, naming what each cites.
 
     Returns:
         Each commit naming no entry, or naming one the record does not hold, in *commits*' order.
@@ -224,17 +222,17 @@ def assemble_window(root: Path, session_id: str) -> MxLog:
     harness's id reopened it (GHI #1273), and the log names every fix
     and the ADRs/OBPIs/REQs each touched (REQ-06-02). The session's maintenance
     record is read with it, each entry joined to its window commits and every other
-    commit listed as unrecorded work (RP-12 rulings 166, 170 and 189).
+    commit listed as unrecorded work.
 
     Returns:
         The MX log naming the session's window bounds, reason and attestor, the ledger event types
         inside it, its fixes, and the ADRs, OBPIs and REQs they touched, with the session's
         entries, their landing commits and the unrecorded work; a git that cannot be
-        read leaves no commit and names its cause in ``commits_unread`` (RP-12 ruling
-        193). A maintenance record that cannot be read propagates `record_view`'s
+        read leaves no commit and names its cause in ``commits_unread``. A maintenance record that
+        cannot be read propagates `record_view`'s
         `EntryError`, naming the row and the void that recovers it, so no view is
-        returned over it (RP-12 ruling 190), and a ledger that cannot be read raises
-        `LedgerUnreadableError`, never an empty window (RP-12 ruling 204).
+        returned over it, and a ledger that cannot be read raises
+        `LedgerUnreadableError`, never an empty window.
 
     """
     events = _read_ledger_lines(root)
@@ -295,7 +293,7 @@ def assemble_window(root: Path, session_id: str) -> MxLog:
 def _window_commits(
     root: Path, opened_at: str, closed_at: str | None
 ) -> tuple[list[FixEntry], str | None]:
-    """Read the window's commits, or why git could not be read (ruling 193).
+    """Read the window's commits, or why git could not be read.
 
     Returns:
         The window's fixes and None, or no fix and the cause; no window, no commit.
@@ -312,7 +310,7 @@ def _window_commits(
 def _session_record(
     root: Path, session_id: str, window: tuple[str, str | None], fixes: list[FixEntry]
 ) -> tuple[list[RecordedEntry], dict[str, list[LandingCommit]], list[UnrecordedWork]]:
-    """Read the session's maintenance record and join it to the window's commits (ruling 166).
+    """Read the session's maintenance record and join it to the window's commits.
 
     An entry is the session's when it records the session's id and was booked in the
     window, so a reopened id's earlier span stays outside it as its commits do, and a
@@ -324,10 +322,9 @@ def _session_record(
         The session's entries, each entry's landing commits, and the unrecorded work.
 
     Raises:
-        EntryError: an entry row or an order's closing row does not parse (RP-12
-            ruling 190).
+        EntryError: an entry row or an order's closing row does not parse.
         LedgerUnreadableError: a ledger row the reader cannot decode, so the exit
-            takes no signature over the record (RP-12 ruling 204).
+            takes no signature over the record.
 
     """
     opened_at, closed_at = window
@@ -336,7 +333,7 @@ def _session_record(
     except EntryError:
         raise
     except (ValueError, TypeError) as exc:
-        # The ledger's reader raises on a row it cannot decode (RP-12 ruling 204).
+        # The ledger's reader raises on a row it cannot decode.
         msg = f"{'/'.join(_LEDGER_RELPATH)} holds a row that does not parse ({exc})"
         raise LedgerUnreadableError(msg) from exc
     record = [
@@ -353,10 +350,10 @@ def _session_record(
 
 
 def _record_lines(log: MxLog) -> list[str]:
-    """Write the session's maintenance record by order, then the unrecorded work (ruling 166).
+    """Write the session's maintenance record by order, then the unrecorded work.
 
     Returns:
-        The record's lines, each entry its one block (ruling 191) under its order,
+        The record's lines, each entry its one block under its order,
         and each unrecorded commit with any entry it names the record does not hold.
 
     """
@@ -388,7 +385,7 @@ def render(log: MxLog) -> str:
     """Render the assembled log for operator review (REQ-06-03).
 
     A log whose commits could not be read is never rendered: `assemble_and_render`
-    refuses it first (RP-12 rulings 193 and 205).
+    refuses it first.
 
     Returns:
         The log's text: its window, the maintenance record, the fixes, the artifacts
@@ -429,15 +426,14 @@ def assemble_and_render(root: Path, session_id: str) -> str:
     """Assemble the window and render it — the single entry point used at exit.
 
     `assemble_window`'s `EntryError` and `LedgerUnreadableError` propagate, so the exit
-    takes no signature over a record or a window it could not read (RP-12 rulings 190
-    and 204).
+    takes no signature over a record or a window it could not read.
 
     Returns:
         The rendered log, for the operator's review before the signature.
 
     Raises:
         CommitsUnreadableError: git could not be read, so the exit takes no signature
-            over a view short of its commits (RP-12 ruling 193).
+            over a view short of its commits.
 
     """
     window = assemble_window(root, session_id)

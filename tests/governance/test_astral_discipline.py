@@ -1,4 +1,4 @@
-"""``gz validate --astral-discipline``: the RO-9 witness (drydock, 2026-10-19).
+"""``gz validate --astral-discipline``: the RP-0009 witness (drydock, 2026-10-19).
 
 `docs/governance/RP-0009-astral-toolchain.md` § The witness. Each fact is
 declared once, in the place Astral's tools read it; a restatement, a lock that
@@ -347,7 +347,7 @@ class TestBuildAndPublishThroughUv(unittest.TestCase):
                 )
 
     def test_a_comment_naming_a_retired_tool_is_not_a_use(self) -> None:
-        """A full-line comment documents; only workflow code runs a tool (RO-9 tranche 3)."""
+        """A full-line comment documents; only workflow code runs a tool."""
         comments = (
             "      # In place of `twine check` and pypa/gh-action-pypi-publish,\n"
             "      # never actions/setup-python, and no `pip install` here.\n"
@@ -449,7 +449,7 @@ _RTD = 'version: 2\nbuild:\n  os: ubuntu-24.04\n  tools:\n    python: "3.13"\n'
 
 
 class TestEveryVersionHomeIsRead(unittest.TestCase):
-    """Branches RO-9 tranche 1's red witness left undriven (receipt arb-red-commit-fea4697ac6fb)."""
+    """Branches RP-0009's red witness left undriven (receipt arb-red-commit-fea4697ac6fb)."""
 
     def test_a_missing_floor_is_a_missing_home(self) -> None:
         pyproject = _PYPROJECT.replace('requires-python = ">=3.14"\n', "")
@@ -632,7 +632,7 @@ class TestTheDeferredAnnotationsControlIsRegistered(unittest.TestCase):
 
 
 class TestTheRo9LiteralsAreDeclaredAuditSubjects(unittest.TestCase):
-    """The RO-9 controls name paths they audit, which `gz check-config-paths` must not flag."""
+    """The RP-0009 controls name paths they audit, which `gz check-config-paths` must not flag."""
 
     def test_neither_literal_reads_as_an_ungoverned_path(self) -> None:
         from gzkit.commands.config_paths import (  # noqa: PLC0415
@@ -683,7 +683,7 @@ class TestTheScopeIsWiredIntoGzCheck(unittest.TestCase):
 
 
 class TestTheScaffoldIsPlannedOnADryRun(unittest.TestCase):
-    """`gz init --dry-run` lists the project skeleton the witness checks (RO-9 tranche 1)."""
+    """`gz init --dry-run` lists the project skeleton the witness checks."""
 
     def test_the_dry_run_lists_the_skeleton(self) -> None:
         from gzkit.commands.init_cmd import _normalize_package_name  # noqa: PLC0415

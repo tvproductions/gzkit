@@ -1,16 +1,15 @@
-"""The requirements catalog: families, outcomes and REQs (drydock RO-3).
+"""The requirements catalog: families, outcomes and REQs (RP-0003).
 
 The store `docs/governance/ieee/requirements-model.md` rules, laid out as
-`docs/governance/RP-0003-requirements-store.md` § The store specifies: three
-files under `data/catalog/`, each a list under a `_doc` header, one model and one
-committed schema each. Tranche 3 adds a fourth, the roster of external boundaries
-`depends_on` may name (operator, "Declared prefixes (Rec.)", 2026-10-22). RO-5
-tranche 1 adds a fifth, the work packages (`docs/governance/RP-0005-work-packages.md`).
-RP-12 O2 adds a sixth, the orders (`docs/governance/RP-0012-contractor-kit.md`,
-rulings 43 to 47). The minting's act 4 adds a seventh, the return to service packages
-(contract § Rulings of 2026-12-10, W32). RP-11's capability records add an eighth, the
-capabilities, each naming its family in a field as an outcome names its capability (rulings
-5 to 7, W3; `docs/governance/RP-0011-intake.md`).
+`docs/governance/RP-0003-requirements-store.md` § The store specifies: three files under
+`data/catalog/`, each a list under a `_doc` header, one model and one committed schema
+each. Tranche 3 adds a fourth, the roster of external boundaries `depends_on` may name
+(operator, "Declared prefixes (Rec.)", 2026-10-22). RP-0005 adds a fifth, the work
+packages (`docs/governance/RP-0005-work-packages.md`). RP-0012 adds a sixth, the orders
+(`docs/governance/RP-0012-contractor-kit.md`). The minting's act 4 adds a seventh, the
+return to service packages (contract § Rulings of 2026-12-10). RP-0011's capability
+records add an eighth, the capabilities, each naming its family in a field as an outcome
+names its capability (`docs/governance/RP-0011-intake.md`).
 
 What a catalog entry does NOT carry is as ruled as what it does: an outcome has
 no lifecycle state (delivery status lives only in the ledger, decision 3) and a
@@ -53,17 +52,17 @@ CATALOG_FILES: dict[str, str] = {
     "return_to_service": "catalog/return_to_service.json",
 }
 
-#: The forward rule's registry, read beside the catalog but not part of it (RO-3 tranche 4).
+#: The forward rule's registry, read beside the catalog but not part of it.
 DELIVERY_EVENTS_FILE = "catalog/delivery_events.json"
 
-#: A family code: a fixed three capital letters (RP-11 ruling 4).
+#: A family code: a fixed three capital letters.
 FAMILY_CODE_PATTERN = r"^[A-Z]{3}$"
 
 #: A capability code: its family code and a number, `SES1` (requirements model § 13.2).
 CAPABILITY_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*$"
 
 #: An outcome code: its family code, its capability's number and its own, `SES1.4`; exactly three
-#: catalog levels, so a bare capability code and a fourth level are refused (RP-11 rulings 3, 4).
+#: catalog levels, so a bare capability code and a fourth level are refused.
 OUTCOME_CODE_PATTERN = r"^[A-Z]{3}[1-9][0-9]*\.[1-9][0-9]*$"
 
 #: An outcome's record id, `OUT-nnnn-<slug>`, its code kept beside it (requirements model § 13.6
@@ -74,25 +73,25 @@ OUTCOME_ID_PATTERN = rf"^{OutRecordId.body()}$"
 #: until the outcome is specified (contract § Rulings of 2026-12-17, operator: "A").
 OUTCOME_SPECIFICATION_PATTERN = r"^docs/design/outcomes/[A-Za-z0-9][A-Za-z0-9_-]*\.md$"
 
-#: The five doors an outcome enters by, a closed set: RP-11 ruling 2's pool entry (a draft
-#: feature package, W71), R&D disposition, deferred finding, operator's word and accepted ADR,
+#: The five doors an outcome enters by, a closed set: the ruling's pool entry (a draft
+#: feature package), R&D disposition, deferred finding, operator's word and accepted ADR,
 #: named as the contract's § Rulings of 2026-12-17 rules them (operator: "A").
 OutcomeDoor = Literal["feature_package", "rnd_disposition", "deferred_finding", "operator", "adr"]
 
 #: A requirement's id, in the identifier module's form `REQ-nnnn-<slug>`, one sequence for both
-#: specializations (requirements model § 13.2, W17, W30; RP-12 ruling 45).
+#: specializations (requirements model § 13.2).
 REQ_ID_PATTERN = rf"^{ReqRecordId.body()}$"
 
 #: A package's id, in the identifier module's forms: `WP-nnnn-<slug>` for a work package,
-#: `RP-nnnn-<slug>` for a repair package, each kind its own sequence (requirements model § 13.2,
-#: W29, W30; superseding RO-5 ruling 6's one series).
+#: `RP-nnnn-<slug>` for a repair package, each kind its own sequence (requirements model § 13.2;
+#: superseding the ruling's one series).
 WORK_PACKAGE_ID_PATTERN = rf"^(?:{WpRecordId.body()}|{RpRecordId.body()})$"
 
 #: An order's id, in the identifier module's forms: `WO-nnnn-<slug>` in a work package,
-#: `RO-nnnn-<slug>` in a repair package (§ 13.2, § 13.3; superseding RP-12 ruling 43's `ORD-`).
+#: `RO-nnnn-<slug>` in a repair package (§ 13.2, § 13.3; superseding the ruling's `ORD-`).
 ORDER_ID_PATTERN = rf"^(?:{WoRecordId.body()}|{RoRecordId.body()})$"
 
-#: A return to service package's id, `RTS-nnnn-<slug>`, one per opening of the flag (W32).
+#: A return to service package's id, `RTS-nnnn-<slug>`, one per opening of the flag.
 RTS_ID_PATTERN = rf"^{RtsRecordId.body()}$"
 
 #: Each package kind's id class, then its order's (W29: the prefix agrees with the kind).
@@ -123,7 +122,7 @@ STORE_PACKAGE_ID_PATTERN = (
     + ")$"
 )
 
-#: An order's alias: one word, a specification's short name such as `O2` (RP-12 ruling 43).
+#: An order's alias: one word, a specification's short name such as `O2`.
 ORDER_ALIAS_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
 
 
@@ -143,8 +142,8 @@ class Family(BaseModel):
 class Capability(BaseModel):
     """One capability: a named grouping of outcomes with a scope, which never carries work.
 
-    RP-11 rulings 5 to 7 and the record shape the operator ruled on 2026-12-17 ("a"). Its
-    parent is the `family` field, never the spelling of its code (W3).
+    the rulings and the record shape the operator ruled on 2026-12-17 ("a"). Its
+    parent is the `family` field, never the spelling of its code.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -152,7 +151,7 @@ class Capability(BaseModel):
     code: str = Field(
         ..., pattern=CAPABILITY_CODE_PATTERN, description="Family code and capability number."
     )
-    family: str = Field(..., pattern=FAMILY_CODE_PATTERN, description="Its family's code (W3).")
+    family: str = Field(..., pattern=FAMILY_CODE_PATTERN, description="Its family's code.")
     name: str = Field(..., min_length=1, description="The capability's name.")
     scope: str = Field(..., min_length=1, description="The capability's scope, one sentence.")
     retired: bool = Field(..., description="A retired code stays, so it is never reused.")
@@ -169,7 +168,7 @@ class OutcomeSource(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    door: OutcomeDoor = Field(..., description="Which of the five doors (RP-11 ruling 2).")
+    door: OutcomeDoor = Field(..., description="Which of the five doors.")
     record: str = Field(..., min_length=1, description="The record behind it, in its door's form.")
 
 
@@ -187,9 +186,9 @@ class Outcome(BaseModel):
         ..., pattern=OUTCOME_CODE_PATTERN, description="Family code, capability and outcome number."
     )
     capability: str = Field(
-        ..., pattern=CAPABILITY_CODE_PATTERN, description="Its capability's code (W3)."
+        ..., pattern=CAPABILITY_CODE_PATTERN, description="Its capability's code."
     )
-    source: OutcomeSource = Field(..., description="The door it entered by (RP-11 ruling 2).")
+    source: OutcomeSource = Field(..., description="The door it entered by.")
     modules: tuple[str, ...] = Field(
         ...,
         min_length=1,
@@ -224,10 +223,10 @@ class Criterion(BaseModel):
 
 
 class ReqBase(BaseModel):
-    """What every requirement carries (requirements model § 12; RP-12 ruling 45).
+    """What every requirement carries (requirements model § 12).
 
     Statement, criteria, kind and revision, and `supersedes`: a change to the
-    obligation is a new REQ superseding the prior, which stays whole (ruling 31).
+    obligation is a new REQ superseding the prior, which stays whole.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -238,9 +237,7 @@ class ReqBase(BaseModel):
     kind: Literal["BEHAVIOR", "SUPPORT", "STRUCTURAL-FENCE"] = Field(
         ..., description="Which proof channel binds it (ADR-0.0.59)."
     )
-    revision: int = Field(
-        ..., ge=1, description="Editorial amendments only; never resets proof (RP-12 ruling 31)."
-    )
+    revision: int = Field(..., ge=1, description="Editorial amendments only; never resets proof.")
     supersedes: str | None = Field(
         None, pattern=REQ_ID_PATTERN, description="The REQ this one supersedes, which stays whole."
     )
@@ -274,13 +271,13 @@ class RepairReq(ReqBase):
     held_on: str = Field(
         ..., pattern=WORK_PACKAGE_ID_PATTERN, description="The repair package it is held on."
     )
-    problem_report: int = Field(..., ge=1, description="The GitHub issue it answers (ruling 9).")
+    problem_report: int = Field(..., ge=1, description="The GitHub issue it answers.")
     aligns_to: str | None = Field(
         None, pattern=REQ_ID_PATTERN, description="A catalog REQ of design it aligns to."
     )
 
 
-#: One requirement, specialized; the mark selects which (RP-12 ruling 45).
+#: One requirement, specialized; the mark selects which.
 Req = Annotated[CatalogReq | RepairReq, Field(discriminator="specialization")]
 
 
@@ -299,7 +296,7 @@ class External(BaseModel):
 
 
 class Alteration(BaseModel):
-    """A planned remodel, approved at freeze and accounted for at close (RO-5 amendment 4)."""
+    """A planned remodel, approved at freeze and accounted for at close (RP-0005 amendment 4)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -311,7 +308,7 @@ class Alteration(BaseModel):
 
 
 class Departure(BaseModel):
-    """A departure from the package's own approved specification (RO-5 amendment 4)."""
+    """A departure from the package's own approved specification (RP-0005 amendment 4)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -332,7 +329,7 @@ class Departure(BaseModel):
 class WorkPackage(BaseModel):
     """One work package: its formal work package and its objective quality evidence.
 
-    RO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the
+    the rulings and the 2026-10-28 amendment, the shape ruled by the
     operator at tranche 1 ("Accept as drafted (Recommended)"). A work package
     names its outcome and holds no lane, which the outcome derives; a repair
     package names its issues and holds its lane. Lifecycle state lives only in
@@ -375,7 +372,7 @@ class WorkPackage(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _id_agrees_with_kind(cls, data: object, info: ValidationInfo) -> object:
-        """Hold a record's id to its kind's form, or to the store reader's held ids (W29; § 13.3).
+        """Hold a record's id to its kind's form, or to the store reader's held ids (§ 13.3).
 
         Read on the raw record, so a package already validated passes through a catalog
         that holds it.
@@ -399,7 +396,7 @@ class WorkPackage(BaseModel):
             return data
         msg = (
             f"{identifier} is not a {kind} package's id: a {kind} package is "
-            f"{id_kind.forms()[0]} (requirements model § 13.2, W29, W30)"
+            f"{id_kind.forms()[0]} (requirements model § 13.2)"
         )
         raise ValueError(msg)
 
@@ -418,12 +415,12 @@ def is_package_id(identifier: str) -> bool:
 
 
 class Order(BaseModel):
-    """One order: the unit Gate 5 sits at, inside its work package (RP-12 O2).
+    """One order: the unit Gate 5 sits at, inside its work package.
 
-    Ruling 43 sets the id and reads the order's kind from its package, never from a
-    field; ruling 46 keeps the record thin, since the order's `frozen` event carries
+    The ruling sets the id and reads the order's kind from its package, never from a
+    field; the ruling keeps the record thin, since the order's `frozen` event carries
     its REQ baseline and its tasks bind by their own events. Lifecycle state lives
-    only in the ledger (ruling 44), so no field carries it.
+    only in the ledger, so no field carries it.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -440,7 +437,7 @@ class Order(BaseModel):
 
 
 class ContractSpecification(BaseModel):
-    """An incident's specification: the contract written from its diagnosis (W32)."""
+    """An incident's specification: the contract written from its diagnosis."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -448,10 +445,10 @@ class ContractSpecification(BaseModel):
 
 
 class CheckSpecification(BaseModel):
-    """A scheduled check's specification: its level, one of the two out of service (W32).
+    """A scheduled check's specification: its level, one of the two out of service.
 
     `safe-mode-doctrine.md` § The four check levels: A and B are line work under no flag,
-    so only C and D open one (contract § Rulings of 2026-12-10, act 4 decision 2).
+    so only C and D open one (contract § Rulings of 2026-12-10).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -462,11 +459,10 @@ class CheckSpecification(BaseModel):
 class ReturnToServicePackage(BaseModel):
     """One return to service package, `RTS-nnnn-<slug>`: why the vessel is out of service.
 
-    W32 and W80, the shape ruled in the contract's § Rulings of 2026-12-10 (act 4,
-    decisions 1 and 2): one per opening of the out-of-service flag, naming its
-    specification, exactly one of a contract or a check level, and the work and repair
-    packages it carries. Its opening, binding and close live only in the ledger, so no
-    field carries them.
+    W32 and W80, the shape ruled in the contract's § Rulings of 2026-12-10: one per
+    opening of the out-of-service flag, naming its specification, exactly one of a
+    contract or a check level, and the work and repair packages it carries. Its opening,
+    binding and close live only in the ledger, so no field carries them.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -491,9 +487,9 @@ class FamiliesFile(BaseModel):
 
 
 class CapabilitiesFile(BaseModel):
-    """`data/catalog/capabilities.json`, to be written only by RP-11 ruling 7's capability verb.
+    """`data/catalog/capabilities.json`, to be written only by the ruling's capability verb.
 
-    The verb is not built yet; until it lands the store stays empty (ruling 6).
+    The verb is not built yet; until it lands the store stays empty.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
@@ -530,7 +526,7 @@ class ExternalsFile(BaseModel):
 
 
 class WorkPackagesFile(BaseModel):
-    """`data/catalog/work_packages.json`, edited only through `gz` verbs (RO-5 ruling 3)."""
+    """`data/catalog/work_packages.json`, edited only through `gz` verbs."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
@@ -539,7 +535,7 @@ class WorkPackagesFile(BaseModel):
 
 
 class OrdersFile(BaseModel):
-    """`data/catalog/orders.json`, edited only through `gz wp order` (RP-12 ruling 47)."""
+    """`data/catalog/orders.json`, edited only through `gz wp order`."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
@@ -548,7 +544,7 @@ class OrdersFile(BaseModel):
 
 
 class ReturnToServiceFile(BaseModel):
-    """`data/catalog/return_to_service.json`, edited only through `gz mx rts` (act 4)."""
+    """`data/catalog/return_to_service.json`, edited only through `gz mx rts`."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
 
@@ -637,7 +633,7 @@ class Catalog(BaseModel):
         return next((o for o, i in held if isinstance(i, OutRecordId) and i.number == number), None)
 
     def rts_named(self, name: str) -> ReturnToServicePackage | None:
-        """Find the return to service package a name keys: its id or its short form (W32).
+        """Find the return to service package a name keys: its id or its short form.
 
         Returns:
             The record, or None when no record answers to the name.

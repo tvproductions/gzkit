@@ -8,9 +8,9 @@
 > `RTS-nnnn-<slug>`: it states why the vessel is out of service and what returns it, and return to
 > service, the operator's return-to-service words ratifying the handback, closes that package and
 > the flag, apart from each order's Gate 5 (`docs/governance/safe-mode-doctrine.md` § Out of service
-> and the four levels; W32, W48). Each row of § Repair orders is a repair package `RP-nnnn-<slug>`
+> and the four levels). Each row of § Repair orders is a repair package `RP-nnnn-<slug>`
 > holding repair orders `RO-nnnn-<slug>` of FIXes and tasks; construction the opening builds is
-> carried in work packages `WP-nnnn-<slug>` of work orders (W29, W30, W80).
+> carried in work packages `WP-nnnn-<slug>` of work orders.
 
 ## Authority
 
@@ -34,7 +34,7 @@ Suspended while the marker is open: every guard outside the floor, lowered to ad
 operator-only initiation clause, for repair orders; the brief ceremony. The floor is
 `GATE5_INVARIANTS`: Gate 5 attestation, secrets, operator PII, the ledger written only through
 `gz` verbs, and grader-gaming. Never suspended, in every mode: the floor, the PRIME DIRECTIVE, no
-control removed, and the checks pinned by check level (W47).
+control removed, and the checks pinned by check level.
 
 ## Division of labor
 
@@ -44,7 +44,7 @@ control removed, and the checks pinned by check level (W47).
 - **Cheaper sessions** execute the deterministic repair orders under § Records.
 - **The operator** rules every structural question with the facts and at most three options,
   rules entry, exit and lease renewal, which the agent performs through the `gz-mx` skill on the
-  operator's word (W47), and attests.
+  operator's word, and attests.
 
 ## Mandate
 
@@ -58,17 +58,16 @@ arrangement.
   `mx_contract_amended` against the hash pinned at entry (decision *B1*, after DFARS
   217.7103-6(b): *"A master agreement shall be changed only by modifying the master agreement
   itself. It shall not be changed through a job order."*).
-- Every task is one commit with its `Task:` trailer (W22, W37). No long check runs per task: the
+- Every task is one commit with its `Task:` trailer. No long check runs per task: the
   alarms are off in safe mode (`gzkit.mx.alarms`), and what a task leaves broken goes on § List of
   discrepancies. The exit clears every line that blocks return to service before the
   alarms come back on, and the handback transfers the rest.
 - Three records, carried by the handback: § Tag-out log, the temporary isolations with their
   removal procedures, empty at return to service; the maintenance record, the permanent work
-  under 14 CFR § 43.9(a), one `ENT-` entry per task and each order closed by the operator's Gate 5
-  (W37, W50); § List of discrepancies, the outstanding work.
+  under 14 CFR § 43.9(a), one `ENT-` entry per task and each order closed by the operator's Gate 5; § List of discrepancies, the outstanding work.
 - Every operator ruling is an insight record when given and an `[operator-ruled]` handoff entry.
 - Every session ends with a handoff citing this file and listing the commits since the last.
-- § Passage log points at the maintenance record, which succeeds it (W50); a contract amendment
+- § Passage log points at the maintenance record, which succeeds it; a contract amendment
   is recorded by `mx_contract_amended` and its § Rulings entry.
 - The state of every package and order is read from the work package log and the ledger, never
   from this contract (see § Repair orders).
@@ -89,15 +88,15 @@ packages, their issues and the ledger, never edited, and never blocking a gate (
 
 | Package | Serves | What it lands | Witness | Owner |
 |---|---|---|---|---|
-| RP-0 | the drydock itself | this contract and the drawing ratified; the suspension in force; prior drift disposed | | |
-| RP-1 | control plane | the bleeding stopped: loaded surfaces cut to budget first, measured for effect | | |
-| RP-2 | identity | the identity seam, one identifier module for every record kind, old names resolving as aliases | | |
-| RP-3 | catalog | the requirements store and the family legend as empty structure | | |
-| RP-4 | version | the release detached and keyed to one release shape | | |
-| RP-5 | labor, maintenance | the work and repair package, order, FIX and task structure | | |
-| RP-6 | every band | contradicted canon retired with retention maps | | |
-| RP-7 | control plane | the rest of the cut, staged, with an effectiveness report per stage | | |
-| RP-8 | the in-flight work | disposition of what was open, and the handback | | |
+| RP-0000 | the drydock itself | this contract and the drawing ratified; the suspension in force; prior drift disposed | | |
+| RP-0001 | control plane | the bleeding stopped: loaded surfaces cut to budget first, measured for effect | | |
+| RP-0002 | identity | the identity seam, one identifier module for every record kind, old names resolving as aliases | | |
+| RP-0003 | catalog | the requirements store and the family legend as empty structure | | |
+| RP-0004 | version | the release detached and keyed to one release shape | | |
+| RP-0005 | labor, maintenance | the work and repair package, order, FIX and task structure | | |
+| RP-0006 | every band | contradicted canon retired with retention maps | | |
+| RP-0007 | control plane | the rest of the cut, staged, with an effectiveness report per stage | | |
+| RP-0008 | the in-flight work | disposition of what was open, and the handback | | |
 
 ## Tag-out log
 
@@ -127,8 +126,7 @@ real work in the project itself through the restored structures); then the handb
 ratifies (every blocking line cleared, every other line transferred to its holder, each order
 closed through Gate 5 and each package by the operator's close or carried open into civil rule as
 the holder of its lines due by a named event, the maintenance record carried, the
-suspended rules restored), whose ratification, the return-to-service words, closes the flag
-(W48, W50; U9).
+suspended rules restored), whose ratification, the return-to-service words, closes the flag.
 
 ## Rulings
 
@@ -136,7 +134,7 @@ The operator's words during the period, verbatim and dated, each also an insight
 
 ## Passage log
 
-Kept only as the pointer to the maintenance record, which takes one `ENT-` entry per task (W50).
+Kept only as the pointer to the maintenance record, which takes one `ENT-` entry per task.
 
 | Date | Act | Before | After | Commit | Witness |
 |---|---|---|---|---|---|

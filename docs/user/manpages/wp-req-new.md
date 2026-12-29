@@ -32,23 +32,23 @@ gz wp req new <WP-id> --resume <REQ-id> [--json]
 A repair requirement states what must hold again after a repair (requirements
 model § 12). It lives in `data/catalog/reqs.json` beside the catalog's
 requirements, one `REQ-nnnn-<slug>` sequence for both, marked `"specialization":
-"repair"` (RP-12 ruling 45). The verb writes it through the store's writer,
+"repair"`. The verb writes it through the store's writer,
 checking the edit against the rules `gz validate --catalog` reads before the
 file is touched, so a refusal writes nothing.
 
 - The id is the next `REQ-nnnn-<slug>` past every REQ of either specialization and
   every REQ id any ledger row names, a voided row included, at revision 1, so an id
   removed from the file is never minted again (requirements model § 2; GHI #1351). The number is padded to four digits
-  and the slug is the caller's `--slug`, frozen at minting (§ 13.2, W17); a slug
+  and the slug is the caller's `--slug`, frozen at minting (§ 13.2); a slug
   that opens with a digit or carries capitals is refused.
 - It is held on a repair package that is initiated and not closed, since the
-  package stays open while its REQs are found (rulings 2, 48). A work
+  package stays open while its REQs are found. A work
   package is refused.
-- Its problem report is a GitHub issue the package carries (ruling 9: the issue
+- Its problem report is a GitHub issue the package carries (the ruling: the issue
   stays the problem report).
 - `--aligns-to` names a catalog REQ the store holds. `--supersedes` names another
   repair REQ the store holds: superseding a catalog REQ is a remodel, which goes
-  through the catalog's path (ruling 50).
+  through the catalog's path.
 - Any kind serves, so a docs repair is an honest `SUPPORT` REQ.
 
 A store that breaks its rules before the call refuses every write, naming its
@@ -62,10 +62,9 @@ outcome and REQ files refuses new work until `--resume` finishes it: it writes
 exactly the booked record, never minting and never booking, or refuses when the
 store holds the id in another form.
 
-The verb writes repair REQs only; catalog REQs are RP-11's intake. A written REQ's
+The verb writes repair REQs only; catalog REQs are RP-0011's intake. A written REQ's
 text is clarified only through `gz catalog edit`, which counts the edit in
-`revision`; a change to its obligation is a new REQ carrying `--supersedes`
-(ruling 31).
+`revision`; a change to its obligation is a new REQ carrying `--supersedes`.
 
 ## Examples
 
@@ -105,7 +104,7 @@ records). Nothing was written; correct the call and re-run `uv run gz wp req new
 $ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301 --supersedes REQ-0003-resume
 Repair REQ REQ-0004-stamp supersedes catalog REQ REQ-0003-resume; a remodel of a
 catalog REQ goes through the catalog's path, and a repair REQ supersedes only a
-repair REQ (RP-12 ruling 50). The rulings are in
+repair REQ. The rulings are in
 docs/governance/RP-0012-contractor-kit.md. Nothing was written; correct the
 call and re-run `uv run gz wp req new <WP-id> --slug <slug> --statement <text>
 --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report

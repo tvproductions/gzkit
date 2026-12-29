@@ -1,6 +1,6 @@
 """Sign an order's (I) points in a fixture ledger, as a QAI's imported review books them.
 
-Ruling 243 holds a tagged order's commencement until each tag's hanging point carries an
+The ruling holds a tagged order's commencement until each tag's hanging point carries an
 accepted (I) review with no finding, and readiness until every owed point does. A test
 that commences or accepts a tagged order but is not about inspection signs the points
 here, with the row the import books: an `acceptance_recorded` review row, its check
@@ -27,7 +27,7 @@ def inspection_receipt(
     verdict: str = "accepted",
     findings: tuple[dict[str, str], ...] = (),
 ) -> dict[str, object]:
-    """Build an ARB step receipt carrying one inspection-stage review (ruling 247).
+    """Build an ARB step receipt carrying one inspection-stage review.
 
     Returns:
         The receipt, a native agent invocation whose output is the review envelope.
@@ -56,7 +56,7 @@ def inspection_receipt(
 def sign_final(ledger: Ledger, order: str) -> bool:
     """Book an accepted inspection on the order's final point, unless one already signs it.
 
-    Rulings 271 and 273 hold every Gate 5 but a pause until ``<order-id>/final`` is signed;
+    The rulings hold every Gate 5 but a pause until ``<order-id>/final`` is signed;
     a test that closes an order but is not about inspection signs it here.
 
     Returns:

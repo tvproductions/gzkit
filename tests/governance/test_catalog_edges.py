@@ -1,13 +1,13 @@
-"""The catalog's edges, coverage report and BDD alignment: RO-3 tranche 3.
+"""The catalog's edges, coverage report and BDD alignment: RP-0003.
 
 `docs/governance/RP-0003-requirements-store.md` § Tranches row 3 and § The
 witness: `depends_on` resolving and acyclic, `governed_by` resolving through the
-RO-2 seam, `member_of` resolving, `derives_from` naming a live PRD FR or § 7
+RP-0002 seam, `member_of` resolving, `derives_from` naming a live PRD FR or § 7
 attribute, the coverage report, and BDD alignment. Rulings of 2026-10-22: a § 7
 attribute is `NFR-<slug>` derived from its heading; `depends_on` names a gate as
 `gate:<n>` and a boundary as `external:<slug>` from a declared roster; a catalog
 REQ's BDD binding is its scenario tag and its `@covers` test. The freeze lock
-moved to RO-5.
+moved to RP-0005.
 """
 
 import contextlib
@@ -197,7 +197,7 @@ class TestDependsOn(unittest.TestCase):
 
 
 class TestGovernedBy(unittest.TestCase):
-    """`governed_by` resolves through the RO-2 seam."""
+    """`governed_by` resolves through the RP-0002 seam."""
 
     def test_a_resolving_adr_passes_and_an_unknown_one_fails(self):
         catalog = _catalog((_outcome("SES1.1", governed_by=["ADR-0.1.0"]),))

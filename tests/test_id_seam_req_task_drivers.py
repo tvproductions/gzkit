@@ -1,4 +1,4 @@
-"""Drive every REQ and TASK reader RO-2 tranche 2 moved onto the identity seam.
+"""Drive every REQ and TASK reader RP-0002 moved onto the identity seam.
 
 `docs/governance/RP-0002-identity-seam.md` § Tranches row 2. Each case feeds a
 reader the seam's two-digit id and a width-loose or truncated one: a reader that

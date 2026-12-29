@@ -1,15 +1,14 @@
-"""What a re-inspection may carry, read once for its dispatch, brief and import (RP-12 O6 task 3).
+"""What a re-inspection may carry, read once for its dispatch, brief and import.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a `buy_back` belongs to the
 accepted re-inspection of a point holding an open inspector's line while the order's
-inspector's deficiency stands (rulings 254, 260 and 265); a `stop` to the refuted
-re-inspection of such a point while that deficiency stands unescalated (rulings 257 and
-258); and a refuted review carrying none books its findings as lines that join a standing
-deficiency, stand alone on an order that takes no block, or take a new deficiency, refused
-while another stop stands on an order that takes a block (rulings 59, 252, 263 and 264).
-The QAI dispatch admits, the brief offers and the import refuses by these terms alone, so
-none of them can admit what another refuses. A bar refuses: a bar no branch knows is
-refused, never admitted.
+inspector's deficiency stands; a `stop` to the refuted re-inspection of such a point
+while that deficiency stands unescalated; and a refuted review carrying none books its
+findings as lines that join a standing deficiency, stand alone on an order that takes no
+block, or take a new deficiency, refused while another stop stands on an order that
+takes a block. The QAI dispatch admits, the brief offers and the import refuses by these
+terms alone, so none of them can admit what another refuses. A bar refuses: a bar no
+branch knows is refused, never admitted.
 
 The terms take the ledger and the order's open lines as parameters and read no file
 (`.gzkit/rules/hexagonal-architecture.md` rule 4).
@@ -29,11 +28,11 @@ if TYPE_CHECKING:
 
     from gzkit.ledger import Ledger
 
-#: Why a re-inspection may not carry a `buy_back` (rulings 254, 260 and 265).
+#: Why a re-inspection may not carry a `buy_back`.
 BuyBackBar = Literal["point-holds-no-line", "no-deficiency"]
-#: Why it may not carry a `stop` (rulings 257 and 258).
+#: Why it may not carry a `stop`.
 StopBar = Literal["no-deficiency", "another-stop", "escalated", "point-holds-no-line"]
-#: What a refuted review carrying no `stop` books beside its lines (59, 252, 263 and 264).
+#: What a refuted review carrying no `stop` books beside its lines.
 RefutedBooks = Literal["joins-the-deficiency", "alone", "new-deficiency", "refused"]
 
 
@@ -47,28 +46,28 @@ class ReinspectionBarredError(ValueError):
 
 
 class ReinspectionTerms(BaseModel):
-    """What one point's re-inspection may carry and what a refuted one books (ruling 265)."""
+    """What one point's re-inspection may carry and what a refuted one books."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     standing: Hold | None = Field(..., description="The stop standing on the order itself")
     point: str | None = Field(..., description="The (I) point re-inspected")
     lines: tuple[OpenLine, ...] = Field(..., description="The order's open inspector's lines")
-    takes_block: bool = Field(..., description="The order takes a block (ruling 69)")
+    takes_block: bool = Field(..., description="The order takes a block")
 
     @property
     def own_lines(self) -> tuple[OpenLine, ...]:
-        """The open inspector's lines of the point itself (ruling 260)."""
+        """The open inspector's lines of the point itself."""
         return tuple(item for item in self.lines if item.line.point == self.point)
 
     @property
     def held(self) -> bool:
-        """Whether the point holds an open inspector's line (rulings 254 and 257)."""
+        """Whether the point holds an open inspector's line."""
         return self.point is not None and bool(self.own_lines)
 
     @property
     def buy_back_bar(self) -> BuyBackBar | None:
-        """Why a `buy_back` is refused, or None when it is admitted (254, 260 and 265)."""
+        """Why a `buy_back` is refused, or None when it is admitted."""
         if not self.held:
             return "point-holds-no-line"
         if not is_inspector_deficiency(self.standing):
@@ -77,7 +76,7 @@ class ReinspectionTerms(BaseModel):
 
     @property
     def stop_bar(self) -> StopBar | None:
-        """Why a `stop` is refused, or None when it is admitted (rulings 257 and 258)."""
+        """Why a `stop` is refused, or None when it is admitted."""
         standing = self.standing
         if standing is None:
             return "no-deficiency"
@@ -101,7 +100,7 @@ class ReinspectionTerms(BaseModel):
 
     @property
     def refuted_books(self) -> RefutedBooks:
-        """What a refuted review with no `stop` books beside its lines (59, 252, 263, 264)."""
+        """What a refuted review with no `stop` books beside its lines."""
         if is_inspector_deficiency(self.standing):
             return "joins-the-deficiency"
         if not self.takes_block:

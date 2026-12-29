@@ -1,4 +1,4 @@
-"""Lizard adapter: native per-function scores as domain types (RO-9 tranche 4, GHI #1183).
+"""Lizard adapter: native per-function scores as domain types (GHI #1183).
 
 The one module that imports ``lizard`` in-process (`.gzkit/rules/hexagonal-architecture.md`
 rule 1). Callers receive :class:`FunctionScore` records, never Lizard's own

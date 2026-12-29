@@ -37,7 +37,7 @@ What this version changes for the operator and for adopters, in a paragraph.
 
 ## Gates
 
-Each shipped package's lane gates and their receipts; the lane is the package's own (RO-5 ruling 4).
+Each shipped package's lane gates and their receipts; the lane is the package's own.
 
 ## Open defects
 

@@ -171,7 +171,7 @@ if __name__ == "__main__":
 
 
 class TestNoVerbTakesAnAbbreviatedFlag(unittest.TestCase):
-    """RP-12 ruling 228: every `gz` verb refuses an abbreviated flag at exit 2.
+    """Every `gz` verb refuses an abbreviated flag at exit 2.
 
     argparse matched a unique prefix, so the removed `--operator` bound to
     `--operator-text` and booked the attestor's handle as the operator's words.

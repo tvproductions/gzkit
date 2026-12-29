@@ -1,7 +1,7 @@
 """`gz validate --hexagon-dependencies`: the package map, the checker and the baseline.
 
 The scope holds a project to `docs/governance/hexagonal-architecture.md` § The
-dependency rules, with today's findings in a shrink-only baseline (RP-15 tranche 6).
+dependency rules, with today's findings in a shrink-only baseline.
 Its error prose carries the three parts `.gzkit/rules/guardrail-feedback-prose.md`
 requires of every fail-closed surface: what failed, why, and the runnable next step.
 """

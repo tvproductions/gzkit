@@ -68,19 +68,19 @@
     },
     {
       "name": "jinja2",
-      "reason": "Renders the control-surface renditions and the justify walkthrough from template files with loops, conditionals and StrictUndefined (src/gzkit/content/render/pipeline.py, src/gzkit/justify/walkthrough.py). Stdlib has no template language: string.Template substitutes names only, and Python 3.14's t-strings are code literals with no processor (RO-9 tranche 6, GHI #1184)."
+      "reason": "Renders the control-surface renditions and the justify walkthrough from template files with loops, conditionals and StrictUndefined (src/gzkit/content/render/pipeline.py, src/gzkit/justify/walkthrough.py). Stdlib has no template language: string.Template substitutes names only, and Python 3.14's t-strings are code literals with no processor (GHI #1184)."
     },
     {
       "name": "jsonschema",
-      "reason": "Validates documents against the JSON Schema files under src/gzkit/schemas/ at runtime (ADR-0.0.30), in the ARB validator, the catalog, the vendor manifest and the frontmatter audits. Stdlib has no JSON Schema validator, and Pydantic validates its own models, not arbitrary schema documents (RO-9 tranche 6)."
+      "reason": "Validates documents against the JSON Schema files under src/gzkit/schemas/ at runtime (ADR-0.0.30), in the ARB validator, the catalog, the vendor manifest and the frontmatter audits. Stdlib has no JSON Schema validator, and Pydantic validates its own models, not arbitrary schema documents."
     },
     {
       "name": "pyyaml",
-      "reason": "Parses YAML frontmatter, mkdocs.yml and workflow files across the governance audits. Stdlib has no YAML parser (tomllib reads TOML only) (RO-9 tranche 6)."
+      "reason": "Parses YAML frontmatter, mkdocs.yml and workflow files across the governance audits. Stdlib has no YAML parser (tomllib reads TOML only)."
     },
     {
       "name": "rich",
-      "reason": "Renders the CLI's tables, styled text and markup across 65 modules, the human-first output the CLI doctrine requires. Stdlib has no table or markup renderer (RO-9 tranche 6)."
+      "reason": "Renders the CLI's tables, styled text and markup across 65 modules, the human-first output the CLI doctrine requires. Stdlib has no table or markup renderer."
     }
   ],
   "restatements": [
@@ -94,7 +94,7 @@
       "file": ".readthedocs.yaml",
       "key": "build.tools.python",
       "agrees_with": ".python-version",
-      "reason": "Read the Docs' build image requires an interpreter key even though the docs build through uv (RO-9 tranche 2); it must match the pin."
+      "reason": "Read the Docs' build image requires an interpreter key even though the docs build through uv; it must match the pin."
     }
   ],
   "records": [

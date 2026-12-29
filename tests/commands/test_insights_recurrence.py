@@ -1,4 +1,4 @@
-"""gz insights recurrence — the maxim-13 recurrence check (drydock RO-1).
+"""gz insights recurrence — the maxim-13 recurrence check (RP-0001).
 
 Operator rulings 2026-10-18, verbatim selections: '3 occurrences (Rec.)',
 'Cited records (Rec.)' and 'One lease apart (Rec.)'. A failure becomes a rule
@@ -198,8 +198,7 @@ def _api(status: str, body: str) -> str:
 
 class TestGhIssueCreatedAt(unittest.TestCase):
     """The gh adapter resolves a found issue's creation time; a missing issue is None,
-    and an unanswered call raises, so it is never read as a citation naming nothing
-    (RP-12 ruling 182)."""
+    and an unanswered call raises, so it is never read as a citation naming nothing."""
 
     def _call(self, rc: int, out: str) -> datetime | None:
         with patch("gzkit.commands.reference_checker.run_exec", return_value=(rc, out, "")) as run:
@@ -222,7 +221,7 @@ class TestGhIssueCreatedAt(unittest.TestCase):
                 self._call(1 if not out.startswith("HTTP/2.0 200") else 0, out)
 
     def test_a_ghi_cited_with_or_without_its_hash_is_one_label(self) -> None:
-        # The clear's --recurs counts a record once by this label (RP-12 ruling 181), so
+        # The clear's --recurs counts a record once by this label, so
         # the bare and the hashed number must name the same occurrence.
         out = _api("200 OK", '{"state": "open", "created_at": "2026-10-18T13:00:00Z"}')
         with patch("gzkit.commands.reference_checker.run_exec", return_value=(0, out, "")):
@@ -234,7 +233,7 @@ class TestGhIssueCreatedAt(unittest.TestCase):
 
     def test_a_found_issue_with_no_usable_creation_time_raises(self) -> None:
         # The API says the issue exists, so it cannot be read as naming nothing; with no
-        # time to measure the separation by, the answer is no answer (ruling 182).
+        # time to measure the separation by, the answer is no answer.
         for body in ('{"state": "open"}', '{"state": "closed", "created_at": "yesterday"}'):
             with self.subTest(body=body), self.assertRaises(GhUnansweredError):
                 self._call(0, _api("200 OK", body))

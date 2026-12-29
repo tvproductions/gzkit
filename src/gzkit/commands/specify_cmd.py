@@ -757,7 +757,7 @@ def _validate_parent_adr(
         summary = "; ".join(scorecard_errors)
         msg = f"Parent ADR decomposition scorecard is invalid for {resolved_parent}: {summary}"
         raise GzCliError(msg)
-    # The checklist-count step is retired (RO-5 ruling 9): the scorecard no longer
+    # The checklist-count step is retired: the scorecard no longer
     # binds how many items a legacy ADR checklist holds.
     return checklist_items
 

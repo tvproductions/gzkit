@@ -55,7 +55,7 @@ CANONICAL_STEP_COMMANDS: dict[str, list[str]] = {
     # is not regressed by this: its defect was the ARB and gate scopes
     # DISAGREEING, not the particular scope they agreed on.
     #
-    # ``features/`` came into scope at RO-9 tranche 4 (operator ruling
+    # ``features/`` came into scope at RP-0009 (operator ruling
     # 2026-10-24, verbatim: "features in ty scope"). It had been excluded because
     # behave step functions annotated ``context`` attributes, which ty rejects by
     # design; the annotations went and its 14 diagnostics were fixed. The
@@ -84,7 +84,7 @@ CANONICAL_STEP_COMMANDS: dict[str, list[str]] = {
     # The precedent that argued against pinning never existed. GHI #512 and
     # `.pre-commit-config.yaml` both cited "the un-pinned xenon/gitleaks
     # precedent"; `xenon` was a pinned `dev` entry invoked as `uv run xenon` until
-    # RO-9 tranche 4 retired it, and `gitleaks` is a native binary, not a Python
+    # RP-0009 retired it, and `gitleaks` is a native binary, not a Python
     # package. `unittest-parallel` was
     # the ONLY Python verifier here wielded via `--with`, so pinning it is
     # conformance with the convention rather than a stdlib-first departure.

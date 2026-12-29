@@ -1,10 +1,9 @@
-"""The order store's one writer (RP-12 O2 task 1).
+"""The order store's one writer.
 
-`data/catalog/orders.json` is edited only through `gz wp order` (RP-12 ruling
-47), and this module is what it calls. Every write is checked against the rules
-`gz validate --catalog` reads (`order_breaches`) before it reaches the file, so a
-verb can never leave the store in a state the scope refuses. The store only
-grows: no verb edits an order once written.
+`data/catalog/orders.json` is edited only through `gz wp order`, and this module is what
+it calls. Every write is checked against the rules `gz validate --catalog` reads
+(`order_breaches`) before it reaches the file, so a verb can never leave the store in a
+state the scope refuses. The store only grows: no verb edits an order once written.
 """
 
 import json
@@ -21,7 +20,7 @@ if TYPE_CHECKING:
 
 
 class OrderStoreError(ValueError):
-    """A store edit RP-12's rulings refuse; nothing was written.
+    """A store edit RP-0012's rulings refuse; nothing was written.
 
     Carries each breach as a sentence naming its ruling, so the verb can say what
     failed and why without the file-editing recovery a validator finding carries.
@@ -44,9 +43,9 @@ def next_order_id(
     """Return the next id in the sequence of ``kind``'s orders: the highest number plus one.
 
     A work package's order is a work order, `WO-`, a repair package's a repair order, `RO-`,
-    each its own sequence (requirements model § 13.2, § 13.3, W30). ``booked`` is every
+    each its own sequence (requirements model § 13.2, § 13.3). ``booked`` is every
     order id the ledger names (`booked_order_ids`), so an id is never reused even if the
-    store has lost a record (ruling 52).
+    store has lost a record.
 
     Returns:
         `WO-nnnn-<slug>` or `RO-nnnn-<slug>`, numbered past every order of its kind the

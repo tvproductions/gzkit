@@ -1,4 +1,4 @@
-"""OBPI brief finders and the TASK resolver follow the identity seam (drydock RO-2 tranche 3).
+"""OBPI brief finders and the TASK resolver follow the identity seam (RP-0002).
 
 `docs/governance/RP-0002-identity-seam.md` § Tranches row 3. A short OBPI id
 expands only across a ``-`` separator, and an id that stays ambiguous among the

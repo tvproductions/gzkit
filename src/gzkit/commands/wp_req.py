@@ -1,13 +1,13 @@
-"""``gz wp req``: the repair requirement's writer and its start (RP-12 O2 task 2; REQ-0024).
+"""``gz wp req``: the repair requirement's writer and its start (REQ-0024).
 
-The verb the operator ruled on 2026-11-05 (RP-12 ruling 48, *"a"*): it writes one
-repair REQ with the next `REQ-nnnn-<slug>`, held on its repair package, carrying its
-statement, criteria, kind and problem report, into `data/catalog/reqs.json`
-beside the catalog's REQs (ruling 45), through `gzkit.req_store`. It writes
-repair REQs only; catalog REQs stay RP-11's intake. A refusal exits 3 and writes
-nothing, naming the flag at fault and the call to re-run; an unknown package
-exits 1. The slug is the caller's, frozen at minting, as `gz wp order new` takes its own
-(requirements model § 13.2; contract § Rulings of 2026-12-08, operator "A").
+The verb the operator ruled on 2026-11-05 (*"a"*): it writes one repair REQ with the
+next `REQ-nnnn-<slug>`, held on its repair package, carrying its statement, criteria,
+kind and problem report, into `data/catalog/reqs.json` beside the catalog's REQs,
+through `gzkit.req_store`. It writes repair REQs only; catalog REQs stay RP-0011's
+intake. A refusal exits 3 and writes nothing, naming the flag at fault and the call to
+re-run; an unknown package exits 1. The slug is the caller's, frozen at minting, as `gz
+wp order new` takes its own (requirements model § 13.2; contract § Rulings of
+2026-12-08, operator "A").
 
 Each repair requirement's start is on the ledger, the form every later one is read against
 (REQ-0024-catalog-edit-on-record). `new` books it, `repair_req_started`, before the store is
@@ -115,12 +115,12 @@ def wp_req_new_cmd(
     criteria: list[str],
     as_json: bool,
 ) -> None:
-    """Write one repair REQ with the next id, or with ``resume`` finish one (RP-12 ruling 48).
+    """Write one repair REQ with the next id, or with ``resume`` finish one.
 
     ``record`` carries the verb's fields bar the id, the package and the criteria:
     the statement, the kind, the problem report, and the optional design REQ it
     aligns to and REQ it supersedes. ``criteria`` are `STATE|OUTCOME|EVIDENCE`
-    specs. ``slug`` is the id's last part, frozen at minting (W17). ``resume`` names a REQ
+    specs. ``slug`` is the id's last part, frozen at minting. ``resume`` names a REQ
     whose start is booked and whose store write failed, and takes no other flag. A refusal
     exits 3 and writes nothing; an unknown package or a missing flag exits 1.
 
@@ -157,7 +157,7 @@ def _new(
 ) -> None:
     """Read, mint, check, book the start and write, inside the ledger's one lock.
 
-    An unfinished catalog write refuses the call (RP-11 Path 1).
+    An unfinished catalog write refuses the call.
     """
     config = ensure_initialized()
     root = get_project_root()
@@ -224,7 +224,7 @@ def _minted(
             }
         )
     except PydanticValidationError as exc:
-        _refuse(f"{_schema_errors(exc)}.", "The repair requirement is ruled by RP-12 ruling 45.")
+        _refuse(f"{_schema_errors(exc)}.", "The repair requirement takes these fields alone.")
     try:
         stage_repair_req(catalog, req)
     except ReqStoreError as exc:
@@ -234,7 +234,7 @@ def _minted(
             " ".join(exc.breaches),
             "The rulings are in docs/governance/RP-0012-contractor-kit.md.",
         )
-    why = "since the package stays open while its REQs are found (RP-12 rulings 2 and 48)"
+    why = "since the package stays open while its REQs are found"
     if refusal := open_package_refusal(reading, package, "A repair REQ", why):
         _refuse(*refusal)
     return req
@@ -415,7 +415,7 @@ def wp_req_accept_start_cmd(
 ) -> None:
     """Accept an unverified start on the operator's words, changing no content (criterion 16).
 
-    The operator's act, so a call stamped as a subagent's is refused (RP-12 rulings 17 and 32).
+    The operator's act, so a call stamped as a subagent's is refused.
     An unknown REQ exits 1; any refusal exits 3 and books nothing.
 
     Raises:

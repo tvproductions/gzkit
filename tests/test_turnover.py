@@ -1,12 +1,12 @@
-"""The shift turnover's three views, read as the ledger stood at an instant (RP-12 O7 task 1).
+"""The shift turnover's three views, read as the ledger stood at an instant.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: ruling 19 has `gz handoff
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the ruling has `gz handoff
 create` compose § Shift turnover from three views and `gz check` replay the ledger to
-each handoff's timestamp, in a step of its own (ruling 295). The views are the tags hung
-and not cleared with their holder (ruling 4), the findings awaiting buy-back, the open
-inspector's lines alone (ruling 284), and the orders from commencement to close with
-the stops holding each (ruling 283). An instant reads the ledger as it stood then: its
-rows to that instant, netted only by the corrections booked by then (ruling 285). A
+each handoff's timestamp, in a step of its own. The views are the tags hung
+and not cleared with their holder, the findings awaiting buy-back, the open
+inspector's lines alone, and the orders from commencement to close with
+the stops holding each. An instant reads the ledger as it stood then: its
+rows to that instant, netted only by the corrections booked by then. A
 view that cannot be read refuses; it never reads as empty.
 
 Every row is booked at a stated ``ts`` on a fixed timeline, so an instant falls before,
@@ -224,7 +224,7 @@ class _TurnoverCase(unittest.TestCase):
         )
 
     def block(self, minute: int, order: str) -> None:
-        # A block before ruling 206 reads as the operator's decision owed, held on its order.
+        # A block before the ruling reads as the operator's decision owed, held on its order.
         self.raw(
             minute,
             {
@@ -262,7 +262,7 @@ class _TurnoverCase(unittest.TestCase):
 
 
 class TheEmptyLedger(_TurnoverCase):
-    """Ruling 19: an empty ledger is a readable ledger, turning over nothing."""
+    """An empty ledger is a readable ledger, turning over nothing."""
 
     def test_an_empty_ledger_turns_over_nothing(self) -> None:
         # given a ledger with no row
@@ -273,7 +273,7 @@ class TheEmptyLedger(_TurnoverCase):
 
 
 class TheTagsView(_TurnoverCase):
-    """Ruling 4: the tags hung and not cleared, each with its holder, the MX session."""
+    """The tags hung and not cleared, each with its holder, the MX session."""
 
     def test_only_a_hung_tag_not_cleared_is_turned_over_with_its_holder(self) -> None:
         # given one tag issued only, one hung, and one hung and cleared
@@ -320,7 +320,7 @@ class TheTagsView(_TurnoverCase):
 
 
 class TheCorrectionsAsTheyStood(_TurnoverCase):
-    """Ruling 285: the ledger as it stood at the instant, corrected only by then."""
+    """The ledger as it stood at the instant, corrected only by then."""
 
     def test_a_void_booked_after_the_instant_does_not_reach_back(self) -> None:
         # given a tag hung at minute 2 whose hang is voided at minute 4
@@ -361,7 +361,7 @@ class TheCorrectionsAsTheyStood(_TurnoverCase):
 
 
 class TheFindingsView(_TurnoverCase):
-    """Ruling 284: the findings awaiting buy-back are the open inspector's lines alone."""
+    """The findings awaiting buy-back are the open inspector's lines alone."""
 
     def test_an_open_inspectors_line_is_turned_over_and_no_other(self) -> None:
         # given an open inspector's line, a bought-back one, and an open line from the work
@@ -389,7 +389,7 @@ class TheFindingsView(_TurnoverCase):
 
 
 class TheOrdersView(_TurnoverCase):
-    """Ruling 283: every order from commencement to close, with the stops holding it."""
+    """Every order from commencement to close, with the stops holding it."""
 
     def test_a_commenced_and_an_accepted_order_are_turned_over_and_no_other(self) -> None:
         # given orders opened, frozen, commenced, accepted and closed
@@ -448,7 +448,7 @@ class TheOrdersView(_TurnoverCase):
 
 
 class AViewThatCannotBeRead(_TurnoverCase):
-    """Ruling 19: an unreadable view refuses, naming itself; it never reads as empty."""
+    """An unreadable view refuses, naming itself; it never reads as empty."""
 
     def test_a_malformed_hang_refuses_the_tags_view(self) -> None:
         # given a tag_hung row its event's shape does not admit
@@ -491,7 +491,7 @@ class AViewThatCannotBeRead(_TurnoverCase):
 
 
 class TheLedgerAtAnInstant(_TurnoverCase):
-    """Ruling 285: a read-only view of the ledger as it stood at an instant."""
+    """A read-only view of the ledger as it stood at an instant."""
 
     def test_the_view_holds_the_rows_to_the_instant_alone(self) -> None:
         # given one order move at minute 1 and a second at minute 3
@@ -593,7 +593,7 @@ class TheLedgerAtAnInstant(_TurnoverCase):
 
 
 class TheSectionAsWritten(_TurnoverCase):
-    """Ruling 19: the section is written from the views and read back by entry id."""
+    """The section is written from the views and read back by entry id."""
 
     def seat_everything(self) -> None:
         self.issue(1, 1)
@@ -711,7 +711,7 @@ class _HandoffCase(_TurnoverCase):
 
     def open_session(self, minute: int, session: str = "s-replay") -> None:
         # The hangar, as the ledger stood: a session opened on the fixed timeline, with its
-        # marker, since the write and the replay read the ledger's session (ruling 298).
+        # marker, since the write and the replay read the ledger's session.
         self.raw(minute, {"event": "mx_session_opened", "id": session, "session_id": session})
         open_marker(self.base)
 
@@ -723,7 +723,7 @@ class _HandoffCase(_TurnoverCase):
 
 
 class TheComposition(_HandoffCase):
-    """Rulings 19 and 287: while the hangar is open every handoff carries the turnover."""
+    """While the hangar is open every handoff carries the turnover."""
 
     def test_a_hangar_handoff_carries_the_turnover_at_its_timestamp(self) -> None:
         # given an open hangar, a tag hung at minute 2 and another hung at minute 12
@@ -756,7 +756,7 @@ class TheComposition(_HandoffCase):
         self.hang(2, 1)
         # when a handoff is written
         path = self.write(10)
-        # then it carries the turnover the replay judges it by, and passes it (ruling 298)
+        # then it carries the turnover the replay judges it by, and passes it
         self.assertEqual(_handed(self.section(path) or "").tags, (_tag_id(1),))
         self.assertTrue(run_handoff_turnover_replay(self.base).success)
 
@@ -772,7 +772,7 @@ class TheComposition(_HandoffCase):
         self.hang(2, 1)
         self._plant_unplaceable("mx_session_closed")
         # when a handoff is written
-        # then the write is refused, since it cannot tell whether it owes a turnover (298)
+        # then the write is refused, since it cannot tell whether it owes a turnover
         with self.assertRaises(HandoffValidationError) as caught:
             self.write(10)
         self.assertEqual(self.written(), [])
@@ -789,7 +789,7 @@ class TheComposition(_HandoffCase):
         self._plant_unplaceable("obpi_lock_claimed")
         # when a handoff is written
         # then the hangar is read from the replay's rows, so the turnover is owed, and the
-        # views refuse the write (ruling 19): no handoff its replay would fail is written
+        # views refuse the write: no handoff its replay would fail is written
         with self.assertRaises(HandoffValidationError) as caught:
             self.write(10)
         self.assertEqual(self.written(), [])
@@ -802,7 +802,7 @@ class TheComposition(_HandoffCase):
         self.open_session(20)
         # when a handoff is written for minute 10, before the session opened
         path = self.write(10)
-        # then the ledger decides: no turnover, and the replay owes it none (ruling 298)
+        # then the ledger decides: no turnover, and the replay owes it none
         self.assertIsNone(self.section(path))
         self.assertTrue(run_handoff_turnover_replay(self.base).success)
 
@@ -941,7 +941,7 @@ class TheComposition(_HandoffCase):
                 base_path=self.base,
                 timestamp="not a time",
             )
-        self.assertIn("ruling 285", str(caught.exception))
+        self.assertIn("the ledger as it stood at that instant", str(caught.exception))
 
     def test_the_exit_bookmark_reports_an_unreadable_view_and_writes_nothing(self) -> None:
         # given an open hangar and a tag_hung row its shape does not admit
@@ -969,7 +969,7 @@ class TheComposition(_HandoffCase):
 
 
 class TheReview(_TurnoverCase):
-    """Ruling 288: the turnover handed over beside the views read now, marking what moved."""
+    """The turnover handed over beside the views read now, marking what moved."""
 
     def test_each_entry_is_standing_new_or_gone(self) -> None:
         # given tags 1 and 2 handed over, and tags 2 and 3 hung now
@@ -999,7 +999,7 @@ class TheReview(_TurnoverCase):
 
 
 class TheResume(_HandoffCase):
-    """Ruling 288: resume, while the hangar is open, carries the review of the turnover."""
+    """Resume, while the hangar is open, carries the review of the turnover."""
 
     def resume(self, minute: int) -> Any:
         return resume_handoff(base_path=self.base, now=_ts(minute))
@@ -1145,8 +1145,8 @@ class _ReplayCase(_HandoffCase):
 
 
 class TheReplay(_ReplayCase):
-    """Ruling 19, refusal 7: `gz check` replays the ledger to each hangar handoff's
-    instants, and one whose turnover lacks a tag hung then fails (rulings 289 and 295)."""
+    """`gz check` replays the ledger to each hangar handoff's
+    instants, and one whose turnover lacks a tag hung then fails."""
 
     def test_a_turnover_naming_every_hung_tag_passes(self) -> None:
         # given an open hangar and a handoff composed while a tag hangs
@@ -1199,7 +1199,7 @@ class TheReplay(_ReplayCase):
         text = path.read_text(encoding="utf-8")
         path.write_text(text.replace(f"## {TURNOVER_SECTION}" + turnover_body(text), ""), "utf-8")
         refused = self.replay()
-        # when it is moved aside alone, as the refusal names (ruling 291)
+        # when it is moved aside alone, as the refusal names
         rel = path.relative_to(self.base).as_posix()
         execute_archive(plan_archive_one(base_path=self.base, handoff=rel), base_path=self.base)
         # then the refusal is lifted
@@ -1215,7 +1215,7 @@ class TheReplay(_ReplayCase):
         composed = path.read_text(encoding="utf-8")
         self.drop_tag_line(path, 1)
         refused = self.replay()
-        # when the composed text is restored, as from the commit that wrote it (ruling 291)
+        # when the composed text is restored, as from the commit that wrote it
         path.write_text(composed, encoding="utf-8")
         # then the refusal is lifted
         self.assertFalse(refused.success)
@@ -1265,7 +1265,7 @@ class TheReplay(_ReplayCase):
 
 
 class TheReplayPlacedAndReported(_ReplayCase):
-    """Rulings 290 to 293: where each handoff is placed, and what the replay reports."""
+    """Where each handoff is placed, and what the replay reports."""
 
     def test_a_ledger_the_replay_cannot_read_is_refused_once(self) -> None:
         # given two hangar handoffs, then a tag_hung row its shape does not admit
@@ -1388,11 +1388,11 @@ class TheReplayPlacedAndReported(_ReplayCase):
         # when the replay and the documents gate each run over the corpus
         replay = self.replay()
         documents = self.documents()
-        # then each fails on its own finding alone, with its own recovery (ruling 295)
+        # then each fails on its own finding alone, with its own recovery
         self.assertFalse(replay.success)
         self.assertIn("replayed to their instants", replay.stdout)
         self.assertNotIn("failed validate_handoff_document", replay.stdout)
-        self.assertIn("ruling 291", replay.stderr)
+        self.assertIn("the omission on the contract's list of discrepancies", replay.stderr)
         self.assertFalse(documents.success)
         self.assertIn("failed validate_handoff_document", documents.stdout)
         self.assertNotIn("replayed to their instants", documents.stdout)
@@ -1424,7 +1424,7 @@ class TheReplayPlacedAndReported(_ReplayCase):
             base_path=self.base,
             timestamp=stamp,
         )
-        # then its file name places it at the instant its frontmatter states (ruling 290)
+        # then its file name places it at the instant its frontmatter states
         self.assertEqual(file_instant(path.name), _at(10))
 
     def test_a_late_void_of_a_refused_row_says_it_cannot_reach_back(self) -> None:
@@ -1438,7 +1438,7 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.void(20, bad)
         # when the replay runs over the corpus
         result = self.replay()
-        # then the handoff stays refused at its instant (ruling 285), and the reason says the
+        # then the handoff stays refused at its instant, and the reason says the
         # later void does not reach back and names the archive, never a void to book
         self.assertFalse(result.success)
         self.assertIn("does not reach back", result.stdout)
@@ -1473,7 +1473,7 @@ class TheReplayPlacedAndReported(_ReplayCase):
         self.assertFalse(result.success)
         self.assertIn("failed validate_handoff_document", result.stdout)
 
-    # output-contract: the refusal names the rule and the governed recoveries (ruling 291).
+    # output-contract: the refusal names the rule and the governed recoveries.
     def test_the_refusal_says_why_and_how_to_recover(self) -> None:
         # given a turnover edited to drop a hung tag
         self.open_session(0)
@@ -1483,13 +1483,13 @@ class TheReplayPlacedAndReported(_ReplayCase):
         # when the replay runs over the corpus
         result = self.replay()
         # then the refusal cites the ruling, the restore and the single-handoff archive
-        self.assertIn("ruling 19", result.stderr)
+        self.assertIn("while the hangar is open", result.stderr)
         self.assertIn("git log --follow", result.stderr)
         self.assertIn("gz handoff archive --handoff", result.stderr)
 
 
 class TheReplayPinnedInItsOwnStep(_ReplayCase):
-    """Ruling 295: the replay is its own `gz check` step, pinned at CRITICAL, so an omission
+    """The replay is its own `gz check` step, pinned at CRITICAL, so an omission
     fails inside the hangar while the document checks keep their demotion."""
 
     _STEP = "Handoff turnover replay"
@@ -1543,7 +1543,7 @@ class TheReplayPinnedInItsOwnStep(_ReplayCase):
         self.assertTrue(demoted.success, "the hangar is open, so an ERROR step is demoted")
 
     # output-contract: the replay's PASS line counts the hangar handoffs it judged, in the
-    # right number (RP-12 rulings 19 and 295).
+    # right number.
     def test_the_pass_line_counts_the_hangar_handoffs_replayed(self) -> None:
         # given one handoff written outside the hangar, then two inside it
         self.write(0)

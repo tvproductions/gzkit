@@ -553,8 +553,8 @@ def _run_tests(runner: list[str], test_names: list[str], cwd: Path) -> tuple[int
 def run_tests_on_tree(tree: Path, test_names: list[str]) -> tuple[int, str]:
     """Run ``test_names`` on ``tree`` with the default runner, under the red witness's bound.
 
-    The pair's green run (RP-12 ruling 274) reads the commit's tests on its own tree
-    through this seam, so both halves of a pair share one test-run bound.
+    The pair's green run reads the commit's tests on its own tree through this seam, so
+    both halves of a pair share one test-run bound.
 
     Returns:
         `(exit_code, output)`, as `_run_tests` returns them.

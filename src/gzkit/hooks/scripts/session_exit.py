@@ -96,7 +96,7 @@ def _session_start_advisement_script() -> str:
     """Return the SessionStart handoff-advisement hook script (GHI #757).
 
     Emits the advisement on one channel, ``additionalContext``; the
-    ``initialUserMessage`` copy was retired with drydock RO-1 act a (operator
+    ``initialUserMessage`` copy was retired with RP-0001 act a (operator
     ruling 2026-10-17). Registered only where the project has no orientation
     script to host it (``gzkit.session_start.orientation_carries_advisement``).
 
@@ -122,7 +122,7 @@ def _session_start_advisement_script() -> str:
             hook never authorizes, and says so in the text it injects.
 
             One channel: `additionalContext`. `initialUserMessage` carried a
-            second copy of the same text and was retired with drydock RO-1 act a
+            second copy of the same text and was retired with RP-0001 act a
             (2026-10-17). A project with `scripts/session_orientation.py` does not
             register this hook; its orientation carries the advisement.
 

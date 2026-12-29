@@ -1,23 +1,19 @@
-"""The tag-out log's writers and reducer: RP-12 O3 tasks 2, 3 and 4.
+"""The tag-out log's writers and reducer: RP-0012 tasks 2, 3 and 4.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
-ledger events (ruling 4); the coordinator issues a tag (ruling 6) whose
-`tag_issued` event carries the whole line item (rulings 5 and 120), held by the
-open MX session (rulings 3, 113 and 114), under check level C or D (113), on a
-surface written `<kind>:<name>` and resolved against today's registries (112,
-123), from one of ruling 124's four sources, on an opened or frozen order of an
-initiated repair package (121), one open tag per surface (122). Its id is
-`TAG-nnnn-<slug>` (111). The repair dispatch hangs it (ruling 6), a stamped call
-of a live `Repair` dispatch on the tag's frozen, unblocked order (rulings 109, 130,
-131 and 133), copying the issue's line item (120); a hung tag reads open whatever
-its order's state (129). The coordinator authorizes its clearance on a commenced,
-unblocked order once the hanging dispatch is over, ended or voided, marking the
-repair activity not available (rulings 7, 115, 118, 132, 138). A live `Restoration`
-dispatch on that order clears it by its stamped call, never a subagent that claimed
-the hanging dispatch (refusal 1, rulings 6 and 139), recording the position found
-(140); found out of position, it books an order block and the tag stays hung (137),
-and a cleared tag reads closed (129). Every refusal is proved here against the
-writers, which import no `gzkit.cli` (ruling 125). A refusal writes nothing.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is ledger events;
+the coordinator issues a tag whose `tag_issued` event carries the whole line item, held
+by the open MX session, under check level C or D, on a surface written `<kind>:<name>`
+and resolved against today's registries, from one of the ruling's four sources, on an
+opened or frozen order of an initiated repair package, one open tag per surface. Its id
+is `TAG-nnnn-<slug>`. The repair dispatch hangs it, a stamped call of a live `Repair`
+dispatch on the tag's frozen, unblocked order, copying the issue's line item; a hung tag
+reads open whatever its order's state. The coordinator authorizes its clearance on a
+commenced, unblocked order once the hanging dispatch is over, ended or voided, marking
+the repair activity not available. A live `Restoration` dispatch on that order clears it
+by its stamped call, never a subagent that claimed the hanging dispatch, recording the
+position found; found out of position, it books an order block and the tag stays hung,
+and a cleared tag reads closed. Every refusal is proved here against the writers, which
+import no `gzkit.cli`. A refusal writes nothing.
 """
 
 import json
@@ -86,7 +82,7 @@ _REPAIR = "RP-0001-stamp"
 _SPARE = "RP-0003-spare"
 _DELIVERY = "WP-0002-build"
 _ORDER = "RO-0001-import"
-#: A hang's call stamped with the dispatch it names, as the stamp hook would (ruling 133).
+#: A hang's call stamped with the dispatch it names, as the stamp hook would.
 _AS_NAMED = "as-named"
 
 
@@ -95,7 +91,7 @@ class _Registry:
 
     It records every call, so a test can see that a refusal raised before the
     registry was asked, and it holds a registry's own spelling beside the name a
-    surface is written with (ruling 123).
+    surface is written with.
     """
 
     def __init__(self, held: dict[tuple[str, str], str]) -> None:
@@ -234,7 +230,7 @@ class _TagCase(unittest.TestCase):
 
     def move(self, to_state: str, order: str = _ORDER, **fields: object) -> None:
         if to_state == "commenced":
-            # Ruling 243: a hung tag's hanging point is inspected before commencement.
+            # A hung tag's hanging point is inspected before commencement.
             sign_points(self.ledger, order)
         request = OrderMove.model_validate(
             {"order": order, "to_state": to_state, "evidence": "evt-1", **fields}
@@ -244,7 +240,7 @@ class _TagCase(unittest.TestCase):
     def seat_move(self, from_state: str, to_state: str, **fields: object) -> None:
         """Seat an order move past the writer, for an order holding a hung tag.
 
-        Refusal 6 holds acceptance while the order's hung tag is uncleared (ruling 142),
+        The refusal holds acceptance while the order's hung tag is uncleared,
         so a test reading a tag on an order past commencement seats the move by hand.
         """
         seated = OrderTransitionedEvent.model_validate(
@@ -283,7 +279,7 @@ class _TagCase(unittest.TestCase):
 
 class IssueTests(_TagCase):
     def test_an_issue_books_the_whole_line_item_held_by_the_mx_session(self) -> None:
-        """Rulings 5, 113, 114 and 120: the issue carries the item, the session its mark."""
+        """The issue carries the item, the session its mark."""
         returned = self.issue()
         rows = _rows(self.path)
         event = parse_typed_event(rows[-1])
@@ -311,30 +307,30 @@ class IssueTests(_TagCase):
 
 class IssueRefusalTests(_TagCase):
     def test_an_issue_with_no_mx_session_open_is_refused(self) -> None:
-        """Rulings 3 and 113: the open MX session holds the tag; with none, no holder."""
+        """The open MX session holds the tag; with none, no holder."""
         self.assert_refused(session=None)
 
     def test_an_issue_under_a_level_that_does_not_disconnect_is_refused(self) -> None:
-        """Ruling 113: only levels C and D disconnect, so A, B or none is refused."""
+        """Only levels C and D disconnect, so A, B or none is refused."""
         for level in ("A", "B", "", "c"):
             with self.subTest(level=level):
                 self.assert_refused(check_level=level)
 
     def test_a_slug_that_is_not_lowercase_words_joined_by_hyphens_is_refused(self) -> None:
-        """Ruling 111: the slug ends the id TAG-nnnn-<slug>, as an order's ends RO-nnnn-<slug>."""
+        """The slug ends the id TAG-nnnn-<slug>, as an order's ends RO-nnnn-<slug>."""
         for slug in ("Stamp", "stamp_hook", "", "-stamp", "stamp--hook", "stamp hook"):
             with self.subTest(slug=slug):
                 self.assert_refused(slug=slug)
 
     def test_a_blank_hazard_or_removal_procedure_is_refused(self) -> None:
-        """Ruling 5: the item names its hazard and a procedure legible to anyone."""
+        """The item names its hazard and a procedure legible to anyone."""
         for field in ("hazard", "removal_procedure"):
             for blank in ("", "   \n"):
                 with self.subTest(field=field, blank=blank):
                     self.assert_refused(**{field: blank})
 
     def test_a_surface_not_written_as_a_known_kind_and_a_name_is_refused(self) -> None:
-        """Ruling 112: a surface is <kind>:<name>, its kind validator, check, hook or path."""
+        """A surface is <kind>:<name>, its kind validator, check, hook or path."""
         for surface in ("stamp-dispatch", "guard:stamp", "Hook:stamp-dispatch", ""):
             with self.subTest(surface=surface):
                 self.assert_refused(surface=surface)
@@ -342,23 +338,23 @@ class IssueRefusalTests(_TagCase):
                 self.assertEqual(self.registry.calls, [])
 
     def test_a_surface_the_registry_does_not_resolve_is_refused(self) -> None:
-        """Rulings 112 and 123: an unresolved name would tag nothing, so it is refused."""
+        """An unresolved name would tag nothing, so it is refused."""
         for surface in ("hook:stamp-dispach", "validator:hexagon_tests", "path:", "check:Lint"):
             with self.subTest(surface=surface):
                 self.assert_refused(surface=surface)
 
     def test_an_order_the_catalog_does_not_hold_is_refused(self) -> None:
-        """A tag is issued on an order of the store (RP-12 rulings 47 and 121)."""
+        """A tag is issued on an order of the store."""
         self.assert_refused(order="RO-0009-absent")
 
     def test_an_order_of_a_delivery_package_is_refused(self) -> None:
-        """Rulings 2 and 44: a tag isolates a surface for a repair, on a repair order."""
+        """A tag isolates a surface for a repair, on a repair order."""
         self.initiate(_DELIVERY)
         self.move("opened", order="RO-0002-build", operator_text="open the build order")
         self.assert_refused(order="RO-0002-build")
 
     def test_an_order_whose_repair_package_is_not_initiated_is_refused(self) -> None:
-        """Rulings 2 and 44: an order acts only while its repair package is initiated.
+        """An order acts only while its repair package is initiated.
 
         The real writers never open an order in a package not initiated, so the row is
         seated by hand: the gate is the writer's own, fail-closed on a ledger that holds it.
@@ -376,7 +372,7 @@ class IssueRefusalTests(_TagCase):
         self.assert_refused(order="RO-0003-spare")
 
     def test_an_order_not_opened_or_frozen_is_refused(self) -> None:
-        """Ruling 121: a tag is issued on an opened or frozen order, never after."""
+        """A tag is issued on an opened or frozen order, never after."""
         self.initiate(_SPARE)
         with self.subTest(state="not opened"):
             self.assert_refused(order="RO-0003-spare")
@@ -396,14 +392,14 @@ class IssueRefusalTests(_TagCase):
             self.assert_refused()
 
     def test_a_surface_already_carrying_an_open_tag_is_refused(self) -> None:
-        """Ruling 122: one open tag per surface, compared on the registry's own name."""
+        """One open tag per surface, compared on the registry's own name."""
         self.issue()
         for surface in ("hook:stamp-dispatch", "hook:stamp-dispatch.py"):
             with self.subTest(surface=surface):
                 self.assert_refused(slug="second", surface=surface)
 
     def test_another_surface_takes_its_own_tag_beside_an_open_one(self) -> None:
-        """Ruling 122: the hold is per surface, so a second surface is not held by the first."""
+        """The hold is per surface, so a second surface is not held by the first."""
         self.issue()
         held: list[TagIssuedEvent] = []
         self.assertIsNone(
@@ -417,7 +413,7 @@ class IssueRefusalTests(_TagCase):
 
 class TagLogTests(_TagCase):
     def test_a_tag_reads_closed_once_its_order_has_closed(self) -> None:
-        """Ruling 122: a closed order's unhung tag leaves the open log and frees its surface."""
+        """A closed order's unhung tag leaves the open log and frees its surface."""
         self.initiate(_SPARE)
         self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
         first = self.issue(order="RO-0003-spare")
@@ -437,7 +433,7 @@ class TagLogTests(_TagCase):
         self.assertEqual(second.tag_id, "TAG-0002-again")
 
     def test_the_next_id_is_numbered_past_every_tag_the_ledger_books(self) -> None:
-        """Ruling 111: one series read from the ledger, by number, never reused past a gap.
+        """One series read from the ledger, by number, never reused past a gap.
 
         TAG-99 against TAG-100 is the case a lexicographic maximum gets wrong
         (`AGENTS.md`: versioned identifiers are ordered semantically).
@@ -450,7 +446,7 @@ class TagLogTests(_TagCase):
         self.assertEqual(next_tag_id(self.ledger, "next"), "TAG-0101-next")
 
     def test_a_voided_tags_number_is_never_reissued(self) -> None:
-        """Ruling 176: the series reads past every number the history names, a void included."""
+        """The series reads past every number the history names, a void included."""
         voided = self.issue()
         (subject,) = [row for row in _rows(self.path) if row.get("id") == voided.tag_id]
         void = {
@@ -467,7 +463,7 @@ class TagLogTests(_TagCase):
         self.assertEqual(self.issue(slug="again").tag_id, "TAG-0002-again")
 
     def test_a_malformed_issue_row_is_refused_with_its_void_not_a_crash(self) -> None:
-        """Ruling 4: the log is ledger events; a row it cannot read stops it, named."""
+        """The log is ledger events; a row it cannot read stops it, named."""
         self.issue()
         row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
@@ -485,28 +481,28 @@ class RefusalProseOutputContract(_TagCase):
         # output-contract: guardrail-feedback-prose's three parts are the refusal's contract
         text = self.assert_refused(session=None)
         self.assertIn("No MX session is open", text)
-        self.assertIn("RP-12 rulings 3, 113 and 114", text)
+        self.assertIn("id is the coordinator's mark on the issue", text)
         self.assertIn("`uv run gz mx enter`", text)
 
     def test_the_unknown_order_refusal_cites_the_store_and_the_issuable_states(self) -> None:
         # output-contract: the refusal's cited rulings are its contract (guardrail-feedback-prose)
         text = self.assert_refused(order="RO-0009-absent")
         self.assertIn("not in data/catalog/orders.json", text)
-        self.assertIn("RP-12 rulings 47 and 121", text)
+        self.assertIn("an order the store holds, opened or frozen", text)
         self.assertIn("`uv run gz wp order new`", text)
 
     def test_an_unresolved_hook_refusal_names_the_qualified_forms(self) -> None:
         # output-contract: the refusal's next step is its contract (guardrail-feedback-prose)
         text = self.assert_refused(surface="hook:nothing-registered")
-        self.assertIn("RP-12 rulings 112 and 123", text)
-        self.assertIn("`hook:settings:<script>` or `hook:pre-commit:<id>` (ruling 127)", text)
+        self.assertIn("one tag-out per surface could not be compared", text)
+        self.assertIn("`hook:settings:<script>` or `hook:pre-commit:<id>`", text)
 
     def test_the_one_open_tag_refusal_names_the_log_to_read(self) -> None:
         # output-contract: the refusal's next step is its contract (guardrail-feedback-prose)
         self.issue()
         text = self.assert_refused(slug="second")
         self.assertIn("already carries open tag TAG-0001-stamp-hook", text)
-        self.assertIn("RP-12 ruling 122", text)
+        self.assertIn("a surface carries one tag-out at a time", text)
         self.assertIn("`uv run gz wp tag show`", text)
 
 
@@ -595,7 +591,7 @@ class _HangCase(_TagCase):
 
 class HangTests(_HangCase):
     def test_a_hang_copies_the_issue_and_records_its_dispatch_and_holder(self) -> None:
-        """Rulings 5, 120 and 133: the hang adds its dispatch, copies the item, names its holder."""
+        """The hang adds its dispatch, copies the item, names its holder."""
         holder = "mx-20261118-relief"
         returned = self.hang(session=holder)
         event = parse_typed_event(_rows(self.path)[-1])
@@ -630,7 +626,7 @@ class HangTests(_HangCase):
 
 class HangRefusalTests(_HangCase):
     def test_a_hang_with_no_mx_session_open_is_refused(self) -> None:
-        """Rulings 3 and 133: the open MX session holds the hung tag; with none, no holder."""
+        """The open MX session holds the hung tag; with none, no holder."""
         for session in (None, "", "  "):
             with self.subTest(session=session):
                 self.assert_hang_refused(
@@ -638,7 +634,7 @@ class HangRefusalTests(_HangCase):
                 )
 
     def test_a_hang_not_stamped_with_the_dispatch_it_names_is_refused(self) -> None:
-        """Ruling 133: a hang is the stamped call of the Repair dispatch it names."""
+        """A hang is the stamped call of the Repair dispatch it names."""
         other = self.book("Repair")
         for stamped in (None, other):
             with self.subTest(stamped=stamped):
@@ -647,7 +643,7 @@ class HangRefusalTests(_HangCase):
                 )
 
     def test_the_stamp_refusal_names_a_step_other_than_the_failed_call(self) -> None:
-        """Ruling 133: the refusal's next step is one that can succeed, never the same call."""
+        """The refusal's next step is one that can succeed, never the same call."""
         failed = f"--dispatch {self.dispatch}`"
         with self.subTest(stamped="none"):
             refusal = self.assert_hang_refused(
@@ -665,13 +661,13 @@ class HangRefusalTests(_HangCase):
             self.assertIn(f"--dispatch {other}`", refusal)
 
     def test_a_tag_the_ledger_does_not_hold_is_refused(self) -> None:
-        """Rulings 6 and 120: a hang cites an issue; with none there is nothing to copy."""
+        """A hang cites an issue; with none there is nothing to copy."""
         self.assert_hang_refused(
             "is not issued in the ledger", lambda: self.hang(tag_id="TAG-0009-absent")
         )
 
     def test_a_tag_already_hung_is_refused(self) -> None:
-        """Ruling 6: a tag is hung once, by the repair dispatch citing its issue."""
+        """A tag is hung once, by the repair dispatch citing its issue."""
         self.hang()
         with self.subTest(by="the same dispatch"):
             self.assert_hang_refused("is already hung")
@@ -680,7 +676,7 @@ class HangRefusalTests(_HangCase):
             self.assert_hang_refused("is already hung", lambda: self.hang(dispatch_id=other))
 
     def test_a_tag_not_open_is_refused(self) -> None:
-        """Ruling 122: an unhung tag on a closed order reads closed; it is hung no more.
+        """An unhung tag on a closed order reads closed; it is hung no more.
 
         An order closes from opened only as a terminate, where no Repair dispatch is
         booked, so the spare order's dispatch is seated by hand.
@@ -701,7 +697,7 @@ class HangRefusalTests(_HangCase):
         )
 
     def test_a_dispatch_the_ledger_does_not_hold_live_is_refused(self) -> None:
-        """Rulings 1 and 42: a hang names a booked dispatch, never a voided one."""
+        """A hang names a booked dispatch, never a voided one."""
         with self.subTest(dispatch="none booked"):
             self.assert_hang_refused(
                 "is not a live dispatch", lambda: self.hang(dispatch_id="D-00000000000000ff")
@@ -711,13 +707,13 @@ class HangRefusalTests(_HangCase):
             self.assert_hang_refused("is not a live dispatch")
 
     def test_a_dispatch_whose_subagent_has_ended_is_refused(self) -> None:
-        """Rulings 115 and 160: an ended dispatch is not live, as the hang row says."""
+        """An ended dispatch is not live, as the hang row says."""
         record_dispatch_end(self.ledger, self.dispatch, "a-repair")
         refusal = self.assert_hang_refused("is not a live dispatch")
         self.assertIn("(ended)", refusal)
 
     def test_a_dispatch_whose_role_is_not_repair_is_refused(self) -> None:
-        """Rulings 6 and 109: a hang requires a Repair dispatch, the craftsman's position."""
+        """A hang requires a Repair dispatch, the craftsman's position."""
         seated = {role: self.seat_dispatch(role, _ORDER) for role in ("Restoration", "Implementer")}
         for role, dispatch_id in seated.items():
             with self.subTest(role=role):
@@ -727,14 +723,14 @@ class HangRefusalTests(_HangCase):
                 )
 
     def test_a_repair_dispatch_on_another_order_is_refused(self) -> None:
-        """Ruling 130: a Repair dispatch is bound to its order and hangs that order's tags."""
+        """A Repair dispatch is bound to its order and hangs that order's tags."""
         seated = self.seat_dispatch("Repair", "RO-0003-spare")
         self.assert_hang_refused("is bound to", lambda: self.hang(dispatch_id=seated))
 
     def test_a_tag_whose_order_is_not_frozen_is_refused(self) -> None:
-        """Ruling 131: the hang belongs to a frozen order; after commencement it is refused.
+        """The hang belongs to a frozen order; after commencement it is refused.
 
-        Commencement now waits on every tag being hung (ruling 108), so an order commenced
+        Commencement now waits on every tag being hung, so an order commenced
         over an unhung tag is seated by hand: the gate is the hang writer's own.
         """
         seated = OrderTransitionedEvent(
@@ -750,7 +746,7 @@ class HangRefusalTests(_HangCase):
         self.assert_hang_refused("a tag is hung on a frozen order")
 
     def test_a_tag_whose_order_was_never_frozen_is_refused(self) -> None:
-        """Rulings 108 and 131: a tag issued on an opened order waits for the freeze.
+        """A tag issued on an opened order waits for the freeze.
 
         The dispatch writer books no Repair dispatch off a frozen order, so the spare
         order's dispatch is seated by hand.
@@ -766,7 +762,7 @@ class HangRefusalTests(_HangCase):
         self.assertIn("Order RO-0003-spare is opened", refusal)
 
     def test_a_tag_whose_order_is_blocked_is_refused(self) -> None:
-        """Rulings 59 and 131: a blocked order's acts are held, the hang among them."""
+        """A blocked order's acts are held, the hang among them."""
         request = BlockRequest(
             trigger="operator-decision",
             work_package=_REPAIR,
@@ -788,7 +784,7 @@ class HungTagLogTests(_HangCase):
         )  # fmt: skip
 
     def test_a_hung_tag_reads_open_after_its_order_closes(self) -> None:
-        """Ruling 129: a hung tag stays open until cleared, whatever its order's state."""
+        """A hung tag stays open until cleared, whatever its order's state."""
         hung = self.hang()
         self.close_the_order()
         (tag,) = tag_log(self.ledger)
@@ -798,23 +794,23 @@ class HungTagLogTests(_HangCase):
         self.assertEqual([t.issue.tag_id for t in open_tags(self.ledger)], [self.tag.tag_id])
 
     def test_an_unhung_tag_keeps_ruling_122s_reading(self) -> None:
-        """Rulings 122 and 129: an unhung tag reads open until its order closes, hang None."""
+        """An unhung tag reads open until its order closes, hang None."""
         (tag,) = tag_log(self.ledger)
         self.assertEqual((tag.is_open, tag.hang), (True, None))
 
     def test_a_closed_orders_hung_tag_still_holds_its_surface(self) -> None:
-        """Rulings 122 and 129: until cleared, a hung tag refuses a new issue on its surface."""
+        """Until cleared, a hung tag refuses a new issue on its surface."""
         self.hang()
         self.close_the_order()
         self.initiate(_SPARE)
         self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
         text = self.assert_refused(slug="second", order="RO-0003-spare")
-        # output-contract: the refusal says why the surface is still held (ruling 129)
+        # output-contract: the refusal says why the surface is still held
         self.assertIn(f"It is hung, by dispatch {self.dispatch}", text)
         self.assertIn("until it is cleared", text)
 
     def test_a_malformed_hang_row_is_refused_with_its_void_not_a_crash(self) -> None:
-        """Ruling 4: the log is ledger events; a hang row it cannot read stops it, named."""
+        """The log is ledger events; a hang row it cannot read stops it, named."""
         row = {"schema": "gzkit.ledger.v1", "event": "tag_hung", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({**row, "ts": "2026-11-17T00:00:00+00:00"}) + "\n")
@@ -841,7 +837,7 @@ class _ClearanceCase(_HangCase):
         return record_tag_clearance(self.ledger, tag_id or self.tag.tag_id, mx_session_id=session)
 
     def authorized(self) -> TagClearanceAuthorizedEvent:
-        """Authorize the clearance, asserting it is not refused (RP-12 ruling 156).
+        """Authorize the clearance, asserting it is not refused.
 
         Returns:
             The clearance booked.
@@ -869,7 +865,7 @@ class _ClearanceCase(_HangCase):
 
 class ClearanceTests(_ClearanceCase):
     def test_a_clearance_marks_the_repair_activity_not_available(self) -> None:
-        """Rulings 6, 7, 114 and 115: derived from the dispatch's end, the session the mark."""
+        """Derived from the dispatch's end, the session the mark."""
         returned = self.authorized()
         event = parse_typed_event(_rows(self.path)[-1])
         self.assertIsInstance(event, TagClearanceAuthorizedEvent)
@@ -885,7 +881,7 @@ class ClearanceTests(_ClearanceCase):
         self.assertEqual(event.mx_session_id, _SESSION)
 
     def test_a_clearance_is_still_open_until_its_clear(self) -> None:
-        """Rulings 6 and 129: the clearance is recorded on the tag, which stays hung and open."""
+        """The clearance is recorded on the tag, which stays hung and open."""
         cleared = self.authorized()
         (tag,) = tag_log(self.ledger)
         self.assertTrue(tag.is_open)
@@ -908,7 +904,7 @@ class _UnendedCase(_HangCase):
 
 class UnendedDispatchTests(_UnendedCase):
     def test_a_voided_hanging_dispatch_reads_over_by_its_void(self) -> None:
-        """Ruling 118: a dispatch killed by TaskStop ends by its void, and the clearance says so."""
+        """A dispatch killed by TaskStop ends by its void, and the clearance says so."""
         record_dispatch_void(self.ledger, _REPAIR, self.dispatch, "killed by TaskStop")
         held: list[TagClearanceAuthorizedEvent] = []
         self.assertIsNone(_raised(lambda: held.append(self.authorize())))
@@ -919,7 +915,7 @@ class UnendedDispatchTests(_UnendedCase):
         )
 
     def test_a_live_hanging_dispatch_refuses_the_clearance(self) -> None:
-        """Rulings 7 and 138: a live dispatch's concurrence is not recorded, so it is refused."""
+        """A live dispatch's concurrence is not recorded, so it is refused."""
         before = _rows(self.path)
         raised = _raised(self.authorize)
         self.assertIsInstance(raised, TagOutError)
@@ -933,7 +929,7 @@ class UnendedDispatchTests(_UnendedCase):
 
 class ClearanceRefusalTests(_ClearanceCase):
     def test_a_clearance_with_no_mx_session_open_is_refused(self) -> None:
-        """Rulings 3 and 114: the open MX session is the coordinator's mark; with none, none."""
+        """The open MX session is the coordinator's mark; with none, none."""
         for session in (None, "", "  "):
             with self.subTest(session=session):
                 self.assert_clearance_refused(
@@ -946,17 +942,17 @@ class ClearanceRefusalTests(_ClearanceCase):
         )
 
     def test_a_clearance_already_authorized_is_refused(self) -> None:
-        """Ruling 6: a tag's clearance is authorized once."""
+        """A tag's clearance is authorized once."""
         self.authorize()
         self.assert_clearance_refused("clearance is already authorized")
 
     def test_an_order_not_commenced_is_refused(self) -> None:
-        """Rulings 132 and 135: a clearance is authorized where the Restoration dispatch works."""
+        """A clearance is authorized where the Restoration dispatch works."""
         self.seat_move("commenced", "accepted", acceptance_ready=True)
         self.assert_clearance_refused("a tag's clearance is authorized on a commenced order")
 
     def test_a_blocked_order_is_refused(self) -> None:
-        """Rulings 59 and 137: a blocked order's acts are held, its clearances among them."""
+        """A blocked order's acts are held, its clearances among them."""
         request = BlockRequest(
             trigger="operator-decision",
             work_package=_REPAIR,
@@ -984,7 +980,7 @@ class _NoWitnesses:
 
 
 class PausedCarryTests(_ClearanceCase):
-    """Ruling 187: a carried tag is cleared on its paused order, the carry's exit."""
+    """A carried tag is cleared on its paused order, the carry's exit."""
 
     @override
     def setUp(self) -> None:
@@ -1011,11 +1007,11 @@ class PausedCarryTests(_ClearanceCase):
         )
 
     def test_a_carried_tag_waits_for_the_pause(self) -> None:
-        """Ruling 187: before Gate 5 the order is accepted, not paused, so nothing clears yet."""
+        """Before Gate 5 the order is accepted, not paused, so nothing clears yet."""
         self.assert_clearance_refused("a tag's clearance is authorized on a commenced order")
 
     def test_the_paused_order_clears_its_carried_tag(self) -> None:
-        """Ruling 187: the clearance, the Restoration dispatch and the clear all take it."""
+        """The clearance, the Restoration dispatch and the clear all take it."""
         self.pause()
         self.authorized()
         booked: list[str] = []
@@ -1031,7 +1027,7 @@ class PausedCarryTests(_ClearanceCase):
             read_refutations=_Refutations(),
         )
         self.assertIsInstance(cleared, TagClearedEvent)
-        # then the carrying line clears by that clear (ruling 185), and the package closes
+        # then the carrying line clears by that clear, and the package closes
         line = record_discrepancy_clear(
             self.ledger,
             DiscrepancyClear(discrepancy="DSC-0001-carry", tag=self.tag.tag_id),
@@ -1046,7 +1042,7 @@ class PausedCarryTests(_ClearanceCase):
         )  # fmt: skip
         # with every carried tag cleared, the paused order takes no further Restoration
         self.assertIsNotNone(_raised(lambda: self.book("Restoration")))
-        # Ruling 249: the carried clearing is inspected on its paused order, and the
+        # The carried clearing is inspected on its paused order, and the
         # package's close waits on it.
         point = f"{self.tag.tag_id}/clear"
         refused = _raised(lambda: record_work_package_transition(self.catalog, self.ledger, close))
@@ -1063,7 +1059,7 @@ class PausedCarryTests(_ClearanceCase):
         )
         self.assertEqual(minted.event.subject, point)
         sign_points(self.ledger, _ORDER, None)
-        # Ruling 267 (O6's inspection, finding 2): the package returns to service on its
+        # The ruling (O6's inspection, finding 2): the package returns to service on its
         # orders' final inspections, and the paused order's is minted on it.
         final = f"{_ORDER}/final"
         refused = _raised(lambda: record_work_package_transition(self.catalog, self.ledger, close))
@@ -1078,7 +1074,7 @@ class PausedCarryTests(_ClearanceCase):
         self.assertEqual(closed.to_state, "closed")
 
     def test_an_accepted_orders_final_waits_for_its_carried_tags(self) -> None:
-        """Ruling 273: the final checks every tag cleared, so a carry still hung holds it."""
+        """The final checks every tag cleared, so a carry still hung holds it."""
         # given the order accepted with its carried tag still hung, not yet paused
         request = InspectRequest(
             work_package=_REPAIR,
@@ -1100,7 +1096,7 @@ class PausedCarryTests(_ClearanceCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_a_paused_orders_final_waits_for_its_carried_tags(self) -> None:
-        """Rulings 267 and 281: a final minted while a carried tag hangs would judge nothing."""
+        """A final minted while a carried tag hangs would judge nothing."""
         # given the order paused with its carried tag still hung
         self.pause()
         request = InspectRequest(
@@ -1123,9 +1119,9 @@ class PausedCarryTests(_ClearanceCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_the_paused_orders_carried_control_tag_is_red_witnessed_there(self) -> None:
-        """Rulings 249 and 266: a carried control tag's red witness is inspected on its pause.
+        """A carried control tag's red witness is inspected on its pause.
 
-        The paused order clears the carried tag (ruling 187), which owes its clearing and,
+        The paused order clears the carried tag, which owes its clearing and,
         on a control surface, its red witness; both are inspected there, or the package
         whose close waits on them never closes (O6 inspection, finding 1).
         """
@@ -1163,12 +1159,12 @@ class PausedCarryTests(_ClearanceCase):
         self.assertEqual(_rows(self.path)[-1].get("subject"), red)
 
     def test_a_paused_order_whose_acceptance_carried_nothing_clears_nothing(self) -> None:
-        """Ruling 187 admits the tags the acceptance carried, not every tag of a paused order."""
+        """The ruling admits the tags the acceptance carried, not every tag of a paused order."""
         self.reset_without_carry()
         self.assert_clearance_refused("a tag's clearance is authorized on a commenced order")
 
     def booked_restoration(self) -> str:
-        """Book a Restoration dispatch on the order, asserting it is admitted (ruling 187).
+        """Book a Restoration dispatch on the order, asserting it is admitted.
 
         Returns:
             The dispatch id, or "" after the failed assertion records the refusal.
@@ -1179,7 +1175,7 @@ class PausedCarryTests(_ClearanceCase):
         return booked[0] if booked else ""
 
     def test_the_coordinators_own_block_on_a_paused_order_is_refused(self) -> None:
-        """Ruling 188 admits the block an out-of-position find books, and no other block."""
+        """The ruling admits the block an out-of-position find books, and no other block."""
         self.pause()
         request = BlockRequest(
             trigger="operator-decision",
@@ -1196,12 +1192,12 @@ class PausedCarryTests(_ClearanceCase):
         self.assertIn(f"Order {_ORDER} is closed; it takes no block", str(raised))
 
     def test_a_repair_dispatch_does_not_ride_the_exit(self) -> None:
-        """Ruling 187 admits the Restoration that clears; a Repair dispatch hangs, never here."""
+        """The ruling admits the Restoration that clears; a Repair dispatch hangs, never here."""
         self.pause()
         self.assertIsInstance(_raised(lambda: self.book("Repair")), WorkPackageLedgerError)
 
     def test_an_out_of_position_find_blocks_the_paused_order(self) -> None:
-        """Ruling 188: a find out of position books its block on the paused order (ruling 137),
+        """A find out of position books its block on the paused order,
         and once the operator rules the block off, the tag clears in position."""
         self.pause()
         self.authorize()
@@ -1224,13 +1220,13 @@ class PausedCarryTests(_ClearanceCase):
         self.assertIsInstance(held[0], WorkPackageBlockedEvent)
         stop = held[0]
         assert isinstance(stop, WorkPackageBlockedEvent)
-        # RP-12 ruling 207: the clear books the tag discrepancy, its finder the restorer.
+        # The clear books the tag discrepancy, its finder the restorer.
         self.assertEqual(
             (stop.trigger, stop.reach, stop.dispatch_id),
             ("tag-discrepancy", "surface", restorer),
         )
-        # RP-12 ruling 215: the coordinator authorizes the remedy, which clears nothing and
-        # admits the Restoration dispatch and the clear on the stopped surface (ruling 218).
+        # The coordinator authorizes the remedy, which clears nothing and
+        # admits the Restoration dispatch and the clear on the stopped surface.
         remedy = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="remedy-authorized")
         self.assertIsNone(_raised(lambda: self.answered(remedy)))
         self.assertTrue(is_held(self.ledger, _REPAIR, _ORDER))
@@ -1244,7 +1240,7 @@ class PausedCarryTests(_ClearanceCase):
         self.assertFalse(is_held(self.ledger, _REPAIR, _ORDER))
 
     def answered(self, request: UnblockRequest) -> object:
-        """Book the coordinator's answer, its mark the open MX session (ruling 214).
+        """Book the coordinator's answer, its mark the open MX session.
 
         Returns:
             The unblock booked.
@@ -1255,7 +1251,7 @@ class PausedCarryTests(_ClearanceCase):
         )
 
     def test_a_paused_orders_find_block_takes_no_exit(self) -> None:
-        """Ruling 199: the paused order's find block lifts with no exit; a stop is refused."""
+        """The paused order's find block lifts with no exit; a stop is refused."""
         self.pause()
         self.authorize()
         restorer = self.booked_restoration()
@@ -1278,8 +1274,8 @@ class PausedCarryTests(_ClearanceCase):
         )
         raised = _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, stop))
         self.assertIsInstance(raised, WorkPackageLedgerError)
-        # output-contract: the refusal cites ruling 199 and names the answer with no exit
-        self.assertIn("RP-12 ruling 199", str(raised))
+        # output-contract: the refusal cites the ruling and names the answer with no exit
+        self.assertIn("a stop on a closed order stops nothing", str(raised))
         self.assertIn("--answer remedy-authorized`", str(raised))
         self.assertTrue(is_held(self.ledger, _REPAIR, _ORDER))
         lift = UnblockRequest(work_package=_REPAIR, order=_ORDER, answer="remedy-authorized")
@@ -1292,7 +1288,7 @@ class PausedCarryTests(_ClearanceCase):
         )
 
     def test_a_carry_closed_other_than_as_a_pause_clears_nothing(self) -> None:
-        """Ruling 187 admits a paused order alone; a carry seated as closed otherwise is not."""
+        """The ruling admits a paused order alone; a carry seated as closed otherwise is not."""
         _ClearanceCase.setUp(self)
         carried = ({"tag_id": self.tag.tag_id, "discrepancy_id": "DSC-0001-carry"},)
         self.seat_move("commenced", "accepted", acceptance_ready=True, carried=carried)
@@ -1316,7 +1312,7 @@ class PausedCarryTests(_ClearanceCase):
 
 class FrozenClearanceTests(_HangCase):
     def test_a_tag_not_hung_is_refused(self) -> None:
-        """Ruling 6: clearance follows a hang; an unhung tag isolates nothing to clear."""
+        """Clearance follows a hang; an unhung tag isolates nothing to clear."""
         before = _rows(self.path)
         raised = _raised(
             lambda: record_tag_clearance(self.ledger, self.tag.tag_id, mx_session_id=_SESSION)
@@ -1326,7 +1322,7 @@ class FrozenClearanceTests(_HangCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_a_frozen_orders_hung_tag_is_refused(self) -> None:
-        """Rulings 131 and 132: before commencement no Restoration dispatch can clear it."""
+        """Before commencement no Restoration dispatch can clear it."""
         self.hang()
         record_dispatch_end(self.ledger, self.dispatch, "a-repair")
         before = _rows(self.path)
@@ -1387,7 +1383,7 @@ class _ClearCase(_ClearanceCase):
 
 class ClearTests(_ClearCase):
     def test_a_clear_in_position_books_the_clear_and_the_tag_reads_closed(self) -> None:
-        """Rulings 5, 6 and 129: the clear records its dispatch, the position found, the
+        """The clear records its dispatch, the position found, the
         coordinator's authorization and the holder; the cleared tag leaves the open log."""
         returned = self.clear("off")
         event = parse_typed_event(_rows(self.path)[-1])
@@ -1409,7 +1405,7 @@ class ClearTests(_ClearCase):
         self.assertEqual(open_tags(self.ledger), [])
 
     def test_a_cleared_tag_frees_its_surface_for_a_new_issue(self) -> None:
-        """Rulings 122 and 129: one tag-out per surface; the clear is how a hung tag lets go."""
+        """One tag-out per surface; the clear is how a hung tag lets go."""
         self.clear("off")
         self.initiate(_SPARE)
         self.move("opened", order="RO-0003-spare", operator_text="open the spare order")
@@ -1419,7 +1415,7 @@ class ClearTests(_ClearCase):
 
 class OutOfPositionTests(_ClearCase):
     def test_a_position_found_other_than_the_hung_one_blocks_the_order(self) -> None:
-        """Rulings 137 and 140: found `on`, not `off`; the order is blocked, the tag stays hung."""
+        """Found `on`, not `off`; the order is blocked, the tag stays hung."""
         returned = self.clear("on")
         rows = _rows(self.path)
         event = parse_typed_event(rows[-1])
@@ -1431,17 +1427,23 @@ class OutOfPositionTests(_ClearCase):
         (tag,) = tag_log(self.ledger)
         self.assertTrue(tag.is_open)
         self.assertIsNone(tag.clear)
-        # Ruling 207: the find's tag discrepancy is the coordinator's to resolve.
+        # The find's tag discrepancy is the coordinator's to resolve.
         self.assert_clear_refused("is blocked on the coordinator", lambda: self.clear("off"))
 
     def test_the_block_is_worded_by_the_runtime_from_the_tag_and_both_positions(self) -> None:
-        """Ruling 137: the reason and the decision owed come from the tag, never the caller."""
+        """The reason and the decision owed come from the tag, never the caller."""
         event = self.clear("advisory")
         assert isinstance(event, WorkPackageBlockedEvent)
         # output-contract: the block names the tag, the surface, the hung and found positions
-        for named in (self.tag.tag_id, self.tag.surface, "off", "advisory", "ruling 137"):
+        for named in (
+            self.tag.tag_id,
+            self.tag.surface,
+            "off",
+            "advisory",
+            "and the discrepancy goes to the Authorizing Officer",
+        ):
             self.assertIn(named, event.reason)
-        # Ruling 215: the remedy is authorized on the order, then the stop cleared on the tag.
+        # The remedy is authorized on the order, then the stop cleared on the tag.
         on = f"unblock {_REPAIR} --order {_ORDER}"
         self.assertIn(f"{on} --answer remedy-authorized", event.next_operator_action)
         self.assertIn(
@@ -1449,7 +1451,7 @@ class OutOfPositionTests(_ClearCase):
         )
 
     def test_the_block_carries_the_acceptance_runtimes_refutations(self) -> None:
-        """Ruling 8: the block's counts are the runtime's, keyed by the order's frozen REQ."""
+        """The block's counts are the runtime's, keyed by the order's frozen REQ."""
         event = record_tag_clear(
             self.catalog,
             self.ledger,
@@ -1464,7 +1466,7 @@ class OutOfPositionTests(_ClearCase):
         self.assertEqual(event.refutations, {"REQ-0001-stamp@1": 2})
 
     def test_an_unreadable_acceptance_history_still_blocks_and_says_so(self) -> None:
-        """Ruling 137: the stop is booked whether or not the refutations could be read."""
+        """The stop is booked whether or not the refutations could be read."""
         booked: list[object] = []
         raised = _raised(
             lambda: booked.append(
@@ -1490,27 +1492,27 @@ class OutOfPositionTests(_ClearCase):
 
 class ClearReviewTests(_ClearCase):
     def test_a_blocked_orders_refusal_shows_though_the_restorer_has_ended(self) -> None:
-        """Rulings 59 and 137: the order's hold is the cause; a fresh dispatch could not book."""
+        """The order's hold is the cause; a fresh dispatch could not book."""
         self.clear("on")
         record_dispatch_end(self.ledger, self.restorer, "a-restorer")
         refusal = self.assert_clear_refused("is blocked on the coordinator")
         self.assertNotIn("is not a live dispatch", refusal)
 
     def test_the_refutations_are_read_only_when_a_block_is_booked(self) -> None:
-        """Ruling 8: the counts are the block's; a clear or a refusal never reads them."""
+        """The counts are the block's; a clear or a refusal never reads them."""
         self.assert_clear_refused("is not one of", lambda: self.clear("open"))
         self.clear("off")
         self.assertEqual(self.reader.calls, [])
 
     def test_an_out_of_position_clear_reads_the_refutations_of_its_order(self) -> None:
-        """Ruling 8: the block's counts are read once, for the tag's order."""
+        """The block's counts are read once, for the tag's order."""
         self.clear("on")
         self.assertEqual(self.reader.calls, [_ORDER])
 
 
 class ClearRefusalTests(_ClearCase):
     def test_a_clear_with_no_mx_session_open_is_refused(self) -> None:
-        """Rulings 3 and 133: the open MX session holds the tag; with none, no holder."""
+        """The open MX session holds the tag; with none, no holder."""
         for session in (None, "", "  "):
             with self.subTest(session=session):
                 self.assert_clear_refused(
@@ -1518,7 +1520,7 @@ class ClearRefusalTests(_ClearCase):
                 )
 
     def test_a_clear_not_stamped_with_the_dispatch_it_names_is_refused(self) -> None:
-        """Rulings 6 and 133: the clear is the named Restoration dispatch's own call."""
+        """The clear is the named Restoration dispatch's own call."""
         # output-contract: the refusal's what-failed part says which stamp, if any, it read
         unstamped = "This call is not stamped with a dispatch id"
         for stamped, read in ((None, unstamped), ("D-00000000000000ff",
@@ -1530,7 +1532,7 @@ class ClearRefusalTests(_ClearCase):
                 self.assertIn(read, refusal)
 
     def test_a_position_found_outside_the_ruled_set_is_refused(self) -> None:
-        """Ruling 140: off, advisory, recording or on, nothing else."""
+        """Off, advisory, recording or on, nothing else."""
         self.assert_clear_refused("is not one of", lambda: self.clear("open"))
 
     def test_a_tag_the_ledger_does_not_hold_is_refused(self) -> None:
@@ -1539,12 +1541,12 @@ class ClearRefusalTests(_ClearCase):
         )
 
     def test_a_tag_already_cleared_is_refused(self) -> None:
-        """Ruling 6: a tag is cleared once."""
+        """A tag is cleared once."""
         self.clear()
         self.assert_clear_refused("is already cleared")
 
     def test_a_voided_or_ended_clearing_dispatch_is_refused(self) -> None:
-        """Rulings 1, 42 and 115: a dispatch over may do nothing."""
+        """A dispatch over may do nothing."""
         record_dispatch_end(self.ledger, self.restorer, "a-restorer")
         self.assert_clear_refused("is not a live dispatch in the ledger (ended)")
         voided = self.book("Restoration")
@@ -1552,7 +1554,7 @@ class ClearRefusalTests(_ClearCase):
         self.assert_clear_refused("is not a live dispatch", lambda: self.clear(dispatch_id=voided))
 
     def test_a_clearing_dispatch_whose_role_is_not_restoration_is_refused(self) -> None:
-        """Rulings 6, 109 and 132: the restoration position clears."""
+        """The restoration position clears."""
         implementer = self.seat_dispatch("Implementer", _ORDER)
         self.assert_clear_refused(
             "a tag is cleared by a Restoration dispatch",
@@ -1560,35 +1562,35 @@ class ClearRefusalTests(_ClearCase):
         )
 
     def test_a_restoration_dispatch_on_another_order_is_refused(self) -> None:
-        """Rulings 130 and 132: a craftsman dispatch acts on its own order's tags."""
+        """A craftsman dispatch acts on its own order's tags."""
         elsewhere = self.seat_dispatch("Restoration", "RO-0003-spare", _SPARE)
         self.assert_clear_refused(
             "is bound to RO-0003-spare", lambda: self.clear(dispatch_id=elsewhere)
         )
 
     def test_a_subagent_that_claimed_the_hanging_dispatch_is_refused_the_clear(self) -> None:
-        """Ruling 139, refusal 1: the subagent that hung the tag never clears it."""
+        """The subagent that hung the tag never clears it."""
         record_dispatch_claim(self.ledger, self.dispatch, "a-craftsman", "stamp")
         record_dispatch_claim(self.ledger, self.restorer, "a-craftsman", "stamp")
         refusal = self.assert_clear_refused("the one who hung a tag never clears it")
-        # output-contract: refusal 1 names the subagent that claimed both dispatches
+        # output-contract: the refusal names the subagent that claimed both dispatches
         self.assertIn("subagent a-craftsman", refusal)
 
     def test_distinct_subagents_on_the_two_dispatches_clear(self) -> None:
-        """Ruling 139: refusal 1 refuses only a shared claimant."""
+        """The refusal refuses only a shared claimant."""
         record_dispatch_claim(self.ledger, self.dispatch, "a-craftsman", "stamp")
         record_dispatch_claim(self.ledger, self.restorer, "a-restorer", "stamp")
         held: list[object] = []
-        self.assertIsNone(_raised(lambda: held.append(self.clear())))  # ruling 156
+        self.assertIsNone(_raised(lambda: held.append(self.clear())))  # the ruling
         self.assertIsInstance(held[0], TagClearedEvent)
 
     def test_an_order_not_commenced_is_refused(self) -> None:
-        """Rulings 132 and 135: a clear is made where the Restoration dispatch works."""
+        """A clear is made where the Restoration dispatch works."""
         self.seat_move("commenced", "accepted", acceptance_ready=True)
         self.assert_clear_refused("a tag's clear is made on a commenced order")
 
     def test_a_blocked_order_is_refused(self) -> None:
-        """Rulings 59 and 137: a blocked order's acts are held, its clears among them."""
+        """A blocked order's acts are held, its clears among them."""
         request = BlockRequest(
             trigger="operator-decision",
             work_package=_REPAIR,
@@ -1602,7 +1604,7 @@ class ClearRefusalTests(_ClearCase):
 
 class UnhungClearTests(_HangCase):
     def test_a_tag_not_hung_is_refused_the_clear(self) -> None:
-        """Ruling 6: a clear follows a hang; an unhung tag isolates nothing to clear."""
+        """A clear follows a hang; an unhung tag isolates nothing to clear."""
         before = _rows(self.path)
         raised = _raised(
             lambda: record_tag_clear(
@@ -1623,7 +1625,7 @@ class UnhungClearTests(_HangCase):
 
 class UnauthorizedClearTests(_ClearanceCase):
     def test_a_tag_whose_clearance_is_not_authorized_is_refused(self) -> None:
-        """Ruling 6: clearance authorized by the coordinator, then the clear."""
+        """Clearance authorized by the coordinator, then the clear."""
         restorer = self.book("Restoration")
         before = _rows(self.path)
         raised = _raised(
@@ -1645,7 +1647,7 @@ class UnauthorizedClearTests(_ClearanceCase):
 
 class ClearanceLogTests(_ClearanceCase):
     def test_a_malformed_clearance_row_is_refused_with_its_void_not_a_crash(self) -> None:
-        """Ruling 4: the log is ledger events; a clearance row it cannot read stops it, named."""
+        """The log is ledger events; a clearance row it cannot read stops it, named."""
         row = {"schema": "gzkit.ledger.v1", "event": "tag_clearance_authorized", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({**row, "ts": "2026-11-18T00:00:00+00:00"}) + "\n")

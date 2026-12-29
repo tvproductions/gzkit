@@ -1,9 +1,9 @@
-"""Tests for ``audit_mode_contract_accepted`` (RP-12 ruling 275).
+"""Tests for ``audit_mode_contract_accepted``.
 
-Each row of RP-12's § Mode Contract names the red point that accepts it, and its
+Each row of RP-0012's § Mode Contract names the red point that accepts it, and its
 Accepted cell reads ``accepted`` exactly when an accepted (I) review with no finding
 signs that point on the ledger; a row naming none reads ``not yet``. The point sits on
-the dock-trial order ``data/dock_trial_order.json`` names, none before (ruling 276). The
+the dock-trial order ``data/dock_trial_order.json`` names, none before. The
 audit reads fixture trees here; the live page is read by the `gz check` step.
 """
 
@@ -140,7 +140,7 @@ def _messages(
 
 
 class ModeContractAcceptedTests(unittest.TestCase):
-    """The Accepted cell is the one the row's red point derives (ruling 275)."""
+    """The Accepted cell is the one the row's red point derives."""
 
     def _messages(
         self,
@@ -167,7 +167,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
         # then the row is refused with the ruling and its recovery command
         self.assertEqual(len(messages), 1)
         self.assertIn("row 'C' reads `accepted`", messages[0])
-        self.assertIn("ruling 275", messages[0])
+        self.assertIn("yet` otherwise and for a row naming `none`", messages[0])
         self.assertIn("uv run gz validate --mode-contract-accepted", messages[0])
 
     def test_an_unsigned_point_reads_not_yet(self) -> None:
@@ -209,10 +209,10 @@ class ModeContractAcceptedTests(unittest.TestCase):
         page = _page(f"| C | `{_POINT}` | accepted |")
         # when the audit reads the page
         messages = self._messages(page, signed=(_POINT,), opened=(_DOCK,))
-        # then the row is refused under ruling 276, its recovery naming `none`
+        # then the row is refused under the ruling, its recovery naming `none`
         self.assertEqual(len(messages), 1)
         self.assertIn(DOCK_TRIAL_PATH, messages[0])
-        self.assertIn("276", messages[0])
+        self.assertIn("and then a point on that order alone", messages[0])
         self.assertIn("Name `none`", messages[0])
 
     def test_a_point_on_another_order_is_refused(self) -> None:
@@ -296,7 +296,7 @@ class ModeContractAcceptedTests(unittest.TestCase):
         self.assertIn("derives `not yet`", messages[0])
 
     def test_a_missing_page_is_a_finding_on_gzkits_tree(self) -> None:
-        # given gzkit's tree with no RP-12 page
+        # given gzkit's tree with no RP-0012 page
         page = None
         # when the audit runs
         messages = self._messages(page)
@@ -456,7 +456,7 @@ class TableReadingTests(unittest.TestCase):
         self.assertIn("'Red point'", messages[0])
 
     def test_the_live_page_names_a_red_point_column_on_every_row(self) -> None:
-        # given the live RP-12 page
+        # given the live RP-0012 page
         text = (Path(__file__).resolve().parents[2] / PAGE).read_text(encoding="utf-8")
         # when its table is read
         rows, problems = contract_rows(text)
@@ -473,7 +473,7 @@ class DispatchAndControlTests(unittest.TestCase):
         entries = {e.stem: e for e in validate_cmd.VALIDATOR_REGISTRY}
         # when the scope's entry is read
         entry = entries["mode_contract_accepted"]
-        # then it is default-tier and pinned at CRITICAL, on out of service too (ruling 28)
+        # then it is default-tier and pinned at CRITICAL, on out of service too
         self.assertEqual(entry.tier, "default")
         self.assertEqual(entry.level, levels.CRITICAL)
 

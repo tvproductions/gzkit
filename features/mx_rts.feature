@@ -2,7 +2,7 @@ Feature: Return to service packages
   As the operator taking the vessel out of service
   I want every opening of the flag to have a return to service package on record
   So that why it opened, and what returns it to service, is never prose alone
-  (W32; contract § Rulings of 2026-12-10, act 4).
+  (contract § Rulings of 2026-12-10).
 
   Scenario: the mx group offers rts with new, carry and bind
     When I run the gz command "mx rts --help"

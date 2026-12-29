@@ -201,7 +201,7 @@ def _render_resume(
 
 
 def _render_turnover(review: TurnoverReview | None) -> None:
-    """Print the turnover review resume carries while the hangar is open (ruling 288)."""
+    """Print the turnover review resume carries while the hangar is open."""
     if review is None:
         return
     for line in turnover_review_lines(review):
@@ -212,7 +212,7 @@ _REVIEW_MARKS = {"standing": "handed over, standing", "new": "new since", "gone"
 
 
 def turnover_review_lines(review: TurnoverReview) -> list[str]:
-    """Render the turnover handed over beside the views read now (RP-12 ruling 288).
+    """Render the turnover handed over beside the views read now.
 
     Returns:
         The lines resume prints, each view with every entry marked standing, new or gone.
@@ -414,7 +414,7 @@ def handoff_resume_cmd(
         # divergence is a property of the TREE rather than of the resumed
         # document. Widening the model to carry it would put a probe result
         # inside an artifact projection. Machine consumers read the tree.
-        # JSON mode: the turnover review carries an instant (RP-12 ruling 288).
+        # JSON mode: the turnover review carries an instant.
         print(json.dumps(result.model_dump(mode="json"), indent=2))  # noqa: T201
         return
     _render_resume(result, probe_remote_divergence(root), _position(root, result))
@@ -511,7 +511,7 @@ def handoff_create_cmd(
     section self-populates from the predecessor's ``[operator-ruled]`` decisions.
 
     ``turnover_notes`` are written after the entries of the ``Shift Turnover`` that
-    :func:`create_handoff` composes while the hangar is open (RP-12 ruling 19); outside
+    :func:`create_handoff` composes while the hangar is open; outside
     the hangar a note is refused, as there is no turnover to carry it.
     """
     supplied = {

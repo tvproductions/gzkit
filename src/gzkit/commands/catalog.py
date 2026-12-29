@@ -1,7 +1,7 @@
-"""``gz catalog capability``, the capability record's writer (RP-11 rulings 1, 6 and 7).
+"""``gz catalog capability``, the capability record's writer.
 
 A capability is written on the operator's word, taking a name and a scope, so a mistyped
-code at admission cannot create one (RP-11 ruling 7, `docs/governance/RP-0011-intake.md`).
+code at admission cannot create one (`docs/governance/RP-0011-intake.md`).
 The verb takes the capability's family, its name and its scope; its code is the family's
 code and the next number of that family (requirements model § 13.2), never typed, and a
 retired capability keeps its code, so no number is reused (the record shape ruled on
@@ -126,10 +126,10 @@ def write_capabilities(project_root: Path, catalog: Catalog) -> Path:
 
 
 def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool) -> None:
-    """Write one capability with the family's next code (RP-11 ruling 7).
+    """Write one capability with the family's next code.
 
-    Run on the operator's word: a capability is created when its first real outcome needs it
-    (RP-11 ruling 6). A refusal exits 3 and writes nothing.
+    Run on the operator's word: a capability is created when its first real outcome needs it. A
+    refusal exits 3 and writes nothing.
 
     Raises:
         ResourceNotFoundError: The family is not in the legend; nothing is written.
@@ -143,7 +143,7 @@ def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool)
         msg = (
             f"--family {family!r} is not a family data/{CATALOG_FILES['families']} holds "
             f"({', '.join(legend) or 'none'}). A capability names its family in a field, held "
-            "to the legend (W3; RP-11 ruling 4). Re-run with one of the legend's codes."
+            "to the legend. Re-run with one of the legend's codes."
         )
         raise ResourceNotFoundError(msg)
     try:

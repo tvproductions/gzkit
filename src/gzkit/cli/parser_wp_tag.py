@@ -1,12 +1,12 @@
-"""``gz wp tag`` subparser registrations (RP-12 O3 tasks 2 to 4).
+"""``gz wp tag`` subparser registrations (RP-0012 tasks 2 to 4).
 
-The nested group the operator ruled on 2026-11-16 (RP-12 ruling 110, *"A: gz wp
-tag (Rec.)"*). Each leaf is written out literally, ``p_x = tag_commands.add_parser(...)``
-then ``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from
-a parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the
-``gz wp`` subparsers, because the doc-coverage scanner discovers commands from that
-shape. The closed sets are written here, not imported from ``gzkit.events``, so
-building the parser tree imports no handler-only module (GHI #180).
+The nested group the operator ruled on 2026-11-16 (*"A: gz wp tag (Rec.)"*). Each leaf
+is written out literally, ``p_x = tag_commands.add_parser(...)`` then
+``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from a
+parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the ``gz wp``
+subparsers, because the doc-coverage scanner discovers commands from that shape. The
+closed sets are written here, not imported from ``gzkit.events``, so building the parser
+tree imports no handler-only module (GHI #180).
 """
 
 from typing import TYPE_CHECKING
@@ -62,7 +62,7 @@ _CLEAR_EXAMPLES = [
     "gz wp tag clear TAG-0001-stamp-hook --dispatch D-9c41f0e2a7b35d18 --position-found off",
     "gz wp tag clear TAG-0002-hexagon --dispatch D-9c41f0e2a7b35d18 --position-found on --json",
 ]
-#: A refusal books nothing; an out-of-position find books the order's block (ruling 137).
+#: A refusal books nothing; an out-of-position find books the order's block.
 _CLEAR_EXIT_CODES = """Exit codes
     0   Cleared: the tag_cleared event is booked and the tag reads closed
     1   User/config error: the project is not initialized
@@ -89,7 +89,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="The tag-out log: tags isolating surfaces for a repair",
         description=(
             "Commands over the tag-out log, ledger events whose open tags are a\n"
-            "derived view. A tag is TAG-nnnn-<slug> (RP-12 rulings 4, 110, 111)."
+            "derived view. A tag is TAG-nnnn-<slug>."
         ),
         epilog=build_epilog([*_ISSUE_EXAMPLES[:1], _SHOW_EXAMPLES[0]]),
     )
@@ -102,7 +102,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         description=(
             "Book the coordinator's issue of one tag, its whole line item, with the\n"
             "next TAG-nnnn-<slug>, held by the open MX session. A subagent's call is\n"
-            "refused (RP-12 rulings 6, 113, 114, 120 to 124)."
+            "refused."
         ),
         epilog=build_epilog(_ISSUE_EXAMPLES),
     )
@@ -160,7 +160,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Show the tag-out log: the open tags, or every tag with --all",
         description=(
             "Render the tag-out log from the ledger's tag events, a read-only Layer 3\n"
-            "view: the open tags by default, every tag with --all (RP-12 rulings 4, 110)."
+            "view: the open tags by default, every tag with --all."
         ),
         epilog=build_epilog(_SHOW_EXAMPLES, exit_codes=_SHOW_EXIT_CODES),
     )
@@ -181,7 +181,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         description=(
             "Book the Repair dispatch's hang of one issued tag, its line item copied\n"
             "from the issue, held by the open MX session. Only the call stamped with\n"
-            "the dispatch it names may hang (RP-12 rulings 6, 120, 129 to 133)."
+            "the dispatch it names may hang."
         ),
         epilog=build_epilog(_HANG_EXAMPLES, exit_codes=_HANG_EXIT_CODES),
     )
@@ -208,8 +208,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
         description=(
             "Book the coordinator's clearance authorized for one hung tag on a\n"
             "commenced order, the repair activity marked not available from the\n"
-            "hanging dispatch's end or void. A subagent's call is refused (RP-12\n"
-            "rulings 6, 7, 114, 115, 118, 138)."
+            "hanging dispatch's end or void. A subagent's call is refused."
         ),
         epilog=build_epilog(_AUTHORIZE_EXAMPLES, exit_codes=_AUTHORIZE_EXIT_CODES),
     )
@@ -230,7 +229,7 @@ def _register_wp_tag(wp_commands: argparse._SubParsersAction[StableArgumentParse
             "Book the Restoration dispatch's clear of one hung tag whose clearance\n"
             "is authorized, recording the position found. Found out of position, it\n"
             "blocks the order and leaves the tag hung. Only the call stamped with\n"
-            "the dispatch it names may clear (RP-12 rulings 6, 129, 137 to 140)."
+            "the dispatch it names may clear."
         ),
         epilog=build_epilog(_CLEAR_EXAMPLES, exit_codes=_CLEAR_EXIT_CODES),
     )

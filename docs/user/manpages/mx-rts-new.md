@@ -26,8 +26,7 @@ Exactly one of `--contract` and `--check` is required.
 
 - Writes one record to `data/catalog/return_to_service.json`: the id, the why, the
   specification and the carried packages. The record holds no state: its opening,
-  binding and close live only in the ledger (contract § Rulings of 2026-12-10, act 4
-  decisions 1 and 2; W32).
+  binding and close live only in the ledger (contract § Rulings of 2026-12-10).
 - The id is the next number of the `RTS-` sequence, past every record the store holds
   and every RTS id the ledger's history names, so a number is never reused (GHI #1351).
 - Only the two check levels that take the vessel out of service are specifications; A and

@@ -264,7 +264,7 @@ class MechanicalRowsCitingRuffCodes(unittest.TestCase):
         self.assertTrue(any("D203" in m for m in messages), messages)
 
     def test_an_ignored_linter_does_not_switch_off_a_longer_linter_it_prefixes(self) -> None:
-        """`ignore = ["PT"]` leaves PTH running, as Ruff resolves it (RO-9 tranche 4).
+        """`ignore = ["PT"]` leaves PTH running, as Ruff resolves it.
 
         PT is flake8-pytest-style and PTH flake8-use-pathlib, distinct linters that
         share two letters; measured on Ruff 0.17.1, PTH123 fires under ``select =

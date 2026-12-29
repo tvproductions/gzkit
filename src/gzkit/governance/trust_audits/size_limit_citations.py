@@ -2,7 +2,7 @@
 
 `.gzkit/rules/pythonic.md` § Size Limits: function and module size are the
 `lizard_nloc` and `lizard_file_nloc` bands of `.gzkit/rules/complexity-thresholds.json`,
-"Cite the table, never a number copied from it" (operator, 2026-11-13, RP-7 H2).
+"Cite the table, never a number copied from it" (operator, 2026-11-13, RP-0007 H2).
 When the table moved off the old numbers, the skills, a persona, a pool ADR and
 twenty-seven docstrings kept restating them as the rule. This scope refuses a
 restated number on every live surface it reads.

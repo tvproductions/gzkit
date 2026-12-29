@@ -1,16 +1,14 @@
-"""``gz wp entry`` commands over the maintenance record (RP-12 O4 task 1, acts 2 and 3).
+"""``gz wp entry`` commands over the maintenance record.
 
-The group the operator ruled on 2026-11-20 (RP-12 ruling 168). `book` is the
-stamped call of the dispatch that did the work (rulings 167 and 175, ruling 133's
-form): `gz`'s entry keeps the stamped dispatch id before it consumes the stamp,
-and the writer, `gzkit.mx.entries.record_entry_book`, refuses a call not stamped
-with the dispatch named. The open MX session, read from the marker here and passed
-as a parameter, is recorded with the entry (ruling 8); the writer reads neither the
-stamp nor the marker (ruling 174), and every refusal it raises exits 3 and books
-nothing. `show` renders the record from the ledger, read-only (rulings 8 and 168):
-each entry with its order's Gate 5, the signature, joined by `record_view`, and the
-commits whose subjects name it, read from git here and joined by `landings`, in the
-record's one entry block (rulings 191 and 192).
+The group the operator ruled on 2026-11-20. `book` is the stamped call of the dispatch
+that did the work (the ruling's form): `gz`'s entry keeps the stamped dispatch id before
+it consumes the stamp, and the writer, `gzkit.mx.entries.record_entry_book`, refuses a
+call not stamped with the dispatch named. The open MX session, read from the marker here
+and passed as a parameter, is recorded with the entry; the writer reads neither the
+stamp nor the marker, and every refusal it raises exits 3 and books nothing. `show`
+renders the record from the ledger, read-only: each entry with its order's Gate 5, the
+signature, joined by `record_view`, and the commits whose subjects name it, read from
+git here and joined by `landings`, in the record's one entry block.
 """
 
 from typing import TYPE_CHECKING
@@ -44,10 +42,7 @@ def _open_session_id(root: Path, ledger_path: Path) -> str | None:
     return open_session_id(
         root,
         ledger_path,
-        why=(
-            "to record the entry under. An entry records the MX session its work was "
-            "done under (RP-12 ruling 8)"
-        ),
+        why=("to record the entry under. An entry records the MX session its work was done under"),
         again="book the entry again",
     )
 
@@ -55,7 +50,7 @@ def _open_session_id(root: Path, ledger_path: Path) -> str | None:
 def wp_entry_book_cmd(
     *, request: dict[str, str], stamped_dispatch_id: str | None, as_json: bool
 ) -> None:
-    """Book the performer's maintenance-record entry for one act (RP-12 rulings 8, 167-175).
+    """Book the performer's maintenance-record entry for one act (167-175).
 
     ``request`` carries the verb's fields: the slug, the dispatch named, what was
     done, the measurement before and after, and the witness that measured them.
@@ -93,17 +88,16 @@ def wp_entry_book_cmd(
 
 
 def wp_entry_show_cmd(*, as_json: bool) -> None:
-    """Show the maintenance record: every entry, oldest first (RP-12 rulings 8 and 168).
+    """Show the maintenance record: every entry, oldest first.
 
     The record is a Layer 3 view rendered from the ledger's `entry_booked` events
     through `gzkit.mx.entries.record_view`, each entry with its order's Gate 5, the
     signature 14 CFR 43.9(a) asks of the approver, once the order closes, and the
-    commits whose subjects name it, or none, an entry not landed (rulings 167 and
-    192). The human form is the record's one entry block (ruling 191), and a plain
-    line when there is none; ``--json`` prints the list, each entry its event's
-    fields with ``gate5``, the closing `order_transitioned` or None, and ``landed``,
-    its landing commits, or None when git could not be read, which the human form
-    names on each Landed line (ruling 193).
+    commits whose subjects name it, or none, an entry not landed. The human form is the
+    record's one entry block, and a plain line when there is none; ``--json`` prints the
+    list, each entry its event's fields with ``gate5``, the closing `order_transitioned`
+    or None, and ``landed``, its landing commits, or None when git could not be read,
+    which the human form names on each Landed line.
 
     The verb writes nothing, needs no MX session and is not refused from a
     subagent's call: a read is no one's act.

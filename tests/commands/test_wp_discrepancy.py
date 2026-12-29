@@ -1,12 +1,11 @@
-"""``gz wp discrepancy record`` and ``clear``'s wiring: RP-12 O4 task 2, act 2.
+"""``gz wp discrepancy record`` and ``clear``'s wiring: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator's
-unstamped call records a line on its order, and a performer's stamped call records
-a find in the work (rulings 9, 172, 178); the coordinator alone clears a line on its
-evidence, an issue confirmed through `gh` (rulings 172, 180, 181). Every refusal of
-the writers, and the reducer, is proved in `tests/test_discrepancies.py`; these held
-tests prove the wiring alone: the stamp, the session and `gh` read at the CLI, the
-exit codes and the epilogs (ruling 125).
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator's unstamped call
+records a line on its order, and a performer's stamped call records a find in the work;
+the coordinator alone clears a line on its evidence, an issue confirmed through `gh`.
+Every refusal of the writers, and the reducer, is proved in
+`tests/test_discrepancies.py`; these held tests prove the wiring alone: the stamp, the
+session and `gh` read at the CLI, the exit codes and the epilogs.
 """
 
 import json
@@ -173,7 +172,7 @@ class ClearWiringTests(_DiscrepancyCase):
         code, output = self.run_gz(
             "clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import", "--json"
         )
-        # then the event booked, never the human line, under the open MX session (ruling 9)
+        # then the event booked, never the human line, under the open MX session
         self.assertEqual(code, 0, output)
         printed, (booked,) = json.loads(output), _rows("discrepancy_cleared")
         self.assertEqual(printed, booked)  # the row, its committed ts included (GHI #1420)
@@ -212,7 +211,7 @@ class ClearWiringTests(_DiscrepancyCase):
         os.environ["PATH"] = empty.resolve().as_posix()
         # when
         code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
-        # then a System/IO error, never a policy breach (ruling 180; cli.md § Exit Codes)
+        # then a System/IO error, never a policy breach (cli.md § Exit Codes)
         self.assertEqual(code, 2, output)
         self.assertIn("could not be read through `gh`", output)
         self.assertEqual(_rows("discrepancy_cleared"), [])
@@ -282,7 +281,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.install_gh("200 OK", '{"number": 1412, "state": "open"}', 0)
         # when
         code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
-        # then the line leaves the list as the open issue it was filed as (ruling 180)
+        # then the line leaves the list as the open issue it was filed as
         self.assertEqual(code, 0, output)
         self.assertEqual([r["ghi"] for r in _rows("discrepancy_cleared")], [1412])
 
@@ -292,7 +291,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.install_gh("200 OK", '{"number": 1412, "state": "closed"}', 0)
         # when
         code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
-        # then a policy breach: a filed line leaves as an open problem report (ruling 180)
+        # then a policy breach: a filed line leaves as an open problem report
         self.assertEqual(code, 3, output)
         self.assertIn("#1412 is closed", output)
         self.assertEqual(_rows("discrepancy_cleared"), [])
@@ -303,7 +302,7 @@ class ClearWiringTests(_DiscrepancyCase):
         self.install_gh("404 Not Found", '{"message": "Not Found"}', 1)
         # when
         code, output = self.run_gz("clear", "DSC-0001-hook-left-off", "--ghi", "1412")
-        # then bad evidence, exit 3, never an outage to retry (ruling 182)
+        # then bad evidence, exit 3, never an outage to retry
         self.assertEqual(code, 3, output)
         self.assertIn("#1412 does not exist", output)
         self.assertEqual(_rows("discrepancy_cleared"), [])
@@ -319,7 +318,7 @@ class ClearWiringTests(_DiscrepancyCase):
             *("clear", "DSC-0001-hook-left-off", "--entry", "ENT-0001-stamp-import"),
             *("--recurs", "#1412"),
         )
-        # then an outage, exit 2, never "names nothing" at 3 (ruling 182)
+        # then an outage, exit 2, never "names nothing" at 3
         self.assertEqual(code, 2, output)
         self.assertNotIn("names no", output)
         self.assertEqual(_rows("discrepancy_cleared"), [])
@@ -410,7 +409,7 @@ class ShowRefusalWiringTests(_DiscrepancyCase):
         _seat_malformed("discrepancy_recorded", "DSC-0001-broken")
         # when the list is shown
         result = self.runner.invoke(main, ["wp", "discrepancy", "show"])
-        # then a policy breach naming the void that recovers the row (ruling 9)
+        # then a policy breach naming the void that recovers the row
         self.assertEqual(result.exit_code, 3, result.output)
         self.assertIn("gz ledger correct", " ".join(result.output.split()))
 

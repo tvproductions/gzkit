@@ -1,10 +1,10 @@
-"""``gz wp order new`` and ``show``: RP-12 O2 task 1.
+"""``gz wp order new`` and ``show``: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: `gz wp order new`
-writes an order's record with the next `RO-/WO-nnnn-<slug>` (rulings 43, 47), a thin
-record naming its package, aliases, purpose and procedure (ruling 46), on an
-initiated repair package or, since the operator's RP-5 ruling of 2026-12-22, work
-package. A refusal exits 3 and writes nothing; an unknown package or order exits 1.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: `gz wp order new` writes an
+order's record with the next `RO-/WO-nnnn-<slug>`, a thin record naming its package,
+aliases, purpose and procedure, on an initiated repair package or, since the operator's
+RP-0005 ruling of 2026-12-22, work package. A refusal exits 3 and writes nothing; an
+unknown package or order exits 1.
 """
 
 import argparse
@@ -217,7 +217,7 @@ class OrderNewTests(_OrderCase):
         self.assertNotIn("correct the call", output)
 
     def test_new_books_the_orders_opening_on_the_operators_words(self) -> None:
-        """Ruling 52: the order is born on the ledger, opened with the operator's words."""
+        """The order is born on the ledger, opened with the operator's words."""
         self.new("import")
         rows = [r for r in _ledger_rows() if r["event"] == "order_transitioned"]
         self.assertEqual(len(rows), 1)
@@ -232,11 +232,11 @@ class OrderNewTests(_OrderCase):
         args = ("new", "RP-0001-stamp", "--slug", "x", "--purpose", "P.", "--operator-text", " ")
         output = self.gz(*args, code=3)
         self.assertIn("--operator-text", output)
-        self.assertIn("ruling 52", output)
+        self.assertIn("on the operator's words", output)
         self.assertEqual((_orders(), _ledger_rows()), ([], before))
 
     def test_new_numbers_past_an_order_the_ledger_names(self) -> None:
-        """Rulings 43 and 52: a booked id is never reused, even once its record is lost."""
+        """A booked id is never reused, even once its record is lost."""
         self.new("import")
         catalog = Path("data") / "catalog" / "orders.json"
         catalog.write_text(json.dumps({"_doc": "Fixture.", "orders": []}), encoding="utf-8")
@@ -245,7 +245,7 @@ class OrderNewTests(_OrderCase):
         self.assertIn("gz validate --catalog", output)
 
     def test_new_numbers_past_an_order_whose_opening_was_voided(self) -> None:
-        """GHI #1351: a voided booking keeps its number (RP-12 ruling 176)."""
+        """GHI #1351: a voided booking keeps its number."""
         self.new("import")
         (opened,) = [r for r in _ledger_rows() if r["event"] == "order_transitioned"]
         _void(opened)
@@ -257,7 +257,7 @@ class OrderNewTests(_OrderCase):
     def test_a_failed_store_write_leaves_the_opening_booked_and_refuses_later_writes(
         self,
     ) -> None:
-        """Ruling 70: the opening is booked first, so a lost record is refused, never silent."""
+        """The opening is booked first, so a lost record is refused, never silent."""
         with patch("gzkit.commands.wp_order.write_orders", side_effect=OSError("disk full")):
             result = self.runner.invoke(
                 main,
@@ -277,7 +277,7 @@ class OrderNewTests(_OrderCase):
         self.assertEqual(_ledger_rows(), before)
 
     def test_a_package_not_initiated_or_closed_takes_no_order(self) -> None:
-        """Rulings 2 and 44: the package is open while its orders are found."""
+        """The package is open while its orders are found."""
         output = self.new("idle", package="RP-0003-idle", code=3)
         self.assertIn("not initiated", output)
         self.assertIn("gz wp initiate RP-0003-idle", output)
@@ -289,7 +289,7 @@ class OrderNewTests(_OrderCase):
     def test_a_repeated_alias_in_one_package_is_refused_and_nothing_written(self) -> None:
         self.new("import", "--alias", "O2")
         output = self.new("matcher", "--alias", "O2", code=3)
-        self.assertIn("ruling 49", output)
+        self.assertIn("an alias is unique within its package", output)
         # output-contract: the recovery step is the refusal's contract; the call caused it.
         self.assertIn("correct the call and re-run", output)
         self.assertNotIn("gz validate --catalog", output)
@@ -371,7 +371,7 @@ class _LifecycleCase(_OrderCase):
 
 
 class OrderLifecycleTests(_LifecycleCase):
-    """`gz wp order freeze` and `commence` (RP-12 O2 task 3, rulings 53 and 56)."""
+    """`gz wp order freeze` and `commence`."""
 
     def test_freeze_then_commence_book_one_step_each(self) -> None:
         self.assertIn("RO-0001-import: opened -> frozen", self.freeze())
@@ -379,16 +379,16 @@ class OrderLifecycleTests(_LifecycleCase):
             "commence", "RO-0001-import", "--evidence", "tags", "--no-isolation", "Edits a doc."
         )
         self.assertIn("RO-0001-import: frozen -> commenced", commenced)
-        self.assertIn("airlock in:", commenced)  # ruling 65: the order crosses inward
+        self.assertIn("airlock in:", commenced)  # The order crosses inward
         moves = self.moves()
         self.assertEqual([m["to_state"] for m in moves], ["opened", "frozen", "commenced"])
-        self.assertEqual(moves[2]["no_isolation"], "Edits a doc.")  # ruling 117
+        self.assertEqual(moves[2]["no_isolation"], "Edits a doc.")  # the ruling
         self.assertEqual(moves[1]["baseline"], [{"req": "REQ-0001-stamp", "revision": 1}])
         self.assertEqual(moves[1]["modules"], ["src/stamp.py"])
         self.assertEqual(moves[1]["risk_note"], "Touches the hook.")
 
     def test_a_stamped_commence_is_refused_and_books_nothing(self) -> None:
-        # given the order frozen and a call stamped as a subagent's (ruling 144)
+        # given the order frozen and a call stamped as a subagent's
         self.freeze()
         before = _ledger_rows()
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
@@ -402,7 +402,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertEqual(_ledger_rows(), before)
 
     def test_a_malformed_tag_row_refuses_the_commence_and_names_its_void(self) -> None:
-        # given the order frozen and a tag_issued row its shape does not admit (ruling 141)
+        # given the order frozen and a tag_issued row its shape does not admit
         self.freeze()
         row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
         with (Path(".gzkit") / "ledger.jsonl").open("a", encoding="utf-8") as stream:
@@ -417,7 +417,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertEqual(_ledger_rows(), before)
 
     def test_the_freeze_approves_the_packages_planned_alterations(self) -> None:
-        """Ruling 63: `--approve-alteration` names each alteration due at this freeze."""
+        """`--approve-alteration` names each alteration due at this freeze."""
         store = Path("data") / "catalog" / "work_packages.json"
         held = json.loads(store.read_text(encoding="utf-8"))
         alteration = {
@@ -429,7 +429,7 @@ class OrderLifecycleTests(_LifecycleCase):
         store.write_text(json.dumps(held), encoding="utf-8")
         before = _ledger_rows()
         refused = self.freeze(code=3)
-        self.assertIn("ruling 63", refused)
+        self.assertIn("no earlier order's freeze approved", refused)
         self.assertIn("[--approve-alteration <id>]", refused)  # the re-run names the fix
         self.assertEqual(_ledger_rows(), before)
         self.freeze("--approve-alteration", "ALT-1")
@@ -493,7 +493,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertEqual(_ledger_rows(), before)
 
     def test_a_package_with_no_footprint_cannot_seal_one(self) -> None:
-        """Ruling 56: the freeze seals the package's footprint, so it must hold one."""
+        """The freeze seals the package's footprint, so it must hold one."""
         store = Path("data") / "catalog" / "work_packages.json"
         held = json.loads(store.read_text(encoding="utf-8"))
         held["work_packages"][0]["modules"] = []
@@ -527,7 +527,9 @@ class OrderLifecycleTests(_LifecycleCase):
             ],
         )
         self.assertEqual(result.exit_code, 3, result.output)
-        self.assertIn("ruling 56", " ".join(result.output.split()))
+        self.assertIn(
+            "'s footprint is sealed by an order's freeze", " ".join(result.output.split())
+        )
 
     def change_order(self, *paths: str, code: int = 0) -> None:
         args = [
@@ -550,7 +552,7 @@ class OrderLifecycleTests(_LifecycleCase):
         return tuple(held["work_packages"][0]["modules"])
 
     def test_a_change_order_adds_a_path_beside_the_unsealed_footprint(self) -> None:
-        """Ruling 56: before the seal a change order adds what exists and keeps what is held."""
+        """Before the seal a change order adds what exists and keeps what is held."""
         # given
         Path("src/new.py").write_text("x = 1\n", encoding="utf-8")
         # when
@@ -570,7 +572,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertIn(changed[-1].get("modules"), (None, []))
 
     def test_a_lost_order_record_refuses_every_order_move(self) -> None:
-        """Ruling 70: every later order write is refused until the store is repaired."""
+        """Every later order write is refused until the store is repaired."""
         self.new("matcher")
         store = Path("data") / "catalog" / "orders.json"
         held = json.loads(store.read_text(encoding="utf-8"))
@@ -591,7 +593,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertEqual(_ledger_rows(), before)
 
     def test_before_any_seal_a_missing_path_is_replaced_by_a_change_order(self) -> None:
-        """RO-14 ruling 24: an unsealed footprint may still drop the path that broke it."""
+        """An unsealed footprint may still drop the path that broke it."""
         Path("src/stamp.py").unlink()
         changes = "gzkit.work_package_transit.package_changes"
         with patch(changes, return_value=TransitObservation(files=())):
@@ -600,7 +602,7 @@ class OrderLifecycleTests(_LifecycleCase):
         self.assertIn("--drop-module=<path> --module=<path>", refused)
 
     def test_a_sealed_path_the_package_moved_does_not_refuse_a_later_freeze(self) -> None:
-        """Ruling 56: each order's freeze seals the package's paths, so a later one can."""
+        """Each order's freeze seals the package's paths, so a later one can."""
         self.freeze()
         result = self.runner.invoke(
             main,
@@ -618,7 +620,7 @@ class OrderLifecycleTests(_LifecycleCase):
         with patch(changes, return_value=TransitObservation(files=())):
             refused = self.gz(*words, code=3)
         self.assertIn("src/stamp.py", refused)
-        self.assertIn("drops no path (RP-12 ruling 56)", refused)  # the named route is open
+        self.assertIn("drops no path", refused)  # the named route is open
         self.assertNotIn("--drop-module", refused)
         with patch(changes, return_value=TransitObservation(files=("src/stamp.py",))):
             frozen = self.gz(*words)
@@ -665,7 +667,7 @@ def _catalog_req(req_id: str, outcome: str, revision: int = 1, **fields: object)
 
 
 class WorkOrderTests(_OrderCase):
-    """A work order under an initiated work package (the RP-5 ruling of 2026-12-22, W20, W21).
+    """A work order under an initiated work package (the RP-0005 ruling of 2026-12-22).
 
     The package stays `initiated` while its order opens and freezes; the freeze binds
     catalog REQs of the package's outcome at their current edit count.
@@ -737,7 +739,7 @@ class WorkOrderTests(_OrderCase):
         self.assertEqual(moves, ["initiated"])
 
     def test_the_freeze_seals_the_outcomes_modules_so_the_fence_never_takes_the_tree(self) -> None:
-        """An empty seal fences every write (RP-12 ruling 147); the outcome's paths are sealed."""
+        """An empty seal fences every write; the outcome's paths are sealed."""
         self.freeze("REQ-0001-resume@3")
         (fence,) = fenced_packages(Path.cwd())
         self.assertEqual((fence.order, fence.footprint), ("WO-0001-resume", ("src/",)))
@@ -745,7 +747,7 @@ class WorkOrderTests(_OrderCase):
         self.assertFalse(fence.holds("docs/session.md"))
 
     def test_a_later_freeze_is_refused_once_the_outcome_dropped_a_sealed_path(self) -> None:
-        """RP-12 ruling 71 read on the outcome, whose record holds a work package's paths."""
+        """The ruling read on the outcome, whose record holds a work package's paths."""
         self.freeze("REQ-0001-resume@3")
         self.new("second", package="WP-0002-resume")
         self.store("outcomes", [{**_OUTCOME, "modules": ["docs/"]}])
@@ -821,10 +823,10 @@ class OrderRedirectNamesTests(_LifecycleCase):
 
 
 class OrderDeclareTests(_LifecycleCase):
-    """`gz wp order freeze --declare` (RP-12 O6 task 4, rulings 266, 268 and 269)."""
+    """`gz wp order freeze --declare`."""
 
     def test_the_freeze_declares_a_control_by_its_registry(self) -> None:
-        """Rulings 266, 268 and 269: `--declare <kind>:<name>` resolves and is booked."""
+        """`--declare <kind>:<name>` resolves and is booked."""
         skill = Path(".gzkit") / "skills" / "gz-mx"
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text("", encoding="utf-8")
@@ -842,12 +844,12 @@ class OrderDeclareTests(_LifecycleCase):
         )
 
     def test_a_declaration_no_registry_resolves_is_refused_and_nothing_written(self) -> None:
-        """Rulings 268 and 269: a kind outside the five, or a name not held, is refused."""
+        """A kind outside the five, or a name not held, is refused."""
         before = _ledger_rows()
         for written, ruling in (
-            ("path:src/stamp.py", "rulings 268 and 269"),
-            ("validator", "rulings 268 and 269"),
-            ("rule:no-such-rule", "rulings 112, 123 and 268"),
+            ("path:src/stamp.py", "<kind> one of validator, check, hook, skill, rule"),
+            ("validator", "<kind> one of validator, check, hook, skill, rule"),
+            ("rule:no-such-rule", "holds its kind, as a tag's surface does"),
         ):
             with self.subTest(written=written):
                 refused = self.freeze("--declare", written, code=3)
@@ -856,7 +858,7 @@ class OrderDeclareTests(_LifecycleCase):
                 self.assertEqual(_ledger_rows(), before)
 
     def test_a_held_name_outside_the_control_grammar_is_refused_not_raised(self) -> None:
-        """Ruling 268: a declared control's name is `<kind>:<name>` in the point grammar.
+        """A declared control's name is `<kind>:<name>` in the point grammar.
 
         A rule file whose name the grammar does not admit resolves on disk; the freeze
         refuses it with the governed exit 3, never a validation traceback.
@@ -866,13 +868,13 @@ class OrderDeclareTests(_LifecycleCase):
         (rules / "_private.md").write_text("", encoding="utf-8")
         before = _ledger_rows()
         refused = self.freeze("--declare", "rule:_private", code=3)
-        self.assertIn("ruling 268", refused)
+        self.assertIn("`_`, `:` and `-`, since it becomes <order-id>/red/<kind>:<name>", refused)
         self.assertIn("rule:_private", refused)
         self.assertEqual(_ledger_rows(), before)
 
 
 class FootprintDropTests(_OrderCase):
-    """A change order's dropped path on a repair package (RP-12 ruling 56)."""
+    """A change order's dropped path on a repair package."""
 
     def test_a_drop_on_a_package_never_initiated_names_the_initiation(self) -> None:
         """A path drops only while a package is initiated; the refusal says to initiate it."""

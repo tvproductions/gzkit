@@ -163,7 +163,7 @@ def editions_of(root: Path, decision: str) -> list[Edition]:
 
 
 def next_number(root: Path) -> int:
-    """Return the next decision number: one past the highest on disk, from 1 (H4).
+    """Return the next decision number: one past the highest on disk, from 1.
 
     Returns:
         The number.

@@ -1,4 +1,4 @@
-"""The readers RO-2 tranche 5 moved onto the identity seam, each driven by its own test.
+"""The readers RP-0002 moved onto the identity seam, each driven by its own test.
 
 `gz arb red --commit 94edfb495` graded tranche 5 `undriven`: 55 hunks survived,
 each a reader whose new seam call its commit's tests never reached (receipt

@@ -136,7 +136,7 @@ class TestRunRuffViaArb(unittest.TestCase):
         self.assertEqual(finding["line"], 10)
 
     def test_a_finding_the_baseline_holds_is_not_recorded_and_the_run_passes(self) -> None:
-        """Ruff selects ALL under data/ruff_baseline.json (RO-9 tranche 4)."""
+        """Ruff selects ALL under data/ruff_baseline.json."""
         (self._root / "data").mkdir()
         rows = [{"file": "src/example.py", "rule": "E501", "count": 1}]
         (self._root / "data" / "ruff_baseline.json").write_text(

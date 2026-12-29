@@ -2,7 +2,7 @@
 
 ``Ledger.append`` stamps an unstated ``ts`` under its write lock (GHI #1074). A
 producer that appends an event and returns the object it built returns a
-construction-time ``ts`` no row holds; RP-12 ruling 278 has every typed producer
+construction-time ``ts`` no row holds; the ruling has every typed producer
 book through ``Ledger.book``, which returns the event carrying the committed ``ts``.
 """
 

@@ -1,4 +1,4 @@
-"""`gz lint` and the surfaces that tell an agent how to lint (RO-9 tranche 4).
+"""`gz lint` and the surfaces that tell an agent how to lint.
 
 Ruff selects ALL under ``data/ruff_baseline.json``, so bare ``ruff check`` reports
 every held finding and exits 1 on a tree the gate passes. The verb routes each

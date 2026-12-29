@@ -153,7 +153,7 @@ def _holds(fence: FencedPackage, rel_path: str) -> bool:
 
 
 def _unreadable(fence: FencedPackage, _rel_path: str) -> bool:
-    # Ruling 148: an unreadable ledger hides every frozen order, so it holds the write too.
+    # An unreadable ledger hides every frozen order, so it holds the write too.
     return fence.reason == "unreadable"
 
 
@@ -182,8 +182,8 @@ def frozen_order_write_refusal(project_root: Path, rel_path: str) -> str | None:
     """Return the refusal for a production write a frozen order's footprint holds, if any.
 
     The frozen-order fence refuses at write time while the hangar is open, where tags
-    exist (RP-12 ruling 146). An unreadable ledger hides every frozen order, so it
-    holds the write here too, failing closed (ruling 148).
+    exist. An unreadable ledger hides every frozen order, so it holds the write here
+    too, failing closed.
 
     Returns:
         The message to print, or None when no frozen order holds the path and the
@@ -196,9 +196,9 @@ def frozen_order_write_refusal(project_root: Path, rel_path: str) -> str | None:
 def pinned_write_refusal(project_root: Path, rel_path: str) -> str | None:
     """Return the refusal of a fence the hook checks before its MX demotion, if any.
 
-    The frozen-order footprint (RP-12 ruling 146) and a stop's hold (ruling 230) refuse
-    at write time at every level, read from one fence read in the order unreadable,
-    frozen, blocked; the accepted and stopped arms keep their demotion (ruling 146).
+    The frozen-order footprint and a stop's hold refuse at write time at every level,
+    read from one fence read in the order unreadable, frozen, blocked; the accepted and
+    stopped arms keep their demotion.
 
     Returns:
         The first refusal, or None when neither fence holds the path.

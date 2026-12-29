@@ -85,8 +85,8 @@ def _red_guard(root: Path) -> int:
 def _answer(case: unittest.TestCase, act: Callable[[], object]) -> int | str | None:
     """Return the exit code *act* answers with; any other exception fails by assertion.
 
-    RP-12 ruling 156's form (rulings 100 and 107): a crash in place of the answer
-    fails the test by assertion, never escaping as an error.
+    the ruling's form: a crash in place of the answer fails the test by assertion, never
+    escaping as an error.
 
     Returns:
         The code *act* exited with, or 0 when it returned without exiting.
@@ -286,7 +286,7 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
 
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
-            # Ruling 156: a crash past green guards fails by assertion, never as an error.
+            # A crash past green guards fails by assertion, never as an error.
             code = _answer(
                 self,
                 lambda: mx_exit_cmd(
@@ -354,7 +354,7 @@ class TestMxExitGreenPath(SilencedConsoleTestCase):
 
 
 class TestReturnToServiceIsTheOperatorsAct(SilencedConsoleTestCase):
-    """RP-12 rulings 32, 224 and 225: `gz mx exit` is return to service, the operator's act.
+    """`gz mx exit` is return to service, the operator's act.
 
     It takes the attestor and the operator's words verbatim, fails closed when the words
     are blank, refuses a call stamped as a subagent's at exit 3 with nothing written, and
@@ -560,7 +560,7 @@ class TestMxExitThroughTheCli(unittest.TestCase):
 
 
 class TestMxExitRefusalsNameTheirRecovery(unittest.TestCase):
-    """RP-12 ruling 97: a refusal's recovery step is its contract, not wording."""
+    """A refusal's recovery step is its contract, not wording."""
 
     def _exit(self, root: Path) -> tuple[int | str | None, str]:
         buffer, patched = _console()
@@ -584,20 +584,20 @@ class TestMxExitRefusalsNameTheirRecovery(unittest.TestCase):
             code, printed = self._exit(root)
             self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
         self.assertEqual(code, 1, printed)
-        # output-contract: ruling 97, the refusal names the verb that opens a session
+        # output-contract: the ruling, the refusal names the verb that opens a session
         self.assertIn("gz mx enter", printed)
         self.assertNotIn("gz mx repair", printed)
 
     def test_an_unreadable_marker_refuses_at_1_naming_gz_mx_repair(self) -> None:
         # docs/user/manpages/mx-repair.md: an unreadable marker is what `gz mx repair`
-        # repairs; ruling 156: the refusal is asserted, a crash fails by assertion.
+        # repairs; the refusal is asserted, a crash fails by assertion.
         with TemporaryDirectory() as tmp:
             root = _mk_root_with_session(tmp)
             marker.marker_path(root).write_text("{not json", encoding="utf-8")
             code, printed = self._exit(root)
             self.assertEqual(_read_ledger_events(root, "mx_session_closed"), [])
         self.assertEqual(code, 1, printed)
-        # output-contract: ruling 97, the refusal names the verb that recovers the marker
+        # output-contract: the ruling, the refusal names the verb that recovers the marker
         self.assertIn("gz mx repair", printed)
 
 

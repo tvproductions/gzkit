@@ -1,6 +1,6 @@
 Feature: Work packages run through the gz wp verbs
   A work package's record is edited only through gz verbs, and its lifecycle and
-  change ladder live in the ledger (drydock RO-5 tranche 2,
+  change ladder live in the ledger (RP-0005,
   docs/governance/RP-0005-work-packages.md).
 
   Scenario: the wp group lists every verb the operator named

@@ -309,8 +309,7 @@ class ResumeResult(BaseModel):
     # The author's three levels of picture, in reading order; empty for a handoff
     # written before the picture existed (SPEC-session-handoff-picture § 3).
     picture: dict[str, str] = {}
-    # The turnover handed over beside the views read now, while the hangar is open
-    # (RP-12 ruling 288); None outside it.
+    # The turnover handed over beside the views read now, while the hangar is open; None outside it.
     turnover: TurnoverReview | None = None
 
     @computed_field
@@ -338,7 +337,7 @@ class ResumeResult(BaseModel):
 
 
 #: The archive's directory under ``.gzkit/handoffs/``, one name for the chain walk and the
-#: archive (RP-12 ruling 292; GHI #689 retired the hand-mirrored copy).
+#: archive (GHI #689 retired the hand-mirrored copy).
 ARCHIVE_DIR_NAME = "archive"
 _HANDOFFS_REL = Path(".gzkit") / "handoffs"
 
@@ -355,8 +354,8 @@ def _filesystem_safe_timestamp(iso_ts: str) -> str:
     """Render an ISO timestamp into a filesystem-safe filename token.
 
     A timestamp that reads as an instant is named in UTC, so a handoff's file name and
-    its frontmatter place it at the same instant whatever offset it was written with
-    (RP-12 ruling 290); one that does not read keeps the text form.
+    its frontmatter place it at the same instant whatever offset it was written with; one that does
+    not read keeps the text form.
 
     Returns:
         ``YYYYMMDDTHHMMSSZ`` at the instant in UTC, or, for a timestamp that does not
@@ -1078,7 +1077,7 @@ def resolve_continues_from(ref: str, current: Path, base_path: Path) -> Path:
 
     Sibling-then-rooted-then-archived: an absolute pointer is taken as-is; otherwise a
     sibling of the referrer wins if it exists, then a project-rooted path, then the
-    same name in ``.gzkit/handoffs/archive/`` (RP-12 ruling 292: an archived link still
+    same name in ``.gzkit/handoffs/archive/`` (the ruling: an archived link still
     resolves, so ``gz handoff archive --handoff`` may move a chained handoff), else the
     sibling candidate is returned unresolved (a dangling pointer yields a stable
     path rather than raising, so a broken chain link cannot abort a scan).
@@ -1153,11 +1152,10 @@ def create_handoff(
     settled, annotated in place, so a handoff cannot be WRITTEN naming a closed
     issue as open work. Omitted, nothing is annotated and the write is unchanged.
 
-    ``Shift Turnover`` is composed by construction while the hangar is open (RP-12
-    rulings 19 and 287): the three views read as the ledger stood at the handoff's
-    timestamp, every mode included, ``turnover_notes`` written after the entries. An
-    authored turnover body, a note outside the hangar, and a view the ledger cannot
-    supply each refuse the write.
+    ``Shift Turnover`` is composed by construction while the hangar is open: the three
+    views read as the ledger stood at the handoff's timestamp, every mode included,
+    ``turnover_notes`` written after the entries. An authored turnover body, a note
+    outside the hangar, and a view the ledger cannot supply each refuse the write.
 
     Returns:
         Path of the written handoff document.
@@ -1237,7 +1235,7 @@ def _authored_turnover(sections: dict[str, str]) -> NoReturn:
     msg = (
         f"Refusing to write the handoff: {TURNOVER_SECTION} is composed from the ledger's "
         "views while the hangar is open, never authored, so no entry can be removed by hand "
-        "and no second turnover written beside it (RP-12 ruling 19). Remove the authored "
+        "and no second turnover written beside it. Remove the authored "
         f"{TURNOVER_SECTION} body or heading from "
         f"{', '.join(sorted(sections)) or 'the sections'}; the author's notes ride after the "
         "composed entries as turnover notes (--turnover-note on gz handoff create)."
@@ -1257,12 +1255,12 @@ def _note_outside_hangar(ts: str, *, marker_on: bool) -> str:
         return (
             "Refusing to write the handoff: a turnover note was given, but the ledger shows "
             f"no MX session open at the handoff's timestamp {ts}, so no Shift Turnover is "
-            "composed (RP-12 rulings 19 and 298). Drop the note, or write the handoff at a "
+            "composed. Drop the note, or write the handoff at a "
             "timestamp the open session covers (omit --timestamp for now)."
         )
     return (
         "Refusing to write the handoff: a turnover note was given outside the hangar, "
-        "where no Shift Turnover is composed (RP-12 ruling 19). Drop the note "
+        "where no Shift Turnover is composed. Drop the note "
         "(--turnover-note, or turnover_notes), or open the hangar first through the "
         "gz-mx skill."
     )
@@ -1271,7 +1269,7 @@ def _note_outside_hangar(ts: str, *, marker_on: bool) -> str:
 def _compose_turnover(
     sections: dict[str, str], base_path: Path, ts: str, notes: Sequence[str]
 ) -> dict[str, str]:
-    """Compose ``Shift Turnover`` from the three views while the hangar is open (19, 287).
+    """Compose ``Shift Turnover`` from the three views while the hangar is open.
 
     An authored turnover, as its own section or as a heading written inside another
     section, is refused in or outside the hangar: the reader would take it for the one
@@ -1297,20 +1295,19 @@ def _compose_turnover(
         msg = (
             f"Refusing to write the handoff: its timestamp {ts!r} does not parse, and whether "
             "it carries a Shift Turnover is read from the ledger as it stood at that instant "
-            "(RP-12 ruling 285; ruling 298). Pass an ISO-8601 timestamp, or omit it for now."
+            ". Pass an ISO-8601 timestamp, or omit it for now."
         )
         raise HandoffValidationError(msg)
     ledger = Ledger(base_path / ".gzkit" / "ledger.jsonl")
     try:
         # The replay's predicate, never the marker's, so a handoff gz writes passes its own
-        # replay (ruling 298); a ledger that cannot say refuses the write whatever the
-        # marker says, as an unreadable view does (ruling 19).
+        # replay; a ledger that cannot say refuses the write whatever the
+        # marker says, as an unreadable view does.
         in_hangar = hangar_open_at(ledger, instant)
     except (TurnoverError, ValueError, OSError) as exc:
         msg = (
             "Refusing to write the handoff: the ledger cannot say whether an MX session was "
-            "open at its timestamp, which decides whether it carries a Shift Turnover (RP-12 "
-            f"rulings 289 and 298): {exc}"
+            f"open at its timestamp, which decides whether it carries a Shift Turnover: {exc}"
         )
         raise HandoffValidationError(msg) from exc
     if not in_hangar:
@@ -1323,7 +1320,7 @@ def _compose_turnover(
         turnover = read_turnover(ledger, instant)
     except (TurnoverError, ValueError, OSError) as exc:
         # A view's refusal, or a ledger that cannot be read at all: either way the turnover
-        # cannot be composed, and ruling 19 refuses the write rather than read it as empty.
+        # cannot be composed, and the ruling refuses the write rather than read it as empty.
         msg = f"Refusing to write the handoff: {exc}"
         raise HandoffValidationError(msg) from exc
     return {**sections, TURNOVER_SECTION: render_turnover(turnover, notes)}
@@ -1596,11 +1593,11 @@ def resume_handoff(
 
 
 def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview | None:
-    """Review the resumed handoff's turnover against the views read now (ruling 288).
+    """Review the resumed handoff's turnover against the views read now.
 
     Resume only reads, so a view the ledger cannot supply, or a handoff carrying more than
     one turnover heading, is reported on the review with what was handed over, never
-    raised; ruling 19's refusal governs the write.
+    raised; the ruling's refusal governs the write.
 
     Returns:
         The review while the hangar is open, None outside it.
@@ -1611,7 +1608,7 @@ def _review_on_resume(content: str, base_path: Path, now: str) -> TurnoverReview
     if len(TURNOVER_HEADING_RE.findall(content)) > 1:
         refusal = (
             f"The resumed handoff carries more than one {TURNOVER_SECTION} heading, so which "
-            "was handed over cannot be told (RP-12 ruling 19); read the document and the "
+            "was handed over cannot be told; read the document and the "
             "views by hand."
         )
         return TurnoverReview(handed_over=False, refusal=refusal)

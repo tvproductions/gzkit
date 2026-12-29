@@ -2,7 +2,7 @@
   "$defs": {
     "Order": {
       "additionalProperties": false,
-      "description": "One order: the unit Gate 5 sits at, inside its work package (RP-12 O2).\n\nRuling 43 sets the id and reads the order's kind from its package, never from a\nfield; ruling 46 keeps the record thin, since the order's `frozen` event carries\nits REQ baseline and its tasks bind by their own events. Lifecycle state lives\nonly in the ledger (ruling 44), so no field carries it.",
+      "description": "One order: the unit Gate 5 sits at, inside its work package.\n\nThe ruling sets the id and reads the order's kind from its package, never from a\nfield; the ruling keeps the record thin, since the order's `frozen` event carries\nits REQ baseline and its tasks bind by their own events. Lifecycle state lives\nonly in the ledger, so no field carries it.",
       "properties": {
         "id": {
           "description": "`WO-` or `RO-nnnn-<slug>`.",
@@ -50,7 +50,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`data/catalog/orders.json`, edited only through `gz wp order` (RP-12 ruling 47).",
+  "description": "`data/catalog/orders.json`, edited only through `gz wp order`.",
   "properties": {
     "_doc": {
       "description": "What the file is.",

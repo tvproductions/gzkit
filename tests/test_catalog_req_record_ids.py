@@ -1,12 +1,12 @@
 """The catalog REQ takes the identifier module's form (RP-0002's second task, slice 3).
 
-The requirements model § 13.2 (`docs/governance/ieee/requirements-model.md`) rules the catalog
-requirement `REQ-nnnn-<slug>`, its number padded to four digits and its slug frozen at minting,
-opening with a letter (W6, W17, W30). The store's one sequence holds both specializations (RP-12
-ruling 45), so the repair requirement takes the same form until the FIX line moves it to
-`FIX-nnnn-<slug>`, and `gz wp req new` takes the slug as `gz wp order new` does (contract
-§ Rulings of 2026-12-08, operator "A"). The bare `REQ-<n>` is refused everywhere a catalog REQ is
-read; the legacy `REQ-<semver>-NN-NN` is untouched.
+The requirements model § 13.2 (`docs/governance/ieee/requirements-model.md`) rules the
+catalog requirement `REQ-nnnn-<slug>`, its number padded to four digits and its slug
+frozen at minting, opening with a letter. The store's one sequence holds both
+specializations, so the repair requirement takes the same form until the FIX line moves
+it to `FIX-nnnn-<slug>`, and `gz wp req new` takes the slug as `gz wp order new` does
+(contract § Rulings of 2026-12-08, operator "A"). The bare `REQ-<n>` is refused
+everywhere a catalog REQ is read; the legacy `REQ-<semver>-NN-NN` is untouched.
 """
 
 import json
@@ -72,7 +72,7 @@ def _catalog(*req_ids: str) -> Catalog:
 
 
 class TestARequirementsIdIsTheModules(unittest.TestCase):
-    """Both specializations hold `REQ-nnnn-<slug>` and refuse the bare `REQ-<n>` (W17, W30)."""
+    """Both specializations hold `REQ-nnnn-<slug>` and refuse the bare `REQ-<n>`."""
 
     def test_each_specialization_takes_the_form(self) -> None:
         self.assertEqual(
@@ -102,7 +102,7 @@ class TestARequirementsIdIsTheModules(unittest.TestCase):
 
 
 class TestTheStoreMintsTheForm(unittest.TestCase):
-    """The next id is `REQ-nnnn-<slug>`, numbered past the store and the ledger (W16, W30)."""
+    """The next id is `REQ-nnnn-<slug>`, numbered past the store and the ledger."""
 
     def test_the_first_requirement_is_one(self) -> None:
         self.assertEqual(next_req_id(_catalog(), set(), "stamp"), "REQ-0001-stamp")

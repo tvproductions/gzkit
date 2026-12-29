@@ -1,4 +1,4 @@
-"""Complexity ceiling scope: xenon's C/C/C contract over Lizard (RO-9 tranche 4, GHI #1183).
+"""Complexity ceiling scope: xenon's C/C/C contract over Lizard (GHI #1183).
 
 `docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4. Xenon and
 Radon are retired; the three-part ceiling they enforced is re-derived over
@@ -268,8 +268,8 @@ def audit_complexity_ceiling(project_root: Path) -> list[ValidationError]:
                 artifact="pyproject.toml",
                 message=(
                     "no cyclomatic ceiling is declared for the shipped code. The C/C/C "
-                    "contract reads one number, the one Ruff enforces as C901 (RO-9 tranche "
-                    "4, GHI #1183): set `[tool.ruff.lint.mccabe] max-complexity`, then "
+                    "contract reads one number, the one Ruff enforces as C901 (GHI #1183): set "
+                    "`[tool.ruff.lint.mccabe] max-complexity`, then "
                     "re-run `uv run gz validate --complexity-ceiling`"
                 ),
             )
@@ -286,30 +286,29 @@ def audit_complexity_ceiling(project_root: Path) -> list[ValidationError]:
     ]
 
 
-_WHY = "gzkit holds shipped code to the C/C/C ceiling Ruff reads (RO-9 tranche 4, GHI #1183)"
+_WHY = "gzkit holds shipped code to the C/C/C ceiling Ruff reads (GHI #1183)"
 _RERUN = "then re-run `uv run gz validate --complexity-ceiling`"
 _RECOVERY: dict[FindingKind, str] = {
     "function": f"{_WHY}: split the function's decisions into named helpers, {_RERUN}",
     "module-mean": f"{_WHY}: split the module by responsibility, {_RERUN}",
     "overall-mean": f"{_WHY}: reduce the highest-scoring functions first, {_RERUN}",
     "unmeasured": (
-        "a partial measurement cannot pass (RO-9 tranche 4): move the function body "
-        f"below its `def` line, {_RERUN}"
+        f"a partial measurement cannot pass: move the function body below its `def` line, {_RERUN}"
     ),
     "unparseable": f"a module that does not parse cannot be measured: fix the syntax, {_RERUN}",
     "cognitive": (
         "gzkit holds shipped code to the cognitive ceiling `.gzkit.json` declares, and a "
-        "baseline row only shrinks (RO-9 tranche 4): flatten the nesting or split the "
+        "baseline row only shrinks: flatten the nesting or split the "
         f"function into named helpers, {_RERUN}"
     ),
     "cognitive-held": (
-        f"{_COGNITIVE_BASELINE} is a shrink-ratchet that stays exact (RO-9 tranche 4): lower "
+        f"{_COGNITIVE_BASELINE} is a shrink-ratchet that stays exact: lower "
         "the row to the function's score, or delete it when the function is gone or at the "
         "ceiling, set baseline_count in data/waiver_ratchet_registry.json to the row count, "
         f"{_RERUN}"
     ),
     "cognitive-baseline": (
-        f"{_COGNITIVE_BASELINE} is keyed by file and function, one row each (RO-9 tranche "
-        f"4): restore it from git or merge the rows, {_RERUN}"
+        f"{_COGNITIVE_BASELINE} is keyed by file and function, one row each: restore it from git "
+        f"or merge the rows, {_RERUN}"
     ),
 }

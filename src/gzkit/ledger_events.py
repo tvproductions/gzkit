@@ -89,8 +89,8 @@ def acceptance_recorded_event(
 
     The typed envelope validates the record kind before the ledger writer sees
     it. Contract/proof/review payload validation belongs to the acceptance store.
-    A review's import passes the check tier and dispatch it bound (RP-12 ruling 240), and an
-    inspection's the point it signs (ruling 244).
+    A review's import passes the check tier and dispatch it bound, and an
+    inspection's the point it signs.
 
     Returns:
         The ``acceptance_recorded`` LedgerEvent, keyed by ``obpi_id``.
@@ -136,7 +136,7 @@ def obpi_withdrawn_event(obpi_id: str, parent: str, reason: str, attestor: str =
 def legacy_unit_withdrawn_event(
     unit_id: str, parent: str, reason: str, attestor: str
 ) -> LedgerEvent:
-    """Create the event `gz wp withdraw-legacy` books (RO-14 ruling 13).
+    """Create the event `gz wp withdraw-legacy` books.
 
     Returns:
         The event.

@@ -1,16 +1,16 @@
-"""The hold's reach: RP-12 O5 task 2.
+"""The hold's reach: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a stop holds what its
-trigger reaches (ruling 11). An unclear procedure, rework inside scope and the like
+trigger reaches. An unclear procedure, rework inside scope and the like
 hold the order they arose on; a tag discrepancy and a surveillance hold also hold the
 surface, across every order that touches it; a change of scope holds the package,
 which holds the scope. A surface stop holds every live order with a tag issued on the
 surface and, for a `path:` surface, every live order whose package's sealed footprint
-covers the path; a control surface reaches by its tags alone (ruling 210). A change
-of scope booked on its order holds the package through its reach (ruling 209), and a
-repair package's run is its orders' (ruling 44). An order's own stop is still lifted
-by the unblock on that order alone (ruling 59). Dispatch, the lifecycle moves, the
-tag verbs, the entries and both fence arms read one holding record (ruling 12).
+covers the path; a control surface reaches by its tags alone. A change
+of scope booked on its order holds the package through its reach, and a
+repair package's run is its orders'. An order's own stop is still lifted
+by the unblock on that order alone. Dispatch, the lifecycle moves, the
+tag verbs, the entries and both fence arms read one holding record.
 """
 
 import json
@@ -217,7 +217,7 @@ class _HoldCase(unittest.TestCase):
         return event
 
     def seat_move(self, order: str, to_state: str, **fields: object) -> None:
-        """Seat an order's move by hand, for a state its own tests walk to (ruling 187)."""
+        """Seat an order's move by hand, for a state its own tests walk to."""
         work_package = next(wp for o, wp, _, _ in _ORDERS if o == order)
         row = {
             "event": "order_transitioned",
@@ -231,7 +231,7 @@ class _HoldCase(unittest.TestCase):
         self.ledger.append(ledger_row(OrderTransitionedEvent.model_validate(row)))
 
     def pause_with_a_carried_tag(self, order: str) -> None:
-        """Gate 5 pauses the order while a tag its acceptance carried still hangs (187)."""
+        """Gate 5 pauses the order while a tag its acceptance carried still hangs."""
         issue = self.seat_tag("TAG-0009-carry", order, "path:docs/carry.md")
         hang = {
             **{field: getattr(issue, field) for field in LINE_ITEM},
@@ -269,7 +269,7 @@ class _HoldCase(unittest.TestCase):
         )
 
     def discrepancy(self, surface: str) -> WorkPackageBlockedEvent:
-        """The tag clear's out-of-position stop on `RO-0001-import`'s tag (ruling 137)."""
+        """The tag clear's out-of-position stop on `RO-0001-import`'s tag."""
         return self.stop("tag-discrepancy", surface=surface)
 
     def dispatch(self, order: str) -> str:
@@ -285,7 +285,7 @@ class _HoldCase(unittest.TestCase):
         return str(record_work_package_dispatch(self.catalog, self.ledger, request).dispatch_id)
 
     def unblock(self, order: str = _IMPORT, work_package: str = _STAMP) -> None:
-        """Clear the stop standing on the run with the answers its trigger takes (ruling 13)."""
+        """Clear the stop standing on the run with the answers its trigger takes."""
         if standing_stop(self.ledger, work_package, order) is None:
             request = UnblockRequest(
                 work_package=work_package, order=order, operator_text="go on", attestor="g0"
@@ -306,7 +306,7 @@ class _HoldCase(unittest.TestCase):
 
 
 class PathSurfaceReach(_HoldCase):
-    """Ruling 210: a `path:` surface stop holds every order with a tag issued on it and
+    """A `path:` surface stop holds every order with a tag issued on it and
     every order whose package's sealed footprint covers the path."""
 
     @override
@@ -323,7 +323,7 @@ class PathSurfaceReach(_HoldCase):
         )
 
     def test_a_surface_stop_holds_orders_and_not_a_packages_own_run(self) -> None:
-        # Ruling 210 names orders; the package itself moves on a scope change alone.
+        # The ruling names orders; the package itself moves on a scope change alone.
         self.assertFalse(is_held(self.ledger, _STAMP))
         self.assertIsNone(block_refusal(self.ledger, _STAMP))
 
@@ -379,7 +379,7 @@ class PathSurfaceReach(_HoldCase):
         self.assertTrue(self.dispatch(_ACROSS).startswith("D-"))
 
     def test_a_held_order_has_no_stop_of_its_own_to_unblock(self) -> None:
-        # Ruling 59: an unblock lifts the stop standing on its own run.
+        # An unblock lifts the stop standing on its own run.
         refusal = self.refused(
             WorkPackageLedgerError, lambda: self.unblock(_ACROSS, work_package=_OTHER)
         )
@@ -396,7 +396,7 @@ class PathSurfaceReach(_HoldCase):
 
 
 class DirectorySurfaceReach(_HoldCase):
-    """Ruling 231: a `path:` surface holds every live order whose footprint covers the
+    """A `path:` surface holds every live order whose footprint covers the
     path or holds an entry at or under it, so a directory reaches the files inside it."""
 
     def stop_on(self, surface: str) -> None:
@@ -458,14 +458,14 @@ class DirectorySurfaceReach(_HoldCase):
 
 
 class ControlSurfaceReach(_HoldCase):
-    """Ruling 210: a control surface reaches by its tags alone until RP-13's MEL."""
+    """A control surface reaches by its tags alone until RP-0013's MEL."""
 
     @override
     def setUp(self) -> None:
         super().setUp()
         self.seat_tag("TAG-0001-hook", _IMPORT, _HOOK)
-        # Another spelling of the same surface: tags compare on the registry's name
-        # (rulings 122 and 123), so the sibling's tag is on the stopped surface too.
+        # Another spelling of the same surface: tags compare on the registry's name, so the
+        # sibling's tag is on the stopped surface too.
         self.seat_tag("TAG-0002-hook", _SIBLING, "hook:Stamp-Hook", name="stamp-hook")
         self.discrepancy(_HOOK)
 
@@ -477,7 +477,7 @@ class ControlSurfaceReach(_HoldCase):
 
 
 class PackageReach(_HoldCase):
-    """Rulings 11, 44 and 209: a change of scope booked on its order holds the package,
+    """A change of scope booked on its order holds the package,
     and the package's run is its orders'."""
 
     @override
@@ -515,7 +515,7 @@ class PackageReach(_HoldCase):
 
 
 class OrderReach(_HoldCase):
-    """Rulings 11 and 59: a stop whose reach is its order holds that order alone."""
+    """A stop whose reach is its order holds that order alone."""
 
     def test_it_holds_its_order_and_nothing_else(self) -> None:
         self.seat_tag("TAG-0001-stamp", _IMPORT, _PATH)
@@ -526,7 +526,7 @@ class OrderReach(_HoldCase):
         )
 
     def test_a_block_before_ruling_206_holds_its_order_alone(self) -> None:
-        # A block with no trigger reads as the operator's decision owed (ruling 206).
+        # A block with no trigger reads as the operator's decision owed.
         row = {
             "event": "work_package_blocked",
             "id": _IMPORT,
@@ -549,7 +549,7 @@ class OrderReach(_HoldCase):
 
 
 class ReachedRunRecovery(_HoldCase):
-    """Rulings 59 and 210: a run held from another run is told to unblock that run, the
+    """A run held from another run is told to unblock that run, the
     only unblock that lifts it, and a run held twice is told of both stops."""
 
     @override
@@ -601,7 +601,7 @@ class ReachedRunRecovery(_HoldCase):
 
 
 class UnparsableRow(_HoldCase):
-    """Ruling 212: a tag row the holding read cannot parse holds the tree, and the fence
+    """A tag row the holding read cannot parse holds the tree, and the fence
     names the read's own repair, the void that recovers the row."""
 
     def test_the_fence_holds_the_tree_and_names_the_void(self) -> None:
@@ -619,7 +619,7 @@ class UnparsableRow(_HoldCase):
 
 
 class LiveOrders(_HoldCase):
-    """Ruling 211: a surface stop holds the live orders it touches, every order not
+    """A surface stop holds the live orders it touches, every order not
     closed and one Gate 5 paused while a tag its acceptance carried still hangs."""
 
     def test_a_paused_order_still_clearing_its_carried_tag_is_held(self) -> None:

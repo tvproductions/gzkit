@@ -29,7 +29,7 @@ unit withdrawn by `gz obpi withdraw` does: the artifact graph, `gz state`, run
 position and the closeout proof. The two verbs share one rule, so a unit already
 withdrawn or superseded through either is refused by both.
 
-RO-8 runs this verb on the operator's word to withdraw legacy briefs as superseded. See
+RP-0008 runs this verb on the operator's word to withdraw legacy briefs as superseded. See
 `docs/governance/RP-0014-obpi-forward-migration.md` § Act 7's reading.
 
 ## Exit codes

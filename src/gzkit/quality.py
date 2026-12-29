@@ -411,9 +411,9 @@ def run_ruff_against_baseline(
 ) -> QualityResult:
     """Run every Ruff rule over *targets* and judge it against ``data/ruff_baseline.json``.
 
-    Ruff selects ``ALL`` (RO-9 tranche 4) and ships no baseline, so the verdict is
-    gzkit's: a finding no row holds fails, and so does a row its findings no longer
-    fill. A tree with no baseline file fails every finding, which is plain Ruff.
+    Ruff selects ``ALL`` and ships no baseline, so the verdict is gzkit's: a finding no
+    row holds fails, and so does a row its findings no longer fill. A tree with no
+    baseline file fails every finding, which is plain Ruff.
 
     Returns:
         QualityResult carrying the recovery prose for every breach.
@@ -460,7 +460,7 @@ def run_lint(project_root: Path) -> QualityResult:
     # own excludes + .gitignore, so generated/vendored trees are skipped.
     ruff_result = run_ruff_against_baseline(project_root)
     # Cognitive complexity is not a lint here: since complexipy's retirement
-    # (RO-9 tranche 4, 2026-10-22) gzkit scores it in `gz validate
+    # (RP-0009, 2026-10-22) gzkit scores it in `gz validate
     # --complexity-ceiling`, the "Complexity ceiling" step.
     path_contract_result = run_adr_path_contract_lint(project_root)
     parents_result = run_parents_pattern_lint(project_root)
@@ -1164,7 +1164,7 @@ SUPPLY_CHAIN_AUDIT_ARGV: tuple[str, ...] = (
 
 
 def run_supply_chain_audit(project_root: Path, service_url: str | None = None) -> QualityResult:
-    """Audit every locked package against OSV: known vulnerabilities and malware (RO-9 tranche 5).
+    """Audit every locked package against OSV: known vulnerabilities and malware.
 
     The verdict moves with the world, not with the change, and the audit needs the
     network, so `src/gzkit/check_step_scopes.json` drops this step from the
@@ -1482,7 +1482,7 @@ def run_mx_hardening_audit(project_root: Path) -> QualityResult:
 
 
 def run_id_seam_audit(project_root: Path) -> QualityResult:
-    """Run the identity seam's ratchet and resolution check (drydock RO-2).
+    """Run the identity seam's ratchet and resolution check (RP-0002).
 
     Fails closed when an id grammar or spelling-derived parent outside the seam is
     not in `data/id_seam_baseline.json`, when a baseline row is dead, or when a
@@ -1529,7 +1529,7 @@ def run_one_home_terms_audit(project_root: Path) -> QualityResult:
 
 
 def run_astral_discipline_audit(project_root: Path) -> QualityResult:
-    """Run the RO-9 witness: each fact declared once, where Astral's tools read it.
+    """Run the RP-0009 witness: each fact declared once, where Astral's tools read it.
 
     Fails closed when a violation `data/astral_discipline_baseline.json` does not
     hold appears (a restated Python version, an unchecked lock, a tool run outside
@@ -1544,7 +1544,7 @@ def run_astral_discipline_audit(project_root: Path) -> QualityResult:
 
 
 def run_complexity_ceiling_audit(project_root: Path) -> QualityResult:
-    """Run the Lizard C/C/C ceiling over the shipped code (RO-9 tranche 4, GHI #1183).
+    """Run the Lizard C/C/C ceiling over the shipped code (GHI #1183).
 
     Fails closed when a function, a module's mean or the function-weighted
     overall mean exceeds the cyclomatic ceiling Ruff reads, or when a function
@@ -1559,7 +1559,7 @@ def run_complexity_ceiling_audit(project_root: Path) -> QualityResult:
 
 
 def run_catalog_audit(project_root: Path) -> QualityResult:
-    """Run the requirements catalog gate (drydock RO-3).
+    """Run the requirements catalog gate (RP-0003).
 
     Fails closed when a file under `data/catalog/` is missing, does not match its
     committed schema, repeats a code or id, or holds an outcome whose family the
@@ -1641,13 +1641,13 @@ def run_canon_relative_links_audit(project_root: Path) -> QualityResult:
 
 
 def run_mode_contract_accepted_audit(project_root: Path) -> QualityResult:
-    """Run the `--mode-contract-accepted` check of RP-12's § Mode Contract (ruling 275).
+    """Run the `--mode-contract-accepted` check of RP-0012's § Mode Contract.
 
     Fails closed on an Accepted cell the row's red point does not derive from the
     ledger. Recovery: write the derived cell, then `uv run gz validate
     --mode-contract-accepted`. Wired here explicitly although the scope is default-tier,
     for the reason `run_wheel_path_literals_audit` records, and pinned at CRITICAL: a
-    kit control is on out of service too (ruling 28).
+    kit control is on out of service too.
 
     Returns:
         The result of the scoped `gz validate` run.
@@ -2343,7 +2343,7 @@ def _handoff_predates_cutover(content: str, cutover: datetime) -> bool:
         frontmatter = parse_frontmatter(content)
     except HandoffValidationError:
         return True
-    # A string or the date YAML makes of an unquoted one (RP-12 ruling 290): an unquoted
+    # A string or the date YAML makes of an unquoted one: an unquoted
     # timestamp is datable, never grandfathered as legacy for being unquoted.
     parsed = frontmatter_instant(frontmatter.get("timestamp"))
     if parsed is None:
@@ -2351,7 +2351,7 @@ def _handoff_predates_cutover(content: str, cutover: datetime) -> bool:
     return parsed < cutover
 
 
-#: A file name shaped like a handoff's, whether or not its instant reads (ruling 290).
+#: A file name shaped like a handoff's, whether or not its instant reads.
 _HANDOFF_NAME_RE = re.compile(r"^\d{8}T\d{6}")
 
 
@@ -2379,7 +2379,7 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
         return [
             (
                 "neither its frontmatter timestamp nor its file name places it in time, so "
-                "the replay cannot judge its Shift Turnover (RP-12 ruling 290)"
+                "the replay cannot judge its Shift Turnover"
             )
         ]
     try:
@@ -2388,14 +2388,14 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
         # The replay read the whole ledger at the far end of time, every correction netted,
         # before judging any handoff, so a refusal at this handoff's instant is a row a
         # correction booked since has already answered, and that correction does not reach
-        # back to the instant (ruling 285). Booking another void cannot lift it, so the
+        # back to the instant. Booking another void cannot lift it, so the
         # view's own "void it" recovery is cut from the refusal it quotes.
         refused = str(exc).split(f" {VOID_RECOVERY}", 1)[0]
         return [
             (
                 f"the ledger as it stood at its instant holds a row the views cannot read, "
-                f"and the correction booked since does not reach back to that instant (RP-12 "
-                f"ruling 285), so its Shift Turnover cannot be judged there and no further "
+                "and the correction booked since does not reach back to that instant, so its "
+                "Shift Turnover cannot be judged there and no further "
                 f"void lifts it: move it aside with `uv run gz handoff archive --handoff "
                 f"<path>` and record it on the contract's list of discrepancies. The view's "
                 f"refusal, already answered by that correction: {refused}"
@@ -2404,7 +2404,7 @@ def _replay_omissions(replay: TurnoverReplay, name: str, content: str) -> list[s
 
 
 def _replay_corpus(project_root: Path) -> tuple[list[str], str | None, int]:
-    """Replay the ledger to each session handoff (RP-12 rulings 19, 289 and 290).
+    """Replay the ledger to each session handoff.
 
     Session handoffs alone: an exchange record is not a session relief. The ledger's
     tag, session and correction rows are read once for the whole corpus; a ledger the
@@ -2501,18 +2501,18 @@ def _replay_failure(replayed: list[str], ledger_refusal: str | None) -> QualityR
         )
         err.append(
             "A handoff written while the hangar is open turns over every tag hung and not "
-            "cleared at its instants (RP-12 ruling 19, refusal 7; rulings 289 and 290). The "
+            "cleared at its instants. The "
             "turnover is composed, never written by hand: restore it from the commit that "
             "composed it (git log --follow -- <path>), or, for a handoff that never carried a "
             "composed turnover, move it aside alone with uv run gz handoff archive --handoff "
             "<path> and record the omission on the contract's list of discrepancies "
-            "(ruling 291)."
+            "."
         )
     if ledger_refusal is not None:
         out.append(f"The replay of hangar handoffs cannot read the ledger: {ledger_refusal}")
         err.append(
-            "The replay reads the ledger's tag, session and correction rows (RP-12 ruling "
-            "19). A row they cannot read is recovered by voiding it with uv run gz ledger "
+            "The replay reads the ledger's tag, session and correction rows. A row they cannot "
+            "read is recovered by voiding it with uv run gz ledger "
             "correct, never by editing the ledger, as the refusal names."
         )
     if not out:
@@ -2527,11 +2527,11 @@ def _replay_failure(replayed: list[str], ledger_refusal: str | None) -> QualityR
 
 
 def run_handoff_turnover_replay(project_root: Path) -> QualityResult:
-    """Replay the ledger to each hangar handoff's instants (RP-12 rulings 19, 289 to 295).
+    """Replay the ledger to each hangar handoff's instants.
 
     A handoff written while the hangar is open must turn over every tag hung and not
     cleared at its instants. The replay is a step of its own, pinned at CRITICAL by
-    ``gz check``'s MX seam (ruling 295), so the hangar, the only time such a handoff is
+    ``gz check``'s MX seam, so the hangar, the only time such a handoff is
     written, never demotes any of its refusals to advisory: an omission, a handoff
     neither instant places, and a ledger the replay cannot read, which fails the step
     whether or not any hangar handoff exists. The document checks stay in

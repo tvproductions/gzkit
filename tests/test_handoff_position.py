@@ -46,7 +46,7 @@ _CONTRACT = """# Contract
 
 ## List of discrepancies
 
-### RP-0 — the drydock itself
+### RP-0000 — the drydock itself
 
 - `open` **blocks return to service** — the alarms are off.
 - `open` **due by a named event** — the brief is missing.
@@ -263,7 +263,7 @@ class TestDrydockPosition(unittest.TestCase):
 class TestCommitPosition(unittest.TestCase):
     def test_commits_naming_a_repair_order_are_counted(self) -> None:
         subjects = [
-            "fix(mx): an exit refuses at 3 (RP-12 ruling 204)",
+            "fix(mx): an exit refuses at 3 (RP-0012)",
             "docs(rnd): RO-5 tranche 5",
             "chore: drydock passage log",
             "fix(validate): the size-limit fence (GHI #1367)",

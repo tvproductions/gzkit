@@ -86,7 +86,7 @@ class TestCodexHookRecovery(unittest.TestCase):
             self.assertEqual(len(handlers), 2)
 
     def test_sync_delivers_orientation_as_the_one_start_channel_and_the_shell_guard(self):
-        """The orientation carries the handoff advisement (drydock RO-1 act a), so the
+        """The orientation carries the handoff advisement (RP-0001 act a), so the
         adapter registers on PreToolUse only and session start runs one hook."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

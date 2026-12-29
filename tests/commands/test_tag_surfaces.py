@@ -1,12 +1,12 @@
-"""The surface registry `gz wp tag issue` resolves a tag's surface through: RP-12 O3 task 2.
+"""The surface registry `gz wp tag issue` resolves a tag's surface through: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a tag's surface is
-`<kind>:<name>`, resolved against the registry that holds that kind today (ruling
-112): `gz validate`'s scopes in their flag's spelling, `gz check`'s steps in lower
-case with spaces hyphenated, the hook scripts `.claude/settings.json` registers and
-the hook ids `.pre-commit-config.yaml` declares, and the tree (ruling 123). The
-command reads them and passes the writer the registry's own name (ruling 119), so
-this adapter lives in the commands layer and imports no `gzkit.cli` (ruling 125).
+`<kind>:<name>`, resolved against the registry that holds that kind today: `gz
+validate`'s scopes in their flag's spelling, `gz check`'s steps in lower case with
+spaces hyphenated, the hook scripts `.claude/settings.json` registers and the hook ids
+`.pre-commit-config.yaml` declares, and the tree. The command reads them and passes the
+writer the registry's own name, so this adapter lives in the commands layer and imports
+no `gzkit.cli`.
 """
 
 import json
@@ -70,7 +70,7 @@ class ValidatorSurfaceTests(_ProjectCase):
         self.assertEqual(resolved, "hexagon_tests")
 
     def test_a_scope_in_its_stems_spelling_resolves_to_nothing(self) -> None:
-        # given ruling 123: a validator is written as its flag is spelt
+        # given the ruling: a validator is written as its flag is spelt
         # when
         resolved = self.surfaces.resolve("validator", "hexagon_tests")
         # then
@@ -93,7 +93,7 @@ class CheckSurfaceTests(_ProjectCase):
         self.assertEqual(resolved, "Module size")
 
     def test_a_step_by_its_display_name_resolves_to_nothing(self) -> None:
-        # given ruling 123: a step is written lower case with its spaces hyphenated
+        # given the ruling: a step is written lower case with its spaces hyphenated
         # when
         resolved = self.surfaces.resolve("check", "Module size")
         # then
@@ -115,7 +115,7 @@ class HookSurfaceTests(_ProjectCase):
             name: self.surfaces.resolve("hook", name)
             for name in ("dispatch-stamp", "dispatch-stamp.py")
         }
-        # then both spellings name the one script, recorded with its registry (ruling 127)
+        # then both spellings name the one script, recorded with its registry
         self.assertEqual(
             resolved,
             {
@@ -128,7 +128,7 @@ class HookSurfaceTests(_ProjectCase):
         # given .pre-commit-config.yaml declares the hook id forbid-pytest
         # when
         resolved = self.surfaces.resolve("hook", "forbid-pytest")
-        # then it is named with its registry (ruling 127)
+        # then it is named with its registry
         self.assertEqual(resolved, "pre-commit:forbid-pytest")
 
     def test_a_hook_written_with_its_registry_resolves_in_that_registry_alone(self) -> None:
@@ -143,7 +143,7 @@ class HookSurfaceTests(_ProjectCase):
                 "settings:forbid-pytest",
             )
         ]
-        # then each resolves only in the registry it names (ruling 127)
+        # then each resolves only in the registry it names
         self.assertEqual(
             resolved, ["settings:dispatch-stamp.py", "pre-commit:forbid-pytest", None, None]
         )
@@ -165,7 +165,7 @@ class HookSurfaceTests(_ProjectCase):
             surfaces.resolve("hook", "trailing-space")
         qualified = surfaces.resolve("hook", "settings:trailing-space")
         # then the bare name is refused, naming both forms, and a qualified one resolves,
-        # a non-Python script counting as a script (ruling 127)
+        # a non-Python script counting as a script
         self.assertIn("hook:pre-commit:trailing-space", str(raised.exception))
         self.assertIn("hook:settings:trailing-space.sh", str(raised.exception))
         self.assertEqual(qualified, "settings:trailing-space.sh")
@@ -242,11 +242,11 @@ class PathSurfaceTests(_ProjectCase):
         # when
         resolved = self.surfaces.resolve("path", "SRC/Stamp.py")
         # then a case-insensitive volume names the file as the tree spells it, and a
-        # case-sensitive one names nothing, so one tag-out per surface holds (ruling 122)
+        # case-sensitive one names nothing, so one tag-out per surface holds
         self.assertIn(resolved, {"src/stamp.py", None})
 
     def test_an_absolute_path_inside_the_tree_resolves_to_nothing(self) -> None:
-        # given src/stamp.py written as an absolute path, not repo-relative (ruling 123)
+        # given src/stamp.py written as an absolute path, not repo-relative
         written = (self.root / "src" / "stamp.py").as_posix()
         # when
         resolved = self.surfaces.resolve("path", written)
@@ -256,7 +256,7 @@ class PathSurfaceTests(_ProjectCase):
 
 class UnknownKindTests(_ProjectCase):
     def test_a_kind_no_registry_holds_resolves_to_nothing(self) -> None:
-        # given a kind beyond ruling 112's four
+        # given a kind beyond the ruling's four
         # when
         resolved = self.surfaces.resolve("guard", "forbid-pytest")
         # then
@@ -264,7 +264,7 @@ class UnknownKindTests(_ProjectCase):
 
 
 class ModelSurfaceTests(_ProjectCase):
-    """Rulings 268 and 269: a freeze declares a skill or a rule by its canonical file."""
+    """A freeze declares a skill or a rule by its canonical file."""
 
     @override
     def setUp(self) -> None:

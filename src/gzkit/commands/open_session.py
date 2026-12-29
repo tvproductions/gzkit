@@ -1,9 +1,8 @@
-"""The open MX session, read from the marker for a `gz wp` act that records it (RP-12).
+"""The open MX session, read from the marker for a `gz wp` act that records it.
 
-A tag is held by the open MX session (rulings 3 and 114), and an entry records the
-session its work was done under (ruling 8). The writers take the session's id as a
-parameter and read no marker (rulings 119 and 174); the commands read it here, one
-reader for every group, each naming its own act in the refusal.
+A tag is held by the open MX session, and an entry records the session its work was done
+under. The writers take the session's id as a parameter and read no marker; the commands
+read it here, one reader for every group, each naming its own act in the refusal.
 """
 
 from typing import TYPE_CHECKING

@@ -1,6 +1,6 @@
-"""The verb refusal of RP-12 ruling 17, read from the stamp a hook puts on a subagent's call.
+"""The verb refusal of the ruling, read from the stamp a hook puts on a subagent's call.
 
-The stamp is two environment variables (ruling 34 has the hook set them on a
+The stamp is two environment variables (the ruling has the hook set them on a
 subagent's ``gz`` command). A call carrying the root variable is a subagent's; a
 call without it is the main session's and is never refused (#1296's case 3). The
 real root is the directory the verb runs in, ``get_project_root``'s answer, read
@@ -66,13 +66,13 @@ class StampRefusal(unittest.TestCase):
         self.assertIn("D-0123456789abcdef", str(refusal))
 
     def test_a_stamp_naming_no_root_is_refused(self) -> None:
-        """Ruling 17: a subagent with no dispatch record is stamped with no root."""
+        """A subagent with no dispatch record is stamped with no root."""
         for empty in ("", "  "):
             with self.subTest(root=empty):
                 self.assertIsNotNone(self._refusal(empty, self.project))
 
     def test_the_no_root_refusal_names_why_and_the_way_on(self) -> None:
-        """Rulings 17, 118 and 160: a dispatch over or unread stamps no root; book a fresh one."""
+        """A dispatch over or unread stamps no root; book a fresh one."""
         # output-contract: guardrail-feedback-prose, the refusal's why and its next step
         # given a call stamped with no root
         # when the stamp is read
@@ -88,7 +88,7 @@ class StampRefusal(unittest.TestCase):
         self.assertIsNotNone(self._refusal((self.base / "gone").as_posix(), self.project))
 
     def test_a_stamped_call_whose_real_root_cannot_be_read_is_refused(self) -> None:
-        """Ruling 36's exit 3 holds where the directory was deleted under the shell."""
+        """The ruling's exit 3 holds where the directory was deleted under the shell."""
         stamp = {STAMP_ROOT_ENV: self.project.as_posix(), STAMP_ID_ENV: "D-0123456789abcdef"}
         refusal = stamp_refusal(stamp, _never)
         self.assertIsNotNone(refusal)
@@ -135,7 +135,7 @@ class StampRefusal(unittest.TestCase):
 
 
 class LinkedWorktreeAdmitted(unittest.TestCase):
-    """Ruling 51: a linked worktree of the stamped root, under ``.claude/worktrees/``, is it."""
+    """A linked worktree of the stamped root, under ``.claude/worktrees/``, is it."""
 
     @override
     def setUp(self) -> None:
@@ -173,7 +173,7 @@ class LinkedWorktreeAdmitted(unittest.TestCase):
         self.assertIsNotNone(self._refusal(worktree))
 
     def test_a_worktree_whose_registration_is_gone_is_refused(self) -> None:
-        """Ruling 51 admits a linked worktree; one the root no longer registers is not."""
+        """The ruling admits a linked worktree; one the root no longer registers is not."""
         worktree = self._worktree(self.project, self.project / ".claude/worktrees/agent-x")
         shutil.rmtree(self.project / ".git" / "worktrees" / "agent-x")
         self.assertIsNotNone(self._refusal(worktree))
@@ -193,7 +193,7 @@ class LinkedWorktreeAdmitted(unittest.TestCase):
 
 
 class RefusalOutOfService(unittest.TestCase):
-    """Ruling 28: the verb refusal is on at every level, out of service included."""
+    """The verb refusal is on at every level, out of service included."""
 
     def test_the_refusal_holds_with_the_alarms_off(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -205,7 +205,7 @@ class RefusalOutOfService(unittest.TestCase):
 
 
 class StampConsumed(unittest.TestCase):
-    """Ruling 37: a call that passes takes the stamp out of what it runs."""
+    """A call that passes takes the stamp out of what it runs."""
 
     def test_consuming_removes_the_stamp_and_nothing_else(self) -> None:
         environ = {STAMP_ROOT_ENV: "/r", STAMP_ID_ENV: "D-0123456789abcdef", "HOME": "/h"}
@@ -248,9 +248,9 @@ def _leaf_parsers(parser: argparse.ArgumentParser) -> list[argparse.ArgumentPars
 class StampForwarded(unittest.TestCase):
     """A verb that runs a command its caller supplies passes the stamp on to it.
 
-    Ruling 37 rests on a nested gz having its directory chosen by the verb's code;
+    The ruling rests on a nested gz having its directory chosen by the verb's code;
     a forwarded command is the agent's, so it keeps the stamp (the review of
-    ruling 42, which voided through `gz arb step -- gz wp dispatch --void`).
+    the ruling, which voided through `gz arb step -- gz wp dispatch --void`).
     """
 
     def test_every_parser_taking_a_trailing_command_forwards_the_stamp(self) -> None:

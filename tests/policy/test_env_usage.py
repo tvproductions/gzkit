@@ -32,7 +32,7 @@ ENV_VAR_ALLOWLIST: frozenset[str] = frozenset(
         "GZKIT_MX_FULL_STRENGTH",  # CI's report-only job lifts MX demotion (GHI #1263)
         "EDITOR",  # Operator editor invocation (gz content edit, OBPI-0.0.34-04)
         "VISUAL",  # Operator editor invocation (gz content edit, OBPI-0.0.34-04)
-        "PATH",  # Executables resolved off absolute entries only (gzkit.executables, RO-9)
+        "PATH",  # Executables resolved off absolute entries only (gzkit.executables)
         "HOME",  # Bash's `~` and bare `cd`, as the destructive-command gate reads them (GHI #1423)
         "CDPATH",  # Bash's `cd` search path, so the gate can tell a cd it cannot follow (GHI #1423)
         "PRE_COMMIT_FROM_REF",  # Pushed range from pre-commit (closing_keywords, GHI #1327)

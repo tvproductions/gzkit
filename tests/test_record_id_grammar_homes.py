@@ -2,7 +2,7 @@
 
 The requirements model § 13.2 (`docs/governance/ieee/requirements-model.md`) rules every record
 id `PREFIX-<n>-<slug>`, its number padded to four digits, its slug opening with a letter, and the
-grammar one domain module (W17, W30, W34). The contract's identifier line clears only with no
+grammar one domain module. The contract's identifier line clears only with no
 grammar left in another home. These tests read the readers outside the module: the ledger's
 event models, the tag, entry and discrepancy series, and the seam that held the legacy bodies.
 """

@@ -183,7 +183,7 @@ class SmokeConfig(BaseModel):
 
 
 class ComplexityConfig(BaseModel):
-    """Cognitive-complexity ceiling for `gz validate --complexity-ceiling` (RO-9 tranche 4).
+    """Cognitive-complexity ceiling for `gz validate --complexity-ceiling`.
 
     Opt-in for the reason :class:`SmokeConfig` gives: the cyclomatic ceiling is read
     from Ruff's own table, but cognitive complexity is a gzkit measurement, and failing

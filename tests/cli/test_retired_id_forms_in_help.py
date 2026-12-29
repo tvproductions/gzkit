@@ -1,4 +1,4 @@
-"""No help text offers a retired id form (RP-0002's old-names line; RP-5's U3 row merged).
+"""No help text offers a retired id form (RP-0002's old-names line; RP-0005's U3 row merged).
 
 The requirements model § 13.3 (`docs/governance/ieee/requirements-model.md`) keeps the drydock's
 `RP-n` and `RO-n`, `WP-01` and `ORD-<NN>-<slug>` only as old names that resolve to their record;

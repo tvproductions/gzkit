@@ -134,7 +134,7 @@ class TestWheelChoresShipping(unittest.TestCase):
 class TestPyprojectBuildBackendNative(unittest.TestCase):
     """REQ-0.0.21-03-06: backend-native data shipping; no setuptools/MANIFEST.in.
 
-    Amended 2026-10-22 (operator, verbatim "Amend in place (Rec.)"; RO-9 ruling 3,
+    Amended 2026-10-22 (operator, verbatim "Amend in place (Rec.)"; the ruling,
     "hatchling to `uv_build`"). The REQ's attested text names Hatchling-native
     include/force-include syntax; the backend is now `uv_build`, whose native
     form is `[tool.uv.build-backend]`. The no-MANIFEST.in and no-setuptools

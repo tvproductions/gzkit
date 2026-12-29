@@ -1,4 +1,4 @@
-r"""Identity seam scope: one grammar and one resolver, ratcheted to zero (drydock RO-2).
+r"""Identity seam scope: one grammar and one resolver, ratcheted to zero (RP-0002).
 
 `docs/governance/RP-0002-identity-seam.md` § The witness. Three checks:
 
@@ -16,7 +16,7 @@ r"""Identity seam scope: one grammar and one resolver, ratcheted to zero (drydoc
   file and enclosing symbol, never by line, with a site count. A site the baseline
   does not hold fails; so does a row whose sites are gone or fewer, so the
   baseline cannot carry dead rows. It is a registered ``shrink-ratchet``, and
-  RO-2 closes when it is empty.
+  RP-0002 closes when it is empty.
 - **The resolution check.** Every ``@covers`` REQ, every scenario REQ tag, and
   every OBPI and ADR id in brief frontmatter resolves through
   :func:`gzkit.core.id_resolver.resolve` to exactly one artifact, active or

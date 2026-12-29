@@ -168,7 +168,7 @@ def _register_red(arb_commands: argparse._SubParsersAction[StableArgumentParser]
 def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
     p = arb_commands.add_parser(
         "pair",
-        help="Run a code control's red-green pair over one commit (RP-12 ruling 274)",
+        help="Run a code control's red-green pair over one commit",
         description=(
             "Run a code control's red-green pair for its red-witness (I) point. The red "
             "run is `gz arb red --commit`'s hunk reversion: each production hunk the commit "
@@ -176,8 +176,7 @@ def _register_pair(arb_commands: argparse._SubParsersAction[StableArgumentParser
             "is those modules passing on the commit's own tree. Each run writes its "
             "receipt, and the pair receipt names the point, the commit, both receipts and "
             "its verdict, which `gz wp inspect --pair-receipt` takes. Exit 0 when paired; "
-            "exit 1 when not, or the point is no red-witness point (RP-12 rulings 267, "
-            "270, 272 and 274)."
+            "exit 1 when not, or the point is no red-witness point."
         ),
         epilog=build_epilog(
             [
@@ -239,7 +238,7 @@ def _register_step(arb_commands: argparse._SubParsersAction[StableArgumentParser
         help="Command to run (everything after '--').",
     )
     p.set_defaults(
-        # Runs a command its caller supplies: the stamp passes on (RP-12 ruling 37).
+        # Runs a command its caller supplies: the stamp passes on.
         forwards_command=True,
         func=lambda a: _arb("arb_step_cmd")(
             name=a.name,
@@ -260,7 +259,7 @@ def _register_ty(arb_commands: argparse._SubParsersAction[StableArgumentParser])
     )
     p.add_argument("argv", nargs=argparse.REMAINDER, help="Arguments to forward to ty.")
     p.set_defaults(
-        # Runs a command its caller supplies: the stamp passes on (RP-12 ruling 37).
+        # Runs a command its caller supplies: the stamp passes on.
         forwards_command=True,
         func=lambda a: _arb("arb_ty_cmd")(
             argv=[arg for arg in a.argv if arg != "--"],
@@ -299,7 +298,7 @@ def _register_coverage(arb_commands: argparse._SubParsersAction[StableArgumentPa
     )
     p.add_argument("argv", nargs=argparse.REMAINDER, help="Arguments to forward to coverage.")
     p.set_defaults(
-        # Runs a command its caller supplies: the stamp passes on (RP-12 ruling 37).
+        # Runs a command its caller supplies: the stamp passes on.
         forwards_command=True,
         func=lambda a: _arb("arb_coverage_cmd")(
             argv=[arg for arg in a.argv if arg != "--"],

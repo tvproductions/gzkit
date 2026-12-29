@@ -5,7 +5,7 @@ canonical scanner used by every coverage-aware command (gz drift, gz covers,
 gz adr audit-check). Both decorator-call and docstring/comment forms of
 ``@covers`` are detected by a single regex utility (see #120).
 
-A catalog ``REQ-nnnn-<slug>`` (drydock RO-3 tranche 3, operator "Widen both bindings
+A catalog ``REQ-nnnn-<slug>`` (RP-0003, operator "Widen both bindings
 (Rec.)") is accepted by ``@covers`` when ``data/catalog/reqs.json`` holds it, and
 read by :func:`scan_catalog_bindings` with its feature tags. The legacy scanners
 pass it over silently, so every reader of their ``REQ-<semver>-NN-MM`` records
@@ -63,7 +63,7 @@ _TESTABLE_KIND = ReqTestability.CODE
 # the leading ``\s*`` handles the whitespace-separated docstring form.
 _COVERS_REF_PATTERN = re.compile(rf"@covers\s*(?:\(\s*['\"])?({REQ_ID_BODY_PLAIN})")
 
-#: A catalog REQ id, the whole string (RO-3 tranche 3).
+#: A catalog REQ id, the whole string.
 _CATALOG_REQ = re.compile(REQ_ID_PATTERN)
 
 

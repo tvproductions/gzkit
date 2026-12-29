@@ -26,7 +26,7 @@ gz catalog reopen <OUT-id> --req <REQ-id> ... --reason <why> --attestor <human> 
 
 What an order's freeze, a work package's own freeze or a landed close binds is locked
 ([`gz catalog edit`](catalog-edit.md)), and only a reopening opens it
-(`REQ-0026-catalog-reopen-named`; RP-5 ruling 6 of 2026-10-31,
+(`REQ-0026-catalog-reopen-named`; the ruling of 2026-10-31,
 `docs/governance/RP-0005-work-packages.md`).
 
 - **What it books.** One `outcome_transitioned` event into `designing`, holding the

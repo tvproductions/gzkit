@@ -1,14 +1,13 @@
-"""The stamp hook of RP-12 rulings 34 and 35, decided by ``gzkit.dispatch_stamp``.
+"""The stamp hook of the rulings, decided by ``gzkit.dispatch_stamp``.
 
-On a subagent's Bash call (the payload carries ``agent_id``) whose command names
-``gz`` or ``gzkit``, the hook reads the subagent's own transcript, beside the
-parent's as ``<session>/subagents/agent-<agent_id>.jsonl``; its first record past
-any attachments is the prompt, where the dispatch line names the dispatch. The
-ledger says which root that dispatch intends, and the command is rewritten through
-``updatedInput`` to carry the root and the id in its environment, with no
-permission decision. A
-transcript or dispatch that cannot be read stamps no root, so every verb refuses
-(ruling 17); the main session's calls and every other command pass untouched.
+On a subagent's Bash call (the payload carries ``agent_id``) whose command names ``gz``
+or ``gzkit``, the hook reads the subagent's own transcript, beside the parent's as
+``<session>/subagents/agent-<agent_id>.jsonl``; its first record past any attachments is
+the prompt, where the dispatch line names the dispatch. The ledger says which root that
+dispatch intends, and the command is rewritten through ``updatedInput`` to carry the
+root and the id in its environment, with no permission decision. A transcript or
+dispatch that cannot be read stamps no root, so every verb refuses; the main session's
+calls and every other command pass untouched.
 """
 
 import json
@@ -50,8 +49,7 @@ def _raised(act: Callable[[], object]) -> Exception | None:
     """Run *act* and return what it raised, so a crash fails an assertion rather than erroring.
 
     The generated hook suppresses what these functions raise, so a crash reaches no
-    harness; it drops the booking instead, which is why each call asserts none (RP-12
-    rulings 100 and 156).
+    harness; it drops the booking instead, which is why each call asserts none.
 
     Returns:
         The exception *act* raised, or ``None`` when it returned.
@@ -132,7 +130,7 @@ class _Session(unittest.TestCase):
         self.assertIsNone(_raised(lambda: end_hook_output(payload, self.project)))
 
     def _stopped(self, agent: str = _AGENT) -> dict[str, Any]:
-        """Return a ``SubagentStop`` payload as the probe measured it (ruling 115).
+        """Return a ``SubagentStop`` payload as the probe measured it.
 
         Returns:
             The payload, its transcript the subagent's own.
@@ -246,7 +244,7 @@ class WhatIsStamped(_Session):
         self.assertIsNone(stamp_hook_output(self._payload("gz status", agent=None), self.project))
 
     def test_a_subagent_command_naming_no_gz_passes_untouched(self) -> None:
-        """Ruling 34: its allow rules keep matching."""
+        """Its allow rules keep matching."""
         for command in ("echo hi", "ls src/gzkit", "gzip -d x.gz", "cat docs/gz.md"):
             with self.subTest(command=command):
                 self.assertIsNone(stamp_hook_output(self._payload(command), self.project))
@@ -477,7 +475,7 @@ class TheStamp(_Session):
         self.assertEqual(self._claims(), [])
 
     def test_the_rewrite_keeps_the_input_and_makes_no_permission_decision(self) -> None:
-        """Ruling 34: no permissionDecision, so the operator's settings still rule."""
+        """No permissionDecision, so the operator's settings still rule."""
         self._book()
         self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
         output = stamp_hook_output(self._payload("gz status"), self.project)
@@ -501,7 +499,7 @@ class TheStamp(_Session):
 
 
 class PowerShell(_Session):
-    """Ruling 39: a subagent's PowerShell gz call is denied, never rewritten unprobed."""
+    """A subagent's PowerShell gz call is denied, never rewritten unprobed."""
 
     def _powershell(self, command: str, *, agent: str | None = _AGENT) -> dict[str, Any]:
         return {**self._payload(command, agent=agent), "tool_name": "PowerShell"}
@@ -517,7 +515,7 @@ class PowerShell(_Session):
         reason = specific["permissionDecisionReason"]
         # guardrail-feedback-prose: what failed, why (the ruling), the next step.
         self.assertIn("PowerShell", reason)
-        self.assertIn("ruling 39", reason)
+        self.assertIn("wrong-root write the cwd-escape guard exists to stop", reason)
         self.assertIn("Bash", reason)
 
     def test_windows_paths_and_wrappers_are_denied(self) -> None:
@@ -563,7 +561,7 @@ class PowerShell(_Session):
 
 
 class TheClaim(_Session):
-    """Ruling 40: a subagent's binding to its dispatch is booked, at two points."""
+    """A subagent's binding to its dispatch is booked, at two points."""
 
     def test_a_dispatched_subagents_gz_call_books_its_claim_once(self) -> None:
         self._move("commenced")
@@ -595,7 +593,7 @@ class TheClaim(_Session):
 
 
 class TheEnd(_Session):
-    """Ruling 115: a dispatch's end is booked when its subagent stops."""
+    """A dispatch's end is booked when its subagent stops."""
 
     def test_a_stopping_subagent_books_its_dispatchs_end_once(self) -> None:
         """No claim is needed first: a foreground claim is booked after SubagentStop."""
@@ -625,9 +623,9 @@ class TheEnd(_Session):
         self.assertEqual(self._events("dispatch_ended"), [])
 
     def test_a_resumed_subagent_whose_dispatch_ended_is_stamped_no_root(self) -> None:
-        """Ruling 160: an end holds like a void, though SendMessage resumes the subagent.
+        """An end holds like a void, though SendMessage resumes the subagent.
 
-        The probe of ruling 158 measured a stopped subagent resumed through SendMessage
+        The probe of the ruling measured a stopped subagent resumed through SendMessage
         running gz under its ended dispatch's stamp; its first record still names it.
         """
         self._move("commenced")
@@ -635,13 +633,13 @@ class TheEnd(_Session):
         self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
         self._end(self._stopped())
         self.assertEqual(self._stamped(), {STAMP_ROOT_ENV: "", STAMP_ID_ENV: _DISPATCH})
-        # ruling 161: the claim records what happened; the stamp alone holds it
+        # The claim records what happened; the stamp alone holds it
         self.assertEqual(
             [(c["dispatch_id"], c["agent_id"]) for c in self._claims()], [(_DISPATCH, _AGENT)]
         )
 
     def test_only_the_first_claimants_stop_ends_the_dispatch(self) -> None:
-        """Ruling 162: another agent prompted with the same line cannot end a claimed dispatch.
+        """Another agent prompted with the same line cannot end a claimed dispatch.
 
         The inspection's probe: agent B's stop ended the dispatch and stripped A's root.
         """
@@ -659,7 +657,7 @@ class TheEnd(_Session):
         self.assertEqual([e["agent_id"] for e in self._events("dispatch_ended")], [_AGENT])
 
     def test_another_dispatchs_earlier_claim_does_not_bar_this_ones_end(self) -> None:
-        """Ruling 162 reads the first claimant of this dispatch, not of the ledger.
+        """The ruling reads the first claimant of this dispatch, not of the ledger.
 
         The O3 re-sweep's survivor: a claimant filter forced true read another
         dispatch's claim as this one's, and a claimed subagent's stop booked no end.
@@ -683,10 +681,10 @@ class TheEnd(_Session):
         )
 
     def test_a_foreground_return_after_its_end_still_books_the_claim(self) -> None:
-        """Ruling 161: a foreground subagent's stop books its end before the Agent tool returns.
+        """A foreground subagent's stop books its end before the Agent tool returns.
 
-        The return's claim is booked all the same (ruling 40), so the dispatch reads
-        claimed, as it did before ruling 160 (§ The `SubagentStop` probe, run 2).
+        The return's claim is booked all the same, so the dispatch reads
+        claimed, as it did before the ruling (§ The `SubagentStop` probe, run 2).
         """
         self._move("commenced")
         self._book()
@@ -700,7 +698,7 @@ class TheEnd(_Session):
         )
 
     def test_a_voided_dispatch_is_stamped_no_root(self) -> None:
-        """Ruling 118: a killed dispatch ends by its void, and its subagent stamps no root."""
+        """A killed dispatch ends by its void, and its subagent stamps no root."""
         self._book()
         self._void()
         self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
@@ -728,7 +726,7 @@ class TheEnd(_Session):
         self.assertEqual(self._events("dispatch_ended"), [])
 
     def test_no_end_for_a_prompt_naming_no_live_dispatch(self) -> None:
-        """Ruling 118: a voided dispatch has ended by its void; none booked, none to end."""
+        """A voided dispatch has ended by its void; none booked, none to end."""
         self._book()
         self._book("D-1111111111111111")
         self._void("D-1111111111111111")
@@ -785,7 +783,7 @@ def drydock() -> AbstractContextManager[object]:
 
 
 class OutOfService(_Session):
-    """Ruling 28: a kit control is on at every level, out of service included."""
+    """A kit control is on at every level, out of service included."""
 
     def test_the_stamp_holds_with_the_alarms_off(self) -> None:
         self._book()
@@ -809,9 +807,9 @@ class OutOfService(_Session):
 
 
 class TheUndispatchedSubagent(_Session):
-    """Ruling 38: a prompt with no dispatch line is held to this project's root.
+    """A prompt with no dispatch line is held to this project's root.
 
-    Ruling 40: not while an unclaimed dispatch for another root is open, since
+    The ruling: not while an unclaimed dispatch for another root is open, since
     that subagent may be the dispatched one whose line was lost.
     """
 
@@ -832,7 +830,7 @@ class TheUndispatchedSubagent(_Session):
         self.assertEqual(self._stamped()[STAMP_ROOT_ENV], self.project.as_posix())
 
     def test_an_ended_dispatch_no_longer_holds_the_undispatched_subagent(self) -> None:
-        """Ruling 161: an ended dispatch is closed to ruling 40, as a voided one is.
+        """An ended dispatch is closed to the ruling, as a voided one is.
 
         No new subagent can take a dispatch whose subagent has stopped, so it no longer
         holds an undispatched subagent at no root, whether or not its claim was booked.
@@ -875,7 +873,7 @@ class TheUndispatchedSubagent(_Session):
 
 
 class NoRootIsStamped(_Session):
-    """Ruling 35: what cannot be read stamps no root, so a breakage shows as refusals."""
+    """What cannot be read stamps no root, so a breakage shows as refusals."""
 
     def _assert_no_root(self) -> None:
         self.assertEqual(self._stamped()[STAMP_ROOT_ENV], "")
@@ -982,7 +980,7 @@ class NoRootIsStamped(_Session):
         self._assert_no_root()
 
     def test_a_dispatch_booked_twice_with_different_roles(self) -> None:
-        """Ruling 1: what the ledger says a dispatch may do must be one thing."""
+        """What the ledger says a dispatch may do must be one thing."""
         self._book()
         self._book(role="SpecReviewer")
         self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
@@ -1042,7 +1040,7 @@ class TheGeneratedHook(_Session):
         self.assertEqual(self._run_hook(self._payload("gz status", agent=None)), "")
 
     def test_the_fail_closed_path_denies_a_subagents_powershell_gz_call(self) -> None:
-        """Ruling 39 holds when gzkit cannot load."""
+        """The ruling holds when gzkit cannot load."""
         payload = {**self._payload("gz status"), "tool_name": "PowerShell"}
         stdout = self._run_hook(payload, shadow_gzkit=True)
         self.assertEqual(json.loads(stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
@@ -1073,7 +1071,7 @@ class TheGeneratedHook(_Session):
         self.assertEqual(stamp[STAMP_ROOT_ENV], self.intended.as_posix())
 
     def test_the_hook_fails_closed_when_gzkit_cannot_load(self) -> None:
-        """Ruling 35: a breakage shows as refusals, never as an unstamped call."""
+        """A breakage shows as refusals, never as an unstamped call."""
         self._book()
         self._prompt(f"GZKIT-DISPATCH: {_DISPATCH}")
         stdout = self._run_hook(self._payload("gz status"), shadow_gzkit=True)

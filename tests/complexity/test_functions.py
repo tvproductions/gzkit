@@ -1,4 +1,4 @@
-"""Per-function Lizard scores bound to AST nodes (RO-9 tranche 4, GHI #1183).
+"""Per-function Lizard scores bound to AST nodes (GHI #1183).
 
 ``gzkit.complexity.functions`` is the one place the advisor, the guide and the
 auto-chain hook read cyclomatic scores from. A function Lizard skips (a body on

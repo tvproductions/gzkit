@@ -1,9 +1,9 @@
 """ARB Ruff reporter — wraps ruff and emits a lint receipt.
 
-Ruff selects ALL under ``data/ruff_baseline.json`` (RO-9 tranche 4), so the
-receipt carries the baseline's verdict, the same one `gz lint` returns: only the
-findings no row holds, and a row its findings no longer fill, are recorded and
-fail the run. A tree with no baseline records every finding, as plain Ruff does.
+Ruff selects ALL under ``data/ruff_baseline.json``, so the receipt carries the
+baseline's verdict, the same one `gz lint` returns: only the findings no row holds, and
+a row its findings no longer fill, are recorded and fail the run. A tree with no
+baseline records every finding, as plain Ruff does.
 """
 
 import json

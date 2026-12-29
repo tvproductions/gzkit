@@ -1,6 +1,6 @@
-"""`gz wp withdraw-legacy`, the successor to `gz obpi withdraw` (RO-14 act 7).
+"""`gz wp withdraw-legacy`, the successor to `gz obpi withdraw`.
 
-RO-8 withdraws legacy briefs as superseded through this verb, so `gz obpi` does not
+RP-0008 withdraws legacy briefs as superseded through this verb, so `gz obpi` does not
 stay open for that one job. Parity is the objective (operator, 2026-11-01: "near-parity
 (if not full) for a wp and an obpi"), so a unit withdrawn here must read as withdrawn
 to everything that reads a withdrawn OBPI.

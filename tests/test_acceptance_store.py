@@ -496,7 +496,7 @@ class AcceptanceStoreTests(ExecutionFixture):
             review_from_receipt(receipt)
 
     def test_review_claiming_its_own_check_tier_is_refused(self):
-        """The check tier is read from the dispatch, never supplied (RP-12 rulings 15, 238)."""
+        """The check tier is read from the dispatch, never supplied."""
         proof = self.prove_and_record()
         receipt = self.receipt(proof)
         payload = json.loads(receipt["stdout_tail"].removeprefix("```json\n").removesuffix("\n```"))
@@ -507,7 +507,7 @@ class AcceptanceStoreTests(ExecutionFixture):
         )
 
     def test_a_construction_review_records_second_person(self):
-        """RP-12 ruling 239: an OBPI's review reads second person, on import and on replay."""
+        """An OBPI's review reads second person, on import and on replay."""
         proof = self.prove_and_record()
         recorded = record_review(self.root, OBPI, self.receipt(proof))
         self.assertEqual(recorded.check_tier, "second-person")

@@ -1,4 +1,4 @@
-"""``gz catalog admit``: RP-11's entry verb and its recovery (ruling 1; Path 1, 2026-12-20).
+"""``gz catalog admit``: RP-0011's entry verb and its recovery (Path 1, 2026-12-20).
 
 The operator's rulings of 2026-12-20: an outcome may enter `queued` with no REQs; the intake
 moves null to `queued` on the first admission only; `catalog_req_admitted` is the event for

@@ -1,9 +1,9 @@
 """Open MX conditions for tests: a marker only counts when the ledger backs it (GHI #1273).
 
-`git_project` makes a fixture project a git repository with a commit, which a green
-`gz mx exit` needs since a git it cannot read refuses the exit (RP-12 ruling 193).
-`seat_rts` and `enter_with_rts` give an opening the return to service package
-`gz mx enter` requires (W32; contract § Rulings of 2026-12-10, act 4).
+`git_project` makes a fixture project a git repository with a commit, which a green `gz
+mx exit` needs since a git it cannot read refuses the exit. `seat_rts` and
+`enter_with_rts` give an opening the return to service package `gz mx enter` requires
+(contract § Rulings of 2026-12-10).
 """
 
 import json
@@ -24,7 +24,7 @@ def seat_rts(root: Path, *, contract: str | None = None, slug: str = "test") -> 
     """Write the next return to service package into *root*'s catalog, seating the rest empty.
 
     A contract makes it an incident's package, the drydock's; none makes it a scheduled
-    D check's, the hangar's (act 4 ruling 6).
+    D check's, the hangar's (act 4).
 
     Returns:
         The id written.
@@ -82,7 +82,7 @@ def bind_session(root: Path, session_id: str) -> None:
 def git_project(root: Path) -> None:
     """Make *root* a git repository with one commit, so the exit can read its commits.
 
-    `gz mx exit` refuses a git it cannot read (RP-12 ruling 193), and a repository with
+    `gz mx exit` refuses a git it cannot read, and a repository with
     no commit is one it cannot read, so a fixture that exits green needs a commit.
     """
     env = _isolated_git_env()

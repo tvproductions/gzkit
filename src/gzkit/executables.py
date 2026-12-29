@@ -10,7 +10,7 @@ one spawned. ``shutil.which`` keeps the same order on Windows unless
 each to ``shutil.which`` as a directory-qualified name, which searches that
 directory alone and still honours ``PATHEXT``. A relative entry, ``.`` included,
 names the current directory by another spelling and is skipped. Resolution runs
-at spawn time, so a recorded argv keeps the bare, portable name (RO-9 tranche 4,
+at spawn time, so a recorded argv keeps the bare, portable name (RP-0009,
 Ruff S607, ruled 2026-10-24 "Package fixed, tests curated (Rec.)").
 """
 

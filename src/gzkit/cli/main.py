@@ -165,16 +165,16 @@ def _exit_code_from(result: object) -> int:
 
 
 def _refused_by_stamp(*, forwards: bool) -> bool:
-    """Refuse a stamped subagent call aimed at another root (RP-12 rulings 17, 36).
+    """Refuse a stamped subagent call aimed at another root.
 
     Checked before any handler, so no verb writes for it. The imports are deferred
     like the ones in ``main``: ``--help`` exits before this runs, and every handler
     loads ``gzkit.commands.common`` anyway.
 
-    A call that passes consumes the stamp from ``os.environ`` (ruling 37), so what
+    A call that passes consumes the stamp from ``os.environ``, so what
     the verb runs carries none, and a second ``main`` call in this process is not
     checked. A verb that runs a command its caller supplies (``forwards``, set by
-    its parser) keeps it: ruling 37 rests on a nested ``gz`` whose directory the
+    its parser) keeps it: the ruling rests on a nested ``gz`` whose directory the
     verb's code chooses, and a forwarded command is the agent's own.
 
     Returns:
@@ -229,8 +229,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     # Read before the check consumes it: a verb an operator or the coordinator
-    # alone may run refuses a call stamped as a subagent's (RP-12 ruling 42), and
-    # a hang is the stamped call of the dispatch it names (ruling 133). An id with
+    # alone may run refuses a call stamped as a subagent's, and
+    # a hang is the stamped call of the dispatch it names. An id with
     # no stamped root is no stamp, so it is kept only beside the flag.
     args.called_by_subagent = is_stamped(os.environ)
     stamped_id = os.environ.get(STAMP_ID_ENV, "").strip() if args.called_by_subagent else ""

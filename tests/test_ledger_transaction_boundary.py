@@ -754,7 +754,7 @@ class TestAppendManyIsOneTransaction(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ledger.jsonl"
             built_first = LedgerEvent(event="adr_created", id="BUILT-FIRST")
-            # Read before the write: the write stamps the committed ts back (ruling 278).
+            # Read before the write: the write stamps the committed ts back.
             built_first_at = built_first.ts
             time.sleep(0.002)
             built_second = LedgerEvent(event="adr_created", id="BUILT-SECOND")
@@ -793,7 +793,7 @@ class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
 
     ``append`` fixes an unstated ``ts`` under its lock (GHI #1074) and returned
     nothing, so a producer that printed, returned or keyed on its event reported a
-    construction-time ``ts`` no row carries. RP-12 ruling 278: the writer returns
+    construction-time ``ts`` no row carries. The ruling: the writer returns
     its rows as committed and writes each stamp back onto the caller's event, and
     a frozen typed event is booked through ``Ledger.book``.
     """
@@ -861,7 +861,7 @@ class TestABookedEventCarriesTheCommittedTs(unittest.TestCase):
         self.assertEqual(booked.model_dump() | {"ts": built}, typed.model_dump())
 
     def test_a_written_back_stamp_is_not_a_stated_ts(self) -> None:
-        # Ruling 278 keeps a CALLER-stated ts; the writer's stamp is not one, so a second
+        # The ruling keeps a CALLER-stated ts; the writer's stamp is not one, so a second
         # append of the same object is stamped at its own write (GHI #1074 ordering).
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Ledger(Path(tmp) / "ledger.jsonl")

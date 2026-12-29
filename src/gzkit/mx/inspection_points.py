@@ -1,18 +1,18 @@
-"""The (I) points a repair order owes and which an inspection signs (RP-12 O6 task 2).
+"""The (I) points a repair order owes and which an inspection signs.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: every repair order carries
 an (I) point at each tag hanging, at each clearing, at each restored control's red
-witness and at its final inspection (ruling 14); the four kinds are the closed set
+witness and at its final inspection; the four kinds are the closed set
 `gzkit.events.InspectionPointKind`. A tag's hanging and clearing are read from the
-tag-out log's events (ruling 242); a red witness is owed by each tag the order cleared
-on a `validator`, `check` or `hook` surface and by each control its freeze declares
-(rulings 266 and 268). The final inspection is not an owed point: it is owed once
-every owed point is signed, and gates the order's close (ruling 271).
+tag-out log's events; a red witness is owed by each tag the order cleared
+on a `validator`, `check` or `hook` surface and by each control its freeze declares. The final
+inspection is not an owed point: it is owed once every owed point is signed, and gates the order's
+close.
 
 A point is signed by an accepted (I) review with no finding, booked on the order's
 `acceptance_recorded` row with its check tier `inspection` and the point its QAI
-dispatch names (rulings 15, 244 and 247). A hanging point gates the order's
-commencement and every owed point its readiness (ruling 243).
+dispatch names. A hanging point gates the order's commencement and every owed point its
+readiness.
 
 A leaf, like `gzkit.mx.tag_rows`: it imports the events, the tag rows and the review
 envelope's scanner, so the order's ledger and the acceptance store read points
@@ -44,12 +44,12 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
 
 _POINT = re.compile(f"^{INSPECTION_POINT_PATTERN}$")
-#: The tag surface kinds whose clearing restores a control, owing a red witness (ruling 266).
+#: The tag surface kinds whose clearing restores a control, owing a red witness.
 RED_WITNESS_SURFACES: frozenset[str] = frozenset({"validator", "check", "hook"})
 
 
 class InspectionPoint(BaseModel):
-    """One (I) point an order owes, with the events it is read from (rulings 242, 266, 268).
+    """One (I) point an order owes, with the events it is read from.
 
     A tag's point carries the tag's events; a declared control's red witness carries the
     control its order's freeze declared, and no tag.
@@ -58,13 +58,13 @@ class InspectionPoint(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     point_id: str = Field(..., description="The point's id, as `gz wp inspect --point` takes it")
-    kind: InspectionPointKind = Field(..., description="The point's kind (ruling 14)")
+    kind: InspectionPointKind = Field(..., description="The point's kind")
     order: str = Field(..., description="The order that owes it")
     work_package: str = Field(..., description="The order's repair package")
     issue: TagIssuedEvent | None = Field(None, description="The tag's issue, its line item")
     hang: TagHungEvent | None = Field(None, description="The tag's hang")
     control: DeclaredControl | None = Field(
-        None, description="The control a freeze declared, at its red witness (ruling 268)"
+        None, description="The control a freeze declared, at its red witness"
     )
     clearance: TagClearanceAuthorizedEvent | None = Field(
         None, description="The clearance authorized, at a clearing point"
@@ -73,7 +73,7 @@ class InspectionPoint(BaseModel):
 
 
 def point_id(tag_id: str, kind: InspectionPointKind) -> str:
-    """Name a tag's point as `gz wp inspect --point` takes it (rulings 245 and 268).
+    """Name a tag's point as `gz wp inspect --point` takes it.
 
     Returns:
         ``<TAG-id>/<kind>``.
@@ -83,7 +83,7 @@ def point_id(tag_id: str, kind: InspectionPointKind) -> str:
 
 
 def declared_point_id(order: str, control: str) -> str:
-    """Name a declared control's red-witness point (ruling 268).
+    """Name a declared control's red-witness point.
 
     Returns:
         ``<order-id>/red/<kind>:<name>``.
@@ -93,7 +93,7 @@ def declared_point_id(order: str, control: str) -> str:
 
 
 def final_point_id(order: str) -> str:
-    """Name an order's final-inspection point (ruling 271).
+    """Name an order's final-inspection point.
 
     Returns:
         ``<order-id>/final``.
@@ -103,7 +103,7 @@ def final_point_id(order: str) -> str:
 
 
 def is_point_id(text: str) -> bool:
-    """Say whether *text* is a point id in the grammar rulings 245, 268 and 271 fix.
+    """Say whether *text* is a point id in the grammar the rulings fix.
 
     Returns:
         True for ``<TAG-id>/hang``, ``<TAG-id>/clear``, ``<TAG-id>/red``,
@@ -114,7 +114,7 @@ def is_point_id(text: str) -> bool:
 
 
 def _tag_kinds(issue: TagIssuedEvent, *, cleared: bool) -> tuple[InspectionPointKind, ...]:
-    """Read the kinds a hung tag owes: its hanging, then its clearing and red witness (266)."""
+    """Read the kinds a hung tag owes: its hanging, then its clearing and red witness."""
     if not cleared:
         return ("hang",)
     return (
@@ -132,14 +132,14 @@ class InspectionPointError(ValueError):
 
 
 def declared_controls(ledger: Ledger, order: str) -> tuple[DeclaredControl, ...]:
-    """Read the controls the order's last freeze declared (rulings 266 and 268).
+    """Read the controls the order's last freeze declared.
 
     Returns:
         The declared controls, in the freeze's order; none before a freeze.
 
     Raises:
         InspectionPointError: The freeze's row books a declared control its model does
-            not admit, named with the void that recovers it (ruling 212's pattern).
+            not admit, named with the void that recovers it (the ruling's pattern).
 
     """
     frozen = [
@@ -160,7 +160,7 @@ def declared_controls(ledger: Ledger, order: str) -> tuple[DeclaredControl, ...]
 
 
 def owed_points(ledger: Ledger, order: str) -> list[InspectionPoint]:
-    """Read the (I) points an order owes (rulings 14, 242, 266 and 268).
+    """Read the (I) points an order owes.
 
     One per tag it hung and one per tag it cleared; a red witness per tag it cleared on
     a `validator`, `check` or `hook` surface, and per control its freeze declared.
@@ -226,7 +226,7 @@ def review_id(payload: dict[str, Any]) -> str:
 
 
 class BookedReview(BaseModel):
-    """One review row of an order as the ledger booked it, with its judgment (ruling 253)."""
+    """One review row of an order as the ledger booked it, with its judgment."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -312,7 +312,7 @@ def _signs(row: LedgerEvent) -> str | None:
 
 
 def signed_points(ledger: Ledger, order: str) -> set[str]:
-    """Read the points an accepted (I) review with no finding signs on an order (ruling 247).
+    """Read the points an accepted (I) review with no finding signs on an order.
 
     Returns:
         The signed points' ids.
@@ -326,7 +326,7 @@ def signed_points(ledger: Ledger, order: str) -> set[str]:
 
 
 def owes_final(ledger: Ledger, order: str) -> bool:
-    """Say whether the order owes a final inspection: it was frozen (rulings 74 and 271).
+    """Say whether the order owes a final inspection: it was frozen.
 
     Returns:
         True once the order was ever frozen; an order never frozen owes none.
@@ -339,7 +339,7 @@ def owes_final(ledger: Ledger, order: str) -> bool:
 
 
 def final_point(ledger: Ledger, order: str) -> InspectionPoint | None:
-    """Read the order's final-inspection point, once it is owed (rulings 271 and 273).
+    """Read the order's final-inspection point, once it is owed.
 
     Returns:
         ``<order-id>/final`` once the order was frozen and every point it owes is signed;
@@ -365,11 +365,10 @@ def final_signed(ledger: Ledger, order: str) -> bool:
 
     The final judges the record as it then stands, every tag the order hung cleared and its
     surfaces restored, so it counts only once it follows the order's last hang or clear: a
-    tag-out row after it makes a new final owed (RP-12 ruling 281).
+    tag-out row after it makes a new final owed.
 
     Returns:
-        True once ``<order-id>/final`` is signed after the order's last tag-out row (rulings
-        271 and 281).
+        True once ``<order-id>/final`` is signed after the order's last tag-out row.
 
     """
     final, signed = final_point_id(order), False
@@ -384,10 +383,10 @@ def final_signed(ledger: Ledger, order: str) -> bool:
 def unsigned_points(
     ledger: Ledger, order: str, kind: InspectionPointKind | None = None
 ) -> list[InspectionPoint]:
-    """Read the owed points that hold the order and no (I) review signs (ruling 243).
+    """Read the owed points that hold the order and no (I) review signs.
 
     A red witness holds nothing: breaking or undoing code to see a test fail is a chore,
-    never a gate (operator ruling 2026-12-29, reversing RP-12 rulings 267 and 274). The point
+    never a gate (operator ruling 2026-12-29, reversing the rulings). The point
     stays owed, so it can still be inspected and is never reported as signed.
 
     Returns:
@@ -453,7 +452,7 @@ def landed_final(ledger: Ledger, order: str) -> LandedFinal | None:
     """Read the scope the order's signed landed final point read (REQ-0010).
 
     Signed is the recorded point's QAI dispatch bound to an accepted (I) review with no
-    finding on ``<order-id>/final``, after the order's last tag-out row (ruling 281).
+    finding on ``<order-id>/final``, after the order's last tag-out row.
 
     Returns:
         The commits and REQ@revisions the signing dispatch recorded, or None when no

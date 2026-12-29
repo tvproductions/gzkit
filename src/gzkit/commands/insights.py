@@ -225,7 +225,7 @@ def remember(
 
 
 def gh_issue_created_at(number: str, project_root: Path) -> datetime | None:
-    """Return a GHI's creation time through the one `gh` issue reader (RP-12 ruling 182).
+    """Return a GHI's creation time through the one `gh` issue reader.
 
     Returns:
         The creation time, or None when the API says the issue does not exist.
@@ -272,7 +272,7 @@ def recurrence(*, cites: list[str], as_json: bool) -> None:
     Exit 0 when the citations reach the threshold with every pair a session lease
     apart, 3 when they do not, 1 when a citation names no insight record or GHI
     or the threshold registry is missing or malformed, 2 when the GitHub API gives
-    no answer about a cited GHI (RP-12 ruling 182).
+    no answer about a cited GHI.
     """
     from gzkit import lock_manager  # noqa: PLC0415
     from gzkit.cli.formatters import OutputFormatter  # noqa: PLC0415

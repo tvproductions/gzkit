@@ -1,11 +1,11 @@
-"""Requirements catalog scope, the forward rule (drydock RO-3 tranche 4).
+"""Requirements catalog scope, the forward rule (RP-0003).
 
-`docs/governance/RP-0003-requirements-store.md` § The witness: a delivery event
-appended after the cutover that names no REQ or outcome is refused (ruling 4,
-advisory until RO-5; fail-closed since RO-5 tranche 4, operator 2026-10-28:
-"Fail-closed, legacy exempt (Recommended)"). An event naming an OBPI or ADR id is
-frozen legacy and passes; any other names a REQ, an outcome or a held work
-package. Events before the cutover are never read or backfilled.
+`docs/governance/RP-0003-requirements-store.md` § The witness: a delivery event appended
+after the cutover that names no REQ or outcome is refused (advisory until RP-0005;
+fail-closed since RP-0005, operator 2026-10-28: "Fail-closed, legacy exempt
+(Recommended)"). An event naming an OBPI or ADR id is frozen legacy and passes; any
+other names a REQ, an outcome or a held work package. Events before the cutover are
+never read or backfilled.
 
 Rulings of 2026-10-22: the types are the registry's (`data/catalog/
 delivery_events.json`, "All nine (Rec.)"); an event names a REQ when any of its
@@ -33,7 +33,7 @@ from gzkit.models.catalog import DeliveryEventsFile
 
 #: A REQ id in either grammar, standing alone as a token.
 _REQ_NAME = re.compile(rf"(?<![\w.-])(?:{REQ_ID_BODY_PLAIN}|{ReqRecordId.body()})(?![\w.-])")
-#: An OBPI or ADR id, frozen legacy work (RO-5 tranche 4); a slug may follow it.
+#: An OBPI or ADR id, frozen legacy work; a slug may follow it.
 _LEGACY_NAME = re.compile(
     rf"(?<![\w.-])(?:{OBPI_SHORT_ID_BODY}|{ADR_POOL_ID_BODY}|{ADR_SHORT_ID_BODY})(?![\w.])"
 )

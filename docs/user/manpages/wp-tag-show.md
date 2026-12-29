@@ -21,20 +21,19 @@ gz wp tag show [--all] [OPTIONS]
 ## Description
 
 The tag-out log is ledger events, and the log is a Layer 3 view rendered from
-them, never edited (RP-12 ruling 4). `gz wp tag show` renders it, the open tags
-by default and every tag on request (ruling 110).
+them, never edited. `gz wp tag show` renders it, the open tags
+by default and every tag on request.
 `docs/governance/RP-0012-contractor-kit.md` § Rulings holds the rulings
 cited here.
 
-- Each tag is a block (ruling 126): its id and order, then who hung it (the
+- Each tag is a block: its id and order, then who hung it (the
   `Repair` dispatch, or `not hung`), whether its clearance is authorized (`gz wp
   tag authorize`), who cleared it and the position found (`gz wp tag clear`), its class (Danger or Caution), the surface as
   written at issue, the position it is to be hung in, the check level, the
   source, the hazard and the removal procedure, one labelled line each, so the
   whole line item reads at any width. Under `--all` the first line marks it
-  `(open)` or `(closed)`. An unhung tag reads closed once its order has closed
-  (ruling 122); a hung tag stays open until it is cleared, whatever its order's
-  state (ruling 129), and a cleared tag reads closed.
+  `(open)` or `(closed)`. An unhung tag reads closed once its order has closed; a hung tag stays open until it is cleared, whatever its order's
+  state, and a cleared tag reads closed.
 - With no tag open, it prints `No tag is open.`; under `--all` with none issued,
   `No tag has been issued.`
 - `--json` prints a list, oldest first: each tag's `tag_issued` event, as
@@ -127,7 +126,7 @@ $ uv run gz wp tag show --all --json
 ]
 ```
 
-In a second project, after the `Repair` dispatch hung `TAG-0001-stamp-hook` (ruling 129):
+In a second project, after the `Repair` dispatch hung `TAG-0001-stamp-hook`:
 
 ```console
 $ uv run gz wp tag show
@@ -216,7 +215,7 @@ TAG-0001-stamp-hook on RO-0001-import
 ```
 
 After a `Restoration` dispatch cleared it, found in the position it was hung in
-(`gz wp tag clear`), the tag reads closed (ruling 129). The default view omits it:
+(`gz wp tag clear`), the tag reads closed. The default view omits it:
 
 ```console
 $ uv run gz wp tag show

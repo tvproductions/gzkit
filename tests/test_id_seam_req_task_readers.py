@@ -1,4 +1,4 @@
-"""REQ and TASK readers take their grammar from the identity seam (drydock RO-2 tranche 2).
+"""REQ and TASK readers take their grammar from the identity seam (RP-0002).
 
 `docs/governance/RP-0002-identity-seam.md` § Tranches row 2. Each reader that
 once spelled its own width now embeds the seam body, so a width-loose id (one

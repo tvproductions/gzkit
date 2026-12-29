@@ -1,7 +1,7 @@
 """`gz validate --one-home-terms` refuses a units-of-work term defined outside its one home.
 
 Read from the contract's § List of discrepancies, `RP-0002`'s line for the term half of the
-one-home witness (W93; placed by W14 and § Rulings of 2026-12-07 item 2): *"Cleared when a
+one-home witness (placed by W14 and § Rulings of 2026-12-07 item 2): *"Cleared when a
 witness, red first, refuses a units-of-work term or identifier grammar defined anywhere but the
 requirements model § 13."* The terms and kinds are read from § 13 itself, so the witness and its
 canon cannot drift apart; a definition is one of three Markdown shapes (operator, 2026-12-08,

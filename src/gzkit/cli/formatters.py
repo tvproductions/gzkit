@@ -339,8 +339,8 @@ class OutputFormatter:
     def emit_verbatim(self, text: str) -> None:
         """Print *text* exactly as written: no wrap, markup, emoji or highlight.
 
-        For a block a reader relays unaltered, such as the QAI's composed brief (RP-12
-        ruling 246), which a wrap at the terminal's width would split mid-value.
+        For a block a reader relays unaltered, such as the QAI's composed brief, which a wrap at the
+        terminal's width would split mid-value.
         """
         if self._mode == OutputMode.QUIET:
             return

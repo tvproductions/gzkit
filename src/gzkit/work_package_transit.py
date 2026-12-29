@@ -1,4 +1,4 @@
-"""The airlock on the work package (RO-14 act 6, GHI #1185).
+"""The airlock on the work package (GHI #1185).
 
 A work package enters through the airlock when it commences and leaves when it is
 accepted, and those verbs call this module, so the exit cannot go unreached as it
@@ -7,7 +7,7 @@ verification gate"); the refusal is `gz wp accept`'s, as the same finding's is
 `gz obpi complete`'s (#1181). Operator rulings 2026-11-01, by selection:
 
 - "Repair declares (Recommended)": a repair package declares `modules`. A work
-  package reads its outcome's, which RO-11 tranche 2 lands; until then its exit
+  package reads its outcome's, which RP-0011 lands; until then its exit
   reports `undeclared`. The ledger holds a frozen footprint, so a hand edit of the
   store moves nothing.
 - "Task trailer (Recommended)": a commit is the package's when its `Task:` trailer
@@ -73,7 +73,7 @@ def _own_records(project_root: Path) -> tuple[str, ...]:
     """Read the paths the verbs themselves write: the stores and the configured ledger.
 
     `gz wp order new` writes the order store and `gz wp req new` the requirement store,
-    as the package verbs write theirs (RP-12 ruling 66).
+    as the package verbs write theirs.
 
     Returns:
         The work-package, order and requirement stores, the ledger and the ledger's lock,
@@ -217,7 +217,7 @@ def cross_airlock(
     """Book the airlock's edge a move crosses, so neither edge can go unreached (GHI #1185).
 
     A package's commencement and acceptance cross it, and a repair package's orders'
-    do, on the package's slice (RP-12 ruling 65).
+    do, on the package's slice.
 
     Returns:
         What the airlock read, or None for a move that crosses neither edge.
@@ -253,12 +253,11 @@ def module_gaps(
 def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> str | None:
     """Say why a freeze is refused, or None when the footprint holds.
 
-    A work package reads its outcome's `modules`, which RO-11 tranche 2 lands, so
-    it declares nothing here. The store is read as the freeze will seal it, so the
-    store's own rule runs too: an edit there must not reach the ledger. A path the
-    package's own work moved or deleted still holds, as at `gz wp change`, so a later
-    order can seal it again (RP-12 ruling 56); once sealed, the refusal names a
-    route that does not drop a path.
+    A work package reads its outcome's `modules`, which RP-0011 lands, so it declares
+    nothing here. The store is read as the freeze will seal it, so the store's own rule
+    runs too: an edit there must not reach the ledger. A path the package's own work
+    moved or deleted still holds, as at `gz wp change`, so a later order can seal it
+    again; once sealed, the refusal names a route that does not drop a path.
 
     Returns:
         What failed, why and the governed next step, or None.
@@ -273,7 +272,7 @@ def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> 
     )
     if not package.modules:
         return (
-            f"Repair package {package.id} declares no footprint. {why} (RO-14 ruling 24). "
+            f"Repair package {package.id} declares no footprint. {why}. "
             f"Add one with {order} --module <path>`, then freeze again."
         )
     changes = package_changes(project_root, package.id)
@@ -281,11 +280,11 @@ def freeze_refusal(project_root: Path, package: WorkPackage, ledger: Ledger) -> 
     gaps = [*footprint_breaches(package), *module_gaps(project_root, package.modules, touched)]
     if not gaps:
         return None
-    held = f"{package.id}'s footprint does not hold: {'; '.join(gaps)}. {why} (RO-14 ruling 24)."
+    held = f"{package.id}'s footprint does not hold: {'; '.join(gaps)}. {why}."
     if footprint_sealed(ledger, package.id):
         return (
-            f"{held} An order's freeze sealed it, and a sealed footprint drops no path (RP-12 "
-            "ruling 56): restore each missing path, or add the corrected one with "
+            f"{held} An order's freeze sealed it, and a sealed footprint drops no path: restore "
+            "each missing path, or add the corrected one with "
             f"{order} --module <path>` naming {NEW_FILE_ROUTE}, then freeze again."
         )
     return (

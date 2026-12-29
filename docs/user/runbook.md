@@ -343,12 +343,12 @@ uv run gz arb step --name mkdocs -- uv run mkdocs build --strict
 # Runs the covering test against the base tree with the production hunks withheld.
 uv run gz arb red --req REQ-0.33.0-01-01 --obpi OBPI-0.33.0-01-airlock-data-model-and-events
 
-# A restored control's red-green pair, for its red-witness inspection (RP-12 ruling 274).
+# A restored control's red-green pair, for its red-witness inspection.
 # The pair receipt is what `gz wp inspect --pair-receipt` takes for the red point.
 uv run gz arb pair --commit <sha> --point <TAG-id>/red
 
-# RP-12's Mode Contract Accepted cells, each derived from its row's red point on the
-# ledger; runs in every `gz check` (RP-12 ruling 275).
+# RP-0012's Mode Contract Accepted cells, each derived from its row's red point on the
+# ledger; runs in every `gz check`.
 uv run gz validate --mode-contract-accepted
 
 # Advisory inventory of test-shape debt: tautological content-echo tests, and
@@ -962,7 +962,7 @@ A canary rebound since your last review (its guard, claim or designated test
 changed) shows up as pending again. A stale binding refuses with exit 3 and
 writes nothing.
 
-**Work packages (drydock RO-5).** A package is one dated attempt, as the requirements model's [§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) names it:
+**Work packages (RP-0005).** A package is one dated attempt, as the requirements model's [§ 13](../governance/ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) names it:
 a work package, `WP-` and kind `work`, delivers one outcome, and a repair package,
 `RP-` and kind `repair`, carries one or more GitHub issues. The record lives in `data/catalog/work_packages.json` and is written only by
 `gz wp new` and `gz wp attach`; its lifecycle and changes live in the ledger. You
@@ -993,13 +993,12 @@ uv run gz wp withdraw-legacy OBPI-0.35.0-11-corpus-shape-witness --reason "<why,
 ```
 
 A repair package moves only `initiated` to `closed`: it carries its issues while
-it is open, and its orders, below, carry the run (RP-12 ruling 44). Its own
+it is open, and its orders, below, carry the run. Its own
 `freeze`, `commence`, `accept` and `acceptance` are refused and name the order's
 verb, and its `dispatch`, `block` and `unblock` name the order with `--order`. Its
 close waits until at least one order is closed and every order is closed through
 Gate 5, and every tag its orders hung is cleared, and carries no decision of its
-own, since Gate 5 sits at the order; it records each order's decision (RP-12
-rulings 30, 76 and 79; refusal 6). So the package runs at
+own, since Gate 5 sits at the order; it records each order's decision. So the package runs at
 least one order, below, before it closes:
 
 ```bash
@@ -1022,12 +1021,12 @@ uv run gz wp close RP-0016-astral --attestor g0 --operator-text "<your exact wor
 
 `gz wp runs` reports every run in flight from the ledger: the last row it booked,
 when, the subject last dispatched against and whether it is blocked. An order
-frozen with a live Repair dispatch on it counts as in flight (RP-12 ruling 136).
+frozen with a live Repair dispatch on it counts as in flight.
 
-An order is the unit Gate 5 sits at, inside a work package (drydock RP-12 O2).
+An order is the unit Gate 5 sits at, inside a work package (RP-0012).
 Its record lives in `data/catalog/orders.json`, written only by `gz wp order new`,
 as `RO-/WO-nnnn-<slug>`; its kind is its package's, and it sits in an initiated
-repair or work package, a work order opening and freezing only until RP-5 builds
+repair or work package, a work order opening and freezing only until RP-0005 builds
 its run. The verb books the order's opening,
 `order_transitioned` to `opened`, on the operator's words before it writes the
 record, so an order is born on the ledger:
@@ -1039,14 +1038,14 @@ uv run gz wp order show RO-0001-import
 
 Before the order commences, the coordinator issues a tag for each surface the
 repair isolates, from the main session while an MX session is open; the surface
-is `<kind>:<name>`, resolved against today's registries (RP-12 rulings 110 to 124):
+is `<kind>:<name>`, resolved against today's registries:
 
 ```bash
 uv run gz wp tag issue RO-0001-import --slug stamp-hook --class Danger --surface hook:dispatch-stamp --position off --hazard "<hazard>" --removal-procedure "<how it is removed>" --source order-work --check-level C
 ```
 
 The tag-out log reads back from the ledger: the open tags by default, every tag
-issued, open or closed, with `--all` (RP-12 rulings 4 and 110):
+issued, open or closed, with `--all`:
 
 ```bash
 uv run gz wp tag show
@@ -1055,7 +1054,7 @@ uv run gz wp tag show --all
 
 Once the order is frozen, the coordinator books a Repair dispatch on it, and that
 dispatch's subagent hangs each tag. The hang is the call stamped with the
-dispatch it names, so the main session cannot hang (RP-12 rulings 6, 131 and 133):
+dispatch it names, so the main session cannot hang:
 
 ```bash
 uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Repair --model sonnet
@@ -1067,7 +1066,7 @@ clearing. The coordinator dispatches no inspector: the runtime mints the QAI dis
 on a point and prints the brief to relay unaltered. Import the inspector's receipt into
 the order's acceptance, which a frozen order opens for inspections alone. The order
 commences only once each hanging point carries an accepted inspection with no finding,
-and reads ready only once every point does (RP-12 rulings 14, 236 and 242 to 248):
+and reads ready only once every point does:
 
 ```bash
 uv run gz wp inspect RP-0001-stamp --order RO-0001-import --point TAG-0001-stamp-hook/hang --model sonnet
@@ -1078,8 +1077,7 @@ uv run gz wp acceptance RO-0001-import review --receipt <path>
 Once the work is done and the order is commenced, the coordinator authorizes each
 tag's clearance from the main session. The hanging dispatch must be over: its
 subagent's end is booked when it stops, and a dispatch killed or abandoned is
-voided first. Every clearance records the repair activity not available (RP-12
-rulings 7, 114, 118 and 138):
+voided first. Every clearance records the repair activity not available:
 
 ```bash
 uv run gz wp tag authorize TAG-0001-stamp-hook
@@ -1089,10 +1087,9 @@ Then book a `Restoration` dispatch on the commenced order; its subagent clears e
 authorized tag, naming the position it found the surface in. A subagent that
 claimed the hanging dispatch is refused. Found as it was hung, the tag reads
 closed; found in any other position, `on` among them, the clear books a
-tag-discrepancy stop on the order instead, exits 3 and leaves the tag hung (RP-12
-rulings 6, 129 and 137 to 140). The coordinator authorizes the remedy, which admits a
+tag-discrepancy stop on the order instead, exits 3 and leaves the tag hung. The coordinator authorizes the remedy, which admits a
 `Restoration` dispatch and the clear on the stopped surface, and once the tag clears
-in position answers `tag-corrected` citing it (rulings 215 and 218):
+in position answers `tag-corrected` citing it:
 
 ```bash
 uv run gz wp dispatch RP-0001-stamp --order RO-0001-import --role Restoration --model sonnet
@@ -1111,7 +1108,7 @@ Each act of maintenance on a commenced order is booked in the maintenance record
 the dispatch that did the work, an `Implementer`, `SingleDriver` or `Restoration`,
 from its own subagent's stamped call: what was done and the measurement before and
 after, with the witness that measured them. The commit that lands the work names
-the entry's id in its subject (RP-12 rulings 8, 167 and 169 to 177):
+the entry's id in its subject:
 
 ```bash
 uv run gz wp entry book --dispatch D-<id> --slug stamp-import \
@@ -1121,7 +1118,7 @@ uv run gz wp entry book --dispatch D-<id> --slug stamp-import \
 
 Read the maintenance record with `gz wp entry show`: every entry, oldest first,
 each with its order's Gate 5 once the order closes, `not signed` until then. It
-writes nothing and any session may run it (RP-12 rulings 8 and 168):
+writes nothing and any session may run it:
 
 ```bash
 uv run gz wp entry show
@@ -1134,8 +1131,7 @@ dispatched performer records a find in the work from its own stamped call, its
 order read from its dispatch. A line blocks return to service, or is due by an
 event named in text. The coordinator alone clears it, citing an entry or a cleared
 tag of its package, or the open issue it was filed as, with root cause and
-corrective action on a blocking or recurring line (RP-12 rulings 9, 172 and 178 to
-181):
+corrective action on a blocking or recurring line:
 
 ```bash
 uv run gz wp discrepancy record --order RO-0001-import --slug hook-left-off \
@@ -1145,8 +1141,7 @@ uv run gz wp discrepancy clear DSC-0001-hook-left-off --entry ENT-0001-stamp-imp
 ```
 
 Read the list with `gz wp discrepancy show`: the open lines by default, every line
-with `--all`, each with its clear. It writes nothing and any session may run it
-(RP-12 rulings 9 and 168):
+with `--all`, each with its clear. It writes nothing and any session may run it:
 
 ```bash
 uv run gz wp discrepancy show
@@ -1174,8 +1169,7 @@ uv run gz wp req accept-start <REQ-id> --attestor g0 --operator-text "<the opera
 ```
 
 A capability groups outcomes in the catalog and is written on the operator's word
-when its first real outcome needs it, its code the family's next number, never typed
-(RP-11 rulings 6 and 7):
+when its first real outcome needs it, its code the family's next number, never typed:
 
 ```bash
 uv run gz catalog capability --family SES --name "<name>" --scope "<one sentence>"
@@ -1183,8 +1177,7 @@ uv run gz catalog capability --family SES --name "<name>" --scope "<one sentence
 
 An outcome is admitted under a capability on the operator's word, with its REQs or with
 none, its ids and code minted; the ledger is written before the store, and a store write
-that fails is finished with `--resume`, which restores exactly what was admitted or stops
-(RP-11 ruling 1; Path 1):
+that fails is finished with `--resume`, which restores exactly what was admitted or stops:
 
 ```bash
 uv run gz catalog admit --capability RQW1 --slug <slug> --statement "<what it delivers>" \
@@ -1287,8 +1280,7 @@ and when another requirement supersedes it, the refusal naming each one to
 freeze instead. It approves each alteration the package plans that no earlier order's
 freeze approved. Commencement is the coordinator's call from the main session, and
 waits until every tag issued on the order is hung; an order with no tag commences
-only with `--no-isolation "<why>"`, and an order an exit stopped owes neither
-(RP-12 rulings 108, 117, 143 and 144). Commencing crosses the airlock inward on
+only with `--no-isolation "<why>"`, and an order an exit stopped owes neither. Commencing crosses the airlock inward on
 the package's slice:
 
 ```bash
@@ -1300,14 +1292,13 @@ uv run gz wp order commence RO-0001-import --evidence "<what justifies it>"
 Once the order is commenced, its work runs through the package's run verbs with
 `--order`. An implementing or review dispatch takes only a requirement the
 order's freeze holds; a Restoration dispatch, the craftsman's that clears the
-order's tags, names none, its subject the order (RP-12 ruling 132); a block
+order's tags, names none, its subject the order; a block
 on the order holds that order alone until its resolver answers it, you for the
 operator's decision owed and the coordinator for rework or an unclear procedure
-(`gz wp unblock --answer`, RP-12 ruling 13), or you lift it without a resolution
-(`gz wp unblock --lift`, rulings 222 and 223), while the package's other orders carry
+(`gz wp unblock --answer`), or you lift it without a resolution
+(`gz wp unblock --lift`), while the package's other orders carry
 on; a frozen order not yet commenced fences production writes to its
-footprint alone, even with the hangar open, until it commences (RP-12 rulings 116
-and 146); and a blocked, accepted or stopped order fences production writes
+footprint alone, even with the hangar open, until it commences; and a blocked, accepted or stopped order fences production writes
 across the tree, as a package does. `gz wp runs` reports the order's run:
 
 ```bash
@@ -1325,7 +1316,7 @@ file lies in the package's sealed footprint, the order and requirement stores
 aside; an order stopped by an exit is excused, but whether it read ready is
 booked, and its Gate 5 proceeds only on that. Every tag the order hung must be
 cleared first, a stopped order's too, and the refusal names each tag and the
-clear's steps (refusal 6, RP-12 ruling 142). Accepting crosses the airlock
+clear's steps. Accepting crosses the airlock
 outward:
 
 ```bash
@@ -1372,7 +1363,7 @@ uv run gz handoff archive --older-than 30d
 To move one named handoff aside, `--handoff <path>` asks no age and may move a chained one,
 since a `continues_from` link resolves into `archive/`; it is the recovery for a hangar
 handoff that `gz check`'s `Handoff turnover replay` step refuses, one that never carried a
-composed Shift Turnover (RP-12 rulings 291, 292 and 295). A handoff a guard keeps exits 3:
+composed Shift Turnover. A handoff a guard keeps exits 3:
 
 ```bash
 uv run gz handoff archive --handoff .gzkit/handoffs/<timestamp>-<slug>.md --dry-run
@@ -2313,7 +2304,7 @@ DIRECTIVE binds in full (in safe mode only its trackability binds, the fixes wai
 the exit except lint and fast-static debt; `.gzkit/rules/mx-mode.md`).
 
 ```bash
-# Every opening serves a return to service package (W32): write it first
+# Every opening serves a return to service package: write it first
 uv run gz mx rts new --slug c-check --why "The scheduled C check." --check C
 
 # Open the hangar under it (operator only — not delegable to an agent)
@@ -2331,7 +2322,7 @@ uv run gz mx renew --attestor g0
 # Return to service — hard gate (every guard at full strength; you sign on all-green, your words recorded)
 uv run gz mx exit --attestor g0 --operator-text "<your exact words>"
 
-# The return to service package each opening serves (W32): write it, add packages, bind an older session once
+# The return to service package each opening serves: write it, add packages, bind an older session once
 uv run gz mx rts new --slug <slug> --why "<why it is out of service>" --contract <contract path>
 uv run gz mx rts carry RTS-0001 RP-0002-identity-seam
 uv run gz mx rts bind RTS-0001 --attestor g0 --operator-text "<your exact words>"

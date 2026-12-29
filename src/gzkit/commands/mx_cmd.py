@@ -295,7 +295,7 @@ def _resolve_contract(root: Path, mode: str, contract: str | None) -> str:
         sys.exit(1)
 
 
-_RTS_CITE = "(W32; contract § Rulings of 2026-12-10, act 4 decisions 4 and 6; GHI #1303)"
+_RTS_CITE = "(contract § Rulings of 2026-12-10; GHI #1303)"
 _RTS_RULING = f"every opening of the flag has a return to service package {_RTS_CITE}"
 
 
@@ -307,7 +307,7 @@ def _refuse_entry(message: str, code: int) -> NoReturn:
 def _resolve_rts(root: Path, mode: str, rts: str, contract: str | None) -> tuple[str, str | None]:
     """Return the RTS an opening cites and the contract it opens under, or exit with the reason.
 
-    The package must be in the store, not closed and backing no opening (W32). Ruling 6
+    The package must be in the store, not closed and backing no opening. The ruling
     (A): the drydock opens under an incident's package and reads its contract from the
     record, a disagreeing ``--contract`` refused; the hangar opens under a check level's.
 
@@ -383,7 +383,7 @@ def mx_enter_cmd(
     ``reason`` or ``attestor`` fails closed with exit 1. Safe mode, the
     toggle (GHI #1244), requires a readable ``contract``; the hangar refuses a
     contract. ``mode`` carries the commanded level in the ledger's own words. ``rts`` is
-    the return to service package the opening serves, required (W32, GHI #1303): the
+    the return to service package the opening serves, required (GHI #1303): the
     drydock reads its contract from it, and the hangar needs a check level's.
     """
     if not reason.strip():
@@ -411,7 +411,7 @@ def mx_enter_cmd(
 
     # Acquire the session on the lock_manager token rail to serialize concurrent entry.
     # The MX session mints its own id, never a harness session's, which each /clear
-    # replaces, and that id holds the lease (RP-12 rulings 3 and 149).
+    # replaces, and that id holds the lease.
     session_id = str(uuid.uuid4())
     lock = LockData(
         obpi_id=marker.SESSION_LOCK_KEY,
@@ -483,8 +483,8 @@ def _mx_session_closed_event(
     """Build the mx_session_closed ledger event (the exit anchor), return to service.
 
     Typed by :class:`gzkit.events.MxSessionClosedEvent` at parse time; the operator's
-    words are recorded on it (RP-12 ruling 224), and the return to service package it
-    closes, its closing event (act 4 decision 5).
+    words are recorded on it, and the return to service package it
+    closes, its closing event.
 
     Returns:
         The ``mx_session_closed`` :class:`LedgerEvent`.
@@ -509,10 +509,10 @@ def _default_run_guards(project_root: Path) -> int:
 
 
 def _refuse_exit_call(attestor: str, operator_text: str, *, called_by_subagent: bool) -> None:
-    """Refuse an exit that is not the operator's act, before anything is read (RP-12 224).
+    """Refuse an exit that is not the operator's act, before anything is read.
 
     The shared operator's mark (`gzkit.attestor.operator_mark`): a call stamped as a
-    subagent's exits 3, as ``gz wp close`` refuses one (ruling 77); a blank attestor or
+    subagent's exits 3, as ``gz wp close`` refuses one; a blank attestor or
     blank words exit 1. Nothing is read or written.
     """
     mark = operator_mark(
@@ -541,11 +541,10 @@ def mx_exit_cmd(
 ) -> None:
     """Hard gate: re-run every guard at full strength; write mx_session_closed on all-green.
 
-    Return to service, the operator's act (RP-12 rulings 32 and 224): it takes the
-    attestor and the operator's words verbatim, failing closed when either is blank, and
-    refuses a call the dispatch stamp marks as a subagent's at exit 3 before anything
-    is read or written, as ``gz wp close`` does (ruling 77). The words are recorded on
-    ``mx_session_closed``.
+    Return to service, the operator's act: it takes the attestor and the operator's
+    words verbatim, failing closed when either is blank, and refuses a call the dispatch
+    stamp marks as a subagent's at exit 3 before anything is read or written, as ``gz wp
+    close`` does. The words are recorded on ``mx_session_closed``.
 
     Holds the marker through the re-run, marked ``exiting``, so checkpoint.resolve()
     demotes nothing and every guard emits at real severity, while the marker stays
@@ -589,7 +588,7 @@ def mx_exit_cmd(
         # operator review BEFORE the close signature is taken (REQ-06-03). The log is
         # derived from the ledger events + commits in the enter→exit window, so it
         # cannot be hand-narrated or forgotten. It is the maintenance record's view, and a
-        # record or a git it cannot read takes no signature (RP-12 rulings 166, 190, 193).
+        # record or a git it cannot read takes no signature.
         # Its text is performers' and commit authors', so it prints as written: no markup,
         # emoji codes, highlighting or rewrapping.
         try:
@@ -754,7 +753,7 @@ def mx_renew_cmd(attestor: str, project_root: Path | None = None) -> None:
         root,
         LockData(
             obpi_id=marker.SESSION_LOCK_KEY,
-            # The MX session holds the lease, whichever harness session renews it (3, 149).
+            # The MX session holds the lease, whichever harness session renews it.
             agent=held.session_id,
             pid=os.getpid(),
             session_id=held.session_id,

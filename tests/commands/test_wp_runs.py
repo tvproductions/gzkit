@@ -1,9 +1,9 @@
-"""``gz wp runs`` and the position on ``gz wp show`` (RO-14 tranche 1, act 3).
+"""``gz wp runs`` and the position on ``gz wp show``.
 
 GHI #1203 read on the work-package surface: for every run in flight, an operator
 command reports what the ledger says the run has reached, with no marker on disk
 and whatever its age. The position is replayed from the rows the package's verbs
-already book (the specification's ruling 18), so there is no second row to lose.
+already book (the specification's), so there is no second row to lose.
 """
 
 import json
@@ -18,7 +18,7 @@ from tests.governance.test_catalog import seat_starts
 
 _FIRST = "WP-0001-older"
 _SECOND = "WP-0002-later"
-#: Each package's frozen REQs: a package's run is a work package's (RP-12 ruling 44).
+#: Each package's frozen REQs: a package's run is a work package's.
 _BASELINES = {_FIRST: ("REQ-0001-stamp", "REQ-0002-import"), _SECOND: ("REQ-0003-other",)}
 _OUTCOME = {
     "id": "OUT-0011-ses1-1",
@@ -264,7 +264,7 @@ class TestRunsRendering(_RunsCase):
         self.assertIn("REQ-0001-stamp@1", result.output)
 
     def test_the_report_prints_a_stops_booking(self) -> None:
-        """RP-12 ruling 235: a run's standing stop is printed with its booking."""
+        """A run's standing stop is printed with its booking."""
         self._commence(_FIRST)
         result = self.runner.invoke(
             main,

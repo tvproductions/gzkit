@@ -1,9 +1,8 @@
-"""`gz wp inspect` and the inspection before commencement, through the CLI (RP-12 O6 task 2).
+"""`gz wp inspect` and the inspection before commencement, through the CLI.
 
-A tag hung on a frozen order owes its hanging point (ruling 242); `gz wp inspect` mints
-the QAI dispatch and prints its brief (rulings 236, 245 and 246); the frozen order's
-acceptance admits the inspection alone (ruling 248), and the signed point lets the order
-commence (ruling 243).
+A tag hung on a frozen order owes its hanging point; `gz wp inspect` mints the QAI
+dispatch and prints its brief; the frozen order's acceptance admits the inspection
+alone, and the signed point lets the order commence.
 """
 
 import json
@@ -65,7 +64,7 @@ class InspectCli(_FrozenHungCase):
         self.assertEqual(len(self.rows("work_package_dispatched")), before)
 
     def test_an_unreadable_pair_receipt_exits_1_and_books_nothing(self) -> None:
-        """Ruling 274: the command reads the pair from disk before the writer (O6 finding 19)."""
+        """The command reads the pair from disk before the writer (O6 finding 19)."""
         # given a --pair-receipt naming no file
         before = len(self.rows("work_package_dispatched"))
         # when the verb is run with it
@@ -75,7 +74,7 @@ class InspectCli(_FrozenHungCase):
         self.assertEqual(len(self.rows("work_package_dispatched")), before)
 
     def test_a_pair_receipt_its_runs_contradict_exits_1_and_books_nothing(self) -> None:
-        """Ruling 274: a pair is believed only where its runs' receipts agree (finding 19)."""
+        """A pair is believed only where its runs' receipts agree (finding 19)."""
         # given a well-formed pair receipt whose red and green receipts were never written
         pair = {
             "schema": "gzkit.arb.pair_receipt.v1", "timestamp_utc": "2026-12-03T00:00:00Z",
@@ -112,20 +111,20 @@ class InspectionBeforeCommencement(_FrozenHungCase):
         return _raised(lambda: record_review(Path.cwd(), _ORDER, receipt))
 
     def test_commencement_is_refused_until_the_hanging_point_is_inspected(self) -> None:
-        """Ruling 243: the refusal names the point and the verb that mints its inspection."""
+        """The refusal names the point and the verb that mints its inspection."""
         output = " ".join(self.wp("order", "commence", _ORDER, "--evidence", "E", code=3).split())
         self.assertIn(_POINT, output)
         self.assertIn("gz wp inspect", output)
 
     def test_the_frozen_orders_inspection_signs_the_point_and_it_commences(self) -> None:
-        """Rulings 243 and 248: the inspection is imported before the work, then it commences."""
+        """The inspection is imported before the work, then it commences."""
         self.assertIsNone(self.import_inspection())
         booked = self.rows("acceptance_recorded")[-1]
         self.assertEqual((booked["check_tier"], booked["point"]), ("inspection", _POINT))
         self.wp("order", "commence", _ORDER, "--evidence", "E")
 
     def test_the_frozen_orders_acceptance_refuses_a_proof_and_a_second_person_review(self) -> None:
-        """Ruling 248: a proof, a second-person review and a human review wait on commencement."""
+        """A proof, a second-person review and a human review wait on commencement."""
         proof = Proof.model_construct(obligation_id="REQ-0001-stamp", input_digest="d", id="p-1")
         self.assertIsInstance(
             _raised(lambda: record_proof(Path.cwd(), _ORDER, proof)),

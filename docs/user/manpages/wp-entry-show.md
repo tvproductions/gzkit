@@ -20,31 +20,30 @@ gz wp entry show [OPTIONS]
 ## Description
 
 The maintenance record is ledger events, and the record is a Layer 3 view
-rendered from them, never edited (RP-12 rulings 8 and 168). `gz wp entry show`
+rendered from them, never edited. `gz wp entry show`
 renders it. `docs/governance/RP-0012-contractor-kit.md` § Rulings holds the
 rulings cited here.
 
-- Each entry is a block of labelled lines, the form ruling 126 gave the tag-out
+- Each entry is a block of labelled lines, the form the ruling gave the tag-out
   log: its id, order and package, then when it was booked, the performer (the
   dispatch that booked it with [`gz wp entry book`](wp-entry-book.md)), what was
   done, the measurement before and after, the witness that measured them, the MX
   session, the commits that landed it and its Gate 5, one line each. The block is
   the record's one block: the MX log that [`gz mx exit`](mx-exit.md) renders
-  writes each entry with it too (ruling 191).
+  writes each entry with it too.
 - The Landed line names each commit in HEAD's ancestry whose subject names the
-  entry, `(ENT-nnnn-<slug>)` (ruling 170), as `<sha12> <subject>`, newest first,
+  entry, `(ENT-nnnn-<slug>)`, as `<sha12> <subject>`, newest first,
   a second commit on the line under the first. The subject is read as git reads
   it, the message's first paragraph with its lines joined; an id in the body
-  alone lands nothing. An entry no commit names reads `not landed` (rulings 167
-  and 192). The MX log joins the same way over its window's commits, through the
+  alone lands nothing. An entry no commit names reads `not landed`. The MX log joins the same way over its window's commits, through the
   same git reader and the same join.
 - When git cannot be read (not installed, the project not a repository, or one
   with no commit yet), every Landed line reads `commits could not be read:
-  <cause>` in place of `not landed`, and the verb still exits 0 (ruling 193).
+  <cause>` in place of `not landed`, and the verb still exits 0.
 - The Gate 5 line is the signature 14 CFR § 43.9(a) asks of the approver: the
   order's close at Gate 5, as `<attestor>, <decision>, <when>`, once
   [`gz wp order close`](wp-order-close.md) closes the order, and `not signed`
-  until then (ruling 8). The decision is printed as booked, so a `terminate` or
+  until then. The decision is printed as booked, so a `terminate` or
   `pause` reads as one.
 - With no entry booked, it prints `No entry has been booked.`
 - `--json` prints a list, oldest first: each entry's `entry_booked` event, as

@@ -1586,10 +1586,10 @@ def subprocess_completed(stdout: str = "", returncode: int = 0):
 class TestSessionStartBudgetIsReadAndSelfChecked(unittest.TestCase):
     """The orientation reads its budget from the budget file and measures itself.
 
-    Operator ruling A, 2026-10-18 (drydock RO-1 act f, GHI #1249): the validator
-    cannot run the orientation, which reaps locks and appends ledger rows, so the
-    orientation checks its own rendered size against
-    ``data/instructions_files_budget.json`` § injected_hook_text at every boot.
+    Operator ruling A, 2026-10-18 (RP-0001 act f, GHI #1249): the validator cannot run
+    the orientation, which reaps locks and appends ledger rows, so the orientation
+    checks its own rendered size against ``data/instructions_files_budget.json`` §
+    injected_hook_text at every boot.
     """
 
     @override
@@ -2046,7 +2046,7 @@ class LiveCampaignCarriesItsSteeringMarkerTests(unittest.TestCase):
 
 
 class TestSessionStartIsOneChannelUnderBudget(unittest.TestCase):
-    """The orientation is the one session-start channel, under 4 KB (drydock RO-1 act a).
+    """The orientation is the one session-start channel, under 4 KB (RP-0001 act a).
 
     Measured 2026-10-17: the agent received the handoff advisement twice
     (``additionalContext`` and ``initialUserMessage``, 1,743 B each), the
@@ -2289,7 +2289,7 @@ class TestMxHangarReachesSessionStart(unittest.TestCase):
 
     def test_a_hangar_past_its_lease_is_booked_once_and_announced(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = self._root(tmp, self.now - timedelta(hours=30), with_marker=True)
+            root = self._root(tmp, self.now - timedelta(days=8), with_marker=True)
             first = self.mod.collect_mx_hangar(root, self.now)
             second = self.mod.collect_mx_hangar(root, self.now + timedelta(hours=1))
             events = self._ledger_events(root)
@@ -2305,7 +2305,7 @@ class TestMxHangarReachesSessionStart(unittest.TestCase):
         from gzkit.governance.trust_audits import mx_hardening  # noqa: PLC0415
 
         with tempfile.TemporaryDirectory() as tmp:
-            root = self._root(tmp, self.now - timedelta(hours=30), with_marker=True)
+            root = self._root(tmp, self.now - timedelta(days=8), with_marker=True)
             found = self.mod.collect_mx_hangar(root, self.now)
             expected = [f.message for f in mx_hardening.mx_hardening_findings(root, now=self.now)]
         self.assertEqual([f["message"] for f in found["findings"]], expected)
@@ -2366,7 +2366,7 @@ class TestMxHangarReachesSessionStart(unittest.TestCase):
             if name.startswith("collect_") and name not in {"collect_state", "collect_mx_hangar"}
         ]
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
-            root = self._root(tmp, self.now - timedelta(hours=30), with_marker=True)
+            root = self._root(tmp, self.now - timedelta(days=8), with_marker=True)
             for name in others:
                 stack.enter_context(mock.patch.object(self.mod, name, return_value=None))
             state = self.mod.collect_state(root, self.now)

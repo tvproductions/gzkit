@@ -22,20 +22,17 @@ gz wp attach <WP-id> --issue <n>... [OPTIONS]
 ## Description
 
 A repair order carries one or more GitHub issues, and each issue belongs to
-exactly one repair package (RO-5 ruling 2). An issue another package already
+exactly one repair package. An issue another package already
 holds, or an issue on a work package, exits 3 and the record is unchanged.
-A repair package never freezes, since its orders carry the run (RP-12 ruling 44),
+A repair package never freezes, since its orders carry the run,
 so it takes issues while it is initiated; a closed package takes no new issue, and
-another issue is a new package. An issue is never a run's subject or obligation
-(ruling 64): an order's REQ cites it as its problem report. Each issue
+another issue is a new package. An issue is never a run's subject or obligation: an order's REQ cites it as its problem report. Each issue
 attached is labeled `repair` and commented with the package id, and
-for a drydock package the old names that resolve to it in parentheses (ruling 7;
-requirements model § 13.3); the label is created when the repository
+for a drydock package the old names that resolve to it in parentheses (requirements model § 13.3); the label is created when the repository
 lacks it. The edit is checked first, then GitHub is tagged, then the record is
-written, so a failed `gh` call exits 2 and writes nothing (RO-5 tranche 3,
-operator rulings of 2026-10-28).
+written, so a failed `gh` call exits 2 and writes nothing (operator rulings of 2026-10-28).
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 

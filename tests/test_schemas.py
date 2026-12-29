@@ -410,7 +410,7 @@ _EVENT_MODELS: dict[str, type[BaseModel]] = {
     # Surface-weight band/floor recalibration witness (ADR-0.0.33 AP#3, GHI #791)
     "surface_weight_recalibrated": SurfaceWeightRecalibratedEvent,
     "report_published": ReportPublishedEvent,
-    # The requirements catalog's Layer-2 records (drydock RO-3 tranche 2)
+    # The requirements catalog's Layer-2 records (RP-0003)
     "outcome_transitioned": OutcomeTransitionedEvent,
     "catalog_req_admitted": CatalogReqAdmittedEvent,
     "catalog_edited": CatalogEditedEvent,
@@ -420,10 +420,10 @@ _EVENT_MODELS: dict[str, type[BaseModel]] = {
     "adr_edition_approved": AdrEditionApprovedEvent,
     "adr_retired": AdrRetiredEvent,
     "req_proof_recorded": ReqProofRecordedEvent,
-    # The work-package lifecycle and change ladder (drydock RO-5 tranche 1)
+    # The work-package lifecycle and change ladder (RP-0005)
     "work_package_transitioned": WorkPackageTransitionedEvent,
     "work_package_changed": WorkPackageChangedEvent,
-    # An issue closed against its repair package (drydock RO-5 tranche 3)
+    # An issue closed against its repair package (RP-0005)
     "work_package_issue_closed": WorkPackageIssueClosedEvent,
     "work_package_dispatched": WorkPackageDispatchedEvent,
     "dispatch_claimed": DispatchClaimedEvent,
@@ -431,19 +431,19 @@ _EVENT_MODELS: dict[str, type[BaseModel]] = {
     "dispatch_voided": DispatchVoidedEvent,
     "work_package_blocked": WorkPackageBlockedEvent,
     "work_package_unblocked": WorkPackageUnblockedEvent,
-    # An order's lifecycle (RP-12 O2 task 3)
+    # An order's lifecycle
     "order_transitioned": OrderTransitionedEvent,
-    # The tag-out log's issue (RP-12 O3 task 2)
+    # The tag-out log's issue
     "tag_issued": TagIssuedEvent,
-    # The tag-out log's hang (RP-12 O3 task 3)
+    # The tag-out log's hang
     "tag_hung": TagHungEvent,
-    # The tag-out log's clearance authorized (RP-12 O3 task 4)
+    # The tag-out log's clearance authorized
     "tag_clearance_authorized": TagClearanceAuthorizedEvent,
-    # The tag-out log's clear (RP-12 O3 task 4)
+    # The tag-out log's clear
     "tag_cleared": TagClearedEvent,
-    # The maintenance record's entry (RP-12 O4 task 1)
+    # The maintenance record's entry
     "entry_booked": EntryBookedEvent,
-    # The list of discrepancies' line and its clear (RP-12 O4 task 2)
+    # The list of discrepancies' line and its clear
     "discrepancy_recorded": DiscrepancyRecordedEvent,
     "discrepancy_cleared": DiscrepancyClearedEvent,
     # Reversible retirement of OBPIs whose parent ADR demoted to pool (GHI #584)
@@ -821,7 +821,7 @@ class TestUnownedRatchetUpdatedOwningArm(unittest.TestCase):
         self.assertNotIn("section", event.extra)
 
     def test_the_schema_types_the_dispatch_record_fields(self) -> None:
-        """RP-12 ruling 1: the dispatch id and intended root are typed on disk,
+        """The dispatch id and intended root are typed on disk,
         nullable and not required, since rows booked before the ruling lack them."""
         entry = load_schema("ledger")["events"]["work_package_dispatched"]
         for field in ("dispatch_id", "intended_root"):
@@ -1500,12 +1500,12 @@ class TestMxSessionOpenedCarriesItsMode(unittest.TestCase):
 class TestDiscrepancySchemaHoldsTheModelsBounds(unittest.TestCase):
     """A discrepancy row the typed models refuse fails `gz validate --ledger` too.
 
-    RP-12 O4 task 2's review: `DiscrepancyRecordedEvent.due_by`, and
-    `DiscrepancyClearedEvent.root_cause` and `corrective_action`, carry
-    `min_length=1`, and `ghi` carries `ge=1`, while the schema declared only the
-    type, so such a row validated and then broke `gz wp discrepancy show`. Its
-    re-review: the id fields' `pattern` was declared and read by nothing, so a
-    malformed id validated the same way (operator, 2026-11-20: "fix pattern now").
+    RP-0012's review: `DiscrepancyRecordedEvent.due_by`, and
+    `DiscrepancyClearedEvent.root_cause` and `corrective_action`, carry `min_length=1`,
+    and `ghi` carries `ge=1`, while the schema declared only the type, so such a row
+    validated and then broke `gz wp discrepancy show`. Its re-review: the id fields'
+    `pattern` was declared and read by nothing, so a malformed id validated the same way
+    (operator, 2026-11-20: "fix pattern now").
     """
 
     _RECORDED: ClassVar[dict[str, object]] = {

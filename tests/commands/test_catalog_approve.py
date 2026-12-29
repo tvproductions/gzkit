@@ -1,4 +1,4 @@
-"""``gz catalog approve``: the operator's approval of an outcome's specification (RP-11 Path 1).
+"""``gz catalog approve``: the operator's approval of an outcome's specification.
 
 Requirements model § 13.6 correction 2 and the event's shape ruled 2026-12-17: the ledger
 records the approved document's commit and the exact REQ set, at least one (operator,

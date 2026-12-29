@@ -1,12 +1,11 @@
-"""The tag-out log's leaf row readers: RP-12 ruling 141.
+"""The tag-out log's leaf row readers: the ruling.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the typed readers of
-the four tag events live in `gzkit.mx.tag_rows`, which imports only the events
-and the ledger, so the order writer and the repair package's close can read the
-tags issued on an order without importing `gzkit.mx.tag_out` (ruling 141). An
-order's standing names its tags issued, those not hung (ruling 108) and those
-hung and not cleared (refusal 6, rulings 129 and 142). A malformed row is
-refused by the one reader, never read past.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the typed readers of the four tag
+events live in `gzkit.mx.tag_rows`, which imports only the events and the ledger, so the
+order writer and the repair package's close can read the tags issued on an order without
+importing `gzkit.mx.tag_out`. An order's standing names its tags issued, those not hung
+and those hung and not cleared. A malformed row is refused by the one reader, never read
+past.
 """
 
 import json
@@ -131,12 +130,12 @@ class _RowsCase(unittest.TestCase):
 
 class OrderTagsTests(_RowsCase):
     def test_an_order_with_no_tag_has_an_empty_standing(self) -> None:
-        """Ruling 117: an order with no tag issued is the case a no-isolation statement covers."""
+        """An order with no tag issued is the case a no-isolation statement covers."""
         standing = order_tags(self.ledger, _ORDER)
         self.assertEqual((standing.issued, standing.unhung, standing.hung_uncleared), ((), (), ()))
 
     def test_the_standing_names_issued_unhung_and_hung_uncleared_tags(self) -> None:
-        """Rulings 108, 129 and 142: unhung blocks commencement, hung-uncleared acceptance."""
+        """Unhung blocks commencement, hung-uncleared acceptance."""
         for n in (1, 2, 3):
             self.issue(n)
         self.hang(2)
@@ -148,14 +147,14 @@ class OrderTagsTests(_RowsCase):
         self.assertEqual(standing.hung_uncleared, (_tag_id(2),))
 
     def test_another_orders_tags_are_not_counted(self) -> None:
-        """Ruling 108: commencement waits on the tags issued on its own order."""
+        """Commencement waits on the tags issued on its own order."""
         self.issue(1, _OTHER)
         self.hang(1, _OTHER)
         standing = order_tags(self.ledger, _ORDER)
         self.assertEqual((standing.issued, standing.hung_uncleared), ((), ()))
 
     def test_a_malformed_tag_row_is_refused_not_read_past(self) -> None:
-        """Rulings 4 and 141: one reader refuses a row its shape does not admit."""
+        """One reader refuses a row its shape does not admit."""
         row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({**row, "ts": "2026-11-18T00:00:00+00:00"}) + "\n")

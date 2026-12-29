@@ -2,7 +2,7 @@
   "$defs": {
     "CheckSpecification": {
       "additionalProperties": false,
-      "description": "A scheduled check's specification: its level, one of the two out of service (W32).\n\n`safe-mode-doctrine.md` \u00a7 The four check levels: A and B are line work under no flag,\nso only C and D open one (contract \u00a7 Rulings of 2026-12-10, act 4 decision 2).",
+      "description": "A scheduled check's specification: its level, one of the two out of service.\n\n`safe-mode-doctrine.md` \u00a7 The four check levels: A and B are line work under no flag,\nso only C and D open one (contract \u00a7 Rulings of 2026-12-10).",
       "properties": {
         "check": {
           "description": "The check level.",
@@ -22,7 +22,7 @@
     },
     "ContractSpecification": {
       "additionalProperties": false,
-      "description": "An incident's specification: the contract written from its diagnosis (W32).",
+      "description": "An incident's specification: the contract written from its diagnosis.",
       "properties": {
         "contract": {
           "description": "The contract's project-relative path.",
@@ -39,7 +39,7 @@
     },
     "ReturnToServicePackage": {
       "additionalProperties": false,
-      "description": "One return to service package, `RTS-nnnn-<slug>`: why the vessel is out of service.\n\nW32 and W80, the shape ruled in the contract's \u00a7 Rulings of 2026-12-10 (act 4,\ndecisions 1 and 2): one per opening of the out-of-service flag, naming its\nspecification, exactly one of a contract or a check level, and the work and repair\npackages it carries. Its opening, binding and close live only in the ledger, so no\nfield carries them.",
+      "description": "One return to service package, `RTS-nnnn-<slug>`: why the vessel is out of service.\n\nW32 and W80, the shape ruled in the contract's \u00a7 Rulings of 2026-12-10: one per\nopening of the out-of-service flag, naming its specification, exactly one of a\ncontract or a check level, and the work and repair packages it carries. Its opening,\nbinding and close live only in the ledger, so no field carries them.",
       "properties": {
         "id": {
           "description": "`RTS-nnnn-<slug>`.",
@@ -86,7 +86,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`data/catalog/return_to_service.json`, edited only through `gz mx rts` (act 4).",
+  "description": "`data/catalog/return_to_service.json`, edited only through `gz mx rts`.",
   "properties": {
     "_doc": {
       "description": "What the file is.",

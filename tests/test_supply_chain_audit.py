@@ -1,4 +1,4 @@
-"""The `Supply chain audit` step: `uv audit` over the lock, full tier only (RO-9 tranche 5).
+"""The `Supply chain audit` step: `uv audit` over the lock, full tier only.
 
 `docs/governance/RP-0009-astral-toolchain.md` § Tranches, row 5. The step
 asks OSV about every locked package and fails on a known vulnerability or

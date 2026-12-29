@@ -7,7 +7,7 @@ runtime symlinks that ``uv build`` refuses, and the tag is immutable. The
 These tests assert what that path must guarantee: it builds the named tag
 (not main), verifies that tag's own version, drops the scratch before
 building, and leaves the binaries and release body to the tag-push run. Since
-RO-9 tranche 3 the `dist` job builds and the `pypi` job publishes.
+RP-0009 the `dist` job builds and the `pypi` job publishes.
 """
 
 import unittest
@@ -32,7 +32,7 @@ def _step_index(steps: list[dict[str, Any]], needle: str) -> int:
 
 
 class TestPypiDispatch(unittest.TestCase):
-    """Since RO-9 tranche 3, `dist` builds the named tag and `pypi` publishes it."""
+    """Since RP-0009, `dist` builds the named tag and `pypi` publishes it."""
 
     @override
     def setUp(self) -> None:
@@ -76,7 +76,7 @@ class TestPypiDispatch(unittest.TestCase):
 
 
 class TestPublishThroughUv(unittest.TestCase):
-    """RO-9 tranche 3: the build holds no credential, and a published version is left alone."""
+    """The build holds no credential, and a published version is left alone."""
 
     @override
     def setUp(self) -> None:

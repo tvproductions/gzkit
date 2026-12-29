@@ -1,4 +1,4 @@
-"""Tests for resolving an external tool before gzkit spawns it (RO-9 tranche 4, S607).
+"""Tests for resolving an external tool before gzkit spawns it (S607).
 
 A bare ``"git"`` in an argv lets the operating system choose the binary, and on
 Windows ``CreateProcess`` tries the current directory before ``PATH``, so a

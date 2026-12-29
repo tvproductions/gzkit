@@ -228,8 +228,7 @@ def _execute(
     keyed by an OBPI's ``obpi_id`` as typed, and ``init``, ``prove`` and
     ``status`` resolve nothing; a package's or order's name was already read to
     its stored id at the verb's entry (:func:`_stored_run_id`). A work package has
-    no launch, so it marks no boundary: its position is replayed from its own rows
-    (ruling 18).
+    no launch, so it marks no boundary: its position is replayed from its own rows.
 
     Returns:
         Tuple of (result payload dict, whether the action succeeded).
@@ -353,8 +352,7 @@ def _execute_review(
             root,
             acceptance_ledger(root).path,
             why=(
-                "to book the inspector's lines under. Each line records the MX session open "
-                "at it (RP-12 rulings 9 and 251)"
+                "to book the inspector's lines under. Each line records the MX session open at it"
             ),
             again="import the review",
         ),
@@ -362,7 +360,7 @@ def _execute_review(
     if review.stage == "adversarial":
         _record_review_round(root, launch_id)
     payload = review.model_dump(mode="json")
-    # Ruling 235: the deficiency stop a refuted inspection leaves standing prints its booking.
+    # The deficiency stop a refuted inspection leaves standing prints its booking.
     booked = inspector_stop_booking(root, obpi_id) if review.stage == "inspection" else None
     if booked is not None:
         payload["stop_booked_at"] = booked

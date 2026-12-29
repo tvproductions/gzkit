@@ -1,4 +1,4 @@
-"""The identity seam's composition and spelling-fallback helpers (drydock RO-2 tranche 5).
+"""The identity seam's composition and spelling-fallback helpers (RP-0002).
 
 `docs/governance/RP-0002-identity-seam.md` § The seam, item 3 and § Tranches
 row 5. Nothing outside the seam composes an id from parts, scans a child prefix,

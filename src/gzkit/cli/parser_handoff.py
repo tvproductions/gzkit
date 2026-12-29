@@ -377,7 +377,7 @@ def register_handoff_parsers(commands: argparse._SubParsersAction[StableArgument
 def _register_handoff_archive(
     handoff_sub: argparse._SubParsersAction[StableArgumentParser],
 ) -> None:
-    """Register ``gz handoff archive``: by age, or one named handoff (RP-12 ruling 291)."""
+    """Register ``gz handoff archive``: by age, or one named handoff."""
     p_archive = handoff_sub.add_parser(
         "archive",
         help="Move old handoffs, or one named handoff, into .gzkit/handoffs/archive/",

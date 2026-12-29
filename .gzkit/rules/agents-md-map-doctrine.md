@@ -14,7 +14,7 @@ description: Map-not-encyclopedia shape invariant for per-turn agent instruction
 
 # Map-Not-Encyclopedia Doctrine (gzkit)
 
-> **Rule version:** `0.14.0` — the rule also loads on the canon it governs (`.gzkit/corpus/**`, `.gzkit/rules/**`, `.gzkit/skills/**`), since the three generated surfaces are never edited by hand (RP-7 held ruling H13, operator, 2026-11-14: *"A: Keep, re-scope"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#agents-md-map-doctrinemd).
+> **Rule version:** `0.14.0` — the rule also loads on the canon it governs (`.gzkit/corpus/**`, `.gzkit/rules/**`, `.gzkit/skills/**`), since the three generated surfaces are never edited by hand (operator, 2026-11-14: *"A: Keep, re-scope"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#agents-md-map-doctrinemd).
 
 ## Invariant
 

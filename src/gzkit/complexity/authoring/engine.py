@@ -2,7 +2,7 @@
 
 The engine reads a Python source file, scores each function's cyclomatic
 complexity with Lizard (:func:`gzkit.complexity.functions.scored_functions`;
-Radon's ``cc_visit`` until RO-9 tranche 4), invokes the ADR-0.0.29-02
+Radon's ``cc_visit`` until RP-0009), invokes the ADR-0.0.29-02
 :class:`gzkit.complexity.advisor.engine.DiagnosisEngine` for each crossing,
 and then projects only ``advise``-band diagnoses into
 :class:`gzkit.complexity.authoring.hint.AuthoringHint` instances. ``warn`` and

@@ -757,10 +757,10 @@ def find_active_pipeline_marker(plans_dir: Path) -> dict[str, Any] | None:
 def select_obpi_brief(candidates: Iterable[Path], obpi_id: str) -> Path | None:
     """Return the one brief *obpi_id* names among *candidates*, or None.
 
-    A file stem equal to the id is that brief. Otherwise the id expands only
-    across a ``-`` separator, so ``OBPI-0.28.0-1`` never reaches items 10 to 19.
-    An id that stays ambiguous names none of the briefs (RO-2 tranche 3, the
-    seam's rule): a first sorted match would hand back a sibling's controls.
+    A file stem equal to the id is that brief. Otherwise the id expands only across a
+    ``-`` separator, so ``OBPI-0.28.0-1`` never reaches items 10 to 19. An id that stays
+    ambiguous names none of the briefs (the seam's rule): a first sorted match would
+    hand back a sibling's controls.
 
     Returns:
         The single brief the id names exactly or by slug prefix, or None when zero or several match.

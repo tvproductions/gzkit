@@ -1,4 +1,4 @@
-"""Requirements catalog scope, structure checks (drydock RO-3 tranche 1).
+"""Requirements catalog scope, structure checks (RP-0003).
 
 `docs/governance/RP-0003-requirements-store.md` § The witness names one scope,
 `gz validate --catalog`. Tranche 1 lands its structure checks:
@@ -6,22 +6,21 @@
 * each file against its committed schema, so a malformed entry fails;
 * codes and ids unique within their file, a retired code included, since a
   retired code is kept precisely so it is never reused;
-* each record's parent held by its field, never by its code's spelling (W3): a
+* each record's parent held by its field, never by its code's spelling: a
   capability's `family` in the legend and an outcome's `capability` in the
-  capability store (RP-11 ruling 7), each code opening with its parent's.
+  capability store, each code opening with its parent's.
 
-Once the structure holds, tranche 3's edge checks, coverage report and BDD
-alignment run from `gzkit.governance.trust_audits.catalog_edges`, over the PRD,
-the manifest's gates, the ledger, the features and the tests this module reads.
-Tranche 4's forward rule then reads the delivery events since the cutover in
-`data/catalog/delivery_events.json` and announces the ones naming no REQ or
-outcome (`gzkit.governance.trust_audits.catalog_forward`). RO-5 tranche 1 adds
-the work-package store's checks and reads its two events against it. RP-12 O2 adds
-the order store's checks (rulings 43 to 47).
+Once the structure holds, tranche 3's edge checks, coverage report and BDD alignment run
+from `gzkit.governance.trust_audits.catalog_edges`, over the PRD, the manifest's gates,
+the ledger, the features and the tests this module reads. Tranche 4's forward rule then
+reads the delivery events since the cutover in `data/catalog/delivery_events.json` and
+announces the ones naming no REQ or outcome
+(`gzkit.governance.trust_audits.catalog_forward`). RP-0005 adds the work-package store's
+checks and reads its two events against it. RP-0012 adds the order store's checks.
 REQ-0024 adds the replay: every stored outcome and requirement is read against its last
-booked form, so a hand edit fails. REQ-0025 adds the lock's: `gz catalog edit` refuses an edit
-of a locked record, and every booked edit is judged here by the same lock, as it stood when the
-edit was booked.
+booked form, so a hand edit fails. REQ-0025 adds the lock's: `gz catalog edit` refuses
+an edit of a locked record, and every booked edit is judged here by the same lock, as it
+stood when the edit was booked.
 """
 
 import json
@@ -174,16 +173,16 @@ def _structure_findings(
 
 _OUT_ID_RULE = (
     "An outcome's record id is `OUT-nnnn-<slug>` and its number keys it, so neither is reused, "
-    "a retired outcome's included (requirements model § 13.6 correction 2; W17)."
+    "a retired outcome's included (requirements model § 13.6 correction 2)."
 )
 _FOOTPRINT_WHY = (
     "An outcome's modules are its footprint in a repair package's shape, each a literal path "
-    "(RP-11 ruling 1; the contract's § Rulings of 2026-12-18)."
+    "(the contract's § Rulings of 2026-12-18)."
 )
 
 
 def _outcome_identity_findings(catalog: Catalog) -> list[ValidationError]:
-    """Hold each outcome's record id, its number and its modules (§ 13.6; RP-11 ruling 1)."""
+    """Hold each outcome's record id, its number and its modules (§ 13.6)."""
     ids = [outcome.id for outcome in catalog.outcomes]
     errors = _duplicates("outcomes", "Outcome ids", ids, _OUT_ID_RULE)
     numbers = [identifier[: identifier.index("-", 4)] for identifier in sorted(set(ids))]
@@ -205,20 +204,20 @@ def _outcome_identity_findings(catalog: Catalog) -> list[ValidationError]:
     return errors
 
 
-#: Why each parentage finding is refused, by what it found (W3; RP-11 rulings 3 and 7 in
+#: Why each parentage finding is refused, by what it found (the rulings in
 #: docs/governance/RP-0011-intake.md; requirements model § 13.2).
-_ORPHAN_WHY = "A capability names its family in its `family` field, held to a family record (W3)."
+_ORPHAN_WHY = "A capability names its family in its `family` field, held to a family record."
 _MISFILED_WHY = (
     "A capability's code is its family code and a number, `SES1` (requirements model § 13.2), "
-    "and its parent is its `family` field (W3)."
+    "and its parent is its `family` field."
 )
 _HOMELESS_WHY = (
     "An outcome under a capability that has no record is refused; the capability is written "
-    "first, on the operator's word (RP-11 ruling 7, docs/governance/RP-0011-intake.md)."
+    "first, on the operator's word (docs/governance/RP-0011-intake.md)."
 )
 _ASTRAY_WHY = (
-    "An outcome's code is its capability's code and a dotted number, `SES1.4` (RP-11 ruling 3), "
-    "and its parent is its `capability` field (W3)."
+    "An outcome's code is its capability's code and a dotted number, `SES1.4`, "
+    "and its parent is its `capability` field."
 )
 
 
@@ -269,8 +268,8 @@ def capability_breaches(catalog: Catalog) -> list[str]:
     """Read the capability records against the catalog's own rules, as `gz catalog capability` must.
 
     The checks `gz validate --catalog` runs on capabilities: a code is never reused, and each
-    capability names a family the legend holds and opens with its code (W3; RP-11 rulings 4 to
-    7). The writer reads the store through these before and after the edit.
+    capability names a family the legend holds and opens with its code. The writer reads the store
+    through these before and after the edit.
 
     Returns:
         Each breach's message, empty when the capabilities hold.
@@ -283,13 +282,13 @@ def capability_breaches(catalog: Catalog) -> list[str]:
 
 
 _REQ_RULINGS = (
-    "RP-12 rulings 31 and 45 rule the repair requirement and `supersedes` "
+    "The rulings define the repair requirement and `supersedes` "
     "(docs/governance/RP-0012-contractor-kit.md)."
 )
 
 
 def _repair_req_breaches(req: RepairReq, catalog: Catalog) -> list[str]:
-    """Ruling 45: held on a repair package, answering an issue it carries, aligned to design.
+    """Held on a repair package, answering an issue it carries, aligned to design.
 
     Returns:
         Each breach as a sentence.
@@ -315,7 +314,7 @@ def _repair_req_breaches(req: RepairReq, catalog: Catalog) -> list[str]:
 
 
 def req_breaches(catalog: Catalog) -> list[str]:
-    """Read the requirements against rulings 31 and 45, beside the catalog's own checks.
+    """Read the requirements against the rulings, beside the catalog's own checks.
 
     Returns:
         Each breach as a sentence, empty when the requirements hold.
@@ -333,7 +332,7 @@ def req_breaches(catalog: Catalog) -> list[str]:
     breaches += [
         f"Repair REQ {req.id} supersedes catalog REQ {req.supersedes}; a remodel of a catalog "
         "REQ goes through the catalog's path, and a repair REQ supersedes only a repair REQ "
-        "(RP-12 ruling 50)."
+        "."
         for req in catalog.repair_reqs()
         if req.supersedes in designs
     ]
@@ -343,7 +342,7 @@ def req_breaches(catalog: Catalog) -> list[str]:
 
 
 def _supersession_cycles(catalog: Catalog) -> list[str]:
-    """Refuse a supersession chain that returns to a REQ on it (RP-12 ruling 87).
+    """Refuse a supersession chain that returns to a REQ on it.
 
     Each chain ends at a REQ nothing supersedes, which the freeze names as the REQ to
     freeze instead; a cycle has no such REQ. A REQ superseding itself is the one-REQ
@@ -365,7 +364,7 @@ def _supersession_cycles(catalog: Catalog) -> list[str]:
             cycles.add(tuple(sorted(path[path.index(current) :])))
     return [
         f"{', '.join(cycle)} supersede one another in a cycle, so no chain ends at a REQ "
-        "nothing supersedes (RP-12 ruling 87). Correct one `supersedes` in "
+        "nothing supersedes. Correct one `supersedes` in "
         "data/catalog/reqs.json."
         for cycle in sorted(cycles)
     ]
@@ -464,7 +463,7 @@ def _unreadable_issueless(project_root: Path) -> list[ValidationError]:
 def _kind_breaches(
     package: WorkPackage, outcomes: frozenset[str], issueless: frozenset[str] = frozenset()
 ) -> list[str]:
-    """Rulings 1 and 4: a work package names its outcome, a repair its issues and lane.
+    """Hold a work package to its outcome, and a repair to its issues and lane.
 
     A held package the baseline lists may stand with no issue until the minting's act 5
     (operator, 2026-12-09, "A").
@@ -509,7 +508,7 @@ def _names_no_path(module: str) -> bool:
 
 
 def footprint_breaches(package: WorkPackage) -> list[str]:
-    """Ruling 21: a repair package declares paths, and a work package reads its outcome's.
+    """Hold a repair package to its declared paths; a work package reads its outcome's.
 
     A module that names no path would declare nothing while the refusal at acceptance
     read it as declared.
@@ -565,10 +564,10 @@ def _series_key(identifier: str) -> str:
 
 
 def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]:
-    """Each kind's own id sequence (W29, W30), and each issue in one package only.
+    """Each kind's own id sequence, and each issue in one package only.
 
     A number is its kind's key, so two packages of a kind sharing one share an id or reuse it
-    (requirements model § 13.2, superseding RO-5 ruling 6's one series). The key is the
+    (requirements model § 13.2, superseding the ruling's one series). The key is the
     identifier module's, so a held legacy id keys the number it becomes: the old names it
     derives from that number resolve to one package (§ 13.3; GHI #1302).
 
@@ -583,20 +582,20 @@ def _series_findings(packages: tuple[WorkPackage, ...]) -> list[ValidationError]
         "Work package numbers",
         numbers,
         "Each kind is its own id sequence: a number names one package of its kind, never "
-        "reused (requirements model § 13.2, W30).",
+        "reused (requirements model § 13.2).",
     )
     return errors + _duplicates(
         "work_packages",
         "Issues",
         issues,
-        "Each issue belongs to exactly one repair package (RO-5 ruling 2).",
+        "Each issue belongs to exactly one repair package.",
     )
 
 
 def work_package_findings(
     catalog: Catalog, issueless: frozenset[str] = frozenset()
 ) -> list[ValidationError]:
-    """Read the work-package store against RO-5's rulings.
+    """Read the work-package store against RP-0005's rulings.
 
     The rulings are `docs/governance/RP-0005-work-packages.md`'s; ``issueless`` is the
     held packages `held_issueless` reads.
@@ -619,7 +618,7 @@ def work_package_findings(
                 _err(
                     "work_packages",
                     f"Work package {package.id} ({package.kind}) {'; '.join(breaches)}. "
-                    "RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape "
+                    "The operator's rulings set its shape "
                     "(docs/governance/RP-0005-work-packages.md).",
                 )
             )
@@ -631,7 +630,7 @@ def _repeated(values: list[str]) -> list[str]:
 
 
 def _alias_breaches(catalog: Catalog) -> list[str]:
-    """Ruling 49: an alias is unique within its package, and never an order's or package's id.
+    """Hold an alias unique within its package, and never an order's or package's id.
 
     Returns:
         Each breach as a sentence naming its ruling.
@@ -644,7 +643,7 @@ def _alias_breaches(catalog: Catalog) -> list[str]:
         if repeated := _repeated(aliases):
             breaches.append(
                 f"Aliases {', '.join(repeated)} name more than one order in {package}; an "
-                "alias is unique within its package (RP-12 ruling 49)."
+                "alias is unique within its package."
             )
     shaped = [
         alias
@@ -655,17 +654,17 @@ def _alias_breaches(catalog: Catalog) -> list[str]:
     if shaped:
         breaches.append(
             f"Aliases {', '.join(sorted(set(shaped)))} are shaped as an order's or a package's "
-            "id; an alias is a specification's short name such as O2 (RP-12 ruling 43)."
+            "id; an alias is a specification's short name such as O2."
         )
     return breaches
 
 
 def order_breaches(catalog: Catalog) -> list[str]:
-    """Read the order store against RP-12's rulings 43, 44 and 49.
+    """Read the order store against the rulings.
 
     One id series, compared by number; each alias unique within its package; and each
     order sitting in a package the catalog holds, `WO-` in a work package and `RO-` in a
-    repair package (requirements model § 13.2; the RP-5 ruling of 2026-12-22).
+    repair package (requirements model § 13.2; the RP-0005 ruling of 2026-12-22).
 
     Returns:
         Each breach as a sentence naming its ruling, empty when the store holds.
@@ -674,7 +673,7 @@ def order_breaches(catalog: Catalog) -> list[str]:
     numbers = [_series_key(order.id) for order in catalog.orders]
     breaches = [
         f"Order number {number} names more than one order; each kind is its own id sequence, "
-        "a number never reused (requirements model § 13.2, W30)."
+        "a number never reused (requirements model § 13.2)."
         for number in _repeated(numbers)
     ]
     breaches += _alias_breaches(catalog)
@@ -726,7 +725,7 @@ def contract_breach(project_root: Path, contract: str) -> str | None:
 
 
 _RTS_RULINGS = (
-    "(W32; contract § Rulings of 2026-12-10, act 4 decision 2, "
+    "(contract § Rulings of 2026-12-10, act 4 decision 2, "
     "docs/governance/harbor-pilotage-candidate-2026-10-15.md)"
 )
 
@@ -744,7 +743,7 @@ def return_to_service_breaches(catalog: Catalog, project_root: Path) -> list[str
     packages = catalog.return_to_service
     breaches = [
         f"Return to service package number {number} names more than one package; each kind "
-        f"is its own id sequence, a number never reused (requirements model § 13.2, W30)."
+        f"is its own id sequence, a number never reused (requirements model § 13.2)."
         for number in _repeated([_series_key(rts.id) for rts in packages])
     ]
     held = {package.id for package in catalog.work_packages}
@@ -800,7 +799,7 @@ def _gates(project_root: Path, config: GzkitConfig) -> frozenset[int]:
 
 
 def _governs(project_root: Path, config: GzkitConfig) -> Callable[[str], bool]:
-    """Return a check that an id resolves to an ADR through the RO-2 seam, read once."""
+    """Return a check that an id resolves to an ADR through the RP-0002 seam, read once."""
     context = None
 
     def governs(identifier: str) -> bool:
@@ -819,7 +818,7 @@ def _governs(project_root: Path, config: GzkitConfig) -> Callable[[str], bool]:
 def _booked_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
     """Read the work-package events against the store: a booked package is never dropped.
 
-    An id the ledger names is never reused (RO-5 ruling 6), so the store keeps its record.
+    An id the ledger names is never reused, so the store keeps its record.
 
     Returns:
         One finding naming every booked package the store no longer holds.
@@ -832,7 +831,7 @@ def _booked_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
             _err(
                 "work_packages",
                 f"Work packages {', '.join(missing)} have ledger events but no record in "
-                f"data/{CATALOG_FILES['work_packages']}. An id is never reused (RO-5 ruling 6), "
+                f"data/{CATALOG_FILES['work_packages']}. An id is never reused, "
                 "so restore the record.",
             )
         ]
@@ -843,7 +842,7 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
     """Read every catalog-grammar REQ id the ledger names, so none is ever minted again.
 
     The minter reads ``history``, a voided row included, so a number never returns
-    (GHI #1351; RP-12 ruling 176).
+    (GHI #1351).
 
     A REQ is named by its admission (`catalog_req_admitted`, and its outcome's intake) or, a
     repair REQ, its start (`repair_req_started`), by
@@ -874,7 +873,7 @@ def booked_req_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live
 
 
 def _booked_order_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationError]:
-    """Refuse a store missing an order the ledger names (RP-12 rulings 43 and 52).
+    """Refuse a store missing an order the ledger names.
 
     An order is born on the ledger at `opened`, and an id is never reused, so the
     store keeps the record of every order the ledger has booked.
@@ -889,7 +888,7 @@ def _booked_order_findings(ledger: Ledger, catalog: Catalog) -> list[ValidationE
                 "orders",
                 f"Orders {', '.join(missing)} have ledger events but no record in "
                 f"data/{CATALOG_FILES['orders']}. An order is born on the ledger and its id is "
-                "never reused (RP-12 rulings 43 and 52), so restore the record.",
+                "never reused, so restore the record.",
             )
         ]
     return []
@@ -918,7 +917,7 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     """Run the catalog checks; any finding makes the caller exit 3.
 
     The coverage report is advisory: it is announced and never a finding. The
-    forward rule is a finding since RO-5 tranche 4.
+    forward rule is a finding since RP-0005.
 
     Returns:
         The schema findings and, beside them, each entry in another form than its last booked
@@ -1034,7 +1033,7 @@ def catalog_findings(
     """Run every check after the schemas on a catalog already read, held or staged.
 
     `gz validate --catalog` reads the store through it; a catalog writer reads the catalog as
-    it would stand once written, so it refuses what the check would (RP-11 Path 1). A
+    it would stand once written, so it refuses what the check would. A
     ``staged`` catalog holds a change the ledger does not hold yet, so it alone is not read
     against the last booked forms. ``past_structure`` reads the remaining checks though a
     structure finding stands, for a resume to judge the records it restores on all of them.
@@ -1083,7 +1082,7 @@ def catalog_findings(
 
 _RESUME_WHY = (
     "The ledger is written first and the store from it, so a failed store write leaves the "
-    "authorized change on the ledger (RP-11 Path 1, operator 2026-12-20)."
+    "authorized change on the ledger (operator 2026-12-20)."
 )
 
 
@@ -1245,7 +1244,7 @@ def _forward_rule_findings(
 ) -> list[ValidationError]:
     """Refuse post-cutover delivery events naming no REQ, outcome or work package.
 
-    Fail-closed since RO-5 tranche 4 (operator, 2026-10-28: "Fail-closed, legacy
+    Fail-closed since RP-0005 (operator, 2026-10-28: "Fail-closed, legacy
     exempt (Recommended)"): an event naming an OBPI or ADR id is frozen legacy.
 
     Returns:
@@ -1271,7 +1270,7 @@ def _forward_rule_findings(
                 f"{sum(reading.unnamed.values())} of {reading.read} delivery events since "
                 f"{registry.cutover.isoformat()} name no REQ, outcome or work package and no "
                 f"OBPI or ADR ({counts}). A delivery event names its REQ, its outcome or its "
-                "work package (RO-3 ruling 4, fail-closed since RO-5 tranche 4; "
+                "work package (fail-closed since RP-0005; "
                 "docs/governance/RP-0005-work-packages.md). Book the work under a work "
                 "package or a REQ, then re-run `uv run gz validate --catalog`."
             ),

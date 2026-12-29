@@ -30,7 +30,7 @@ repos:
         always_run: true
       - id: ruff-check
         name: ruff check (lint, against data/ruff_baseline.json)
-        # Ruff selects ALL (RO-9 tranche 4); `gz lint` judges the staged files'
+        # Ruff selects ALL; `gz lint` judges the staged files'
         # findings against the counted baseline. Check-only: a fixing hook
         # rewrote every held finding in any file a commit touched, dated
         # evidence included (operator, 2026-10-24: "do 1"). Fixes run when
@@ -70,7 +70,7 @@ repos:
         stages: [pre-commit]
 
       # The C/C/C ceiling xenon held, re-derived over Lizard and read from Ruff's
-      # max-complexity (RO-9 tranche 4, GHI #1183). The auto-chain installer
+      # max-complexity (GHI #1183). The auto-chain installer
       # (`python -m gzkit.hooks.install_complexity_advisor`) replaces this entry.
       - id: complexity-ceiling
         name: complexity ceiling (Lizard C/C/C at Ruff's max-complexity, cognitive at .gzkit.json's)
@@ -111,7 +111,7 @@ repos:
         always_run: true
 
   # Astral's own hook keeps uv.lock in step with pyproject.toml on every commit
-  # that touches either (RO-9 tranche 2). Its rev is the uv release it runs; move
+  # that touches either. Its rev is the uv release it runs; move
   # it to the current uv in each `gz-deps-upgrade` pass (step 4a).
   - repo: https://github.com/astral-sh/uv-pre-commit
     rev: 0.13.13
@@ -225,7 +225,7 @@ repos:
         # `tests/arb/test_unittest_runner_lockstep.py`. The prior comment here
         # justified `--with` as "matching the un-pinned xenon/gitleaks
         # precedent"; that precedent never existed (xenon was pinned and invoked
-        # as `uv run xenon` until RO-9 tranche 4 retired it; gitleaks is a native
+        # as `uv run xenon` until RP-0009 retired it; gitleaks is a native
         # binary), and the gap
         # between this hook and the attestation surface was GHI #856.
         # `--buffer` replays a test's output only when it fails or errors, so a

@@ -2,7 +2,7 @@
   "$defs": {
     "Alteration": {
       "additionalProperties": false,
-      "description": "A planned remodel, approved at freeze and accounted for at close (RO-5 amendment 4).",
+      "description": "A planned remodel, approved at freeze and accounted for at close (RP-0005 amendment 4).",
       "properties": {
         "id": {
           "description": "Unique within its package.",
@@ -37,7 +37,7 @@
     },
     "Departure": {
       "additionalProperties": false,
-      "description": "A departure from the package's own approved specification (RO-5 amendment 4).",
+      "description": "A departure from the package's own approved specification (RP-0005 amendment 4).",
       "properties": {
         "id": {
           "description": "Unique within its package.",
@@ -108,7 +108,7 @@
     },
     "WorkPackage": {
       "additionalProperties": false,
-      "description": "One work package: its formal work package and its objective quality evidence.\n\nRO-5 rulings 1, 4 and 6 and the 2026-10-28 amendment, the shape ruled by the\noperator at tranche 1 (\"Accept as drafted (Recommended)\"). A work package\nnames its outcome and holds no lane, which the outcome derives; a repair\npackage names its issues and holds its lane. Lifecycle state lives only in\nthe ledger, so no field carries it.",
+      "description": "One work package: its formal work package and its objective quality evidence.\n\nthe rulings and the 2026-10-28 amendment, the shape ruled by the\noperator at tranche 1 (\"Accept as drafted (Recommended)\"). A work package\nnames its outcome and holds no lane, which the outcome derives; a repair\npackage names its issues and holds its lane. Lifecycle state lives only in\nthe ledger, so no field carries it.",
       "properties": {
         "id": {
           "description": "`WP-nnnn-<slug>` or `RP-nnnn-<slug>`, by kind.",
@@ -178,7 +178,7 @@
           "type": "string"
         },
         "procedure": {
-          "description": "The task cards, or NA.",
+          "description": "The tasks, or NA.",
           "minLength": 1,
           "title": "Procedure",
           "type": "string"
@@ -239,7 +239,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`data/catalog/work_packages.json`, edited only through `gz` verbs (RO-5 ruling 3).",
+  "description": "`data/catalog/work_packages.json`, edited only through `gz` verbs.",
   "properties": {
     "_doc": {
       "description": "What the file is.",

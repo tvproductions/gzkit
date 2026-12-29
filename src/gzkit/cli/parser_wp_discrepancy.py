@@ -1,11 +1,11 @@
-"""``gz wp discrepancy`` subparser registrations (RP-12 O4 task 2).
+"""``gz wp discrepancy`` subparser registrations.
 
-The group the operator ruled on 2026-11-20 (RP-12 ruling 168, *"A: Two groups
-(Rec.)"*). Each leaf is written out literally, ``p_x = discrepancy_commands.add_parser(...)``
-then ``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from
-a parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the
-``gz wp`` subparsers, because the doc-coverage scanner discovers commands from that
-shape. Building the parser tree imports no handler-only module (GHI #180).
+The group the operator ruled on 2026-11-20 (*"A: Two groups (Rec.)"*). Each leaf is
+written out literally, ``p_x = discrepancy_commands.add_parser(...)`` then
+``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from a
+parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the ``gz wp``
+subparsers, because the doc-coverage scanner discovers commands from that shape.
+Building the parser tree imports no handler-only module (GHI #180).
 """
 
 from typing import TYPE_CHECKING
@@ -66,7 +66,7 @@ _RECORD_EXIT_CODES = """Exit codes
     2   Usage or System/IO error
     3   Policy breach: no MX session or a marker present but not on, a
         malformed slug, a blank description, a grade and --due-by that
-        disagree, an inspector's rejection (O6), the coordinator's line with
+        disagree, an inspector's rejection, the coordinator's line with
         no --order or with --dispatch, a performer's call not stamped as its
         dispatch, not a find in the work, typing --order or --tag, or its
         dispatch not a live Implementer, SingleDriver or Restoration, an order
@@ -76,7 +76,7 @@ _RECORD_EXIT_CODES = """Exit codes
 """
 #: A clear exits 2 only when the GitHub API gives no answer about an issue it cites, under
 #: --ghi or --recurs; an issue the API says does not exist is refused at 3 with every
-#: other refusal (RP-12 ruling 182), and a malformed threshold registry exits 1.
+#: other refusal, and a malformed threshold registry exits 1.
 _CLEAR_EXIT_CODES = """Exit codes
     0   Cleared: the discrepancy_cleared event is booked
     1   User/config error: the project is not initialized, or --recurs was
@@ -103,7 +103,7 @@ def _register_wp_discrepancy(
         help="The list of discrepancies: one line per discrepancy, cleared with evidence",
         description=(
             "Commands over the list of discrepancies, ledger events rendered as a\n"
-            "view. A line is DSC-nnnn-<slug> (RP-12 rulings 9, 168, 169)."
+            "view. A line is DSC-nnnn-<slug>."
         ),
         epilog=build_epilog([_RECORD_EXAMPLES[0], _CLEAR_EXAMPLES[0], _SHOW_EXAMPLES[0]]),
     )
@@ -117,8 +117,7 @@ def _register_wp_discrepancy(
             "Record one discrepancy on an order, graded blocks-return-to-service\n"
             "or due-by-event with the event in text, under the open MX session. The\n"
             "coordinator's unstamped call names --order; a performer's stamped call\n"
-            "names its --dispatch and records a find in the work (RP-12 rulings 9,\n"
-            "172, 178, 179)."
+            "names its --dispatch and records a find in the work."
         ),
         epilog=build_epilog(_RECORD_EXAMPLES, exit_codes=_RECORD_EXIT_CODES),
     )
@@ -171,8 +170,8 @@ def _register_wp_discrepancy(
         description=(
             "Clear one discrepancy on an entry, a cleared tag or the open issue it\n"
             "was filed as, which gh confirms, with root cause and corrective action\n"
-            "on a line that blocks return to service or recurs (RP-12 rulings 172,\n"
-            "180, 181)."
+            "on a line that blocks return to service or "
+            "recurs."
         ),
         epilog=build_epilog(_CLEAR_EXAMPLES, exit_codes=_CLEAR_EXIT_CODES),
     )
@@ -196,7 +195,7 @@ def _register_wp_discrepancy(
         help="An insight ts or #GHI of the same failure; repeatable",
     )
     p_discrepancy_clear.add_argument(
-        "--attestor", help="The operator clearing an inspector's line, g0 (ruling 261)"
+        "--attestor", help="The operator clearing an inspector's line, g0"
     )
     p_discrepancy_clear.add_argument(
         "--operator-text", help="The operator's verbatim words clearing an inspector's line"
@@ -226,7 +225,7 @@ def _register_wp_discrepancy(
         description=(
             "Render the list of discrepancies from the ledger's discrepancy events,\n"
             "a read-only Layer 3 view, oldest first: the open lines by default,\n"
-            "every line with --all, each with its clear (RP-12 rulings 9, 168)."
+            "every line with --all, each with its clear."
         ),
         epilog=build_epilog(_SHOW_EXAMPLES, exit_codes=_SHOW_EXIT_CODES),
     )

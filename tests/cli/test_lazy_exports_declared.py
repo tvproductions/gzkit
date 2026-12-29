@@ -1,4 +1,4 @@
-"""``gzkit.cli``'s lazy exports are visible to a static reader (RO-9 tranche 4).
+"""``gzkit.cli``'s lazy exports are visible to a static reader.
 
 ``gzkit.cli`` supplies most of ``__all__`` through a PEP 562 ``__getattr__`` so
 ``gz --help`` imports none of them. A name a ``__getattr__`` supplies is invisible

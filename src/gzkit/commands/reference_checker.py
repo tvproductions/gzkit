@@ -51,7 +51,7 @@ _CLOSED_OUT_LIFECYCLES = frozenset({"Validated", "Completed", "Abandoned"})
 
 
 class IssueAnswer(StrEnum):
-    """What the GitHub API answered about one issue number (RP-12 ruling 182)."""
+    """What the GitHub API answered about one issue number."""
 
     OPEN = "open"
     CLOSED = "closed"
@@ -83,9 +83,8 @@ def gh_issue_read(number: str, project_root: Path) -> IssueRead:
     """Read one issue through `gh api --include`, telling a missing issue from no answer.
 
     `gh` exits 1 for any failure, so its exit code cannot tell an issue that does
-    not exist from an API it could not reach; the HTTP status line can (RP-12
-    ruling 182). A pull request is returned by the issues endpoint and is not an
-    issue, so it reads missing.
+    not exist from an API it could not reach; the HTTP status line can. A pull request is returned
+    by the issues endpoint and is not an issue, so it reads missing.
 
     Canonical: `gh help exit-codes`; https://cli.github.com/manual/gh_api (`--include`);
     https://docs.github.com/en/rest/issues/issues#get-an-issue (200, 301, 304, 404, 410;
@@ -183,7 +182,7 @@ def gh_issue_reads(numbers: Iterable[str], project_root: Path) -> dict[str, Issu
 
     One ``issueOrPullRequest`` alias per number, :data:`ISSUES_PER_QUERY` to a
     query, so an ADR whose briefs track 31 GHIs costs one round trip, not 31. The
-    answers keep RP-12 ruling 182's distinction, read from what GraphQL returns in
+    answers keep the ruling's distinction, read from what GraphQL returns in
     place of a status line: an ``Issue`` node is open or closed; a ``PullRequest``
     node is no issue, so MISSING; a null node is MISSING only when a ``NOT_FOUND``
     error names its own alias, and UNANSWERED otherwise. `gh` exits 1 whenever the
@@ -470,11 +469,11 @@ def live_reference_checker(project_root: Path) -> LiveReferenceChecker:
 
     Results are memoized per reference, and a ``gh`` that gives no answer, absent,
     unauthenticated or offline, latches the GHI arm off so an offline run costs one
-    failed call, not one per citation. An issue that does not exist is an answer, so
-    it does not latch the arm (GHI #1335, RP-12 ruling 182).
-    The ledger arms carry no such latch: they read a local file, so a failure is
-    per-reference rather than a broken transport. Build one checker per command
-    invocation so the memo spans every citation that invocation renders.
+    failed call, not one per citation. An issue that does not exist is an answer, so it
+    does not latch the arm (GHI #1335). The ledger arms carry no such latch: they read a
+    local file, so a failure is per-reference rather than a broken transport. Build one
+    checker per command invocation so the memo spans every citation that invocation
+    renders.
 
     The checker is also a :class:`~gzkit.handoff_api.ReferencePrefetcher`
     (GHI #1334): ``prefetch`` answers every uncached local GHI citation through
@@ -519,7 +518,7 @@ class LiveReferenceChecker:
         else:
             answer = gh_issue_read(reference.identifier, self._project_root).answer
             state = _state_of(answer)
-            # GHI #1335: only no answer latches the arm off; MISSING is an answer (ruling 182).
+            # GHI #1335: only no answer latches the arm off; MISSING is an answer.
             self._reachable = answer is not IssueAnswer.UNANSWERED
         self._cache[key] = state
         return state

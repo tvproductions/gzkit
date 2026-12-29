@@ -1,4 +1,4 @@
-"""The dispatch stamp hook's script generator (RP-12 rulings 17, 34, 35)."""
+"""The dispatch stamp hook's script generator."""
 
 from textwrap import dedent, wrap
 
@@ -21,12 +21,11 @@ def dispatch_stamp_script() -> str:
 
     Thin adapter: the decision is :func:`gzkit.dispatch_stamp.stamp_hook_output`,
     so the hook stays unit-testable. Unlike the guards, it reads no safe-mode
-    marker: it is a kit control, on at every level (ruling 28).
+    marker: it is a kit control, on at every level.
 
     Fail-CLOSED, unlike the guards, as far as the script reaches: once a payload
     is read, gzkit failing to import or the decision raising still stamps a
-    subagent's Bash call naming ``gz``, with no root, so every verb refuses it
-    (rulings 17, 35). A hook that cannot run at all, ``uv`` failing, a timeout, or
+    subagent's Bash call naming ``gz``, with no root, so every verb refuses it. A hook that cannot run at all, ``uv`` failing, a timeout, or
     a payload that is not JSON, leaves the call unstamped, since Claude Code
     proceeds past a failing hook; that limit is stated in the contract kit. The
     stamp's variable names are written in from
@@ -40,7 +39,7 @@ def dispatch_stamp_script() -> str:
         dedent(
             """\
             #!/usr/bin/env python3
-            \"\"\"Dispatch Stamp Hook (RP-12 rulings 17, 34 and 35).
+            \"\"\"Dispatch Stamp Hook.
 
             PreToolUse hook on Bash. On a subagent's call (the payload carries
             `agent_id`) whose command names `gz` or `gzkit`, reads the subagent's
@@ -50,9 +49,9 @@ def dispatch_stamp_script() -> str:
             refuses the call before any write unless it runs in that root. Every
             other call passes untouched; the main session's carry no `agent_id`.
             On PostToolUse for the Agent tool it books the returned subagent's
-            claim of the dispatch its prompt names (ruling 40), and on
+            claim of the dispatch its prompt names, and on
             SubagentStop the end of the dispatch the stopping subagent's own
-            transcript names (ruling 115), deciding nothing.
+            transcript names, deciding nothing.
 
             Thin adapter only: the decision is
             `gzkit.dispatch_stamp.stamp_hook_output`.

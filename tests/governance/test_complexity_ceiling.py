@@ -1,4 +1,4 @@
-"""``gz validate --complexity-ceiling``: the Lizard C/C/C gate (RO-9 tranche 4, GHI #1183).
+"""``gz validate --complexity-ceiling``: the Lizard C/C/C gate (GHI #1183).
 
 `docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4. Xenon's
 C/C/C contract is re-derived over Lizard's native function scores: the largest
@@ -284,7 +284,7 @@ def _flat_ifs(name: str, count: int, indent: str = "") -> str:
 
 
 class MeasureCognitiveTest(unittest.TestCase):
-    """The cognitive leg: a ceiling, less an exact shrink-only baseline (RO-9 tranche 4)."""
+    """The cognitive leg: a ceiling, less an exact shrink-only baseline."""
 
     def _kinds(self, files: dict[str, str], baseline: dict[tuple[str, str], int]) -> list[str]:
         return [f.kind for f in measure_cognitive(files, 2, baseline)]
@@ -365,7 +365,7 @@ class AuditCognitiveLegTest(unittest.TestCase):
         self.assertEqual([e.artifact for e in errors], ["src/demo/core.py"])
         # .gzkit/rules/guardrail-feedback-prose.md: what failed, why, what to run.
         self.assertIn("cognitive 3 > 2", errors[0].message)
-        self.assertIn("RO-9 tranche 4", errors[0].message)
+        self.assertIn("`.gzkit.json` declares, and a baseline row only shrinks", errors[0].message)
         self.assertIn("uv run gz validate --complexity-ceiling", errors[0].message)
 
     def test_the_baseline_file_holds_a_grandfathered_function(self) -> None:

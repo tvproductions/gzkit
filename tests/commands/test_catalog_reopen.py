@@ -1,6 +1,6 @@
 """``gz catalog reopen``: a locked record opens by the operator's act alone (REQ-0026).
 
-RP-5 ruling 6 of 2026-10-31: a reopening returns an outcome to `designing`, carrying the
+the ruling of 2026-10-31: a reopening returns an outcome to `designing`, carrying the
 operator's words, an attestor, and the requirements that change and why. Only those named
 unlock, with the outcome's own locked fields, and they lock again at the next binding. The
 `reopen` exit that reports one is pinned in `tests/test_work_package_run.py`.

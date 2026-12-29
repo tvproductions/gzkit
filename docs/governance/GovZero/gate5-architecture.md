@@ -145,7 +145,7 @@ module.py :: function_name() — One-liner from docstring
 | Hook | Purpose | Threshold |
 |------|---------|-----------|
 | `sync-manpage-docstrings --check` | One-liners match between code and manpage | Exact match |
-| `ruff check src/gzkit --select D` | Docstring presence (D100-D107, every public module, class, function and method) and PEP 257 style | Clean (interrogate retired, RO-9 tranche 4) |
+| `ruff check src/gzkit --select D` | Docstring presence (D100-D107, every public module, class, function and method) and PEP 257 style | Clean (interrogate retired) |
 | `test-manpage-examples` | Extract bash from EXAMPLES, execute, verify exit codes | All pass |
 
 ---

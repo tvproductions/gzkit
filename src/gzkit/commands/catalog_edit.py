@@ -1,6 +1,6 @@
 """``gz catalog edit``: one field of an admitted record, changed on the record (REQ-0024).
 
-RP-5's rulings of 2026-10-31 name the verb and its one event, `catalog_edited`: the record,
+RP-0005's rulings of 2026-10-31 name the verb and its one event, `catalog_edited`: the record,
 the field, the content before and after, who made the edit and who approved it. The editable
 fields are a closed list; every other field is refused, naming the route that changes it. An
 edit to a requirement's statement or criteria is a clarification with the obligation
@@ -66,7 +66,7 @@ type _Record = Outcome | CatalogReq | RepairReq
 _FIXED = "No verb changes it: it is fixed when the record is admitted."
 _RECODED = (
     "No verb changes it: an outcome in the wrong capability is withdrawn and admitted again "
-    "under a new code (RP-5 ruling 2 of 2026-10-31)."
+    "under a new code."
 )
 _COUNTER = "It rises by one with an edit to the statement or criteria, and is never set."
 _CATALOG_SUCCESSOR = (

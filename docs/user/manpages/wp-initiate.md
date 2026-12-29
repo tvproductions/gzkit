@@ -27,7 +27,7 @@ The operator initiates a work package, not each slice (requirements model §
 to `initiated`, carrying the operator's words. A package already initiated
 refuses with exit 3.
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 

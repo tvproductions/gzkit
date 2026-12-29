@@ -29,7 +29,7 @@ gz catalog edit <OUT-id|REQ-id> --resume [--json]
 ## Description
 
 A catalog record changes only through this verb, so every change to what was promised has a
-history (`REQ-0024-catalog-edit-on-record`; RP-5's rulings of 2026-10-31,
+history (`REQ-0024-catalog-edit-on-record`; RP-0005's rulings of 2026-10-31,
 `docs/governance/RP-0005-work-packages.md`). Inside the ledger's one lock it books
 `catalog_edited`, naming the record, the field, the content before and after, the editor and
 the approver, and then writes the field. `gz validate --catalog` replays those events and

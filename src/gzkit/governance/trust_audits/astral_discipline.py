@@ -1,4 +1,4 @@
-"""Astral discipline scope: each fact declared once, where Astral's tools read it (RO-9).
+"""Astral discipline scope: each fact declared once, where Astral's tools read it.
 
 `docs/governance/RP-0009-astral-toolchain.md` § The witness. The rules, one
 per row of the measured population:
@@ -12,7 +12,7 @@ per row of the measured population:
 - ``lock-unchecked``: automation syncs with ``uv sync --locked``.
 - ``malware-check-off``: a workflow that syncs (``uv sync``, ``uv run``) sets
   ``UV_MALWARE_CHECK``, so uv refuses to install a package OSV names as malware
-  where a new version enters the lock (RO-9 tranche 5, operator ruling 2026-10-28).
+  where a new version enters the lock (operator ruling 2026-10-28).
 - ``pip-in-project``: no ``pip``, ``uv pip`` or ``requirements*.txt`` anywhere in the tree.
 - ``setup-python``: uv provides the interpreter.
 - ``dev-tool-in-extra``: development tooling lives in ``[dependency-groups]``.
@@ -27,8 +27,8 @@ per row of the measured population:
 
 Today's violations seed ``data/astral_discipline_baseline.json``, a shrink-only
 ratchet closed at zero. In gzkit's own tree the same rules also run against the
-project ``gz init`` scaffolds. A tree with no baseline (an adopter before RO-9
-tranche 7 gives it one) has its violations announced, not failed.
+project ``gz init`` scaffolds. A tree with no baseline (an adopter before RP-0009 gives it one) has
+its violations announced, not failed.
 
 Registered as ``gz validate --astral-discipline``; runs in ``gz check`` as the
 "Astral discipline" step.
@@ -310,7 +310,7 @@ def _yaml_code(text: str) -> str:
 
     Inline ``#`` stays, because it also opens a pin comment after a SHA and
     appears inside shell strings; only a line that is nothing but a comment
-    is dropped (RO-9 tranche 3: the release workflow's note on what replaced
+    is dropped (RP-0009: the release workflow's note on what replaced
     `twine check` read as a use of twine).
 
     Returns:
@@ -629,7 +629,7 @@ def check_discipline_baseline(
 
 
 _SEEDED_DOC = (
-    "The violations of RO-9's Astral discipline this project carried when `gz init` "
+    "The violations of RP-0009's Astral discipline this project carried when `gz init` "
     "seeded it, keyed by rule, file and subject (docs/governance/"
     'RP-0009-astral-toolchain.md, operator ruling 2026-10-29: "Seed at init"). '
     "`gz validate --astral-discipline` fails on any violation not held here, and a "
@@ -641,7 +641,7 @@ def seed_discipline_baseline(root: Path) -> int | None:
     """Write the project's baseline from the violations it carries now, when it has none.
 
     A fresh scaffold seeds an empty list; an existing project adopting gzkit seeds its
-    debt, which then only shrinks (RO-9 tranche 7).
+    debt, which then only shrinks.
 
     Returns:
         The number of rows written, or None when a baseline already exists.

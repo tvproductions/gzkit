@@ -1,4 +1,4 @@
-"""Typed handoff-document failures (RO-9, TRY003).
+"""Typed handoff-document failures (TRY003).
 
 ``HandoffValidationError`` is the base every handoff failure subclasses; it is
 re-exported from :mod:`gzkit.handoff_validation`, its historical home, so

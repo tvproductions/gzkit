@@ -58,7 +58,7 @@ Read the whole corpus:
 
 ```
 $ uv run gz handoff rulings
-settled rulings — do NOT re-open (461):
+settled rulings — do NOT re-open:
   - Work the degrading tier starting with #696 (verbatim authorization booked
 via gz handoff authorize, session 81765765).
   ...

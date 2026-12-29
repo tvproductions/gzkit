@@ -120,7 +120,7 @@ class TestRenewRefreshesTheLease(SilencedConsoleTestCase):
 
 
 class TestRenewKeepsTheMxSessionAsHolder(SilencedConsoleTestCase):
-    """RP-12 rulings 3 and 149: a renewal from any harness session is held by the MX session."""
+    """A renewal from any harness session is held by the MX session."""
 
     def test_the_renewed_lease_is_held_by_the_mx_session(self) -> None:
         with TemporaryDirectory() as tmp:

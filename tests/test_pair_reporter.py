@@ -1,8 +1,8 @@
-"""The red-green pair `gz arb pair` writes (RP-12 O6 task 4, rulings 267, 270, 272 and 274).
+"""The red-green pair `gz arb pair` writes.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a code control is accepted on
 one red-green pair over the commit that restores it, the red run every hunk killed and
-the green run the commit's own tests passing on its own tree (ruling 274). Each run has
+the green run the commit's own tests passing on its own tree. Each run has
 its own receipt, and the pair receipt names the point, the commit, both receipts and its
 verdict. The red run is handed in; the green run is a fake here.
 """
@@ -161,7 +161,7 @@ class ReadPairReceiptTests(_ReceiptsCase):
 
 
 class PairReceiptTrustTests(_ReceiptsCase):
-    """Ruling 274: a pair receipt is believed only where its runs' receipts agree with it."""
+    """A pair receipt is believed only where its runs' receipts agree with it."""
 
     def written(self, red_verdict: str = "driven", green: int = 0) -> dict[str, object]:
         witness = CommitWitness(commit=_COMMIT, test_modules=["tests.test_x"], verdict="driven")
@@ -452,7 +452,7 @@ class ArbPairCommandTests(unittest.TestCase):
                 self.assertIn(names, _pair_recovery(red, green))
 
     def test_a_skill_or_rule_red_point_exits_1_before_any_run(self) -> None:
-        """Ruling 270: a skill's or rule's pair is RP-13's self-test receipt, not a code pair."""
+        """A skill's or rule's pair is RP-0013's self-test receipt, not a code pair."""
         for point in ("RO-0001-import/red/rule:mx-mode", "RO-0001-import/red/skill:gz-wp"):
             with (
                 self.subTest(point=point),

@@ -1,4 +1,4 @@
-"""`gz init` delivers `data/catalog/` (RO-14, the fresh-project discrepancy).
+"""`gz init` delivers `data/catalog/` (the fresh-project discrepancy).
 
 A fresh project could not run a work package: the registry seam refuses a missing
 file and no verb creates the store. These tests read the behaviour an adopter
@@ -48,7 +48,7 @@ class TestFreshProject(unittest.TestCase):
             self.assertEqual(scope.exit_code, 0, scope.output)
 
     def test_every_store_starts_empty(self) -> None:
-        """RP-11 ruling 6 among them: a capability waits for its first real outcome."""
+        """The ruling among them: a capability waits for its first real outcome."""
         runner = CliRunner()
         with runner.isolated_filesystem():
             self.assertEqual(runner.invoke(main, _INIT).exit_code, 0)

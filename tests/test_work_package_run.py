@@ -1,10 +1,9 @@
-"""The run's bound: GHI #1200 on the work-package surface (RO-14 tranche 1).
+"""The run's bound: GHI #1200 on the work-package surface.
 
-`docs/governance/RP-0014-obpi-forward-migration.md`, rulings 6 to 15: the
-runtime counts fix cycles against a frozen subject across packages, refuses the
-cycle past the bound whatever was ruled, and an unblock at the bound names one
-exit. The replayed sequences are the dispatch rows of
-`OBPI-0.35.0-15-pipeline-run-position`, the run #1200 measured.
+`docs/governance/RP-0014-obpi-forward-migration.md`, the runtime counts fix cycles
+against a frozen subject across packages, refuses the cycle past the bound whatever was
+ruled, and an unblock at the bound names one exit. The replayed sequences are the
+dispatch rows of `OBPI-0.35.0-15-pipeline-run-position`, the run #1200 measured.
 """
 
 import contextlib
@@ -224,7 +223,7 @@ class CountFixCycles(unittest.TestCase):
         self.assertEqual(count_fix_cycles(rows)["A"], 1)
 
     def test_a_craftsman_dispatch_arms_no_cycle(self) -> None:
-        """RP-12 ruling 132: a restoration is not a review; nor is a repair dispatch."""
+        """A restoration is not a review; nor is a repair dispatch."""
         for role in ("Restoration", "Repair"):
             with self.subTest(role=role):
                 rows = [
@@ -235,7 +234,7 @@ class CountFixCycles(unittest.TestCase):
                 self.assertEqual(count_fix_cycles(rows)["REQ-0001-stamp"], 0)
 
     def test_a_craftsman_dispatch_is_never_counted_as_a_cycle(self) -> None:
-        """RP-12 ruling 132: a repeated craftsman dispatch after a review is no fix cycle."""
+        """A repeated craftsman dispatch after a review is no fix cycle."""
         for role in ("Restoration", "Repair"):
             with self.subTest(role=role):
                 rows = [
@@ -420,7 +419,7 @@ class Dispatch(_Run):
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
     def test_a_stopped_packages_refusal_names_the_package(self) -> None:
-        # output-contract: the refusal's what-failed part, RP-12 ruling 101
+        # output-contract: the refusal's what-failed part, the ruling
         self._reach_the_bound()
         self._block()
         self._unblock("terminate", None)
@@ -515,7 +514,7 @@ class Dispatch(_Run):
                 )
 
     def test_a_repair_packages_run_verbs_name_its_order(self) -> None:
-        """RP-12 ruling 44: a repair package's run is its orders', so each verb names one."""
+        """A repair package's run is its orders', so each verb names one."""
         for event, verb, call in (
             ("work_package_dispatched", "dispatch", lambda: self._dispatch("Implementer", _REPAIR)),
             ("work_package_blocked", "block", lambda: self._block(_REPAIR)),
@@ -525,15 +524,23 @@ class Dispatch(_Run):
                 self._refused(f"wp {verb} {_REPAIR} --order", event, call)
 
     def test_the_coordinator_dispatches_no_inspector(self) -> None:
-        """Refusal 3 (RP-12 rulings 236, 237): `--role QAI` is refused, booking nothing."""
-        self._refused("236", "work_package_dispatched", lambda: self._dispatch("QAI", req=None))
-        self._refused("236", "work_package_dispatched", lambda: self._dispatch("QAI"))
+        """`--role QAI` is refused, booking nothing."""
+        self._refused(
+            "The coordinator dispatches no inspector",
+            "work_package_dispatched",
+            lambda: self._dispatch("QAI", req=None),
+        )
+        self._refused(
+            "The coordinator dispatches no inspector",
+            "work_package_dispatched",
+            lambda: self._dispatch("QAI"),
+        )
 
     def test_an_unknown_role_and_an_empty_model_are_refused(self) -> None:
         refusal = self._refused(
             "role", "work_package_dispatched", lambda: self._dispatch("Narrator")
         )
-        self.assertNotIn("236", refusal)
+        self.assertNotIn("The coordinator dispatches no inspector", refusal)
         request = DispatchRequest(
             work_package=_FIRST,
             role="Implementer",
@@ -549,7 +556,7 @@ class Dispatch(_Run):
 
 
 class AcrossPackages(_Run):
-    """The count follows the REQ across packages, at every counter (ruling 15; REQ-0024)."""
+    """The count follows the REQ across packages, at every counter (REQ-0024)."""
 
     def test_a_new_package_at_the_same_revision_starts_where_the_last_stopped(self) -> None:
         self._reach_the_bound()
@@ -650,7 +657,7 @@ class SingleDriver(_Run):
 
 
 class CraftsmanRolesOnADeliveryPackage(_Run):
-    """RP-12 ruling 109: Repair and Restoration are taken only on a repair package's order."""
+    """Repair and Restoration are taken only on a repair package's order."""
 
     def test_either_role_is_refused_on_a_delivery_package_with_or_without_an_order(self) -> None:
         for role in ("Repair", "Restoration"):
@@ -667,7 +674,7 @@ class CraftsmanRolesOnADeliveryPackage(_Run):
                             self.catalog, self.ledger, r
                         ),
                     )
-                    self.assertIn("ruling 109", refusal)
+                    self.assertIn("WP-0001-resume is a work package", refusal)
                     self.assertIn("uv run gz wp", refusal)
 
 
@@ -723,7 +730,7 @@ class Block(_Run):
         self.assertNotIn("closes through Gate 5", refusal)
 
     def test_an_accepted_package_takes_no_block(self) -> None:
-        """RP-12 ruling 69: final inspection is done; Gate 5's outcomes remain."""
+        """Final inspection is done; Gate 5's outcomes remain."""
         move = TransitionRequest(work_package=_FIRST, to_state="accepted", evidence="e")
         record_work_package_transition(self.catalog, self.ledger, move)
         refusal = self._refused("accepted", "work_package_blocked", self._block)
@@ -767,11 +774,11 @@ class Unblock(_Run):
         self.assertEqual(len(self._rows("work_package_unblocked")), 2)
 
     def test_nothing_to_unblock_is_refused_in_three_parts(self) -> None:
-        # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
+        # output-contract: guardrail-feedback-prose's three parts, the ruling
         self.assertEqual(
             self._refused("not blocked", "work_package_unblocked", self._unblock),
             f"Work package {_FIRST} is not blocked; an unblock records the resolver's answer on "
-            "an open stop (RP-14 specification ruling 13). Read the run's position with "
+            "an open stop. Read the run's position with "
             "`uv run gz wp runs`.",
         )
 
@@ -928,10 +935,10 @@ class Unblock(_Run):
 
 
 class LiftAtTheBound(_Run):
-    """RP-12 rulings 222 and 223 at the fix-cycle bound: the lift books no exit."""
+    """The rulings at the fix-cycle bound: the lift books no exit."""
 
     def test_a_lift_at_the_bound_books_no_exit_and_the_bound_still_holds(self) -> None:
-        """RP-12 rulings 222 and 223: the lift ends the stop alone; the subject stays at the
+        """The lift ends the stop alone; the subject stays at the
         bound, uncovered, and its next cycle is still refused at dispatch."""
         # given: a subject at the bound, escalated to the operator
         self._reach_the_bound()
@@ -987,7 +994,7 @@ class RunPosition(_Run):
 
 
 class DispatchRecord(_Run):
-    """A position is told by its dispatch record (RP-12 ruling 1)."""
+    """A position is told by its dispatch record."""
 
     def test_a_dispatch_is_bound_to_a_minted_id_and_its_intended_root(self) -> None:
         self._dispatch("Implementer")
@@ -999,7 +1006,7 @@ class DispatchRecord(_Run):
         self.assertEqual((first["role"], first["subject"]), ("Implementer", "REQ-0001-stamp@2"))
 
     def test_a_claim_and_an_end_return_the_rows_the_ledger_committed(self) -> None:
-        """GHI #1420, RP-12 ruling 278: the hooks' writers return the row, its ts included."""
+        """GHI #1420, the hooks' writers return the row, its ts included."""
         # given a dispatch booked on the run
         dispatch_id = self._dispatch("Implementer").dispatch_id
         assert dispatch_id is not None
@@ -1078,7 +1085,7 @@ class DispatchRecord(_Run):
 
 
 class DispatchVoid(_Run):
-    """RP-12 ruling 42: a dispatch the coordinator abandons is voided, never open."""
+    """A dispatch the coordinator abandons is voided, never open."""
 
     def _booked(self, package: str = _FIRST) -> str:
         event = self._dispatch("Implementer", package)

@@ -1,10 +1,10 @@
-"""``gz wp req new``: RP-12 O2 task 2.
+"""``gz wp req new``: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: `gz wp req new
 <WP-id>` writes one repair REQ with the next `REQ-nnnn-<slug>`, held on that package,
 carrying its statement, criteria, kind and problem report, and refuses a package
-not of `kind: repair` and an issue the package does not carry (ruling 48); the
-REQ lives in `data/catalog/reqs.json` beside the catalog's (ruling 45). A refusal
+not of `kind: repair` and an issue the package does not carry; the
+REQ lives in `data/catalog/reqs.json` beside the catalog's. A refusal
 exits 3 and writes nothing; an unknown package exits 1. The slug is the caller's, as for
 `gz wp order new`, since the store's one sequence takes the identifier module's form
 (requirements model § 13.2; contract § Rulings of 2026-12-08, operator "A").
@@ -152,7 +152,7 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(named, ["REQ-0004-resume"])
 
     def test_a_new_req_may_supersede_one_the_store_holds(self) -> None:
-        """Ruling 31: a change to the obligation is a new REQ carrying `supersedes`."""
+        """A change to the obligation is a new REQ carrying `supersedes`."""
         self.new()
         self.new("--supersedes", "REQ-0005-import")
         self.assertEqual(_reqs()[-1]["supersedes"], "REQ-0005-import")
@@ -179,7 +179,7 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(len(_reqs()), 1)
 
     def test_a_package_not_open_takes_no_req(self) -> None:
-        """Ruling 2: the package stays open while its REQs are found."""
+        """The package stays open while its REQs are found."""
         args = [
             "new",
             "RP-0003-idle",
@@ -192,16 +192,16 @@ class ReqNewTests(_ReqCase):
         ]
         output = self.gz(*args, "--kind", "SUPPORT", "--problem-report", "1302", code=3)
         self.assertIn("not initiated", output)
-        self.assertIn("rulings 2 and 48", output)
+        self.assertIn("package stays open while its REQs are found", output)
         with patch("gzkit.commands.wp_order.work_package_state", return_value="closed"):
             output = self.new(code=3)
         self.assertIn("is closed", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_a_repair_req_never_supersedes_a_catalog_req(self) -> None:
-        """Ruling 50: superseding a catalog REQ is a remodel, the catalog's path."""
+        """Superseding a catalog REQ is a remodel, the catalog's path."""
         output = self.new("--supersedes", "REQ-0004-resume", code=3)
-        self.assertIn("ruling 50", output)
+        self.assertIn("a repair REQ supersedes only a repair REQ", output)
         self.assertEqual(len(_reqs()), 1)
 
     def test_an_id_the_ledger_names_is_never_minted_again(self) -> None:
@@ -227,7 +227,7 @@ class ReqNewTests(_ReqCase):
         self.assertEqual([req["id"] for req in _reqs()], ["REQ-0004-resume", "REQ-0006-import"])
 
     def test_an_id_only_a_voided_row_names_is_never_minted_again(self) -> None:
-        """GHI #1351: a voided row still names its id (RP-12 ruling 176)."""
+        """GHI #1351: a voided row still names its id."""
         proof = {
             "schema": "gzkit.ledger.v1",
             "event": "req_proof_recorded",
@@ -274,14 +274,14 @@ class ReqNewTests(_ReqCase):
         self.assertEqual(len(_reqs()), 1)
 
     def test_a_field_the_record_refuses_exits_3_with_the_call_to_rerun(self) -> None:
-        # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
+        # output-contract: guardrail-feedback-prose's three parts, the ruling
         # given a value outside the REQ id grammar
         # when
         output = self.new("--aligns-to", "not-a-req", code=3)
         # then
         self.assertIn("--aligns-to:", output)
         self.assertIn(
-            "The repair requirement is ruled by RP-12 ruling 45. Nothing was written; correct "
+            "The repair requirement takes these fields alone. Nothing was written; correct "
             "the call and re-run `uv run gz wp req new <WP-id> --slug <slug> --statement <text> "
             "--criterion "
             "'<state>|<outcome>|<evidence>' --kind <kind> --problem-report <issue>`.",

@@ -174,7 +174,7 @@ done
 ## What the Command Does
 
 1. **Reads the parent ADR** — resolves file, parses Feature Checklist and Decomposition Scorecard
-2. **Validates the scorecard** — it must parse; its target no longer binds the checklist count (RO-5 ruling 9)
+2. **Validates the scorecard** — it must parse; its target no longer binds the checklist count
 3. **Parses the WBS table** — extracts lane, specification summary, and status per row
 4. **Resolves lane** — priority: explicit `--lane` CLI arg > WBS table row > fallback `lite`
 5. **Resolves objective** — from WBS specification summary column (not "TBD")

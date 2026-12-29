@@ -1,6 +1,6 @@
 """``gz catalog withdraw``: an outcome never released leaves by one act (REQ-0027).
 
-RP-5 ruling 7 of 2026-10-31: a withdrawal is the terminal state `withdrawn`, which sets
+the ruling of 2026-10-31: a withdrawal is the terminal state `withdrawn`, which sets
 `retired`, on the operator's words and an attestor. An outcome released at any time is never
 withdrawn, and one an open package names waits for that package to close. What a failed store
 write leaves, and the resume that finishes it, is pinned in `tests/commands/test_catalog_edit.py`.
@@ -193,7 +193,7 @@ class WithdrawalTests(_WithdrawCase):
         """Criterion 3, on closes booked as ledger rows written for this test.
 
         It proves the withdrawal rule only. It is not evidence of a real package close, which
-        is demonstrated when RP-14 supplies that close.
+        is demonstrated when RP-0014 supplies that close.
         """
         # given a frozen order
         order = self.freeze_by("order")

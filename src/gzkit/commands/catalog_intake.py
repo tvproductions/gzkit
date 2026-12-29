@@ -1,7 +1,7 @@
-"""``gz catalog admit``, RP-11's entry verb (ruling 1; Path 1, 2026-12-20).
+"""``gz catalog admit``, RP-0011's entry verb (Path 1, 2026-12-20).
 
 Intake is one act, on the operator's word: *"it is just admitting/registering a new
-requirement into the requirements catalog, nothing more"* (RP-11 § Scope). The verb admits one
+requirement into the requirements catalog, nothing more"* (RP-0011 § Scope). The verb admits one
 outcome under a capability the catalog holds, with its source, modules and REQs, possibly none
 (operator, 2026-12-20: an outcome may enter `queued` with no REQs, approval requiring at least
 one). It mints the outcome's `OUT-` id and code and each REQ's id, holds the catalog as it
@@ -96,7 +96,7 @@ def refuse_unfinished(catalog: Catalog, ledger: Ledger) -> None:
     """Refuse new work while the catalog holds a write the ledger booked and the store lacks.
 
     Every writer of `outcomes.json` and `reqs.json` calls it first, so a half-write is never
-    built on and a re-run of the first call cannot mint a duplicate (RP-11 Path 1).
+    built on and a re-run of the first call cannot mint a duplicate.
 
     Raises:
         PolicyBreachError: An admission or approval is unfinished; nothing is written.
@@ -215,7 +215,7 @@ def _number(identifier: str) -> int:
 
 
 def _next_outcome(catalog: Catalog, ledger: Ledger, capability: str, slug: str) -> tuple[str, str]:
-    """Mint the outcome's `OUT-` id and its code under its capability (§ 13.2; RP-11 ruling 3).
+    """Mint the outcome's `OUT-` id and its code under its capability (§ 13.2).
 
     Every outcome the store or the ledger names counts, a retired one included, so neither a
     number nor a code is reused.
@@ -347,7 +347,7 @@ def _require_capability(catalog: Catalog, capability: str) -> None:
         _refuse(
             f"--capability {capability!r} is not in data/catalog/capabilities.json.",
             "An outcome is admitted under a capability the catalog holds, written first "
-            "with `uv run gz catalog capability` on the operator's word (RP-11 ruling 7).",
+            "with `uv run gz catalog capability` on the operator's word.",
         )
     if held.retired:
         _refuse(f"Capability {capability} is retired.", "A retired capability takes no outcome.")
@@ -406,7 +406,7 @@ def _admit(
     reqs_file: Path | None,
     as_json: bool,
 ) -> None:
-    """Admit one outcome with its REQs on the operator's word (RP-11 ruling 1; Path 1).
+    """Admit one outcome with its REQs on the operator's word.
 
     ``outcome`` carries the record's fields bar its id, code, capability, source and
     specification: the statement, owner, modules, `user_facing`, `governed_by`, `depends_on`
@@ -422,7 +422,10 @@ def _admit(
     ledger = Ledger(root / config.paths.ledger)
     door, sep, record = source.partition(":")
     if not sep or not record:
-        _refuse(f"--source {source!r} is not <door>:<record>.", "RP-11 ruling 2 names five doors.")
+        _refuse(
+            f"--source {source!r} is not <door>:<record>.",
+            "An outcome comes through one of five doors.",
+        )
     drafts = read_req_drafts(reqs_file) if reqs_file is not None else ()
 
     def prepare(reading: Ledger) -> Admission:

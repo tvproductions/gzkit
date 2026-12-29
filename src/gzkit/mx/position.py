@@ -15,7 +15,7 @@ What it reads, and only this:
 - the list of discrepancies in the ledger, through
   `gzkit.mx.record_rows.open_discrepancies`;
 - the open contract's own § List of discrepancies, which holds the lines recorded
-  before RP-12 O9 carries them into the ledger, counted by their first line's
+  before RP-0012 carries them into the ledger, counted by their first line's
   grammar: ``- `open` `` opens a line, and ``**blocks return to service**`` right
   after it grades it;
 - the contract's § Passage log, for its latest dated row;
@@ -138,7 +138,7 @@ def _contract_facts(project_root: Path, contract: str) -> list[PositionFact]:
         PositionFact(
             label="Contract discrepancy lines",
             value=f"{blocking} blocking, {opened} open",
-            source=f"{contract} § List of discrepancies, lines recorded before RP-12 O9",
+            source=f"{contract} § List of discrepancies, lines recorded before RP-0012",
         )
     ]
     last = last_log_entry(text)

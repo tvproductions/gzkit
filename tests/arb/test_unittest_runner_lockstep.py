@@ -147,7 +147,7 @@ class TestRunnerIsPinnedLikeEveryOtherVerifier(unittest.TestCase):
 
     `.pre-commit-config.yaml` justified `--with` as "matching the un-pinned
     xenon/gitleaks precedent". That precedent never existed: `xenon` was a
-    pinned `dev` entry invoked as `uv run xenon` until RO-9 tranche 4 retired it
+    pinned `dev` entry invoked as `uv run xenon` until RP-0009 retired it
     for `gz validate --complexity-ceiling` over the pinned Lizard, which follows
     the same convention, and `gitleaks` is a native binary rather than a Python
     package. This test pins the convention the codebase actually follows, so the

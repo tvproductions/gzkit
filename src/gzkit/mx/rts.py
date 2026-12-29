@@ -1,7 +1,7 @@
-"""The return to service package's ledger side: opening, binding and close (W32).
+"""The return to service package's ledger side: opening, binding and close.
 
 The record lives in `data/catalog/return_to_service.json`; its lifecycle lives only in
-the ledger (contract § Rulings of 2026-12-10, act 4 decision 1). Three events carry it:
+the ledger (contract § Rulings of 2026-12-10). Three events carry it:
 
 * `mx_session_opened` cites the RTS the opening serves, in its `rts` field;
 * `mx_session_bound` binds, once, a session opened before `gz mx enter` required one
@@ -158,7 +158,7 @@ def record_binding(
     if not condition.on or condition.marker is None:
         msg = (
             "No MX session is open, so there is nothing to bind. A session opened through "
-            "`gz mx enter --rts <RTS-id>` cites its package already (act 4 decision 4)."
+            "`gz mx enter --rts <RTS-id>` cites its package already."
         )
         raise NoOpenSessionError(msg)
     session_id = condition.marker.session_id
@@ -171,7 +171,7 @@ def record_binding(
     if (backed := rts_session(ledger, rts)) is not None:
         msg = (
             f"{rts} already backs session {backed}; one return to service package per opening "
-            f"of the flag (W32). {_RULINGS}"
+            f"of the flag. {_RULINGS}"
         )
         raise BindingRefusedError(msg)
     if rts in closed_rts_ids(ledger):

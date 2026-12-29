@@ -97,7 +97,7 @@ def _mkroot(slug: str) -> Path:
 #: this module only as a member of the mirror roster a negative control writes
 #: fixtures across, inside a temporary tree — never a location in this
 #: repository. The literal names the population under test. `.github/workflows/ci.yml`
-#: is likewise only the `file` key of the RO-9 control's baselined violation, a
+#: is likewise only the `file` key of the RP-0009 control's baselined violation, a
 #: subject the fixture's baseline names, never a path this module opens.
 _AUDIT_SUBJECT_LITERALS: tuple[str, ...] = (".github/skills", ".github/workflows/ci.yml")
 
@@ -1499,7 +1499,7 @@ def _hexagon_root(slug: str) -> Path:
 
 
 def _build_hexagon_dependencies() -> Path:
-    """Plant a domain module importing the driving adapter (RP-15 tranche 6).
+    """Plant a domain module importing the driving adapter.
 
     Returns:
         The fixture project root.
@@ -1594,7 +1594,7 @@ def _hexagon_test_root(slug: str) -> Path:
 
 
 def _build_hexagon_tests() -> Path:
-    """Plant one breach per hexagon test gate (RP-7, change order of 2026-11-12).
+    """Plant one breach per hexagon test gate (change order of 2026-11-12).
 
     Returns:
         The fixture project root.
@@ -1946,13 +1946,13 @@ def _build_mode_contract_accepted() -> Path:
 
     The tree carries ``src/gzkit/__init__.py``, because the scope reads only gzkit's own
     tree, ``data/dock_trial_order.json`` naming ``RO-0001-dock`` and a ledger opening it
-    and ``RO-0002-other``, signing no point. The plants are a hand-typed accepted on a row
-    naming no point (P1), an accepted on an unsigned red point (P2), a point outside the
-    red-point grammar (P3), a point on an order that is not the dock-trial order (P4), a
-    hand-typed accepted on a row written without its outer pipes (P5) and ``not yet`` on a
-    signed point (P6); the decoys read ``not yet`` with no point (D1) and with an unsigned
-    red point on the dock-trial order (D2), and ``accepted`` on a signed one (D3), and must
-    stay silent (RP-12 rulings 275 and 276). The two signatures are accepted inspections
+    and ``RO-0002-other``, signing no point. The plants are a hand-typed accepted on a
+    row naming no point (P1), an accepted on an unsigned red point (P2), a point outside
+    the red-point grammar (P3), a point on an order that is not the dock-trial order
+    (P4), a hand-typed accepted on a row written without its outer pipes (P5) and ``not
+    yet`` on a signed point (P6); the decoys read ``not yet`` with no point (D1) and
+    with an unsigned red point on the dock-trial order (D2), and ``accepted`` on a
+    signed one (D3), and must stay silent. The two signatures are accepted inspections
     with no finding, booked as a QAI's import books them, so a scope refusing every
     ``accepted`` fails the control on D3.
 
@@ -1963,7 +1963,7 @@ def _build_mode_contract_accepted() -> Path:
     root = _mkroot("mode-contract-accepted")
     _write(root / "src" / "gzkit" / "__init__.py", "")
     page = (
-        "# RP-12\n\n## Mode Contract\n\n"
+        "# RP-0012\n\n## Mode Contract\n\n"
         "| Control | Self-test | Red point | Accepted |\n"
         "|---|---|---|---|\n"
         "| P1 | t | none | accepted: typed by hand |\n"
@@ -2305,7 +2305,7 @@ def _astral_root(slug: str, *, fresh: bool, ban: bool = True) -> Path:
 
 
 def _build_astral_discipline() -> Path:
-    """Build a new violation beside a baselined one — the gate MUST fire (RO-9).
+    """Build a new violation beside a baselined one — the gate MUST fire.
 
     Decoy: the baselined unchecked lock, which must stay silent; the entrypoint
     reports no catch when anything but the new setup-python step fires.
@@ -2318,7 +2318,7 @@ def _build_astral_discipline() -> Path:
 
 
 def _build_astral_discipline_baselined() -> Path:
-    """Build only the baselined violation — the gate MUST admit it (the admit half, RO-9)."""
+    """Build only the baselined violation — the gate MUST admit it (the admit half)."""
     return _astral_root("astral-discipline-baselined", fresh=False)
 
 
@@ -2335,7 +2335,7 @@ def _build_astral_discipline_deferred_annotations() -> Path:
 
 
 def _build_complexity_ceiling() -> Path:
-    """Build a shipped function over the declared ceiling — the gate MUST fire (RO-9 tranche 4).
+    """Build a shipped function over the declared ceiling — the gate MUST fire.
 
     Decoy: a function exactly AT the ceiling in its own module, among simple ones, which
     must stay silent (a value equal to the ceiling passes); the entrypoint reports no
@@ -2364,7 +2364,7 @@ def _build_complexity_ceiling() -> Path:
 
 
 def _build_id_seam() -> Path:
-    """Build a new id-grammar site beside a baselined one — the gate MUST fire (RO-2).
+    """Build a new id-grammar site beside a baselined one — the gate MUST fire.
 
     Decoy: the baselined site, which must stay silent; the entrypoint reports no
     catch when anything but the new site fires, so a gate that refuses the
@@ -2378,7 +2378,7 @@ def _build_id_seam() -> Path:
 
 
 def _build_id_seam_baselined() -> Path:
-    """Build only the baselined site — the gate MUST admit it (the admit half, RO-2)."""
+    """Build only the baselined site — the gate MUST admit it (the admit half)."""
     return _id_seam_root("identity-seam-baselined", fresh=False)
 
 
@@ -2456,7 +2456,7 @@ def _build_mx_hardening() -> Path:
 
 
 def _build_catalog() -> Path:
-    """Build a catalog whose legend repeats a family code — the gate MUST fire (RO-3).
+    """Build a catalog whose legend repeats a family code — the gate MUST fire.
 
     The outcome and REQ files are valid and present, so a finding against either
     is a decoy firing, and the entrypoint reports no catch when one does: a gate
@@ -2540,7 +2540,7 @@ _NC_AGENT_TS = "2026-12-18T09:30:00.000000+00:00"
 
 
 def _nc_capabilities(outcomes: list[dict[str, object]]) -> list[dict[str, object]]:
-    """One SES capability record for each capability the outcomes name (W3)."""
+    """One SES capability record for each capability the outcomes name."""
     codes = sorted({str(outcome["capability"]) for outcome in outcomes})
     return [
         {"code": code, "family": "SES", "name": code, "scope": "One.", "retired": False}
@@ -2587,7 +2587,7 @@ def _nc_req(req_id: str, member_of: str, **fields: object) -> dict[str, object]:
 
 
 def _build_catalog_edges() -> Path:
-    """Plant one break per edge check — each MUST fire (RO-3 tranche 3).
+    """Plant one break per edge check — each MUST fire.
 
     SES1.1 depends on an outcome the catalog lacks and is governed by an ADR nothing
     records; REQ-0001-edge is a member of a missing outcome; REQ-0002-edge derives from no
@@ -2627,7 +2627,7 @@ def _nc_work_package(wp_id: str, issue: int) -> dict[str, object]:
 
 
 def _build_catalog_work_packages() -> Path:
-    """Plant a work package naming a missing outcome and an issue in two packages (RO-5).
+    """Plant a work package naming a missing outcome and an issue in two packages.
 
     RP-0004-ok is a valid repair package and SES1.1 a held outcome, so a finding naming
     either is a decoy firing.
@@ -2674,7 +2674,7 @@ def _nc_repair_req(
 
 
 def _build_catalog_repair_reqs() -> Path:
-    """Plant each refusal of a repair REQ once (RP-12 O2, rulings 31, 45 and 50).
+    """Plant each refusal of a repair REQ once.
 
     A repair REQ on a work package, one naming an issue its package does not carry,
     one aligned to no catalog REQ, one superseding a REQ the store lacks, and one
@@ -2714,10 +2714,10 @@ def _nc_order(order_id: str, work_package: str, aliases: list[str]) -> dict[str,
 
 
 def _build_catalog_orders() -> Path:
-    """Plant an order in a work package and two orders sharing an alias (RP-12 O2).
+    """Plant an order in a work package and two orders sharing an alias.
 
     RO-0003-ok sits in a repair package and shares its alias with an order of another
-    package, which ruling 49 allows, so a finding naming it is a decoy firing.
+    package, which the ruling allows, so a finding naming it is a decoy firing.
 
     Returns:
         The project root.
@@ -2743,7 +2743,7 @@ def _build_catalog_orders() -> Path:
 
 
 def _build_catalog_parentage() -> Path:
-    """Plant each parent-field breach beside valid records (W3; RP-11 ruling 7).
+    """Plant each parent-field breach beside valid records.
 
     ZZZ1 names a family the legend lacks (QQQ, which its code does not open with either), GAT1
     sits in SES, SES3.1 names a capability with no record (XYZ9, nor its own), and SES1.2 sits
@@ -2783,8 +2783,8 @@ def _build_catalog_outcome_identity() -> Path:
     """Plant an outcome id reused, its number reused and a module naming no literal path.
 
     SES1.4 repeats SES1.1's whole id, SES1.2 reuses its number under another slug, and SES1.3
-    declares `s*/x.py`, whose glob first segment names no literal path (§ 13.6; RP-11 ruling
-    1). A finding on any other field is a decoy firing.
+    declares `s*/x.py`, whose glob first segment names no literal path (§ 13.6). A finding on any
+    other field is a decoy firing.
 
     Returns:
         The project root.
@@ -2836,14 +2836,14 @@ def _build_catalog_outcome_sources() -> Path:
 
 
 def _build_catalog_coverage() -> Path:
-    """Leave FR-002 with no deriving REQ — the coverage report MUST name it (RO-3)."""
+    """Leave FR-002 with no deriving REQ — the coverage report MUST name it."""
     return _catalog_project(
         "catalog-coverage", [_nc_outcome("SES1.1")], [_nc_req("REQ-0001-cov", "OUT-0011-ses1-1")]
     )
 
 
 def _build_catalog_bdd() -> Path:
-    """Plant each BDD alignment break — each MUST fire (RO-3 tranche 3).
+    """Plant each BDD alignment break — each MUST fire.
 
     User-facing SES1.1 names no feature; user-facing SES2.1's feature carries @SES2.1, and its
     BEHAVIOR REQ-0001-bdd has neither a tagged scenario nor an `@covers` test. REQ-0002-bdd
@@ -2969,11 +2969,11 @@ def _build_catalog_lock() -> Path:
 
 
 def _build_catalog_forward_rule() -> Path:
-    """Plant one unnamed delivery event after the cutover — it MUST be refused (RO-3 t4).
+    """Plant one unnamed delivery event after the cutover — it MUST be refused (RP-0003 t4).
 
     Decoys the rule must not count: an unnamed event before the cutover (never
     read), a named event after it, an event naming an OBPI after it (frozen
-    legacy, RO-5 tranche 4), and an unlisted type after it.
+    legacy), and an unlisted type after it.
 
     Returns:
         Path of the fixture project root carrying the unnamed post-cutover delivery event.
@@ -3387,8 +3387,8 @@ def _build_handoff_turnover_replay() -> Path:
     hangar handoff at minute 10 whose turnover omits the hung tag (P1); the decoys are a
     handoff at minute 1, before the hangar opened (D1), one at minute 3, in the hangar
     before the tag hung (D2), and one at minute 11 naming the tag (D3), and must stay
-    silent (RP-12 rulings 19, 289 and 295). A replay refusing every hangar handoff fails
-    the control on D2 and D3; one judging none fails it on P1.
+    silent. A replay refusing every hangar handoff fails the control on D2 and D3; one
+    judging none fails it on P1.
 
     Returns:
         The fixture project root.
@@ -3797,7 +3797,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _ep._ep_id_seam,
         "id-grammar site(s) outside the identity seam",
     ),
-    # Admit half: a baselined site, which the shrink-ratchet holds (drydock RO-2).
+    # Admit half: a baselined site, which the shrink-ratchet holds (RP-0002).
     ("identity-seam-baselined", _build_id_seam_baselined, _ep._ep_id_seam_admits_baselined),
     (
         "identifier-kinds",
@@ -3831,7 +3831,7 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _ep._ep_astral_discipline,
         "new setup-python violation",
     ),
-    # Admit half: a baselined violation, which the shrink-ratchet holds (drydock RO-9).
+    # Admit half: a baselined violation, which the shrink-ratchet holds (RP-0009).
     (
         "astral-discipline-baselined",
         _build_astral_discipline_baselined,
@@ -3933,13 +3933,13 @@ _QC_NEGATIVE_CONTROL_TABLE: tuple[tuple[Any, ...], ...] = (
         _build_brief_size_grandfathered,
         _ep._ep_brief_size_admits_grandfathered,
     ),
-    # Admit half: a finding held in the shrink-only baseline (RP-15 tranche 6).
+    # Admit half: a finding held in the shrink-only baseline.
     (
         "hexagon-dependencies-baselined",
         _build_hexagon_dependencies_baselined,
         _ep_hexagon_dependencies_admits_baselined,
     ),
-    # Admit half: findings held in the shrink-only baseline (RP-7).
+    # Admit half: findings held in the shrink-only baseline.
     (
         "hexagon-tests-baselined",
         _build_hexagon_tests_baselined,

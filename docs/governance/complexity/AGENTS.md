@@ -9,7 +9,7 @@
 
 # Complexity Doctrine (gzkit)
 
-> **Rule version:** `0.4.3` — the pairing example cites Lizard's `lizard_ccn` p90 from the binding 2026-10-22 distillation, not retired Radon's (RP-7 held ruling H7, operator, 2026-11-13: *"A: Fix and loosen"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#complexity-doctrinemd).
+> **Rule version:** `0.4.3` — the pairing example cites Lizard's `lizard_ccn` p90 from the binding 2026-10-22 distillation, not retired Radon's (operator, 2026-11-13: *"A: Fix and loosen"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#complexity-doctrinemd).
 
 ## Invariant
 
@@ -188,7 +188,7 @@ covered by the gzkit complexity-doctrine cluster:
 - `cohesion_lcom4`
 
 Radon's seven (`radon_cc`, `radon_mi`, the three Halstead metrics,
-`radon_raw_nloc`, `radon_raw_lloc`) retired with Radon in RO-9 tranche 4
+`radon_raw_nloc`, `radon_raw_lloc`) retired with Radon in RP-0009
 (GHI #1183). Each metric must declare at least a `block` band; the
 loader fails closed when a canonical metric is missing a block-band
 row. One metric carries bootstrap absolutes per the carve-out below.

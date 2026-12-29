@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dispatch Stamp Hook (RP-12 rulings 17, 34 and 35).
+"""Dispatch Stamp Hook.
 
 PreToolUse hook on Bash. On a subagent's call (the payload carries
 `agent_id`) whose command names `gz` or `gzkit`, reads the subagent's
@@ -9,9 +9,9 @@ carry both in its environment, with no permission decision. `gz` then
 refuses the call before any write unless it runs in that root. Every
 other call passes untouched; the main session's carry no `agent_id`.
 On PostToolUse for the Agent tool it books the returned subagent's
-claim of the dispatch its prompt names (ruling 40), and on
+claim of the dispatch its prompt names, and on
 SubagentStop the end of the dispatch the stopping subagent's own
-transcript names (ruling 115), deciding nothing.
+transcript names, deciding nothing.
 
 Thin adapter only: the decision is
 `gzkit.dispatch_stamp.stamp_hook_output`.
@@ -32,9 +32,9 @@ STAMP_ID_ENV = "GZKIT_DISPATCH_ID"
 POWERSHELL_DENIAL = (
     "A subagent's PowerShell command naming gz is denied: the dispatch stamp "
     "is measured on the Bash tool only, and an unstamped gz call from a "
-    "subagent is the wrong-root write the cwd-escape guard exists to stop "
-    "(RP-12 ruling 39). Run the same gz command through the Bash tool, where "
-    "it is stamped with its dispatch's root."
+    "subagent is the wrong-root write the cwd-escape guard exists to stop. "
+    "Run the same gz command through the Bash tool, where it is stamped with "
+    "its dispatch's root."
 )
 
 

@@ -1,10 +1,9 @@
-"""``gz catalog`` subparser registrations (RP-11 ruling 1).
+"""``gz catalog`` subparser registrations.
 
-``gz catalog`` is the catalog's verb group: the capability records now, and the entry verb
-and RO-5's verbs after entry as they land (RP-11 ruling 1,
-`docs/governance/RP-0011-intake.md`). The handler resolves through ``_lazy`` so
-``gz --help`` imports none of it. The leaf is written out literally,
-``p_x = catalog_commands.add_parser(...)`` then
+``gz catalog`` is the catalog's verb group: the capability records now, and the entry
+verb and RP-0005's verbs after entry as they land (`docs/governance/RP-0011-intake.md`).
+The handler resolves through ``_lazy`` so ``gz --help`` imports none of it. The leaf is
+written out literally, ``p_x = catalog_commands.add_parser(...)`` then
 ``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, because the doc-coverage scanner
 discovers commands from that shape.
 """
@@ -74,7 +73,7 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
         "catalog",
         help="The requirements catalog: capabilities, admission, edits, moves, approval",
         description=(
-            "Commands over the requirements catalog in data/catalog/ (RP-11 ruling 1).\n"
+            "Commands over the requirements catalog in data/catalog/.\n"
             "A capability and an admission are written on the operator's word."
         ),
         epilog=build_epilog([_EXAMPLE]),
@@ -87,7 +86,7 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
         help="Write a capability with its family's next code",
         description=(
             "Write one capability to data/catalog/capabilities.json: its family, name and\n"
-            "scope, its code the family's code and next number, never typed (RP-11 ruling 7).\n"
+            "scope, its code the family's code and next number, never typed.\n"
             "Exit 1 for a family the legend does not hold; exit 3 when a rule refuses it."
         ),
         epilog=build_epilog([_EXAMPLE, f"{_EXAMPLE} --json"]),
@@ -111,13 +110,13 @@ def register_catalog_parsers(commands: argparse._SubParsersAction[StableArgument
 def _register_catalog_intake(
     catalog_commands: argparse._SubParsersAction[StableArgumentParser],
 ) -> None:
-    """Register ``gz catalog admit`` and ``gz catalog req`` (RP-11 ruling 1; Path 1)."""
+    """Register ``gz catalog admit`` and ``gz catalog req``."""
     p_admit = catalog_commands.add_parser(
         "admit",
         help="Admit an outcome with its REQs on the operator's word",
         description=(
             "Admit one outcome under a capability, with its source, modules and REQs, possibly\n"
-            "none (RP-11 ruling 1; Path 1). The intake and each REQ are booked on the ledger\n"
+            "none. The intake and each REQ are booked on the ledger\n"
             "before data/catalog/ is written; --resume finishes a booked admission.\n"
             "Exit 1 for a missing store or flag; exit 3 when a rule refuses it."
         ),
@@ -168,7 +167,7 @@ def _register_catalog_intake(
         "req",
         help="Admit one catalog REQ into an admitted outcome",
         description=(
-            "Admit one catalog REQ into an outcome already admitted, at revision 1 (RP-11 Path\n"
+            "Admit one catalog REQ into an outcome already admitted, at revision 1 (RP-0011 Path\n"
             "1). It is booked as catalog_req_admitted before data/catalog/reqs.json is written;\n"
             "--resume finishes a booked admission.\n"
             "Exit 1 for a missing outcome, store or flag; exit 3 when a rule refuses it."
@@ -223,7 +222,7 @@ def _register_catalog_intake(
 def _register_catalog_edit(
     catalog_commands: argparse._SubParsersAction[StableArgumentParser],
 ) -> None:
-    """Register ``gz catalog edit`` (REQ-0024; RP-5's rulings of 2026-10-31)."""
+    """Register ``gz catalog edit`` (REQ-0024; RP-0005's rulings of 2026-10-31)."""
     p_edit = catalog_commands.add_parser(
         "edit",
         help="Edit one field of an admitted outcome or REQ, on the record",

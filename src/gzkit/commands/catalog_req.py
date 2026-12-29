@@ -1,6 +1,6 @@
-"""``gz catalog req``, a catalog REQ admitted into an admitted outcome (RP-11 Path 1).
+"""``gz catalog req``, a catalog REQ admitted into an admitted outcome.
 
-Intake admits requirements into the catalog (RP-11 § Scope); an outcome admitted with no REQ,
+Intake admits requirements into the catalog (RP-0011 § Scope); an outcome admitted with no REQ,
 or with fewer than its specification comes to need, takes more here (operator, 2026-12-20: an
 outcome may enter `queued` with no REQs, approval requiring at least one). The REQ is minted
 `REQ-nnnn-<slug>` at revision 1, a member of the outcome, and the catalog as it would stand is

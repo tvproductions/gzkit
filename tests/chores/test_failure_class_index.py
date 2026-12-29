@@ -290,7 +290,7 @@ class TestReport(unittest.TestCase):
 
 
 class TestMinDepthReadsTheRecurrenceRegistry(unittest.TestCase):
-    """The chain cut defaults to data/recurrence_threshold.json (drydock RO-1)."""
+    """The chain cut defaults to data/recurrence_threshold.json (RP-0001)."""
 
     def test_default_min_depth_is_the_registry_threshold(self):
         import contextlib

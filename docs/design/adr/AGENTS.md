@@ -87,7 +87,7 @@ OBPI brief evidence sections MUST use H3 (`###`), not H2 (`##`).
 | `### Key Proof` | `gz obpi complete`, closeout evidence pass |
 | `### Closing Argument` | `extract_closing_argument`, defense-brief renderer |
 
-`## Acceptance Criteria` (H2) is the canonical top-level brief section and
+`## Acceptance Criteria` is the canonical top-level brief section and
 is deliberately not in the list above — do not conflate it with the per-pass
 evidence `### ACCEPTANCE` section (which, if present, is H3).
 
@@ -184,7 +184,7 @@ Operator PII: the wrapper stamps only repo slug + gz version, never operator ema
 
 # Security Sensitivity (gzkit)
 
-> **Rule version:** `0.7.0` — § Heightened walkthrough carries the checklist `gz obpi complete` reads, and drops the co-presence proxy gate ADR-0.0.36 removed (RP-7 held ruling H4, operator, 2026-11-13: *"A: Add checklist now"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#security-sensitivitymd).
+> **Rule version:** `0.7.0` — § Heightened walkthrough carries the checklist `gz obpi complete` reads, and drops the co-presence proxy gate ADR-0.0.36 removed (operator, 2026-11-13: *"A: Add checklist now"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#security-sensitivitymd).
 
 ## Invariant
 

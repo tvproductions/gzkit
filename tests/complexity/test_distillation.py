@@ -282,7 +282,7 @@ class CitationFormTests(unittest.TestCase):
             self.assertIn("corpus_revision", body)
 
     def test_citation_example_cites_this_document_in_the_parsed_form(self) -> None:
-        """The example names the document being written and parses (RO-9 tranche 4)."""
+        """The example names the document being written and parses."""
         from gzkit.complexity.citation import parse_citation
 
         with tempfile.TemporaryDirectory() as tmp:

@@ -24,7 +24,7 @@ gz wp resolve <WP-id> <issue> --commit <sha> --reviewer <name> [OPTIONS]
 ## Description
 
 `ghi-close` records each fixed issue against the repair package that carries it
-(RO-5 ruling 10, `docs/governance/RP-0005-work-packages.md`). The verb books
+(`docs/governance/RP-0005-work-packages.md`). The verb books
 one `work_package_issue_closed` event naming the issue, the fix's commit and the
 reviewer, then prints the package's issues still open.
 
@@ -35,7 +35,7 @@ refuses, exits 3 and books nothing for an issue the package does not carry, a
 work package, a package not initiated or already closed, an issue already
 recorded, or an empty commit or reviewer.
 
-The verb is drydock RO-5 tranche 3; the operator ruled its shape on 2026-10-28
+The verb is RP-0005; the operator ruled its shape on 2026-10-28
 ("New event + gz wp verb (Recommended)").
 
 ## Examples
@@ -62,7 +62,7 @@ Issue #1184 is already recorded closed against RP-0016-astral.
 | 0 | The close was booked |
 | 1 | The work package is not in the store |
 | 2 | Usage error |
-| 3 | The close is one ruling 10 refuses; nothing was booked |
+| 3 | The close is one the ruling refuses; nothing was booked |
 
 ## See also
 

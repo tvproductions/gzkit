@@ -151,8 +151,8 @@ def acceptance_ledger(root: Path) -> Ledger:
 def resolve_brief(root: Path, obpi_id: str) -> AcceptanceSource:
     """Resolve a real canonical brief; an evidence filename is not an OBPI.
 
-    A work package supplies its contract in place of a brief (RO-14 act 5), and so
-    does an order (RP-12 ruling 60).
+    A work package supplies its contract in place of a brief, and so
+    does an order.
 
     Returns:
         The contract for a work-package or order ID, otherwise the path of the OBPI's
@@ -250,8 +250,8 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
             # Re-derive the same judgment from the captured executed output. A
             # second agent-authored interpretation cannot replace the receipt. The
             # check tier is the one the import booked on the row, a row booked
-            # before carrying none and reading second person (RP-12 rulings 239, 240), and
-            # an inspection's point is the one its row booked (ruling 244).
+            # before carrying none and reading second person, and
+            # an inspection's point is the one its row booked.
             review = _with_check_tier(
                 review_from_receipt(payload), _booked_tier(event.extra), event.extra.get("point")
             )
@@ -264,7 +264,7 @@ def _replay_history(root: Path, obpi_id: str) -> AcceptanceHistory:
 
 
 def _without_departed(root: Path, obpi_id: str, history: AcceptanceHistory) -> AcceptanceHistory:
-    """Take the REQs a departure moved out of a package's history (ruling 12).
+    """Take the REQs a departure moved out of a package's history.
 
     The one place this is done, so the reducer, the store and the review context
     agree: a departed REQ's proofs and findings stay on the ledger and leave the
@@ -283,7 +283,7 @@ def _without_departed(root: Path, obpi_id: str, history: AcceptanceHistory) -> A
     gone = {proof.id for proof in history.proofs} - {proof.id for proof in kept}
     reviews = [_scoped(review, departed, gone) for review in history.reviews]
     history.proofs = kept
-    # An inspection names no obligation and signs its point alone (RP-12 ruling 247), so a
+    # An inspection names no obligation and signs its point alone, so a
     # departure never moves it out.
     history.reviews = [
         review for review in reviews if review.obligation_ids or review.stage == "inspection"
@@ -335,7 +335,7 @@ def record_proof(root: Path, obpi_id: str, proof: Proof) -> None:
     """Persist a proof produced by the execution path, including failed controls.
 
     Raises:
-        AcceptanceBeforeCommencementError: when the order is frozen (RP-12 ruling 248).
+        AcceptanceBeforeCommencementError: when the order is frozen.
         AcceptanceUninitializedError: when no contract is recorded.
         StaleProofObligationError: when the proof names no current obligation's contract.
         ProofIdReplacedError: when a proof with the same id is already recorded.
@@ -387,8 +387,8 @@ def _refuse_caller_supplied(payload: dict[str, Any]) -> None:
 
     Raises:
         CallerSuppliedReviewTierError: when the payload supplies its own transport tier.
-        CallerSuppliedReviewCheckTierError: when it supplies its own check tier (ruling 15).
-        CallerSuppliedReviewPointError: when it names its own (I) point (ruling 244).
+        CallerSuppliedReviewCheckTierError: when it supplies its own check tier.
+        CallerSuppliedReviewPointError: when it names its own (I) point.
         CallerSuppliedReviewIdError: when it supplies its own review or receipt ID.
 
     """
@@ -468,7 +468,7 @@ def review_from_receipt(receipt: dict[str, Any]) -> Review:
     )
 
 
-#: The roles whose dispatch signs a review, and the check tier each signs (RP-12 ruling 238).
+#: The roles whose dispatch signs a review, and the check tier each signs.
 _SIGNING_ROLES: dict[str, CheckTier] = {
     "SpecReviewer": "second-person",
     "QualityReviewer": "second-person",
@@ -477,7 +477,7 @@ _SIGNING_ROLES: dict[str, CheckTier] = {
 
 
 class ReviewBinding(BaseModel):
-    """What a review's import binds and books on its row (RP-12 rulings 238 to 241)."""
+    """What a review's import binds and books on its row."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -486,7 +486,7 @@ class ReviewBinding(BaseModel):
         None, description="The reviewer's dispatch, on a repair package's order alone"
     )
     point: str | None = Field(
-        None, description="The (I) point an inspection signs, its dispatch's subject (ruling 244)"
+        None, description="The (I) point an inspection signs, its dispatch's subject"
     )
 
 
@@ -497,7 +497,7 @@ def _booked_tier(row: dict[str, Any]) -> object:
     """Read the check tier a review row booked; a row carrying neither field reads second person.
 
     A row carrying a dispatch but no tier was never written by the import, so its tier is
-    returned as it stands and the closed set refuses it (RP-12 ruling 240).
+    returned as it stands and the closed set refuses it.
 
     Returns:
         The booked tier, ``"second-person"`` for a row booked before the binding.
@@ -521,7 +521,7 @@ def _repair_order_package(root: Path, obpi_id: str) -> str | None:
 
     Raises:
         ReviewOrderPackageUnknownError: when the order's package is not on the ledger or
-            not in the catalog, read as no binding rather than as second person (ruling 240).
+            not in the catalog, read as no binding rather than as second person.
 
     """
     if not is_order_id(obpi_id):
@@ -534,7 +534,7 @@ def _repair_order_package(root: Path, obpi_id: str) -> str | None:
 
 
 def _bound_dispatches(root: Path) -> set[str]:
-    """Read every dispatch a booked review is already bound to (RP-12 ruling 241).
+    """Read every dispatch a booked review is already bound to.
 
     Returns:
         The dispatch ids booked on review rows.
@@ -548,14 +548,14 @@ def _bound_dispatches(root: Path) -> set[str]:
 
 
 def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBinding:
-    """Bind a review being imported to its reviewer's dispatch (RP-12 rulings 15, 238 to 241).
+    """Bind a review being imported to its reviewer's dispatch.
 
     A review on a repair package's order is bound to the one dispatch its receipt's recorded
     command names: that dispatch is the order's, on the order's package, signs no other
     booked review, and its role sets the tier. Every other review, an OBPI's, a work
     package's or its order's, binds second person with no dispatch read.
-    The import books the binding on the review's row and replay reads it back (ruling 240);
-    a QAI dispatch's binding carries the point it was minted for (ruling 244).
+    The import books the binding on the review's row and replay reads it back;
+    a QAI dispatch's binding carries the point it was minted for.
 
     Returns:
         The check tier, with the dispatch on a repair package's order.
@@ -586,7 +586,7 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
         raise ReviewDispatchSpentError(obpi_id, dispatch_id)
     if dispatch.role not in _SIGNING_ROLES:
         raise ReviewDispatchRoleError(obpi_id, dispatch_id, dispatch.role)
-    # An inspection signs the point its QAI dispatch was minted for (ruling 244).
+    # An inspection signs the point its QAI dispatch was minted for.
     point = dispatch.subject if dispatch.role == QAI else None
     return ReviewBinding(
         check_tier=_SIGNING_ROLES[dispatch.role], dispatch_id=dispatch_id, point=point
@@ -665,13 +665,13 @@ def _has_mapped_finding(review: Review) -> bool:
 def refuted_rounds(root: Path, work_package: str) -> int:
     """Count adversarial rounds with a mapped finding since the operator last ruled.
 
-    A mapped finding is what blocks readiness, so it counts and the verdict token
-    does not. An unblock carrying the operator's words is the operator's ruling and
-    restarts the count, once the block has shown the facts; a repair still needs a
-    dispatch, which the fix-cycle bound holds. The coordinator's answer to a stop
-    carries no such words (RP-12 ruling 214), so it restarts nothing, and the round
-    limit stays the operator's (GHI #1028). The operator's lift carries their words
-    too, so it restarts the count as their ruling does (rulings 222 and 223).
+    A mapped finding is what blocks readiness, so it counts and the verdict token does
+    not. An unblock carrying the operator's words is the operator's ruling and restarts
+    the count, once the block has shown the facts; a repair still needs a dispatch,
+    which the fix-cycle bound holds. The coordinator's answer to a stop carries no such
+    words, so it restarts nothing, and the round limit stays the operator's (GHI #1028).
+    The operator's lift carries their words too, so it restarts the count as their
+    ruling does.
 
     Returns:
         The rounds that count against :func:`review_round_limit`.
@@ -736,10 +736,10 @@ def refutation_counts(root: Path, work_package: str) -> dict[str, int]:
     """Count the reviews carrying a mapped finding on each obligation.
 
     Read from the whole replay, never a receipt's truncated tail: a departed REQ's
-    refutations left acceptance and stay facts, so a later block counts them (ruling
-    8). A review counts once per obligation it maps a finding to, whatever its
-    verdict token says, since a mapped finding is what blocks readiness. A package
-    with no acceptance history has refuted nothing.
+    refutations left acceptance and stay facts, so a later block counts them. A review
+    counts once per obligation it maps a finding to, whatever its verdict token says,
+    since a mapped finding is what blocks readiness. A package with no acceptance
+    history has refuted nothing.
 
     Returns:
         Reviews per obligation id.
@@ -763,10 +763,10 @@ def record_review(
     """Retain authenticated observations; readiness separately checks applicability.
 
     A refuted (I) review's import also books each finding as an inspector's line and the
-    inspector's deficiency stop on the point's order (RP-12 rulings 251, 252 and 256), the
-    lines recording the open MX session *read_session* reads, asked only then; a refusal
-    books nothing, the review included, and the review, lines and stop are booked in one
-    ledger write, so a failure part-way books none of them.
+    inspector's deficiency stop on the point's order, the lines recording the open MX
+    session *read_session* reads, asked only then; a refusal books nothing, the review
+    included, and the review, lines and stop are booked in one ledger write, so a
+    failure part-way books none of them.
 
     Returns:
         The review, the one already recorded for a re-import of the same receipt.
@@ -784,7 +784,7 @@ def record_review(
         raise AcceptanceBeforeCommencementError(obpi_id, f"a {review.stage} review")
     if not _validate_new_review(root, obpi_id, review):
         return next(item for item in history.reviews if item.id == review.id)
-    # New imports only: the binding is read once, here, and booked on the row (ruling 240).
+    # New imports only: the binding is read once, here, and booked on the row.
     binding = bind_review(root, obpi_id, receipt)
     if (review.stage == "inspection") != (binding.check_tier == "inspection"):
         raise ReviewStageTierError(obpi_id, review.stage, binding.check_tier)
@@ -801,10 +801,10 @@ def record_review(
 
 
 def inspector_stop_booking(root: Path, obpi_id: str) -> str | None:
-    """Read the booking of the inspector's deficiency standing on a repair order (ruling 235).
+    """Read the booking of the inspector's deficiency standing on a repair order.
 
     A stop's booking is printed wherever the stop is read, the `--stop` a change order or a
-    departure names (ruling 232); a refuted inspection's import books one or joins it.
+    departure names; a refuted inspection's import books one or joins it.
 
     Returns:
         The standing `inspector-deficiency` stop's booked ts, or None when none stands.
@@ -826,18 +826,18 @@ def _inspector_rows(
     *,
     read_session: Callable[[], str | None] | None,
 ) -> list[DiscrepancyRecordedEvent | WorkPackageBlockedEvent | WorkPackageUnblockedEvent]:
-    """Build what a refuted (I) review's import books beside it, or refuse (251, 252, 258).
+    """Build what a refuted (I) review's import books beside it, or refuse.
 
-    One line per finding, and the inspector's deficiency stop on the point's order from the
-    bound QAI dispatch, the finder; a stop already standing there as the order's own
+    One line per finding, and the inspector's deficiency stop on the point's order from
+    the bound QAI dispatch, the finder; a stop already standing there as the order's own
     deficiency takes the new lines, and an order taking no block takes the lines alone,
-    a paused order's carried-tag find block standing or not (rulings 263 and 264). Any
-    other stop standing there refuses the import from the stop's build,
-    `inspector_stop_event`, whose `_block_event` runs `_check_blockable`, the check every
-    block takes (ruling 59). A refuted re-inspection carrying `stop`
-    arrives while the deficiency stands, and one stop stands on a run (ruling 59), so its
-    import escalates that deficiency to the operator, carrying the typed stop (ruling 258).
-    An accepted re-inspection books nothing beside it, its `buy_back` checked first.
+    a paused order's carried-tag find block standing or not. Any other stop standing
+    there refuses the import from the stop's build, `inspector_stop_event`, whose
+    `_block_event` runs `_check_blockable`, the check every block takes. A refuted
+    re-inspection carrying `stop` arrives while the deficiency stands, and one stop
+    stands on a run, so its import escalates that deficiency to the operator, carrying
+    the typed stop. An accepted re-inspection books nothing beside it, its `buy_back`
+    checked first.
 
     Returns:
         The rows to append after the review's, in order; none for any other review.
@@ -856,8 +856,8 @@ def _inspector_rows(
     if not review.findings:
         msg = (
             f"Review {review.id} refutes {review.point} with no finding; a refuted inspection "
-            "names each finding, which its import books as a line the buy-back closes (RP-12 "
-            "rulings 16 and 251). Return the inspection again with its findings."
+            "names each finding, which its import books as a line the buy-back closes. Return "
+            "the inspection again with its findings."
         )
         raise ValueError(msg)
     lines = inspector_rejection_lines(
@@ -888,23 +888,23 @@ def _inspector_rows(
 
 
 def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -> None:
-    """Refuse an accepted re-inspection whose `buy_back` the unblock would refuse (254, 255).
+    """Refuse an accepted re-inspection whose `buy_back` the unblock would refuse.
 
     An accepted inspection with no finding signs its point at import, and `gz wp inspect`
     refuses a signed point, so while the order's inspector's deficiency stands, a review of
     a point holding an open inspector's line passes the buy-back's own check here, signing
-    the point and buying back being one act (RP-12 ruling 254). Nothing is written on a
+    the point and buying back being one act. Nothing is written on a
     refusal, so the point stays unsigned and its QAI dispatch, bound to no review, takes
     the corrected review.
 
     A `buy_back` at a point holding no open inspector's line is refused whatever stands:
-    a buy-back is the re-inspection of a line-holding point (rulings 254 and 260). One
-    with no inspector's deficiency standing is refused too: after the operator's lift, or on
-    an order that takes no block, the operator clears each line (RP-12 ruling 265).
+    a buy-back is the re-inspection of a line-holding point. One with no inspector's
+    deficiency standing is refused too: after the operator's lift, or on an order that
+    takes no block, the operator clears each line.
 
     Raises:
         ReinspectionBarredError: The re-inspection's terms bar a `buy_back`: the point holds
-            no open inspector's line, or no inspector's deficiency stands (254, 260, 265).
+            no open inspector's line, or no inspector's deficiency stands.
         ValueError: The `buy_back` names other lines or entries than the point's open ones.
 
     """
@@ -915,7 +915,7 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
             f"Review {review.id} accepts {review.point}, which holds no open inspector's line "
             f"of {obpi_id}, and carries a `buy_back`; a buy-back belongs to the re-inspection "
             "of a point holding one, signing the point and clearing its lines being one act "
-            f"(RP-12 rulings 254 and 260). Nothing was written: {review.point} stays unsigned "
+            f". Nothing was written: {review.point} stays unsigned "
             "and its QAI dispatch is bound to no review. Return the review again without its "
             "`buy_back`."
         )
@@ -926,7 +926,7 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
             f"Review {review.id} accepts {review.point} and carries a `buy_back`, but no "
             f"inspector's deficiency stands on {obpi_id}: the buy-back clears lines only on "
             "the unblock of a standing deficiency, and after the operator's lift or on an "
-            "order that takes no block the operator clears each line (RP-12 ruling 265). "
+            "order that takes no block the operator clears each line. "
             f"Nothing was written: {review.point} stays unsigned and its QAI dispatch is "
             "bound to no review. Return the review again without its `buy_back`."
         )
@@ -939,8 +939,8 @@ def _check_reinspection_buy_back(ledger: Ledger, obpi_id: str, review: Review) -
         msg = (
             f"Review {review.id} accepts {review.point}, which holds an open inspector's line "
             f"while {obpi_id}'s inspector's deficiency stands; signing the point and buying "
-            "back are one act, so the import checks its `buy_back` as the unblock does (RP-12 "
-            f"rulings 254 and 255): {refused} Nothing was written: {review.point} stays "
+            "back are one act, so the import checks its `buy_back` as the unblock does: "
+            f"{refused} Nothing was written: {review.point} stays "
             "unsigned and its QAI dispatch is bound to no review. Return the re-inspection "
             "again with its `buy_back` corrected."
         )
@@ -959,13 +959,13 @@ def _inspector_stop(
 ) -> list[WorkPackageBlockedEvent | WorkPackageUnblockedEvent]:
     """Build the deficiency stop the import books, none when the order's own stands.
 
-    An order taking no block takes no stop, whatever stop stands on it (RP-12 rulings 263
-    and 264): a paused order's carried-tag find block refuses no import.
+    An order taking no block takes no stop, whatever stop stands on it: a paused order's carried-tag
+    find block refuses no import.
 
-    A review carrying `stop` books the escalation of the standing deficiency in its place
-    (RP-12 ruling 258); `_inspector_escalation` refuses the stop it cannot carry, and the
-    stop's build refuses the block, as `_check_blockable` does while another stop stands
-    on the order, each with a `ValueError` and nothing written.
+    A review carrying `stop` books the escalation of the standing deficiency in its
+    place; `_inspector_escalation` refuses the stop it cannot carry, and the stop's
+    build refuses the block, as `_check_blockable` does while another stop stands on the
+    order, each with a `ValueError` and nothing written.
 
     Returns:
         The stop's event, the escalation's, or none.
@@ -977,11 +977,11 @@ def _inspector_stop(
     if review.stop is not None:
         return [_inspector_escalation(obpi_id, terms, review.id, review.stop, binding)]
     if terms.refuted_books in {"joins-the-deficiency", "alone"}:
-        # A standing deficiency takes the lines (ruling 252); an order taking no block takes
-        # them alone, a paused order's carried-tag find block standing or not (263 and 264).
+        # A standing deficiency takes the lines; an order taking no block takes
+        # them alone, a paused order's carried-tag find block standing or not.
         return []
     # "new-deficiency", or "refused", which the stop's build refuses as every block is
-    # refused while another stop stands on the order (ruling 59).
+    # refused while another stop stands on the order.
     ids = ", ".join(line.discrepancy_id for line in lines)
     request = BlockRequest(
         work_package=package_id,
@@ -993,7 +993,7 @@ def _inspector_stop(
             "entry book --discrepancy <DSC-id>`), then the accepted re-inspection of "
             f"{binding.point} (`gz wp inspect {package_id} --order {obpi_id} --point "
             f"{binding.point} --model <tier>`), named by `gz wp unblock {package_id} --order "
-            f"{obpi_id} --answer buy-back --review <review-id>` (RP-12 rulings 16, 252 to 255)."
+            f"{obpi_id} --answer buy-back --review <review-id>`."
         ),
     )
     return [
@@ -1014,13 +1014,13 @@ def _inspector_escalation(
     stop: InspectorStop,
     binding: ReviewBinding,
 ) -> WorkPackageUnblockedEvent:
-    """Build the escalation of the standing deficiency a re-inspection's stop books (258).
+    """Build the escalation of the standing deficiency a re-inspection's stop books.
 
-    The order's own deficiency stands, unescalated, and one stop stands on a run (ruling
-    59), so the typed stop is carried to the operator on the deficiency, as ruling 216
-    escalates an unclear procedure, its mark the review's bound QAI dispatch (ruling 253).
-    The review re-inspects a point holding an open inspector's line (ruling 257). Whether
-    the stop is admitted is *terms*' `stop_bar`, the brief's offer read from the same terms.
+    The order's own deficiency stands, unescalated, and one stop stands on a run, so the
+    typed stop is carried to the operator on the deficiency, as the ruling escalates an
+    unclear procedure, its mark the review's bound QAI dispatch. The review re-inspects
+    a point holding an open inspector's line. Whether the stop is admitted is *terms*'
+    `stop_bar`, the brief's offer read from the same terms.
 
     Returns:
         The `escalate` row, carrying the inspector's typed stop.
@@ -1052,7 +1052,7 @@ def _inspector_escalation(
 
 
 def _stop_refusal(obpi_id: str, standing: Hold | None, bar: StopBar | None, point: str) -> str:
-    """Say why the terms bar a re-inspection's `stop` (rulings 257 and 258).
+    """Say why the terms bar a re-inspection's `stop`.
 
     Returns:
         The reason, cited: "no-deficiency"'s for any bar a later ruling adds, which refuses.
@@ -1061,28 +1061,28 @@ def _stop_refusal(obpi_id: str, standing: Hold | None, bar: StopBar | None, poin
     if bar == "another-stop" and standing is not None:
         return (
             f"the {standing.trigger} stop stands on {obpi_id}, and the stop escalates the "
-            "order's own inspector's deficiency alone, one stop standing on a run (RP-12 "
-            f"ruling 258, keeping ruling 59). Its {standing.resolver} answers the "
+            "order's own inspector's deficiency alone, one stop standing on a run (keeping the "
+            f"ruling). Its {standing.resolver} answers the "
             f"{standing.trigger} stop first: {standing.lift()}"
         )
     if bar == "escalated" and standing is not None:
         return (
             f"the inspector's deficiency on {obpi_id} is escalated already, and the operator "
-            f"answers it before another stop is carried (RP-12 ruling 258): {standing.lift()}"
+            f"answers it before another stop is carried: {standing.lift()}"
         )
     if bar == "point-holds-no-line":
         return (
             f"{point} holds no open inspector's line of {obpi_id}, and the stop is a "
             "refuted re-inspection's, escalating the deficiency its point's lines stand on "
-            "(RP-12 rulings 257 and 258). Return the inspection refuted with its findings and "
+            ". Return the inspection refuted with its findings and "
             "no `stop`; its import books its lines on the standing deficiency"
         )
     return (
         f"no inspector's deficiency stands on {obpi_id}, and the stop escalates the "
-        "standing deficiency of a re-inspection (RP-12 ruling 258). Return the "
+        "standing deficiency of a re-inspection. Return the "
         "inspection refuted with its findings and no `stop`; its import books the "
         "deficiency, and a later re-inspection carries the stop, or on an order that takes "
-        "no block books the lines alone, which the operator clears (RP-12 ruling 263)"
+        "no block books the lines alone, which the operator clears"
     )
 
 
@@ -1118,9 +1118,9 @@ def record_human_review(
         review is already recorded; a review that fails validation raises instead.
 
     Raises:
-        AcceptanceBeforeCommencementError: The order is frozen (RP-12 ruling 248).
-        ValueError: A package is past its round limit, so the block comes first (ruling
-            20), or the ruling has no current proof to judge.
+        AcceptanceBeforeCommencementError: The order is frozen.
+        ValueError: A package is past its round limit, so the block comes first, or the ruling has
+        no current proof to judge.
 
     """
     if inspections_only(acceptance_ledger(root), obpi_id):
@@ -1166,7 +1166,7 @@ def record_human_review(
 
 
 def owed_ids(root: Path, obpi_id: str, contract: Contract) -> set[str]:
-    """Read the roster a contract still owes: a departure moves a REQ out (ruling 12).
+    """Read the roster a contract still owes: a departure moves a REQ out.
 
     Returns:
         The obligation ids.
@@ -1274,7 +1274,7 @@ def _point_blockers(root: Path, obpi_id: str) -> list[str]:
     """Hold a repair order's readiness on every owed (I) point no inspection signs.
 
     An order reads ready only with an accepted (I) review, with no finding, at every
-    point it owes; no (I) point falls inside the work (RP-12 rulings 14, 15 and 243).
+    point it owes; no (I) point falls inside the work.
 
     Returns:
         One blocker per unsigned point, naming the verb that mints its inspection.
@@ -1285,8 +1285,7 @@ def _point_blockers(root: Path, obpi_id: str) -> list[str]:
     return [
         f"{point.point_id}: the (I) point {obpi_id} owes has no accepted inspection with no "
         f"finding; mint its QAI dispatch with `uv run gz wp inspect {point.work_package} "
-        f"--order {obpi_id} --point {point.point_id} --model <tier>` (RP-12 rulings 14, 15 "
-        "and 243)"
+        f"--order {obpi_id} --point {point.point_id} --model <tier>`"
         for point in unsigned_points(acceptance_ledger(root), obpi_id)
     ]
 

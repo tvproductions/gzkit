@@ -13,7 +13,7 @@ gz lint [OPTIONS] [PATHS...]
 With no paths, runs three checks over the repository and fails when any of them fails:
 
 - Ruff, judged against `data/ruff_baseline.json`. `[tool.ruff.lint]` selects `ALL` with
-  preview, less the standing exceptions `pyproject.toml` records (RO-9 tranche 4). The
+  preview, less the standing exceptions `pyproject.toml` records. The
   findings the tree carried when the selection widened are held per file and rule, with a
   count, so the verdict is the baseline's: a finding no row holds, or one more than its row
   holds, fails; so does a row its findings no longer fill, and a row whose findings are gone.

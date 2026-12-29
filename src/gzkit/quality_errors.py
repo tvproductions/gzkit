@@ -1,4 +1,4 @@
-"""Typed quality-gate failures (RO-9, TRY003).
+"""Typed quality-gate failures (TRY003).
 
 Kept beside :mod:`gzkit.quality` because that module was over the
 600-line module size limit then in ``.gzkit/rules/pythonic.md``.

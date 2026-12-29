@@ -19,7 +19,7 @@ gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
 | `--before` | The measurement before. Required |
 | `--after` | The measurement after. Required |
 | `--witness` | The command or receipt that measured them. Required |
-| `--discrepancy` | An open line of the entry's own order its rework cites, repeatable; a line not open on that order is refused. The buy-back reads it (RP-12 rulings 16 and 255) |
+| `--discrepancy` | An open line of the entry's own order its rework cites, repeatable; a line not open on that order is refused. The buy-back reads it |
 | `--json` | Output the booked `entry_booked` event as JSON |
 | `--quiet`, `-q` | Suppress non-error output |
 | `--verbose`, `-v` | Enable verbose output |
@@ -27,38 +27,37 @@ gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
 
 ## Description
 
-The maintenance record is ledger events, rendered as a view (RP-12 ruling 8):
+The maintenance record is ledger events, rendered as a view:
 one `entry_booked` event per act of maintenance, each element of 14 CFR
 § 43.9(a) a field. `docs/governance/RP-0012-contractor-kit.md` § Rulings
 holds the rulings cited here.
 
-- The performer books its own entry (ruling 167). The entry is the stamped call
+- The performer books its own entry. The entry is the stamped call
   of the dispatch `--dispatch` names: `gz`'s entry keeps the dispatch id the call
   was stamped with before it consumes the stamp, and the entry is refused unless
-  that id is the one named (ruling 133's form). An unstamped call, the main
+  that id is the one named (the ruling's form). An unstamped call, the main
   session's or a Codex session's, cannot book; the coordinator relays nothing.
 - The dispatch is a live `Implementer`, `SingleDriver` or `Restoration` dispatch,
-  booked and neither ended nor voided, bound to an order (rulings 1, 160 and
-  175). The order and the package are read from the dispatch record, never
-  typed (rulings 1 and 130).
+  booked and neither ended nor voided, bound to an order. The order and the package are read from the dispatch record, never
+  typed.
 - The order is commenced, where its performers are dispatched, and not held by a
-  stop on it or one whose reach covers it (rulings 57, 59, 132 and 210). An order stopped by an exit still takes entries: the
-  stop ends new work, not the record of the work done (ruling 177).
+  stop on it or one whose reach covers it. An order stopped by an exit still takes entries: the
+  stop ends new work, not the record of the work done.
 - One case narrows the two above: while an inspector's deficiency stands on a
   frozen order, a refuted hanging point's, the order's live `Repair` dispatch
   books the rework it did on the tag, and only an entry whose `--discrepancy`
   names at least one open inspector's line of that order and nothing else, so
-  the buy-back can cite it (ruling 259). It is refused, naming ruling 259, when
+  the buy-back can cite it. It is refused when
   it cites no line or a line that is not an open inspector's line of the order,
   or when no inspector's deficiency stands; on a frozen order any other
   dispatch is refused too.
 - The entry says what was done and the measurement before and after, with the
-  witness that measured them, none blank (ruling 173). Its id is the next
+  witness that measured them, none blank. Its id is the next
   `ENT-nnnn-<slug>`, numbered past every entry the ledger's history names, a
-  voided one included, so a number never returns (rulings 169 and 176), and the
-  commit that lands the work names it in its subject (ruling 170), so the event
+  voided one included, so a number never returns, and the
+  commit that lands the work names it in its subject, so the event
   cites no commit.
-- The open MX session is recorded with the entry (ruling 8). With no session
+- The open MX session is recorded with the entry. With no session
   open the entry is refused, and a marker present but unreadable, unbound or
   exiting is refused with the repair its cause names.
 
@@ -81,8 +80,7 @@ From an unstamped call, exit 3 (its wording re-captured 2026-11-20):
 ```console
 $ uv run gz wp entry book --dispatch D-8e6d349499f21f8f ...
 This call is not stamped with a dispatch id, and a maintenance-record entry is
-the stamped call of the dispatch that did the work, D-8e6d349499f21f8f (RP-12
-ruling 167). The entry is booked from D-8e6d349499f21f8f's own subagent, its
+the stamped call of the dispatch that did the work, D-8e6d349499f21f8f. The entry is booked from D-8e6d349499f21f8f's own subagent, its
 prompt carrying the dispatch line; the coordinator relays nothing (14 CFR
 43.9(a)).
 ```
@@ -99,8 +97,7 @@ The same call with `--before ' '`, exit 3:
 ```console
 $ uv run gz wp entry book --dispatch D-8e6d349499f21f8f ... --before ' '
 --before is blank. An entry says what was done and the measurement before and
-after, with the command or receipt that measured them (RP-12 rulings 8 and 173;
-14 CFR 43.9(a)). Book it again with each written out.
+after, with the command or receipt that measured them (14 CFR 43.9(a)). Book it again with each written out.
 ```
 
 ## Exit codes
@@ -110,7 +107,7 @@ after, with the command or receipt that measured them (RP-12 rulings 8 and 173;
 | 0 | Booked |
 | 1 | The project is not initialized |
 | 2 | Usage or System/IO error |
-| 3 | Refused: no MX session open or a marker present but not on (its repair named), the call not stamped with the dispatch named, a malformed slug or a blank field, the dispatch not a live `Implementer`, `SingleDriver` or `Restoration` on an order, or the order not commenced, or blocked; on a frozen order, the `Repair` dispatch with no inspector's deficiency standing or citing no open inspector's line or another line (ruling 259); nothing booked |
+| 3 | Refused: no MX session open or a marker present but not on (its repair named), the call not stamped with the dispatch named, a malformed slug or a blank field, the dispatch not a live `Implementer`, `SingleDriver` or `Restoration` on an order, or the order not commenced, or blocked; on a frozen order, the `Repair` dispatch with no inspector's deficiency standing or citing no open inspector's line or another line; nothing booked |
 
 ## See also
 

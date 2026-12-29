@@ -22,13 +22,13 @@ gz mx rts bind RTS --attestor ATTESTOR --operator-text TEXT [--json]
 
 - For the session opened before `gz mx enter` required a return to service package:
   books one `mx_session_bound` event naming the open session, the package, the attestor
-  and the operator's words (contract § Rulings of 2026-12-10, act 4 decision 4). Every
+  and the operator's words (contract § Rulings of 2026-12-10). Every
   reader then resolves the session's package from its opening, else from this binding
   (`gzkit.mx.rts`).
 - The operator's act: a call stamped as a subagent's exits 3, and a blank attestor or
-  blank words exit 1 (RP-12 rulings 17, 32 and 225).
+  blank words exit 1.
 - Refuses, exit 3, booking nothing: a session whose opening cites a package or that is
-  bound already, a package that backs another opening (W32, one per opening of the flag),
+  bound already, a package that backs another opening (one per opening of the flag),
   and a closed package.
 - No open session, or a package the store does not hold, exits 1.
 

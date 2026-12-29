@@ -155,7 +155,7 @@ def resolve_brief_path(project_root: Path, obpi_id: str) -> Path | None:
     for layout in ("obpis", "briefs"):
         candidates.extend(project_root.glob(f"{design_root}/adr/**/{layout}/{obpi_id}*.md"))
     # The id expands only across a `-`, and an id that stays ambiguous names no
-    # brief: the seam's rule (RO-2 tranche 3), shared with `find_obpi_brief`.
+    # brief: the seam's rule, shared with `find_obpi_brief`.
     return select_obpi_brief(candidates, obpi_id)
 
 

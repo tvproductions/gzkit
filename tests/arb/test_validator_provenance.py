@@ -74,7 +74,7 @@ class ProvenanceChecking(unittest.TestCase):
             # The GHI #199 failure shape: a receipt labelled `typecheck` whose
             # command measures a DIFFERENT scope than the gate. The divergence
             # here is the `--exclude features` the canonical scope dropped at
-            # RO-9 tranche 4 (2026-10-24): a receipt that still skips the step
+            # RP-0009 (2026-10-24): a receipt that still skips the step
             # glue measures less than the gate does.
             _write_step_receipt(
                 root,

@@ -19,11 +19,11 @@ Current hook surface in gzkit:
   with the root its dispatch intends, read from the subagent's own
   transcript and the ledger, or the project's root when it has no
   dispatch, so `gz` refuses it anywhere else; a subagent's
-  PowerShell `gz` call is denied (ruling 39), and on the Agent
-  tool's return it books the subagent's claim (ruling 40), and on
-  SubagentStop the end of its dispatch (ruling 115); no permission
+  PowerShell `gz` call is denied, and on the Agent
+  tool's return it books the subagent's claim, and on
+  SubagentStop the end of its dispatch; no permission
   decision, a no-root stamp when gzkit or the decision fails, on at
-  every mode level (RP-12 rulings 17, 34, 35, 38, 39, 40, 115).
+  every mode level.
 - `uv-python-gate.py`
   PreToolUse (`Bash|PowerShell`) hook that refuses a command running
   a Python interpreter outside uv (`python3`, `.venv/bin/python`,
@@ -98,7 +98,7 @@ Current hook surface in gzkit:
 ## Registration Order
 
 - `PreToolUse` `ExitPlanMode`: `plan-audit-gate.py`
-- `PostToolUse` `Agent`: `dispatch-stamp.py` (the claim, ruling 40)
+- `PostToolUse` `Agent`: `dispatch-stamp.py` (the claim)
 - `PostToolUse` `ExitPlanMode`: `pipeline-router.py`
 - `PreToolUse` `Write|Edit|NotebookEdit`: `session-staleness-check.py`,
   then `pipeline-gate.py`, then `obpi-completion-validator.py`
@@ -112,7 +112,7 @@ Current hook surface in gzkit:
 - `PostToolUse` `Edit|Write`: `post-edit-ruff.py`,
   then `ledger-writer.py`
 - `Stop` `*`: `stop-turn-feedback.py`
-- `SubagentStop` `*`: `dispatch-stamp.py` (the end, ruling 115)
+- `SubagentStop` `*`: `dispatch-stamp.py` (the end)
 - `UserPromptSubmit` `*`: `mx-awareness.py`
 - `SessionStart` `*`: `session-start-advisement.py` (only without
   `scripts/session_orientation.py`)

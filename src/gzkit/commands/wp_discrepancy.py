@@ -1,18 +1,17 @@
-"""``gz wp discrepancy`` commands over the list of discrepancies (RP-12 O4 task 2).
+"""``gz wp discrepancy`` commands over the list of discrepancies.
 
-The group the operator ruled on 2026-11-20 (RP-12 ruling 168). `record` books one
-line (ruling 9): the coordinator's unstamped call names `--order` for any source but
-an inspector's rejection, and a performer's stamped call records a find in the work
-on its own order, `gz`'s entry keeping the stamped dispatch id before it consumes the
-stamp (rulings 172, 175 and 178). `clear` is the coordinator's unstamped call alone,
-on evidence the ledger resolves or an open issue `gh` confirms (rulings 172 and 180),
-with root cause and corrective action where ruling 181 requires them. The open MX
-session is read from the marker here and passed as a parameter, and `gh` and the
-insight store reach the writer through `GhClearWitnesses`, the `ClearWitnesses`
-port's adapter; the writer reads none of them. A refusal exits 3 and books nothing;
-an issue `gh` cannot read exits 2 and books nothing. `show` renders the list from
-the ledger, read-only: the open lines, or every line with `--all`, as `gz wp tag
-show` renders the tag-out log (ruling 110's form).
+The group the operator ruled on 2026-11-20. `record` books one line: the coordinator's
+unstamped call names `--order` for any source but an inspector's rejection, and a
+performer's stamped call records a find in the work on its own order, `gz`'s entry
+keeping the stamped dispatch id before it consumes the stamp. `clear` is the
+coordinator's unstamped call alone, on evidence the ledger resolves or an open issue
+`gh` confirms, with root cause and corrective action where the ruling requires them. The
+open MX session is read from the marker here and passed as a parameter, and `gh` and the
+insight store reach the writer through `GhClearWitnesses`, the `ClearWitnesses` port's
+adapter; the writer reads none of them. A refusal exits 3 and books nothing; an issue
+`gh` cannot read exits 2 and books nothing. `show` renders the list from the ledger,
+read-only: the open lines, or every line with `--all`, as `gz wp tag show` renders the
+tag-out log (the ruling's form).
 """
 
 from typing import TYPE_CHECKING
@@ -55,7 +54,7 @@ _REFUSALS = (DiscrepancyError, EntryError, TagOutError, OrderLedgerError)
 
 
 class GhClearWitnesses:
-    """The clear's witnesses read through `gh` and the insight store (rulings 180 and 181)."""
+    """The clear's witnesses read through `gh` and the insight store."""
 
     def __init__(self, root: Path) -> None:
         """Hold *root*; the threshold and the insight store are read only when a clear cites."""
@@ -64,7 +63,7 @@ class GhClearWitnesses:
 
     @property
     def min_occurrences(self) -> int:
-        """Read the recurrence threshold, only for a clear that cites `--recurs` (ruling 181).
+        """Read the recurrence threshold, only for a clear that cites `--recurs`.
 
         Returns:
             The registry's ``min_occurrences``.
@@ -73,7 +72,7 @@ class GhClearWitnesses:
         return load_min_occurrences(self._root)
 
     def issue_state(self, number: int) -> str | None:
-        """Return what the GitHub API answers about the issue (ruling 182).
+        """Return what the GitHub API answers about the issue.
 
         Returns:
             `open`, `closed` or `missing`, or None when the API gives no answer.
@@ -89,8 +88,8 @@ class GhClearWitnesses:
             The label and timestamp, or None when the citation names nothing.
 
         Raises:
-            DiscrepancyUnavailableError: The API gave no answer about a cited GHI
-                (ruling 182); nothing is written.
+            DiscrepancyUnavailableError: The API gave no answer about a cited GHI; nothing is
+            written.
 
         """
         store = insight_lines_by_ts(self._root / DEFAULT_INSIGHTS_PATH)
@@ -98,14 +97,14 @@ class GhClearWitnesses:
             return resolve_cite(cite, store, self._root)
         except GhUnansweredError as exc:
             msg = (
-                f"--recurs {exc}, so the recurrence check cannot read it (RP-12 rulings 181 "
-                "and 182); clear it again once `gh` answers. Nothing was written."
+                f"--recurs {exc}, so the recurrence check cannot read it; clear it again once "
+                "`gh` answers. Nothing was written."
             )
             raise DiscrepancyUnavailableError(msg) from exc
 
 
 def _open_session_id(root: Path, ledger_path: Path, act: str) -> str | None:
-    """Read the open MX session the line's record or clear is made under (rulings 9 and 114).
+    """Read the open MX session the line's record or clear is made under.
 
     Returns:
         The session's id, or None when no marker is present (`open_session_id`).
@@ -116,7 +115,7 @@ def _open_session_id(root: Path, ledger_path: Path, act: str) -> str | None:
         ledger_path,
         why=(
             f"to {act} the line under. A discrepancy's record and clear each record the "
-            "MX session open at them (RP-12 rulings 9 and 114)"
+            "MX session open at them"
         ),
         again=f"{act} the line again",
     )
@@ -129,7 +128,7 @@ def wp_discrepancy_record_cmd(
     stamped_dispatch_id: str | None,
     as_json: bool,
 ) -> None:
-    """Record one line of the list of discrepancies (RP-12 rulings 9, 168, 172, 178, 179).
+    """Record one line of the list of discrepancies.
 
     ``request`` carries the verb's fields: the slug, grade, source, description, the
     event a due-by line is due by, and the order and tag (the coordinator's) or the
@@ -149,7 +148,7 @@ def wp_discrepancy_record_cmd(
         msg = (
             "This call is a subagent's and is stamped with no dispatch id. A line is "
             "recorded by the coordinator's unstamped call or by a dispatched performer "
-            "naming its dispatch (RP-12 rulings 1, 114 and 172). Report the find in the "
+            "naming its dispatch. Report the find in the "
             "handback; the coordinator records it."
         )
         raise PolicyBreachError(msg)
@@ -178,7 +177,7 @@ def wp_discrepancy_clear_cmd(
     called_by_subagent: bool,
     as_json: bool,
 ) -> None:
-    """Clear one line on its evidence, the coordinator's call (RP-12 rulings 172, 180, 181).
+    """Clear one line on its evidence, the coordinator's call.
 
     ``request`` carries the line's id, the evidence (an entry, a cleared tag, an open
     issue) and the root cause, corrective action and recurrence citations. A call
@@ -191,7 +190,7 @@ def wp_discrepancy_clear_cmd(
             writer's refusal, or an entry or tag row the clear reads that does not
             parse; nothing is booked.
         TransientError: The GitHub API gave no answer about the issue ``--ghi``
-            cites or a GHI ``--recurs`` cites (ruling 182; an issue it says does not
+            cites or a GHI ``--recurs`` cites (an issue it says does not
             exist is a refusal); nothing is booked.
         ValidationError: ``--recurs`` was given and the recurrence threshold's registry
             is missing or malformed; nothing is booked.
@@ -200,7 +199,7 @@ def wp_discrepancy_clear_cmd(
     if called_by_subagent:
         msg = (
             "A discrepancy is cleared by the coordinator's unstamped call alone, and this "
-            "call is a subagent's (RP-12 rulings 114 and 172). Report the evidence in the "
+            "call is a subagent's. Report the evidence in the "
             "handback; the coordinator clears the line from the main session."
         )
         raise PolicyBreachError(msg)
@@ -226,7 +225,7 @@ def wp_discrepancy_clear_cmd(
 
 
 def _cleared_line(line: Discrepancy) -> str:
-    """Write a line's clear: when, and the evidence it cites (rulings 172 and 180).
+    """Write a line's clear: when, and the evidence it cites.
 
     Returns:
         ``<ts> on <evidence>`` once cleared, else ``open``.
@@ -245,13 +244,13 @@ def _cleared_line(line: Discrepancy) -> str:
         if cite not in {None, ""}
     ]
     if not cited and clear.attestor is not None:
-        # Ruling 261: an inspector's line the operator clears rests on their words alone.
+        # An inspector's line the operator clears rests on their words alone.
         cited = [f"the operator's words ({clear.attestor})"]
     return f"{clear.ts} on {', '.join(cited)}"
 
 
 def _line_block(line: Discrepancy, *, every: bool) -> str:
-    """Write one line as a block of labelled lines, each field legible (ruling 126's form).
+    """Write one line as a block of labelled lines, each field legible (the ruling's form).
 
     Returns:
         The line's id, order and package, its state under ``--all``, then each field.
@@ -282,12 +281,12 @@ def _line_block(line: Discrepancy, *, every: bool) -> str:
 
 
 def wp_discrepancy_show_cmd(*, every: bool, as_json: bool) -> None:
-    """Show the list of discrepancies: the open lines, or every line with ``--all`` (ruling 9).
+    """Show the list of discrepancies: the open lines, or every line with ``--all``.
 
     The list is a Layer 3 view rendered from the ledger's `discrepancy_recorded` and
     `discrepancy_cleared` events through `gzkit.mx.discrepancies` (`open_discrepancies`,
-    or `discrepancy_list` for ``every``; rulings 9 and 168). The human form is a block
-    of labelled lines per line, ruling 126's form for the tag-out log, and a plain line
+    or `discrepancy_list` for ``every``). The human form is a block
+    of labelled lines per line, the ruling's form for the tag-out log, and a plain line
     when there is none; ``--json`` prints the list, each line its record's fields with
     ``clear``, the `discrepancy_cleared` event or None.
 

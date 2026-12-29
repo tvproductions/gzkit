@@ -375,7 +375,7 @@ class ObpiWithdrawnEvent(_EventBase):
 
 
 class LegacyUnitWithdrawnEvent(_EventBase):
-    """legacy_unit_withdrawn event — `gz obpi withdraw`'s successor (RO-14 ruling 13).
+    """legacy_unit_withdrawn event — `gz obpi withdraw`'s successor.
 
     Written only by ``gz wp withdraw-legacy``. ``id`` is the legacy unit's id, and the
     attestor is the human who witnessed the withdrawal, never defaulted.
@@ -457,39 +457,39 @@ class ObpiUnblockedEvent(_EventBase):
     operator: str = Field(..., min_length=1, description="Who ruled")
 
 
-#: A dispatch id as the runtime mints it (RP-12 ruling 1): ``D-`` and 16 hex digits, the
+#: A dispatch id as the runtime mints it: ``D-`` and 16 hex digits, the
 #: identifier module's one named exception to W17.
 DISPATCH_ID_PATTERN = DispatchId.body()
 #: A slug, the last part of a record id: lowercase words joined by hyphens, opening with a
-#: letter (W17), the identifier module's.
+#: letter, the identifier module's.
 SLUG_PATTERN = SLUG_BODY
 #: An outcome's record id, ``OUT-nnnn-<slug>``, by which an event names it, never its code
 #: (requirements model § 13.6; contract § Rulings of 2026-12-17).
 OUTCOME_RECORD_ID_PATTERN = OutRecordId.body()
 #: A catalog REQ's id, ``REQ-nnnn-<slug>``, the identifier module's form (§ 13.2).
 REQ_RECORD_ID_PATTERN = ReqRecordId.body()
-#: A classic ADR's decision id, ``ADR-nnnn-<slug>`` (W71), and one edition of it,
-#: ``ADR-nnnn-nnn`` (W82), in the identifier module's forms.
+#: A classic ADR's decision id, ``ADR-nnnn-<slug>``, and one edition of it,
+#: ``ADR-nnnn-nnn``, in the identifier module's forms.
 ADR_DECISION_ID_PATTERN = AdrRecordId.body()
 ADR_EDITION_PATTERN = AdrEdition.body()
 #: Where a classic ADR's editions live (operator, 2026-12-22): one file per edition.
 ADR_EDITION_PATH_PATTERN = rf"^docs/design/decisions/{ADR_EDITION_PATTERN}-{SLUG_BODY}\.md$"
-#: A tag's id (RP-12 ruling 111), in the identifier module's form: ``TAG-nnnn-<slug>``.
+#: A tag's id, in the identifier module's form: ``TAG-nnnn-<slug>``.
 TAG_ID_PATTERN = TagRecordId.body()
 #: An order's id inside another id, in the identifier module's forms: ``WO-`` or ``RO-nnnn-<slug>``.
 ORDER_ID_IN_ID_PATTERN = f"(?:{WoRecordId.body()}|{RoRecordId.body()})"
-#: The kinds of (I) point a repair order carries (RP-12 rulings 14 and 242), a closed set:
+#: The kinds of (I) point a repair order carries, a closed set:
 #: a tag's hanging and its clearing, owed from the tag-out log; a restored control's red
-#: witness (rulings 266 and 268) and the order's final inspection (ruling 271).
+#: witness and the order's final inspection.
 InspectionPointKind = Literal["hang", "clear", "red", "final"]
-#: The kinds of control an order's freeze may declare, a closed set (RP-12 ruling 269):
-#: the three tag kinds that owe a red witness (ruling 266) and the two model-oriented kinds
-#: ruling 267 accepts on a declared self-test.
+#: The kinds of control an order's freeze may declare, a closed set:
+#: the three tag kinds that owe a red witness and the two model-oriented kinds
+#: the ruling accepts on a declared self-test.
 DeclaredControlKind = Literal["validator", "check", "hook", "skill", "rule"]
-#: A declared control as its freeze and its point write it (RP-12 ruling 268):
+#: A declared control as its freeze and its point write it:
 #: ``<kind>:<name>``, the name in its registry's written form, `check:module-size`.
 DECLARED_CONTROL_PATTERN = "(validator|check|hook|skill|rule):[A-Za-z0-9][A-Za-z0-9._:-]*"
-#: An (I) point's id as `gz wp inspect --point` takes it (rulings 245, 268 and 271): a
+#: An (I) point's id as `gz wp inspect --point` takes it: a
 #: tag's point, ``<TAG-id>/hang``, ``<TAG-id>/clear`` or ``<TAG-id>/red``; a declared
 #: control's red witness, ``<order-id>/red/<kind>:<name>``; the order's ``<order-id>/final``.
 INSPECTION_POINT_PATTERN = (
@@ -497,37 +497,37 @@ INSPECTION_POINT_PATTERN = (
     f"|{ORDER_ID_IN_ID_PATTERN}/(?:final|red/{DECLARED_CONTROL_PATTERN}))"
 )
 
-#: A review's check tier (RP-12 ruling 15): second person, or inspection, signed by a QAI
-#: dispatch alone. The closed set rulings 15 and 236 admit; the transport `tier` on a review
-#: is another field, cross-vendor or not (ruling 238).
+#: A review's check tier: second person, or inspection, signed by a QAI
+#: dispatch alone. The closed set the rulings admit; the transport `tier` on a review
+#: is another field, cross-vendor or not.
 CheckTier = Literal["second-person", "inspection"]
 
 
 class AcceptanceRecordedEvent(_EventBase):
     """Immutable acceptance contract, executed proof, or receipted review (GHI #985).
 
-    A review row booked from RP-12 ruling 240 on carries the check tier its import bound,
-    and the reviewer's dispatch where the import read one (a repair package's order,
-    ruling 238); replay reads both back and re-reads no dispatch. A row carrying neither,
-    booked before, replays as second person (ruling 239). An inspection's row also carries
-    the point it signs, read from its QAI dispatch's subject (rulings 244 and 247).
+    A review row booked from the ruling on carries the check tier its import bound, and
+    the reviewer's dispatch where the import read one (a repair package's order); replay
+    reads both back and re-reads no dispatch. A row carrying neither, booked before,
+    replays as second person. An inspection's row also carries the point it signs, read
+    from its QAI dispatch's subject.
     """
 
     event: Literal["acceptance_recorded"]
     record_type: Literal["contract", "proof", "review", "human-review"]
     payload: dict[str, Any] = Field(..., description="Captured canonical or executed record")
     check_tier: CheckTier | None = Field(
-        None, description="The review's check tier its import bound (RP-12 ruling 240)"
+        None, description="The review's check tier its import bound"
     )
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
-        description="The reviewer's dispatch the import bound (ruling 240)",
+        description="The reviewer's dispatch the import bound",
     )
     point: str | None = Field(
         None,
         pattern=f"^{INSPECTION_POINT_PATTERN}$",
-        description="The (I) point an inspection signs, its QAI dispatch's subject (ruling 244)",
+        description="The (I) point an inspection signs, its QAI dispatch's subject",
     )
 
 
@@ -1160,7 +1160,7 @@ class MxSessionOpenedEvent(_EventBase):
     contract_exit: str = Field("", description="The contract's § Exit body at entry; safe mode")
     rts: str = Field(
         "",
-        description="The return to service package the opening serves (W32); empty on an "
+        description="The return to service package the opening serves; empty on an "
         "opening booked before act 4, which `mx_session_bound` may bind once",
     )
 
@@ -1173,20 +1173,19 @@ class MxSessionClosedEvent(_EventBase):
     is assembled from.
 
     The close is return to service, the operator's act, so it carries their words
-    verbatim (RP-12 rulings 32, 224 and 225); a close booked before RP-12 O5 task 4
-    carries the attestor alone and still parses.
+    verbatim; a close booked before RP-0012 carries the attestor alone and still parses.
     """
 
     event: Literal["mx_session_closed"]
     session_id: str = Field(..., description="Binding key to the matching open event")
     attestor: str = Field(..., description="Operator who closed the hangar")
     operator_text: str | None = Field(
-        None, min_length=1, description="The operator's words returning to service (ruling 224)"
+        None, min_length=1, description="The operator's words returning to service"
     )
     rts: str = Field(
         "",
         description="The return to service package this close closes, its closing event "
-        "(act 4 decision 5); empty on a close booked before act 4",
+        "; empty on a close booked before act 4",
     )
 
 
@@ -1194,9 +1193,9 @@ class MxSessionBoundEvent(_EventBase):
     """mx_session_bound event — an open session bound to its return to service package.
 
     A session opened before `gz mx enter` required an RTS cites none; the operator binds
-    it once (contract § Rulings of 2026-12-10, act 4 decision 4). Booked by
-    `gz mx rts bind`, for an open session whose opening cites no RTS, never twice. The
-    binding is the operator's act, so it carries their words (RP-12 rulings 32 and 225).
+    it once (contract § Rulings of 2026-12-10). Booked by `gz mx rts bind`, for an open
+    session whose opening cites no RTS, never twice. The binding is the operator's act,
+    so it carries their words.
     """
 
     event: Literal["mx_session_bound"]
@@ -1858,7 +1857,7 @@ ReqVerdict = Literal["SATISFIED", "UNSATISFIED", "UNKNOWN"]
 
 
 class OutcomeTransitionedEvent(_EventBase):
-    """outcome_transitioned event — a catalog outcome moved in its lifecycle (drydock RO-3).
+    """outcome_transitioned event — a catalog outcome moved in its lifecycle (RP-0003).
 
     Written only by ``gzkit.catalog_ledger``, whose writers derive ``from_state`` from the
     ledger and refuse a move the ruled grammar does not allow. A reopening is a move into
@@ -1974,7 +1973,7 @@ class OutcomeTransitionedEvent(_EventBase):
 
 
 class CatalogReqAdmittedEvent(_EventBase):
-    """catalog_req_admitted event — a catalog REQ entered the catalog (RP-11, Path 1).
+    """catalog_req_admitted event — a catalog REQ entered the catalog.
 
     The event for adding a REQ (operator, 2026-12-20: "I approve catalog_req_admitted as the
     event for adding a REQ"), booked with its outcome's intake or by itself, before the store
@@ -2009,10 +2008,10 @@ class CatalogReqAdmittedEvent(_EventBase):
 class CatalogEditedEvent(_EventBase):
     """catalog_edited event — one field of an admitted record changed (REQ-0024).
 
-    The one event for every catalog edit (RP-5 ruling 3 of 2026-10-31): the record, the
-    field, the content before and after, who made the edit and who approved it, booked before
-    the store changes. A requirement's counter rises by one with an edit to its statement or
-    criteria, read from the field, never carried. ``id`` is the record's id.
+    The one event for every catalog edit: the record, the field, the content before and
+    after, who made the edit and who approved it, booked before the store changes. A
+    requirement's counter rises by one with an edit to its statement or criteria, read
+    from the field, never carried. ``id`` is the record's id.
     """
 
     event: Literal["catalog_edited"]
@@ -2131,7 +2130,7 @@ class OutcomeSpecificationApprovedEvent(_EventBase):
 class AdrEditionApprovedEvent(_EventBase):
     """adr_edition_approved event — the operator made one edition of a classic ADR Current.
 
-    The classic ADR rulings of 2026-11-08 (CO-6; the settled design, *Approval*): separate,
+    The classic ADR rulings of 2026-11-08 (the settled design, *Approval*): separate,
     explicit human approval of an identified edition, never approval of work, a completion or
     a release. The edition's path, the commit it stands at and the SHA-256 of its body (the
     text after its frontmatter) identify what was approved, so a later change to the decision
@@ -2213,9 +2212,9 @@ class AdrRetiredEvent(_EventBase):
 
 
 class ReqProofRecordedEvent(_EventBase):
-    """req_proof_recorded event — proof for one REQ at one revision (drydock RO-3).
+    """req_proof_recorded event — proof for one REQ at one revision (RP-0003).
 
-    Either specialization, catalog or repair: proof runs one path (RP-12 ruling 45).
+    Either specialization, catalog or repair: proof runs one path.
 
     Written only by ``gzkit.catalog_ledger.record_req_proof``, which refuses a verdict
     outside the three and a revision the catalog does not hold. ``id`` is the REQ id.
@@ -2230,7 +2229,7 @@ class ReqProofRecordedEvent(_EventBase):
     target: str | None = Field(None, description="The applies_to member, for an NFR")
 
 
-#: RO-5's work-package lifecycle, in order (ruling 5 as amended 2026-10-28).
+#: RP-0005's work-package lifecycle, in order (the ruling as amended 2026-10-28).
 WorkPackageState = Literal["initiated", "frozen", "commenced", "accepted", "closed"]
 #: The change ladder's rungs, with alteration and departure from specification (amendments 3, 4).
 WorkPackageRung = Literal[
@@ -2238,7 +2237,7 @@ WorkPackageRung = Literal[
 ]
 #: The Gate 5 decisions a close records (requirements model § 11).
 WorkPackageDecision = Literal["proceed", "redirect", "pause", "terminate"]
-#: The exits from the fix-cycle bound (RO-14 ruling 12).
+#: The exits from the fix-cycle bound.
 WorkPackageExit = Literal["reopen", "departure", "hold", "terminate"]
 
 
@@ -2252,7 +2251,7 @@ class BaselinedReq(BaseModel):
 
 
 class WorkPackageTransitionedEvent(_EventBase):
-    """work_package_transitioned event — a work package moved in its lifecycle (drydock RO-5).
+    """work_package_transitioned event — a work package moved in its lifecycle (RP-0005).
 
     Written only by ``gzkit.work_package_ledger.record_work_package_transition``, which
     derives ``from_state`` from the ledger, moves one step at a time, and refuses a
@@ -2268,7 +2267,7 @@ class WorkPackageTransitionedEvent(_EventBase):
     operator_text: str | None = Field(
         None,
         min_length=1,
-        description="The operator's words, at initiated and a repair close (RP-12 225)",
+        description="The operator's words, at initiated and a repair close",
     )
     baseline: tuple[BaselinedReq, ...] = Field((), description="The frozen REQ baseline")
     risk_note: str | None = Field(None, description="The short risk note, at frozen")
@@ -2282,47 +2281,47 @@ class WorkPackageTransitionedEvent(_EventBase):
     )
     open_departures: tuple[str, ...] = Field((), description="Departures still open at closed")
     lane: Literal["lite", "heavy"] | None = Field(
-        None, description="The package's lane, derived by the writer at closed (RO-5 tranche 4)"
+        None, description="The package's lane, derived by the writer at closed"
     )
     order_decisions: dict[str, WorkPackageDecision] = Field(
         default_factory=dict,
-        description="Each order's Gate 5 decision, read by the writer at a repair close (RP-12 76)",
+        description=("Each order's Gate 5 decision, read by the writer at a repair close"),
     )
     held_reqs: tuple[str, ...] = Field(
-        (), description="Each REQ@revision a proceed holds, read at a repair close (RP-12 78)"
+        (), description="Each REQ@revision a proceed holds, read at a repair close"
     )
 
 
 class WorkPackageChangedEvent(_EventBase):
-    """work_package_changed event — one rung of the change ladder on a package (drydock RO-5).
+    """work_package_changed event — one rung of the change ladder on a package (RP-0005).
 
     Written only by ``gzkit.work_package_ledger.record_work_package_change``. A
     departure's form, duration and clear-by condition are copied from the store,
     never taken from the caller. ``id`` is the work package id.
 
-    The approver is read from the rung, never typed (RP-12 rulings 221 and 226): the
-    operator's five rungs carry the attestor and the operator's words verbatim, pen and
-    ink the coordinator's mark, the open MX session's id. A row booked before RP-12 O5
-    task 4 carries the approver alone and still parses.
+    The approver is read from the rung, never typed: the operator's five rungs carry the
+    attestor and the operator's words verbatim, pen and ink the coordinator's mark, the
+    open MX session's id. A row booked before RP-0012 carries the approver alone and
+    still parses.
 
     A change order or a departure names the stop it answers by its booking, ``stop``, and
-    answers that stop alone; a row booked before ruling 232 names none and answers none.
+    answers that stop alone; a row booked before the ruling names none and answers none.
     """
 
     event: Literal["work_package_changed"]
     work_package: str = Field(..., min_length=1, description="The work package's id")
     rung: WorkPackageRung = Field(..., description="The ladder rung the change takes")
     approver: Literal["operator", "coordinator"] = Field(
-        ..., description="Who approved it, read from the rung (RP-12 ruling 221)"
+        ..., description="Who approved it, read from the rung"
     )
     attestor: str | None = Field(
-        None, min_length=1, description="The operator, on the operator's rungs (ruling 221)"
+        None, min_length=1, description="The operator, on the operator's rungs"
     )
     operator_text: str | None = Field(
-        None, min_length=1, description="The operator's words, verbatim (rulings 221 and 225)"
+        None, min_length=1, description="The operator's words, verbatim"
     )
     mx_session_id: str | None = Field(
-        None, min_length=1, description="Pen and ink's mark, the open MX session (ruling 226)"
+        None, min_length=1, description="Pen and ink's mark, the open MX session"
     )
     change: str = Field(..., min_length=1, description="The change made")
     superseded: str | None = Field(None, description="The superseded content, kept")
@@ -2338,12 +2337,12 @@ class WorkPackageChangedEvent(_EventBase):
     stop: str | None = Field(
         None,
         min_length=1,
-        description="The booking of the stop a change order or departure answers (RP-12 232)",
+        description="The booking of the stop a change order or departure answers",
     )
 
     @model_validator(mode="after")
     def _the_approvers_mark(self) -> Self:
-        """Refuse a mark its approver does not carry (RP-12 rulings 221 and 226).
+        """Refuse a mark its approver does not carry.
 
         Returns:
             The event, unchanged.
@@ -2355,23 +2354,23 @@ class WorkPackageChangedEvent(_EventBase):
         """
         words = (self.attestor, self.operator_text)
         if (words[0] is None) != (words[1] is None):
-            msg = "The operator's mark is the attestor and their words, both (RP-12 ruling 221)."
+            msg = "The operator's mark is the attestor and their words, both."
             raise ValueError(msg)
         if self.approver == "coordinator" and words[0] is not None:
-            msg = "Pen and ink is the coordinator's, marked by the MX session (RP-12 ruling 226)."
+            msg = "Pen and ink is the coordinator's, marked by the MX session."
             raise ValueError(msg)
         if self.approver == "operator" and self.mx_session_id is not None:
-            msg = "The operator's change carries their words, not an MX session (ruling 221)."
+            msg = "The operator's change carries their words, not an MX session."
             raise ValueError(msg)
         return self
 
 
 class WorkPackageIssueClosedEvent(_EventBase):
-    """work_package_issue_closed event — an issue closed against its repair package (RO-5).
+    """work_package_issue_closed event — an issue closed against its repair package.
 
-    Written only by ``gzkit.work_package_ledger.record_work_package_issue_closed``
-    (ruling 10): the close of a package's last issue never closes the package,
-    which closes only through Gate 5. ``id`` is the work package id.
+    Written only by ``gzkit.work_package_ledger.record_work_package_issue_closed``: the close of a
+    package's last issue never closes the package, which closes only through Gate 5. ``id`` is the
+    work package id.
     """
 
     event: Literal["work_package_issue_closed"]
@@ -2381,10 +2380,10 @@ class WorkPackageIssueClosedEvent(_EventBase):
     reviewer: str = Field(..., min_length=1, description="The reviewer who confirmed the fix")
 
 
-#: A maintenance-record entry's id (RP-12 ruling 169), in the identifier module's form:
+#: A maintenance-record entry's id, in the identifier module's form:
 #: ``ENT-nnnn-<slug>``.
 ENTRY_ID_PATTERN = EntRecordId.body()
-#: A discrepancy's id (RP-12 ruling 169), in the identifier module's form: ``DSC-nnnn-<slug>``.
+#: A discrepancy's id, in the identifier module's form: ``DSC-nnnn-<slug>``.
 DISCREPANCY_ID_PATTERN = DscRecordId.body()
 
 
@@ -2392,13 +2391,12 @@ class WorkPackageDispatchedEvent(_EventBase):
     """work_package_dispatched event — one role dispatched on a package's or order's run.
 
     Written only by ``gzkit.work_package_run.record_work_package_dispatch``, which
-    counts fix cycles from these rows and refuses the cycle past the bound
-    (GHI #1200). ``id`` is the work package id. Since RP-12 ruling 1 every new
-    row carries the minted ``dispatch_id`` and the ``intended_root``; rows booked
-    before it carry neither, so both are optional on replay. A dispatch on an
-    order names it in ``order`` (RP-12 ruling 57); a ``Repair`` or ``Restoration``
-    dispatch, the craftsman's (ruling 109), is subject to its order itself (ruling
-    130). RO-14 landed the event.
+    counts fix cycles from these rows and refuses the cycle past the bound (GHI #1200).
+    ``id`` is the work package id. Since the ruling every new row carries the minted
+    ``dispatch_id`` and the ``intended_root``; rows booked before it carry neither, so
+    both are optional on replay. A dispatch on an order names it in ``order``; a
+    ``Repair`` or ``Restoration`` dispatch, the craftsman's, is subject to its order
+    itself. RP-0014 landed the event.
     """
 
     event: Literal["work_package_dispatched"]
@@ -2415,9 +2413,7 @@ class WorkPackageDispatchedEvent(_EventBase):
     intended_root: str | None = Field(
         None, min_length=1, description="The absolute project root the dispatch is for"
     )
-    order: str | None = Field(
-        None, min_length=1, description="The order dispatched on (RP-12 ruling 57), or None"
-    )
+    order: str | None = Field(None, min_length=1, description="The order dispatched on, or None")
     landed_commits: tuple[str, ...] = Field(
         (), description="A landed final point's commits, its QAI dispatch's reading (REQ-0010)"
     )
@@ -2427,15 +2423,14 @@ class WorkPackageDispatchedEvent(_EventBase):
 
 
 class DispatchClaimedEvent(_EventBase):
-    """dispatch_claimed event — a subagent bound to the dispatch it carries (RP-12 ruling 40).
+    """dispatch_claimed event — a subagent bound to the dispatch it carries.
 
-    Ruling 1's "hooks record ``agent_id`` beside it". Written only by
+    The ruling's "hooks record ``agent_id`` beside it". Written only by
     ``gzkit.work_package_run.record_dispatch_claim``, from the stamp hook at the
-    subagent's first ``gz`` call and from the hook on the Agent tool's return.
-    ``id`` is the dispatch id. Readers take the claims as a set: hooks racing on
-    one pair may book it twice. A dispatch no claim
-    names, booked for another root on a run in flight, is open: while one is, an
-    undispatched subagent is stamped no root (ruling 40).
+    subagent's first ``gz`` call and from the hook on the Agent tool's return. ``id`` is
+    the dispatch id. Readers take the claims as a set: hooks racing on one pair may book
+    it twice. A dispatch no claim names, booked for another root on a run in flight, is
+    open: while one is, an undispatched subagent is stamped no root.
     """
 
     event: Literal["dispatch_claimed"]
@@ -2449,15 +2444,14 @@ class DispatchClaimedEvent(_EventBase):
 
 
 class DispatchEndedEvent(_EventBase):
-    """dispatch_ended event — a dispatched subagent ended on its own (RP-12 ruling 115).
+    """dispatch_ended event — a dispatched subagent ended on its own.
 
-    Written only by ``gzkit.work_package_run.record_dispatch_end``, from the
-    stamp hook on ``SubagentStop``, which reads the dispatch line from the
-    subagent's own transcript (§ The ``SubagentStop`` probe). A subagent killed by
-    ``TaskStop`` fires no ``SubagentStop``; its dispatch ends by its void (ruling
-    118). Readers take the ends as a set: hooks racing on one pair may book it
-    twice. A dispatch with neither an end nor a void reads live, so a clearance is
-    refused on it (ruling 138). ``id`` is the dispatch id.
+    Written only by ``gzkit.work_package_run.record_dispatch_end``, from the stamp hook
+    on ``SubagentStop``, which reads the dispatch line from the subagent's own
+    transcript (§ The ``SubagentStop`` probe). A subagent killed by ``TaskStop`` fires
+    no ``SubagentStop``; its dispatch ends by its void. Readers take the ends as a set:
+    hooks racing on one pair may book it twice. A dispatch with neither an end nor a
+    void reads live, so a clearance is refused on it. ``id`` is the dispatch id.
     """
 
     event: Literal["dispatch_ended"]
@@ -2468,7 +2462,7 @@ class DispatchEndedEvent(_EventBase):
 
 
 class DispatchVoidedEvent(_EventBase):
-    """dispatch_voided event — a dispatch the coordinator abandoned (RP-12 ruling 42).
+    """dispatch_voided event — a dispatch the coordinator abandoned.
 
     Written only by ``gzkit.work_package_run.record_dispatch_void`` through
     ``gz wp dispatch --void``, refused on a call stamped as a subagent's. A
@@ -2484,7 +2478,7 @@ class DispatchVoidedEvent(_EventBase):
     reason: str = Field(..., min_length=1, description="Why it was abandoned")
 
 
-#: A stop's trigger, a closed set of nine (RP-12 ruling 206): ruling 11's eight and the
+#: A stop's trigger, a closed set of nine: the ruling's eight and the
 #: operator's decision owed, which is the fix-cycle bound escalated, today's block.
 StopTrigger = Literal[
     "unclear-procedure",
@@ -2497,11 +2491,11 @@ StopTrigger = Literal[
     "inspector-deficiency",
     "operator-decision",
 ]
-#: What a stop holds (RP-12 ruling 11): its order, its surface across orders, or its package.
+#: What a stop holds: its order, its surface across orders, or its package.
 StopReach = Literal["order", "surface", "package"]
-#: Who resolves a stop, read from its trigger (RP-12 rulings 12 and 207; the record's C4).
+#: Who resolves a stop, read from its trigger (the record's C4).
 StopResolver = Literal["coordinator", "operator", "inspector"]
-#: Each trigger's reach and resolver (RP-12 rulings 11, 12 and 207; the record's C4), the
+#: Each trigger's reach and resolver (the record's C4), the
 #: one table the writer and the event read. The operator's decision owed holds what
 #: today's block holds: its order, or with none its package (`stop_route`).
 STOP_ROUTES: dict[StopTrigger, tuple[StopReach, StopResolver]] = {
@@ -2518,7 +2512,7 @@ STOP_ROUTES: dict[StopTrigger, tuple[StopReach, StopResolver]] = {
 
 
 def stop_route(trigger: StopTrigger, order: str | None) -> tuple[StopReach, StopResolver]:
-    """Read a stop's reach and resolver from its trigger (RP-12 rulings 11, 207 and 209).
+    """Read a stop's reach and resolver from its trigger.
 
     Returns:
         The trigger's route; the operator's decision owed on no order holds the package.
@@ -2531,15 +2525,14 @@ def stop_route(trigger: StopTrigger, order: str | None) -> tuple[StopReach, Stop
 
 
 class WorkPackageBlockedEvent(_EventBase):
-    """work_package_blocked event — the package's next act is the operator's (RO-14).
+    """work_package_blocked event — the package's next act is the operator's.
 
-    Every count and list here is written from the ledger, never taken from the
-    caller, so an escalation's facts are not the agent's framing.
-    ``id`` is the work package id, or the order's when ``order`` names one: such a
-    block holds that order alone (RP-12 ruling 59).
+    Every count and list here is written from the ledger, never taken from the caller,
+    so an escalation's facts are not the agent's framing. ``id`` is the work package id,
+    or the order's when ``order`` names one: such a block holds that order alone.
 
-    A stop is this event extended (RP-12 ruling 12): its trigger, reach and resolver,
-    the last two read from the trigger (ruling 207). A block booked before ruling 206
+    A stop is this event extended: its trigger, reach and resolver,
+    the last two read from the trigger. A block booked before the ruling
     carries none of them and reads as the operator's decision owed (`stop_trigger`).
     """
 
@@ -2559,24 +2552,22 @@ class WorkPackageBlockedEvent(_EventBase):
     exits_used: tuple[str, ...] = Field(..., description="The package's exits taken so far")
     reopened: tuple[str, ...] = Field(..., description="Baseline REQs reopened in any package")
     order: str | None = Field(
-        None, min_length=1, description="The order held alone, RP-12 ruling 59; None on a package"
+        None, min_length=1, description="The order held alone; None on a package"
     )
     trigger: StopTrigger | None = Field(
-        None, description="The stop's trigger (ruling 206); None on a block before it"
+        None, description="The stop's trigger; None on a block before it"
     )
-    reach: StopReach | None = Field(
-        None, description="What the stop holds, read from its trigger (rulings 11, 207)"
-    )
+    reach: StopReach | None = Field(None, description="What the stop holds, read from its trigger")
     resolver: StopResolver | None = Field(
-        None, description="Who resolves the stop, read from its trigger (rulings 12, 207)"
+        None, description="Who resolves the stop, read from its trigger"
     )
     surface: str | None = Field(
-        None, min_length=1, description="The surface a surface-reach stop holds (ruling 11)"
+        None, min_length=1, description="The surface a surface-reach stop holds"
     )
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
-        description="The performer whose stamped call booked the stop (ruling 207)",
+        description="The performer whose stamped call booked the stop",
     )
     unwritten: tuple[str, ...] = Field(
         (),
@@ -2590,8 +2581,8 @@ class WorkPackageBlockedEvent(_EventBase):
     def _stop_fits_its_trigger(self) -> Self:
         """Refuse a stop whose reach, resolver or surface contradicts its trigger.
 
-        A block with no trigger predates ruling 206 and carries none of the stop's
-        fields; a stop carries the route its trigger reads (rulings 207 and 209).
+        A block with no trigger predates the ruling and carries none of the stop's
+        fields; a stop carries the route its trigger reads.
 
         Returns:
             The event, unchanged.
@@ -2604,24 +2595,24 @@ class WorkPackageBlockedEvent(_EventBase):
         stop_fields = (self.reach, self.resolver, self.surface, self.dispatch_id)
         if self.trigger is None:
             if any(value is not None for value in stop_fields):
-                msg = "A block with no trigger predates RP-12 ruling 206 and carries no stop field."
+                msg = "A block with no trigger predates the ruling and carries no stop field."
                 raise ValueError(msg)
             return self
         route = stop_route(self.trigger, self.order)
         if (self.reach, self.resolver) != route:
             msg = (
                 f"The {self.trigger} stop holds the {route[0]} and is resolved by the {route[1]}, "
-                f"not {self.reach} and {self.resolver} (RP-12 rulings 11 and 207)."
+                f"not {self.reach} and {self.resolver}."
             )
             raise ValueError(msg)
         if (self.surface is not None) != (route[0] == "surface"):
-            msg = "A surface stop names its surface, and only a surface stop does (ruling 11)."
+            msg = "A surface stop names its surface, and only a surface stop does."
             raise ValueError(msg)
         return self
 
 
 def stop_trigger(event: Mapping[str, object]) -> StopTrigger:
-    """Read a block's trigger, a block booked before ruling 206 as the operator's decision.
+    """Read a block's trigger, a block booked before the ruling as the operator's decision.
 
     Returns:
         The trigger the row carries, or ``operator-decision`` when it carries none.
@@ -2631,11 +2622,11 @@ def stop_trigger(event: Mapping[str, object]) -> StopTrigger:
     return cast("StopTrigger", trigger) if trigger is not None else "operator-decision"
 
 
-#: A resolution's answer, a closed set of ten (RP-12 rulings 13 and 213 to 217): ruling
-#: 13's answers, ``remedy-authorized`` beside rework done and tag corrected (ruling 215),
-#: the operator's ruling on the operator's decision owed and on a deletion,
+#: A resolution's answer, a closed set of ten: the ruling's answers, ``remedy-authorized`` beside
+#: rework done and tag corrected, the operator's ruling on the operator's decision owed and on a
+#: deletion,
 #: history-rewrite or force-push, the surveillance hold's and the inspector's deficiency's
-#: answers seated and refused until O8 and O6 (ruling 213).
+#: answers seated and refused until O8 and O6.
 StopAnswer = Literal[
     "pen-and-ink",
     "escalate",
@@ -2648,9 +2639,9 @@ StopAnswer = Literal[
     "surveillance-resolved",
     "buy-back",
 ]
-#: The answers each trigger takes (RP-12 rulings 13, 213, 215 and 216), the one table the
+#: The answers each trigger takes, the one table the
 #: writer, the holding read and the event read. An escalated unclear procedure takes
-#: `ESCALATED_ANSWERS` from the operator in place of its own (ruling 216).
+#: `ESCALATED_ANSWERS` from the operator in place of its own.
 STOP_ANSWERS: dict[StopTrigger, tuple[StopAnswer, ...]] = {
     "unclear-procedure": ("pen-and-ink", "escalate"),
     "rework": ("remedy-authorized", "rework-done"),
@@ -2662,13 +2653,13 @@ STOP_ANSWERS: dict[StopTrigger, tuple[StopAnswer, ...]] = {
     "inspector-deficiency": ("buy-back",),
     "operator-decision": ("operator-ruling",),
 }
-#: The answers an escalated stop takes, each on the operator's words (RP-12 ruling 216).
+#: The answers an escalated stop takes, each on the operator's words.
 ESCALATED_ANSWERS: tuple[StopAnswer, ...] = ("pen-and-ink", "change-order")
-#: The triggers an inspector's stop on rework past its finding takes (RP-12 rulings 16 and
-#: 257): the record's C4 list's unclear procedure and change of scope, a closed set.
+#: The triggers an inspector's stop on rework past its finding takes: the record's C4 list's unclear
+#: procedure and change of scope, a closed set.
 InspectorStopTrigger = Literal["unclear-procedure", "scope-change"]
 #: The one answer an escalated inspector's deficiency takes, on the operator's words, read
-#: from the trigger its escalation carries (RP-12 ruling 258).
+#: from the trigger its escalation carries.
 INSPECTOR_ESCALATION_ANSWERS: dict[InspectorStopTrigger, StopAnswer] = {
     "unclear-procedure": "pen-and-ink",
     "scope-change": "change-order",
@@ -2676,10 +2667,10 @@ INSPECTOR_ESCALATION_ANSWERS: dict[InspectorStopTrigger, StopAnswer] = {
 
 
 class InspectorStop(BaseModel):
-    """The stop a refuted re-inspection carries on rework past its finding (ruling 257).
+    """The stop a refuted re-inspection carries on rework past its finding.
 
     Its import escalates the order's standing deficiency to the operator, carrying this
-    trigger and reason on the escalation (RP-12 ruling 258).
+    trigger and reason on the escalation.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -2688,13 +2679,13 @@ class InspectorStop(BaseModel):
     reason: str = Field(min_length=1, description="Why the rework passed its finding")
 
 
-#: The answers that clear nothing (rulings 13, 215 and 216): escalate hands the stop to the
+#: The answers that clear nothing: escalate hands the stop to the
 #: operator, and a remedy authorized admits that remedy's acts alone.
 NON_CLEARING_ANSWERS: frozenset[StopAnswer] = frozenset({"escalate", "remedy-authorized"})
 
 
 class EvidenceField(BaseModel):
-    """How one evidence field of a resolution is typed: its flag and its placeholder (13)."""
+    """How one evidence field of a resolution is typed: its flag and its placeholder."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -2722,7 +2713,7 @@ class EvidenceField(BaseModel):
         return "" if self.flag is None else f" {self.flag} {self.placeholder}"
 
 
-#: The one table of a resolution's evidence fields (rulings 13, 215 and 217): the event's
+#: The one table of a resolution's evidence fields: the event's
 #: field, the flag `gz wp unblock` types it with and its placeholder. A change order's ts is
 #: read from the ledger, never typed. The writer, the holding read's unblock and the event's
 #: validator read it, and `tests/test_stop_resolution.py` holds the verb's flags to it.
@@ -2732,12 +2723,12 @@ EVIDENCE: dict[str, EvidenceField] = {
     "tags": EvidenceField(flag="--tag", placeholder="<TAG-id>"),
     "change_booked_at": EvidenceField(),
     "departure": EvidenceField(flag="--departure", placeholder="<id>"),
-    # RP-12 ruling 253: the buy-back cites the accepted (I) review that buys back.
+    # The buy-back cites the accepted (I) review that buys back.
     "review": EvidenceField(flag="--review", placeholder="<review-id>"),
 }
-#: The evidence field each answer cites (rulings 13, 215 and 217), a key of `EVIDENCE`; None
+#: The evidence field each answer cites, a key of `EVIDENCE`; None
 #: cites none. The surveillance resolution, refused until O8, carries none until that order
-#: builds its evidence (ruling 213); the buy-back cites its review (ruling 253).
+#: builds its evidence; the buy-back cites its review.
 ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
     "pen-and-ink": "commit",
     "escalate": None,
@@ -2755,12 +2746,11 @@ ANSWER_EVIDENCE: dict[StopAnswer, str | None] = {
 def unblock_clears(event: Mapping[str, object]) -> bool:
     """Read whether an unblock row clears its stop: every answer but the two that clear nothing.
 
-    A row booked before RP-12 O5 task 3 carries no answer and reads as the operator's
-    ruling, which clears (rulings 13 and 215); the operator's lift carries no answer and
-    ends the stop it stands on whatever its trigger (rulings 222 and 223). The operator's
-    answer to an escalated inspector's deficiency hands the stop back, clearing nothing
-    (ruling 258). A buy-back leaving another point's lines open clears its own, leaving the
-    stop standing (ruling 260).
+    A row booked before RP-0012 carries no answer and reads as the operator's
+    ruling, which clears; the operator's lift carries no answer and
+    ends the stop it stands on whatever its trigger. The operator's
+    answer to an escalated inspector's deficiency hands the stop back, clearing nothing. A buy-back
+    leaving another point's lines open clears its own, leaving the stop standing.
 
     Returns:
         True when the row lifts the stop standing on its run.
@@ -2772,22 +2762,22 @@ def unblock_clears(event: Mapping[str, object]) -> bool:
 
 
 class WorkPackageUnblockedEvent(_EventBase):
-    """work_package_unblocked event — a stop's resolver answered it (RO-14; RP-12 ruling 13).
+    """work_package_unblocked event — a stop's resolver answered it.
 
     At the bound the operator's ruling names one exit, and ``reopen`` and ``departure``
     name their requirement. ``id`` is the work package id, or the order's when ``order``
-    names one (RP-12 ruling 59).
+    names one.
 
     A resolution carries one answer from the closed list fitted to its trigger, the
     resolver's mark, the operator's words verbatim or the open MX session's id for the
-    coordinator (rulings 13 and 214), and the evidence its answer cites. A row booked
-    before RP-12 O5 task 3 carries no answer and reads as the operator's ruling.
+    coordinator, and the evidence its answer cites. A row booked before RP-0012 carries
+    no answer and reads as the operator's ruling.
 
-    The operator's lift ends a stop without a resolution (rulings 222 and 223): it carries
+    The operator's lift ends a stop without a resolution: it carries
     the lift mark in place of an answer, the operator's words and who ruled, and no
     evidence, exit or MX session, so a reader tells a stop lifted from one resolved. The
     words keep the stored names ``ruling`` and ``operator`` that rows before task 4
-    carry, though the verb's flags are ``--operator-text`` and ``--attestor`` (ruling 225).
+    carry, though the verb's flags are ``--operator-text`` and ``--attestor``.
     """
 
     event: Literal["work_package_unblocked"]
@@ -2800,62 +2790,56 @@ class WorkPackageUnblockedEvent(_EventBase):
     req: str | None = Field(None, description="The requirement a reopen or departure names")
     covered: tuple[str, ...] = Field(..., description="The at-bound subjects this exit settled")
     order: str | None = Field(
-        None, min_length=1, description="The order unblocked, RP-12 ruling 59; None on a package"
+        None, min_length=1, description="The order unblocked; None on a package"
     )
     answer: StopAnswer | None = Field(
-        None, description="The answer from the closed list (ruling 13); None on a row before it"
+        None, description="The answer from the closed list; None on a row before it"
     )
     mx_session_id: str | None = Field(
-        None, min_length=1, description="The coordinator's mark, the open MX session (ruling 214)"
+        None, min_length=1, description="The coordinator's mark, the open MX session"
     )
     commit: str | None = Field(
         None,
         pattern="^[0-9a-f]{40}([0-9a-f]{24})?$",
-        description="The pen-and-ink change's commit, its full id (ruling 217)",
+        description="The pen-and-ink change's commit, its full id",
     )
     entries: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
-        (), description="The rework's maintenance-record entries (rulings 13 and 215)"
+        (), description="The rework's maintenance-record entries"
     )
     tags: tuple[Annotated[str, Field(pattern=f"^{TAG_ID_PATTERN}$")], ...] = Field(
-        (), description="The tags whose tag-out events correct the discrepancy (ruling 215)"
+        (), description="The tags whose tag-out events correct the discrepancy"
     )
     departure: str | None = Field(
-        None, min_length=1, description="The accepted departure from specification's id (13)"
+        None, min_length=1, description="The accepted departure from specification's id"
     )
     change_booked_at: str | None = Field(
-        None, min_length=1, description="The ts of the change order it cites, read (ruling 13)"
+        None, min_length=1, description="The ts of the change order it cites, read"
     )
-    lift: bool = Field(
-        default=False, description="The operator's lift, no resolution (rulings 222 and 223)"
-    )
+    lift: bool = Field(default=False, description="The operator's lift, no resolution")
     review: str | None = Field(
         None,
         pattern="^[0-9a-f]{64}$",
-        description="The buy-back's accepted (I) review, its id (RP-12 rulings 253 and 254)",
+        description="The buy-back's accepted (I) review, its id",
     )
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
         description=(
-            "The inspector's mark: the buy-back's or the escalating review's bound QAI "
-            "dispatch (rulings 253 and 258)"
+            "The inspector's mark: the buy-back's or the escalating review's bound QAI dispatch"
         ),
     )
     inspector_stop: InspectorStop | None = Field(
         None,
-        description="The inspector's typed stop an import's escalation carries (ruling 258)",
+        description="The inspector's typed stop an import's escalation carries",
     )
     handed_back: bool = Field(
         default=False,
-        description=(
-            "The operator's answer hands the stop back as the inspector's deficiency (258)"
-        ),
+        description=("The operator's answer hands the stop back as the inspector's deficiency"),
     )
     stop_stands: bool = Field(
         default=False,
         description=(
             "The buy-back clears its point's lines, other points' left open, the stop standing "
-            "(ruling 260)"
         ),
     )
 
@@ -2873,31 +2857,30 @@ class WorkPackageUnblockedEvent(_EventBase):
         """
         words = (self.ruling, self.operator)
         if (words[0] is None) != (words[1] is None):
-            msg = "The operator's mark is the ruling and who ruled, both (RP-12 ruling 13)."
+            msg = "The operator's mark is the ruling and who ruled, both."
             raise ValueError(msg)
         marks = (words[0], self.mx_session_id, self.dispatch_id)
         if sum(mark is not None for mark in marks) != 1:
             msg = (
                 "A resolution carries one mark, the operator's words, the coordinator's MX "
-                "session or the inspector's QAI dispatch, never two and never none (RP-12 "
-                "rulings 13, 214 and 253)."
+                "session or the inspector's QAI dispatch, never two and never none."
             )
             raise ValueError(msg)
         self._the_inspectors_mark_alone()
         if self.answer is None and words[0] is None:
-            msg = "A row with no answer predates RP-12 O5 task 3 and carries the operator's words."
+            msg = "A row with no answer predates RP-0012 and carries the operator's words."
             raise ValueError(msg)
         if self.lift:
             self._a_lift_carries_the_words_alone()
         exits = self.exit_taken is not None or self.req is not None or self.covered
         if exits and self.answer not in {None, "operator-ruling"}:
-            msg = "An exit is the operator's ruling at the fix-cycle bound (RO-14 ruling 12)."
+            msg = "An exit is the operator's ruling at the fix-cycle bound."
             raise ValueError(msg)
         self._the_answers_evidence_alone()
         return self
 
     def _the_inspectors_mark_alone(self) -> None:
-        """Refuse the inspector's mark, typed stop or hand-back off their own rows (253, 258).
+        """Refuse the inspector's mark, typed stop or hand-back off their own rows.
 
         The QAI dispatch marks the buy-back, and the escalation an import books on the
         standing deficiency, which alone carries the inspector's typed stop; the hand-back
@@ -2912,13 +2895,12 @@ class WorkPackageUnblockedEvent(_EventBase):
         if (self.dispatch_id is not None) != (self.answer == "buy-back" or escalation):
             msg = (
                 "The inspector's mark is the buy-back's and the escalation's of its typed stop, "
-                "and only theirs (RP-12 rulings 253 and 258)."
+                "and only theirs."
             )
             raise ValueError(msg)
         if self.inspector_stop is not None and not escalation:
             msg = (
-                "The inspector's typed stop rides the escalation of the standing deficiency "
-                "alone (RP-12 ruling 258)."
+                "The inspector's typed stop rides the escalation of the standing deficiency alone."
             )
             raise ValueError(msg)
         self._the_inspectors_riders_alone()
@@ -2928,25 +2910,22 @@ class WorkPackageUnblockedEvent(_EventBase):
 
         Raises:
             ValueError: The hand-back off the operator's answer to an escalation, or
-                `stop_stands` on any answer but the buy-back (rulings 258 and 260).
+                `stop_stands` on any answer but the buy-back.
 
         """
         operators = self.ruling is not None and self.answer in INSPECTOR_ESCALATION_ANSWERS.values()
         if self.handed_back and not operators:
             msg = (
                 "The hand-back rides the operator's pen-and-ink change or change order on an "
-                "escalated inspector's deficiency alone, on their words (RP-12 ruling 258)."
+                "escalated inspector's deficiency alone, on their words."
             )
             raise ValueError(msg)
         if self.stop_stands and self.answer != "buy-back":
-            msg = (
-                "The stop stands after a buy-back alone, one leaving another point's lines "
-                "open (RP-12 ruling 260)."
-            )
+            msg = "The stop stands after a buy-back alone, one leaving another point's lines open."
             raise ValueError(msg)
 
     def _the_answers_evidence_alone(self) -> None:
-        """Refuse evidence the answer does not cite, or an answer missing its own (ruling 13).
+        """Refuse evidence the answer does not cite, or an answer missing its own.
 
         Raises:
             ValueError: An evidence field other than the answer's, or the answer's absent.
@@ -2955,14 +2934,14 @@ class WorkPackageUnblockedEvent(_EventBase):
         cited = None if self.answer is None else ANSWER_EVIDENCE[self.answer]
         for name in EVIDENCE:
             if name != cited and getattr(self, name) not in {None, ()}:
-                msg = f"The {self.answer or 'pre-task-3'} resolution cites no {name} (ruling 13)."
+                msg = f"The {self.answer or 'pre-task-3'} resolution cites no {name}."
                 raise ValueError(msg)
         if cited is not None and getattr(self, cited) in {None, ()}:
-            msg = f"The {self.answer} resolution cites its {cited} (RP-12 ruling 13)."
+            msg = f"The {self.answer} resolution cites its {cited}."
             raise ValueError(msg)
 
     def _a_lift_carries_the_words_alone(self) -> None:
-        """Refuse a lift with an answer, an exit or evidence (rulings 222 and 223).
+        """Refuse a lift with an answer, an exit or evidence.
 
         A lift with no words is refused before this, as every row with no answer is.
 
@@ -2973,20 +2952,17 @@ class WorkPackageUnblockedEvent(_EventBase):
         exits = self.exit_taken is not None or self.req is not None or self.covered
         cites = any(getattr(self, name) not in {None, ()} for name in EVIDENCE)
         if self.answer is not None or exits or cites:
-            msg = (
-                "The operator's lift carries their words alone: no answer, exit or evidence "
-                "(RP-12 rulings 222 and 223)."
-            )
+            msg = "The operator's lift carries their words alone: no answer, exit or evidence ."
             raise ValueError(msg)
 
 
-#: An order's lifecycle (RP-12 rulings 44 and 52): `opened` at `gz wp order new`,
-#: `closed` only through Gate 5 at the order, `gz wp order close` (rulings 73, 74).
+#: An order's lifecycle: `opened` at `gz wp order new`,
+#: `closed` only through Gate 5 at the order, `gz wp order close`.
 OrderState = Literal["opened", "frozen", "commenced", "accepted", "closed"]
 
 
 class CarriedTag(BaseModel):
-    """One hung tag an order's acceptance carries, and the line that carries it (ruling 184)."""
+    """One hung tag an order's acceptance carries, and the line that carries it."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -2994,12 +2970,12 @@ class CarriedTag(BaseModel):
     discrepancy_id: str = Field(
         ...,
         pattern=f"^{DISCREPANCY_ID_PATTERN}$",
-        description="The open due-by line that carries it (ruling 171)",
+        description="The open due-by line that carries it",
     )
 
 
 class DeclaredControl(BaseModel):
-    """One control an order's freeze declares it restores untagged (RP-12 rulings 266, 268).
+    """One control an order's freeze declares it restores untagged.
 
     ``control`` is the written form its red-witness point is named by,
     ``<order-id>/red/<control>``; ``surface_name`` is its registry's own name, as a tag's.
@@ -3010,16 +2986,16 @@ class DeclaredControl(BaseModel):
     control: str = Field(
         ...,
         pattern=f"^{DECLARED_CONTROL_PATTERN}$",
-        description="The control as written, <kind>:<name> (ruling 268)",
+        description="The control as written, <kind>:<name>",
     )
-    kind: DeclaredControlKind = Field(..., description="The control's kind (ruling 269)")
+    kind: DeclaredControlKind = Field(..., description="The control's kind")
     surface_name: str = Field(
-        ..., min_length=1, description="The registry's own name for it, as a tag's (ruling 123)"
+        ..., min_length=1, description="The registry's own name for it, as a tag's"
     )
 
 
 class OrderTransitionedEvent(_EventBase):
-    """order_transitioned event — an order moved in its lifecycle (RP-12 O2 task 3).
+    """order_transitioned event — an order moved in its lifecycle.
 
     Written only by ``gzkit.order_ledger.record_order_transition``, which derives
     ``from_state`` and ``work_package`` from the ledger and the store, and refuses a
@@ -3037,34 +3013,32 @@ class OrderTransitionedEvent(_EventBase):
     risk_note: str | None = Field(None, description="The short risk note, at frozen")
     review_receipt: str | None = Field(None, description="The nine-criteria review receipt")
     approved_alterations: tuple[str, ...] = Field(
-        (), description="The package's alterations this freeze approves (ruling 63)"
+        (), description="The package's alterations this freeze approves"
     )
     modules: tuple[str, ...] = Field(
-        (), description="The package's footprint the freeze seals, at frozen (ruling 56)"
+        (), description="The package's footprint the freeze seals, at frozen"
     )
     declared_controls: tuple[DeclaredControl, ...] = Field(
-        (), description="The controls restored untagged, at frozen (rulings 266 and 268)"
+        (), description="The controls restored untagged, at frozen"
     )
-    decision: WorkPackageDecision | None = Field(
-        None, description="The Gate 5 decision, at closed (rulings 30 and 73)"
-    )
+    decision: WorkPackageDecision | None = Field(None, description="The Gate 5 decision, at closed")
     attestor: str | None = Field(None, description="The Gate 5 attestor, at closed")
     attestation_text: str | None = Field(
         None, description="The operator's verbatim Gate 5 words, at closed"
     )
     residual_risk: str | None = Field(None, description="The residual risk, at a proceed")
     superseded_by: str | None = Field(
-        None, description="The opened order a redirect names, at a redirect (ruling 75)"
+        None, description="The opened order a redirect names, at a redirect"
     )
     revisit_condition: str | None = Field(None, description="When a pause is revisited")
     acceptance_ready: bool | None = Field(
-        None, description="Whether acceptance read ready, at accepted (ruling 84)"
+        None, description="Whether acceptance read ready, at accepted"
     )
     no_isolation: str | None = Field(
-        None, description="Why an order with no tag isolates nothing, at commenced (ruling 117)"
+        None, description="Why an order with no tag isolates nothing, at commenced"
     )
     carried: tuple[CarriedTag, ...] = Field(
-        (), description="Each hung tag acceptance carries and its line, at accepted (ruling 184)"
+        (), description="Each hung tag acceptance carries and its line, at accepted"
     )
     landed_commits: tuple[str, ...] = Field(
         (), description="The landed commits a proceed from opened closes on (REQ-0010)"
@@ -3074,76 +3048,72 @@ class OrderTransitionedEvent(_EventBase):
     )
 
 
-#: A tag's class (RP-12 ruling 5): Danger forbids operating the surface, Caution limits it.
+#: A tag's class: Danger forbids operating the surface, Caution limits it.
 TagClass = Literal["Danger", "Caution"]
-#: The position a surface is to be hung in (RP-12 ruling 5).
+#: The position a surface is to be hung in.
 TagPosition = Literal["off", "advisory", "recording"]
-#: What a tag is hung for, ruling 5's four sources, a closed set with no record behind
-#: it yet (RP-12 ruling 124): the order's own work, a standard disconnect list entry,
+#: What a tag is hung for, the ruling's four sources, a closed set with no record behind
+#: it yet: the order's own work, a standard disconnect list entry,
 #: an MEL (M) bypass, a surveillant's stop.
 TagSource = Literal["order-work", "standard-disconnect", "mel-bypass", "surveillant-stop"]
-#: A surface's kind, resolved against the registry that holds it today (RP-12 ruling 112).
+#: A surface's kind, resolved against the registry that holds it today.
 TagSurfaceKind = Literal["validator", "check", "hook", "path"]
-#: The check levels that disconnect, the only ones a tag is issued under (RP-12 ruling 113).
+#: The check levels that disconnect, the only ones a tag is issued under.
 TagCheckLevel = Literal["C", "D"]
-#: How a clearance found the hanging dispatch over: ended on its own (ruling 115) or
-#: voided (ruling 118); a live one is refused (ruling 138).
+#: How a clearance found the hanging dispatch over: ended on its own or
+#: voided; a live one is refused.
 DispatchOver = Literal["ended", "voided"]
 #: The position a clear finds its surface in: one a tag is hung in, or back `on`, a
-#: closed set admitted by RP-12 ruling 140; any but the hung one is out of position.
+#: closed set admitted by the ruling; any but the hung one is out of position.
 TagPositionFound = Literal["off", "advisory", "recording", "on"]
-#: A discrepancy's grade, ruling 9's two, a closed set: it holds return to service, or
-#: it is due by an event its line names in text (RP-12 ruling 179).
+#: A discrepancy's grade, the ruling's two, a closed set: it holds return to service, or
+#: it is due by an event its line names in text.
 DiscrepancyGrade = Literal["blocks-return-to-service", "due-by-event"]
-#: Where a discrepancy comes from, ruling 9's three, a closed set: left broken, an
-#: inspector's rejection (refused by the writer until O6's QAI dispatch, ruling 172),
+#: Where a discrepancy comes from, the ruling's three, a closed set: left broken, an
+#: inspector's rejection (refused by the writer until O6's QAI dispatch),
 #: or found in the work.
 DiscrepancySource = Literal["left-broken", "inspector-rejection", "found-in-work"]
 
 
 class TagIssuedEvent(_EventBase):
-    """tag_issued event — the coordinator issued a tag on an order (RP-12 O3 task 2).
+    """tag_issued event — the coordinator issued a tag on an order.
 
-    Ruling 6's first act, issue, by the coordinator as Authorizing Officer. It
-    carries the whole line item (ruling 120), so the hang copies it from here and
-    types nothing. Written only by ``gzkit.mx.tag_out.record_tag_issue``, which
-    reads the order's package from the store, takes the registry's own name for the
-    surface (rulings 112 and 123) and records the open MX session as the tag's
-    holder and the coordinator's mark (rulings 3, 113 and 114). ``id`` is the tag id.
+    The ruling's first act, issue, by the coordinator as Authorizing Officer. It carries
+    the whole line item, so the hang copies it from here and types nothing. Written only
+    by ``gzkit.mx.tag_out.record_tag_issue``, which reads the order's package from the
+    store, takes the registry's own name for the surface and records the open MX session
+    as the tag's holder and the coordinator's mark. ``id`` is the tag id.
     """
 
     event: Literal["tag_issued"]
     tag_id: str = Field(..., pattern=f"^{TAG_ID_PATTERN}$", description="TAG-nnnn-<slug>")
     order: str = Field(..., min_length=1, description="The order the tag is issued on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
-    tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
+    tag_class: TagClass = Field(..., description="Danger or Caution")
     surface: str = Field(..., min_length=1, description="The surface as written, <kind>:<name>")
-    surface_kind: TagSurfaceKind = Field(..., description="The surface's kind (ruling 112)")
-    surface_name: str = Field(
-        ..., min_length=1, description="The registry's own name for it (rulings 112 and 123)"
-    )
+    surface_kind: TagSurfaceKind = Field(..., description="The surface's kind")
+    surface_name: str = Field(..., min_length=1, description="The registry's own name for it")
     position: TagPosition = Field(..., description="The position it is to be hung in")
     hazard: str = Field(..., min_length=1, description="The hazard the tag guards against")
     removal_procedure: str = Field(
         ..., min_length=1, description="How the tag is removed, legible to a worker not involved"
     )
-    source: TagSource = Field(..., description="What the tag is hung for (ruling 124)")
+    source: TagSource = Field(..., description="What the tag is hung for")
     check_level: TagCheckLevel = Field(..., description="The check level it is issued under")
     mx_session_id: str = Field(
-        ..., min_length=1, description="The holder and the coordinator's mark (rulings 3, 114)"
+        ..., min_length=1, description="The holder and the coordinator's mark"
     )
 
 
 class TagHungEvent(_EventBase):
-    """tag_hung event — the Repair dispatch hung an issued tag (RP-12 O3 task 3).
+    """tag_hung event — the Repair dispatch hung an issued tag.
 
-    Ruling 6's second act, hang, by the repair dispatch citing the issue. It adds
-    its dispatch id and copies the issue's line item from the ledger (ruling 120),
-    so it alone carries ruling 5's set: the issue's mark as ``issued_by_session``
-    and the MX session open at the hang, the tag's holder, as ``mx_session_id``
-    (rulings 3 and 133). Written only by ``gzkit.mx.tag_out.record_tag_hang``, on
-    the stamped call of a live ``Repair`` dispatch on the tag's frozen, unblocked
-    order (rulings 109, 130, 131 and 133). ``id`` is the tag id.
+    The ruling's second act, hang, by the repair dispatch citing the issue. It adds its
+    dispatch id and copies the issue's line item from the ledger, so it alone carries
+    the ruling's set: the issue's mark as ``issued_by_session`` and the MX session open
+    at the hang, the tag's holder, as ``mx_session_id``. Written only by
+    ``gzkit.mx.tag_out.record_tag_hang``, on the stamped call of a live ``Repair``
+    dispatch on the tag's frozen, unblocked order. ``id`` is the tag id.
     """
 
     event: Literal["tag_hung"]
@@ -3153,38 +3123,35 @@ class TagHungEvent(_EventBase):
     )
     order: str = Field(..., min_length=1, description="The order the tag is issued on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
-    tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
+    tag_class: TagClass = Field(..., description="Danger or Caution")
     surface: str = Field(..., min_length=1, description="The surface as written, <kind>:<name>")
-    surface_kind: TagSurfaceKind = Field(..., description="The surface's kind (ruling 112)")
-    surface_name: str = Field(
-        ..., min_length=1, description="The registry's own name for it (rulings 112 and 123)"
-    )
+    surface_kind: TagSurfaceKind = Field(..., description="The surface's kind")
+    surface_name: str = Field(..., min_length=1, description="The registry's own name for it")
     position: TagPosition = Field(..., description="The position it is hung in")
     hazard: str = Field(..., min_length=1, description="The hazard the tag guards against")
     removal_procedure: str = Field(
         ..., min_length=1, description="How the tag is removed, legible to a worker not involved"
     )
-    source: TagSource = Field(..., description="What the tag is hung for (ruling 124)")
+    source: TagSource = Field(..., description="What the tag is hung for")
     check_level: TagCheckLevel = Field(..., description="The check level it is hung under")
     issued_by_session: str = Field(
-        ..., min_length=1, description="The issue's mark, the coordinator's session (ruling 120)"
+        ..., min_length=1, description="The issue's mark, the coordinator's session"
     )
     mx_session_id: str = Field(
-        ..., min_length=1, description="The holder, the MX session open at the hang (ruling 133)"
+        ..., min_length=1, description="The holder, the MX session open at the hang"
     )
 
 
 class TagClearanceAuthorizedEvent(_EventBase):
-    """tag_clearance_authorized event — the coordinator authorized a hung tag's clear (RP-12 O3).
+    """tag_clearance_authorized event — the coordinator authorized a hung tag's clear.
 
-    Ruling 6's third act, clearance authorized, by the coordinator as Authorizing
-    Officer, an unstamped call recorded with the open MX session as its mark (ruling
-    114). The verb reads the hanging dispatch's state from the ledger (ruling 7): a
-    live one is refused (ruling 138), so the repair activity is always recorded *not
-    available*, beside the hanging dispatch whose concurrence was absent and how it
-    was read over, ended (ruling 115) or voided (ruling 118). Written only by
-    ``gzkit.mx.tag_out.record_tag_clearance`` on a hung tag of a commenced, unblocked
-    order (rulings 59, 132 and 135). ``id`` is the tag id.
+    The ruling's third act, clearance authorized, by the coordinator as Authorizing
+    Officer, an unstamped call recorded with the open MX session as its mark. The verb
+    reads the hanging dispatch's state from the ledger: a live one is refused, so the
+    repair activity is always recorded *not available*, beside the hanging dispatch
+    whose concurrence was absent and how it was read over, ended or voided. Written only
+    by ``gzkit.mx.tag_out.record_tag_clearance`` on a hung tag of a commenced, unblocked
+    order. ``id`` is the tag id.
     """
 
     event: Literal["tag_clearance_authorized"]
@@ -3194,32 +3161,32 @@ class TagClearanceAuthorizedEvent(_EventBase):
     hanging_dispatch_id: str = Field(
         ...,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
-        description="The Repair dispatch that hung it, whose concurrence was absent (ruling 7)",
+        description="The Repair dispatch that hung it, whose concurrence was absent",
     )
     repair_activity: Literal["not-available"] = Field(
-        ..., description="The repair activity's mark, derived and stamped (rulings 7, 138)"
+        ..., description="The repair activity's mark, derived and stamped"
     )
     hanging_dispatch_over: DispatchOver = Field(
         ..., description="How the hanging dispatch was read over: ended or voided"
     )
     mx_session_id: str = Field(
-        ..., min_length=1, description="The coordinator's mark, the open MX session (ruling 114)"
+        ..., min_length=1, description="The coordinator's mark, the open MX session"
     )
 
 
 class TagClearedEvent(_EventBase):
-    """tag_cleared event — the Restoration dispatch cleared a hung tag (RP-12 O3 task 4).
+    """tag_cleared event — the Restoration dispatch cleared a hung tag.
 
-    Ruling 6's fourth act, clear, by the restoration dispatch on the coordinator's
-    clearance, recording the position found (ruling 5, TUM 1.8.5.b). Booked only in
+    The ruling's fourth act, clear, by the restoration dispatch on the coordinator's
+    clearance, recording the position found (TUM 1.8.5.b). Booked only in
     position: a position found other than the hung one books an order block instead
-    and leaves the tag hung (ruling 137), so ``position_found`` is always the hung
-    position. It carries the clearing dispatch and the hanging one, so refusal 1 reads
-    from the record (rulings 6, 139); the clearance's mark as ``authorized_by_session``;
+    and leaves the tag hung, so ``position_found`` is always the hung
+    position. It carries the clearing dispatch and the hanging one, so the refusal reads
+    from the record; the clearance's mark as ``authorized_by_session``;
     and the MX session open at the clear as ``mx_session_id``. A cleared tag reads
-    closed (ruling 129). Written only by ``gzkit.mx.tag_out.record_tag_clear``, on the
+    closed. Written only by ``gzkit.mx.tag_out.record_tag_clear``, on the
     stamped call of a live ``Restoration`` dispatch on the tag's commenced, unblocked
-    order (rulings 59, 132, 135). ``id`` is the tag id.
+    order. ``id`` is the tag id.
     """
 
     event: Literal["tag_cleared"]
@@ -3233,7 +3200,7 @@ class TagClearedEvent(_EventBase):
         ..., pattern=f"^{DISPATCH_ID_PATTERN}$", description="The Repair dispatch that hung it"
     )
     position_found: TagPositionFound = Field(
-        ..., description="The position the surface was found in, the hung one (ruling 140)"
+        ..., description="The position the surface was found in, the hung one"
     )
     authorized_by_session: str = Field(
         ..., min_length=1, description="The clearance's mark, the coordinator's session"
@@ -3244,19 +3211,17 @@ class TagClearedEvent(_EventBase):
 
 
 class EntryBookedEvent(_EventBase):
-    """entry_booked event — a performer's maintenance-record entry (RP-12 O4 task 1).
+    """entry_booked event — a performer's maintenance-record entry.
 
-    The maintenance record is ledger events, rendered as a view (ruling 8), each
-    element of 14 CFR § 43.9(a) a field: what was done (``description``), the
-    completion date (the event's ``ts``), the performer (``dispatch_id``); the
-    approver signs at the order's Gate 5. The performer books it (ruling 167): the
-    stamped call of a live ``Implementer``, ``SingleDriver`` or ``Restoration``
-    dispatch on its commenced, unblocked order (rulings 160 and 175), the order and
-    package read from the dispatch record (rulings 1 and 130). The measurement is
-    text before and after, with the witness that measured it (ruling 173). The commit
-    that lands the work names the entry in its subject (ruling 170), so the event
-    cites no commit. Written only by ``gzkit.mx.entries.record_entry_book``. ``id``
-    is the entry id.
+    The maintenance record is ledger events, rendered as a view, each element of 14 CFR
+    § 43.9(a) a field: what was done (``description``), the completion date (the event's
+    ``ts``), the performer (``dispatch_id``); the approver signs at the order's Gate 5.
+    The performer books it: the stamped call of a live ``Implementer``, ``SingleDriver``
+    or ``Restoration`` dispatch on its commenced, unblocked order, the order and package
+    read from the dispatch record. The measurement is text before and after, with the
+    witness that measured it. The commit that lands the work names the entry in its
+    subject, so the event cites no commit. Written only by
+    ``gzkit.mx.entries.record_entry_book``. ``id`` is the entry id.
     """
 
     event: Literal["entry_booked"]
@@ -3267,27 +3232,24 @@ class EntryBookedEvent(_EventBase):
         ..., pattern=f"^{DISPATCH_ID_PATTERN}$", description="The performer, its dispatch"
     )
     description: str = Field(..., min_length=1, description="What was done (14 CFR 43.9(a)(1))")
-    before: str = Field(..., min_length=1, description="The measurement before (ruling 173)")
-    after: str = Field(..., min_length=1, description="The measurement after (ruling 173)")
-    witness: str = Field(
-        ..., min_length=1, description="The command or receipt that measured them (ruling 173)"
-    )
+    before: str = Field(..., min_length=1, description="The measurement before")
+    after: str = Field(..., min_length=1, description="The measurement after")
+    witness: str = Field(..., min_length=1, description="The command or receipt that measured them")
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the entry")
     discrepancies: tuple[Annotated[str, Field(pattern=f"^{DISCREPANCY_ID_PATTERN}$")], ...] = Field(
         (),
-        description="The open lines of its order the entry's rework cites (RP-12 rulings 16, 255)",
+        description="The open lines of its order the entry's rework cites",
     )
 
 
 class DiscrepancyRecordedEvent(_EventBase):
-    """discrepancy_recorded event — one line of the list of discrepancies (RP-12 O4 task 2).
+    """discrepancy_recorded event — one line of the list of discrepancies.
 
-    The list is ledger events, rendered as a view (ruling 9). A line carries its grade,
-    the event it is due by in text on a *due by* line (ruling 179), its source, what is
-    wrong, its order and package (ruling 178) and the open MX session. The coordinator's
-    unstamped call records any source but an inspector's rejection, and may cite a tag
-    issued on the order (rulings 114, 171 and 172); a performer's stamped call records
-    a find in the work, its order read from its dispatch (rulings 172 and 175), and
+    The list is ledger events, rendered as a view. A line carries its grade, the event
+    it is due by in text on a *due by* line, its source, what is wrong, its order and
+    package and the open MX session. The coordinator's unstamped call records any source
+    but an inspector's rejection, and may cite a tag issued on the order; a performer's
+    stamped call records a find in the work, its order read from its dispatch, and
     carries the dispatch. Written only by ``gzkit.mx.discrepancies.record_discrepancy``.
     ``id`` is the discrepancy id.
     """
@@ -3296,46 +3258,46 @@ class DiscrepancyRecordedEvent(_EventBase):
     discrepancy_id: str = Field(
         ..., pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="DSC-nnnn-<slug>"
     )
-    order: str = Field(..., min_length=1, description="The order the line is on (ruling 178)")
+    order: str = Field(..., min_length=1, description="The order the line is on")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     grade: DiscrepancyGrade = Field(..., description="Blocks return to service, or due by")
     due_by: str | None = Field(
-        None, min_length=1, description="The event a due-by line is due by, in text (ruling 179)"
+        None, min_length=1, description="The event a due-by line is due by, in text"
     )
-    source: DiscrepancySource = Field(..., description="Where the line comes from (ruling 9)")
+    source: DiscrepancySource = Field(..., description="Where the line comes from")
     description: str = Field(..., min_length=1, description="What is wrong")
     tag_id: str | None = Field(
-        None, pattern=f"^{TAG_ID_PATTERN}$", description="A tag on the order it cites (ruling 171)"
+        None, pattern=f"^{TAG_ID_PATTERN}$", description="A tag on the order it cites"
     )
     dispatch_id: str | None = Field(
         None,
         pattern=f"^{DISPATCH_ID_PATTERN}$",
         description=(
             "The performer that found it, or the inspector's QAI dispatch; None for the "
-            "coordinator's call (rulings 172 and 251)"
+            "coordinator's call"
         ),
     )
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the record")
     point: str | None = Field(
         None,
         pattern=f"^{INSPECTION_POINT_PATTERN}$",
-        description="The (I) point an inspector's rejection was found at (ruling 251)",
+        description="The (I) point an inspector's rejection was found at",
     )
     review_id: str | None = Field(
         None,
         pattern="^[0-9a-f]{64}$",
-        description="The refuted inspection review the line is booked from (ruling 251)",
+        description="The refuted inspection review the line is booked from",
     )
     finding_id: str | None = Field(
-        None, min_length=1, description="The review's finding the line books (ruling 251)"
+        None, min_length=1, description="The review's finding the line books"
     )
 
     @model_validator(mode="after")
     def _an_inspectors_line_carries_its_provenance(self) -> Self:
         """Refuse an inspector's line without its provenance, or provenance on another line.
 
-        Ruling 251 books each finding of a refuted inspection as a line, its point, review,
-        finding and QAI dispatch carried; ruling 256 grades it blocking return to service.
+        The ruling books each finding of a refuted inspection as a line, its point, review,
+        finding and QAI dispatch carried; the ruling grades it blocking return to service.
 
         Returns:
             The event, unchanged.
@@ -3348,30 +3310,27 @@ class DiscrepancyRecordedEvent(_EventBase):
         provenance = (self.point, self.review_id, self.finding_id)
         if self.source != "inspector-rejection":
             if any(value is not None for value in provenance):
-                msg = "Only an inspector's rejection carries a point, review and finding (251)."
+                msg = "Only an inspector's rejection carries a point, review and finding."
                 raise ValueError(msg)
             return self
         if any(value is None for value in (*provenance, self.dispatch_id)):
-            msg = (
-                "An inspector's rejection carries its point, review, finding and QAI dispatch "
-                "(RP-12 ruling 251)."
-            )
+            msg = "An inspector's rejection carries its point, review, finding and QAI dispatch ."
             raise ValueError(msg)
         if self.grade != "blocks-return-to-service":
-            msg = "An inspector's rejection blocks return to service (RP-12 ruling 256)."
+            msg = "An inspector's rejection blocks return to service."
             raise ValueError(msg)
         return self
 
 
 class DiscrepancyClearedEvent(_EventBase):
-    """discrepancy_cleared event — a line cleared on its evidence (RP-12 O4 task 2).
+    """discrepancy_cleared event — a line cleared on its evidence.
 
     The coordinator's unstamped call alone clears a line, citing evidence the ledger
     resolves: an ``ENT`` entry, a cleared tag, or a GitHub issue the line was filed as,
-    confirmed open through ``gh`` at the clear (rulings 172 and 180). Root cause and
-    corrective action are carried on a line that blocks return to service, or one whose
-    ``recurs`` citations meet the recurrence threshold (rulings 9 and 181). Written only
-    by ``gzkit.mx.discrepancies.record_discrepancy_clear``. ``id`` is the discrepancy id.
+    confirmed open through ``gh`` at the clear. Root cause and corrective action are
+    carried on a line that blocks return to service, or one whose ``recurs`` citations
+    meet the recurrence threshold. Written only by
+    ``gzkit.mx.discrepancies.record_discrepancy_clear``. ``id`` is the discrepancy id.
     """
 
     event: Literal["discrepancy_cleared"]
@@ -3381,33 +3340,29 @@ class DiscrepancyClearedEvent(_EventBase):
     order: str = Field(..., min_length=1, description="The line's order")
     work_package: str = Field(..., min_length=1, description="The repair package of the order")
     entry_id: str | None = Field(
-        None, pattern=f"^{ENTRY_ID_PATTERN}$", description="An entry it cites (ruling 172)"
+        None, pattern=f"^{ENTRY_ID_PATTERN}$", description="An entry it cites"
     )
     tag_id: str | None = Field(
-        None, pattern=f"^{TAG_ID_PATTERN}$", description="A cleared tag it cites (ruling 172)"
+        None, pattern=f"^{TAG_ID_PATTERN}$", description="A cleared tag it cites"
     )
-    ghi: int | None = Field(
-        None, ge=1, description="The open issue the line was filed as (ruling 180)"
-    )
-    root_cause: str | None = Field(None, min_length=1, description="Its root cause (ruling 181)")
-    corrective_action: str | None = Field(
-        None, min_length=1, description="Its corrective action (ruling 181)"
-    )
+    ghi: int | None = Field(None, ge=1, description="The open issue the line was filed as")
+    root_cause: str | None = Field(None, min_length=1, description="Its root cause")
+    corrective_action: str | None = Field(None, min_length=1, description="Its corrective action")
     recurs: list[Annotated[str, Field(min_length=1)]] = Field(
         default_factory=list,
-        description="Insight timestamps or GHIs the recurrence check read (ruling 181)",
+        description="Insight timestamps or GHIs the recurrence check read",
     )
     mx_session_id: str = Field(..., min_length=1, description="The MX session open at the clear")
     review_id: str | None = Field(
         None,
         pattern="^[0-9a-f]{64}$",
-        description="The buy-back review that clears an inspector's line (RP-12 ruling 251)",
+        description="The buy-back review that clears an inspector's line",
     )
     attestor: str | None = Field(
-        None, min_length=1, description="The operator clearing an inspector's line (ruling 261)"
+        None, min_length=1, description="The operator clearing an inspector's line"
     )
     operator_text: str | None = Field(
-        None, min_length=1, description="The operator's verbatim words at that clear (261)"
+        None, min_length=1, description="The operator's verbatim words at that clear"
     )
 
 

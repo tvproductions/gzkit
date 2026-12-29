@@ -75,7 +75,7 @@ covered by the gzkit complexity-doctrine cluster:
 - `cohesion_lcom4`
 
 Radon's seven (`radon_cc`, `radon_mi`, the three Halstead metrics,
-`radon_raw_nloc`, `radon_raw_lloc`) retired with Radon in RO-9 tranche 4
+`radon_raw_nloc`, `radon_raw_lloc`) retired with Radon in RP-0009
 (GHI #1183). Each metric must declare at least a `block` band; the
 loader fails closed when a canonical metric is missing a block-band
 row. One metric carries bootstrap absolutes per the carve-out below.

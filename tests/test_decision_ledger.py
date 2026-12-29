@@ -3,7 +3,7 @@
 The classic ADR rulings of 2026-11-08 (`docs/governance/harbor-classic-adr-change-order.md`):
 a decision is made Current only by the operator's approval of an identified edition, and
 retirement records its reason and replacement. Requirements model § 13.1: proposed, Current
-or Retired. The resolver reads a classic ADR from its editions' files (CO-2).
+or Retired. The resolver reads a classic ADR from its editions' files.
 """
 
 import unittest

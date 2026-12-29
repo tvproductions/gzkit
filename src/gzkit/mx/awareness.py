@@ -150,7 +150,7 @@ def get_banner(project_root: Path | None = None) -> str:
 
 
 def with_rts(banner: str, rts: object) -> str:
-    """Name the return to service package the open session serves, when the marker has one (W32).
+    """Name the return to service package the open session serves, when the marker has one.
 
     Returns:
         The banner with the package after its ``ACTIVE``, or the banner unchanged.

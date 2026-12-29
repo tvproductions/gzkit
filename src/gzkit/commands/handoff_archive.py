@@ -64,7 +64,7 @@ def _payload(plan: ArchivePlan, result: ArchiveResult | None, *, dry_run: bool) 
 
 
 def _kept_message(handoff: str, payload: dict[str, Any]) -> str:
-    """Name why the named handoff was not moved, and what the operator does next (299).
+    """Name why the named handoff was not moved, and what the operator does next.
 
     The plan checks the lock guard before the destination, so a named handoff in
     ``skipped_locked`` was kept by the lock; one in no skipped list was gone from
@@ -81,7 +81,7 @@ def _kept_message(handoff: str, payload: dict[str, Any]) -> str:
         return (
             f"{handoff} was not moved: it is lock-coupled, cited by a booked "
             "obpi_lock_released row, and nothing lifts that guard, since the ledger is "
-            "append-only (RP-12 rulings 291 and 299). It stays in .gzkit/handoffs/; if a "
+            "append-only. It stays in .gzkit/handoffs/; if a "
             "check refuses it, record it on the contract's list of discrepancies."
         )
     if not payload["skipped_conflict"]:
@@ -122,7 +122,7 @@ def handoff_archive_cmd(
 ) -> None:
     """Archive handoffs older than ``--older-than``, or one ``--handoff`` (move-not-delete).
 
-    ``--handoff`` moves one named handoff aside, a chained one too (RP-12 rulings 291, 292);
+    ``--handoff`` moves one named handoff aside, a chained one too;
     ``--older-than`` moves every handoff past the age threshold (REQ-01..05). ``--dry-run``
     reports the would-move set and mutates nothing. ``now`` is injectable so age
     classification can be asserted deterministically; the CLI path leaves it ``None``.
@@ -155,6 +155,6 @@ def handoff_archive_cmd(
         _render(payload, dry_run=dry_run)
     moved = payload["would_move"] if dry_run else payload["moved"]
     if handoff is not None and not moved:
-        # The one act the operator named was not done (RP-12 ruling 292): a policy refusal,
+        # The one act the operator named was not done: a policy refusal,
         # reported on stderr by the CLI's boundary, so --json's stdout stays one payload.
         raise PolicyBreachError(_kept_message(handoff, payload))

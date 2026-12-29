@@ -5,7 +5,7 @@ threshold table at ``.gzkit/rules/complexity-thresholds.json`` (ADR-0.0.28,
 GHI #426 — JSON is data; the sibling ``.md`` carries doctrine narrative),
 measures the target file or directory with Lizard's per-function cyclomatic
 score (:func:`gzkit.complexity.functions.scored_functions`; Radon's ``cc_visit``
-until RO-9 tranche 4), and runs the OBPI-0.0.29-02 :class:`DiagnosisEngine` for
+until RP-0009), and runs the OBPI-0.0.29-02 :class:`DiagnosisEngine` for
 each ``lizard_ccn`` crossing.
 
 Output Contract: default human prose names archetype, doctrinal authority,

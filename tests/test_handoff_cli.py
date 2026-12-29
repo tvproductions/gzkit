@@ -920,7 +920,7 @@ class TestHandoffCreateRepeatedSectionFlags(unittest.TestCase):
         self.assertIsNone(kwargs["summary"])
 
     def test_each_turnover_note_reaches_the_handler_in_order(self) -> None:
-        """RP-12 ruling 19: the author's notes ride the composed turnover, none dropped."""
+        """The author's notes ride the composed turnover, none dropped."""
         # given two --turnover-note flags
         # when the create verb is parsed and dispatched
         kwargs = self._handler_kwargs(
@@ -1001,9 +1001,9 @@ class TestHandoffCreateWarnsOnSilentChainRoot(_HandoffCliCase):
 
 
 class TurnoverReviewRendering(unittest.TestCase):
-    """RP-12 ruling 288: resume marks each turnover entry standing, new since or gone since."""
+    """Resume marks each turnover entry standing, new since or gone since."""
 
-    # output-contract: the review's lines are the relief's reading surface (ruling 288).
+    # output-contract: the review's lines are the relief's reading surface.
     def test_each_entry_is_marked_by_how_it_stands(self) -> None:
         # given a review
         review = TurnoverReview(
@@ -1085,7 +1085,7 @@ class TestHandoffArchiveParser(unittest.TestCase):
     def test_the_parser_refuses_neither_or_both_with_a_usage_error(self) -> None:
         # docs/user/manpages/handoff-archive.md: usage
         # `gz handoff archive (--older-than DURATION | --handoff PATH)`; exit 2 for
-        # neither or both (RP-12 ruling 291).
+        # neither or both.
         # given the archive verb with neither flag, then with both
         for argv in (
             ["handoff", "archive"],

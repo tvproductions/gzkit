@@ -34,7 +34,7 @@ gz catalog admit --resume <OUT-id> [--json]
 ## Description
 
 Intake is one act: admitting an outcome, and the requirements it carries, into the
-catalog (RP-11 ruling 1 and § Scope, `docs/governance/RP-0011-intake.md`). Admission
+catalog (the ruling and § Scope, `docs/governance/RP-0011-intake.md`). Admission
 is on the operator's word and is separate from work selection. An outcome may enter with
 no REQ; its specification's approval then needs at least one (operator, 2026-12-20).
 
@@ -88,7 +88,7 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   kind of record. A finding that reads the same without the restore stops nothing.
 
 The pool door's `Pulled` mark is not written: `gz validate --catalog` refuses the
-`feature_package` door until RP-4's feature package store exists.
+`feature_package` door until RP-0004's feature package store exists.
 
 ## Exit codes
 
@@ -136,7 +136,7 @@ $ uv run gz catalog admit --capability RQW1 --slug catalog-approval --statement 
 $ uv run gz catalog admit --capability RQW9 --slug stray --statement "s." --owner g0 --source operator:2026-12-21T05:35:22.914178+00:00 --module src/
 --capability 'RQW9' is not in data/catalog/capabilities.json. An outcome is
 admitted under a capability the catalog holds, written first with `uv run gz
-catalog capability` on the operator's word (RP-11 ruling 7). Nothing was booked
+catalog capability` on the operator's word. Nothing was booked
 or written; correct the call and re-run `uv run gz catalog admit --capability
 <CAP> --slug <slug> --statement "<text>" --owner <owner> --source
 <door>:<record> --module <path> [--reqs <file.json>]`.

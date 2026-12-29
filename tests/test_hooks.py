@@ -431,11 +431,10 @@ class TestGenerateClaudeSettings(unittest.TestCase):
         # (2026-08-14), 12 when the hook itself was retired (2026-08-15, operator
         # ruling: a handoff is an advisor, not a gate-keeping nanny). Nothing
         # registers it on any matcher now. 11 since the instruction router's
-        # retirement (2026-10-17, drydock RO-1 act b). 12 since the prefer-LSP
-        # hook joined the generator (GHI #1278). 13 since the dispatch stamp
-        # (RP-12 rulings 34, 35), 14 with its PowerShell entry (ruling 39), 15
-        # with its claim on the Agent tool's return (ruling 40), 16 with its end
-        # on SubagentStop (ruling 115). 17 with the destructive-command gate
+        # retirement (2026-10-17, RP-0001 act b). 12 since the prefer-LSP
+        # hook joined the generator (GHI #1278). 13 since the dispatch stamp, 14 with its PowerShell
+        # entry, 15 with its claim on the Agent tool's return, 16 with its end
+        # on SubagentStop. 17 with the destructive-command gate
         # (GHI #1423), 18 with the uv-Python gate (operator ruling 2026-12-12).
         self.assertEqual(len(commands), 18, commands)
         for command in commands:
@@ -490,7 +489,7 @@ class TestGenerateClaudeSettings(unittest.TestCase):
             self.assertTrue(any("Stop" in d for d in diffs), diffs)
 
     def test_subagent_stop_phase_is_gzkit_owned(self) -> None:
-        """RP-12 ruling 115: the dispatch's end ships wherever the stamp hook does.
+        """The dispatch's end ships wherever the stamp hook does.
 
         A phase the merge does not own is never written into an existing
         settings file, so the end would be booked nowhere but a fresh project.
@@ -1182,7 +1181,7 @@ class TestPostEditRuffHook(unittest.TestCase):
             self.assertIn("MAX_OUTPUT_LINES", script)
 
     def test_hook_lints_the_edited_file_through_gz_lint_not_bare_ruff(self) -> None:
-        """Ruff selects ALL under data/ruff_baseline.json (RO-9 tranche 4).
+        """Ruff selects ALL under data/ruff_baseline.json.
 
         Bare `ruff check` would report every finding the baseline holds on each
         edit, so the hook asks `gz lint`, which shows only what is not held.
@@ -1764,7 +1763,7 @@ class TestCommittedHooksMatchTheirTemplates(unittest.TestCase):
     The behaviour tests exercise one side of each pair only: the gate tests run a
     fresh render of the template, and the awareness tests load the committed file.
     Without this parity check either side can drift from the other unnoticed
-    (observed on the drydock's RO-0 second act, 2026-10-17, where the commit
+    (observed on the drydock's RP-0000 second act, 2026-10-17, where the commit
     witness reported each generated hook and its template as separate hunks).
     """
 
@@ -1773,7 +1772,7 @@ class TestCommittedHooksMatchTheirTemplates(unittest.TestCase):
         # repository's formatter settings and a temp render is formatted with the
         # defaults, so byte equality would fail on line wrapping alone. Every hook
         # the templates render and the repository commits, not two named ones:
-        # RO-9 tranche 1's red witness found reverts of obpi-completion-validator
+        # RP-0009's red witness found reverts of obpi-completion-validator
         # and session-staleness-check that nothing noticed (receipt
         # arb-red-commit-fea4697ac6fb-d3a87cbd5aa0401ea2139de2c254a8f9). Hand-written
         # hooks have no template and are not compared.
@@ -2751,7 +2750,7 @@ if __name__ == "__main__":
 
 
 class TestSessionStartAdvisementIsOneChannel(unittest.TestCase):
-    """Session-start text reaches the agent once (drydock RO-1 act a, ruled 2026-10-17).
+    """Session-start text reaches the agent once (RP-0001 act a, ruled 2026-10-17).
 
     Where the project carries `scripts/session_orientation.py`, the orientation's
     handoff section carries the advisement, so gzkit registers no second hook for
@@ -2867,7 +2866,7 @@ class TestSessionStartAdvisementIsOneChannel(unittest.TestCase):
 
 
 class TestInstructionRouterIsRetired(unittest.TestCase):
-    """The instruction router is retired (drydock RO-1 act b, 2026-10-17).
+    """The instruction router is retired (RP-0001 act b, 2026-10-17).
 
     It read `.github/instructions/*.instructions.md`, a tree gzkit no longer
     renders (the Copilot vendor is undeclared, GHI #924), while Claude loads the

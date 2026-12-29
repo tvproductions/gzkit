@@ -192,7 +192,7 @@ Test evidence.
             self.assertEqual(errors, [])
 
     def test_adr_decomposition_checklist_count_is_no_longer_bound(self) -> None:
-        """RO-5 ruling 9 retires the checklist-count step: one row against a target of 2 passes."""
+        """The ruling retires the checklist-count step: one row against a target of 2 passes."""
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", suffix=".md", delete=False
         ) as f:

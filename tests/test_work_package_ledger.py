@@ -1,7 +1,7 @@
-"""The work-package Layer-2 writers: RO-5 tranche 1.
+"""The work-package Layer-2 writers: RP-0005.
 
 `docs/governance/RP-0005-work-packages.md`: a package moves `initiated`,
-`frozen`, `commenced`, `accepted`, `closed` one step at a time (ruling 5 as
+`frozen`, `commenced`, `accepted`, `closed` one step at a time (the ruling as
 amended 2026-10-28); a freeze carries the risk note, the reviewer's receipt, a
 baseline at the catalog's revisions and the operator's approval of every
 alteration; a close carries Gate 5's attestor and decision, the residual risk
@@ -167,14 +167,14 @@ _CLOSE = {
     "configuration_changes": ("ALT-1",),
     "open_departures": ("DFS-1",),
 }
-#: A repair package's close is the operator's act, on their words (RP-12 ruling 225).
+#: A repair package's close is the operator's act, on their words.
 _REPAIR_CLOSE = {
     **{k: v for k, v in _CLOSE.items() if k != "decision"},
     "operator_text": "close the repair",
 }
-#: The operator's mark on the operator's rungs (RP-12 rulings 221 and 225).
+#: The operator's mark on the operator's rungs.
 _WORDS = {"attestor": "g0", "operator_text": "make the change"}
-#: The coordinator's mark on pen and ink, the open MX session (RP-12 ruling 226).
+#: The coordinator's mark on pen and ink, the open MX session.
 _SESSION = "mx-session-1"
 _PAYLOADS: dict[str, dict[str, object]] = {
     "initiated": {"operator_text": "start the resume package"},
@@ -210,7 +210,7 @@ class _LedgerCase(unittest.TestCase):
         """Book a change, the operator's words on their rungs unless the call names its own.
 
         ``mx`` is the open MX session the marker read returns, read only once the change's
-        own refusals pass (RP-12 ruling 226).
+        own refusals pass.
 
         Returns:
             The event booked.
@@ -316,7 +316,7 @@ class FreezeTests(_LedgerCase):
             BaselinedReq(req="REQ-0001-stamp", revision=1),
             BaselinedReq(req="REQ-0009-stray", revision=1),
             BaselinedReq(req="REQ-0002-import", revision=2),
-            # RP-12 ruling 45: a repair REQ is held on its repair package, never a delivery's.
+            # A repair REQ is held on its repair package, never a delivery's.
             BaselinedReq(req="REQ-0003-other", revision=2),
         ):
             with self.subTest(entry=entry):
@@ -365,7 +365,7 @@ class _RepairCase(_LedgerCase):
 
 
 class RepairLifecycleTests(_RepairCase):
-    """RP-12 ruling 44: a repair package moves only initiated -> closed; ruling 62 its close."""
+    """A repair package moves only initiated -> closed; the ruling its close."""
 
     def test_the_run_states_are_refused_and_name_the_orders_verb(self) -> None:
         for to_state, verb, payload in (
@@ -381,7 +381,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(work_package_state(self.ledger, "RP-0002-astral"), "initiated")
 
     def test_a_hung_tag_on_any_order_holds_the_close_and_is_named(self) -> None:
-        """Refusal 6 and ruling 30: the package does not close over a tag still hung."""
+        """The package does not close over a tag still hung."""
         self.withdraw_an_order()
         self.withdraw_an_order("RO-0002-y")
         cleared = seat_issue(self.ledger, 1, order="RO-0001-x")
@@ -398,7 +398,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_an_open_inspectors_line_on_any_order_holds_the_close_and_is_named(self) -> None:
-        """Rulings 263 and 282: an inspector's line holds the package's close (O6 finding 3)."""
+        """An inspector's line holds the package's close (O6 finding 3)."""
         # given every order closed and an inspector's line left open on one of them
         self.withdraw_an_order()
         line = DiscrepancyRecordedEvent.model_validate(
@@ -421,7 +421,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_the_hung_tag_refusal_names_the_clear_as_its_recovery(self) -> None:
-        """Rulings 30 and 171: a carry ends at the tag's clear, so the refusal names the clear."""
+        """A carry ends at the tag's clear, so the refusal names the clear."""
         self.withdraw_an_order()
         seat_issue(self.ledger, 1, order="RO-0001-x")
         seat_hang(self.ledger, 1, order="RO-0001-x")
@@ -432,12 +432,12 @@ class RepairLifecycleTests(_RepairCase):
             "gz wp tag authorize <TAG-id>",
             "--order <order-id> --role Restoration",
             "gz wp tag clear <TAG-id> --dispatch D-<id> --position-found <position>",
-            "ruling 187",
+            "its acceptance carried",
         ):
             self.assertIn(step, str(raised))
 
     def test_every_tag_cleared_lets_the_close_pass(self) -> None:
-        """Refusal 6: with each hung tag cleared, the package closes."""
+        """With each hung tag cleared, the package closes."""
         self.withdraw_an_order()
         seat_issue(self.ledger, 1, order="RO-0001-x")
         seat_hang(self.ledger, 1, order="RO-0001-x")
@@ -446,7 +446,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(self.close().to_state, "closed")
 
     def test_an_unsigned_point_holds_the_close_and_is_named(self) -> None:
-        """Ruling 249: nothing returns to service with an uninspected point."""
+        """Nothing returns to service with an uninspected point."""
         self.withdraw_an_order()
         tag = seat_issue(self.ledger, 1, order="RO-0001-x")
         seat_hang(self.ledger, 1, order="RO-0001-x")
@@ -458,7 +458,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertNotIn(f"{tag}/hang", str(refusal))
 
     def test_another_packages_hung_tag_does_not_hold_the_close(self) -> None:
-        """Ruling 30: the close reads the tags its own orders hung."""
+        """The close reads the tags its own orders hung."""
         self.withdraw_an_order()
         self.book_order("RO-0009-y", "opened", package="WP-0001-resume", operator_text="open it")
         seat_issue(self.ledger, 1, order="RO-0009-y")
@@ -466,7 +466,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(self.close().to_state, "closed")
 
     def test_another_packages_open_order_does_not_hold_the_close(self) -> None:
-        """Ruling 62: a repair package's close reads its own orders alone."""
+        """A repair package's close reads its own orders alone."""
         self.withdraw_an_order()
         self.book_order("RO-0009-y", "opened", package="WP-0001-resume", operator_text="open it")
         closed = []
@@ -474,14 +474,16 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(closed[0].order_decisions, {"RO-0001-x": "terminate"})
 
     def test_a_package_with_no_closed_order_does_not_close(self) -> None:
-        """Ruling 79: Gate 5 is recorded somewhere, so at least one order has closed."""
+        """Gate 5 is recorded somewhere, so at least one order has closed."""
         before = _rows(self.path)
-        with self.assertRaisesRegex(WorkPackageLedgerError, "ruling 79"):
+        with self.assertRaisesRegex(
+            WorkPackageLedgerError, "opening an order and closing it as terminate"
+        ):
             self.close()
         self.assertEqual(_rows(self.path), before)
 
     def test_the_close_follows_initiation_and_keeps_the_payload(self) -> None:
-        """Rulings 62 and 76: the payload stays, less a Gate 5 decision of its own."""
+        """The payload stays, less a Gate 5 decision of its own."""
         self.withdraw_an_order()
         event = self.close()
         self.assertEqual((event.from_state, event.to_state), ("initiated", "closed"))
@@ -491,7 +493,7 @@ class RepairLifecycleTests(_RepairCase):
         self.assertEqual(event.lane, "lite")
 
     def test_the_close_records_the_operators_words(self) -> None:
-        """RP-12 rulings 32 and 225: the repair close is the operator's act, on their words."""
+        """The repair close is the operator's act, on their words."""
         self.withdraw_an_order()
         self.assertEqual(self.close().operator_text, "close the repair")
 
@@ -519,12 +521,14 @@ class RepairLifecycleTests(_RepairCase):
                 )
 
     def test_a_repair_close_books_no_gate_5_decision_of_its_own(self) -> None:
-        """Ruling 76: Gate 5 sits at the order (ruling 30)."""
-        with self.assertRaisesRegex(WorkPackageLedgerError, "rulings 30 and 76"):
+        """Gate 5 sits at the order."""
+        with self.assertRaisesRegex(
+            WorkPackageLedgerError, "each order, `uv run gz wp order close`"
+        ):
             self.move("closed", work_package="RP-0002-astral", **_CLOSE)
 
     def test_the_close_waits_for_every_order_and_records_their_decisions(self) -> None:
-        """Ruling 76: the package closes once each order is closed, reading its Gate 5."""
+        """The package closes once each order is closed, reading its Gate 5."""
         self.book_order("RO-0001-x", "opened", operator_text="open it")
         self.book_order("RO-0002-y", "opened", operator_text="open it")
         self.book_order("RO-0002-y", "closed", decision="terminate", attestor="g0",
@@ -541,7 +545,7 @@ class RepairLifecycleTests(_RepairCase):
         )
 
     def test_the_close_lists_the_reqs_a_proceed_holds(self) -> None:
-        """Ruling 78: each REQ at the revision a proceed-closed order froze it."""
+        """Each REQ at the revision a proceed-closed order froze it."""
         frozen = {"baseline": [{"req": "REQ-0003-other", "revision": 2}], "risk_note": "r",
                   "review_receipt": "v"}  # fmt: skip
         self.book_order("RO-0001-x", "opened", operator_text="open it")
@@ -560,14 +564,14 @@ class RepairLifecycleTests(_RepairCase):
         self.book_order("RO-0004-w", "opened", package="WP-0001-resume", operator_text="open it")
         self.book_order("RO-0004-w", "frozen", package="WP-0001-resume", **elsewhere)
         self.book_order("RO-0004-w", "closed", package="WP-0001-resume", **proceed)
-        # a proceed closed each frozen order on its final inspection (rulings 267 and 273)
+        # a proceed closed each frozen order on its final inspection
         for order in ("RO-0001-x", "RO-0003-z"):
             sign_final(self.ledger, order)
         self.assertEqual(self.close().held_reqs, ("REQ-0003-other@2",))
 
 
 class SealedFootprintTests(_LedgerCase):
-    """Ruling 56: the sealed footprint grows by a change order after the seal, and nothing else."""
+    """The sealed footprint grows by a change order after the seal, and nothing else."""
 
     def test_a_change_order_after_the_seal_adds_its_paths(self) -> None:
         self.walk_to("frozen")
@@ -601,7 +605,7 @@ class CloseTests(_LedgerCase):
                 self.assert_refused(self.move, to_state="closed", **{**_CLOSE, **alteration})
 
     def test_a_delivery_close_takes_no_operator_words(self) -> None:
-        """RP-12 rulings 76 and 225: a work package's close is unchanged until RP-14."""
+        """A work package's close is unchanged until RP-0014."""
         self.assert_refused(
             self.move, to_state="closed", **_CLOSE, operator_text="close it"
         )  # fmt: skip
@@ -622,7 +626,7 @@ class CloseTests(_LedgerCase):
 
 
 class LaneTests(unittest.TestCase):
-    """Ruling 4 and decision 10: a delivery lane is its outcome's; a repair lane is stored."""
+    """A delivery lane is its outcome's; a repair lane is stored."""
 
     def test_a_delivery_package_is_heavy_exactly_when_its_outcome_is_user_facing(self) -> None:
         for user_facing, lane in ((False, "lite"), (True, "heavy")):
@@ -657,7 +661,7 @@ class ChangeTests(_LedgerCase):
 
 
 class TheRungDecidesWhoApproves(_LedgerCase):
-    """RP-12 rulings 221 and 226: the approver is read from the rung, never typed.
+    """The approver is read from the rung, never typed.
 
     The operator's five rungs take the attestor and the operator's words verbatim, fail
     closed when either is blank, are refused on a subagent's stamped call and record the
@@ -735,7 +739,7 @@ class TheRungDecidesWhoApproves(_LedgerCase):
                 self.assertIn("stamped as a subagent's", str(raised))
 
     def test_the_marker_is_read_only_once_the_changes_own_refusals_pass(self) -> None:
-        """Ruling 226 read as ruling 214's path: the writer's refusals answer first."""
+        """The ruling read as the ruling's path: the writer's refusals answer first."""
         reads: list[None] = []
 
         def session() -> str:
@@ -825,7 +829,7 @@ class ChangeLadderTests(_LedgerCase):
 
 
 class IssueClosedTests(_LedgerCase):
-    """Ruling 10: an issue's close is recorded against its repair package, never closing it."""
+    """An issue's close is recorded against its repair package, never closing it."""
 
     @override
     def setUp(self) -> None:

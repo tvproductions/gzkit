@@ -1,19 +1,17 @@
-"""The work-package Layer-2 writers (drydock RO-5 tranche 1).
+"""The work-package Layer-2 writers (RP-0005).
 
-`docs/governance/RP-0005-work-packages.md`: a work package's lifecycle lives
-only in the ledger, as `work_package_transitioned` (ruling 5 as amended
-2026-10-28: `initiated`, `frozen`, `commenced`, `accepted`, `closed`), and every
-change to it rides `work_package_changed`, naming its rung on the change ladder
-(amendment 3) or the alteration or departure from specification it records
-(amendment 4). The shape is the operator's tranche-1 ruling of 2026-10-28,
-"Accept as drafted (Recommended)". A repair package moves only `initiated` to
-`closed`: its orders freeze, commence, accept and close through Gate 5 (RP-12
-ruling 44), and its close keeps the payload every close carries less a decision
-of its own, refused until at least one order is closed and while any is not, and
-records each order's decision and the REQs a proceed holds (rulings 62, 76, 78,
-79).
+`docs/governance/RP-0005-work-packages.md`: a work package's lifecycle lives only in the
+ledger, as `work_package_transitioned` (the ruling as amended 2026-10-28: `initiated`,
+`frozen`, `commenced`, `accepted`, `closed`), and every change to it rides
+`work_package_changed`, naming its rung on the change ladder (amendment 3) or the
+alteration or departure from specification it records (amendment 4). The shape is the
+operator's tranche-1 ruling of 2026-10-28, "Accept as drafted (Recommended)". A repair
+package moves only `initiated` to `closed`: its orders freeze, commence, accept and
+close through Gate 5, and its close keeps the payload every close carries less a
+decision of its own, refused until at least one order is closed and while any is not,
+and records each order's decision and the REQs a proceed holds.
 
-The `gz wp` verbs call these writers (tranche 2). Both writers take the parsed
+The `gz wp` verbs call these writers. Both writers take the parsed
 catalog and the ledger as parameters, read the current state from the ledger
 rather than the caller, and refuse a move or a change the ruled grammar does not
 allow, writing nothing.
@@ -61,43 +59,41 @@ if TYPE_CHECKING:
     from gzkit.models.catalog import Catalog, WorkPackage
 
 _STOP_ROWS = frozenset({"work_package_blocked", "work_package_unblocked"})
-#: The operator's mark on every act of theirs, as a refusal names it (RP-12 ruling 225).
+#: The operator's mark on every act of theirs, as a refusal names it.
 OPERATOR_WORDS_FLAGS = " --attestor g0 --operator-text <words>"
-#: The triggers whose remedy is authorized before the stop clears on its evidence (215).
+#: The triggers whose remedy is authorized before the stop clears on its evidence.
 _REMEDIED: frozenset[StopTrigger] = frozenset({"rework", "tag-discrepancy"})
-#: The stops that admit their own order's rework: rework once its remedy is authorized
-#: (ruling 218), and the inspector's deficiency from its booking, which takes no remedy
-#: authorized and is answered by the buy-back alone (rulings 213 and 252).
+#: The stops that admit their own order's rework: rework once its remedy is authorized, and the
+#: inspector's deficiency from its booking, which takes no remedy authorized and is answered by the
+#: buy-back alone.
 REWORK_STOPS: frozenset[StopTrigger] = frozenset({"rework", "inspector-deficiency"})
 
 
 class Hold(BaseModel):
-    """One standing stop and the run it stands on (RP-12 rulings 11, 12 and 210).
+    """One standing stop and the run it stands on.
 
-    A stop stands on one run, its order or, with none, its package (ruling 59), until
-    its resolver's clearing answer on that run lifts it (ruling 13); its reach says
+    A stop stands on one run, its order or, with none, its package, until
+    its resolver's clearing answer on that run lifts it; its reach says
     what else it holds. An escalate or a remedy authorized clears nothing and is
-    carried here (rulings 215 and 216).
+    carried here.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The package the stop is booked on")
     order: str | None = Field(None, description="The order it stands on; None on the package")
-    trigger: StopTrigger = Field(..., description="Its trigger, a pre-206 block's read (206)")
-    reach: StopReach = Field(..., description="What it holds, read from its trigger (11, 207)")
-    surface: str | None = Field(None, description="The surface a surface stop holds (ruling 11)")
+    trigger: StopTrigger = Field(..., description="Its trigger, a pre-206 block's read")
+    reach: StopReach = Field(..., description="What it holds, read from its trigger")
+    surface: str | None = Field(None, description="The surface a surface stop holds")
     resolver: StopResolver = Field(
-        ..., description="Who answers it now: its trigger's, the operator once escalated (216)"
+        ..., description="Who answers it now: its trigger's, the operator once escalated"
     )
-    escalated: bool = Field(
-        default=False, description="Escalated by the coordinator (216) or an import (258)"
-    )
+    escalated: bool = Field(default=False, description="Escalated by the coordinator or an import")
     escalated_for: InspectorStopTrigger | None = Field(
-        None, description="The inspector's typed stop its import escalated it for (258)"
+        None, description="The inspector's typed stop its import escalated it for"
     )
     remedy_since: str | None = Field(
-        None, description="The ts its remedy was authorized at; None before (ruling 215)"
+        None, description="The ts its remedy was authorized at; None before"
     )
     booked_at: str = Field(..., description="The ts the stop was booked at")
 
@@ -111,12 +107,12 @@ class Hold(BaseModel):
         return (self.work_package, self.order) == (work_package, order or None)
 
     def next_answers(self) -> tuple[StopAnswer, ...]:
-        """Read the answers the stop takes now (RP-12 rulings 13, 215 and 216).
+        """Read the answers the stop takes now.
 
         Returns:
-            The operator's two once escalated, or the one an inspector's typed stop fits
-            (ruling 258); for rework and a tag discrepancy the remedy's authorization, then
-            its clearing answer; else the trigger's own.
+            The operator's two once escalated, or the one an inspector's typed stop fits; for rework
+            and a tag discrepancy the remedy's authorization, then its clearing answer; else the
+            trigger's own.
 
         """
         if self.escalated_for is not None:
@@ -145,7 +141,7 @@ class Hold(BaseModel):
         )
 
     def operator_lift(self) -> str:
-        """Compose the operator's lift of the stop, without a resolution (rulings 222, 223).
+        """Compose the operator's lift of the stop, without a resolution.
 
         Returns:
             The `gz wp unblock --lift` command on the run the stop stands on.
@@ -198,9 +194,9 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
     """Read each run's standing stop, with the answers that cleared nothing carried on it.
 
     A block seats a stop on its run; a clearing answer lifts it; an escalate or a remedy
-    authorized keeps it standing, re-seated at that row (RP-12 rulings 13, 215 and 216),
-    an import's escalation with the inspector's typed stop it carries, and the operator's
-    answer to it hands the stop back to the inspector (ruling 258).
+    authorized keeps it standing, re-seated at that row, an import's escalation with the
+    inspector's typed stop it carries, and the operator's answer to it hands the stop
+    back to the inspector.
 
     Returns:
         Each standing stop, keyed by its package and its order or None, in the order
@@ -221,12 +217,12 @@ def _standing(ledger: Ledger) -> dict[tuple[str, str | None], Hold]:
 
 
 def _reseated(held: Hold, row: LedgerEvent) -> dict[str, object]:
-    """Read how an answer that clears nothing re-seats the stop it stands on (13, 215, 216).
+    """Read how an answer that clears nothing re-seats the stop it stands on.
 
     An escalate hands it to the operator, an import's with the inspector's typed stop it
     carries; the operator's answer to that escalation hands it back as the inspector's
-    deficiency, its trigger's resolver again (ruling 258); a buy-back leaving another
-    point's lines open leaves it as it stood (ruling 260); a remedy authorized dates it.
+    deficiency, its trigger's resolver again; a buy-back leaving another
+    point's lines open leaves it as it stood; a remedy authorized dates it.
 
     Returns:
         The hold's fields the row changes.
@@ -248,7 +244,7 @@ def _reseated(held: Hold, row: LedgerEvent) -> dict[str, object]:
 
 
 def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -> Hold | None:
-    """Read the stop standing on one run itself, its order or its package (RP-12 ruling 59).
+    """Read the stop standing on one run itself, its order or its package.
 
     What an unblock answers and a second block is refused on: the run's own record, not
     the stops that reach it from other runs (`holds`).
@@ -261,9 +257,9 @@ def standing_stop(ledger: Ledger, work_package: str, order: str | None = None) -
 
 
 def is_inspector_deficiency(hold: Hold | None) -> TypeGuard[Hold]:
-    """Read whether *hold* is an order's inspector's deficiency, escalated or not (252, 258).
+    """Read whether *hold* is an order's inspector's deficiency, escalated or not.
 
-    The one test the buy-back's brief, its import and the import's stop share (ruling 265).
+    The one test the buy-back's brief, its import and the import's stop share.
 
     Returns:
         True when the stop stands and its trigger is `inspector-deficiency`.
@@ -292,10 +288,10 @@ def _stop_surfaces(issues: Sequence[TagIssuedEvent], surface: str) -> set[tuple[
 
 
 def _is_live(ledger: Ledger, order: str) -> bool:
-    """Say whether an order can still act, as ruling 210's "live" reads (RP-12 ruling 211).
+    """Say whether an order can still act, as the ruling's "live" reads.
 
     Every order not closed, and one Gate 5 paused while a tag its acceptance carried
-    still hangs, which still clears that tag (ruling 187).
+    still hangs, which still clears that tag.
 
     Returns:
         True when the order is live.
@@ -339,7 +335,7 @@ def _literal_prefix(entry: str) -> str:
 
 
 def _entry_reaches(entry: str, surface: str) -> bool:
-    """Say whether one footprint entry works at or under a directory surface (ruling 231).
+    """Say whether one footprint entry works at or under a directory surface.
 
     A path entry reaches when it is at or under the surface; a glob when its literal
     prefix is at, above or below it, so `src/**/*.py` reaches `src/gzkit/sub`.
@@ -360,7 +356,7 @@ def _entry_reaches(entry: str, surface: str) -> bool:
 
 
 def _footprint_reaches(ledger: Ledger, work_package: str, path: str) -> bool:
-    """Say whether a package's sealed footprint works at a `path:` surface (rulings 210, 231).
+    """Say whether a package's sealed footprint works at a `path:` surface.
 
     The footprint covers the path, or holds an entry at or under it, so a stop on a
     directory reaches an order whose seal is a file inside that directory; a glob entry
@@ -381,7 +377,7 @@ def _footprint_reaches(ledger: Ledger, work_package: str, path: str) -> bool:
     entries = [_bare_path(m) for m in footprint]
     if path_is_allowlisted(surface, [allow_pattern(m) for m in footprint]):
         return True
-    # Ruling 231: an entry at or under the surface's path, compared by whole segments.
+    # An entry at or under the surface's path, compared by whole segments.
     return any(_entry_reaches(entry, surface) for entry in entries if entry)
 
 
@@ -391,13 +387,13 @@ def _reaches(
     run: tuple[str, str | None],
     issues: Sequence[TagIssuedEvent],
 ) -> bool:
-    """Say whether a standing stop holds a run (RP-12 rulings 11, 44, 59, 209 to 211).
+    """Say whether a standing stop holds a run.
 
     Its own run always. A package stop holds its package and every order in it, the
-    package's run being its orders' (ruling 44). A surface stop holds every live order
-    (ruling 211) with a tag issued on its surface and, on a `path:` surface, every live
-    order whose package's sealed footprint covers the path or holds an entry at or under
-    it (ruling 231); a control surface reaches by its tags alone (ruling 210).
+    package's run being its orders'. A surface stop holds every live order with a tag
+    issued on its surface and, on a `path:` surface, every live order whose package's
+    sealed footprint covers the path or holds an entry at or under it; a control surface
+    reaches by its tags alone.
 
     Returns:
         True when the stop holds the run.
@@ -418,11 +414,11 @@ def _reaches(
 
 
 def holds(ledger: Ledger, work_package: str, order: str | None = None) -> tuple[Hold, ...]:
-    """Read every standing stop that holds a run: the one holding read (RP-12 O5 task 2).
+    """Read every standing stop that holds a run: the one holding read.
 
     Dispatch, the lifecycle moves, the tag verbs, the maintenance record's entries and
     both arms of the production-write fence read a run as held through this alone, so a
-    stop's reach (ruling 11) holds the same acts everywhere. ``order`` names an order of
+    stop's reach holds the same acts everywhere. ``order`` names an order of
     ``work_package``; None reads the package's own run.
 
     Returns:
@@ -460,13 +456,13 @@ def hold_refusal(
     """Say that a held run does not act, or None when nothing holds the act.
 
     ``admits`` names the holds that admit this act, a remedy's acts under its
-    authorization (RP-12 rulings 215 and 218): the act passes only when every hold
-    on the run admits it, and the refusal names the holds that do not. ``own`` writes
-    the act's refusal for a stop on the run itself; a stop reaching it from another
-    run is named with the unblock that answers it, on that run (ruling 210), after
-    ``own`` when both stand, so answering the run's own stop is not read as the whole
-    way. A rework stop on an order a stopping exit stopped takes no answer that can
-    clear it, so its refusal says so in place of ``own``'s unblock (ruling 219).
+    authorization: the act passes only when every hold on the run admits it, and the
+    refusal names the holds that do not. ``own`` writes the act's refusal for a stop on
+    the run itself; a stop reaching it from another run is named with the unblock that
+    answers it, on that run, after ``own`` when both stand, so answering the run's own
+    stop is not read as the whole way. A rework stop on an order a stopping exit stopped
+    takes no answer that can clear it, so its refusal says so in place of ``own``'s
+    unblock.
 
     Returns:
         The refusal, or None.
@@ -491,13 +487,10 @@ def hold_refusal(
     by = "; and by ".join(hold.describe() for hold in reaching)
     lifts = " and ".join(hold.lift() for hold in reaching)
     if own_stop:
-        return (
-            f"{first} It is also held by {by} (RP-12 rulings 11 and 210), until {lifts} "
-            "records its resolution."
-        )
+        return f"{first} It is also held by {by}, until {lifts} records its resolution."
     return (
         f"{named} is held by {by}, and a held run's acts are held, its {acts} among them "
-        f"(RP-12 rulings 11 and 210). Act again once {lifts} records its resolution."
+        f". Act again once {lifts} records its resolution."
     )
 
 
@@ -509,13 +502,13 @@ def remedies_rework(
     *,
     stopped: bool | None = None,
 ) -> bool:
-    """Say whether a stop admits its own order's rework (rulings 218 and 252).
+    """Say whether a stop admits its own order's rework.
 
     A rework stop once its remedy is authorized, and an inspector's deficiency from its
-    booking (ruling 252), admit the performer's dispatch on the stopped order, its entries
+    booking, admit the performer's dispatch on the stopped order, its entries
     and the production writes inside its sealed footprint; every other act stays held. An
     order that took a stopping exit takes no further repair, so the remedy admits nothing
-    there: the stopping exit outranks it, failing closed (ruling 219). ``stopped`` is that
+    there: the stopping exit outranks it, failing closed. ``stopped`` is that
     exit as a caller reading many holds on the order has read it once; None reads it here.
 
     Returns:
@@ -539,9 +532,9 @@ def _took_stopping_exit(ledger: Ledger, order: str) -> bool:
 
 
 def rework_on_a_stopped_order(ledger: Ledger, hold: Hold) -> bool:
-    """Say whether a rework stop stands on an order a stopping exit stopped (ruling 219).
+    """Say whether a rework stop stands on an order a stopping exit stopped.
 
-    An inspector's deficiency is one too (ruling 252): its buy-back cites rework entries,
+    An inspector's deficiency is one too: its buy-back cites rework entries,
     which a stopped order cannot book.
 
     Returns:
@@ -557,7 +550,7 @@ def rework_on_a_stopped_order(ledger: Ledger, hold: Hold) -> bool:
 
 
 def stopped_rework_stands(hold: Hold) -> str:
-    """Say why a rework stop on a stopped order cannot clear by answer (rulings 219 and 223).
+    """Say why a rework stop on a stopped order cannot clear by answer.
 
     Returns:
         The sentence, unpunctuated at its end, naming the operator's lift without a
@@ -565,11 +558,11 @@ def stopped_rework_stands(hold: Hold) -> str:
 
     """
     return (
-        f"Order {hold.order} took a stopping exit and takes no further repair, so ruling 219 "
+        f"Order {hold.order} took a stopping exit and takes no further repair, so the ruling "
         "holds it and the rework remedy admits nothing there: no entry can be booked for "
         "rework done or a buy-back, so no answer clears the stop, and it stands until the "
         "operator lifts "
-        f"it without a resolution, {hold.operator_lift()} (RP-12 rulings 222 and 223)"
+        f"it without a resolution, {hold.operator_lift()}"
     )
 
 
@@ -582,8 +575,8 @@ def _remedied_surface(hold: Hold, issues: Sequence[TagIssuedEvent]) -> set[tuple
 def remedies_restoration(hold: Hold, order: str | None, issues: Sequence[TagIssuedEvent]) -> bool:
     """Say whether a tag discrepancy's remedy admits a Restoration dispatch on an order.
 
-    Its order holds a tag issued on the stopped surface (RP-12 rulings 215 and 218).
-    ``issues`` is the ledger's tag issues, read once by the caller (`tag_issues`).
+    Its order holds a tag issued on the stopped surface. ``issues`` is the ledger's tag
+    issues, read once by the caller (`tag_issues`).
 
     Returns:
         True when the remedy is authorized and the order is tagged on the surface.
@@ -596,7 +589,7 @@ def remedies_restoration(hold: Hold, order: str | None, issues: Sequence[TagIssu
 
 
 def remedies_tag_clear(hold: Hold, issue: TagIssuedEvent, issues: Sequence[TagIssuedEvent]) -> bool:
-    """Say whether a tag discrepancy's remedy admits the clear of one tag (rulings 215, 218).
+    """Say whether a tag discrepancy's remedy admits the clear of one tag.
 
     The clear of a tag on the stopped surface; the coordinator's clearance is not
     admitted, the clear reusing the one already authorized. ``issues`` is the ledger's
@@ -610,7 +603,7 @@ def remedies_tag_clear(hold: Hold, issue: TagIssuedEvent, issues: Sequence[TagIs
 
 
 STATES: tuple[str, ...] = get_args(WorkPackageState)
-#: Each kind's lifecycle: a work package's five states, a repair package's two (ruling 44).
+#: Each kind's lifecycle: a work package's five states, a repair package's two.
 LIFECYCLES: dict[str, tuple[str, ...]] = {"work": STATES, "repair": ("initiated", "closed")}
 RUNGS: tuple[str, ...] = get_args(WorkPackageRung)
 
@@ -628,7 +621,7 @@ _MOVE_FIELDS = frozenset({"work_package", "to_state", "evidence", "attestor"})
 
 
 class IssueClosure(BaseModel):
-    """One requested `work_package_issue_closed` record (ruling 10)."""
+    """One requested `work_package_issue_closed` record."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -668,21 +661,19 @@ class ChangeRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The work package's id")
-    rung: str = Field(..., description="The ladder rung, which decides who approves (221)")
+    rung: str = Field(..., description="The ladder rung, which decides who approves")
     attestor: str | None = Field(None, description="The operator, on the operator's rungs")
-    operator_text: str | None = Field(None, description="The operator's words, verbatim (225)")
+    operator_text: str | None = Field(None, description="The operator's words, verbatim")
     change: str = Field(..., description="The change made")
     superseded: str | None = Field(None, description="The superseded content, kept")
     work_stopped: bool = Field(default=False, description="True on a change order")
     supplement: str | None = Field(None, description="The supplement's work package id")
     item: str | None = Field(None, description="The alteration or departure id")
     modules: tuple[str, ...] = Field((), description="Paths a change order adds to the footprint")
-    stop: str | None = Field(
-        None, description="The booking of the stop it answers, on two rungs (RP-12 ruling 232)"
-    )
+    stop: str | None = Field(None, description="The booking of the stop it answers, on two rungs")
 
 
-#: The events that name a package: a package any of them names is booked (RO-5 ruling 6).
+#: The events that name a package: a package any of them names is booked.
 BOOKING_EVENTS = (
     "work_package_transitioned",
     "work_package_changed",
@@ -700,8 +691,7 @@ def booked_work_package_ids(
     """Read every package the ledger names, so none is dropped from the store or reused.
 
     The store keeps every package the live stream names (`gz validate --catalog`); the minter
-    reads ``history``, a voided row included, so a number never returns (GHI #1351; RO-5
-    ruling 6; RP-12 ruling 176).
+    reads ``history``, a voided row included, so a number never returns (GHI #1351).
 
     Returns:
         The package ids.
@@ -727,7 +717,7 @@ def _package(catalog: Catalog, work_package: str) -> WorkPackage:
 
 
 def work_package_lane(catalog: Catalog, work_package: str) -> str:
-    """Read a package's lane, held once (ruling 4, RO-5 tranche 4).
+    """Read a package's lane, held once.
 
     Returns:
         A repair package's stored lane; for a work package, `heavy` exactly
@@ -766,7 +756,7 @@ def package_rows(ledger: Ledger, event_type: str, work_package: str) -> list[Led
     """Read one package's own rows of one event type.
 
     A row naming an order is that order's, never its package's: a block on an order
-    holds that order alone (RP-12 ruling 59).
+    holds that order alone.
 
     Returns:
         The rows, oldest first.
@@ -798,7 +788,7 @@ def _seals(ledger: Ledger, work_package: str) -> list[LedgerEvent]:
     """Read the freezes that seal a package's footprint, oldest first.
 
     The package's own `frozen` move, and each `frozen` move of an order in it, since an
-    order's freeze seals its repair package's footprint (RP-12 ruling 56).
+    order's freeze seals its repair package's footprint.
 
     Returns:
         The sealing rows, in ledger order.
@@ -827,9 +817,9 @@ def footprint_sealed(ledger: Ledger, work_package: str) -> bool:
 def sealed_footprint(ledger: Ledger, work_package: str) -> tuple[str, ...] | None:
     """Read a package's sealed footprint from the ledger alone: the latest seal and later orders.
 
-    The latest freeze's `modules`, the package's own or an order's (RP-12 ruling 56),
+    The latest freeze's `modules`, the package's own or an order's,
     plus each change order booked after it. Read by the frozen-order fence, which has
-    no catalog (ruling 116).
+    no catalog.
 
     Returns:
         The paths, in the order they were declared; None before any freeze seals it.
@@ -853,7 +843,7 @@ def declared_modules(ledger: Ledger, package: WorkPackage) -> tuple[str, ...]:
 
     Once frozen the ledger holds it, so an edited store moves nothing, as it lifts no
     fence (GHI #1206), and only a later change order adds to it. An order's freeze seals
-    its repair package's footprint as the package's own does (RP-12 ruling 56). Before
+    its repair package's footprint as the package's own does. Before
     any freeze the record is the only declaration there is.
 
     Returns:
@@ -867,8 +857,8 @@ def declared_modules(ledger: Ledger, package: WorkPackage) -> tuple[str, ...]:
 def store_modules(catalog: Catalog, package: WorkPackage) -> tuple[str, ...]:
     """Read the footprint the store declares for a package, which an order's freeze seals.
 
-    A repair package declares its own; a work package reads its outcome's (RO-14 act 6,
-    `gzkit.work_package_transit`), since an empty seal fences the whole tree (RP-12 ruling 147).
+    A repair package declares its own; a work package reads its outcome's
+    (`gzkit.work_package_transit`), since an empty seal fences the whole tree.
 
     Returns:
         The paths, in the order they were declared.
@@ -884,8 +874,7 @@ def _check_baselined(
 ) -> None:
     """One baseline entry: a catalog REQ of the work package's outcome, at that revision.
 
-    Only a work package freezes; a repair package's orders freeze its repair REQs
-    (RP-12 rulings 44 and 45).
+    Only a work package freezes; a repair package's orders freeze its repair REQs.
     """
     req = held.get(entry.req)
     if req is None or req.revision != entry.revision:
@@ -893,7 +882,7 @@ def _check_baselined(
     if not isinstance(req, CatalogReq):
         _refuse(
             f"{entry.req} is a repair REQ held on {req.held_on}; a work package freezes "
-            f"catalog REQs of its outcome {package.outcome} (RP-12 ruling 45). Freeze it "
+            f"catalog REQs of its outcome {package.outcome}. Freeze it "
             "without that REQ."
         )
     if req.member_of != package.outcome:
@@ -906,12 +895,12 @@ def _check_frozen(
     """Freeze: risk note and receipt, a baseline at the catalog's revisions, every alteration.
 
     A work package that holds an order never freezes: it has two states, `initiated` and
-    `closed`, and the freeze is its order's (operator, RP-5, 2026-12-22).
+    `closed`, and the freeze is its order's (operator, RP-0005, 2026-12-22).
     """
     if orders := package_order_moves(ledger, package.id):
         _refuse(
             f"Work package {package.id} holds {', '.join(orders)}, so it stays initiated and "
-            "its orders freeze their own REQs (the operator's RP-5 ruling of 2026-12-22). Run "
+            "its orders freeze their own REQs (the operator's RP-0005 ruling of 2026-12-22). Run "
             "`uv run gz wp order freeze <order-id>` on the order instead."
         )
     if not (move.risk_note or "").strip() or not (move.review_receipt or "").strip():
@@ -934,7 +923,7 @@ def package_order_moves(
 ) -> dict[str, dict[str, object]]:
     """Read the latest move of each order in a package, from its `order_transitioned` rows.
 
-    Every order is born on the ledger (RP-12 ruling 52), so the rows alone name them.
+    Every order is born on the ledger, so the rows alone name them.
     ``stream`` selects the reading as `work_package_state`'s does.
 
     Returns:
@@ -988,7 +977,7 @@ def withdrawn_outcome_refusal(ledger: Ledger, package: WorkPackage) -> str | Non
 
 
 def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
-    """Read the repair REQs that hold in a package (RP-12 ruling 78).
+    """Read the repair REQs that hold in a package.
 
     A repair REQ holds at the revision an order of the package closed as `proceed`
     froze it, read from that order's latest `frozen` and its `closed` events, and at
@@ -1016,16 +1005,16 @@ def package_held_reqs(ledger: Ledger, work_package: str) -> tuple[str, ...]:
 def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRequest) -> None:
     """Refuse a repair close with its own decision, no order, an open one or a hung tag.
 
-    Rulings 76 and 79 hold the close on its orders; ruling 30 and refusal 6 hold it on
-    every tag its orders hung and nobody cleared, read through the leaf `order_tags`
-    (ruling 141); ruling 249 on every (I) point they owe and no inspection signs; ruling 267
-    on each frozen order's final inspection, signed after its last tag-out row (ruling 281);
-    rulings 263 and 282 on every inspector's line its orders booked and nobody cleared.
+    The rulings hold the close on its orders; the ruling and the refusal hold it on
+    every tag its orders hung and nobody cleared, read through the leaf `order_tags`;
+    the ruling on every (I) point they owe and no inspection signs; the ruling on each
+    frozen order's final inspection, signed after its last tag-out row; the rulings on
+    every inspector's line its orders booked and nobody cleared.
     """
     if move.decision is not None:
         _refuse(
             f"Repair package {package.id} books no Gate 5 decision of its own: Gate 5 sits at "
-            "each order, `uv run gz wp order close` (RP-12 rulings 30 and 76). Close it "
+            "each order, `uv run gz wp order close`. Close it "
             "without --decision."
         )
     moves = package_order_moves(ledger, package.id)
@@ -1034,23 +1023,23 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             f"Repair package {package.id} has no order, so no Gate 5 is recorded for it; it "
             "closes once at least one order is closed through `uv run gz wp order close`. A "
             "package with no work is withdrawn by opening an order and closing it as "
-            "terminate (RP-12 ruling 79)."
+            "terminate."
         )
     if open_orders := [order for order, row in moves.items() if row.get("to_state") != "closed"]:
         _refuse(
             f"Repair package {package.id} closes once every order is closed; "
             f"{', '.join(open_orders)} still stands open. Close each through Gate 5 with "
-            "`uv run gz wp order close <order-id>` first (RP-12 ruling 76)."
+            "`uv run gz wp order close <order-id>` first."
         )
     if hung := [
         f"{tag} ({order})" for order in moves for tag in order_tags(ledger, order).hung_uncleared
     ]:
         _refuse(
             f"Repair package {package.id} closes only once every tag its orders hung is "
-            f"cleared; {', '.join(hung)} still hangs (refusal 6, RP-12 rulings 30, 142 "
-            "and 171). A closed order holds one when its acceptance carried the tag on an "
-            "open due-by line and its Gate 5 paused it: the paused order clears it (ruling "
-            "187). The coordinator authorizes the clearance (`uv run gz wp tag authorize "
+            f"cleared; {', '.join(hung)} still hangs. A closed order holds one when its "
+            "acceptance carried the tag on an "
+            "open due-by line and its Gate 5 paused it: the paused order clears it. The "
+            "coordinator authorizes the clearance (`uv run gz wp tag authorize "
             "<TAG-id>`), books a Restoration dispatch on the order (`uv run gz wp dispatch "
             f"{package.id} --order <order-id> --role Restoration --model <tier>`), its subagent "
             "runs `uv run gz wp tag clear <TAG-id> --dispatch D-<id> --position-found "
@@ -1061,7 +1050,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
         _refuse(
             f"Repair package {package.id} closes only once every (I) point its orders owe "
             f"carries an accepted inspection with no finding; {', '.join(unsigned)} is "
-            "unsigned (RP-12 rulings 14 and 249). Mint each point's QAI dispatch with `uv run "
+            "unsigned. Mint each point's QAI dispatch with `uv run "
             f"gz wp inspect {package.id} --order <order-id> --point <point> --model <tier>`, "
             "relay its brief, and import the review with `uv run gz wp acceptance <order-id> "
             "review --receipt <path>`."
@@ -1073,8 +1062,8 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
     ]:
         _refuse(
             f"Repair package {package.id} closes only once every inspector's line its orders "
-            f"booked is cleared; {', '.join(lines)} still stands open (RP-12 rulings 263 and "
-            "282). While an order's deficiency stands its buy-back clears them (`uv run gz wp "
+            f"booked is cleared; {', '.join(lines)} still stands open. While an order's "
+            "deficiency stands its buy-back clears them (`uv run gz wp "
             "unblock <WP-id> --order <order-id> --answer buy-back --review <id>`); otherwise the "
             "operator clears each on their words with `uv run gz wp discrepancy clear "
             "<DSC-id> --attestor <id> --operator-text <words> --root-cause <cause> "
@@ -1085,7 +1074,7 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
             f"Repair package {package.id} returns to service on a read of its orders' final "
             f"inspections, and {', '.join(final_point_id(o) for o in unfinal)} carries no "
             "accepted inspection with no finding after its order's last tag hung or cleared "
-            "(RP-12 rulings 14, 267 and 281). Mint each one, on the pause for a paused order "
+            ". Mint each one, on the pause for a paused order "
             "and again for one a later tag hung or cleared: "
             f"`uv run gz wp inspect {package.id} --order <order-id> --point <order-id>/final "
             "--model <tier>`, then import the review with `uv run gz wp acceptance <order-id> "
@@ -1096,10 +1085,9 @@ def _check_repair_close(ledger: Ledger, package: WorkPackage, move: TransitionRe
 def _check_closed(ledger: Ledger, package: WorkPackage, move: TransitionRequest) -> None:
     """Close: Gate 5's attestor and decision, the residual, every alteration accounted.
 
-    A repair package's Gate 5 is its orders' (RP-12 ruling 76), so it carries no
-    decision and waits for every order to close; its close is the operator's act, on the
-    attestor and their words (rulings 32, 221 and 225). A work package's close is
-    unchanged until RP-14 (ruling 76), so it takes no words.
+    A repair package's Gate 5 is its orders', so it carries no decision and waits for
+    every order to close; its close is the operator's act, on the attestor and their
+    words. A work package's close is unchanged until RP-0014, so it takes no words.
     """
     if package.kind == "repair":
         _check_repair_close(ledger, package, move)
@@ -1114,9 +1102,9 @@ def _check_closed(ledger: Ledger, package: WorkPackage, move: TransitionRequest)
             _refuse(mark.message)
     elif move.operator_text is not None:
         _refuse(
-            f"Work package {package.id}'s close is Gate 5 as it stands until RP-14 moves "
-            "construction onto the order (RP-12 ruling 76), and it takes no --operator-text, "
-            "which a repair package's close carries (ruling 225). Close it without it."
+            f"Work package {package.id}'s close is Gate 5 as it stands until RP-0014 moves "
+            "construction onto the order, and it takes no --operator-text, "
+            "which a repair package's close carries. Close it without it."
         )
     if not (move.attestor or "").strip() or (package.kind != "repair" and move.decision is None):
         _refuse(
@@ -1241,7 +1229,7 @@ def block_refusal(ledger: Ledger, work_package: str) -> str | None:
         None,
         own=lambda hold: (
             f"Work package {work_package} is blocked on the {hold.resolver}; it does not move "
-            f"until {hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
+            f"until {hold.lift()} records its resolution."
         ),
         acts="moves",
     )
@@ -1251,7 +1239,7 @@ def lifecycle_refusal(package: WorkPackage, current: str | None, to_state: str) 
     """Say why the package's lifecycle refuses the move, or None when it is the next step.
 
     A repair package moves only `initiated` to `closed`; its orders carry the run's
-    states (RP-12 ruling 44).
+    states.
 
     Returns:
         The refusal, naming the order's verb for a repair package's run state, or None.
@@ -1266,7 +1254,7 @@ def lifecycle_refusal(package: WorkPackage, current: str | None, to_state: str) 
         verb = {"frozen": "freeze", "commenced": "commence", "accepted": "accept"}[to_state]
         return (
             f"Repair package {package.id} moves only initiated -> closed; its orders carry "
-            f"the run's states (RP-12 ruling 44). Run `uv run gz wp order {verb} <order-id>` "
+            f"the run's states. Run `uv run gz wp order {verb} <order-id>` "
             "on the order instead."
         )
     return (
@@ -1305,7 +1293,7 @@ def _rung_fields(
 
 
 def stamped_change_refusal(rung: str) -> str:
-    """Say that a change is refused on a subagent's stamped call, before any other (221, 226).
+    """Say that a change is refused on a subagent's stamped call, before any other.
 
     Read by the writer and by `gz wp change`, which refuses it before it stages the store.
 
@@ -1316,14 +1304,14 @@ def stamped_change_refusal(rung: str) -> str:
     if rung == "pen_and_ink":
         return (
             "A pen_and_ink change is the coordinator's, and this call is stamped as a "
-            "subagent's; the coordinator records it from its own unstamped call (RP-12 rulings "
-            "17 and 226). Report the change in the handback."
+            "subagent's; the coordinator records it from its own unstamped call. Report the "
+            "change in the handback."
         )
     return stamped_act_refusal(f"A {rung} change")
 
 
 def _operators_mark(change: ChangeRequest) -> dict[str, str]:
-    """Check the operator's mark on one of their five rungs (RP-12 rulings 221 and 225).
+    """Check the operator's mark on one of their five rungs.
 
     Returns:
         The approver and the stripped mark, the event's fields.
@@ -1345,7 +1333,7 @@ def _operators_mark(change: ChangeRequest) -> dict[str, str]:
 
 
 def _coordinators_mark(read_session: Callable[[], str | None] | None) -> dict[str, str]:
-    """Read pen and ink's mark, the open MX session, once the change's refusals pass (226).
+    """Read pen and ink's mark, the open MX session, once the change's refusals pass.
 
     Returns:
         The approver and the session's id, the event's fields.
@@ -1355,7 +1343,7 @@ def _coordinators_mark(read_session: Callable[[], str | None] | None) -> dict[st
     if not session.strip():
         _refuse(
             "A pen_and_ink change is the coordinator's, and no MX session is open to carry "
-            "its mark (RP-12 rulings 3 and 226). Have the operator open one through the gz-mx "
+            "its mark. Have the operator open one through the gz-mx "
             "skill (`uv run gz mx enter`), then record the change again."
         )
     return {"approver": "coordinator", "mx_session_id": session.strip()}
@@ -1371,12 +1359,12 @@ def record_work_package_change(
 ) -> WorkPackageChangedEvent:
     """Book one change on a live work package, or refuse it and write nothing.
 
-    The rung decides who approves (RP-12 rulings 221 and 226): pen and ink is the
-    coordinator's, marked with the open MX session ``read_session`` reads from the
-    marker, called only once every other refusal has passed, as ruling 214 reads the
-    coordinator's answers; every other rung is the operator's, on the attestor and
-    their words. ``stamped`` marks a subagent's call, refused before anything else. A
-    change order stops work, and pen and ink and a change order keep what they supersede.
+    The rung decides who approves: pen and ink is the coordinator's, marked with the
+    open MX session ``read_session`` reads from the marker, called only once every other
+    refusal has passed, as the ruling reads the coordinator's answers; every other rung
+    is the operator's, on the attestor and their words. ``stamped`` marks a subagent's
+    call, refused before anything else. A change order stops work, and pen and ink and a
+    change order keep what they supersede.
 
     Returns:
         The event booked.
@@ -1394,7 +1382,7 @@ def record_work_package_change(
     if pen_and_ink and (change.attestor is not None or change.operator_text is not None):
         _refuse(
             "A pen_and_ink change is the coordinator's, whose mark is the open MX session read "
-            "from the marker, never the operator's words (RP-12 ruling 226). Run it again "
+            "from the marker, never the operator's words. Run it again "
             "without --attestor and --operator-text."
         )
     words = {} if pen_and_ink else _operators_mark(change)
@@ -1421,12 +1409,12 @@ def record_work_package_change(
     return ledger.book(event)
 
 
-#: The rungs whose change answers a stop, naming it by its booking (RP-12 ruling 232).
+#: The rungs whose change answers a stop, naming it by its booking.
 STOP_RUNGS: frozenset[str] = frozenset({"change_order", "departure"})
 
 
 def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> str | None:
-    """Refuse a stop named off its two rungs, empty, or one no standing stop was booked at (232).
+    """Refuse a stop named off its two rungs, empty, or one no standing stop was booked at.
 
     Returns:
         The booking named, stripped once for matching and for the stored row, or None.
@@ -1438,13 +1426,13 @@ def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> str
     if change.rung not in STOP_RUNGS:
         _refuse(
             f"The {change.rung} rung answers no stop: a change order and a departure alone "
-            "name the stop they answer, by its booking (RP-12 ruling 232). Run it again "
+            "name the stop they answer, by its booking. Run it again "
             "without --stop."
         )
     if not stop:
         _refuse(
             f"--stop is empty: a {change.rung} on {work_package} names the stop it answers "
-            "by its booking, and an empty one names no stop (RP-12 ruling 232). `uv run gz "
+            "by its booking, and an empty one names no stop. `uv run gz "
             "wp runs` prints each stop with its booking; run it again with that booking."
         )
     bookings = sorted(
@@ -1455,7 +1443,7 @@ def _check_stop(ledger: Ledger, work_package: str, change: ChangeRequest) -> str
     if stop not in bookings:
         _refuse(
             f"No standing stop on {work_package} was booked at {stop}; a change order "
-            "or a departure names the stop it answers by its booking (RP-12 ruling 232). The "
+            "or a departure names the stop it answers by its booking. The "
             f"standing stops' bookings: {', '.join(bookings) or 'none'}. `uv run gz wp runs` "
             "prints each stop with its booking."
         )
@@ -1486,7 +1474,7 @@ def record_work_package_issue_closed(
 ) -> WorkPackageIssueClosedEvent:
     """Book an issue's close against its repair package, or refuse it and write nothing.
 
-    Ruling 10: the close of a package's last issue never closes the package, which
+    The ruling: the close of a package's last issue never closes the package, which
     closes only through Gate 5, so this writer never moves its state.
 
     Returns:

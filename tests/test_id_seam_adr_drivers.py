@@ -1,4 +1,4 @@
-"""Drivers for the readers RO-2 tranche 4 moved onto the identity seam.
+"""Drivers for the readers RP-0002 moved onto the identity seam.
 
 Each test calls a moved reader on an ADR spelling and asserts the answer the
 reader gave before the move, so reverting the move to a wrong body fails here.

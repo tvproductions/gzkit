@@ -28,7 +28,7 @@ gz wp new --kind {work,repair} --slug <slug> [--outcome <OUT-id>] [--issue <n>].
 
 ## Description
 
-The store is edited only through `gz` verbs (RO-5 ruling 3, `docs/governance/RP-0005-work-packages.md`). `new`
+The store is edited only through `gz` verbs (`docs/governance/RP-0005-work-packages.md`). `new`
 mints the id in its kind's own sequence, `WP-nnnn-<slug>` for a work package
 and `RP-nnnn-<slug>` for a repair package, numbered past every package of that
 kind the store holds or any ledger row names, a voided row included, so an id is never
@@ -53,11 +53,10 @@ for a number a stored record or any ledger row already names, `WP-01-astral-tool
 minting converts its findings into GHIs; any other repair package names at least one.
 
 A repair package's issues are labeled `repair` and commented with the package
-id on GitHub once the record passes its checks and before it is written (ruling
-7, RO-5 tranche 3), so a failed `gh` call exits 2 and writes nothing. A work
+id on GitHub once the record passes its checks and before it is written, so a failed `gh` call exits 2 and writes nothing. A work
 package reaches no GitHub.
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 

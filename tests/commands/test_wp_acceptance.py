@@ -1,6 +1,6 @@
-"""Acceptance on a work package (RO-14 act 5, GHI #1028).
+"""Acceptance on a work package (GHI #1028).
 
-Ruling 4 makes acceptance one runtime, so these read the seam and what the seam
+The ruling makes acceptance one runtime, so these read the seam and what the seam
 adds: a package supplies the contract a brief supplies, `gz wp accept` refuses until
 the reducer reads ready, three refuted adversarial rounds stop for the operator, and
 `gz wp block` writes the refutations itself. The reducer's own behaviour stays
@@ -260,7 +260,7 @@ class _PackageCase(unittest.TestCase):
 
 class TestTheContract(_PackageCase):
     def test_a_repair_package_runs_no_acceptance_of_its_own(self) -> None:
-        """RP-12 rulings 44 and 64: its issues are no obligation; its orders' REQs are."""
+        """Its issues are no obligation; its orders' REQs are."""
         _seed([_record(_REPAIR_PACKAGE, kind="repair")], [])
         self._wp("initiate", _REPAIR_PACKAGE, "--operator-text", "go")
         with self.assertRaisesRegex(ValueError, "gz wp acceptance <order-id>"):
@@ -367,7 +367,7 @@ class TestTheGate(_PackageCase):
             self._wp("accept", _PACKAGE, "--evidence", "e")
 
     def test_a_move_across_the_airlock_prints_what_it_read(self) -> None:
-        """RO-14 act 6: the package's accept prints the airlock's verdict under the move."""
+        """The package's accept prints the airlock's verdict under the move."""
         self._init()
         self._approve(self._proof())
         with (
@@ -463,7 +463,7 @@ class TestTheRoundBound(_PackageCase):
         self.assertIsNone(round_bound_refusal(self.root, _PACKAGE))
 
     def test_a_coordinators_answer_restarts_nothing(self) -> None:
-        """GHI #1028, RP-12 ruling 214: the round limit is the operator's; a coordinator's
+        """GHI #1028, the round limit is the operator's; a coordinator's
         answer to a stop carries no operator words and restarts no count."""
         self._init()
         self._refute(3)
@@ -499,7 +499,7 @@ class TestTheRoundBound(_PackageCase):
         self._wp(*self._dispatch())
 
     def test_the_operators_lift_restarts_the_count(self) -> None:
-        """RP-12 ruling 222: the lift carries the operator's words, so it restarts the count."""
+        """The lift carries the operator's words, so it restarts the count."""
         self._init()
         self._refute(3)
         self._wp(
@@ -640,7 +640,7 @@ class TestTheExits(_PackageCase):
 
 
 class TestTheReviewChannels(_PackageCase):
-    """Ruling 9: only a delivery run can be single-driver, and it owes the adversary."""
+    """Only a delivery run can be single-driver, and it owes the adversary."""
 
     def _delivery(self) -> None:
         _seed([_record(_PACKAGE, kind="work")], [_req()])
@@ -756,7 +756,7 @@ class TestAMalformedReviewRow(_PackageCase):
 
 
 class TestDeparture(_PackageCase):
-    """Ruling 12: the REQ moves out by disposition and the package carries on."""
+    """The REQ moves out by disposition and the package carries on."""
 
     def _delivery(self) -> None:
         second = {**_req(), "id": "REQ-0008-ghost"}
@@ -821,7 +821,7 @@ class TestDeparture(_PackageCase):
         self.assertEqual(kept[0].findings, ())
 
     def test_a_departure_scopes_every_field_of_a_review_of_both(self) -> None:
-        """Ruling 12: each id and finding of the departed REQ leaves; the rest stays."""
+        """Each id and finding of the departed REQ leaves; the rest stays."""
         # given
         self._delivery()
         departing, staying = self._proof(_REQ), self._proof("REQ-0008-ghost")
@@ -1026,7 +1026,7 @@ class TestTheRefutationCount(_PackageCase):
 
 
 class TestWhatBindsByMutation(unittest.TestCase):
-    """A catalog REQ binds by mutation; a carried issue is no obligation (RP-12 ruling 64)."""
+    """A catalog REQ binds by mutation; a carried issue is no obligation."""
 
     def test_only_a_catalog_req_binds_by_mutation(self) -> None:
         for obligation, binds in (

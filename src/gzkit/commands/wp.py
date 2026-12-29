@@ -1,4 +1,4 @@
-"""``gz wp`` commands over the work packages (drydock RO-5 tranche 2).
+"""``gz wp`` commands over the work packages (RP-0005).
 
 The verbs the operator named on 2026-10-28 ("gz wp <verb> (Recommended)"):
 `new` and `attach` edit `data/catalog/work_packages.json` through
@@ -7,18 +7,17 @@ The verbs the operator named on 2026-10-28 ("gz wp <verb> (Recommended)"):
 `show` reads a package and its ledger history. A refusal of the ruled grammar
 exits 3 and writes nothing; an unknown package exits 1.
 
-Tranche 3 (ruling 7 and the operator's rulings of 2026-10-28): `new` and
+Tranche 3 (the ruling and the operator's rulings of 2026-10-28): `new` and
 `attach` check the store edit, then label and comment each issue they add on
 GitHub, then write, so a failed `gh` call exits 2 and writes nothing; `resolve`
-books `work_package_issue_closed` (ruling 10) and never closes the package.
+books `work_package_issue_closed` and never closes the package.
 
-RO-14 tranche 1: `dispatch`, `block` and `unblock` book the run's events through
+RP-0014: `dispatch`, `block` and `unblock` book the run's events through
 `gzkit.work_package_run`, which holds the fix-cycle bound (GHI #1200). `runs`
 reads every run in flight from the ledger (GHI #1203).
 
-RO-14 act 6: `commence` and `accept` cross the airlock through
-`gzkit.work_package_transit`, and `accept` refuses a file outside a declared
-footprint (GHI #1185).
+RP-0014: `commence` and `accept` cross the airlock through `gzkit.work_package_transit`,
+and `accept` refuses a file outside a declared footprint (GHI #1185).
 """
 
 from pathlib import Path
@@ -149,7 +148,7 @@ def _resolved[V](catalog: Catalog, fields: Mapping[str, V]) -> dict[str, V | str
 def _store(
     root: Path, catalog: Catalog, package: WorkPackage, added: tuple[int, ...] = ()
 ) -> Catalog:
-    """Check the edit, tag the issues it adds on GitHub, then write (tranche 3).
+    """Check the edit, tag the issues it adds on GitHub, then write.
 
     Returns:
         The catalog as written.
@@ -198,7 +197,7 @@ def _parse_alteration(spec: str) -> Alteration:
 
 
 def _kind(record: dict[str, object]) -> Literal["work", "repair"]:
-    """Read the record's kind, which names its id's sequence (W29).
+    """Read the record's kind, which names its id's sequence.
 
     Returns:
         The kind; a value outside the two is refused by the record's schema after.
@@ -241,7 +240,7 @@ def wp_new_cmd(
     as_json: bool,
     number: int | None = None,
 ) -> None:
-    """Write a new work-package record with the next id in the one series (RO-5 ruling 6).
+    """Write a new work-package record with the next id in the one series.
 
     ``record`` carries the verb's fields bar the id, the evidence and the alterations,
     which arrive as ``ID:change:description`` specs. ``number`` writes a held drydock
@@ -345,7 +344,7 @@ def _outcome_by_id(catalog: Catalog, record: dict[str, object]) -> dict[str, obj
 
 
 def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> None:
-    """Attach GitHub issues to a repair package; each issue belongs to one package (ruling 2).
+    """Attach GitHub issues to a repair package; each issue belongs to one package.
 
     Raises:
         PolicyBreachError: The package is closed; nothing is written.
@@ -368,7 +367,7 @@ def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> Non
 
 
 def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bool) -> None:
-    """Refuse a close from a subagent's call: it is the operator's act (rulings 77, 225).
+    """Refuse a close from a subagent's call: it is the operator's act.
 
     A work package's close is Gate 5; a repair package's books no Gate 5 of its own
     and is the operator's act on their words.
@@ -380,8 +379,8 @@ def _refuse_subagent_gate_5(fields: dict[str, object], *, called_by_subagent: bo
     if called_by_subagent and fields.get("to_state") == "closed":
         msg = (
             "A package's close is refused from a subagent's call: it is the operator's act, "
-            "Gate 5 on a work package and the operator's words on a repair package (RP-12 "
-            "ruling 77, with ruling 225; AGENTS.md § Attestation). Run it from the main session."
+            "Gate 5 on a work package and the operator's words on a repair package (with the "
+            "ruling; AGENTS.md § Attestation). Run it from the main session."
         )
         raise PolicyBreachError(msg)
 
@@ -393,13 +392,13 @@ def wp_transition_cmd(
     called_by_subagent: bool = False,
     as_json: bool,
 ) -> None:
-    """Book one lifecycle move: initiate, freeze, commence, accept or close (ruling 5).
+    """Book one lifecycle move: initiate, freeze, commence, accept or close.
 
     ``fields`` are the ``TransitionRequest`` fields the verb's flags supplied; a freeze's
     ``baseline`` arrives as ``REQ-nnnn-<slug>@<revision>`` strings.
 
     A close is Gate 5, the operator's act, so a call the dispatch stamp marks as a
-    subagent's is refused (RP-12 ruling 77).
+    subagent's is refused.
 
     Raises:
         PolicyBreachError: A subagent's close, or the lifecycle or the move's own rules
@@ -452,14 +451,14 @@ def _emit_transition(
     if crossed not in {None, ""}:
         fmt.emit(f"  {crossed}")
     if event.to_state == "closed" and held.kind == "repair":
-        # Ruling 78: the repair close shows its orders' Gate 5 and what holds.
+        # The repair close shows its orders' Gate 5 and what holds.
         decided = ", ".join(f"{o} {d}" for o, d in event.order_decisions.items())
         fmt.emit(f"  orders: {decided or 'none'}")
         fmt.emit(f"  holds: {', '.join(event.held_reqs) or 'none'}")
 
 
 def _refuse_outside_footprint(root: Path, ledger: Ledger, package: WorkPackage) -> None:
-    """Refuse final inspection of a file outside a declared footprint (RO-14 act 6).
+    """Refuse final inspection of a file outside a declared footprint.
 
     A package stopped by an exit is excused, as it is from readiness: it claims no
     delivery. The exit still books what it changed.
@@ -476,10 +475,10 @@ def _refuse_outside_footprint(root: Path, ledger: Ledger, package: WorkPackage) 
 
 
 def _refuse_unready(root: Path, ledger: Ledger, work_package: str) -> None:
-    """Refuse final inspection until the acceptance reducer reads ready (RO-14 act 5).
+    """Refuse final inspection until the acceptance reducer reads ready.
 
     A package stopped by an exit is excused: it claims no delivery, and Gate 5 is
-    how it closes (ruling 12), so requiring proof would leave it fenced for good.
+    how it closes, so requiring proof would leave it fenced for good.
 
     Raises:
         PolicyBreachError: Acceptance reports its blockers.
@@ -516,7 +515,7 @@ def _refuse_undelivered_proceed(root: Path, ledger: Ledger, work_package: str) -
 def wp_withdraw_legacy_cmd(
     *, unit: str, reason: str, attestor: str, dry_run: bool, as_json: bool
 ) -> None:
-    """Withdraw a legacy unit, the successor to `gz obpi withdraw` (RO-14 act 7).
+    """Withdraw a legacy unit, the successor to `gz obpi withdraw`.
 
     Raises:
         PolicyBreachError: The reason or the witness is blank, or the unit is terminal;
@@ -587,10 +586,10 @@ def wp_change_cmd(
     were. `modules` are the paths a change order adds to a repair package's footprint,
     written on the same terms, and `dropped` the paths one removes before the freeze.
 
-    The rung decides who approves (RP-12 rulings 221 and 226): the operator's five rungs
-    on the attestor and their words, pen and ink on the open MX session read from the
-    marker once the writer's own refusals pass, as the coordinator's unblock answers are.
-    A subagent's call is refused before anything else, the store staged or the marker read.
+    The rung decides who approves: the operator's five rungs on the attestor and their
+    words, pen and ink on the open MX session read from the marker once the writer's own
+    refusals pass, as the coordinator's unblock answers are. A subagent's call is
+    refused before anything else, the store staged or the marker read.
 
     Raises:
         PolicyBreachError: The rung, its approver's mark or package state refuses the
@@ -682,7 +681,7 @@ def _with_modules(
         raise PolicyBreachError(msg)
     if move.dropped and footprint_sealed(ledger, held.id):
         msg = (
-            f"{held.id}'s footprint is sealed by an order's freeze (RP-12 ruling 56), and a "
+            f"{held.id}'s footprint is sealed by an order's freeze, and a "
             "sealed footprint only grows, so a dropped path cannot hide what was allowed. "
             "Add what is missing with `--module`."
         )
@@ -796,20 +795,20 @@ def wp_runs_cmd(*, as_json: bool) -> None:
             fmt.emit(f"  {line}")
         hold = standing_stop(ledger, run.work_package, run.order)
         if hold is not None:
-            # The booking a change order or a departure names with --stop (RP-12 235).
+            # The booking a change order or a departure names with --stop.
             fmt.emit(f"  stop: {hold.trigger}, booked at {hold.booked_at}")
 
 
 def wp_resolve_cmd(
     *, work_package: str, issue: int, commit: str, reviewer: str, as_json: bool
 ) -> None:
-    """Book an issue's close against its repair package (ruling 10).
+    """Book an issue's close against its repair package.
 
     The close of the package's last issue never closes the package, which closes
     only through Gate 5 (`gz wp close`).
 
     Raises:
-        PolicyBreachError: The close is one ruling 10 refuses; nothing is booked.
+        PolicyBreachError: The close is one the ruling refuses; nothing is booked.
 
     """
     _, catalog, ledger = _context()
@@ -876,8 +875,7 @@ def wp_dispatch_cmd(*, fields: dict[str, object], as_json: bool) -> None:
     """Book one dispatch on a package's or an order's run, holding the bound (GHI #1200).
 
     The dispatch is bound to a minted id and its intended root, by default this
-    project's, and the line naming the id goes in the dispatched agent's prompt
-    (RP-12 rulings 1 and 35).
+    project's, and the line naming the id goes in the dispatched agent's prompt.
 
     Raises:
         PolicyBreachError: The dispatch is refused, the bound included; nothing is booked.
@@ -912,7 +910,7 @@ def wp_dispatch_cmd(*, fields: dict[str, object], as_json: bool) -> None:
         fmt.emit(event)
         return
     on = f"order {event.order} of " if event.order not in {None, ""} else ""
-    # A craftsman's dispatch is subject to its order itself (RP-12 ruling 130): name it once.
+    # A craftsman's dispatch is subject to its order itself: name it once.
     subject = "" if event.subject == event.order else f"{event.subject} of "
     fmt.emit(
         f"Recorded {event.role} on {subject}{on}{event.work_package} as dispatch "
@@ -930,7 +928,7 @@ def wp_dispatch_void_cmd(
     called_by_subagent: bool,
     as_json: bool,
 ) -> None:
-    """Abandon a booked dispatch, so it is never open (RP-12 ruling 42).
+    """Abandon a booked dispatch, so it is never open.
 
     Raises:
         PolicyBreachError: The call is a subagent's, or the void is refused.
@@ -941,7 +939,7 @@ def wp_dispatch_void_cmd(
         msg = (
             "A dispatch void is refused from a subagent's call: it releases the guard "
             "that holds undispatched subagents while a dispatch is open, so only the "
-            "coordinator voids (RP-12 ruling 42). Run it from the main session."
+            "coordinator voids. Run it from the main session."
         )
         raise PolicyBreachError(msg)
     if reason is None or not reason.strip():
@@ -996,9 +994,9 @@ def wp_block_cmd(
 ) -> None:
     """Book a stop on a package, or on the order it names or its performer's dispatch is on.
 
-    The runtime writes its own count, never the caller's (RP-12 ruling 59), and the
-    stop's reach and resolver from its trigger (ruling 207). ``stamped_dispatch_id`` is
-    the id the call was stamped with, None for the coordinator's unstamped call.
+    The runtime writes its own count, never the caller's, and the stop's reach and
+    resolver from its trigger. ``stamped_dispatch_id`` is the id the call was stamped
+    with, None for the coordinator's unstamped call.
 
     Raises:
         PolicyBreachError: A subagent's call stamped with no dispatch id, or the stop is
@@ -1009,7 +1007,7 @@ def wp_block_cmd(
         msg = (
             "This call is a subagent's and is stamped with no dispatch id. A stop is booked "
             "by the coordinator's unstamped call or by a dispatched performer naming its "
-            "dispatch (RP-12 rulings 1 and 207). Report the stop in the handback; the "
+            "dispatch. Report the stop in the handback; the "
             "coordinator books it."
         )
         raise PolicyBreachError(msg)
@@ -1041,7 +1039,7 @@ def wp_block_cmd(
         f"on the {event.resolver}: {event.next_operator_action}"
     )
     fmt.emit(f"  trigger: {event.trigger}, holding the {event.reach}")
-    # The ledger's own stamp is the booking (RP-12 ruling 235); the event carries it (GHI #1420).
+    # The ledger's own stamp is the booking; the event carries it (GHI #1420).
     hold = standing_stop(ledger, work_package, order)
     if hold is not None:
         fmt.emit(f"  stop booked at: {hold.booked_at}")
@@ -1059,9 +1057,9 @@ def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> 
     """Read the coordinator's mark, the open MX session, when the stop's resolver is it.
 
     The marker is read only for a stop standing on the run whose resolver, its trigger's
-    or the operator once escalated, is the coordinator (RP-12 rulings 214 and 216), so an
-    operator's answer and an unblock on a run with no stop never wait on a marker the
-    hangar's state leaves unreadable: the writer's own refusals answer them.
+    or the operator once escalated, is the coordinator, so an operator's answer and an
+    unblock on a run with no stop never wait on a marker the hangar's state leaves
+    unreadable: the writer's own refusals answer them.
 
     Returns:
         The open session's id, or None when no marker is present or the answer is not
@@ -1070,14 +1068,14 @@ def _coordinator_mark(root: Path, ledger: Ledger, fields: dict[str, object]) -> 
     """
     order = str(fields.get("order") or "") or None
     hold = standing_stop(ledger, str(fields["work_package"]), order)
-    # The buy-back's clears record the open MX session too (RP-12 rulings 9 and 251).
+    # The buy-back's clears record the open MX session too.
     if fields.get("lift") or hold is None or hold.resolver not in {"coordinator", "inspector"}:
         return None
     return _mx_mark(root, ledger, act="to carry the coordinator's answer", again="answer the stop")
 
 
 def _mx_mark(root: Path, ledger: Ledger, *, act: str, again: str) -> str | None:
-    """Read the coordinator's mark, the open MX session's id, from the marker (214, 226).
+    """Read the coordinator's mark, the open MX session's id, from the marker.
 
     One reader for the coordinator's unblock answers and its pen-and-ink change.
 
@@ -1088,10 +1086,7 @@ def _mx_mark(root: Path, ledger: Ledger, *, act: str, again: str) -> str | None:
     return open_session_id(
         root,
         ledger.path,
-        why=(
-            f"{act}. Its mark is the open MX session's id, read from the marker (RP-12 "
-            "rulings 214 and 226)"
-        ),
+        why=(f"{act}. Its mark is the open MX session's id, read from the marker"),
         again=f"{again} again",
     )
 
@@ -1100,10 +1095,9 @@ def wp_unblock_cmd(*, fields: dict[str, object], called_by_subagent: bool, as_js
     """Book a stop's resolution: one answer fitted to its trigger, its mark and its evidence.
 
     The coordinator's answer is marked with the open MX session read from the marker,
-    the operator's with their words (RP-12 rulings 13 and 214); a pen-and-ink change's
-    commit is resolved by git (ruling 217). At the bound the operator's ruling names an
-    exit. ``--lift`` books the operator's lift of any stop, without a resolution (rulings
-    222 and 223).
+    the operator's with their words; a pen-and-ink change's commit is resolved by git.
+    At the bound the operator's ruling names an exit. ``--lift`` books the operator's
+    lift of any stop, without a resolution.
 
     Raises:
         PolicyBreachError: The unblock is refused; nothing is booked.

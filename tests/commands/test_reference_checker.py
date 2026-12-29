@@ -802,7 +802,7 @@ _ISSUE = '{"number": 1412, "state": "open", "created_at": "2026-10-18T13:00:00Z"
 
 
 class TestGhIssueReadTellsMissingFromUnanswered(unittest.TestCase):
-    """RP-12 ruling 182: an issue the API says does not exist is not an outage.
+    """An issue the API says does not exist is not an outage.
 
     Canonical: `gh help exit-codes` (gh exits 1 for any failure, so the exit code
     cannot tell them apart); https://docs.github.com/en/rest/issues/issues#get-an-issue
@@ -899,9 +899,9 @@ class TestGhIssueReadsAnswerManyIssuesInOneCall(unittest.TestCase):
     """GHI #1334: many issue numbers are answered by one `gh` call, not one call each.
 
     `gz adr status ADR-0.35.0` made 31 serial `gh api` round trips, ~0.63 s each, and
-    took ~21 s, past the SessionStart hook's 15 s timeout. The batch must keep RP-12
-    ruling 182's distinction: a number the API says is no issue is MISSING, and a
-    call that gave no answer is UNANSWERED, never either read as the other.
+    took ~21 s, past the SessionStart hook's 15 s timeout. The batch must keep the ruling's
+    distinction: a number the API says is no issue is MISSING, and a call that gave no answer is
+    UNANSWERED, never either read as the other.
     """
 
     def _reads(self, numbers: list[str], *outs: str) -> tuple[dict[str, IssueRead], mock.Mock]:
@@ -1141,7 +1141,7 @@ class TestLiveCheckerPrefetchesCitationsInOneRead(unittest.TestCase):
         self.assertEqual([c.args[0] for c in self.single.call_args_list], ["999999", "12"])
 
     def test_both_transports_latch_on_the_same_answers(self) -> None:
-        """GHI #1335 and RP-12 ruling 182: one answer gives one verdict and one latch."""
+        """GHI #1335 and the ruling: one answer gives one verdict and one latch."""
         for answer, latched in ((IssueAnswer.MISSING, False), (IssueAnswer.UNANSWERED, True)):
             with self.subTest(answer=answer):
                 # given #11 answered `answer` and #12 open, on each transport

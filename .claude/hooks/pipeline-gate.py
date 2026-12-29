@@ -104,7 +104,7 @@ def _fence_refusal(
 
     A check that raises would exit this hook 1, which Claude Code reads as a
     non-blocking error, so the write would land; the fence fails closed instead,
-    as on an unreadable ledger (RP-12 rulings 148 and 157).
+    as on an unreadable ledger.
 
     Returns:
         The check's refusal; a hold naming the crash for a production path the
@@ -120,8 +120,7 @@ def _fence_refusal(
             f"BLOCKED: `{rel_path}` is a production write.\n\n"
             f"WHY: the work-package fence check raised {type(exc).__name__}: {exc}, "
             "so no fence can be read; a crash here would let the write land, so it is "
-            "held, failing closed as on an unreadable ledger (RP-12 rulings 148 and "
-            "157).\n\n"
+            "held, failing closed as on an unreadable ledger.\n\n"
             "NEXT STEP: run `uv run gz validate --ledger`, repair what it names, and "
             "write again; if the ledger reads clean, the crash is a defect in the fence, "
             "filed through `/ghi-author`. Do not work around this gate (AGENTS.md § "
@@ -179,15 +178,13 @@ def main() -> None:
     # exit re-runs it at full strength (operator ruling 2026-10-17, R6).
     # A frozen order's footprint and a stop's hold are held before that
     # demotion: tags and repair stops exist only while an MX session is
-    # open, so a demoted check would never refuse where it is needed
-    # (RP-12 rulings 146 and 230).
+    # open, so a demoted check would never refuse where it is needed.
     try:
         from gzkit.mx import checkpoint as _checkpoint
     except ImportError:
         _checkpoint = None
     # An advisory reading that raises is the condition unread, so the full
-    # fence below runs rather than the hook exiting 1 and passing the write
-    # (RP-12 ruling 163).
+    # fence below runs rather than the hook exiting 1 and passing the write.
     try:
         advisory = _checkpoint is not None and _checkpoint.is_advisory(
             "pipeline-gate", project_root
@@ -201,7 +198,7 @@ def main() -> None:
 
     # A blocked, accepted or stopped work package fences the tree, and
     # a frozen order its sealed footprint, so a write here cannot dodge
-    # `gz wp dispatch` or commencement (GHI #1206; RP-12 ruling 116). The
+    # `gz wp dispatch` or commencement (GHI #1206). The
     # fence is read once on either branch.
     _refuse_if(
         _fence_refusal(work_package_write_refusal, is_production_path, project_root, rel_path)

@@ -18,7 +18,7 @@ to answer for itself from an id's spelling:
   says ``source="spelling"`` so it can be counted while RO-3's ``member_of`` lands.
 - A catalog ``REQ-nnnn-<slug>`` (drydock RO-3 tranche 3; RP-0002) resolves only from the catalog,
   and its parent is the outcome its ``member_of`` names, or for a repair REQ the
-  package it is held on (RP-12 ruling 45) (``source="catalog"``).
+  package it is held on (``source="catalog"``).
   Its owner is never read from a brief or from its spelling.
 
 The resolver is pure over an :class:`IdentityContext`; :func:`load_identity_context`
@@ -234,7 +234,7 @@ def _resolve_decision(identifier: str, context: IdentityContext) -> Resolution |
     """Resolve a classic ADR, `ADR-nnnn-<slug>` or `ADR-nnnn`; None for any other id.
 
     A classic ADR is read from its editions' files under `docs/design/decisions/`, the
-    decision's record (the classic ADR rulings of 2026-11-08, CO-2; operator, 2026-12-22).
+    decision's record (the classic ADR rulings of 2026-11-08; operator, 2026-12-22).
 
     Returns:
         The decision, or None when *identifier* is not a classic ADR's form.

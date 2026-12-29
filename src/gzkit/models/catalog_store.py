@@ -1,4 +1,4 @@
-"""The catalog store's record-level writer (RP-11 Path 1, 2026-12-20).
+"""The catalog store's record-level writer (RP-0011 Path 1, 2026-12-20).
 
 Every writer of `data/catalog/outcomes.json` and `data/catalog/reqs.json` changes only the
 records it names: it reads the file as it stands, inserts a record whose id the file does not

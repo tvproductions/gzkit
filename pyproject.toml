@@ -43,7 +43,7 @@ dependencies = [
     # cohesion. lizard is imported in-process only by
     # src/gzkit/complexity/lizard_adapter.py (the C/C/C ceiling, the advisor and
     # module size); cohesion runs as a measurement subprocess. Radon retired in
-    # RO-9 tranche 4 (GHI #1183).
+    # RP-0009 (GHI #1183).
     "lizard>=1.26,<2.0",
     "cohesion>=1.2,<2.0",
     # gzkit's own engines, extracted as-is into libraries other projects consume
@@ -85,10 +85,10 @@ wheel-exclude = ["gzkit/chores/*/proofs"]
 # `uv_build` floor above; `astral-sh/setup-uv` installs the highest uv it allows.
 required-version = ">=0.13.1"
 # `uv sync` installs both groups by default, so the per-change gate, CI and the
-# release all build the docs from the lock (RO-9 tranche 2).
+# release all build the docs from the lock.
 default-groups = ["dev", "docs"]
 # The CI matrix (ci.yml): the lock must carry a wheel for every package on each, so a
-# CI sync never builds from source (RO-9 tranche 5). macOS is the release binary's
+# CI sync never builds from source. macOS is the release binary's
 # third platform and is not listed: watchdog 6.0.0 (mkdocs, docs group) ships no
 # macOS wheel for Python 3.14, so it builds from its sdist there, under the
 # constraint below.
@@ -106,8 +106,8 @@ build-constraint-dependencies = ["setuptools==84.2.1"]
 # dependency checker reads the regions from here and enforces the specification's
 # per-region table; a change to this map is a recorded decision.
 #
-# DRAFT (RP-15 tranche 6, 2026-11-12). Its approval as a classic decision record
-# waits on RP-6's identity crossover. Regions name where code goes, whether or not
+# DRAFT (RP-0015, 2026-11-12). Its approval as a classic decision record
+# waits on RP-0006's identity crossover. Regions name where code goes, whether or not
 # the package exists yet. Every package or module no region names is a finding,
 # held with today's out-of-region imports in the shrink-only
 # data/hexagon_dependency_baseline.json until gzkit's use cases migrate after
@@ -133,7 +133,7 @@ line-length = 100
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-# Every current Ruff rule, preview included (RO-9 tranche 4, ruled 2026-10-19:
+# Every current Ruff rule, preview included (ruled 2026-10-19:
 # "all ruff rules up to date", "MAXX astral"), less the standing exceptions below.
 # The findings the tree carried when the selection widened are held in
 # data/ruff_baseline.json, a counted shrink-ratchet `gz lint` judges (ruled
@@ -192,7 +192,7 @@ runtime-evaluated-base-classes = [
     "gzkit.models.catalog.ReqBase",
     "gzkit.mx.entries.LandingCommit",
     # The kernel's bases, by the path inside the kernel and by the public
-    # `gzkit.kernel` path every hexagon imports them through (RP-15 tranche 6).
+    # `gzkit.kernel` path every hexagon imports them through.
     "gzkit.kernel.bases._Frozen",
     "gzkit.kernel.bases._Created",
     "gzkit.kernel.bases.ValueObject",
@@ -219,7 +219,7 @@ max-complexity = 20
 # Python 3.14 defers every annotation (PEP 649 and 749), so PEP 563's stringizing
 # import does nothing and PEP 749 plans to deprecate it (.gzkit/rules/pythonic.md
 # § Imports). Landed once the tree carried no copy, so no baseline row holds one
-# (RO-9 tranche 4, ruled 2026-10-24, "Remove first, then ban (Rec.)").
+# (RP-0009, ruled 2026-10-24, "Remove first, then ban (Rec.)").
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "__future__.annotations".msg = "annotations are deferred in Python 3.14 (PEP 649); write them unquoted, with no PEP 563 import (.gzkit/rules/pythonic.md § Imports)"
 
@@ -279,15 +279,14 @@ max-complexity = 20
 ".github/**/*.py" = ["D"]
 ".agents/**/*.py" = ["D"]
 # Dated evidence scripts are sealed records of what a past audit ran; refactoring
-# one to satisfy a ceiling adopted later would rewrite the evidence it is (RO-9
-# tranche 4, the C901 ceiling at 20, the PEP 563 import they ran with, and the bare
+# one to satisfy a ceiling adopted later would rewrite the evidence it is (the C901 ceiling at 20, the PEP 563 import they ran with, and the bare
 # executables they spawned, read 2026-10-24 under .gzkit/rules/cross-platform.md).
 # DOC201 joins the list on 2026-11-05 for the same reason: a Returns: section
 # written in now would rewrite the record's text.
 ".gzkit/evidence/*.py" = ["complex-structure", "banned-api", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "docstring-missing-returns"]
 "docs/governance/*-evidence/*.py" = ["complex-structure", "banned-api", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "docstring-missing-returns"]
 # The same records keep the file mode they ran with: EXE001 reads the executable
-# bit, so the one way to clear it would change the record (RO-9 tranche 4).
+# bit, so the one way to clear it would change the record.
 "docs/governance/ieee/*-evidence/*.py" = ["shebang-not-executable", "banned-api", "subprocess-without-shell-equals-true", "start-process-with-partial-path", "docstring-missing-returns"]
 
 [tool.ruff.format]
@@ -310,7 +309,7 @@ exclude = [
   "docs/governance/ieee/*-evidence/*.py",
 ]
 
-# Every warn-level ty rule fails the gate (RO-9 tranche 4): a warning that cannot
+# Every warn-level ty rule fails the gate: a warning that cannot
 # fail is a finding nobody reads. The ignore-by-default rules stay off. This table
 # replaced `ty.toml`, which took precedence over it, so ty's config has one home.
 [tool.ty.terminal]
@@ -344,7 +343,7 @@ unsupported-dynamic-base = "error"
 
 # behave ships no types and binds @given/@when/@then to placeholder objects a
 # checker cannot call; typings/behave-stubs types those three names, so the
-# step glue is checked like any other code (RO-9 tranche 4, replacing a
+# step glue is checked like any other code (replacing a
 # features/** override that silenced 660 call-non-callable diagnostics).
 [tool.ty.environment]
 extra-paths = ["typings"]
@@ -353,7 +352,7 @@ extra-paths = ["typings"]
 # that silenced invalid-argument-type, unresolved-attribute, unknown-argument,
 # not-subscriptable and possibly-missing-attribute in tests (1,602 diagnostics
 # when lifted on 2026-10-24) was retired rule by rule as each reached zero, by
-# repairing the cause rather than the report (RO-9 tranche 4, operator, by
+# repairing the cause rather than the report (RP-0009, operator, by
 # selection "Fix by root cause (Rec.)"); the acts and their counts are in the
 # passage log of docs/governance/harbor-pilotage-candidate-2026-10-15.md. A
 # test that hands a value ty refuses on purpose carries its own reasoned
@@ -417,11 +416,11 @@ dev = [
     # every other Python verifier in this toolchain (ruff, ty, behave, coverage,
     # lizard) is pinned here and invoked as `uv run <tool>`. The
     # "un-pinned xenon/gitleaks precedent" cited when the accelerator was adopted
-    # (GHI #512) never existed -- xenon was pinned here until RO-9 tranche 4
+    # (GHI #512) never existed -- xenon was pinned here until RP-0009
     # retired it, and gitleaks is a native binary rather than a Python package.
     "unittest-parallel>=1.8.6",
 ]
-# The docs build's own tooling, local-only like `dev` (RO-9 tranche 2). Read the
+# The docs build's own tooling, local-only like `dev`. Read the
 # Docs syncs this group alone; every other sync gets it through `default-groups`.
 docs = [
     "mkdocs==1.6.1",

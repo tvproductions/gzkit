@@ -1,4 +1,4 @@
-"""Typed ledger-event construction failures (RO-9, TRY003).
+"""Typed ledger-event construction failures (TRY003).
 
 Kept beside :mod:`gzkit.ledger_events` because that module was over the
 600-line module size limit then in ``.gzkit/rules/pythonic.md``.

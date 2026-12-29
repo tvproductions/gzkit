@@ -69,7 +69,7 @@ class TestTheGateReadsTheLizardFileNlocBand(unittest.TestCase):
 
 
 class TestTheGateMeasuresLizardFileNloc(unittest.TestCase):
-    """The gate measures module size as Lizard's file NLOC, the corpus's reader (RO-9 tranche 4)."""
+    """The gate measures module size as Lizard's file NLOC, the corpus's reader."""
 
     def test_measure_reads_each_module_nloc_keyed_by_project_path(self) -> None:
         gate = _load_gate()

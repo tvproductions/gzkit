@@ -8,7 +8,7 @@ paths:
 
 # Hexagonal Architecture (Ports & Adapters) — Primary Code Directive
 
-> **Rule version:** `0.6.2` — § Verify says what the checker refuses and what it does not: an unmapped module's imports are unjudged and growth inside a held package adds no finding (the RP-15 tranche 6 review); binding rules unchanged; version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#hexagonal-architecturemd).
+> **Rule version:** `0.6.2` — § Verify says what the checker refuses and what it does not: an unmapped module's imports are unjudged and growth inside a held package adds no finding (the RP-0015 review); binding rules unchanged; version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#hexagonal-architecturemd).
 
 > Ports & adapters is gzkit's **primary code-architecture directive**. Every
 > external dependency is confined to an **adapter** behind a **port**; the inner

@@ -282,7 +282,7 @@ class TestValidateAnnouncesDemotion(unittest.TestCase):
     `checkpoint.demote_notice`: "Demotion is announced, never silent: advisory means
     non-grounding, not discarded" (GHI #843). `_run_scope_checks` dropped a demoted
     scope's findings with nothing said, so `gz validate --id-seam` read "All
-    validations passed" over a real violation under safe mode (drydock RO-3, 2026-10-21).
+    validations passed" over a real violation under safe mode (RP-0003, 2026-10-21).
     """
 
     def _run(self, root: Path, tier: str = "explicit") -> tuple[list[ValidationError], str]:

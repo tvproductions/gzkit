@@ -90,7 +90,7 @@ class TestPersonasScopeNegative(unittest.TestCase):
 
         The REQ records that OBPI-09 left `pyproject.toml` untouched, a fact about
         that OBPI's diff; this test guards the later state. It read the hatchling
-        include glob until uv_build replaced it on 2026-10-22 (RO-9 tranche 3).
+        include glob until uv_build replaced it on 2026-10-22.
         """
         from gzkit.governance.trust_audits.distribution import wheel_shipped_files
 

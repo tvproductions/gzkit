@@ -59,7 +59,7 @@ verification:
 ## Mode Contract
 
 <!-- Required for every control, module, skill, rule or surface this brief
-     builds (.gzkit/rules/mode-contract.md; advisory until RO-13 lands its
+     builds (.gzkit/rules/mode-contract.md; advisory until RP-0013 lands its
      witness). For each: what it does at the operational condition, at hangar
      and at drydock; its MEL entry; its built-in self-test. -->
 

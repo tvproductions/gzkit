@@ -27,8 +27,8 @@ class TestArbCommands(unittest.TestCase):
         self._receipts_dir = Path(self._tempdir.name) / "receipts"
         self._prior_env = os.environ.get("GZKIT_ARB_RECEIPTS_ROOT")
         os.environ["GZKIT_ARB_RECEIPTS_ROOT"] = str(self._receipts_dir)
-        # The receipt is judged against the working tree's data/ruff_baseline.json
-        # (RO-9 tranche 4); a root with none judges every finding, as plain Ruff.
+        # The receipt is judged against the working tree's data/ruff_baseline.json; a root with none
+        # judges every finding, as plain Ruff.
         self.enterContext(contextlib.chdir(self._tempdir.name))
 
     @override

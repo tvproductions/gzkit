@@ -29,7 +29,7 @@ import unicodedata
 #
 # This is the complete Lo-category subset of Default_Ignorable_Code_Point for UCD
 # 16.0.0 -- the Unicode version bundled with CPython 3.14's `unicodedata`. It was
-# first derived against UCD 15.1.0 and re-derived 2026-10-19, when drydock RO-9
+# first derived against UCD 15.1.0 and re-derived 2026-10-19, when RP-0009
 # moved the floor to Python 3.14, from DerivedCoreProperties-16.0.0.txt: the same
 # four code points (4,174 Default_Ignorable_Code_Point members, four of them Lo).
 # It is not the three code points the adversary happened to

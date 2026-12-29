@@ -57,7 +57,7 @@ _LAZY_HANDLERS: dict[str, str] = {
     "airlock_out_cmd": "gzkit.commands.airlock",
     # --- canary group (parser_maintenance) ---
     "canary_review_cmd": "gzkit.commands.canary",
-    # --- wp group (parser_wp, drydock RO-5 tranche 2) ---
+    # --- wp group (parser_wp, RP-0005) ---
     "wp_attach_cmd": "gzkit.commands.wp",
     "wp_change_cmd": "gzkit.commands.wp",
     "wp_evidence_cmd": "gzkit.commands.wp",
@@ -72,21 +72,21 @@ _LAZY_HANDLERS: dict[str, str] = {
     "wp_runs_cmd": "gzkit.commands.wp",
     "wp_withdraw_legacy_cmd": "gzkit.commands.wp",
     "wp_transition_cmd": "gzkit.commands.wp",
-    # --- wp order group (parser_wp_order, RP-12 O2) ---
+    # --- wp order group (parser_wp_order) ---
     "wp_order_new_cmd": "gzkit.commands.wp_order",
     "wp_order_show_cmd": "gzkit.commands.wp_order",
     "wp_order_transition_cmd": "gzkit.commands.wp_order",
     "wp_order_accept_cmd": "gzkit.commands.wp_order",
     "wp_order_close_cmd": "gzkit.commands.wp_order",
-    # --- mx rts group (parser_governance, act 4) ---
+    # --- mx rts group (parser_governance) ---
     "mx_rts_new_cmd": "gzkit.commands.mx_rts",
     "mx_rts_carry_cmd": "gzkit.commands.mx_rts",
     "mx_rts_bind_cmd": "gzkit.commands.mx_rts",
-    # --- wp req group (parser_wp_req, RP-12 O2 task 2) ---
+    # --- wp req group (parser_wp_req) ---
     "wp_req_new_cmd": "gzkit.commands.wp_req",
     "wp_req_record_start_cmd": "gzkit.commands.wp_req",
     "wp_req_accept_start_cmd": "gzkit.commands.wp_req",
-    # --- catalog group (parser_catalog, RP-11 ruling 7) ---
+    # --- catalog group (parser_catalog) ---
     "catalog_capability_cmd": "gzkit.commands.catalog",
     "catalog_admit_cmd": "gzkit.commands.catalog_intake",
     "catalog_req_cmd": "gzkit.commands.catalog_req",
@@ -100,16 +100,16 @@ _LAZY_HANDLERS: dict[str, str] = {
     "adr_approve_cmd": "gzkit.commands.adr_decision",
     "adr_retire_cmd": "gzkit.commands.adr_decision",
     "adr_show_cmd": "gzkit.commands.adr_decision",
-    # --- wp tag group (parser_wp_tag, RP-12 O3 task 2) ---
+    # --- wp tag group (parser_wp_tag) ---
     "wp_tag_issue_cmd": "gzkit.commands.wp_tag",
     "wp_tag_show_cmd": "gzkit.commands.wp_tag",
     "wp_tag_hang_cmd": "gzkit.commands.wp_tag",
     "wp_tag_authorize_cmd": "gzkit.commands.wp_tag",
     "wp_tag_clear_cmd": "gzkit.commands.wp_tag",
-    # --- wp entry group (parser_wp_entry, RP-12 O4 task 1) ---
+    # --- wp entry group (parser_wp_entry) ---
     "wp_entry_book_cmd": "gzkit.commands.wp_entry",
     "wp_entry_show_cmd": "gzkit.commands.wp_entry",
-    # --- wp discrepancy group (parser_wp_discrepancy, RP-12 O4 task 2) ---
+    # --- wp discrepancy group (parser_wp_discrepancy) ---
     "wp_discrepancy_record_cmd": "gzkit.commands.wp_discrepancy",
     "wp_discrepancy_clear_cmd": "gzkit.commands.wp_discrepancy",
     "wp_discrepancy_show_cmd": "gzkit.commands.wp_discrepancy",

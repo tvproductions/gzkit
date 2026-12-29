@@ -1,4 +1,4 @@
-"""``gz wp dispatch``, ``block`` and ``unblock``: the run's verbs (RO-14 tranche 1).
+"""``gz wp dispatch``, ``block`` and ``unblock``: the run's verbs.
 
 The bound itself is pinned in `tests/test_work_package_run.py`. These tests pin
 the operator-facing surface: a refusal exits 3 and books nothing, and a human-act
@@ -26,7 +26,7 @@ from tests.mx.inspected import sign_final
 _PACKAGE = "RP-0001-stamp"
 _ORDER = "RO-0001-import"
 _ON_ORDER = ("--order", _ORDER)
-#: Today's block, the operator's decision owed (RP-12 ruling 206).
+#: Today's block, the operator's decision owed.
 _STOP = ("--trigger", "operator-decision")
 
 
@@ -77,15 +77,15 @@ class _RunCase(_CommencedOrder):
         return self.runner.invoke(main, args).exit_code
 
 
-#: A repair package's close, the operator's act on their words (RP-12 rulings 32 and 225).
+#: A repair package's close, the operator's act on their words.
 _REPAIR_CLOSE = ("wp", "close", _PACKAGE, "--attestor", "g0", "--operator-text", "close it")
 
 
 class TestTheRepairClose(_RunCase):
-    """A repair package's close waits on its orders' Gate 5 (RP-12 rulings 76, 77)."""
+    """A repair package's close waits on its orders' Gate 5."""
 
     def test_the_close_records_the_operators_words_and_refuses_without_them(self) -> None:
-        """RP-12 rulings 32 and 225: the repair close is the operator's act, on their words."""
+        """The repair close is the operator's act, on their words."""
         self._stop_and_close_the_order()
         bare = ["wp", "close", _PACKAGE, "--attestor", "g0", "--residual-risk", "R"]
         for words in ([], ["--operator-text", "  "]):
@@ -113,13 +113,13 @@ class TestTheRepairClose(_RunCase):
              "--attestation-text", "the stop stands", "--evidence", "gate 5"],
         ):  # fmt: skip
             if args[:3] == ["wp", "order", "close"]:
-                # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+                # Gate 5 but a pause waits on the final inspection.
                 sign_final(Ledger(Path(".gzkit") / "ledger.jsonl"), _ORDER)
             result = self.runner.invoke(main, args)
             self.assertEqual(result.exit_code, 0, msg=result.output)
 
     def test_a_repair_package_closes_only_once_its_orders_have_closed(self) -> None:
-        """RP-12 ruling 76: its Gate 5 is its orders', so it carries no decision."""
+        """Its Gate 5 is its orders', so it carries no decision."""
         close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         result = self.runner.invoke(main, [*close, "--evidence", "E"])
         self.assertEqual(result.exit_code, 3, msg=result.output)
@@ -132,7 +132,7 @@ class TestTheRepairClose(_RunCase):
         self.assertEqual(json.loads(result.output)["order_decisions"], {_ORDER: "terminate"})
 
     def test_the_repair_close_prints_its_orders_decisions_and_holds(self) -> None:
-        """Ruling 78: the repair package's close shows what holds, as order show does."""
+        """The repair package's close shows what holds, as order show does."""
         self._stop_and_close_the_order()
         close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         result = self.runner.invoke(main, [*close, "--evidence", "E"])
@@ -143,14 +143,16 @@ class TestTheRepairClose(_RunCase):
         self.assertIn("  holds: none", lines)
 
     def test_gate_5_on_a_package_refuses_a_subagents_call(self) -> None:
-        """RP-12 ruling 77: Gate 5 is the operator's act, at the package as at the order."""
+        """Gate 5 is the operator's act, at the package as at the order."""
         self._stop_and_close_the_order()
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
         close = [*_REPAIR_CLOSE, "--residual-risk", "R"]
         with patch.dict(os.environ, stamp):
             result = self.runner.invoke(main, [*close, "--evidence", "E"])
         self.assertEqual(result.exit_code, 3, msg=result.output)
-        self.assertIn("ruling 77", " ".join(result.output.split()))
+        self.assertIn(
+            "and the operator's words on a repair package", " ".join(result.output.split())
+        )
         self.assertEqual(_rows("work_package_transitioned")[-1]["to_state"], "initiated")
 
     def test_a_closed_package_takes_no_new_issue(self) -> None:
@@ -166,7 +168,7 @@ class TestTheRepairClose(_RunCase):
 
 
 class TestRunVerbs(_RunCase):
-    """A repair package's run is its order's (RP-12 ruling 44), so each verb names it."""
+    """A repair package's run is its order's, so each verb names it."""
 
     def test_the_cycle_past_the_bound_exits_3_and_books_nothing(self) -> None:
         for role in ("Implementer", "SpecReviewer") * 3:
@@ -270,7 +272,7 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(len(_rows("work_package_dispatched")), 1)
 
     def test_a_call_that_passes_runs_on_without_the_stamp(self) -> None:
-        """Ruling 37: what a passing verb runs, a test or a nested gz, is not refused."""
+        """What a passing verb runs, a test or a nested gz, is not refused."""
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: "D-x"}
         with patch.dict(os.environ, stamp):
             self.assertEqual(self._dispatch("Implementer"), 0)
@@ -289,7 +291,7 @@ class TestRunVerbs(_RunCase):
         return self.runner.invoke(main, args).exit_code
 
     def test_a_void_books_its_reason_and_needs_one(self) -> None:
-        """RP-12 ruling 42."""
+        """The ruling."""
         self.assertEqual(self._dispatch("Implementer"), 0)
         (row,) = _rows("work_package_dispatched")
         self.assertEqual(self._void(row["dispatch_id"]), 1)
@@ -301,7 +303,7 @@ class TestRunVerbs(_RunCase):
         self.assertEqual(self._void(row["dispatch_id"], "--reason", "again"), 3)
 
     def test_a_void_from_a_subagents_call_is_refused(self) -> None:
-        """Ruling 42: no subagent voids its way out, as rulings 24 and 32 refuse."""
+        """No subagent voids its way out, as the rulings refuse."""
         self.assertEqual(self._dispatch("Implementer"), 0)
         (row,) = _rows("work_package_dispatched")
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
@@ -321,20 +323,20 @@ class TestRunVerbs(_RunCase):
                 self.assertEqual(self.runner.invoke(main, [*void, *extra]).exit_code, 2)
 
     def test_the_operator_is_never_defaulted(self) -> None:
-        """GHI #1036, RP-12 ruling 13: the operator's ruling with no --attestor books nothing."""
+        """GHI #1036, the operator's ruling with no --attestor books nothing."""
         self.assertEqual(self._block(), 0)
         args = ["wp", "unblock", _PACKAGE, *_ON_ORDER, "--operator-text", "go on"]
         self.assertEqual(self.runner.invoke(main, args).exit_code, 3)
         self.assertEqual(_rows("work_package_unblocked"), [])
 
     def test_an_issue_is_no_dispatch_subject(self) -> None:
-        """RP-12 ruling 64: `--issue` is retired, a usage error that books nothing."""
+        """`--issue` is retired, a usage error that books nothing."""
         args = ["wp", "dispatch", _PACKAGE, *_ON_ORDER, "--role", "Implementer", "--model", "m"]
         self.assertEqual(self.runner.invoke(main, [*args, "--issue", "1301"]).exit_code, 2)
         self.assertEqual(_rows("work_package_dispatched"), [])
 
     def test_a_dispatch_on_the_repair_package_alone_exits_3(self) -> None:
-        """RP-12 ruling 44: the dispatch names the order, and a refusal books nothing."""
+        """The dispatch names the order, and a refusal books nothing."""
         args = ["wp", "dispatch", _PACKAGE, "--role", "Implementer", "--model", "m"]
         self.assertEqual(self.runner.invoke(main, [*args, "--req", "REQ-0001-stamp"]).exit_code, 3)
         self.assertEqual(_rows("work_package_dispatched"), [])
@@ -413,7 +415,7 @@ class PackageRunOutputContract(_PackageCase):
                 "  trigger: operator-decision, holding the package",
             ],
         )
-        # RP-12 ruling 235: the stop's booking, the `--stop` a change order names, is printed.
+        # The stop's booking, the `--stop` a change order names, is printed.
         (row,) = _blocked_rows()
         self.assertIn(f"  stop booked at: {row['ts']}", blocked.splitlines())
 

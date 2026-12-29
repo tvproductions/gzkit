@@ -1,6 +1,6 @@
 """The maxim-13 recurrence check: when a recorded failure may become a rule.
 
-Operator rulings 2026-10-18 (drydock RO-1), verbatim selections: '3 occurrences
+Operator rulings 2026-10-18 (RP-0001), verbatim selections: '3 occurrences
 (Rec.)', 'Cited records (Rec.)' and 'One lease apart (Rec.)'. A single failure is
 an insight. A proposal to write it into a rule cites insight or GHI records of the
 same class of failure; it qualifies when it cites at least the threshold, and every

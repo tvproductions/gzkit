@@ -1,23 +1,19 @@
-"""``gz wp tag`` commands over the tag-out log (RP-12 O3 tasks 2 to 4).
+"""``gz wp tag`` commands over the tag-out log (RP-0012 tasks 2 to 4).
 
-The group the operator ruled on 2026-11-16 (RP-12 ruling 110). `show` renders
-the log from the ledger's tag events, read-only (ruling 4). `issue` is the
-coordinator's act (ruling 6): a call stamped as a subagent's is refused (ruling
-114); the open MX session, read from the marker here and passed as a parameter,
-holds the tag and is the coordinator's mark (rulings 3 and 114); the surface
-resolves against today's registries through `ProjectSurfaces` (rulings 112 and
-123). The writer, `gzkit.mx.tag_out.record_tag_issue`, reads neither the marker
-nor a registry (ruling 119), and every refusal it raises exits 3 and books nothing.
-`hang` is the stamped call of the Repair dispatch it names (ruling 133): the entry
-keeps the stamped dispatch id before it consumes the stamp, and the writer,
-`record_tag_hang`, refuses a call not stamped with the dispatch named.
-`authorize` is the coordinator's act again (ruling 6), refused from a subagent's
-call (ruling 114); its writer, `record_tag_clearance`, reads the hanging
-dispatch's end or void from the ledger and refuses a live one (rulings 7 and 138).
-`clear` is the stamped call of the Restoration dispatch it names, as `hang` is; its
-writer, `record_tag_clear`, books the clear in position, or the order's block when
-the position found is not the hung one, which exits 3 with the tag still hung
-(rulings 137 to 140).
+The group the operator ruled on 2026-11-16. `show` renders the log from the ledger's tag
+events, read-only. `issue` is the coordinator's act: a call stamped as a subagent's is
+refused; the open MX session, read from the marker here and passed as a parameter, holds
+the tag and is the coordinator's mark; the surface resolves against today's registries
+through `ProjectSurfaces`. The writer, `gzkit.mx.tag_out.record_tag_issue`, reads
+neither the marker nor a registry, and every refusal it raises exits 3 and books
+nothing. `hang` is the stamped call of the Repair dispatch it names: the entry keeps the
+stamped dispatch id before it consumes the stamp, and the writer, `record_tag_hang`,
+refuses a call not stamped with the dispatch named. `authorize` is the coordinator's act
+again, refused from a subagent's call; its writer, `record_tag_clearance`, reads the
+hanging dispatch's end or void from the ledger and refuses a live one. `clear` is the
+stamped call of the Restoration dispatch it names, as `hang` is; its writer,
+`record_tag_clear`, books the clear in position, or the order's block when the position
+found is not the hung one, which exits 3 with the tag still hung.
 """
 
 from typing import TYPE_CHECKING
@@ -63,14 +59,14 @@ def _open_session_id(root: Path, ledger_path: Path) -> str | None:
         ledger_path,
         why=(
             "to hold the tag. A tag is held by the open MX session, whose id is the "
-            "coordinator's mark (RP-12 rulings 3 and 114)"
+            "coordinator's mark"
         ),
         again="run this tag act again",
     )
 
 
 def wp_tag_issue_cmd(*, line_item: dict[str, str], called_by_subagent: bool, as_json: bool) -> None:
-    """Book the coordinator's issue of one tag (RP-12 rulings 6, 110 to 114, 120 to 124).
+    """Book the coordinator's issue of one tag.
 
     ``line_item`` carries the verb's fields: the slug, the order, the class, the
     surface, the position, the hazard, the removal procedure, the source and the
@@ -87,8 +83,8 @@ def wp_tag_issue_cmd(*, line_item: dict[str, str], called_by_subagent: bool, as_
     if called_by_subagent:
         msg = (
             "A tag is refused from a subagent's call: the issue is the coordinator's act "
-            "as Authorizing Officer (RP-12 ruling 6), and the coordinator is the unstamped "
-            "operator-facing session (RP-12 ruling 114). Run `uv run gz wp tag issue` from "
+            "as Authorizing Officer, and the coordinator is the unstamped "
+            "operator-facing session. Run `uv run gz wp tag issue` from "
             "the main session."
         )
         raise PolicyBreachError(msg)
@@ -114,7 +110,7 @@ def wp_tag_issue_cmd(*, line_item: dict[str, str], called_by_subagent: bool, as_
 def wp_tag_hang_cmd(
     *, tag_id: str, dispatch_id: str, stamped_dispatch_id: str | None, as_json: bool
 ) -> None:
-    """Book the Repair dispatch's hang of one issued tag (RP-12 rulings 6, 120, 129 to 133).
+    """Book the Repair dispatch's hang of one issued tag.
 
     The hang is the stamped call of the dispatch ``--dispatch`` names: the entry
     keeps the dispatch id the call was stamped with, ``stamped_dispatch_id``, None
@@ -149,13 +145,12 @@ def wp_tag_hang_cmd(
 
 
 def wp_tag_authorize_cmd(*, tag_id: str, called_by_subagent: bool, as_json: bool) -> None:
-    """Book the coordinator's clearance authorized for one hung tag (RP-12 rulings 6, 7, 138).
+    """Book the coordinator's clearance authorized for one hung tag.
 
-    The open MX session, read from the marker here, is the coordinator's mark
-    (ruling 114). The writer reads the hanging dispatch's state from the ledger,
-    never typed (ruling 7). Prints ``Clearance of <TAG-id> authorized; <D-id>
-    <ended|voided>, repair activity not available.``, or with ``--json`` the
-    `tag_clearance_authorized` event booked.
+    The open MX session, read from the marker here, is the coordinator's mark. The
+    writer reads the hanging dispatch's state from the ledger, never typed. Prints
+    ``Clearance of <TAG-id> authorized; <D-id> <ended|voided>, repair activity not
+    available.``, or with ``--json`` the `tag_clearance_authorized` event booked.
 
     Raises:
         PolicyBreachError: The call is a subagent's, the marker is present but not
@@ -167,8 +162,8 @@ def wp_tag_authorize_cmd(*, tag_id: str, called_by_subagent: bool, as_json: bool
     if called_by_subagent:
         msg = (
             "A clearance is refused from a subagent's call: clearance authorized is the "
-            "coordinator's act as Authorizing Officer (RP-12 ruling 6), and the coordinator "
-            "is the unstamped operator-facing session (RP-12 ruling 114). Run `uv run gz wp "
+            "coordinator's act as Authorizing Officer, and the coordinator "
+            "is the unstamped operator-facing session. Run `uv run gz wp "
             "tag authorize` from the main session."
         )
         raise PolicyBreachError(msg)
@@ -218,18 +213,18 @@ def wp_tag_clear_cmd(
     stamped_dispatch_id: str | None,
     as_json: bool,
 ) -> None:
-    """Book the Restoration dispatch's clear of one authorized tag (RP-12 rulings 6, 129, 137-140).
+    """Book the Restoration dispatch's clear of one authorized tag (137-140).
 
-    The clear is the stamped call of the dispatch ``--dispatch`` names, as a hang is
-    (ruling 133); the open MX session, read from the marker here, is recorded as the
-    holder. Found in position, it prints ``Cleared <TAG-id> by <D-id>, found
-    <position>.``, or with ``--json`` the `tag_cleared` event booked, and the tag
-    reads closed. Found out of position, it prints the order's block, or with
-    ``--json`` the `work_package_blocked` event, and exits 3 with the tag still hung.
+    The clear is the stamped call of the dispatch ``--dispatch`` names, as a hang is;
+    the open MX session, read from the marker here, is recorded as the holder. Found in
+    position, it prints ``Cleared <TAG-id> by <D-id>, found <position>.``, or with
+    ``--json`` the `tag_cleared` event booked, and the tag reads closed. Found out of
+    position, it prints the order's block, or with ``--json`` the `work_package_blocked`
+    event, and exits 3 with the tag still hung.
 
     Raises:
         PolicyBreachError: The position found is out of position, the order's block
-            booked (ruling 137); or the marker is present but not on, or the writer
+            booked; or the marker is present but not on, or the writer
             refuses the clear (no MX session open, the call not stamped with the
             dispatch named, the tag not hung, not authorized or already cleared, the
             dispatch not a live Restoration on the tag's order, the subagent that
@@ -265,16 +260,16 @@ def wp_tag_clear_cmd(
     )
     msg = (
         f"Tag {tag_id} was found {position_found}, out of position, so it is not cleared: "
-        f"order {event.order} is blocked on the {event.resolver} and the tag stays hung (RP-12 "
-        f"rulings 137 and 207). The decision owed: {event.next_operator_action}"
+        f"order {event.order} is blocked on the {event.resolver} and the tag stays hung. The "
+        f"decision owed: {event.next_operator_action}"
     )
     raise PolicyBreachError(msg)
 
 
 def _tag_block(tag: Tag, *, every: bool) -> str:
-    """Write one tag as a block of labelled lines, its whole line item legible (ruling 126).
+    """Write one tag as a block of labelled lines, its whole line item legible.
 
-    A hung tag names its hang's dispatch (ruling 129), and a cleared one its clear's
+    A hung tag names its hang's dispatch, and a cleared one its clear's
     dispatch and the position found.
 
     Returns:
@@ -337,18 +332,17 @@ def _tag_record(tag: Tag) -> dict[str, object]:
 
 
 def wp_tag_show_cmd(*, every: bool, as_json: bool) -> None:
-    """Show the tag-out log: the open tags, or every tag with ``--all`` (RP-12 rulings 4, 110).
+    """Show the tag-out log: the open tags, or every tag with ``--all``.
 
-    The log is a Layer 3 view rendered from the ledger's `tag_issued` events
-    through `gzkit.mx.tag_out` (`open_tags`, or `tag_log` for ``every``); a tag
-    reads closed once its order has closed (ruling 122). The human form is a
-    block of labelled lines per tag (ruling 126), and a plain line when there is
-    none; ``--json`` prints the list, each tag its issue event's fields with
-    ``is_open``.
+    The log is a Layer 3 view rendered from the ledger's `tag_issued` events through
+    `gzkit.mx.tag_out` (`open_tags`, or `tag_log` for ``every``); a tag reads closed
+    once its order has closed. The human form is a block of labelled lines per tag, and
+    a plain line when there is none; ``--json`` prints the list, each tag its issue
+    event's fields with ``is_open``.
 
     The verb writes nothing and needs no MX session. Unlike `issue`, it is not
-    refused from a subagent's call: a read is not the coordinator's act (rulings
-    6 and 114 gate the acts, not the view).
+    refused from a subagent's call: a read is not the coordinator's act (the rulings gate the acts,
+    not the view).
 
     Raises:
         PolicyBreachError: A `tag_issued` row on the ledger does not parse; the

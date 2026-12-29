@@ -117,7 +117,7 @@ uv run gz handoff create --mode CHECKPOINT --slug midflight-bookmark --agent g0 
 
 ---
 
-## Shift Turnover (RP-12 rulings 19, 287 and 298)
+## Shift Turnover
 
 While the hangar is open, read from the ledger as it stood at the handoff's timestamp
 (an `mx_session_opened` row not yet closed by an `mx_session_closed` row, whatever the
@@ -143,19 +143,19 @@ hangar, so a ledger that cannot say whether a session was open at the handoff's
 timestamp refuses the write, in any project: a tag, session or correction row whose
 `ts` no instant places, a line the ledger cannot read, or a `--timestamp` that does not
 parse. The refusal names the void that clears the row; a ledger that does not exist
-refuses nothing (RP-12 rulings 298 and 300).
+refuses nothing.
 
 A hangar handoff whose turnover omits a tag hung when it was written, edited by hand or
 never composed, fails `gz check`'s `Handoff turnover replay` step, which the open hangar
 never demotes. Restore the composed turnover from the commit that wrote it, or move the
-handoff aside with `gz handoff archive --handoff` (RP-12 rulings 19, 291 and 295).
+handoff aside with `gz handoff archive --handoff`.
 
 Rendered from this repository's ledger on 2026-12-04, with one note:
 
 ```markdown
 ## Shift Turnover
 
-Composed from the ledger as it stood at 2026-12-04T10:34:47+00:00 (RP-12 rulings 19 and 285); an entry is never removed by hand.
+Composed from the ledger as it stood at 2026-12-04T10:34:47+00:00; an entry is never removed by hand.
 
 Tags hung and not cleared:
 - none

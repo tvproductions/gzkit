@@ -1,12 +1,11 @@
-"""The tag-out log's typed row readers, a leaf below every writer (RP-12 ruling 141).
+"""The tag-out log's typed row readers, a leaf below every writer.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
-ledger events (ruling 4). `gzkit.mx.tag_out` imports the order and package
-ledgers, so they cannot import it; the readers of the four tag events live here,
-importing only the events and the ledger, and every writer that reads tags, the
-tag-out log's own, the order's commencement and acceptance and the repair
-package's close, reads through them. A malformed row is refused by this one
-reader everywhere, with the void that recovers it.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is ledger events.
+`gzkit.mx.tag_out` imports the order and package ledgers, so they cannot import it; the
+readers of the four tag events live here, importing only the events and the ledger, and
+every writer that reads tags, the tag-out log's own, the order's commencement and
+acceptance and the repair package's close, reads through them. A malformed row is
+refused by this one reader everywhere, with the void that recovers it.
 """
 
 from typing import TYPE_CHECKING, NoReturn
@@ -29,14 +28,14 @@ class OrderTags(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     issued: tuple[str, ...] = Field(..., description="Every tag issued on the order")
-    unhung: tuple[str, ...] = Field(..., description="Issued and not hung (ruling 108)")
+    unhung: tuple[str, ...] = Field(..., description="Issued and not hung")
     hung_uncleared: tuple[str, ...] = Field(
-        ..., description="Hung and not cleared, so open whatever the order's state (ruling 129)"
+        ..., description="Hung and not cleared, so open whatever the order's state"
     )
 
 
 #: The sentence that opens a malformed tag row's recovery; a caller for whom a void
-#: cannot help cuts the refusal it quotes here (the turnover replay, RP-12 O7 task 5).
+#: cannot help cuts the refusal it quotes here (the turnover replay).
 VOID_RECOVERY = "Have the operator void it"
 
 
@@ -64,7 +63,7 @@ def _read[E: (TagIssuedEvent, TagHungEvent, TagClearanceAuthorizedEvent, TagClea
             _refuse(
                 f"The ledger's {event_type} row {row.id!r} at {row.ts} does not parse "
                 f"({exc.error_count()} field errors), so the tag-out log cannot be read; it is "
-                "ledger events alone (RP-12 ruling 4) and a ledger row is never hand-edited. "
+                "ledger events alone and a ledger row is never hand-edited. "
                 f"{VOID_RECOVERY}: `uv run gz ledger correct --subject-event "
                 f"{event_type} --subject-id {row.id} --subject-ts {row.ts} --disposition void "
                 '--cause agent-error --reason "<why>" --attestor g0`.'
@@ -83,7 +82,7 @@ def tag_issues(ledger: Ledger) -> list[TagIssuedEvent]:
 
 
 def tag_hangs(ledger: Ledger) -> dict[str, TagHungEvent]:
-    """Read each hung tag's hang, by tag id; the first stands, as a tag is hung once (ruling 6).
+    """Read each hung tag's hang, by tag id; the first stands, as a tag is hung once.
 
     Returns:
         Each hang the live ledger holds, keyed by its tag.

@@ -1,4 +1,4 @@
-"""The CLI entry points RO-2 tranche 5 moved onto the identity seam, each driven end to end.
+"""The CLI entry points RP-0002 moved onto the identity seam, each driven end to end.
 
 `gz arb red --commit 94edfb495` graded these readers `survived`: each command takes
 an operator-typed id and normalizes it through `gzkit.core.models`, and no test in

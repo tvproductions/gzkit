@@ -28,7 +28,7 @@ def _skip_tokens(skip_value: str) -> set[str]:
     return tokens
 
 
-#: The pre-commit ids that enforce complexity (RO-9 tranche 4, GHI #1183): the
+#: The pre-commit ids that enforce complexity (GHI #1183): the
 #: ceiling (Lizard C/C/C and gzkit's cognitive score) and the auto-chain hook the
 #: advisor installer puts in its place.
 COMPLEXITY_HOOK_IDS = frozenset({"complexity-ceiling", "complexity-advisor-auto-chain"})

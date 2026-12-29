@@ -141,7 +141,7 @@ class TypecheckScopeCoversTheOrientationHook(unittest.TestCase):
 
         It was excluded on 2026-08-08 because behave step functions annotate
         `context` attributes, which ty rejects by design. The operator ruled it
-        into scope at RO-9 tranche 4 (2026-10-24, verbatim: "features in ty
+        into scope at RP-0009 (2026-10-24, verbatim: "features in ty
         scope"); the annotations went and the 14 diagnostics were fixed. An
         exclusion of any spelling re-blinds the gate to the step glue that
         drives every BDD scenario.

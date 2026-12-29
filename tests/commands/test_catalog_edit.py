@@ -1,6 +1,6 @@
 """``gz catalog edit``: every change to an admitted record is on the ledger (REQ-0024).
 
-RP-5's rulings of 2026-10-31 name the verb and its event, `catalog_edited`; the requirement
+RP-0005's rulings of 2026-10-31 name the verb and its event, `catalog_edited`; the requirement
 REQ-0024-catalog-edit-on-record rules which fields it edits, what a clarification leaves
 standing, which edits make an approval due, and which it refuses. REQ-0025-catalog-lock-on-binding
 rules what locks a record: a freeze, a landed close that names it, a withdrawal.
@@ -869,7 +869,7 @@ class UnverifiedStartTests(_EditCase):
 
     @covers(_REQ)
     def test_a_subagents_stamped_call_never_accepts_a_start(self) -> None:
-        """Criterion 16: the acceptance is the operator's act (RP-12 rulings 17 and 32)."""
+        """Criterion 16: the acceptance is the operator's act."""
         before = _bytes()
         with patch("gzkit.cli.main.is_stamped", return_value=True):
             output = self.accept("--attestor", "g0", "--operator-text", "Yes.", code=3)
@@ -1487,7 +1487,7 @@ class LockTests(_LockCase):
                 self.assertIn(order, output)
                 self.assertIn(f"--supersedes {repair}", output)
                 self.assertNotIn("gz catalog reopen", output)
-        # so the verb never raises the counter past the revision a proceed delivered (ruling 81)
+        # so the verb never raises the counter past the revision a proceed delivered
         self.assertEqual(self.held(repair)["revision"], 1)
 
     @covers(_LOCK)

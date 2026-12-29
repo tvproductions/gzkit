@@ -20,20 +20,19 @@ gz wp discrepancy show [--all] [OPTIONS]
 
 ## Description
 
-The list of discrepancies is ledger events, rendered as a view (RP-12 rulings 9 and
-168): this verb renders it, read-only, from the `discrepancy_recorded` and
+The list of discrepancies is ledger events, rendered as a view: this verb renders it, read-only, from the `discrepancy_recorded` and
 `discrepancy_cleared` events, oldest first. `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - By default it shows the open lines, those with no clear; `--all` shows every
   line, each marked `open` or `cleared`, as `gz wp tag show` renders the tag-out
-  log (ruling 110's form).
-- Each line is a block of labelled lines (ruling 126's form): its id, order and
+  log (the ruling's form).
+- Each line is a block of labelled lines (the ruling's form): its id, order and
   package, then its grade, the event a `due-by-event` line is due by, its source,
   what is wrong, the tag it cites, when and by whom it was recorded (the
   coordinator, or the performer's dispatch), the MX session, and its clear: `open`,
   or when it was cleared and the evidence cited, with its root cause, corrective
-  action and recurrence citations where it carries them (rulings 172, 180 and 181).
+  action and recurrence citations where it carries them.
 - `--json` prints the list, each line its `discrepancy_recorded` fields with
   `clear`, the `discrepancy_cleared` event or `null`.
 - It writes nothing, needs no MX session and is not refused from a subagent's

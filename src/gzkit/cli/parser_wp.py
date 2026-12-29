@@ -1,4 +1,4 @@
-"""``gz wp`` subparser registrations (drydock RO-5 tranche 2).
+"""``gz wp`` subparser registrations (RP-0005).
 
 The verbs the operator named on 2026-10-28, selection "gz wp <verb> (Recommended)".
 Handlers resolve through ``_lazy`` so ``gz --help`` imports none of them. Each leaf
@@ -18,7 +18,7 @@ from gzkit.cli.parser_wp_order import _register_wp_order
 from gzkit.cli.parser_wp_req import _register_wp_req
 from gzkit.cli.parser_wp_tag import _register_wp_tag
 
-#: A stop's triggers, `gzkit.events.StopTrigger`'s nine kept off the help path (ruling 206).
+#: A stop's triggers, `gzkit.events.StopTrigger`'s nine kept off the help path.
 STOP_TRIGGERS: tuple[str, ...] = (
     "unclear-procedure",
     "rework",
@@ -30,8 +30,7 @@ STOP_TRIGGERS: tuple[str, ...] = (
     "inspector-deficiency",
     "operator-decision",
 )
-#: A resolution's answers, `gzkit.events.StopAnswer`'s ten kept off the help path (rulings
-#: 13 and 213 to 217).
+#: A resolution's answers, `gzkit.events.StopAnswer`'s ten kept off the help path.
 STOP_ANSWERS: tuple[str, ...] = (
     "pen-and-ink",
     "escalate",
@@ -93,7 +92,7 @@ def _register_wp_withdraw_legacy(
         help="Withdraw a legacy unit, permanently, on a human witness",
         description=(
             "Withdraw a legacy OBPI: one-way, and read as withdrawn everywhere. The\n"
-            "successor to gz obpi withdraw, accepting legacy ids (RO-14 act 7)."
+            "successor to gz obpi withdraw, accepting legacy ids."
         ),
         epilog=build_epilog([_WITHDRAW_EXAMPLE]),
     )
@@ -154,7 +153,7 @@ def _dispatch_or_void(parser: argparse.ArgumentParser, a: argparse.Namespace) ->
 
 
 def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParser]) -> None:
-    """Register ``gz wp dispatch``, ``block`` and ``unblock`` (RO-14 tranche 1)."""
+    """Register ``gz wp dispatch``, ``block`` and ``unblock``."""
     p_dispatch = wp_commands.add_parser(
         "dispatch",
         help="Record a dispatch on a package or order, holding the fix-cycle bound",
@@ -162,12 +161,12 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             "Record one dispatch on a work package's or an order's run. The cycle past\n"
             "the fix-cycle bound is refused whatever was ruled (GHI #1200). The dispatch\n"
             "is bound to a minted id and its intended root; put the printed line in\n"
-            "the dispatched agent's prompt (RP-12 rulings 1 and 35). --void abandons\n"
-            "a booked dispatch, refused from a subagent's call (ruling 42). --order\n"
-            "dispatches on a commenced order, against a REQ its freeze holds (ruling 57);\n"
-            "a repair package's dispatch names its order (RP-12 ruling 44). Repair\n"
+            "the dispatched agent's prompt. --void abandons\n"
+            "a booked dispatch, refused from a subagent's call. --order\n"
+            "dispatches on a commenced order, against a REQ its freeze holds;\n"
+            "a repair package's dispatch names its order. Repair\n"
             "takes a frozen order and Restoration a commenced one, a repair package's\n"
-            "order alone, each naming no REQ, its subject the order (rulings 109, 131, 132)."
+            "order alone, each naming no REQ, its subject the order."
         ),
         epilog=build_epilog(
             [
@@ -189,7 +188,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_dispatch.add_argument(
         "--role",
         default=None,
-        help="The dispatched role; QAI is refused (RP-12 ruling 236)",
+        help="The dispatched role; QAI is refused",
     )
     p_dispatch.add_argument("--model", default=None, help="The model tier; required to book")
     p_dispatch.add_argument(
@@ -222,12 +221,12 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
             "order's record owes: a tag's hanging, <TAG-id>/hang, its clearing,\n"
             "<TAG-id>/clear, a red witness, <TAG-id>/red or <order-id>/red/<kind>:<name>,\n"
             "taken with its pair receipt, or the final inspection, <order-id>/final\n"
-            "(RP-12 rulings 14, 236, 242, 245, 268, 271 and 274). The coordinator\n"
+            ". The coordinator\n"
             "dispatches no inspector, so `gz wp dispatch --role QAI` is refused. It\n"
             "refuses a point not owed, one signed or holding a live QAI dispatch, and an\n"
             "order not a repair package's; it prints the brief, the dispatch line, the\n"
             "point's events, its check and the return contract, to relay unaltered\n"
-            "(ruling 246)."
+            "."
         ),
         epilog=build_epilog(
             [
@@ -283,13 +282,13 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         "block",
         help="Book a stop: a package or order awaits its resolver",
         description=(
-            "Book a stop on its trigger (RP-12 rulings 12 and 206). The runtime writes\n"
+            "Book a stop on its trigger. The runtime writes\n"
             "the fix-cycle count, the exits used, and the stop's reach and resolver,\n"
             "read from its trigger, so the facts are not the agent's. --order holds\n"
-            "that order alone (ruling 59); a repair package's stop names its order\n"
-            "(ruling 44). The coordinator's unstamped call names --order; a\n"
+            "that order alone; a repair package's stop names its order\n"
+            ". The coordinator's unstamped call names --order; a\n"
             "performer's stamped call names its --dispatch and stops its own order\n"
-            "(ruling 207). The tag clear books a tag discrepancy itself."
+            ". The tag clear books a tag discrepancy itself."
         ),
         epilog=build_epilog(
             [
@@ -306,7 +305,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     )
     p_block.add_argument("work_package", help="The work package's id, RP-/WP-nnnn-<slug>")
     p_block.add_argument(
-        "--trigger", required=True, choices=STOP_TRIGGERS, help="The stop's trigger (ruling 206)"
+        "--trigger", required=True, choices=STOP_TRIGGERS, help="The stop's trigger"
     )
     p_block.add_argument("--reason", required=True, help="Why the package cannot proceed")
     p_block.add_argument("--next-action", required=True, help="The decision the resolver owes")
@@ -338,13 +337,13 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Record a stop's resolution, or the operator's lift of it",
         description=(
             "Record the stop's resolver's answer, one from the closed list its trigger\n"
-            "allows, with the evidence it cites (RP-12 ruling 13). The operator's answers\n"
+            "allows, with the evidence it cites. The operator's answers\n"
             "carry --attestor and --operator-text; the coordinator's carry neither, its\n"
             "mark the open MX session. escalate and remedy-authorized clear nothing. At\n"
             "the bound the operator's ruling names one exit. --lift is the operator's lift\n"
-            "of any stop without a resolution, on their words alone (rulings 222, 223).\n"
+            "of any stop without a resolution, on their words alone.\n"
             "A subagent's call is refused an operator's act. --order answers that order's\n"
-            "stop (ruling 59); a repair package's unblock names its order (ruling 44)."
+            "stop; a repair package's unblock names its order."
         ),
         epilog=build_epilog(
             [
@@ -370,11 +369,9 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     p_unblock.add_argument(
         "--lift",
         action="store_true",
-        help="The operator's lift of the stop, without a resolution (rulings 222, 223)",
+        help="The operator's lift of the stop, without a resolution",
     )
-    p_unblock.add_argument(
-        "--operator-text", default=None, help="The operator's words, verbatim (ruling 225)"
-    )
+    p_unblock.add_argument("--operator-text", default=None, help="The operator's words, verbatim")
     # Human-act verb (GHI #1036): the ruling is the operator's own, so never defaulted.
     p_unblock.add_argument("--attestor", default=None, help="Who ruled, never defaulted")
     p_unblock.add_argument(
@@ -518,7 +515,7 @@ def _register_wp_record(wp_commands: argparse._SubParsersAction[StableArgumentPa
         "resolve",
         help="Record an issue's close against its repair package",
         description=(
-            "Record a GitHub issue's close against its repair package (ruling 10).\n"
+            "Record a GitHub issue's close against its repair package.\n"
             "The package itself closes only through Gate 5 (gz wp close)."
         ),
         epilog=build_epilog(
@@ -643,7 +640,7 @@ def _register_wp_lifecycle(
         description=(
             "Freeze a work package's baseline after the reviewer's nine-criteria\n"
             "check. A repair package moves only initiated -> closed; its orders\n"
-            "carry this state (RP-12 ruling 44)."
+            "carry this state."
         ),
         epilog=build_epilog(
             ["gz wp freeze RP-0001-x --risk-note R --review-receipt V --evidence E"]
@@ -679,7 +676,7 @@ def _register_wp_lifecycle(
         description=(
             "Record that work has commenced on a frozen work package.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
-            "state (RP-12 ruling 44)."
+            "state."
         ),
         epilog=build_epilog(["gz wp commence RP-0016-astral --evidence tags-hung"]),
     )
@@ -704,7 +701,7 @@ def _register_wp_lifecycle(
             "Record a commenced work package's own final inspection (C10): the\n"
             "accept itself, not a repair order's QAI point <order-id>/final.\n"
             "A repair package moves only initiated -> closed; its orders carry this\n"
-            "state (RP-12 ruling 44)."
+            "state."
         ),
         epilog=build_epilog(["gz wp accept RP-0016-astral --evidence final-inspection"]),
     )
@@ -730,7 +727,7 @@ def _register_wp_close_change(
             "Close an accepted work package through Gate 5 with its --decision, or\n"
             "an initiated repair package once every order is closed, with no decision\n"
             "of its own, on the operator's words in --operator-text; a subagent's call\n"
-            "is refused (RP-12 rulings 44, 62, 76, 77 and 225)."
+            "is refused."
         ),
         epilog=build_epilog(
             [
@@ -756,7 +753,7 @@ def _register_wp_close_change(
     p_close.add_argument(
         "--operator-text",
         default=None,
-        help="The operator's words, verbatim; a repair package's close alone (ruling 225)",
+        help="The operator's words, verbatim; a repair package's close alone",
     )
     p_close.add_argument("--residual-risk", required=True, help="The residual risk")
     p_close.add_argument(
@@ -792,7 +789,7 @@ def _register_wp_close_change(
             "Record one change on the change ladder, or an alteration or departure. The\n"
             "rung decides who approves: pen and ink is the coordinator's, marked with the\n"
             "open MX session; every other rung is the operator's, on --attestor and their\n"
-            "words in --operator-text. A subagent's call is refused (RP-12 221, 226)."
+            "words in --operator-text. A subagent's call is refused."
         ),
         epilog=build_epilog(
             [
@@ -808,9 +805,7 @@ def _register_wp_close_change(
     p_change.add_argument(
         "--rung", required=True, choices=_RUNGS, metavar="RUNG", help=", ".join(_RUNGS)
     )
-    p_change.add_argument(
-        "--operator-text", default=None, help="The operator's words, verbatim (ruling 225)"
-    )
+    p_change.add_argument("--operator-text", default=None, help="The operator's words, verbatim")
     # Human-act verb (GHI #1036): the operator's rungs are their own act, so never defaulted.
     p_change.add_argument("--attestor", default=None, help="The operator, never defaulted")
     p_change.add_argument("--change", required=True, help="The change made")
@@ -821,7 +816,7 @@ def _register_wp_close_change(
     p_change.add_argument(
         "--stop",
         default=None,
-        help="The booking of the stop a change order or departure answers (ruling 232)",
+        help="The booking of the stop a change order or departure answers",
     )
     p_change.add_argument(
         "--configuration-change",

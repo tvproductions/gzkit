@@ -1,4 +1,4 @@
-"""``gz catalog req``: a catalog REQ admitted into an admitted outcome (RP-11 Path 1).
+"""``gz catalog req``: a catalog REQ admitted into an admitted outcome.
 
 The operator's rulings of 2026-12-20: `catalog_req_admitted` is the event for adding a REQ;
 an outcome may enter `queued` with no REQs; recovery writes exactly what was admitted or stops,

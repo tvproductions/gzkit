@@ -199,7 +199,7 @@ def _validate_ledger_string(
             field=field,
         )
     # `pattern` was declared on 27 fields and read by nothing, so a malformed id
-    # validated and then failed typed replay (RP-12 O4 task 2's re-review; operator,
+    # validated and then failed typed replay (RP-0012's re-review; operator,
     # 2026-11-20: "fix pattern now"). Full-match, not search: every pattern is
     # anchored `^...$`, where a full match is JSON Schema's answer, and Python's `$`
     # alone would also pass a trailing newline that ECMA-262 and Pydantic refuse.
@@ -252,7 +252,7 @@ def _validate_ledger_object(
     """Apply a nested object's ``required`` and descend into its ``properties``."""
     # A nested object's declared properties and required fields were never read
     # either, so the receipt anchor's `commit` and `semver` held nothing while
-    # `EventAnchor` refused them (RP-12 O4 task 2's re-review). Zero live rows fail
+    # `EventAnchor` refused them (RP-0012's re-review). Zero live rows fail
     # the descent once the 14 nested fields the models admit as None were widened.
     for name in rule.get("required") or ():
         if isinstance(name, str) and name not in value:

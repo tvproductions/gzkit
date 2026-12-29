@@ -1,26 +1,22 @@
-"""The maintenance record's writer and reducer (RP-12 O4 task 1).
+"""The maintenance record's writer and reducer.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record
-is ledger events, rendered as a view (ruling 8), one `entry_booked` event per act,
-each element of 14 CFR § 43.9(a) a field. The performer books its own entry (ruling
-167): the stamped call of a live `Implementer`, `SingleDriver` or `Restoration`
-dispatch it names (ruling 133's form; rulings 160 and 175), on that dispatch's
-order, read from the dispatch record and never typed (rulings 1 and 130), the order
-commenced, where its performers are dispatched (rulings 57 and 132; refusal 2), and
-not blocked (ruling 59). The entry
-carries what was done and the measurement before and after with the witness that
-measured it, none blank (ruling 173), and the open MX session (ruling 8). Its id is
-`ENT-nnnn-<slug>` (ruling 169); the commit that lands the work names it in its
-subject (ruling 170), so the event cites no commit.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record is ledger
+events, rendered as a view, one `entry_booked` event per act, each element of 14 CFR §
+43.9(a) a field. The performer books its own entry: the stamped call of a live
+`Implementer`, `SingleDriver` or `Restoration` dispatch it names (the ruling's form), on
+that dispatch's order, read from the dispatch record and never typed, the order
+commenced, where its performers are dispatched, and not blocked. The entry carries what
+was done and the measurement before and after with the witness that measured it, none
+blank, and the open MX session. Its id is `ENT-nnnn-<slug>`; the commit that lands the
+work names it in its subject, so the event cites no commit.
 
-The writer sits beside the tag-out log and the MX log that renders the record at
-exit (rulings 166 and 174). The record's two views, `gz wp entry show` and the MX
-log, write each entry through one block, `entry_block`, and join each entry to the
-commits whose subjects name it through one join, `landings`, which takes the
-commits as a parameter; git is read by the adapter that calls it (rulings 191 and
-192). It takes the ledger, the stamped dispatch id and the
-open MX session's id as parameters and reads neither the stamp nor the marker
-itself (`.gzkit/rules/hexagonal-architecture.md` rule 4). A refusal writes nothing.
+The writer sits beside the tag-out log and the MX log that renders the record at exit.
+The record's two views, `gz wp entry show` and the MX log, write each entry through one
+block, `entry_block`, and join each entry to the commits whose subjects name it through
+one join, `landings`, which takes the commits as a parameter; git is read by the adapter
+that calls it. It takes the ledger, the stamped dispatch id and the open MX session's id
+as parameters and reads neither the stamp nor the marker itself
+(`.gzkit/rules/hexagonal-architecture.md` rule 4). A refusal writes nothing.
 """
 
 import re
@@ -48,13 +44,13 @@ if TYPE_CHECKING:
     from gzkit.work_package_ledger import Hold
     from gzkit.work_package_run import DispatchRecord
 
-#: The fields an entry requires written out, none blank (rulings 8 and 173).
+#: The fields an entry requires written out, none blank.
 _REQUIRED_TEXT: tuple[str, ...] = ("description", "before", "after", "witness")
-#: An entry's slug: lowercase words joined by hyphens, as an order's or a tag's (ruling 169).
+#: An entry's slug: lowercase words joined by hyphens, as an order's or a tag's.
 _SLUG = re.compile(f"^{SLUG_PATTERN}$")
-#: An entry id as a commit subject names it: the whole token, never part of one (ruling 170).
+#: An entry id as a commit subject names it: the whole token, never part of one.
 _CITED = re.compile(f"(?<![A-Za-z0-9_-])({ENTRY_ID_PATTERN})(?![A-Za-z0-9_-])")
-#: Where an entry block's values start, after the widest label and its colon (ruling 126's form).
+#: Where an entry block's values start, after the widest label and its colon (the ruling's form).
 _LABEL_WIDTH = 13
 
 
@@ -70,11 +66,11 @@ class EntryBook(BaseModel):
     slug: str = Field(..., description="The last part of the entry's id, ENT-nnnn-<slug>")
     dispatch: str = Field(..., description="The performer's dispatch, D-<id>")
     description: str = Field(..., description="What was done (14 CFR 43.9(a)(1))")
-    before: str = Field(..., description="The measurement before (ruling 173)")
-    after: str = Field(..., description="The measurement after (ruling 173)")
+    before: str = Field(..., description="The measurement before")
+    after: str = Field(..., description="The measurement after")
     witness: str = Field(..., description="The command or receipt that measured them")
     discrepancies: tuple[str, ...] = Field(
-        (), description="Open lines of the entry's order its rework cites (rulings 16, 255)"
+        (), description="Open lines of the entry's order its rework cites"
     )
 
 
@@ -88,7 +84,7 @@ def _refuse_malformed(row: LedgerEvent, exc: ValidationError, reading: str) -> N
 
 
 def maintenance_record(ledger: Ledger) -> list[EntryBookedEvent]:
-    """Read every entry the ledger books, oldest first: the maintenance record (ruling 8).
+    """Read every entry the ledger books, oldest first: the maintenance record.
 
     A void correction drops a row from the live stream (`gzkit.ledger_corrections`),
     so a malformed row is recovered by voiding it, never by editing the ledger.
@@ -113,14 +109,14 @@ class RecordedEntry(BaseModel):
 
     entry: EntryBookedEvent = Field(..., description="The entry the performer booked")
     gate5: OrderTransitionedEvent | None = Field(
-        None, description="The entry's order closing at Gate 5, the signature (ruling 8)"
+        None, description="The entry's order closing at Gate 5, the signature"
     )
 
 
 def record_view(ledger: Ledger) -> list[RecordedEntry]:
-    """Read the maintenance record with each entry's signature: its order's Gate 5 (ruling 8).
+    """Read the maintenance record with each entry's signature: its order's Gate 5.
 
-    Ruling 8 makes the order's Gate 5 event the signature that closes the record of
+    The ruling makes the order's Gate 5 event the signature that closes the record of
     the work done on it, 14 CFR § 43.9(a)'s fourth element beside the description,
     the date and the performer. The view joins it from the ledger; the entry carries
     none, since the entry is booked before the order closes.
@@ -151,11 +147,11 @@ class LandingCommit(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     commit_sha: str = Field(..., min_length=1, description="The commit's full SHA")
-    subject: str = Field(..., description="Its subject line, naming its entries (ruling 170)")
+    subject: str = Field(..., description="Its subject line, naming its entries")
 
 
 def entries_cited(subject: str) -> list[str]:
-    """Read the entry ids a commit subject names, each once, in the order named (ruling 170).
+    """Read the entry ids a commit subject names, each once, in the order named.
 
     Returns:
         Each whole `ENT-nnnn-<slug>` in *subject*; a longer token's part is none.
@@ -167,7 +163,7 @@ def entries_cited(subject: str) -> list[str]:
 def landings(
     entry_ids: Iterable[str], commits: Iterable[LandingCommit]
 ) -> dict[str, list[LandingCommit]]:
-    """Join each entry to the commits whose subjects name it (rulings 167, 170 and 192).
+    """Join each entry to the commits whose subjects name it.
 
     The one join both views of the record read, so they agree on what landed; the
     commits are a parameter, read from git by the adapter that calls it.
@@ -186,7 +182,7 @@ def landings(
 
 
 def _gate5_line(view: RecordedEntry) -> str:
-    """Write the entry's signature: its order's Gate 5 attestor, decision and date (ruling 8).
+    """Write the entry's signature: its order's Gate 5 attestor, decision and date.
 
     Returns:
         ``<attestor>, <decision>, <ts>`` once the order is closed, else ``not signed``.
@@ -199,11 +195,11 @@ def _gate5_line(view: RecordedEntry) -> str:
 
 
 def _landed_lines(landed: Sequence[LandingCommit], commits_unread: str | None) -> list[str]:
-    """Write the commits that landed an entry, one a line, or ``not landed`` (ruling 167).
+    """Write the commits that landed an entry, one a line, or ``not landed``.
 
     Returns:
         ``<sha12> <subject>`` for each commit, else the one line ``not landed``; when
-        git could not be read, the one line naming why (ruling 193).
+        git could not be read, the one line naming why.
 
     """
     if commits_unread not in {None, ""}:
@@ -214,11 +210,11 @@ def _landed_lines(landed: Sequence[LandingCommit], commits_unread: str | None) -
 def entry_block(
     view: RecordedEntry, landed: Sequence[LandingCommit], *, commits_unread: str | None = None
 ) -> str:
-    """Write one entry as a block of labelled lines, each element legible (rulings 126 and 191).
+    """Write one entry as a block of labelled lines, each element legible.
 
     The one block both views of the record write: its id, order and package, then each
     element of 14 CFR 43.9(a) on its own line, the commits that landed it in *landed*'s
-    order, or why git could not be read (ruling 193), and its order's Gate 5, the
+    order, or why git could not be read, and its order's Gate 5, the
     signature.
 
     Returns:
@@ -245,10 +241,10 @@ def entry_block(
 
 
 def next_entry_id(ledger: Ledger, slug: str) -> str:
-    """Return the next id in the one series (ruling 169): the highest number plus one.
+    """Return the next id in the one series: the highest number plus one.
 
     The series is read from the ledger's history, a voided entry's number included,
-    so a number never returns (ruling 176).
+    so a number never returns.
 
     Returns:
         `ENT-nnnn-<slug>`, numbered past every entry the ledger's history names.
@@ -258,7 +254,7 @@ def next_entry_id(ledger: Ledger, slug: str) -> str:
 
 
 def _refuse_unstamped(dispatch_id: str, stamped_id: str | None) -> NoReturn:
-    """Refuse an entry whose call is not stamped as the dispatch it names (ruling 167).
+    """Refuse an entry whose call is not stamped as the dispatch it names.
 
     The next step is one that can succeed: naming the dispatch the call is stamped
     with, or booking from the named dispatch's own subagent, never the same call.
@@ -277,16 +273,16 @@ def _refuse_unstamped(dispatch_id: str, stamped_id: str | None) -> NoReturn:
         )
     _refuse(
         f"This call is {stamp}, and a maintenance-record entry is the stamped call of the "
-        f"dispatch that did the work, {dispatch_id} (RP-12 ruling 167). {step}"
+        f"dispatch that did the work, {dispatch_id}. {step}"
     )
 
 
 def _check_request(request: EntryBook, stamped_id: str | None, mx_session_id: str | None) -> None:
-    """Refuse a request the grammar refuses before the ledger is read (rulings 8, 167, 169, 173)."""
+    """Refuse a request the grammar refuses before the ledger is read."""
     if not (mx_session_id or "").strip():
         _refuse(
             "No MX session is open, and an entry records the MX session its work was done "
-            "under (RP-12 ruling 8). Have the operator open one through the gz-mx skill "
+            "under. Have the operator open one through the gz-mx skill "
             "(`uv run gz mx enter`), then book the entry."
         )
     if stamped_id != request.dispatch:
@@ -295,22 +291,22 @@ def _check_request(request: EntryBook, stamped_id: str | None, mx_session_id: st
         _refuse(
             f"--slug {request.slug!r} is not lowercase words joined by hyphens. It is the "
             "last part of the entry's id, ENT-nnnn-<slug>, the grammar of orders and tags "
-            "(RP-12 ruling 169). Book it again with a slug such as `stamp-import`."
+            ". Book it again with a slug such as `stamp-import`."
         )
     if blank := [field for field in _REQUIRED_TEXT if not getattr(request, field).strip()]:
         flags = " and ".join(f"--{field}" for field in blank)
         _refuse(
             f"{flags} is blank. An entry says what was done and the measurement before and "
-            "after, with the command or receipt that measured them (RP-12 rulings 8 and 173; "
+            "after, with the command or receipt that measured them ("
             "14 CFR 43.9(a)). Book it again with each written out."
         )
 
 
 def _entry_waits(hold: Hold) -> str:
-    """Say when a held order's entry can be booked: a rework remedy's admits it (218).
+    """Say when a held order's entry can be booked: a rework remedy's admits it.
 
     A rework stop on an order a stopping exit stopped never reaches here: `hold_refusal`
-    reads that exit and names the stop's standing in place of this step (ruling 219).
+    reads that exit and names the stop's standing in place of this step.
 
     Returns:
         The step the entry waits on, the remedy named on rework alone.
@@ -319,19 +315,19 @@ def _entry_waits(hold: Hold) -> str:
     if hold.trigger == "rework" and hold.remedy_since is None:
         return (
             f"Book the entry once {hold.lift()} authorizes the remedy, which admits the "
-            "stopped order's entries (RP-12 rulings 215 and 218)."
+            "stopped order's entries."
         )
     return f"Book the entry once {hold.lift()} records its resolution."
 
 
 _FROZEN_REWORK = (
     "On a frozen order only its live Repair dispatch books an entry, while the inspector's "
-    "deficiency stands, citing an open inspector's line of the order (RP-12 ruling 259)."
+    "deficiency stands, citing an open inspector's line of the order."
 )
 
 
 def _check_performs(dispatch: DispatchRecord, order_now: str | None) -> str:
-    """Refuse a dispatch that does not perform maintenance on a commenced order (175).
+    """Refuse a dispatch that does not perform maintenance on a commenced order.
 
     Returns:
         The commenced order the dispatch is bound to.
@@ -344,28 +340,28 @@ def _check_performs(dispatch: DispatchRecord, order_now: str | None) -> str:
             f"Dispatch {dispatch.dispatch_id} is a {dispatch.role} dispatch"
             f"{'' if has_order else ' on no order'}; an entry is booked by a dispatch that "
             "performs maintenance on an order, Implementer, SingleDriver or Restoration "
-            "(RP-12 ruling 175). Book it from the dispatch that did the work."
+            ". Book it from the dispatch that did the work."
         )
     if order_now != "commenced":
         frozen = f" {_FROZEN_REWORK}" if order_now == "frozen" else ""
         _refuse(
             f"Order {order} is {order_now or 'not opened'}; maintenance is done on a commenced "
             "order, where its performers are dispatched, and no work lands before commencement "
-            f"(refusal 2; RP-12 rulings 57 and 132).{frozen} `uv run gz wp order show {order}` "
+            f".{frozen} `uv run gz wp order show {order}` "
             "reads its state."
         )
     return order
 
 
 def _check_deficiency(ledger: Ledger, dispatch: DispatchRecord, order: str) -> None:
-    """Refuse the Repair dispatch's entry on a frozen order no deficiency stops (259)."""
+    """Refuse the Repair dispatch's entry on a frozen order no deficiency stops."""
     hold = standing_stop(ledger, dispatch.work_package, order)
     if hold is None or hold.trigger != "inspector-deficiency":
         _refuse(
             f"Dispatch {dispatch.dispatch_id} is {order}'s Repair dispatch, and no inspector's "
             f"deficiency stands on the frozen order; the Repair dispatch hangs its tags and "
-            "books an entry only for the rework of a refuted hanging point (RP-12 rulings 108 "
-            "and 175, narrowed by ruling 259). Hang the tags with `uv run gz wp tag hang`; "
+            "books an entry only for the rework of a refuted hanging point. "
+            "Hang the tags with `uv run gz wp tag hang`; "
             "the order's performers book their entries once it commences."
         )
 
@@ -375,7 +371,7 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str, b
 
     Returns:
         The live dispatch's record, the order it is bound to, and whether it is the frozen
-        order's Repair dispatch booking a refuted hanging point's rework (ruling 259).
+        order's Repair dispatch booking a refuted hanging point's rework.
 
     """
     dispatch = find_dispatch(ledger, dispatch_id)
@@ -383,8 +379,8 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str, b
     if dispatch is None or over is not None:
         _refuse(
             f"Dispatch {dispatch_id} is not a live dispatch in the ledger "
-            f"({over or 'not booked'}), so the ledger says it may do nothing (RP-12 rulings "
-            "1, 42, 115 and 160). The entry is booked by the live dispatch that did the work."
+            f"({over or 'not booked'}), so the ledger says it may do nothing. The entry is "
+            "booked by the live dispatch that did the work."
         )
     order = dispatch.order
     order_now = None if order is None else order_state(ledger, order)
@@ -400,12 +396,12 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str, b
         order,
         own=lambda hold: (
             f"Order {order} is blocked on the {hold.resolver}, and a blocked order's acts are "
-            f"held, its entries among them (RP-12 rulings 59 and 137). {_entry_waits(hold)}"
+            f"held, its entries among them. {_entry_waits(hold)}"
         ),
         acts="entries",
-        # Ruling 218: a rework remedy admits the stopped order's entries, unless a stopping
-        # exit stopped the order (ruling 219); ruling 252's deficiency admits them from its
-        # booking, the frozen order's Repair dispatch's among them (ruling 259).
+        # A rework remedy admits the stopped order's entries, unless a stopping
+        # exit stopped the order; the ruling's deficiency admits them from its
+        # booking, the frozen order's Repair dispatch's among them.
         admits=lambda hold: remedies_rework(ledger, hold, dispatch.work_package, order),
     )
     if refusal is not None:
@@ -414,7 +410,7 @@ def _performer(ledger: Ledger, dispatch_id: str) -> tuple[DispatchRecord, str, b
 
 
 def _check_rework_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[str, ...]:
-    """Refuse a frozen order's Repair entry not citing open inspector's lines alone (259).
+    """Refuse a frozen order's Repair entry not citing open inspector's lines alone.
 
     Returns:
         The lines cited, once each, in the order cited.
@@ -439,7 +435,7 @@ def _check_rework_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple
 
 
 def _check_cited_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[str, ...]:
-    """Refuse a cited line not open on the entry's own order (RP-12 rulings 16 and 255).
+    """Refuse a cited line not open on the entry's own order.
 
     Returns:
         The lines cited, once each, in the order cited.
@@ -454,8 +450,8 @@ def _check_cited_lines(ledger: Ledger, request: EntryBook, order: str) -> tuple[
         if cited not in open_lines:
             _refuse(
                 f"--discrepancy {cited} is not an open line of {order}; an entry's rework cites "
-                "the open lines of its own order, which the buy-back reads (RP-12 rulings 16 "
-                "and 255). `uv run gz wp discrepancy show` reads the list."
+                "the open lines of its own order, which the buy-back reads. `uv run gz wp "
+                "discrepancy show` reads the list."
             )
     return tuple(dict.fromkeys(request.discrepancies))
 

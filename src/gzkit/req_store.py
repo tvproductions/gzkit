@@ -1,12 +1,12 @@
-"""The requirement store's minting and staging (RP-12 O2 task 2; RP-11 Path 1).
+"""The requirement store's minting and staging.
 
 `data/catalog/reqs.json` holds both specializations in one `REQ-nnnn-<slug>` sequence
-(RP-12 ruling 45; requirements model § 13.2). `gz wp req new` mints and stages repair
-requirements through this module (ruling 48) and `gz catalog admit` mints catalog ones;
+(requirements model § 13.2). `gz wp req new` mints and stages repair
+requirements through this module and `gz catalog admit` mints catalog ones;
 both write record by record through `gzkit.models.catalog_store` inside the ledger's lock.
 Every write is checked against the rules `gz validate --catalog` reads (`req_breaches`)
 before it reaches the file, and the store only grows: a change to an obligation is a new
-REQ carrying `supersedes` (ruling 31).
+REQ carrying `supersedes`.
 """
 
 from typing import TYPE_CHECKING
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 class ReqStoreError(ValueError):
-    """A requirement edit RP-12's rulings refuse; nothing was written.
+    """A requirement edit RP-0012's rulings refuse; nothing was written.
 
     Carries each breach as a sentence naming its ruling.
     """
@@ -36,7 +36,7 @@ def next_req_id(catalog: Catalog, booked: set[str], slug: str) -> str:
     """Return the next id in the one sequence (requirements model § 2, § 13.2).
 
     ``booked`` holds the REQ ids the ledger names, so an id removed from the file is
-    never minted again (`booked_req_ids`). The slug is the caller's, frozen at minting (W17).
+    never minted again (`booked_req_ids`). The slug is the caller's, frozen at minting.
 
     Returns:
         `REQ-nnnn-<slug>`, numbered past every REQ of either specialization and every

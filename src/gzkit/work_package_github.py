@@ -1,13 +1,13 @@
-"""The repair tagging scheme on GitHub (drydock RO-5 tranche 3).
+"""The repair tagging scheme on GitHub (RP-0005).
 
-`docs/governance/RP-0005-work-packages.md` ruling 7: every issue attached to a
-repair package carries the one `repair` label, and the attaching verb comments the
-package id on it, the old names that resolve to it in parentheses
-(`RP-0009-astral-toolchain (RP-9, RO-9, WP-01, WP-0001)`), which the identifier module derives
-from the package's number (requirements model § 13.3; operator, 2026-12-08, "A: Derive,
-retire field"). The label is created when the repository lacks it (operator,
-2026-10-28: "Verb ensures it (Recommended)"). This module is the one adapter over
-`gh`; the store and the ledger writers never name it.
+`docs/governance/RP-0005-work-packages.md`: every issue attached to a repair
+package carries the one `repair` label, and the attaching verb comments the package id
+on it, the old names that resolve to it in parentheses (`RP-0009-astral-toolchain
+(RP-9, RO-9, WP-01, WP-0001)`), which the identifier module derives from the package's
+number (requirements model § 13.3; operator, 2026-12-08, "A: Derive, retire field"). The
+label is created when the repository lacks it (operator, 2026-10-28: "Verb ensures it
+(Recommended)"). This module is the one adapter over `gh`; the store and the ledger
+writers never name it.
 """
 
 import json
@@ -17,7 +17,7 @@ from gzkit.core.domain.identifiers import package_aliases, package_short
 from gzkit.executables import resolve_executable
 
 REPAIR_LABEL = "repair"
-_LABEL_DESCRIPTION = "Carried by a repair work package (RO-5)"
+_LABEL_DESCRIPTION = "Carried by a repair work package"
 _LABEL_COLOR = "b60205"
 
 
@@ -26,7 +26,7 @@ class WorkPackageGithubError(RuntimeError):
 
 
 def package_mark(work_package: str) -> str:
-    """Return the package id with the old names that resolve to it, as ruling 7 spells it.
+    """Return the package id with the old names that resolve to it, in parentheses.
 
     Returns:
         The id, followed by its old names in parentheses when it is a drydock package.

@@ -104,7 +104,7 @@ class Closure(AcceptanceModel):
 
 
 class BuyBack(AcceptanceModel):
-    """One line an (I) review buys back, and the rework's entries citing it (ruling 255)."""
+    """One line an (I) review buys back, and the rework's entries citing it."""
 
     discrepancy_id: str = Field(
         pattern=f"^{DISCREPANCY_ID_PATTERN}$", description="The inspector's line bought back"
@@ -112,19 +112,17 @@ class BuyBack(AcceptanceModel):
     entry_ids: tuple[Annotated[str, Field(pattern=f"^{ENTRY_ID_PATTERN}$")], ...] = Field(
         default=(), description="Every entry citing the line, each judged within the finding"
     )
-    root_cause: str = Field(
-        min_length=1, description="The inspector's root cause of the line (rulings 181, 262)"
-    )
+    root_cause: str = Field(min_length=1, description="The inspector's root cause of the line")
     corrective_action: str = Field(
-        min_length=1, description="The inspector's corrective action of the line (181, 262)"
+        min_length=1, description="The inspector's corrective action of the line"
     )
 
     @field_validator("root_cause", "corrective_action")
     @classmethod
     def _not_blank(cls, value: str) -> str:
-        """Refuse a whitespace-only judgment, blank as ruling 181's clear reads it (262)."""
+        """Refuse a whitespace-only judgment, blank as the ruling's clear reads it."""
         if not value.strip():
-            msg = "is blank; the inspector judges the rework it inspected (RP-12 ruling 262)"
+            msg = "is blank; the inspector judges the rework it inspected"
             raise ValueError(msg)
         return value
 
@@ -161,7 +159,7 @@ class Coverage(AcceptanceModel):
 class ReviewJudgment(AcceptanceModel):
     """Reviewer-owned judgment fields, shared by transport and persisted records."""
 
-    # `inspection` admitted by RP-12 ruling 247: an (I) review's own stage, kept out of the
+    # `inspection` admitted by the ruling: an (I) review's own stage, kept out of the
     # stage judgments and read per point (`.gzkit/rules/models.md` § Closed sets).
     stage: Literal["spec", "quality", "adversarial", "inspection"] = Field(
         description="Review responsibility"
@@ -203,11 +201,11 @@ class ReviewJudgment(AcceptanceModel):
     )
     buy_back: tuple[BuyBack, ...] = Field(
         default=(),
-        description="An accepted inspection's lines bought back and their entries (ruling 255)",
+        description="An accepted inspection's lines bought back and their entries",
     )
     stop: InspectorStop | None = Field(
         default=None,
-        description="A refuted inspection's stop on rework past its finding (ruling 257)",
+        description="A refuted inspection's stop on rework past its finding",
     )
 
 
@@ -222,14 +220,14 @@ class Review(ReviewJudgment):
         description=(
             "Second person or inspection, read from the reviewer's dispatch record on a repair "
             "package's order at import, booked on its row and never supplied by the caller "
-            "(RP-12 rulings 15 and 238 to 240)"
+            ""
         ),
     )
     point: str | None = Field(
         default=None,
         description=(
             "The (I) point an inspection signs, its QAI dispatch's subject, booked on its row at "
-            "import and never supplied by the caller (RP-12 rulings 244 and 247)"
+            "import and never supplied by the caller"
         ),
     )
     recorded_current_ids: tuple[str, ...] | None = Field(
@@ -358,7 +356,7 @@ def _review_scope_errors(
     if review.stage == "inspection":
         return [*errors, *_inspection_scope_errors(review, prefix)]
     if review.buy_back or review.stop is not None:
-        errors.append(prefix + "only an inspection carries a buy-back or a stop (rulings 255, 257)")
+        errors.append(prefix + "only an inspection carries a buy-back or a stop")
     if not review.obligation_ids:
         errors.append(prefix + "empty acceptance scope")
     if len(set(review.obligation_ids)) != len(review.obligation_ids):
@@ -377,12 +375,11 @@ def _review_scope_errors(
 
 
 def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
-    """Hold an (I) review to its point alone (RP-12 ruling 247).
+    """Hold an (I) review to its point alone.
 
     It names no obligation and no proof, so it never enters the stage judgments; its
     findings name no obligation, and it closes none through `closures`, acceptance's: an
-    accepted inspection buys back through `buy_back` and a refuted one may carry `stop`
-    (rulings 16, 255 and 257).
+    accepted inspection buys back through `buy_back` and a refuted one may carry `stop`.
 
     Returns:
         The scope errors, empty for an (I) review that judges its point alone.
@@ -390,29 +387,27 @@ def _inspection_scope_errors(review: Review, prefix: str) -> list[str]:
     """
     errors = []
     if review.obligation_ids or review.proof_ids or review.accepted_proof_ids:
-        errors.append(prefix + "an inspection names no obligation or proof (RP-12 ruling 247)")
+        errors.append(prefix + "an inspection names no obligation or proof")
     if any(finding.obligation_id for finding in review.findings):
-        errors.append(prefix + "an inspection's findings name no obligation (RP-12 ruling 247)")
+        errors.append(prefix + "an inspection's findings name no obligation")
     if review.closures:
-        errors.append(
-            prefix + "an inspection closes no finding; it buys back in `buy_back` (ruling 255)"
-        )
+        errors.append(prefix + "an inspection closes no finding; it buys back in `buy_back`")
     if review.verdict == "accepted" and review.findings:
         errors.append(
             prefix + "an accepted inspection carries no finding: it signs its point, and a "
-            "finding is a refuted inspection's, each booked as a line (RP-12 rulings 247, 251 "
-            "and 254); return the review refuted with its findings, or accepted with none"
+            "finding is a refuted inspection's, each booked as a line; return the review refuted "
+            "with its findings, or accepted with none"
         )
     if review.buy_back and review.verdict != "accepted":
-        errors.append(prefix + "a buy-back is an accepted inspection (RP-12 rulings 16 and 254)")
+        errors.append(prefix + "a buy-back is an accepted inspection")
     bought = [item.discrepancy_id for item in review.buy_back]
     errors.extend(
         prefix + f"the buy-back names {line} twice; it names each line it buys back once, "
-        "with every entry citing it (RP-12 ruling 255)"
+        "with every entry citing it"
         for line in sorted({line for line in bought if bought.count(line) > 1})
     )
     if review.stop is not None and review.verdict != "refuted":
-        errors.append(prefix + "an inspector's stop is a refuted inspection's (RP-12 ruling 257)")
+        errors.append(prefix + "an inspector's stop is a refuted inspection's")
     return errors
 
 

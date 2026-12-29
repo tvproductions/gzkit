@@ -1,33 +1,26 @@
-"""The order's Layer-2 writer (RP-12 O2 task 3).
+"""The order's Layer-2 writer.
 
-`docs/governance/RP-0012-contractor-kit.md`: an order's lifecycle lives only
-in the ledger (ruling 44), as `order_transitioned`. `gz wp order new` books
-`opened` on the operator's words (ruling 52), and the order then moves `frozen`,
-`commenced` and `accepted`, one step at a time, and `closed` through Gate 5 at
-the order: from `accepted`, or from `opened` as a terminate (ruling 74) or as a
-proceed on landed commits (REQ-0010-landed-close-on-final-point), with
-the decision, the attestor, the operator's verbatim words and the field the
-decision names, the others refused (ruling 73); a redirect names an order of the
-same package already opened and not frozen (ruling 75). A freeze carries the risk note,
-the reviewer's receipt and a baseline: a repair order's the repair REQs held on its
-package (rulings 2, 45), a work order's the catalog REQs of its package's outcome
-(requirements model § 13.1, W20 and W21), its package staying `initiated` (operator,
-RP-5, 2026-12-22); each REQ in one live order's frozen baseline at a time,
-an accepted order holding its REQs until its Gate 5 (rulings 53 and 82), never a
-REQ a proceed holds at that revision (ruling 81) nor a superseded REQ, the refusal
-naming each head of its chains (rulings 85 and 87), and never on an empty baseline
-(ruling 61). A freeze approves exactly
-the package's planned alterations no earlier order's freeze approved (ruling 63),
-since a repair package never freezes itself (ruling 44). An accepted move books
-`acceptance_ready`, false only on an order a stopping exit stopped (rulings 84 and
-86), and is refused while a tag the order hung is not cleared, a stopped order
-included (refusal 6, ruling 142), unless one open due-by line of the coordinator's
-cites it, a carry the move books as `carried` (rulings 171 and 184; two such lines
-refuse it, ruling 186); while a carried tag still hangs, Gate 5 takes a pause alone
-(ruling 171). A proceed reads the booked readiness and is refused
-when another order's proceed already holds one of its REQs at that revision
-(ruling 82). A blocked order does
-not move (ruling 59).
+`docs/governance/RP-0012-contractor-kit.md`: an order's lifecycle lives only in the
+ledger, as `order_transitioned`. `gz wp order new` books `opened` on the operator's
+words, and the order then moves `frozen`, `commenced` and `accepted`, one step at a
+time, and `closed` through Gate 5 at the order: from `accepted`, or from `opened` as a
+terminate or as a proceed on landed commits (REQ-0010-landed-close-on-final-point), with
+the decision, the attestor, the operator's verbatim words and the field the decision
+names, the others refused; a redirect names an order of the same package already opened
+and not frozen. A freeze carries the risk note, the reviewer's receipt and a baseline: a
+repair order's the repair REQs held on its package, a work order's the catalog REQs of
+its package's outcome (requirements model § 13.1), its package staying `initiated`
+(operator, RP-0005, 2026-12-22); each REQ in one live order's frozen baseline at a time,
+an accepted order holding its REQs until its Gate 5, never a REQ a proceed holds at that
+revision nor a superseded REQ, the refusal naming each head of its chains, and never on
+an empty baseline. A freeze approves exactly the package's planned alterations no
+earlier order's freeze approved, since a repair package never freezes itself. An
+accepted move books `acceptance_ready`, false only on an order a stopping exit stopped,
+and is refused while a tag the order hung is not cleared, a stopped order included,
+unless one open due-by line of the coordinator's cites it, a carry the move books as
+`carried` (two such lines refuse it); while a carried tag still hangs, Gate 5 takes a
+pause alone. A proceed reads the booked readiness and is refused when another order's
+proceed already holds one of its REQs at that revision. A blocked order does not move.
 
 The writer takes the parsed catalog and the ledger as parameters, reads the
 current state from the ledger rather than the caller, and refuses a move the
@@ -74,7 +67,7 @@ if TYPE_CHECKING:
     from gzkit.work_package_run import CommitRead
 
 #: Each state's next state. A table rather than an order of states, so an edge is
-#: added without reshaping the lifecycle (question 11): `closed` is Gate 5 (ruling 74).
+#: added without reshaping the lifecycle (question 11): `closed` is Gate 5.
 _NEXT: dict[str | None, str | None] = {
     None: "opened",
     "opened": "frozen",
@@ -83,8 +76,8 @@ _NEXT: dict[str | None, str | None] = {
     "accepted": "closed",
     "closed": None,
 }
-#: The states that end an order's hold on its baseline (ruling 53): only Gate 5, since
-#: an accepted order holds it until then (ruling 82); a stopping exit ends it too,
+#: The states that end an order's hold on its baseline: only Gate 5, since
+#: an accepted order holds it until then; a stopping exit ends it too,
 #: though the order keeps its state (`order_took_stopping_exit`).
 TERMINATED: frozenset[str] = frozenset({"closed"})
 #: The exits that stop a run: an order's or, for a work package, the package's.
@@ -110,7 +103,7 @@ _STATE_FIELDS: dict[str, frozenset[str]] = {
         }
     ),
 }
-#: The field each Gate 5 decision carries (ruling 73); a decision refuses the others'.
+#: The field each Gate 5 decision carries; a decision refuses the others'.
 _DECISION_FIELD: dict[str, str | None] = {
     "proceed": "residual_risk",
     "redirect": "superseded_by",
@@ -138,7 +131,7 @@ class OrderMove(BaseModel):
     review_receipt: str | None = Field(None, description="The nine-criteria review receipt")
     approved_alterations: tuple[str, ...] = Field((), description="Alterations approved")
     declared_controls: tuple[DeclaredControl, ...] = Field(
-        (), description="The controls restored untagged, at frozen (rulings 266 and 268)"
+        (), description="The controls restored untagged, at frozen"
     )
     decision: WorkPackageDecision | None = Field(None, description="The Gate 5 decision")
     attestor: str | None = Field(None, description="The Gate 5 attestor, at closed")
@@ -148,7 +141,7 @@ class OrderMove(BaseModel):
     revisit_condition: str | None = Field(None, description="When a pause is revisited")
     acceptance_ready: bool | None = Field(None, description="Readiness read, at accepted")
     no_isolation: str | None = Field(
-        None, description="Why an order with no tag isolates nothing, at commenced (ruling 117)"
+        None, description="Why an order with no tag isolates nothing, at commenced"
     )
     landed_commits: tuple[str, ...] = Field(
         (), description="The landed commits a proceed from opened closes on (REQ-0010)"
@@ -167,7 +160,7 @@ class LandedCommitReader(Protocol):
     """The port git is read through for a landed close (REQ-0010).
 
     A git that cannot be read raises `gzkit.mx.git_commits.CommitsUnreadableError`, never
-    reads as no commit (ruling 193).
+    reads as no commit.
     """
 
     def read(self, ref: str) -> CommitRead | None:
@@ -213,7 +206,7 @@ def order_rows(ledger: Ledger, event_type: str, order: str) -> list[LedgerEvent]
 
 
 def order_took_stopping_exit(ledger: Ledger, order: str) -> bool:
-    """Read whether an exit has stopped the order (RP-12 ruling 59).
+    """Read whether an exit has stopped the order.
 
     Returns:
         True once a `reopen` or `terminate` exit on the order is on the ledger.
@@ -228,7 +221,7 @@ def order_took_stopping_exit(ledger: Ledger, order: str) -> bool:
 def order_holds(ledger: Ledger, order: str) -> dict[str, int]:
     """Read the repair REQs an order holds: its frozen baseline, once closed as proceed.
 
-    Ruling 78: a repair REQ holds at the revision a proceed-closed order froze it; a
+    The ruling: a repair REQ holds at the revision a proceed-closed order froze it; a
     landed close holds each REQ@revision it named (REQ-0006-landed-close-credit-two).
 
     Returns:
@@ -247,8 +240,8 @@ def order_holds(ledger: Ledger, order: str) -> dict[str, int]:
 def booked_order_ids(ledger: Ledger, *, stream: Literal["live", "history"] = "live") -> set[str]:
     """Read every order the ledger names, so none is dropped from the store or reused.
 
-    The store keeps every order the live stream names (ruling 52); the minter reads
-    ``history``, a voided row included, so a number never returns (GHI #1351; ruling 176).
+    The store keeps every order the live stream names; the minter reads
+    ``history``, a voided row included, so a number never returns (GHI #1351).
 
     Returns:
         The order ids.
@@ -298,7 +291,7 @@ def _package(catalog: Catalog, order: Order) -> WorkPackage:
 
 
 def approved_alterations(ledger: Ledger, work_package: str) -> set[str]:
-    """Read the alterations the package's orders' freezes have approved (RP-12 ruling 63).
+    """Read the alterations the package's orders' freezes have approved.
 
     Returns:
         Those alteration ids.
@@ -313,18 +306,18 @@ def approved_alterations(ledger: Ledger, work_package: str) -> set[str]:
 
 
 def _check_alterations(ledger: Ledger, order: Order, package: WorkPackage, move: OrderMove) -> None:
-    """Ruling 63: the freeze approves each planned alteration no earlier freeze approved."""
+    """Approve, at the freeze, each planned alteration no earlier freeze approved."""
     due = {a.id for a in package.alterations} - approved_alterations(ledger, package.id)
     if set(move.approved_alterations) != due:
         _refuse(
             f"Order {order.id}'s freeze approves each alteration of {package.id} that no "
             f"earlier order's freeze approved: {sorted(due)} are due, "
-            f"{sorted(move.approved_alterations)} were approved (RP-12 ruling 63)."
+            f"{sorted(move.approved_alterations)} were approved."
         )
 
 
 def _live_holders(ledger: Ledger, order: Order) -> dict[str, str]:
-    """Map each REQ another live order's frozen baseline holds to that order (ruling 53).
+    """Map each REQ another live order's frozen baseline holds to that order.
 
     Returns:
         REQ id to the order holding it.
@@ -343,8 +336,8 @@ def _live_holders(ledger: Ledger, order: Order) -> dict[str, str]:
 def _check_bindable(req: CatalogReq | RepairReq, order: Order, package: WorkPackage) -> None:
     """Hold a REQ to what the order binds: its package's repair REQs, or its outcome's REQs.
 
-    A repair order binds the repair REQs held on its package (RP-12 rulings 2 and 45); a
-    work order the catalog REQs of the outcome its package declares (W20, W21).
+    A repair order binds the repair REQs held on its package; a work order the catalog
+    REQs of the outcome its package declares.
     """
     if package.kind == "work":
         if isinstance(req, CatalogReq) and req.member_of == package.outcome:
@@ -353,13 +346,13 @@ def _check_bindable(req: CatalogReq | RepairReq, order: Order, package: WorkPack
         _refuse(
             f"{req.id} is {where}; work order {order.id} freezes only catalog REQs of "
             f"{package.outcome}, the outcome its package {package.id} declares (requirements "
-            "model § 13.1, W20 and W21)."
+            "model § 13.1)."
         )
     if not isinstance(req, RepairReq) or req.held_on != order.work_package:
         where = f"held on {req.held_on}" if isinstance(req, RepairReq) else "a catalog REQ"
         _refuse(
             f"{req.id} is {where}; order {order.id} freezes only the repair REQs held "
-            f"on its package {order.work_package} (RP-12 rulings 2 and 45)."
+            f"on its package {order.work_package}."
         )
 
 
@@ -379,8 +372,8 @@ def _check_entry(
         _refuse(
             f"{entry.req} is in the frozen baseline of live order {holder}; a REQ "
             "sits in one live order's baseline at a time, until that order is stopped or "
-            "closed (RP-12 ruling 53); an accepted order holds it until its Gate 5 (ruling "
-            "82). Freeze without it, or split it with a REQ that supersedes it."
+            "closed; an accepted order holds it until its Gate 5. Freeze without it, or split it "
+            "with a REQ that supersedes it."
         )
 
 
@@ -403,8 +396,8 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
         )
         _refuse(
             f"Order {order.id} freezes at least one {binds}; "
-            "an order frozen on nothing takes no dispatch and reaches no acceptance (RP-12 "
-            f"ruling 61). {route}, then freeze on it."
+            f"an order frozen on nothing takes no dispatch and reaches no acceptance. {route}, "
+            "then freeze on it."
         )
     held = {req.id: req for req in catalog.reqs}
     holders = _live_holders(ledger, order)
@@ -416,9 +409,9 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
         if f"{entry.req}@{entry.revision}" in delivered:
             _refuse(
                 f"{entry.req} at revision {entry.revision} is held: a proceed delivered it there "
-                "(RP-12 ruling 78), so no later order freezes it at that revision (ruling 81). "
+                ", so no later order freezes it at that revision. "
                 "New work on it is a REQ that supersedes it, written with `uv run gz wp req "
-                "new` (rulings 50 and 83)."
+                "new`."
             )
     _check_declared_controls(order, move)
     _check_seal_grows(catalog, ledger, package)
@@ -426,37 +419,36 @@ def _check_frozen(catalog: Catalog, ledger: Ledger, order: Order, move: OrderMov
 
 
 def _check_declared_controls(order: Order, move: OrderMove) -> None:
-    """Refuse a control declared twice: each owes one red-witness point (ruling 268)."""
+    """Refuse a control declared twice: each owes one red-witness point."""
     written = [declared.control for declared in move.declared_controls]
     if twice := sorted({control for control in written if written.count(control) > 1}):
         _refuse(
             f"Order {order.id}'s freeze declares {', '.join(twice)} more than once; a declared "
-            "control owes one red-witness point, <order-id>/red/<kind>:<name> (RP-12 rulings 266 "
-            "and 268). Declare each once."
+            "control owes one red-witness point, <order-id>/red/<kind>:<name>. Declare each once."
         )
 
 
 def _check_not_superseded(successors: dict[str, list[str]], req: str) -> None:
-    """Refuse freezing a superseded REQ, naming every REQ to freeze instead (85, 87)."""
+    """Refuse freezing a superseded REQ, naming every REQ to freeze instead."""
     if (later := successors.get(req)) in (None, []):
         return
     heads = _chain_heads(successors, req)
     instead = (
-        f"Freeze {' or '.join(heads)} instead (ruling 87)."
+        f"Freeze {' or '.join(heads)} instead."
         if heads
         else "Its chain cycles, so no REQ ends it; correct one `supersedes` in "
-        "data/catalog/reqs.json, as `uv run gz validate --catalog` reports (ruling 87)."
+        "data/catalog/reqs.json, as `uv run gz validate --catalog` reports."
     )
     _refuse(
-        f"{req} is superseded by {' and '.join(later)}, so it is retired whole (RP-12 "
-        f"ruling 31) and no order freezes it (ruling 85). {instead}"
+        f"{req} is superseded by {' and '.join(later)}, so it is retired whole and no order "
+        f"freezes it. {instead}"
     )
 
 
 def _chain_heads(successors: dict[str, list[str]], req: str) -> list[str]:
-    """Name every REQ nothing supersedes that ``req``'s chains reach (rulings 85 and 87).
+    """Name every REQ nothing supersedes that ``req``'s chains reach.
 
-    A split gives one REQ two successors (ruling 53), so the chains are a tree. A head
+    A split gives one REQ two successors, so the chains are a tree. A head
     is a REQ no REQ supersedes; a cycle, which only a hand edit makes and the catalog
     validator refuses, has none, so the walk names none for it.
 
@@ -480,7 +472,7 @@ def _chain_heads(successors: dict[str, list[str]], req: str) -> list[str]:
 
 
 def _check_seal_grows(catalog: Catalog, ledger: Ledger, package: WorkPackage) -> None:
-    """Refuse a freeze whose store dropped a path the seal declares (RP-12 ruling 71)."""
+    """Refuse a freeze whose store dropped a path the seal declares."""
     if not footprint_sealed(ledger, package.id):
         return
     stored = store_modules(catalog, package)
@@ -488,7 +480,7 @@ def _check_seal_grows(catalog: Catalog, ledger: Ledger, package: WorkPackage) ->
         store = "work_packages" if package.kind == "repair" else "outcomes"
         _refuse(
             f"{package.id}'s store dropped {', '.join(dropped)}, which an order's freeze "
-            "sealed; a sealed footprint only grows (RP-12 rulings 56 and 71). Restore each "
+            "sealed; a sealed footprint only grows. Restore each "
             f"path in data/catalog/{store}.json, then freeze again."
         )
 
@@ -500,32 +492,31 @@ def _check_successor(catalog: Catalog, ledger: Ledger, order: Order, successor: 
     if held is None or held.id == order.id or held.work_package != order.work_package:
         _refuse(
             f"--superseded-by {successor} is not another order of {order.work_package}; a "
-            "redirect names the order of the same package that supersedes it (RP-12 ruling 75)."
+            "redirect names the order of the same package that supersedes it."
         )
     if state != "opened":
         _refuse(
             f"{successor} is {state or 'not opened'}; a redirect names an order already opened "
-            "with `uv run gz wp order new` and not yet frozen, so it freezes next (RP-12 "
-            "ruling 75)."
+            "with `uv run gz wp order new` and not yet frozen, so it freezes next."
         )
 
 
 def _check_decision_fields(move: OrderMove) -> None:
-    """Refuse a decision missing its own field or carrying another's (RP-12 ruling 73)."""
+    """Refuse a decision missing its own field or carrying another's."""
     own = _DECISION_FIELD[str(move.decision)]
     if own is not None and not (getattr(move, own) or "").strip():
-        _refuse(f"A {move.decision} carries {own.replace('_', '-')} (RP-12 ruling 73).")
+        _refuse(f"A {move.decision} carries {own.replace('_', '-')}.")
     # Another decision's field is refused whenever it is given, blank or not.
     given = {
         f for f in _DECISION_FIELD.values() if f not in {None, ""} and getattr(move, f) is not None
     }
     if others := sorted(given - {own}):
         flags = ", ".join(f"--{f.replace('_', '-')}" for f in others)
-        _refuse(f"A {move.decision} does not carry {flags} (RP-12 ruling 73).")
+        _refuse(f"A {move.decision} does not carry {flags}.")
 
 
 def _check_delivered(ledger: Ledger, order: Order) -> None:
-    """Refuse a proceed on a stopped order whose acceptance never read ready (80, 84).
+    """Refuse a proceed on a stopped order whose acceptance never read ready.
 
     The readiness is the one its `accepted` move booked; a move that booked none
     reads not ready, fail-closed.
@@ -535,13 +526,13 @@ def _check_delivered(ledger: Ledger, order: Order) -> None:
     if order_took_stopping_exit(ledger, order.id) and not ready:
         _refuse(
             f"{order.id} took a stopping exit and its acceptance did not read ready, so it "
-            "delivered nothing to proceed with, and a proceed would hold its REQs (RP-12 "
-            "rulings 78, 80 and 84). Close it as `redirect`, `pause` or `terminate`."
+            "delivered nothing to proceed with, and a proceed would hold its REQs. Close it as "
+            "`redirect`, `pause` or `terminate`."
         )
 
 
 def carried_tags(ledger: Ledger, order_id: str) -> tuple[CarriedTag, ...]:
-    """Read the carries the order's acceptance booked (ruling 184), never re-derived.
+    """Read the carries the order's acceptance booked, never re-derived.
 
     Returns:
         Each carry its `accepted` move booked, or none when it booked none.
@@ -565,10 +556,10 @@ def carried_tags(ledger: Ledger, order_id: str) -> tuple[CarriedTag, ...]:
 
 
 def paused_carried_tags(ledger: Ledger, order_id: str) -> frozenset[str]:
-    """Read the tags a paused order's acceptance carried, which it still clears (ruling 187).
+    """Read the tags a paused order's acceptance carried, which it still clears.
 
-    A pause defers the order with a revisit condition rather than withdrawing it
-    (ruling 30), so the order that carried a tag past acceptance clears it.
+    A pause defers the order with a revisit condition rather than withdrawing it, so the order that
+    carried a tag past acceptance clears it.
 
     Returns:
         The carried tags when the order's Gate 5 closed it as a pause, else none.
@@ -580,7 +571,7 @@ def paused_carried_tags(ledger: Ledger, order_id: str) -> frozenset[str]:
 
 
 def order_paused(ledger: Ledger, order_id: str) -> bool:
-    """Say whether Gate 5 closed the order as a pause, its last close (ruling 30).
+    """Say whether Gate 5 closed the order as a pause, its last close.
 
     Returns:
         True when the order's last close booked the decision ``pause``.
@@ -591,10 +582,10 @@ def order_paused(ledger: Ledger, order_id: str) -> bool:
 
 
 def carried_tags_hung(ledger: Ledger, order_id: str) -> tuple[CarriedTag, ...]:
-    """Read the carries the order's acceptance booked whose tag still hangs (ruling 171).
+    """Read the carries the order's acceptance booked whose tag still hangs.
 
     The one reading of "a carried tag still hangs": Gate 5's pause reads it, and so do
-    the paused order's Restoration dispatch and block (rulings 187 and 188).
+    the paused order's Restoration dispatch and block.
 
     Returns:
         Each booked carry whose tag is hung and not cleared, in booked order.
@@ -607,8 +598,8 @@ def carried_tags_hung(ledger: Ledger, order_id: str) -> tuple[CarriedTag, ...]:
 def holds_paused_carry(ledger: Ledger, order_id: str) -> bool:
     """Whether Gate 5 paused the order with a tag its acceptance carried still hung.
 
-    Such an order still takes the Restoration dispatch that clears it (ruling 187) and
-    the block an out-of-position find books on it (ruling 188).
+    Such an order still takes the Restoration dispatch that clears it and
+    the block an out-of-position find books on it.
 
     Returns:
         True when the order is paused and one of its carried tags still hangs.
@@ -618,7 +609,7 @@ def holds_paused_carry(ledger: Ledger, order_id: str) -> bool:
 
 
 def _check_carry_pause(ledger: Ledger, order: Order, move: OrderMove) -> None:
-    """Refuse every decision but pause while a tag acceptance carried still hangs (ruling 171)."""
+    """Refuse every decision but pause while a tag acceptance carried still hangs."""
     if move.decision == "pause":
         return
     if still := carried_tags_hung(ledger, order.id):
@@ -626,20 +617,20 @@ def _check_carry_pause(ledger: Ledger, order: Order, move: OrderMove) -> None:
         _refuse(
             f"Order {order.id}'s acceptance carried tag(s) that still hang: {named}. While a "
             "carried tag hangs, Gate 5 takes a pause alone, since the surface is still "
-            "isolated (RP-12 ruling 171, on ruling 30's pause). Close it as `pause` with "
+            "isolated (on the ruling's pause). Close it as `pause` with "
             "--revisit-condition; the paused order's Restoration dispatch then clears the "
-            "tag (ruling 187)."
+            "tag."
         )
 
 
 def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> None:
     """Refuse Gate 5 but a pause until every owed point and the final point are signed.
 
-    Rulings 18, 271 and 273. An order never frozen owes no final point (ruling 74), and a
-    pause holds the order while a carried tag may still hang (ruling 171). Every owed
-    point is read again here, since a stopped order's final can be signed while a tag
-    still hangs, and the tag cleared after it owes a clearing point of its own. A red
-    witness holds nothing here (operator ruling 2026-12-29).
+    An order never frozen owes no final point, and a pause holds the order while a
+    carried tag may still hang. Every owed point is read again here, since a stopped
+    order's final can be signed while a tag still hangs, and the tag cleared after it
+    owes a clearing point of its own. A red witness holds nothing here (operator ruling
+    2026-12-29).
     """
     if move.decision == "pause" or order_state(ledger, order.id) == "opened":
         return
@@ -652,16 +643,16 @@ def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> No
         _refuse(
             f"Order {order.id} owes {len(unsigned)} unsigned point(s), "
             f"{', '.join(point.point_id for point in unsigned)}, and Gate 5 waits on every "
-            "point it owes, the final signature notwithstanding (RP-12 rulings 14, 18 and "
-            f"243). Inspect each: {calls}; a pause alone closes without them."
+            f"point it owes, the final signature notwithstanding. Inspect each: {calls}; a pause "
+            "alone closes without them."
         )
     if final_signed(ledger, order.id):
         return
     point = final_point_id(order.id)
     _refuse(
         f"Order {order.id} closes on its final inspection, and {point} carries no accepted "
-        "inspection with no finding after the order's last tag hung or cleared (RP-12 rulings "
-        "14, 271, 273 and 281). Once every other point "
+        "inspection with no finding after the order's last tag hung or cleared. Once every other "
+        "point "
         f"the order owes is signed, mint its QAI dispatch with `uv run gz wp inspect "
         f"{order.work_package} --order {order.id} --point {point} --model <tier>`, relay its "
         f"brief, and import the review with `uv run gz wp acceptance {order.id} review "
@@ -773,13 +764,13 @@ def _check_landed_reqs(catalog: Catalog, ledger: Ledger, order: Order, move: Ord
             _refuse(f"--req {text} is superseded by {' and '.join(later)}; name its successor.")
         if text in delivered:
             _refuse(
-                f"--req {text} is held: a proceed delivered it there (RP-12 ruling 78), so no "
-                "later order closes on it at that revision (ruling 81)."
+                f"--req {text} is held: a proceed delivered it there, so no "
+                "later order closes on it at that revision."
             )
         if (holder := holders.get(entry.req)) not in {None, ""}:
             _refuse(
                 f"--req {text} is in the frozen baseline of live order {holder}; a REQ another "
-                "order's live frozen baseline names is that order's (RP-12 ruling 53)."
+                "order's live frozen baseline names is that order's."
             )
 
 
@@ -828,7 +819,7 @@ def _check_landed(
         _refuse(
             f"Order {order.id} is {state}; a landed close proceeds from opened only, and a "
             "frozen order closes once it is accepted on its own final inspection "
-            "(REQ-0010-landed-close-on-final-point; RP-12 ruling 74)."
+            "(REQ-0010-landed-close-on-final-point)."
         )
     _check_decision_fields(move)
     _check_landed_commits(ledger, order, move, commits)
@@ -844,14 +835,14 @@ def _check_closed(
     move: OrderMove,
     commits: LandedCommitReader | None = None,
 ) -> None:
-    """Check Gate 5 at the order: the words, the decision and its fields (73 to 75, 80, 82, 84)."""
+    """Check Gate 5 at the order: the words, the decision and its fields."""
     if not (move.attestor or "").strip() or not (move.attestation_text or "").strip():
         _refuse(
             f"Order {order.id} closes only through Gate 5: an attestor and the operator's "
             "verbatim words, --attestation-text (AGENTS.md § Attestation)."
         )
     if move.decision is None:
-        _refuse("Gate 5 records one of proceed, redirect, pause or terminate (RP-12 ruling 30).")
+        _refuse("Gate 5 records one of proceed, redirect, pause or terminate.")
     if move.landed:
         _check_landed(catalog, ledger, order, move, commits)
         return
@@ -859,8 +850,8 @@ def _check_closed(
         _refuse(
             f"Order {order.id} was never frozen and holds no REQ, so it closes only as "
             "terminate, or as proceed on landed commits with --landed and --req once its own "
-            "final point is signed for them; a frozen order closes once it is accepted (RP-12 "
-            "ruling 74; REQ-0010-landed-close-on-final-point)."
+            "final point is signed for them; a frozen order closes once it is accepted "
+            "(REQ-0010-landed-close-on-final-point)."
         )
     _check_decision_fields(move)
     _check_carry_pause(ledger, order, move)
@@ -875,23 +866,23 @@ def _check_closed(
 def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
     """Hold commencement on the order's tags: each hung, or none and a stated reason.
 
-    Ruling 108 waits on every tag issued on the order; ruling 117 has an order with
+    The ruling waits on every tag issued on the order; the ruling has an order with
     none commence only on the coordinator's stated no-isolation, refused when a tag
-    is issued; ruling 143 excuses a stopped order, which does no work. Ruling 243
+    is issued; the ruling excuses a stopped order, which does no work. The ruling
     waits on an accepted (I) review at each tag's hanging point.
     """
     stated = move.no_isolation
     if stated is not None and not stated.strip():
         _refuse(
             "--no-isolation is blank. An order with no tag commences on a stated reason that "
-            "the repair isolates nothing (RP-12 ruling 117); state why, or issue the tags."
+            "the repair isolates nothing; state why, or issue the tags."
         )
     tags = order_tags(ledger, order.id)
     if tags.issued and stated is not None:
         _refuse(
             f"Order {order.id} has {len(tags.issued)} tag(s) issued "
             f"({', '.join(tags.issued)}), so it isolates something and --no-isolation is "
-            "refused (RP-12 ruling 117). Commence it without the option once every tag is hung."
+            "refused. Commence it without the option once every tag is hung."
         )
     if order_took_stopping_exit(ledger, order.id):
         return
@@ -899,14 +890,14 @@ def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
         _refuse(
             f"Order {order.id} has no tag issued. An order commences once every surface it "
             "isolates has its tag hung, or on the coordinator's stated reason that it "
-            "isolates nothing (RP-12 rulings 108 and 117). Issue its tags with `uv run gz wp "
+            "isolates nothing. Issue its tags with `uv run gz wp "
             f'tag issue {order.id}`, or commence it with `--no-isolation "<why>"`.'
         )
     if tags.unhung:
         _refuse(
             f"Order {order.id} has tag(s) issued and not hung: {', '.join(tags.unhung)}. It "
             "commences only once every tag issued on it is hung, so no work runs on a "
-            "surface not yet isolated (RP-12 ruling 108). Book a Repair dispatch on the "
+            "surface not yet isolated. Book a Repair dispatch on the "
             f"frozen order (`uv run gz wp dispatch {order.work_package} --order {order.id} "
             "--role Repair --model <tier>`) and have its subagent run `uv run gz wp tag "
             "hang <TAG-id> --dispatch D-<id>` for each, then commence."
@@ -916,7 +907,7 @@ def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
         _refuse(
             f"Order {order.id} has hung tag(s) no inspector has checked: {names}. It "
             "commences only once each tag hanging carries an accepted (I) review with no "
-            "finding, so no work runs on an isolation unchecked (RP-12 rulings 14 and 243). "
+            "finding, so no work runs on an isolation unchecked. "
             f"Mint each point's QAI dispatch with `uv run gz wp inspect {order.work_package} "
             f"--order {order.id} --point <TAG-id>/hang --model <tier>`, relay its brief, and "
             f"import the review with `uv run gz wp acceptance {order.id} review --receipt "
@@ -925,10 +916,10 @@ def _check_commenced(ledger: Ledger, order: Order, move: OrderMove) -> None:
 
 
 def _carrying_lines(ledger: Ledger, order_id: str) -> dict[str, list[str]]:
-    """Map each tag of the order to the open lines that may carry it (ruling 171).
+    """Map each tag of the order to the open lines that may carry it.
 
     A line carries a tag when it is open, graded *due by a named event*, recorded by
-    the coordinator's unstamped call (no dispatch, ruling 114's mark), on the order,
+    the coordinator's unstamped call (no dispatch, the ruling's mark), on the order,
     and cites the tag.
 
     Returns:
@@ -949,7 +940,7 @@ def _carrying_lines(ledger: Ledger, order_id: str) -> dict[str, list[str]]:
 
 
 class CarryStanding(BaseModel):
-    """Each hung tag of an order, read against the lines that may carry it (171, 184, 186)."""
+    """Each hung tag of an order, read against the lines that may carry it."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -961,11 +952,11 @@ class CarryStanding(BaseModel):
 
 
 def carry_standing(ledger: Ledger, order_id: str) -> CarryStanding:
-    """Read each hung tag of the order against its carrying lines, once (rulings 171, 186).
+    """Read each hung tag of the order against its carrying lines, once.
 
     The one reading both the acceptance refusal and the booked carry take: a tag one
     open line carries is carried, a tag no line carries holds acceptance, and a tag two
-    or more lines carry holds it too (ruling 186).
+    or more lines carry holds it too.
 
     Returns:
         The order's carried, uncarried and doubly carried tags, each in issue order.
@@ -985,11 +976,11 @@ def carry_standing(ledger: Ledger, order_id: str) -> CarryStanding:
 
 
 def hung_tag_refusal(ledger: Ledger, order: Order) -> str | None:
-    """Say why a tag the order hung and nobody cleared holds its acceptance (refusal 6).
+    """Say why a tag the order hung and nobody cleared holds its acceptance.
 
-    Ruling 142 refused every hung tag, a stopped order's included (ruling 135), until
-    O4's discrepancy record admitted a carry; ruling 171 admits a tag one open due-by
-    line of the coordinator's cites, and ruling 186 holds a tag two such lines cite.
+    The ruling refused every hung tag, a stopped order's included, until
+    O4's discrepancy record admitted a carry; the ruling admits a tag one open due-by
+    line of the coordinator's cites, and the ruling holds a tag two such lines cite.
     Read by the writer and by `gz wp order accept`, which names it beside its other
     blockers.
 
@@ -1005,7 +996,7 @@ def hung_tag_refusal(ledger: Ledger, order: Order) -> str | None:
             f"Order {order.id} has tag(s) hung, not cleared and not carried: "
             f"{', '.join(standing.uncarried)}. It is accepted only once every tag it hung is "
             "cleared or carried, so no surface is left isolated past acceptance unrecorded "
-            "(refusal 6; RP-12 rulings 129, 142 and 171). To clear one, the coordinator "
+            ". To clear one, the coordinator "
             f"authorizes the clearance (`uv run gz wp tag authorize {first}`), books a "
             f"Restoration dispatch (`uv run gz wp dispatch {order.work_package} --order "
             f"{order.id} --role Restoration --model <tier>`), and its subagent runs `uv run gz "
@@ -1014,14 +1005,14 @@ def hung_tag_refusal(ledger: Ledger, order: Order) -> str | None:
             f"(`uv run gz wp discrepancy record --order {order.id} --tag {first} --grade "
             'due-by-event --due-by "<event>" --source left-broken --slug <slug> --description '
             '"<what>"`); its Gate 5 then takes a pause alone, and the paused order\'s '
-            "Restoration dispatch clears the tag (ruling 187). Then accept."
+            "Restoration dispatch clears the tag. Then accept."
         )
     if standing.doubled:
         named = "; ".join(f"{tag} by {', '.join(ids)}" for tag, ids in standing.doubled)
         refusals.append(
             f"Order {order.id} has tag(s) carried by more than one open line: {named}. One "
-            "line carries a tag, so its due-by event is never chosen silently (RP-12 ruling "
-            "186). Clear all but one, citing the entry or the open issue that settles it "
+            "line carries a tag, so its due-by event is never chosen silently. Clear all but "
+            "one, citing the entry or the open issue that settles it "
             "(`uv run gz wp discrepancy clear <DSC-id> --entry <ENT-id>` or `--ghi <n>`), "
             "then accept."
         )
@@ -1031,31 +1022,31 @@ def hung_tag_refusal(ledger: Ledger, order: Order) -> str | None:
 def _check_accepted(ledger: Ledger, order: Order, move: OrderMove) -> None:
     """Refuse an acceptance that books no readiness, a held tag, or an unstopped one not ready.
 
-    Rulings 86, 142 and 171: a hung tag neither cleared nor carried by one open due-by
-    line holds it whatever its stop (refusal 6), and so does one two lines carry (186).
+    The rulings: a hung tag neither cleared nor carried by one open due-by
+    line holds it whatever its stop, and so does one two lines carry.
     """
     if move.acceptance_ready is None:
         _refuse(
             f"Order {order.id}'s acceptance books whether it read ready, `acceptance_ready`, "
-            "which its Gate 5 reads (RP-12 rulings 84 and 86)."
+            "which its Gate 5 reads."
         )
     if (refusal := hung_tag_refusal(ledger, order)) not in {None, ""}:
         _refuse(refusal)
     if not move.acceptance_ready and not order_took_stopping_exit(ledger, order.id):
         _refuse(
             f"Order {order.id} took no stopping exit, so it is accepted only once its "
-            "acceptance reads ready (RP-12 rulings 60 and 86)."
+            "acceptance reads ready."
         )
 
 
 def _check_not_held(ledger: Ledger, order: Order) -> None:
-    """Refuse a proceed whose baseline another order's proceed already holds (ruling 82)."""
+    """Refuse a proceed whose baseline another order's proceed already holds."""
     held = set(package_held_reqs(ledger, order.work_package))
     baseline = order_baseline(ledger, order.id)
     if twice := sorted(f"{r}@{v}" for r, v in baseline.items() if f"{r}@{v}" in held):
         _refuse(
-            f"{', '.join(twice)} already holds through another order's proceed (RP-12 ruling "
-            f"78), so {order.id}'s proceed would hold it twice (ruling 82). Close it as "
+            f"{', '.join(twice)} already holds through another order's proceed, so {order.id}'s "
+            "proceed would hold it twice. Close it as "
             "`redirect`, `pause` or `terminate`."
         )
 
@@ -1077,7 +1068,7 @@ def _check_move(
         _refuse(
             f"Work package {order.work_package} is {package_state or 'not initiated'}; an order "
             "moves only while its package is initiated and not closed, since the "
-            "package's close reads every order's Gate 5 (RP-12 rulings 2 and 44)."
+            "package's close reads every order's Gate 5."
         )
     if move.to_state == "frozen":
         _check_frozen(catalog, ledger, order, move)
@@ -1093,7 +1084,7 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
     """Say why the order's lifecycle or block refuses the move, or None when it may move.
 
     Read before the move's own checks, by the writer and by the verbs, so a refusal
-    names the lifecycle or the block (RP-12 ruling 59) before readiness or the seal.
+    names the lifecycle or the block before readiness or the seal.
 
     Returns:
         The refusal, or None when the move is the next step and the order is not blocked.
@@ -1101,11 +1092,11 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
     """
     current = order_state(ledger, order.id)
     expected = _NEXT.get(current)
-    # An order never frozen holds no REQ, so Gate 5 may withdraw it (ruling 74).
+    # An order never frozen holds no REQ, so Gate 5 may withdraw it.
     allowed = {expected, "closed"} if current == "opened" else {expected}
     if to_state not in allowed:
         closing = (
-            " An order closes from accepted, or from opened as a terminate (RP-12 ruling 74)"
+            " An order closes from accepted, or from opened as a terminate"
             " or as a proceed on landed commits (REQ-0010-landed-close-on-final-point)."
             if to_state == "closed"
             else ""
@@ -1120,7 +1111,7 @@ def order_move_refusal(ledger: Ledger, order: Order, to_state: str) -> str | Non
         order.id,
         own=lambda hold: (
             f"Order {order.id} is blocked on the {hold.resolver}; it does not move until "
-            f"{hold.lift()} records its resolution (RP-12 rulings 13 and 59)."
+            f"{hold.lift()} records its resolution."
         ),
         acts="moves",
     )
@@ -1136,11 +1127,11 @@ def record_order_transition(
 ) -> OrderTransitionedEvent:
     """Book one lifecycle move for an order, or refuse it and write nothing.
 
-    A proceed on an order a stopping exit excused is refused unless its `accepted`
-    move booked `acceptance_ready` true, fail-closed (rulings 80 and 84). An
-    `accepted` move that books no `acceptance_ready`, or books it false on an order
-    no stopping exit stopped, is refused (ruling 86). A landed close, a proceed from
-    `opened` on landed commits, reads git through *commits* (REQ-0010).
+    A proceed on an order a stopping exit excused is refused unless its `accepted` move
+    booked `acceptance_ready` true, fail-closed. An `accepted` move that books no
+    `acceptance_ready`, or books it false on an order no stopping exit stopped, is
+    refused. A landed close, a proceed from `opened` on landed commits, reads git
+    through *commits* (REQ-0010).
 
     The checks and the write are one act under the ledger's write lock: checked before
     the lock, two writers each passed on a reading the other's row made stale, and two
@@ -1197,7 +1188,7 @@ def _transition_event(
                 if move.to_state == "frozen"
                 else ()
             ),
-            # Ruling 184: acceptance books each carry it admitted, which Gate 5 reads.
+            # Acceptance books each carry it admitted, which Gate 5 reads.
             "carried": (
                 carry_standing(ledger, order.id).carried if move.to_state == "accepted" else ()
             ),

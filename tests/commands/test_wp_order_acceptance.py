@@ -1,6 +1,6 @@
-"""Acceptance on an order and ``gz wp order accept``: RP-12 O2 task 3, act 4.
+"""Acceptance on an order and ``gz wp order accept``: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Ruling 60: `gz wp order accept`
+`docs/governance/RP-0012-contractor-kit.md` § The ruling: `gz wp order accept`
 refuses until the acceptance runtime reads the order ready. The order's
 obligations are its frozen REQs at their frozen revisions, its proofs and reviews
 are recorded under the order's id, a stopped order is excused, and the footprint
@@ -52,19 +52,19 @@ from tests.test_order_ledger import _raised
 from tests.test_tag_rows import seat_hang, seat_issue
 
 _FOOTPRINT = "gzkit.commands.wp_order.footprint_refusal"
-#: The readiness an `accepted` move books (ruling 84), compared by identity.
+#: The readiness an `accepted` move books, compared by identity.
 _READY, _NOT_READY = True, False
 
 
 def _under(receipt: dict[str, object], *dispatch_ids: str) -> dict[str, object]:
-    """Return *receipt* with each dispatch's printed line in its recorded prompt (ruling 238)."""
+    """Return *receipt* with each dispatch's printed line in its recorded prompt."""
     step = dict(receipt["step"])  # ty: ignore[no-matching-overload]
     prompt = "\n".join(["Review the order.", *map(dispatch_line, dispatch_ids)])
     return {**receipt, "step": {**step, "command": [*step["command"], prompt]}}
 
 
 def _as_delivery() -> None:
-    """Re-identify the fixture's package as delivery, in its store, orders and ledger (W29)."""
+    """Re-identify the fixture's package as delivery, in its store, orders and ledger."""
     delivery = _PACKAGE.replace("RP-", "WP-", 1)
     catalog = Path("data") / "catalog"
     store = catalog / "work_packages.json"
@@ -107,7 +107,7 @@ class _OrderAcceptance(_CommencedOrder):
         return proof
 
     def reviewer(self, role: str = "SpecReviewer") -> str:
-        """Book a reviewer dispatch on the order, one review's binding (rulings 238, 241)."""
+        """Book a reviewer dispatch on the order, one review's binding."""
         self.wp("dispatch", _PACKAGE, "--order", _ORDER, "--role", role, "--model", "m",
                 "--req", "REQ-0001-stamp")  # fmt: skip
         return str(self.rows("work_package_dispatched")[-1]["dispatch_id"])
@@ -134,10 +134,10 @@ class _OrderAcceptance(_CommencedOrder):
 
 
 class _ReviewTierCase(_OrderAcceptance):
-    """A repair order's review takes its tier from its dispatch (RP-12 rulings 15, 238 to 241)."""
+    """A repair order's review takes its tier from its dispatch."""
 
     _QAI_ID = "D-00000000000000a1"
-    #: The point a seated QAI dispatch names, its subject (rulings 244 and 245).
+    #: The point a seated QAI dispatch names, its subject.
     _POINT = "TAG-0001-stamp/hang"
 
     @override
@@ -176,7 +176,7 @@ class _ReviewTierCase(_OrderAcceptance):
         return _raised(lambda: record_review(self.root, _ORDER, receipt))
 
     def inspect_under(self, dispatch_id: str, **review: object) -> object:
-        """Import an inspection-stage review under *dispatch_id* (ruling 247)."""
+        """Import an inspection-stage review under *dispatch_id*."""
         receipt = _under(inspection_receipt(self.held.input_digest), dispatch_id)
         receipt = _rewritten(receipt, **review) if review else receipt
         return _raised(lambda: record_review(self.root, _ORDER, receipt))
@@ -186,7 +186,7 @@ class _ReviewTierCase(_OrderAcceptance):
 
 
 class TestTheReviewsCheckTier(_ReviewTierCase):
-    """Each review binds its dispatch's tier, once, on its own order (rulings 238 to 241)."""
+    """Each review binds its dispatch's tier, once, on its own order."""
 
     def test_each_reviewers_dispatch_signs_second_person(self) -> None:
         signers = (("spec", self.reviewer()), ("quality", self.reviewer("QualityReviewer")))
@@ -202,7 +202,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         )
 
     def test_a_delivery_packages_order_reads_no_dispatch(self) -> None:
-        """Ruling 239: only a repair package's order is bound; a delivery one is second person."""
+        """Only a repair package's order is bound; a delivery one is second person."""
         _as_delivery()
         receipt = _receipt(self.held, "spec", verdict="accepted")
         self.assertEqual(record_review(self.root, _ORDER, receipt).check_tier, "second-person")
@@ -229,7 +229,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         self.assertEqual(self.booked_reviews(), 0)
 
     def test_another_orders_or_packages_dispatch_is_refused_and_books_nothing(self) -> None:
-        """Ruling 241: a review is signed only by a dispatch on its own order and package."""
+        """A review is signed only by a dispatch on its own order and package."""
         elsewhere = (
             ("D-00000000000000b1", _PACKAGE, "RO-0002-other"),
             ("D-00000000000000b2", "RP-0002-other", _ORDER),
@@ -241,7 +241,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
                 self.assertEqual(self.booked_reviews(), 0)
 
     def test_a_dispatch_signs_one_review(self) -> None:
-        """Ruling 241: a second review under a dispatch already bound is refused."""
+        """A second review under a dispatch already bound is refused."""
         signer = self.reviewer()
         self.assertIsNone(self.import_under(signer))
         receipt = _under(_receipt(self.held, "quality", verdict="accepted"), signer)
@@ -250,7 +250,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         self.assertEqual(self.booked_reviews(), 1)
 
     def test_a_booked_review_stands_after_its_dispatch_is_voided(self) -> None:
-        """Ruling 240: replay reads the tier booked on the row and re-reads no dispatch."""
+        """Replay reads the tier booked on the row and re-reads no dispatch."""
         self.seat_dispatch("QAI", self._QAI_ID)
         self.assertIsNone(self.inspect_under(self._QAI_ID))
         ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
@@ -261,7 +261,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         )
 
     def test_a_row_booked_before_the_binding_replays_second_person(self) -> None:
-        """Rulings 239 and 240: a repair order's review row with no binding reads second person."""
+        """A repair order's review row with no binding reads second person."""
         receipt = _receipt(self.held, "spec", verdict="accepted")
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
             acceptance_recorded_event(_ORDER, "review", receipt)
@@ -272,7 +272,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         )
 
     def test_an_order_whose_package_left_the_catalog_is_refused(self) -> None:
-        """Ruling 240: the binding unread is refused, never read as second person."""
+        """The binding unread is refused, never read as second person."""
         signer = self.reviewer()
         store = Path("data") / "catalog" / "work_packages.json"
         held = json.loads(store.read_text(encoding="utf-8"))
@@ -284,13 +284,13 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         )
 
     def test_an_order_with_no_package_on_the_ledger_is_refused(self) -> None:
-        """Ruling 240: an order the ledger names no package for binds nothing."""
+        """An order the ledger names no package for binds nothing."""
         receipt = _under(_receipt(self.held, "spec", verdict="accepted"), self.reviewer())
         refusal = _raised(lambda: bind_review(self.root, "RO-0009-unopened", receipt))
         self.assertIsInstance(refusal, ReviewOrderPackageUnknownError)
 
     def test_a_receipt_imported_twice_returns_the_held_review(self) -> None:
-        """Ruling 241 with the duplicate check: a re-import is no second signature."""
+        """The ruling with the duplicate check: a re-import is no second signature."""
         signer = self.reviewer()
         receipt = _under(_receipt(self.held, "spec", verdict="accepted"), signer)
         first = record_review(self.root, _ORDER, receipt)
@@ -298,7 +298,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         self.assertEqual(self.booked_reviews(), 1)
 
     def test_a_catalog_change_leaves_a_booked_review_standing(self) -> None:
-        """Ruling 240: replay reads the booked tier, never the catalog."""
+        """Replay reads the booked tier, never the catalog."""
         self.seat_dispatch("QAI", self._QAI_ID)
         self.assertIsNone(self.inspect_under(self._QAI_ID))
         _as_delivery()
@@ -308,7 +308,7 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
         )
 
     def test_a_row_carrying_a_dispatch_but_no_tier_is_refused_on_replay(self) -> None:
-        """Ruling 240: only a row carrying neither field reads second person."""
+        """Only a row carrying neither field reads second person."""
         receipt = _receipt(self.held, "spec", verdict="accepted")
         row = acceptance_recorded_event(_ORDER, "review", receipt, dispatch_id=self._QAI_ID)
         Ledger(Path(".gzkit") / "ledger.jsonl").append(row)
@@ -316,10 +316,10 @@ class TestTheReviewsCheckTier(_ReviewTierCase):
 
 
 class TestTheInspectionsBinding(_ReviewTierCase):
-    """An inspection takes its own stage and its dispatch's point (rulings 244 and 247)."""
+    """An inspection takes its own stage and its dispatch's point."""
 
     def test_a_qai_dispatch_signs_inspection_on_import_and_on_replay(self) -> None:
-        """Rulings 244 and 247: an inspection books its tier and its dispatch's point."""
+        """An inspection books its tier and its dispatch's point."""
         self.seat_dispatch("QAI", self._QAI_ID)
         receipt = _under(inspection_receipt(self.held.input_digest), self._QAI_ID)
         imported = record_review(self.root, _ORDER, receipt)
@@ -334,25 +334,25 @@ class TestTheInspectionsBinding(_ReviewTierCase):
         )
 
     def test_a_qai_dispatchs_review_of_another_stage_is_refused(self) -> None:
-        """Ruling 247: a QAI dispatch's review takes the inspection stage alone."""
+        """A QAI dispatch's review takes the inspection stage alone."""
         self.seat_dispatch("QAI", self._QAI_ID)
         self.assertIsInstance(self.import_under(self._QAI_ID), ReviewStageTierError)
         self.assertEqual(self.booked_reviews(), 0)
 
     def test_an_inspection_under_a_reviewers_dispatch_is_refused(self) -> None:
-        """Ruling 247: only a QAI dispatch signs an inspection; a reviewer's is second person."""
+        """Only a QAI dispatch signs an inspection; a reviewer's is second person."""
         self.assertIsInstance(self.inspect_under(self.reviewer()), ReviewStageTierError)
         self.assertEqual(self.booked_reviews(), 0)
 
     def test_an_inspection_naming_its_own_point_is_refused(self) -> None:
-        """Ruling 244: the point is the dispatch's subject, never the review's."""
+        """The point is the dispatch's subject, never the review's."""
         self.seat_dispatch("QAI", self._QAI_ID)
         refusal = self.inspect_under(self._QAI_ID, point=self._POINT)
         self.assertIsInstance(refusal, CallerSuppliedReviewPointError)
         self.assertEqual(self.booked_reviews(), 0)
 
     def test_an_inspection_naming_an_obligation_or_closing_a_finding_is_refused(self) -> None:
-        """Ruling 247: an inspection judges its point alone; the buy-back is task 3's."""
+        """An inspection judges its point alone; the buy-back is task 3's."""
         self.seat_dispatch("QAI", self._QAI_ID)
         finding = _finding("f-1", "REQ-0001-stamp")
         closure = {"finding_id": "f-1", "obligation_id": "REQ-0001-stamp", "proof_id": self.held.id}
@@ -408,7 +408,7 @@ class TestTheOrdersContract(_OrderAcceptance):
             resolve_brief(self.root, _ORDER)
 
     def test_a_repair_package_id_runs_no_acceptance_of_its_own(self) -> None:
-        """RP-12 rulings 44 and 64: a repair package's acceptance runs on its orders."""
+        """A repair package's acceptance runs on its orders."""
         with self.assertRaisesRegex(ValueError, "gz wp acceptance <order-id>"):
             resolve_brief(self.root, _PACKAGE)
 
@@ -472,7 +472,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.assertEqual(self.state(), "commenced")
 
     def test_the_footprint_is_named_beside_another_blocker(self) -> None:
-        """Ruling 88: a refusal names a write outside the footprint with every other blocker."""
+        """A refusal names a write outside the footprint with every other blocker."""
         with mock.patch(_FOOTPRINT, return_value="1 changed file outside the footprint"):
             output = self.accept(code=3)
         self.assertIn(f"gz wp acceptance {_ORDER} status", output)
@@ -499,7 +499,7 @@ class TestTheOrdersGate(_OrderAcceptance):
                 "g0", "--exit", "terminate")  # fmt: skip
 
     def hang_a_tag(self) -> str:
-        """Seat a hung tag on the order, the gate under test the verb's own (refusal 6)."""
+        """Seat a hung tag on the order, the gate under test the verb's own."""
         ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
         tag = seat_issue(ledger, 1)
         seat_hang(ledger, 1)
@@ -509,7 +509,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.terminate()
         with mock.patch(_FOOTPRINT, return_value="outside"):
             self.accept()
-        # Ruling 84: excused, yet its readiness is read and booked: no proof, not ready.
+        # Excused, yet its readiness is read and booked: no proof, not ready.
         self.assertEqual(self.state(), "accepted")
         self.assertIs(self.rows("order_transitioned")[-1]["acceptance_ready"], _NOT_READY)
 
@@ -518,7 +518,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         return [blocker for blocker in status.blockers if point in blocker]
 
     def test_an_unsigned_owed_point_holds_readiness_and_names_its_verb(self) -> None:
-        """Rulings 14, 15 and 243: an order reads ready only with every owed point signed."""
+        """An order reads ready only with every owed point signed."""
         self.init()
         point = f"{self.hang_a_tag()}/hang"
         held = self.point_blockers(point)
@@ -528,7 +528,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.assertEqual(self.point_blockers(point), [])
 
     def test_a_hung_tag_is_named_beside_another_blocker(self) -> None:
-        """Refusal 6 and ruling 88: the hung tag and the clear's steps sit with every blocker."""
+        """The hung tag and the clear's steps sit with every blocker."""
         tag = self.hang_a_tag()
         output = self.accept(code=3)
         self.assertIn(f"gz wp acceptance {_ORDER} status", output)
@@ -541,7 +541,7 @@ class TestTheOrdersGate(_OrderAcceptance):
             stream.write(json.dumps(row) + "\n")
 
     def test_a_malformed_tag_row_refuses_the_accept_and_names_its_void(self) -> None:
-        """Ruling 141: the leaf reader's refusal is the verb's exit 3, never a crash."""
+        """The leaf reader's refusal is the verb's exit 3, never a crash."""
         self.seat_raw_row(
             {
                 "schema": "gzkit.ledger.v1",
@@ -554,7 +554,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.assertEqual(self.state(), "commenced")
 
     def test_a_terminated_order_is_refused_for_its_hung_tag_alone(self) -> None:
-        """Rulings 84 and 142: the blockers a stop excuses are not named as refusing it."""
+        """The blockers a stop excuses are not named as refusing it."""
         self.terminate()
         self.hang_a_tag()
         with mock.patch(_FOOTPRINT, return_value="1 changed file outside the footprint"):
@@ -563,7 +563,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.assertNotIn(f"gz wp acceptance {_ORDER} status", output)
 
     def carry(self, tag: str) -> str:
-        """Seat an open coordinator line graded due by a named event citing *tag* (ruling 171)."""
+        """Seat an open coordinator line graded due by a named event citing *tag*."""
         line = DiscrepancyRecordedEvent.model_validate(
             {
                 "event": "discrepancy_recorded",
@@ -583,7 +583,7 @@ class TestTheOrdersGate(_OrderAcceptance):
         return line.discrepancy_id
 
     def test_a_carried_tag_is_accepted_and_the_verb_names_the_carry(self) -> None:
-        """Rulings 171 and 184: the verb books the carry and names it in its output."""
+        """The verb books the carry and names it in its output."""
         self.terminate()
         tag = self.hang_a_tag()
         line = self.carry(tag)
@@ -592,11 +592,11 @@ class TestTheOrdersGate(_OrderAcceptance):
         self.assertEqual(self.state(), "accepted")
         booked = self.rows("order_transitioned")[-1]["carried"]
         self.assertEqual(booked, [{"tag_id": tag, "discrepancy_id": line}])
-        # output-contract: acceptance names each carry (ruling 171)
+        # output-contract: acceptance names each carry
         self.assertIn(f"carried: {tag} on {line}", output)
 
     def test_accept_json_with_a_carry_prints_the_booked_event_alone(self) -> None:
-        """docs/user/manpages/wp-order-accept.md: `--json` outputs the booked event (ruling 184)."""
+        """docs/user/manpages/wp-order-accept.md: `--json` outputs the booked event."""
         self.terminate()
         tag = self.hang_a_tag()
         line = self.carry(tag)
@@ -604,14 +604,14 @@ class TestTheOrdersGate(_OrderAcceptance):
             output = self.wp("order", "accept", _ORDER, "--evidence", "final inspection", "--json")
         try:
             event = json.loads(output)
-        except ValueError as exc:  # ruling 156: output that is not the event fails by assertion
+        except ValueError as exc:  # Output that is not the event fails by assertion
             self.fail(f"--json printed more than the booked event: {exc}")
         booked = self.rows("order_transitioned")[-1]
         self.assertEqual(event, booked)  # the row, its committed ts included (GHI #1420)
         self.assertEqual(event["carried"], [{"tag_id": tag, "discrepancy_id": line}])
 
     def test_a_terminated_order_with_a_hung_tag_is_refused(self) -> None:
-        """Rulings 135 and 142: a stopping exit excuses readiness, never a hung tag."""
+        """A stopping exit excuses readiness, never a hung tag."""
         self.terminate()
         tag = self.hang_a_tag()
         with mock.patch(_FOOTPRINT, return_value=None):
@@ -741,7 +741,7 @@ class TestTheOrdersDeparture(_OrderAcceptance):
         self.assertNotIn("roster changed", blockers)
 
     def test_a_departure_leaves_the_orders_inspections_standing(self) -> None:
-        """Ruling 247: an inspection names no obligation, so no departure moves it out."""
+        """An inspection names no obligation, so no departure moves it out."""
         order, qai, point = "RO-0002-matcher", "D-00000000000000c1", "TAG-0001-stamp/hang"
         self.wp("acceptance", order, "init", "--author", "implementing-session")
         Ledger(Path(".gzkit") / "ledger.jsonl").append(
@@ -825,7 +825,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
         self.assertEqual(self.state(), "commenced")
 
     def test_a_blank_evidence_is_refused_with_the_accept_to_rerun(self) -> None:
-        # output-contract: the refusal's what-failed part and its next step, RP-12 ruling 101;
+        # output-contract: the refusal's what-failed part and its next step, the ruling;
         # the order writer cites no rule here, a guardrail-feedback-prose defect booked apart
         self.init()
         self.approve(self.proof())
@@ -839,7 +839,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
         self.assertEqual(self.state(), "commenced")
 
     def test_a_blocked_order_is_refused_for_its_block_before_its_readiness(self) -> None:
-        """Ruling 59: a blocked order does not move, so its accept names the block."""
+        """A blocked order does not move, so its accept names the block."""
         self.wp(
             "block",
             _PACKAGE,
@@ -872,7 +872,7 @@ class TestTheOrdersAcceptRefusal(_OrderAcceptance):
         self.assertIn("cannot move from commenced", " ".join(output.split()))
 
     def test_a_commenced_order_is_refused_a_close_for_its_lifecycle_first(self) -> None:
-        """Ruling 59: the close names the lifecycle before the call's own faults."""
+        """The close names the lifecycle before the call's own faults."""
         output = self.wp("order", "close", _ORDER, "--decision", "terminate", "--attestor", "g0",
                          "--attestation-text", "stop it", "--evidence", " ", code=3)  # fmt: skip
         self.assertIn("cannot move from commenced", " ".join(output.split()))
@@ -911,7 +911,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         self.assertEqual(self.state(), "closed")
 
     def test_a_stopped_order_whose_acceptance_reads_ready_may_proceed(self) -> None:
-        """Rulings 80 and 84: readiness read and booked at acceptance earns a proceed."""
+        """Readiness read and booked at acceptance earns a proceed."""
         self.init()
         self.approve(self.proof())
         self.wp(
@@ -937,7 +937,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         self.assertEqual(self.state(), "closed")
 
     def test_a_stopped_order_outside_its_footprint_books_not_ready(self) -> None:
-        """Ruling 84: a stopped order's footprint is read, though it is excused."""
+        """A stopped order's footprint is read, though it is excused."""
         self.init()
         self.approve(self.proof())
         self.wp(
@@ -960,9 +960,9 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         self.assertIs(self.rows("order_transitioned")[-1]["acceptance_ready"], _NOT_READY)
 
     def test_readiness_earned_after_acceptance_earns_no_proceed(self) -> None:
-        """Ruling 84: Gate 5 reads the readiness booked at acceptance, not a later one."""
+        """Gate 5 reads the readiness booked at acceptance, not a later one."""
         self.init()
-        self.book_reviewers(3)  # booked while commenced, one per review below (ruling 241)
+        self.book_reviewers(3)  # booked while commenced, one per review below
         self.wp(
             "block",
             _PACKAGE,
@@ -986,11 +986,11 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
         output = self.wp("order", "close", _ORDER, "--decision", "proceed", "--attestor", "g0",
                          "--attestation-text", "it holds", "--residual-risk", "none",
                          "--evidence", "gate 5", code=3)  # fmt: skip
-        self.assertIn("80 and 84", " ".join(output.split()))
+        self.assertIn("with, and a proceed would hold its REQs", " ".join(output.split()))
         self.assertEqual(self.state(), "accepted")
 
     def test_a_stopped_order_past_its_round_bound_books_not_ready(self) -> None:
-        """Ruling 84: the full readiness, the review-round bound included, is booked."""
+        """The full readiness, the review-round bound included, is booked."""
         self.init()
         proof = self.proof()
         self.approve(proof)
@@ -1015,7 +1015,7 @@ class TestAStoppedOrdersGateFive(_OrderAcceptance):
 
 
 class TestTheOrdersGateFive(_OrderAcceptance):
-    """`gz wp order close`: Gate 5 at the order (RP-12 rulings 73 to 77)."""
+    """`gz wp order close`: Gate 5 at the order."""
 
     @override
     def setUp(self) -> None:
@@ -1038,22 +1038,22 @@ class TestTheOrdersGateFive(_OrderAcceptance):
             ("closed", "proceed", "the import holds"),
         )
         self.assertEqual(self.state(), "closed")
-        # output-contract: show's text form names the REQs a proceed holds (ruling 78)
+        # output-contract: show's text form names the REQs a proceed holds
         self.assertIn("  holds: REQ-0001-stamp@1", self.wp("order", "show", _ORDER).splitlines())
         shown = self.json_of(self.wp("order", "show", _ORDER, "--json"))
         self.assertEqual(shown["holds"], {"REQ-0001-stamp": 1})
 
     def test_a_subagents_call_is_refused_and_books_nothing(self) -> None:
-        """Ruling 77: Gate 5 is the operator's act."""
+        """Gate 5 is the operator's act."""
         stamp = {STAMP_ROOT_ENV: Path.cwd().resolve().as_posix(), STAMP_ID_ENV: ""}
         with mock.patch.dict(os.environ, stamp):
             output = self.close("--decision", "proceed", "--residual-risk", "none", code=3)
-        self.assertIn("ruling 77", output)
+        self.assertIn("operator's act, recorded on the operator's own words", output)
         self.assertEqual(self.state(), "accepted")
 
     def test_a_refused_close_names_the_call_to_rerun(self) -> None:
         output = self.close("--decision", "proceed", code=3)
-        self.assertIn("residual-risk (RP-12 ruling 73)", output)
+        self.assertIn("residual-risk", output)
         self.assertIn("re-run `uv run gz wp order close <order-id>", output)
         self.assertEqual(self.state(), "accepted")
 

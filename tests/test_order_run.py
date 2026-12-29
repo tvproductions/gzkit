@@ -1,13 +1,11 @@
-"""The run of an order: dispatch, block and unblock (RP-12 O2 task 3, act 3).
+"""The run of an order: dispatch, block and unblock.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: with `--order`,
-`gz wp dispatch` takes only a REQ the order's freeze holds, at its frozen
-revision, while the order is commenced (ruling 57); `gz wp block --order` holds
-that order alone, its dispatches and lifecycle moves refused until
-`gz wp unblock --order` records the operator's ruling (ruling 59). Every reader of
-a run in flight reads the order's state, so the guard of ruling 40 does not go
-silent on repair work, whose package stays initiated (ruling 44). A refusal
-writes nothing.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: with `--order`, `gz wp dispatch`
+takes only a REQ the order's freeze holds, at its frozen revision, while the order is
+commenced; `gz wp block --order` holds that order alone, its dispatches and lifecycle
+moves refused until `gz wp unblock --order` records the operator's ruling. Every reader
+of a run in flight reads the order's state, so the guard of the ruling does not go
+silent on repair work, whose package stays initiated. A refusal writes nothing.
 """
 
 import tempfile
@@ -121,8 +119,8 @@ class _OrderRun(_OrderCase):
     def unblocked(self, exit_taken: str) -> None:
         """Lift the order's block on *exit_taken*, asserting the unblock answers.
 
-        Ruling 156's form: a wrongful refusal fails an assertion rather than erroring, and an
-        exit on an open order's block is booked (rulings 59 and 199).
+        The ruling's form: a wrongful refusal fails an assertion rather than erroring, and an
+        exit on an open order's block is booked.
         """
         self.assertIsNone(_raised(lambda: self.unblock(exit_taken=exit_taken)))
 
@@ -143,7 +141,7 @@ class _OrderRun(_OrderCase):
 
 
 class DispatchOnAnOrder(_OrderRun):
-    """Ruling 57: an order's dispatch targets only a REQ its freeze holds."""
+    """An order's dispatch targets only a REQ its freeze holds."""
 
     def test_a_frozen_req_is_dispatched_at_its_frozen_revision(self) -> None:
         event = self.dispatch()
@@ -199,7 +197,7 @@ class DispatchOnAnOrder(_OrderRun):
         self.assertEqual(_rows(self.path), before)
 
     def test_another_packages_commenced_order_takes_no_dispatch(self) -> None:
-        """Ruling 44: an order dispatches only as an order of the package the call names."""
+        """An order dispatches only as an order of the package the call names."""
         self.walk_to(
             "commenced",
             order="RO-0003-other",
@@ -215,7 +213,7 @@ class DispatchOnAnOrder(_OrderRun):
         self.refused("bound", self.dispatch)
 
     def test_an_order_whose_package_closed_takes_no_dispatch(self) -> None:
-        """Rulings 44 and 76: the package closes once its orders have, and none works on."""
+        """The package closes once its orders have, and none works on."""
         self.move("accepted", **_PAYLOADS["accepted"])
         self.move("closed", decision="terminate", attestor="g0", attestation_text="stop")
         close = TransitionRequest(
@@ -230,7 +228,7 @@ class DispatchOnAnOrder(_OrderRun):
 
 
 class RepairOnAnOrder(_OrderRun):
-    """Rulings 108, 130 and 131: a Repair dispatch takes a frozen order and no REQ."""
+    """A Repair dispatch takes a frozen order and no REQ."""
 
     def freeze_second(self) -> None:
         self.walk_to(
@@ -252,7 +250,7 @@ class RepairOnAnOrder(_OrderRun):
 
     def test_a_commenced_order_refuses_it(self) -> None:
         refusal = self.refused("frozen order", lambda: self.dispatch("Repair", req=None))
-        self.assertIn("131", refusal)
+        self.assertIn("a Repair dispatch takes a frozen order alone", refusal)
         self.assertIn("uv run gz wp order show", refusal)
 
     def test_it_names_no_req(self) -> None:
@@ -272,7 +270,7 @@ class RepairOnAnOrder(_OrderRun):
 
 
 class RestorationOnAnOrder(_OrderRun):
-    """Ruling 132: a Restoration dispatch takes a commenced order and no REQ."""
+    """A Restoration dispatch takes a commenced order and no REQ."""
 
     def test_a_commenced_order_takes_it_with_the_order_as_its_subject(self) -> None:
         event = self.dispatch("Restoration", req=None)
@@ -285,14 +283,14 @@ class RestorationOnAnOrder(_OrderRun):
         refusal = self.refused(
             "commenced order", lambda: self.dispatch("Restoration", order=_SECOND, req=None)
         )
-        self.assertIn("132", refusal)
+        self.assertIn("a Restoration dispatch takes a commenced order alone", refusal)
 
     def test_it_names_no_req(self) -> None:
         refusal = self.refused("names no REQ", lambda: self.dispatch("Restoration"))
         self.assertIn("without --req", refusal)
 
     def test_a_blocked_commenced_order_refuses_it(self) -> None:
-        """Ruling 59: a blocked order takes no dispatch, the craftsman's among them."""
+        """A blocked order takes no dispatch, the craftsman's among them."""
         self.block()
         self.refused(
             f"Order {_ORDER} is blocked on the operator; it takes no dispatch",
@@ -300,17 +298,17 @@ class RestorationOnAnOrder(_OrderRun):
         )
 
     def test_an_accepted_order_refuses_it(self) -> None:
-        """Ruling 132: Restoration takes a commenced order alone, not an accepted one."""
+        """Restoration takes a commenced order alone, not an accepted one."""
         self.move("accepted", **_PAYLOADS["accepted"])
         refusal = self.refused(
             "is accepted; a Restoration dispatch takes a commenced order",
             lambda: self.dispatch("Restoration", req=None),
         )
-        self.assertIn("132", refusal)
+        self.assertIn("a Restoration dispatch takes a commenced order alone", refusal)
 
 
 class BlockOnAnOrder(_OrderRun):
-    """Ruling 59: `gz wp block --order` holds that order alone."""
+    """`gz wp block --order` holds that order alone."""
 
     def test_the_block_holds_the_order_and_not_its_package(self) -> None:
         event = self.block()
@@ -373,14 +371,14 @@ class BlockOnAnOrder(_OrderRun):
         self.refused("already blocked", self.block)
 
     def test_an_accepted_order_takes_no_block(self) -> None:
-        """RP-12 ruling 69: final inspection is done; Gate 5's outcomes remain."""
+        """Final inspection is done; Gate 5's outcomes remain."""
         self.move("accepted", **_PAYLOADS["accepted"])
         refusal = self.refused("accepted", self.block)
         # output-contract: the recovery step is the refusal's contract
         self.assertIn("closes through Gate 5", refusal)
 
     def test_an_order_not_opened_or_closed_is_not_sent_to_gate_5_by_the_refusal(self) -> None:
-        """Ruling 69's next step is an accepted order's alone: no other refusal names it."""
+        """The ruling's next step is an accepted order's alone: no other refusal names it."""
         self.move("accepted", **_PAYLOADS["accepted"])
         self.move("closed", decision="terminate", attestor="g0", attestation_text="stop")
         for order, state in ((_SECOND, "not opened"), (_ORDER, "closed")):
@@ -390,7 +388,7 @@ class BlockOnAnOrder(_OrderRun):
                 self.assertNotIn("closes through Gate 5", refusal)
 
     def test_a_block_names_its_reason_and_thedecision_owed(self) -> None:
-        """Ruling 59: a block carries why the order cannot proceed and what the operator owes."""
+        """A block carries why the order cannot proceed and what the operator owes."""
         for reason, next_action in (("  ", "rule on it"), ("refuted", "  ")):
             request = BlockRequest(
                 trigger="operator-decision",
@@ -408,7 +406,7 @@ class BlockOnAnOrder(_OrderRun):
                 )
 
     def test_another_packages_commenced_order_takes_no_block(self) -> None:
-        """Ruling 59: a block on an order holds only an order of the package the call names."""
+        """A block on an order holds only an order of the package the call names."""
         self.walk_to(
             "commenced",
             order="RO-0003-other",
@@ -422,7 +420,7 @@ class BlockOnAnOrder(_OrderRun):
                 self.refused(order, lambda order=order: self.block(order=order))
 
     def test_an_unblock_with_no_exit_spends_none_for_the_next_block(self) -> None:
-        """Ruling 69's exits are counted from the exits taken; an unblock without one takes none."""
+        """Exits are counted from the exits taken; an unblock without one takes none."""
         self.dispatch()
         self.block()
         self.unblock()
@@ -432,10 +430,10 @@ class BlockOnAnOrder(_OrderRun):
 
 
 class OrderOnADeliveryPackage(_OrderRun):
-    """A work order's run is not built yet, so a run verb refuses its --order (RP-5)."""
+    """A work order's run is not built yet, so a run verb refuses its --order."""
 
     def test_each_run_verb_refuses_an_order_on_a_delivery_package_in_three_parts(self) -> None:
-        # output-contract: guardrail-feedback-prose's three parts, RP-12 rulings 44 and 103
+        # output-contract: guardrail-feedback-prose's three parts, the rulings
         delivery = _package("WP-0005-feat", "work")
         self.catalog = self.catalog.model_copy(
             update={"work_packages": (*self.catalog.work_packages, delivery)}
@@ -473,14 +471,14 @@ class OrderOnADeliveryPackage(_OrderRun):
                 self.assertEqual(
                     self.refused("not built yet", call),
                     "Package WP-0005-feat is a work package, and a work order's dispatch, block "
-                    "and unblock are not built yet: its order opens and freezes only (RP-5, the "
+                    "and unblock are not built yet: its order opens and freezes only (the "
                     f"operator's ruling of 2026-12-22). Leave {_ORDER} as it stands until they "
                     "land.",
                 )
 
 
 class UnblockOnAnOrder(_OrderRun):
-    """Only `gz wp unblock --order` lifts an order's block (ruling 59)."""
+    """Only `gz wp unblock --order` lifts an order's block."""
 
     def test_the_operators_ruling_clears_the_orders_block(self) -> None:
         self.block()
@@ -515,15 +513,15 @@ class UnblockOnAnOrder(_OrderRun):
         self.refused("not blocked", self.unblock)
 
     def test_an_unblock_of_an_unblocked_order_reads_in_three_parts(self) -> None:
-        # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
+        # output-contract: guardrail-feedback-prose's three parts, the ruling
         self.assertEqual(
             self.refused("not blocked", self.unblock),
             f"Order {_ORDER} is not blocked; an unblock records the resolver's answer on an open "
-            "stop (RP-12 ruling 59). Read the run's position with `uv run gz wp runs`.",
+            "stop. Read the run's position with `uv run gz wp runs`.",
         )
 
     def test_an_order_outside_the_package_reads_in_three_parts(self) -> None:
-        # output-contract: guardrail-feedback-prose's three parts, RP-12 ruling 101
+        # output-contract: guardrail-feedback-prose's three parts, the ruling
         for order, where, step in (
             (
                 "RO-0003-other",
@@ -546,8 +544,7 @@ class UnblockOnAnOrder(_OrderRun):
                 self.assertEqual(
                     self.refused("not one of", lambda order=order: self.unblock(order=order)),
                     f"Order {order!r} is {where}; it is not one of {_PACKAGE}'s orders; a "
-                    "run verb's --order takes an order of the package it names (RP-12 rulings 57 "
-                    f"and 59). {step}",
+                    f"run verb's --order takes an order of the package it names. {step}",
                 )
 
     def test_a_package_unblock_does_not_lift_an_orders_block(self) -> None:
@@ -576,7 +573,7 @@ class UnblockOnAnOrder(_OrderRun):
         self.assertEqual(held[0].order, _SECOND)
 
     def test_a_stopped_orders_refusal_names_the_order(self) -> None:
-        # output-contract: the refusal's what-failed part, RP-12 ruling 101
+        # output-contract: the refusal's what-failed part, the ruling
         self.reach_the_bound()
         self.block()
         self.unblocked("terminate")
@@ -587,11 +584,14 @@ class UnblockOnAnOrder(_OrderRun):
         )
 
     def test_a_stopped_order_never_ready_does_not_close_as_proceed(self) -> None:
-        """Rulings 80 and 84: the writer reads the readiness booked at acceptance."""
+        """The writer reads the readiness booked at acceptance."""
         self.block()
         self.unblocked("terminate")
         self.move("accepted", acceptance_ready=False)
-        self.refused("rulings 78, 80 and 84", lambda: self.move("closed", **_CLOSE))
+        self.refused(
+            "took a stopping exit and its acceptance did not read ready",
+            lambda: self.move("closed", **_CLOSE),
+        )
         self.setUp()
         self.block()
         self.unblocked("terminate")
@@ -599,7 +599,7 @@ class UnblockOnAnOrder(_OrderRun):
         self.assertEqual(self.move("closed", **_CLOSE).decision, "proceed")
 
     def test_readiness_is_booked_at_acceptance_alone(self) -> None:
-        """Ruling 84: `acceptance_ready` is a field of the accepted move only."""
+        """`acceptance_ready` is a field of the accepted move only."""
         self.move("accepted", **_PAYLOADS["accepted"])
         self.refused(
             "does not carry acceptance_ready",
@@ -607,18 +607,20 @@ class UnblockOnAnOrder(_OrderRun):
         )
 
     def test_a_proceed_on_a_req_another_proceed_holds_is_refused(self) -> None:
-        """Ruling 82: a stopped order's REQ refrozen and proceeded is not held twice."""
+        """A stopped order's REQ refrozen and proceeded is not held twice."""
         self.block()
         self.unblocked("terminate")
         self.walk_to("accepted", order=_SECOND)
         self.move("closed", order=_SECOND, **_CLOSE)
         self.move("accepted", acceptance_ready=True)
-        self.refused("ruling 82", lambda: self.move("closed", **_CLOSE))
+        self.refused(
+            "already holds through another order's proceed", lambda: self.move("closed", **_CLOSE)
+        )
         stop = {"decision": "terminate", "attestor": "g0", "attestation_text": "stop"}
         self.assertEqual(self.move("closed", **stop).decision, "terminate")
 
     def test_a_stopped_orders_req_may_be_frozen_again(self) -> None:
-        """Ruling 53: a stopped order's REQ is not stranded; a later order may freeze it."""
+        """A stopped order's REQ is not stranded; a later order may freeze it."""
         self.move("opened", order=_SECOND, **_PAYLOADS["opened"])
         self.refused("RO-0001-import", lambda: self.move("frozen", order=_SECOND, **_FREEZE))
         self.block()
@@ -629,7 +631,7 @@ class UnblockOnAnOrder(_OrderRun):
 
 
 class OrderFence(_OrderRun):
-    """Ruling 58: an accepted, blocked or stopped order holds the production-write fence."""
+    """An accepted, blocked or stopped order holds the production-write fence."""
 
     def fences(self) -> list[tuple[str, str | None, str]]:
         root = Path(self._dir.name)
@@ -656,7 +658,7 @@ class OrderFence(_OrderRun):
         self.assertEqual(self.fences(), [(_PACKAGE, _ORDER, "stopped")])
 
     def test_a_blocked_frozen_order_fences_its_footprint_not_the_tree(self) -> None:
-        """Rulings 58 and 116: before commencement an order holds its footprint alone."""
+        """Before commencement an order holds its footprint alone."""
         self.walk_to(
             "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
         )
@@ -670,7 +672,7 @@ class OrderFence(_OrderRun):
 
 
 class FrozenOrderFence(_OrderRun):
-    """Rulings 116, 145 and 147: a frozen order fences its sealed footprint until it commences."""
+    """A frozen order fences its sealed footprint until it commences."""
 
     @override
     def setUp(self) -> None:
@@ -686,7 +688,7 @@ class FrozenOrderFence(_OrderRun):
         )
 
     def _read(self, read: Callable[[], object]) -> object:
-        """Run one fence read, asserting it answers and never crashes (RP-12 ruling 156).
+        """Run one fence read, asserting it answers and never crashes.
 
         Returns:
             What the read returned.
@@ -706,7 +708,7 @@ class FrozenOrderFence(_OrderRun):
         return cast("str | None", self._read(lambda: work_package_write_refusal(self.root, path)))
 
     def test_a_frozen_order_fences_its_sealed_footprint(self) -> None:
-        """Ruling 116: the footprint sealed at the order's freeze (ruling 56)."""
+        """The footprint sealed at the order's freeze."""
         self.freeze_second()
         (fence,) = self._fences()
         self.assertEqual(
@@ -715,25 +717,25 @@ class FrozenOrderFence(_OrderRun):
         )
 
     def test_a_footprint_write_is_refused_and_one_outside_passes(self) -> None:
-        """Ruling 116: a write outside the footprint passes; one inside is held."""
+        """A write outside the footprint passes; one inside is held."""
         self.freeze_second()
         self.assertIsNotNone(self._write("src/stamp.py"))
         self.assertIsNone(self._write("src/other.py"))
 
     def test_the_frozen_check_runs_alone_above_the_demotion(self) -> None:
-        """Ruling 146: the hook's pre-demotion check reads only a frozen order's footprint."""
+        """The hook's pre-demotion check reads only a frozen order's footprint."""
         self.freeze_second()
         self.assertIsNotNone(self._frozen("src/stamp.py"))
         self.assertIsNone(self._frozen("src/other.py"))
 
     def test_the_frozen_check_ignores_a_tree_fence(self) -> None:
-        """Ruling 146: every other fence keeps its demotion, ruling 58's included."""
+        """Every other fence keeps its demotion, the ruling's included."""
         self.block()
         self.assertIsNotNone(self._write("src/other.py"))
         self.assertIsNone(self._frozen("src/other.py"))
 
     def test_a_stopped_orders_close_lifts_its_fence(self) -> None:
-        """Ruling 58: an order holds the fence only while commenced or accepted, never closed."""
+        """An order holds the fence only while commenced or accepted, never closed."""
         self.block()
         self.unblocked("terminate")
         self.assertEqual([f.reason for f in self._fences() if f.order == _ORDER], ["stopped"])
@@ -742,17 +744,17 @@ class FrozenOrderFence(_OrderRun):
         self.assertEqual([f for f in self._fences() if f.order == _ORDER], [])
 
     def test_commencement_lifts_the_frozen_fence(self) -> None:
-        """Ruling 116: the footprint is held only while the order is frozen."""
+        """The footprint is held only while the order is frozen."""
         self.commence_second()
         self.assertEqual(self._fences(), ())
 
     def test_tests_stay_open_under_a_frozen_fence(self) -> None:
-        """Ruling 145: the fence holds production writes, `src/`, alone."""
+        """The fence holds production writes, `src/`, alone."""
         self.freeze_second()
         self.assertIsNone(self._write("tests/test_stamp.py"))
 
     def test_an_empty_seal_fences_the_whole_tree(self) -> None:
-        """Ruling 147: a frozen order whose seal names nothing fails closed."""
+        """A frozen order whose seal names nothing fails closed."""
         seated = OrderTransitionedEvent(
             event="order_transitioned",
             id=_SECOND,
@@ -769,12 +771,12 @@ class FrozenOrderFence(_OrderRun):
         self.assertIsNotNone(self._frozen("src/anything.py"))
 
     def test_a_frozen_fence_names_its_order(self) -> None:
-        """Ruling 116: the frozen fence is an order's; one with no order is refused."""
+        """The frozen fence is an order's; one with no order is refused."""
         with self.assertRaises(ValueError):
             FencedPackage(work_package=_PACKAGE, reason="frozen")
 
     def test_the_refusal_names_the_tags_and_the_commencement(self) -> None:
-        """Rulings 108 and 116: the recovery is the hang and the commence, not a dispatch."""
+        """The recovery is the hang and the commence, not a dispatch."""
         self.freeze_second()
         refusal = self._write("src/stamp.py") or ""
         # output-contract: the next step names the tag log, the hang and the commence
@@ -782,18 +784,18 @@ class FrozenOrderFence(_OrderRun):
             self.assertIn(named, refusal)
 
     def test_the_refusal_says_the_order_is_frozen_and_what_it_holds(self) -> None:
-        """Refusal 2 and ruling 147: the why names the freeze, then the footprint or the tree."""
+        """The why names the freeze, then the footprint or the tree."""
         self.freeze_second()
         footprint = self._write("src/stamp.py") or ""
         self.seat_frozen("RP-0003-other", ())
         tree = self._frozen("src/anything.py") or ""
-        # output-contract: refusal 2 says why the write is held, before the recovery
+        # output-contract: the refusal says why the write is held, before the recovery
         self.assertIn("frozen and not commenced", footprint)
         self.assertIn("its sealed footprint", footprint)
         self.assertIn("the whole tree, its seal empty", tree)
 
     def test_a_change_order_after_the_seal_widens_what_the_frozen_order_holds(self) -> None:
-        """Rulings 56 and 116: the fence reads the seal plus each later change order."""
+        """The fence reads the seal plus each later change order."""
         self.freeze_second()
         self.assertIsNone(self._frozen("src/extra.py"))
         request = ChangeRequest(
@@ -807,13 +809,13 @@ class FrozenOrderFence(_OrderRun):
         self.assertIsNotNone(self._frozen("src/extra.py"))
 
     def test_a_footprint_path_outside_src_stays_open_above_the_demotion(self) -> None:
-        """Ruling 145: the pre-demotion check holds production writes alone, a footprint's too."""
+        """The pre-demotion check holds production writes alone, a footprint's too."""
         self.seat_frozen("RP-0003-other", ("tests/test_stamp.py",))
         self.assertIsNone(self._frozen("tests/test_stamp.py"))
         self.assertIsNone(self._write("tests/test_stamp.py"))
 
     def test_an_unreadable_ledger_holds_a_production_write_above_the_demotion(self) -> None:
-        """Ruling 148: the pre-demotion check fails closed when the fence cannot read."""
+        """The pre-demotion check fails closed when the fence cannot read."""
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write("{not json\n")
         (fence,) = self._fences()
@@ -846,12 +848,12 @@ class InFlightOnAnOrder(_OrderRun):
         return held
 
     def test_an_unclaimed_order_dispatch_for_another_root_is_open(self) -> None:
-        """Ruling 40's guard does not go silent on repair work."""
+        """The ruling's guard does not go silent on repair work."""
         event = self.dispatch()
         self.assertEqual(self.open_dispatches(), [event.dispatch_id])
 
     def test_an_unclaimed_repair_dispatch_on_a_frozen_order_is_open(self) -> None:
-        """Ruling 40's guard does not go silent on a Repair dispatch before commencement."""
+        """The ruling's guard does not go silent on a Repair dispatch before commencement."""
         self.walk_to(
             "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
         )
@@ -864,7 +866,7 @@ class InFlightOnAnOrder(_OrderRun):
         self.assertEqual(self.open_dispatches(), [event.dispatch_id])
 
     def test_a_dispatch_of_a_closed_order_is_not_open(self) -> None:
-        """Ruling 40's guard reads runs in flight; a closed order's run is over."""
+        """The ruling's guard reads runs in flight; a closed order's run is over."""
         self.dispatch()
         self.move("accepted", **_PAYLOADS["accepted"])
         self.move("closed", decision="terminate", attestor="g0", attestation_text="stop")
@@ -895,7 +897,7 @@ class InFlightOnAnOrder(_OrderRun):
         self.assertEqual([run.order for run in self.runs()], [_ORDER])
 
     def test_a_frozen_order_holding_a_live_dispatch_is_in_flight(self) -> None:
-        """Ruling 136: the run view reads a frozen order's dispatch as ruling 134's guard does."""
+        """The run view reads a frozen order's dispatch as the ruling's guard does."""
         self.walk_to(
             "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
         )
@@ -907,7 +909,7 @@ class InFlightOnAnOrder(_OrderRun):
         )
 
     def test_a_frozen_order_whose_dispatch_is_voided_is_not_in_flight(self) -> None:
-        """Ruling 136: a voided dispatch is no dispatch (ruling 42), so the order reads unrun."""
+        """A voided dispatch is no dispatch, so the order reads unrun."""
         self.walk_to(
             "frozen", order=_SECOND, baseline=(BaselinedReq(req="REQ-0002-import", revision=1),)
         )
@@ -917,7 +919,7 @@ class InFlightOnAnOrder(_OrderRun):
 
 
 class OrderFenceRecovery(unittest.TestCase):
-    """The refusal names the order and the step that lifts it (ruling 58)."""
+    """The refusal names the order and the step that lifts it."""
 
     def refusals(self, reason: str) -> tuple[str, str]:
         held = [decision_owed(_PACKAGE, _ORDER)] if reason == "blocked" else []
@@ -959,7 +961,7 @@ class OrderFenceRecovery(unittest.TestCase):
                     self.assertIn(f"order {_ORDER}", message)
 
     def test_the_why_names_the_order_or_the_package_fenced(self) -> None:
-        # output-contract: the fence message's why part, RP-12 ruling 101
+        # output-contract: the fence message's why part, the ruling
         order = FencedPackage.model_validate(
             {
                 "work_package": _PACKAGE,
@@ -977,7 +979,7 @@ class OrderFenceRecovery(unittest.TestCase):
                 (
                     f"order {_ORDER} of work package {_PACKAGE} is blocked, and `gz wp dispatch "
                     "--order` refuses implementing work on it, so a write here would step "
-                    "around that refusal (RP-12 ruling 58)"
+                    "around that refusal"
                 ),
             ),
             (
@@ -1004,7 +1006,7 @@ class OrderFenceRecovery(unittest.TestCase):
             self.assertIn(f"gz wp order accept {_ORDER} --evidence", message)
 
     def test_an_accepted_or_stopped_order_names_gate_5_at_the_order(self) -> None:
-        """Gate 5 at the order lifts the fence (rulings 58, 73): the refusal names it."""
+        """Gate 5 at the order lifts the fence: the refusal names it."""
         for reason in ("accepted", "stopped"):
             for message in self.refusals(reason):
                 with self.subTest(reason=reason):

@@ -1,4 +1,4 @@
-"""The hexagon test gates as a ``gz validate`` scope (RP-7, change order of 2026-11-12).
+"""The hexagon test gates as a ``gz validate`` scope (change order of 2026-11-12).
 
 Holds every test module covering a hexagon region to ``.gzkit/rules/tests.md``
 § Hexagon tests, three rules at once:

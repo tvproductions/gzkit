@@ -71,9 +71,9 @@ _POST_SNAPSHOT_DEFAULT_ADDITIONS: tuple[str, ...] = (
     "commit_trailers",
     "rule_version_markers",
     "invariant_witness",
-    # sensitivity — RE-TIERED explicit -> default 2026-11-13, operator-ruled under RP-7
-    # held ruling H6 ("A: Wire into gz check"): scorecard row 48 scores the security
-    # floor Mechanical on this scope, and nothing ran it (RP-7 finding F2).
+    # sensitivity — RE-TIERED explicit -> default 2026-11-13, operator-ruled under the operator's
+    # ruling ("A: Wire into gz check"): scorecard row 48 scores the security floor Mechanical on
+    # this scope, and nothing ran it (RP-0007 finding F2).
     "sensitivity",
     # wheel_path_literals — environment-rooted path literals in wheel-shipped
     # instruction text (GHI #900). DEFAULT tier deliberately, on the same
@@ -97,8 +97,8 @@ _POST_SNAPSHOT_DEFAULT_ADDITIONS: tuple[str, ...] = (
     # from a unit test under GHI #1370; DEFAULT tier on the
     # wheel_path_literals reasoning.
     "canon_relative_links",
-    # mode_contract_accepted — RP-12's § Mode Contract Accepted check (ruling
-    # 275); DEFAULT tier and CRITICAL, a kit control on out of service too.
+    # mode_contract_accepted — RP-0012's § Mode Contract Accepted check; DEFAULT tier and CRITICAL,
+    # a kit control on out of service too.
     "mode_contract_accepted",
     # related_skill_citations — a prompt-audit prose fence (GHI #1381), ported
     # from a unit test under GHI #1370; DEFAULT tier on the
@@ -155,11 +155,11 @@ _POST_SNAPSHOT_DEFAULT_ADDITIONS: tuple[str, ...] = (
     # 21 bare ids accumulated between runs.
     "pending_renames",
     # hexagon_dependencies — the hexagon's dependency rules over the whole package,
-    # read from the package map (RP-15 tranche 6). DEFAULT tier: the policy test
-    # sharing its checker runs only when its own file changes (RP-7 finding F22).
+    # read from the package map. DEFAULT tier: the policy test
+    # sharing its checker runs only when its own file changes (RP-0007 finding F22).
     "hexagon_dependencies",
     # hexagon_tests — the hexagon test gates over every test module covering a region
-    # of the package map (RP-7, change order of 2026-11-12). DEFAULT tier: each gate
+    # of the package map (change order of 2026-11-12). DEFAULT tier: each gate
     # is a check on a per-change gate.
     "hexagon_tests",
 )
@@ -237,9 +237,9 @@ _POST_SNAPSHOT_EXPLICIT_ADDITIONS: frozenset[str] = frozenset(
         # ledger's open MX sessions. `in_check` from the outset, because the guards
         # shipped with no caller and a gate behind a remembered flag bounds nothing.
         "mx_hardening",
-        # The identity seam's ratchet and resolution check (drydock RO-2). Explicit
+        # The identity seam's ratchet and resolution check (RP-0002). Explicit
         # tier: its subject is the id grammar outside the seam and every cited id.
-        # `in_check` from the outset, as RO-2's witness binds on every change.
+        # `in_check` from the outset, as RP-0002's witness binds on every change.
         "id_seam",
         # The identifier module's table of kinds held to the requirements model § 13.2
         # (RP-0002). Explicit tier: its subject is one canon table and one module.
@@ -249,14 +249,14 @@ _POST_SNAPSHOT_EXPLICIT_ADDITIONS: frozenset[str] = frozenset(
         # grammar defined outside the requirements model § 13. Explicit tier: its subject
         # is the live text. `in_check` from the outset, as RP-0002's line binds every change.
         "one_home_terms",
-        # The RO-9 witness (Astral discipline). Explicit tier: its subject is the
+        # The RP-0009 witness (Astral discipline). Explicit tier: its subject is the
         # project facts uv, Ruff and ty read. `in_check` from the outset.
         "astral_discipline",
-        # The Lizard C/C/C ceiling (RO-9 tranche 4, GHI #1183). Explicit tier: its
+        # The Lizard C/C/C ceiling (GHI #1183). Explicit tier: its
         # subject is the Python the wheel ships. `in_check` from the outset, as it
         # holds the ceiling xenon held on every commit.
         "complexity_ceiling",
-        # The requirements catalog (drydock RO-3). Explicit tier: its subject is
+        # The requirements catalog (RP-0003). Explicit tier: its subject is
         # data/catalog/. `in_check` from the outset, as the catalog is canon.
         "catalog",
     }

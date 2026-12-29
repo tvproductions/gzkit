@@ -180,7 +180,7 @@ class TestGitSyncCommand(unittest.TestCase):
 
 
 class TestSkipGuardCoversEveryComplexityHook(unittest.TestCase):
-    """A SKIP naming any complexity hook, or `all`, is refused (RO-9 tranche 4)."""
+    """A SKIP naming any complexity hook, or `all`, is refused."""
 
     def test_each_hook_id_and_all_disable_complexity(self) -> None:
         from gzkit.git_sync import _skip_disables_complexity
@@ -199,7 +199,7 @@ class TestSkipGuardCoversEveryComplexityHook(unittest.TestCase):
         """Each guarded id is a declared complexity hook or the advisor's replacement.
 
         A retired hook left in the set guards nothing, and a complexity hook missing
-        from it can be skipped unrefused (complexipy's retirement, RO-9 tranche 4).
+        from it can be skipped unrefused (complexipy's retirement).
         """
         import yaml
 

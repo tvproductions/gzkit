@@ -12,7 +12,7 @@ paths:
 
 # MX Mode (Maintenance Hangar) (gzkit)
 
-> **Rule version:** `1.19.0` — every opening cites its return to service package: `gz mx enter --rts` (W32, GHI #1303; act 4, operator, 2026-12-10, *"A"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
+> **Rule version:** `1.19.0` — every opening cites its return to service package: `gz mx enter --rts` (GHI #1303; operator, 2026-12-10, *"A"*); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#mx-modemd).
 
 ## Non-negotiable rules
 
@@ -78,7 +78,7 @@ a control or its standard, is out of service. Every opening has a return to serv
 governors off the work still takes care: running past a disabled limit is a deliberate act of
 diagnosis or test, noted as such. `gz mx enter --rts <RTS-id>` requires the package, an
 `RTS-nnnn-<slug>` record, its level agreeing with the package's specification, and the close
-names it (contract § Rulings of 2026-12-10, act 4; GHI #1303). **(Advisory until GHI #1304
+names it (contract § Rulings of 2026-12-10; GHI #1303). **(Advisory until GHI #1304
 lands:** `gz mx enter` still takes `--level`.**)**
 
 ### Safe mode: ceremony suspended under a contract
@@ -98,7 +98,7 @@ say which mode is open; the awareness banner names it every turn.
 - **What it records:** every task is one commit with its `Task:` trailer, no long check per
   task (the slow alarms are off, `gzkit.mx.alarms`; ruling 2026-10-25), lint debt swept by the task that lints it (2026-10-27), what it leaves broken on the
   contract's list of discrepancies, and one maintenance-record entry per task; the contract's
-  passage log is a closed dated record (W37, W50).
+  passage log is a closed dated record.
 - **The contract is pinned** (operator ruling 2026-10-18, *"Hash at entry + amend event"*):
   `mx_session_opened` carries the contract's SHA-256 and the bodies of its § What is
   suspended and § Exit sections, and each commit that changes the contract while the session
@@ -109,7 +109,7 @@ say which mode is open; the awareness banner names it every turn.
   lines name it (ruling 2026-10-25).
 - **How it ends:** the contract's exit conditions, then `gz mx exit`, the same hard gate, which
   holds the marker after its re-run; the handback is drafted, and the operator's ratification,
-  the return-to-service words, closes the flag (W48). Until RP-0 builds that, the verb removes the
+  the return-to-service words, closes the flag. Until RP-0000 builds that, the verb removes the
   marker at once and the handback follows it.
 - **Doctrine and template:** `docs/governance/safe-mode-doctrine.md` (the drydock and the
   repair order; safe mode is an occasional flip inside the standing maintenance mode) and
@@ -159,7 +159,7 @@ guards protect — it does NOT mean ownership relaxes. In the hangar:
 ### Operate the skill, not the shell
 
 The operator rules entry, exit and lease renewal; the agent performs each through the `gz-mx`
-skill on the operator's word (W47); the skill invokes `gz mx`; agents do not shell out to
+skill on the operator's word; the skill invokes `gz mx`; agents do not shell out to
 `gz mx enter` or `gz mx exit` directly.
 
 ## Do Not

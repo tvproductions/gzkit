@@ -153,7 +153,7 @@ class NonBehaviorControlError(ValueError):
         super().__init__("Non-BEHAVIOR obligations use their canonical proof resolver")
 
 
-#: What acceptance reads a contract from: a brief, or a work package (RO-14 act 5).
+#: What acceptance reads a contract from: a brief, or a work package.
 AcceptanceSource = Path | PackageContract
 
 # These sections carry workflow history, not the contract being accepted. All

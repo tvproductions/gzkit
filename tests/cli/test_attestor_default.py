@@ -56,21 +56,21 @@ _HUMAN_ACT = frozenset(
         "gz mx repair",
         "gz ledger correct",
         "gz obpi acceptance",
-        # RO-14 act 5: the same human-review ruling, on a work package.
+        # RP-0014: the same human-review ruling, on a work package.
         "gz wp acceptance",
         # GHI #1161: records the operator's own act of reviewing a canary's mutant.
         "gz canary review",
-        # RO-5 tranche 2: closing a work package is Gate 5, the operator's own act.
+        # RP-0005: closing a work package is Gate 5, the operator's own act.
         "gz wp close",
-        # RP-12 O2 task 4: closing an order is Gate 5 at the order, the operator's own act.
+        # RP-0012: closing an order is Gate 5 at the order, the operator's own act.
         "gz wp order close",
-        # RP-12 rulings 221 and 225: the operator's rungs of the change ladder are their act.
+        # The operator's rungs of the change ladder are their act.
         "gz wp change",
-        # RP-12 rulings 222, 223 and 225: the operator's answers and lift are their act.
+        # The operator's answers and lift are their act.
         "gz wp unblock",
-        # RP-12 rulings 261 and 263: the operator's clear of an inspector's line is their act.
+        # The operator's clear of an inspector's line is their act.
         "gz wp discrepancy clear",
-        # RP-11 Path 1: approving an outcome's specification is the operator's act (§ 13.6).
+        # RP-0011 Path 1: approving an outcome's specification is the operator's act (§ 13.6).
         "gz catalog approve",
         # RP-0006: approving an ADR's edition, and retiring a decision, are the operator's acts.
         "gz adr approve",

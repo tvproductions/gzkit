@@ -91,7 +91,7 @@ def mx_rts_new_cmd(
     packages: list[str],
     as_json: bool,
 ) -> None:
-    """Write a new return to service package with the next `RTS-nnnn-<slug>` (W32).
+    """Write a new return to service package with the next `RTS-nnnn-<slug>`.
 
     Exactly one of ``contract`` and ``check`` is the specification (decision 2), which
     the parser holds; ``packages`` are carried from the start. A refused slug, field or
@@ -139,7 +139,7 @@ def mx_rts_carry_cmd(*, rts: str, packages: list[str], as_json: bool) -> None:
 
 
 def _refuse_mark(attestor: str, operator_text: str, *, called_by_subagent: bool) -> None:
-    """Refuse a binding that is not the operator's act (RP-12 rulings 17, 32 and 225).
+    """Refuse a binding that is not the operator's act.
 
     Raises:
         PolicyBreachError: The call is stamped as a subagent's.

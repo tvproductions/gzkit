@@ -1,4 +1,4 @@
-"""Drivers for the OBPI readers tranche 3 moved onto the identity seam (drydock RO-2).
+"""Drivers for the OBPI readers tranche 3 moved onto the identity seam (RP-0002).
 
 `docs/governance/RP-0002-identity-seam.md` § Tranches row 3. Each reader once spelled its
 own OBPI width; each now embeds a seam body, so every one reads the seam's short form

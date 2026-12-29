@@ -30,7 +30,7 @@ writer. An entry is never edited or removed. An empty entry, an entry the
 record already holds, or a package not initiated or already closed exits 3
 and nothing is written.
 
-The verb is the drydock RO-5 tranche 5 correction; the operator named it on
+The verb is the RP-0005 correction; the operator named it on
 2026-10-28 ("gz wp evidence (Recommended)").
 
 ## Examples

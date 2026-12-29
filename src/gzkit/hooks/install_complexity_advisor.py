@@ -2,7 +2,7 @@
 
 Install mode replaces the ``complexity-ceiling`` pre-commit entry with a
 composite hook that runs the C/C/C ceiling gate first and chains to the
-complexity advisor on failure (xenon held the gate until RO-9 tranche 4).
+complexity advisor on failure (xenon held the gate until RP-0009).
 Run mode wraps the advisor in OBPI-09's timeout primitive and returns the
 appropriate exit code per REQ-0.0.29-05-06.
 

@@ -438,7 +438,7 @@ def forbid_skill_sync_drift(root: Path) -> int:
 def _work_package_commit_refusal(root: Path, production: list[str]) -> str | None:
     """Return the first work-package fence's refusal of the staged production paths it holds.
 
-    A fence holds the whole tree, or a frozen order's footprint alone (RP-12 ruling 116),
+    A fence holds the whole tree, or a frozen order's footprint alone,
     so the refusal lists only the paths that fence holds.
 
     Returns:

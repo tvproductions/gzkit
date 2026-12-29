@@ -29,24 +29,22 @@ gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note <text
 ## Description
 
 Books the order's `order_transitioned` to `frozen`
-(`docs/governance/RP-0012-contractor-kit.md`, RP-12 O2 task 3). The order
+(`docs/governance/RP-0012-contractor-kit.md`). The order
 moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
 `closed` is Gate 5 at the order, [`gz wp order close`](wp-order-close.md).
 
 - The freeze carries the risk note, the reviewer's receipt and the baseline. Each
   baseline entry is a REQ at the revision the catalog holds, its edit count: a
-  repair order's is a repair REQ held on its own package (RP-12 rulings 2 and 45), a
+  repair order's is a repair REQ held on its own package, a
   work order's a catalog REQ of the outcome its work package declares (requirements
-  model § 13.1, W20 and W21). The baseline holds at least one:
-  an order frozen on nothing could take no dispatch and reach no acceptance
-  (ruling 61).
+  model § 13.1). The baseline holds at least one:
+  an order frozen on nothing could take no dispatch and reach no acceptance.
 - A REQ sits in one live order's frozen baseline at a time. A REQ another
-  order's freeze holds is refused until that order is stopped or closed (ruling
-  53); an accepted order holds it until its Gate 5, so no second order freezes it
-  while the first awaits the operator (ruling 82).
-- A REQ a proceed holds (ruling 78) is delivered at that revision, so it is never
-  frozen again there (ruling 81); new work on it is a REQ that supersedes it,
-  written with [`gz wp req new`](wp-req-new.md) (rulings 50 and 83). Only an edit made
+  order's freeze holds is refused until that order is stopped or closed; an accepted order holds it until its Gate 5, so no second order freezes it
+  while the first awaits the operator.
+- A REQ a proceed holds is delivered at that revision, so it is never
+  frozen again there; new work on it is a REQ that supersedes it,
+  written with [`gz wp req new`](wp-req-new.md). Only an edit made
   with [`gz catalog edit`](catalog-edit.md) before anything binds the REQ raises its
   revision, so no edit makes a delivered REQ freezable again (REQ-0025).
 - Each REQ of the baseline, and the outcome a catalog REQ is in, is read under the ledger's
@@ -64,47 +62,45 @@ moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
   and a change to it is a REQ that supersedes it.
 - Only [`gz catalog reopen`](catalog-reopen.md) unlocks a bound catalog REQ or those outcome fields, once no order
   or package still open holds them (REQ-0025).
-- A REQ another REQ in the store supersedes is retired whole (ruling 31), so it is
-  never frozen, alone or beside the REQ that supersedes it (ruling 85). The
+- A REQ another REQ in the store supersedes is retired whole, so it is
+  never frozen, alone or beside the REQ that supersedes it. The
   refusal names every REQ to freeze instead: each head of its chains, which
-  nothing supersedes, since a split gives one REQ two successors (rulings 53 and
-  87). An order frozen on a REQ before a later REQ superseded it runs on to its
+  nothing supersedes, since a split gives one REQ two successors. An order frozen on a REQ before a later REQ superseded it runs on to its
   Gate 5.
 - Until the order commences, its frozen footprint is fenced: a production write
   (`src/`) to a footprint path is refused by the write hook, even with the MX
   hangar open, and by the commit guard, while a write outside it passes; an order
-  frozen on an empty seal holds the whole tree (rulings 116, 145 to 147).
+  frozen on an empty seal holds the whole tree.
 - The freeze seals the package's footprint, which a repair package declares and a
   work package reads from its outcome's `modules`: the event records the paths, and from then on `gz wp show` and the acceptance fence read the
   latest order freeze plus the change orders after it, never the store, and a
-  change order may no longer drop a path (ruling 56). A repair package must declare a
-  footprint that holds, as a package's own freeze requires (RO-14 ruling 24). A
+  change order may no longer drop a path. A repair package must declare a
+  footprint that holds, as a package's own freeze requires. A
   path the package's own work moved or deleted still holds, as at `gz wp change`,
   so a later order seals it again; once sealed, a missing path the package never
   touched is restored, or a corrected one added with `--module`. A store that
   dropped a sealed path, which only a hand edit can do, is refused at the freeze
-  until the path is restored there, so a sealed footprint only grows (ruling 71).
+  until the path is restored there, so a sealed footprint only grows.
 - The freeze approves the package's alterations: exactly those it plans that no
   earlier order's freeze of the package approved, since a repair package never
-  freezes itself (ruling 63). Its close still accounts every alteration as a
-  configuration change (ruling 62). An alteration planned after the last order's
+  freezes itself. Its close still accounts every alteration as a
+  configuration change. An alteration planned after the last order's
   freeze waits for another order's freeze.
 - The freeze may declare a control the order restores without tagging it, and
   each declared control owes a red-witness (I) point, as each validator, check or
-  hook tag the order clears does (RP-12 ruling 266). A control is written
+  hook tag the order clears does. A control is written
   `<kind>:<name>` and resolved as a tag's surface is: `validator:` a `gz validate`
   scope in its flag's spelling, `check:` a `gz check` step lower-cased with its
   spaces hyphenated, `hook:` a registered hook, booked under its registry's own
   name (`hook:settings:<script>` or `hook:pre-commit:<id>`), `skill:` a canonical
-  skill under `.gzkit/skills/`, and `rule:` a canonical rule under `.gzkit/rules/`
-  (rulings 112, 123, 268 and 269). Its point is
-  `<order-id>/red/<kind>:<name>` (ruling 268). A kind outside the five, a name the
+  skill under `.gzkit/skills/`, and `rule:` a canonical rule under `.gzkit/rules/`. Its point is
+  `<order-id>/red/<kind>:<name>`. A kind outside the five, a name the
   point grammar does not admit (it starts with a letter or digit and holds only
   letters, digits, `.`, `_`, `:` and `-`), a name no registry holds, or a control
   declared twice is refused.
-- The order's package must be initiated and not closed (rulings 2 and 44). A work
+- The order's package must be initiated and not closed. A work
   package stays `initiated` while its orders freeze, and one that holds an order
-  refuses its own `gz wp freeze` (operator, RP-5, 2026-12-22).
+  refuses its own `gz wp freeze` (operator, RP-0005, 2026-12-22).
 
 A refusal names what failed, why, and the call to re-run, and writes nothing.
 
@@ -136,16 +132,14 @@ REQ `RO-0001-import` holds, nor freeze on nothing:
 ```console
 $ uv run gz wp order freeze RO-0002-matcher --baseline REQ-0001-import@1 --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence 'nine-criteria review'
 REQ-0001-import is in the frozen baseline of live order RO-0001-import; a REQ sits
-in one live order's baseline at a time, until that order is stopped or closed
-(RP-12 ruling 53); an accepted order holds it until its Gate 5 (ruling 82).
+in one live order's baseline at a time, until that order is stopped or closed; an accepted order holds it until its Gate 5.
 Freeze without it, or split it with a REQ that supersedes it. Nothing was
 written; correct the call and re-run `uv run gz wp order freeze <order-id>
 --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 $ uv run gz wp order freeze RO-0002-matcher --risk-note 'Touches the matcher.' --review-receipt review-02 --evidence E
 Order RO-0002-matcher freezes at least one repair REQ held on RP-0001-stamp; an
-order frozen on nothing takes no dispatch and reaches no acceptance (RP-12
-ruling 61). Write one with `uv run gz wp req new`, then freeze on it. Nothing
+order frozen on nothing takes no dispatch and reaches no acceptance. Write one with `uv run gz wp req new`, then freeze on it. Nothing
 was written; correct the call and re-run `uv run gz wp order freeze <order-id>
 --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
@@ -157,11 +151,10 @@ declares no footprint cannot seal one:
 ```console
 $ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note None. --review-receipt review-01 --evidence 'nine-criteria review'
 Repair package RP-0001-stamp declares no footprint. A repair package carries a
-valid footprint, as a brief carries Allowed Paths (RO-14 ruling 24). Add one
+valid footprint, as a brief carries Allowed Paths. Add one
 with `uv run gz wp change RP-0001-stamp --rung change_order --attestor g0
 --operator-text <words> --change <text> --superseded <text> --work-stopped
---module <path>`, then freeze again. An order's freeze seals it (RP-12 ruling
-56). Nothing was written; correct the call and re-run `uv run gz wp order freeze
+--module <path>`, then freeze again. An order's freeze seals it. Nothing was written; correct the call and re-run `uv run gz wp order freeze
 <order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
 ```
@@ -171,8 +164,8 @@ the order never freezes the REQ they replaced, and the refusal names both:
 
 ```console
 $ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence 'nine-criteria review'
-REQ-0001-import is superseded by REQ-0002-matcher and REQ-0003-other, so it is retired whole (RP-12 ruling 31)
-and no order freezes it (ruling 85). Freeze REQ-0002-matcher or REQ-0003-other instead (ruling 87).
+REQ-0001-import is superseded by REQ-0002-matcher and REQ-0003-other, so it is retired whole
+and no order freezes it. Freeze REQ-0002-matcher or REQ-0003-other instead.
 Nothing was written; correct the call and re-run `uv run gz wp order freeze
 <order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.
@@ -182,7 +175,7 @@ Once the footprint is sealed, a change order cannot drop a path:
 
 ```console
 $ uv run gz wp change RP-0001-stamp --rung change_order --attestor g0 --operator-text "narrow it" --change "Narrow it." --superseded src/stamp.py --work-stopped --drop-module src/stamp.py
-RP-0001-stamp's footprint is sealed by an order's freeze (RP-12 ruling 56), and a
+RP-0001-stamp's footprint is sealed by an order's freeze, and a
 sealed footprint only grows, so a dropped path cannot hide what was allowed. Add
 what is missing with `--module`.
 ```
@@ -193,8 +186,7 @@ approved at the first order's freeze:
 ```console
 $ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --evidence E
 Order RO-0001-import's freeze approves each alteration of RP-0001-stamp that no
-earlier order's freeze approved: ['ALT-1'] are due, [] were approved (RP-12
-ruling 63). Nothing was written; correct the call and re-run `uv run gz wp order
+earlier order's freeze approved: ['ALT-1'] are due, [] were approved. Nothing was written; correct the call and re-run `uv run gz wp order
 freeze <order-id> --baseline REQ-nnnn-<slug>@<revision> --risk-note <text>
 --review-receipt <id> [--approve-alteration <id>] [--declare <kind>:<name>]
 --evidence <text>`.
@@ -209,13 +201,13 @@ holds and a kind outside the five are refused:
 $ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare rule:no-such-rule --evidence 'nine-criteria review'
 --declare 'rule:no-such-rule' names no rule the project holds; a declared
 control resolves against the registry that holds its kind, as a tag's surface
-does (RP-12 rulings 112, 123 and 268). Nothing was written; correct the call and
+does. Nothing was written; correct the call and
 re-run `uv run gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<revision>
 --risk-note <text> --review-receipt <id> [--approve-alteration <id>] [--declare
 <kind>:<name>] --evidence <text>`.
 $ uv run gz wp order freeze RO-0001-import --baseline REQ-0001-import@1 --risk-note 'Touches the hook.' --review-receipt review-01 --declare path:src/stamp.py --evidence 'nine-criteria review'
 --declare 'path:src/stamp.py' is not <kind>:<name>, <kind> one of validator,
-check, hook, skill, rule (RP-12 rulings 268 and 269). Nothing was written;
+check, hook, skill, rule. Nothing was written;
 correct the call and re-run `uv run gz wp order freeze <order-id> --baseline
 REQ-nnnn-<slug>@<revision> --risk-note <text> --review-receipt <id>
 [--approve-alteration <id>] [--declare <kind>:<name>] --evidence <text>`.

@@ -1,13 +1,12 @@
-"""The order's Layer-2 writer: RP-12 O2 task 3, act 1.
+"""The order's Layer-2 writer: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: an order's lifecycle
-lives only in the ledger (ruling 44), `opened` booked on the operator's words when
-the order is written (ruling 52), then `frozen`, `commenced` and `accepted` one
+lives only in the ledger, `opened` booked on the operator's words when
+the order is written, then `frozen`, `commenced` and `accepted` one
 step at a time; `closed` is Gate 5 at the order, O2 task 4. A freeze carries the
 risk note, the reviewer's receipt and a baseline of repair REQs held on the
-order's package (rulings 2, 45), each in one live order's baseline at a time
-(ruling 53), and approves the package's alterations no earlier freeze approved
-(ruling 63). A refusal writes nothing.
+order's package, each in one live order's baseline at a time, and approves the package's alterations
+no earlier freeze approved. A refusal writes nothing.
 """
 
 import json
@@ -174,10 +173,10 @@ class _OrderCase(unittest.TestCase):
     def move(self, to_state: str, **fields: object) -> OrderTransitionedEvent:
         order = str(fields.get("order", "RO-0001-import"))
         if to_state == "commenced":
-            # Ruling 243: a hung tag's hanging point is inspected before commencement.
+            # A hung tag's hanging point is inspected before commencement.
             sign_points(self.ledger, order)
         if to_state == "closed":
-            # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+            # Gate 5 but a pause waits on the final inspection.
             sign_final(self.ledger, order)
         request = OrderMove.model_validate(
             {"order": "RO-0001-import", "to_state": to_state, "evidence": "evt-1", **fields}
@@ -219,7 +218,7 @@ class LifecycleTests(_OrderCase):
         self.assertEqual(order_work_package(self.ledger, "RO-0001-import"), "RP-0001-stamp")
 
     def test_only_the_freeze_books_the_packages_footprint(self) -> None:
-        """Ruling 56: the footprint is sealed at the freeze, so no other move carries it."""
+        """The footprint is sealed at the freeze, so no other move carries it."""
         for state in ("opened", "frozen", "commenced", "accepted"):
             with self.subTest(state=state):
                 event = self.move(state, **_PAYLOADS[state])
@@ -227,7 +226,7 @@ class LifecycleTests(_OrderCase):
                 self.assertEqual(event.modules, expected)
 
     def test_opening_is_booked_on_the_operators_words(self) -> None:
-        """Ruling 52: the order is born on the ledger, as a package is initiated."""
+        """The order is born on the ledger, as a package is initiated."""
         event = self.move("opened", operator_text="open the import order")
         self.assertEqual(
             (event.id, event.order, event.work_package, event.from_state, event.to_state),
@@ -255,19 +254,25 @@ class LifecycleTests(_OrderCase):
         self.assert_refused("opened", **_PAYLOADS["opened"])
 
     def test_an_accepted_order_closes_through_gate_5(self) -> None:
-        """Rulings 44 and 74: the lifecycle ends accepted -> closed."""
+        """The lifecycle ends accepted -> closed."""
         self.walk_to("accepted")
         self.assertEqual(self.move("closed", **_CLOSE).from_state, "accepted")
 
     def test_an_accepted_move_books_its_readiness(self) -> None:
-        """Ruling 86: the writer refuses an accepted move that books no readiness."""
+        """The writer refuses an accepted move that books no readiness."""
         self.walk_to("commenced")
-        self.assertIn("84 and 86", self.assert_refused("accepted"))
+        self.assertIn(
+            "read ready, `acceptance_ready`, which its Gate 5 reads",
+            self.assert_refused("accepted"),
+        )
 
     def test_an_order_not_stopped_is_never_booked_not_ready(self) -> None:
-        """Ruling 86: an order no exit stopped is accepted only once ready (ruling 60)."""
+        """An order no exit stopped is accepted only once ready."""
         self.walk_to("commenced")
-        self.assertIn("60 and 86", self.assert_refused("accepted", acceptance_ready=False))
+        self.assertIn(
+            "is accepted only once its acceptance reads ready",
+            self.assert_refused("accepted", acceptance_ready=False),
+        )
         self.assertTrue(self.move("accepted", acceptance_ready=True).acceptance_ready)
 
     def test_an_accepted_order_moves_no_further(self) -> None:
@@ -294,7 +299,7 @@ class LifecycleTests(_OrderCase):
         self.assertEqual(order_state(self.ledger, "RO-0002-matcher"), "opened")
 
     def test_an_order_moves_only_while_its_package_is_open(self) -> None:
-        """Rulings 2 and 44: the package stays initiated while its orders run."""
+        """The package stays initiated while its orders run."""
         catalog = self.catalog.model_copy(
             update={"work_packages": (*self.catalog.work_packages, _package("RP-0004-idle"))}
         )
@@ -322,7 +327,7 @@ class FreezeTests(_OrderCase):
                 self.assert_refused("frozen", **{**_FREEZE, missing: " "})
 
     def test_a_catalog_req_in_the_baseline_is_refused(self) -> None:
-        """Rulings 2 and 45: an order freezes only repair REQs held on its own package."""
+        """An order freezes only repair REQs held on its own package."""
         catalog_req = CatalogReq(
             id="REQ-0005-matcher", specialization="catalog", member_of="OUT-0011-ses1-1",
             derives_from=(), applies_to=(), significant=False, decided_by=None,
@@ -337,8 +342,11 @@ class FreezeTests(_OrderCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_an_empty_baseline_is_refused(self) -> None:
-        """Ruling 61: an order freezes at least one requirement."""
-        self.assertIn("ruling 61", self.assert_refused("frozen", **{**_FREEZE, "baseline": ()}))
+        """An order freezes at least one requirement."""
+        self.assertIn(
+            "nothing takes no dispatch and reaches no acceptance",
+            self.assert_refused("frozen", **{**_FREEZE, "baseline": ()}),
+        )
 
     def test_the_freeze_records_its_baseline_note_and_receipt(self) -> None:
         event = self.move("frozen", **_FREEZE)
@@ -348,24 +356,24 @@ class FreezeTests(_OrderCase):
         )
 
     def test_the_baseline_holds_repair_reqs_held_on_the_orders_package(self) -> None:
-        """Rulings 2 and 45: a repair order freezes its own package's repair REQs."""
+        """A repair order freezes its own package's repair REQs."""
         for req, revision in (("REQ-0003-other", 1), ("REQ-0001-stamp", 2), ("REQ-0009-stray", 1)):
             with self.subTest(req=req):
                 baseline = (BaselinedReq(req=req, revision=revision),)
                 self.assert_refused("frozen", **{**_FREEZE, "baseline": baseline})
 
     def test_a_baseline_req_held_elsewhere_is_named_where_it_is_held(self) -> None:
-        # output-contract: the refusal's what-failed part, RP-12 ruling 101
+        # output-contract: the refusal's what-failed part, the ruling
         baseline = (BaselinedReq(req="REQ-0003-other", revision=1),)
         refusal = self.assert_refused("frozen", **{**_FREEZE, "baseline": baseline})
         self.assertEqual(
             refusal,
             "REQ-0003-other is held on RP-0003-other; order RO-0001-import freezes only the "
-            "repair REQs held on its package RP-0001-stamp (RP-12 rulings 2 and 45).",
+            "repair REQs held on its package RP-0001-stamp.",
         )
 
     def test_a_req_sits_in_one_live_orders_baseline_at_a_time(self) -> None:
-        """Ruling 53: a second live order cannot freeze a REQ the first holds."""
+        """A second live order cannot freeze a REQ the first holds."""
         self.move("frozen", **_FREEZE)
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
         output = self.assert_refused("frozen", order="RO-0002-matcher", **_FREEZE)
@@ -377,7 +385,7 @@ class FreezeTests(_OrderCase):
         )
 
     def test_an_order_opened_and_not_frozen_holds_no_baseline(self) -> None:
-        """Ruling 53 reads only frozen baselines: an open order beside holds nothing."""
+        """The ruling reads only frozen baselines: an open order beside holds nothing."""
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
         self.assertEqual(self.move("frozen", **_FREEZE).to_state, "frozen")
 
@@ -391,18 +399,21 @@ class FreezeTests(_OrderCase):
         self.catalog = self.catalog.model_copy(update={"reqs": (*self.catalog.reqs, successor)})
 
     def test_a_superseded_req_alone_is_never_frozen(self) -> None:
-        """Ruling 85: a superseded REQ is retired whole, so no order freezes it."""
+        """A superseded REQ is retired whole, so no order freezes it."""
         self.supersede_req_1()
-        self.assertIn("ruling 85", self.assert_refused("frozen", **_FREEZE))
+        self.assertIn("and no order freezes it", self.assert_refused("frozen", **_FREEZE))
 
     def test_a_superseded_req_beside_its_successor_is_never_frozen(self) -> None:
-        """Ruling 85: no order owes a replaced obligation together with its replacement."""
+        """No order owes a replaced obligation together with its replacement."""
         self.supersede_req_1()
         both = (
             BaselinedReq(req="REQ-0001-stamp", revision=1),
             BaselinedReq(req="REQ-0004-resume", revision=1),
         )
-        self.assertIn("ruling 85", self.assert_refused("frozen", **{**_FREEZE, "baseline": both}))
+        self.assertIn(
+            "and no order freezes it",
+            self.assert_refused("frozen", **{**_FREEZE, "baseline": both}),
+        )
 
     def test_the_successor_is_frozen_in_its_place(self) -> None:
         self.supersede_req_1()
@@ -411,7 +422,7 @@ class FreezeTests(_OrderCase):
         self.assertEqual(frozen.baseline, successor)
 
     def test_a_chain_names_the_req_that_supersedes_it_last(self) -> None:
-        """Ruling 85: the refusal names the REQ that can be frozen, the chain's head."""
+        """The refusal names the REQ that can be frozen, the chain's head."""
         self.supersede_req_1()
         head = _repair_req("REQ-0005-matcher", "RP-0001-stamp").model_copy(
             update={"supersedes": "REQ-0004-resume"}
@@ -421,7 +432,7 @@ class FreezeTests(_OrderCase):
         self.assertIn("Freeze REQ-0005-matcher instead", output)
 
     def test_a_split_names_every_head_of_the_chain(self) -> None:
-        """Ruling 87: a REQ split into two successors names both as REQs to freeze."""
+        """A REQ split into two successors names both as REQs to freeze."""
         self.supersede_req_1()
         split = _repair_req("REQ-0006-split", "RP-0001-stamp").model_copy(
             update={"supersedes": "REQ-0001-stamp"}
@@ -434,7 +445,7 @@ class FreezeTests(_OrderCase):
         self.assertIn("Freeze REQ-0004-resume or REQ-0007-carry instead", output)
 
     def test_a_cycled_chain_names_no_req_to_freeze(self) -> None:
-        """Ruling 87: a hand-made cycle has no head, so the refusal names none."""
+        """A hand-made cycle has no head, so the refusal names none."""
         self.supersede_req_1()
         reqs = tuple(
             req.model_copy(update={"supersedes": "REQ-0004-resume"})
@@ -448,26 +459,26 @@ class FreezeTests(_OrderCase):
         self.assertNotIn("Freeze REQ", output)
 
     def test_an_order_frozen_before_the_supersession_runs_on(self) -> None:
-        """Ruling 85: a later supersession leaves an order already frozen on the REQ."""
+        """A later supersession leaves an order already frozen on the REQ."""
         self.move("frozen", **_FREEZE)
         self.supersede_req_1()
         self.assertEqual(self.move("commenced", **_PAYLOADS["commenced"]).to_state, "commenced")
         self.assertEqual(self.move("accepted", **_PAYLOADS["accepted"]).to_state, "accepted")
 
     def test_an_accepted_order_holds_its_req_until_its_gate_5(self) -> None:
-        """Ruling 82: an accepted order awaiting Gate 5 still holds its baseline."""
+        """An accepted order awaiting Gate 5 still holds its baseline."""
         self.move("frozen", **_FREEZE)
         self.move("commenced", **_PAYLOADS["commenced"])
         self.move("accepted", **_PAYLOADS["accepted"])
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
         output = self.assert_refused("frozen", order="RO-0002-matcher", **_FREEZE)
-        self.assertIn("ruling 82", output)
+        self.assertIn("accepted order holds it until its Gate 5", output)
         self.move("closed", decision="terminate", attestor="g0", attestation_text="stop")
         self.assertEqual(self.move("frozen", order="RO-0002-matcher", **_FREEZE).to_state, "frozen")
 
 
 class GateFiveTests(_OrderCase):
-    """Rulings 30, 73, 74 and 75: Gate 5 at the order."""
+    """Gate 5 at the order."""
 
     def close(self, **fields: object) -> OrderTransitionedEvent:
         return self.move("closed", **fields)
@@ -485,17 +496,22 @@ class GateFiveTests(_OrderCase):
         self.assertEqual(order_state(self.ledger, "RO-0001-import"), "closed")
 
     def test_a_frozen_or_commenced_order_does_not_close(self) -> None:
-        """Ruling 74: a frozen or commenced order closes only after it is accepted."""
+        """A frozen or commenced order closes only after it is accepted."""
         for state in ("frozen", "commenced"):
             with self.subTest(state=state):
                 self.setUp()  # a fresh ledger each time, so one failing case spoils no other
                 self.walk_to(state)
-                self.assertIn("ruling 74", self.refused(**_CLOSE))
+                self.assertIn(
+                    "from accepted, or from opened as a terminate", self.refused(**_CLOSE)
+                )
 
     def test_an_order_never_frozen_closes_only_as_terminate(self) -> None:
-        """Ruling 74: an opened order holds no REQ, so it is only withdrawn."""
+        """An opened order holds no REQ, so it is only withdrawn."""
         self.move("opened", **_PAYLOADS["opened"])
-        self.assertIn("ruling 74", self.refused(**_CLOSE))
+        self.assertIn(
+            "was never frozen and holds no REQ, so it closes only as terminate",
+            self.refused(**_CLOSE),
+        )
         words = {"attestor": "g0", "attestation_text": "withdraw it"}
         held: list[OrderTransitionedEvent] = []
         self.assertIsNone(_raised(lambda: held.append(self.close(decision="terminate", **words))))
@@ -510,7 +526,7 @@ class GateFiveTests(_OrderCase):
         self.refused(**{**_CLOSE, "attestation_text": "  "})
 
     def test_each_decision_carries_its_own_field_and_refuses_the_others(self) -> None:
-        """Ruling 73: proceed the residual risk, redirect its successor, pause the revisit."""
+        """Proceed the residual risk, redirect its successor, pause the revisit."""
         self.walk_to("accepted")
         words = {"attestor": "g0", "attestation_text": "ruled"}
         for decision, fields in (
@@ -527,11 +543,11 @@ class GateFiveTests(_OrderCase):
         self.assertEqual(paused.revisit_condition, "after RP-14")
 
     def test_a_blank_field_of_another_decision_is_refused_too(self) -> None:
-        """Ruling 73: a decision refuses the others' fields, given blank or not."""
+        """A decision refuses the others' fields, given blank or not."""
         self.walk_to("accepted")
         for foreign in ({"revisit_condition": "  "}, {"superseded_by": " "}):
             with self.subTest(foreign=foreign):
-                self.assertIn("ruling 73", self.refused(**_CLOSE, **foreign))
+                self.assertIn("A proceed does not carry", self.refused(**_CLOSE, **foreign))
         own_blank = self.refused(**{**_CLOSE, "residual_risk": "  "})
         self.assertIn("carries residual-risk", own_blank)  # its own field, given blank
 
@@ -541,7 +557,7 @@ class GateFiveTests(_OrderCase):
         self.assertEqual((event.attestor, event.attestation_text), ("g0", " my words "))
 
     def test_a_redirect_names_an_opened_order_of_the_same_package(self) -> None:
-        """Ruling 75: the successor is opened, not frozen, and sits in the same package."""
+        """The successor is opened, not frozen, and sits in the same package."""
         self.walk_to("accepted")
         words = {"decision": "redirect", "attestor": "g0", "attestation_text": "rework"}
         for successor in ("RO-0002-matcher", "RO-0003-other", "RO-0001-import", "RO-0009-ghost"):
@@ -562,10 +578,13 @@ class GateFiveTests(_OrderCase):
         second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)}
         self.walk_to("frozen", order="RO-0002-matcher", **second)
         words = {"decision": "redirect", "attestor": "g0", "attestation_text": "rework"}
-        self.assertIn("ruling 75", self.refused(superseded_by="RO-0002-matcher", **words))
+        self.assertIn(
+            "and not yet frozen, so it freezes next",
+            self.refused(superseded_by="RO-0002-matcher", **words),
+        )
 
     def test_a_proceed_holds_the_reqs_the_order_froze(self) -> None:
-        """Ruling 78: a repair REQ holds at the revision a proceed-closed order froze it."""
+        """A repair REQ holds at the revision a proceed-closed order froze it."""
         self.walk_to("accepted")
         self.assertEqual(order_holds(self.ledger, "RO-0001-import"), {})
         self.close(**_CLOSE)
@@ -577,18 +596,18 @@ class GateFiveTests(_OrderCase):
         self.assertEqual(order_holds(self.ledger, "RO-0001-import"), {})
 
     def test_a_held_req_is_never_frozen_again_at_that_revision(self) -> None:
-        """Ruling 81: a REQ a proceed holds is delivered there, so no later order freezes it."""
+        """A REQ a proceed holds is delivered there, so no later order freezes it."""
         self.walk_to("accepted")
         self.close(**_CLOSE)
         self.move("opened", order="RO-0002-matcher", **_PAYLOADS["opened"])
         output = self.assert_refused("frozen", order="RO-0002-matcher", **_FREEZE)
-        self.assertIn("ruling 81", output)
-        # Ruling 83: the route it names is one a held REQ can take; a reopen is not.
+        self.assertIn("at that revision", output)
+        # The route it names is one a held REQ can take; a reopen is not.
         self.assertIn("supersedes", output)
         self.assertNotIn("reopen", output)
 
     def test_a_closed_order_moves_no_further_and_releases_its_reqs(self) -> None:
-        """Ruling 53: a terminated order holds no REQ, so a later order freezes it again."""
+        """A terminated order holds no REQ, so a later order freezes it again."""
         self.walk_to("accepted")
         self.close(decision="terminate", attestor="g0", attestation_text="stop")
         for state in ("opened", "frozen", "commenced", "accepted", "closed"):
@@ -599,7 +618,7 @@ class GateFiveTests(_OrderCase):
 
 
 class FootprintSealTests(_OrderCase):
-    """Ruling 56: each order's freeze seals its repair package's footprint."""
+    """Each order's freeze seals its repair package's footprint."""
 
     @override
     def setUp(self) -> None:
@@ -624,7 +643,7 @@ class FootprintSealTests(_OrderCase):
         self.assertEqual(declared_modules(self.ledger, edited), ("src/stamp.py",))
 
     def test_a_later_orders_freeze_seals_the_store_as_it_then_reads(self) -> None:
-        """The limit ruling 56 states: a later freeze can widen what the first sealed."""
+        """The limit the ruling states: a later freeze can widen what the first sealed."""
         self.move("frozen", **_FREEZE)
         widened = self.package("src/stamp.py", "src/extra.py")
         self.catalog = self.catalog.model_copy(
@@ -638,7 +657,7 @@ class FootprintSealTests(_OrderCase):
         )
 
     def test_a_later_freeze_refuses_a_store_that_dropped_a_sealed_path(self) -> None:
-        """Ruling 71: a sealed footprint only grows, so a narrowed store is refused."""
+        """A sealed footprint only grows, so a narrowed store is refused."""
         self.move("frozen", **_FREEZE)
         narrowed = self.package("src/extra.py")
         self.catalog = self.catalog.model_copy(
@@ -648,7 +667,7 @@ class FootprintSealTests(_OrderCase):
         second = {**_FREEZE, "baseline": (BaselinedReq(req="REQ-0002-import", revision=1),)}
         output = self.assert_refused("frozen", order="RO-0002-matcher", **second)
         self.assertIn("src/stamp.py", output)
-        self.assertIn("rulings 56 and 71", output)
+        self.assertIn("order's freeze sealed; a sealed footprint only grows", output)
 
     def test_another_packages_order_does_not_seal_this_one(self) -> None:
         self.move("opened", order="RO-0003-other", **_PAYLOADS["opened"])
@@ -662,7 +681,7 @@ def _alteration(alteration_id: str) -> Alteration:
 
 
 class AlterationApprovalTests(_OrderCase):
-    """Ruling 63: each order's freeze approves the alterations no earlier freeze approved."""
+    """Each order's freeze approves the alterations no earlier freeze approved."""
 
     @override
     def setUp(self) -> None:
@@ -693,7 +712,7 @@ class AlterationApprovalTests(_OrderCase):
                 output = self.assert_refused(
                     "frozen", **_FREEZE, approved_alterations=approved
                 )  # fmt: skip
-                self.assertIn("ruling 63", output)
+                self.assertIn("no earlier order's freeze approved", output)
         event = self.freeze("ALT-2", "ALT-1")
         self.assertEqual(set(event.approved_alterations), {"ALT-1", "ALT-2"})
         persisted = parse_typed_event(_rows(self.path)[-1])
@@ -748,7 +767,7 @@ def _declared(control: str, surface_name: str | None = None) -> DeclaredControl:
 
 
 class DeclaredControlTests(_OrderCase):
-    """Rulings 266, 268 and 269: a freeze declares the controls its order restores untagged."""
+    """A freeze declares the controls its order restores untagged."""
 
     def test_the_freeze_books_its_declared_controls(self) -> None:
         self.move("opened", **_PAYLOADS["opened"])
@@ -787,7 +806,7 @@ class DeclaredControlTests(_OrderCase):
 
 
 class FinalInspectionGateTests(_OrderCase):
-    """Rulings 271 and 273: Gate 5 but a pause waits on the order's signed final point."""
+    """Gate 5 but a pause waits on the order's signed final point."""
 
     def close_unsigned(self, **fields: object) -> Exception | None:
         request = OrderMove.model_validate(
@@ -869,7 +888,7 @@ if __name__ == "__main__":
 
 
 class CommencementTagTests(_OrderCase):
-    """Rulings 108, 117 and 143: commencement waits on the tags issued on the order."""
+    """Commencement waits on the tags issued on the order."""
 
     @override
     def setUp(self) -> None:
@@ -877,7 +896,7 @@ class CommencementTagTests(_OrderCase):
         self.walk_to("frozen")
 
     def test_an_unhung_tag_holds_commencement_and_is_named(self) -> None:
-        """Ruling 108: the order commences only once every tag issued on it is hung."""
+        """The order commences only once every tag issued on it is hung."""
         unhung = seat_issue(self.ledger, 1)
         hung = seat_issue(self.ledger, 2)
         seat_hang(self.ledger, 2)
@@ -887,41 +906,41 @@ class CommencementTagTests(_OrderCase):
         self.assertNotIn(hung, refusal)
 
     def test_commencement_passes_once_every_tag_is_hung(self) -> None:
-        """Ruling 108: with each tag hung, the order commences and states no no-isolation."""
+        """With each tag hung, the order commences and states no no-isolation."""
         seat_issue(self.ledger, 1)
         seat_hang(self.ledger, 1)
         event = self.move("commenced")
         self.assertEqual((event.to_state, event.no_isolation), ("commenced", None))
 
     def test_no_tag_and_no_statement_is_refused(self) -> None:
-        """Ruling 117: with no tag issued, commencement needs the coordinator's statement."""
+        """With no tag issued, commencement needs the coordinator's statement."""
         refusal = self.assert_refused("commenced")
         # output-contract: the refusal names the option that states it
         self.assertIn("--no-isolation", refusal)
 
     def test_no_tag_with_a_statement_books_it_on_the_event(self) -> None:
-        """Ruling 117: the empty case is a recorded statement, not a silence."""
+        """The empty case is a recorded statement, not a silence."""
         event = self.move("commenced", no_isolation="The repair edits a doc only.")
         self.assertEqual(event.no_isolation, "The repair edits a doc only.")
 
     def test_a_statement_with_a_tag_issued_is_refused(self) -> None:
-        """Ruling 117: with a tag issued, the no-isolation option is refused."""
+        """With a tag issued, the no-isolation option is refused."""
         seat_issue(self.ledger, 1)
         seat_hang(self.ledger, 1)
         self.assert_refused("commenced", no_isolation="Nothing to isolate.")
 
     def test_a_blank_statement_is_refused(self) -> None:
-        """Ruling 117: a statement with no reason says nothing."""
+        """A statement with no reason says nothing."""
         self.assert_refused("commenced", no_isolation="  ")
 
     def test_another_orders_tag_does_not_hold_it(self) -> None:
-        """Ruling 108: commencement waits on the tags issued on its own order."""
+        """Commencement waits on the tags issued on its own order."""
         seat_issue(self.ledger, 1, order="RO-0009-other")
         event = self.move("commenced", no_isolation="The repair edits a doc only.")
         self.assertEqual(event.to_state, "commenced")
 
     def test_a_stopped_order_commences_without_its_tags(self) -> None:
-        """Ruling 143: a stopped order does no work, so it owes no hang and no statement."""
+        """A stopped order does no work, so it owes no hang and no statement."""
         seat_issue(self.ledger, 1)
         block = BlockRequest(
             trigger="operator-decision",
@@ -938,7 +957,7 @@ class CommencementTagTests(_OrderCase):
             attestor="g0",
             exit_taken="terminate",
         )
-        # Ruling 156's form: the exit on the open order's block answers (rulings 59 and 199).
+        # The ruling's form: the exit on the open order's block answers.
         self.assertIsNone(
             _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, unblock))
         )
@@ -947,7 +966,7 @@ class CommencementTagTests(_OrderCase):
         self.assertEqual([(e.to_state, e.no_isolation) for e in moved], [("commenced", None)])
 
     def test_a_malformed_tag_row_is_refused_not_read_past(self) -> None:
-        """Ruling 141: the leaf reader refuses a row it cannot read; nothing is booked."""
+        """The leaf reader refuses a row it cannot read; nothing is booked."""
         row = {"schema": "gzkit.ledger.v1", "event": "tag_issued", "id": "TAG-7-bad"}
         with self.path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps({**row, "ts": "2026-11-18T00:00:00+00:00"}) + "\n")
@@ -958,7 +977,7 @@ class CommencementTagTests(_OrderCase):
 
 
 class AcceptanceTagTests(_OrderCase):
-    """Refusal 6, rulings 129, 135 and 142: acceptance waits on every tag the order hung."""
+    """Acceptance waits on every tag the order hung."""
 
     @override
     def setUp(self) -> None:
@@ -982,13 +1001,13 @@ class AcceptanceTagTests(_OrderCase):
             attestor="g0",
             exit_taken="terminate",
         )  # fmt: skip
-        # Ruling 156's form: the exit on the open order's block answers (rulings 59 and 199).
+        # The ruling's form: the exit on the open order's block answers.
         self.assertIsNone(
             _raised(lambda: record_work_package_unblock(self.catalog, self.ledger, unblock))
         )
 
     def test_a_hung_tag_not_cleared_holds_acceptance_and_is_named(self) -> None:
-        """Refusal 6: an order read ready is still refused while its hung tag is uncleared."""
+        """An order read ready is still refused while its hung tag is uncleared."""
         cleared = seat_issue(self.ledger, 2)
         seat_hang(self.ledger, 2)
         seat_clear(self.ledger, 2)
@@ -998,7 +1017,7 @@ class AcceptanceTagTests(_OrderCase):
         self.assertNotIn(cleared, refusal)
 
     def test_the_refusal_names_the_clears_steps(self) -> None:
-        """Ruling 142: the recovery is the clear, authorized, then run by a Restoration dispatch."""
+        """The recovery is the clear, authorized, then run by a Restoration dispatch."""
         refusal = self.assert_refused("accepted", acceptance_ready=True)
         # output-contract: the next steps are the authorize, the dispatch and the clear
         for named in (
@@ -1009,17 +1028,17 @@ class AcceptanceTagTests(_OrderCase):
             self.assertIn(named, refusal)
 
     def test_acceptance_passes_once_every_hung_tag_is_cleared(self) -> None:
-        """Refusal 6: with the tag cleared, the order is accepted."""
+        """With the tag cleared, the order is accepted."""
         seat_clear(self.ledger, 1)
         self.assertEqual(self.move("accepted", acceptance_ready=True).to_state, "accepted")
 
     def test_a_stopped_order_is_held_by_its_hung_tag(self) -> None:
-        """Rulings 135 and 142: a stopping exit excuses readiness, never a hung tag."""
+        """A stopping exit excuses readiness, never a hung tag."""
         self.stop()
         self.assertIn(self.hung, self.assert_refused("accepted", acceptance_ready=False))
 
     def test_another_orders_hung_tag_does_not_hold_it(self) -> None:
-        """Refusal 6 reads the tags the order itself hung."""
+        """The refusal reads the tags the order itself hung."""
         seat_clear(self.ledger, 1)
         seat_issue(self.ledger, 2, order="RO-0009-other")
         seat_hang(self.ledger, 2, order="RO-0009-other")
@@ -1027,7 +1046,7 @@ class AcceptanceTagTests(_OrderCase):
 
 
 def seat_cleared_line(ledger: Ledger, discrepancy_id: str) -> None:
-    """Seat a line's clear directly, so a test reads a line off the list (ruling 9)."""
+    """Seat a line's clear directly, so a test reads a line off the list."""
     clear = DiscrepancyClearedEvent.model_validate(
         {
             "event": "discrepancy_cleared",
@@ -1043,7 +1062,7 @@ def seat_cleared_line(ledger: Ledger, discrepancy_id: str) -> None:
 
 
 class CarryTests(_OrderCase):
-    """Rulings 30, 142, 171, 184 and 186: a due-by line carries a hung tag past acceptance."""
+    """A due-by line carries a hung tag past acceptance."""
 
     @override
     def setUp(self) -> None:
@@ -1073,7 +1092,7 @@ class CarryTests(_OrderCase):
         return recorded.discrepancy_id
 
     def test_a_carried_tag_is_accepted_and_the_carry_is_booked(self) -> None:
-        """Rulings 171 and 184: the accepted move books each hung tag with the line carrying it."""
+        """The accepted move books each hung tag with the line carrying it."""
         carrying = self.line()
         event = self.move("accepted", acceptance_ready=True)
         self.assertEqual(event.to_state, "accepted")
@@ -1083,15 +1102,15 @@ class CarryTests(_OrderCase):
         )
 
     def test_two_lines_on_one_tag_hold_acceptance_and_both_are_named(self) -> None:
-        """Ruling 186: one line carries a tag, so two qualifying lines refuse it."""
+        """One line carries a tag, so two qualifying lines refuse it."""
         first, second = self.line("first"), self.line("second", due_by="the RP-12 exit")
         refusal = self.assert_refused("accepted", acceptance_ready=True)
-        self.assertIn("ruling 186", refusal)
+        self.assertIn("so its due-by event is never chosen silently", refusal)
         self.assertIn(first, refusal)
         self.assertIn(second, refusal)
 
     def test_a_blocking_line_does_not_carry(self) -> None:
-        """Ruling 171: the carry is a line graded due by a named event; a blocking one is not."""
+        """The carry is a line graded due by a named event; a blocking one is not."""
         self.line(grade="blocks-return-to-service", due_by=None)
         self.assertIn(self.hung, self.assert_refused("accepted", acceptance_ready=True))
 
@@ -1117,17 +1136,17 @@ class CarryTests(_OrderCase):
         self.ledger.append(ledger_row(line))
 
     def test_a_performers_line_does_not_carry(self) -> None:
-        """Ruling 171: the carry is the coordinator's unstamped line; a stamped one is not."""
+        """The carry is the coordinator's unstamped line; a stamped one is not."""
         self.seat_line(source="found-in-work", dispatch_id="D-0123456789abcdef")
         self.assertIn(self.hung, self.assert_refused("accepted", acceptance_ready=True))
 
     def test_another_orders_line_does_not_carry(self) -> None:
-        """Ruling 171: the carry cites that tag and that order; another order's line is not."""
+        """The carry cites that tag and that order; another order's line is not."""
         self.seat_line(order="RO-0002-matcher")
         self.assertIn(self.hung, self.assert_refused("accepted", acceptance_ready=True))
 
     def test_a_malformed_carry_row_is_refused_with_its_void(self) -> None:
-        """Ruling 184: Gate 5 reads the booked carry; a row it cannot read is refused, typed."""
+        """Gate 5 reads the booked carry; a row it cannot read is refused, typed."""
         row = {
             "schema": "gzkit.ledger.v1", "event": "order_transitioned", "id": "RO-0001-import",
             "ts": "2026-11-21T00:00:00+00:00", "order": "RO-0001-import",
@@ -1143,7 +1162,7 @@ class CarryTests(_OrderCase):
         self.assertIn("gz ledger correct", refusal)
 
     def test_a_cleared_line_carries_nothing(self) -> None:
-        """Ruling 171: the carry reads open lines; a cleared one is off the list."""
+        """The carry reads open lines; a cleared one is off the list."""
         carrying = self.line()
         seat_cleared_line(self.ledger, carrying)
         self.assertIn(self.hung, self.assert_refused("accepted", acceptance_ready=True))
@@ -1163,7 +1182,7 @@ class CarryTests(_OrderCase):
         self.move("accepted", acceptance_ready=True)
 
     def test_a_carried_tag_still_hung_admits_a_pause_alone(self) -> None:
-        """Ruling 171: while a carried tag hangs, Gate 5 refuses every decision but pause."""
+        """While a carried tag hangs, Gate 5 refuses every decision but pause."""
         words = {"attestor": "g0", "attestation_text": "ruled"}
         for decision, fields in (
             ("proceed", {"residual_risk": "none"}),
@@ -1172,20 +1191,20 @@ class CarryTests(_OrderCase):
             with self.subTest(decision=decision):
                 self.carried_and_accepted()  # a fresh ledger, so one failing case spoils no other
                 refusal = self.assert_refused("closed", decision=decision, **words, **fields)
-                self.assertIn("ruling 171", refusal)
+                self.assertIn("hangs, Gate 5 takes a pause alone", refusal)
                 self.assertIn(self.hung, refusal)
         self.carried_and_accepted()
         closed: list[OrderTransitionedEvent] = []
         paused = _raised(lambda: closed.append(self.close("pause", revisit_condition="O9's carry")))
         self.assertIsNone(paused)
         self.assertEqual([event.decision for event in closed], ["pause"])
-        # Ruling 184: the acceptance books the carry; the pause close books none of its own.
+        # The acceptance books the carry; the pause close books none of its own.
         self.assertEqual([event.carried for event in closed], [()])
 
     def test_a_carried_tag_cleared_before_gate_5_admits_any_decision(self) -> None:
-        """Ruling 171: the pause binds only while the carried tag is still hung.
+        """The pause binds only while the carried tag is still hung.
 
-        The cleared tag owes its clearing point, which Gate 5 waits on (ruling 18), so the
+        The cleared tag owes its clearing point, which Gate 5 waits on, so the
         fixture signs every owed point as the QAI's inspections would.
         """
         self.carried_and_accepted()

@@ -1,11 +1,10 @@
-"""The order record in the catalog: RP-12 O2 task 1.
+"""The order record in the catalog: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order is
-`RO-/WO-nnnn-<slug>`, one grammar for both kinds, its kind read from its package
-(ruling 43); the catalog's record is thin, holding its id, its package, its
-aliases, its purpose and its procedure and no REQ list, since the `frozen`
-event is the binding (ruling 46); a work order sits in a work package and a
-repair order in a repair package (requirements model § 13.2; the operator's RP-5
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order is `RO-/WO-nnnn-<slug>`,
+one grammar for both kinds, its kind read from its package; the catalog's record is
+thin, holding its id, its package, its aliases, its purpose and its procedure and no REQ
+list, since the `frozen` event is the binding; a work order sits in a work package and a
+repair order in a repair package (requirements model § 13.2; the operator's RP-0005
 ruling of 2026-12-22).
 """
 
@@ -33,7 +32,7 @@ def _order(order_id: str, work_package: str = "RP-0001-x", **fields: object) -> 
 
 
 class TestOrderModel(unittest.TestCase):
-    """Rulings 43 and 46: the id's grammar, and a record that carries no binding or state."""
+    """The id's grammar, and a record that carries no binding or state."""
 
     def test_the_id_is_the_sequential_area_free_grammar(self):
         self.assertEqual(Order.model_validate(_order("RO-0001-stamp")).id, "RO-0001-stamp")
@@ -46,7 +45,7 @@ class TestOrderModel(unittest.TestCase):
             Order.model_validate(_order("RO-0001-x", work_package="RP-12"))
 
     def test_the_record_carries_no_kind_binding_or_state(self):
-        """The kind is the package's (43), the binding the freeze's (46), the state the ledger's."""
+        """The kind is the package's, the binding the freeze's, the state the ledger's."""
         for field, value in (("kind", "repair"), ("reqs", ["REQ-0001-stamp"]), ("state", "frozen")):
             with self.subTest(field=field), self.assertRaises(PydanticValidationError):
                 Order.model_validate({**_order("RO-0001-x"), field: value})
@@ -92,7 +91,7 @@ class TestOrderStore(_Tree):
                 self.assertEqual(self.fields(), ["orders"])
 
     def test_an_order_breach_names_why_its_package_is_refused(self):
-        # output-contract: a breach's what-failed part, RP-12 ruling 101
+        # output-contract: a breach's what-failed part, the ruling
         for order_id, work_package, breach in (
             (
                 "RO-0001-a",
@@ -125,7 +124,7 @@ class TestOrderStore(_Tree):
                 self.assertEqual(self.fields(), ["orders"])
 
     def test_staging_an_id_the_store_holds_is_refused_by_that_id(self):
-        """Ruling 43: the writer names the held id itself, before the number series reads it."""
+        """The writer names the held id itself, before the number series reads it."""
         self.write("orders", [_order("RO-0001-a")])
         catalog = load_catalog(self.root)
         with self.assertRaises(OrderStoreError) as caught:
@@ -135,16 +134,16 @@ class TestOrderStore(_Tree):
         self.assertIn("RO-0001-a", caught.exception.breaches[0])
 
     def test_an_alias_is_unique_within_its_package(self):
-        """Ruling 49: two orders of one package may not share an alias."""
+        """Two orders of one package may not share an alias."""
         self.write(
             "orders", [_order("RO-0001-a", aliases=["O2"]), _order("RO-0002-b", aliases=["O2"])]
         )
         errors = self.audit()
         self.assertEqual([e.field for e in errors], ["orders"])
-        self.assertIn("ruling 49", errors[0].message)
+        self.assertIn("an alias is unique within its package", errors[0].message)
 
     def test_orders_of_two_packages_may_share_an_alias(self):
-        """Ruling 49: a specification's short name numbers the orders of one package."""
+        """A specification's short name numbers the orders of one package."""
         self.write(
             "orders",
             [_order("RO-0001-a", aliases=["O2"]), _order("RO-0002-b", "RP-0003-y", aliases=["O2"])],
@@ -177,7 +176,7 @@ class TestOrderStore(_Tree):
 
 
 class TestBookedOrders(_Tree):
-    """Ruling 52: an order is born on the ledger, so the store keeps every order it names."""
+    """An order is born on the ledger, so the store keeps every order it names."""
 
     @override
     def setUp(self) -> None:
@@ -210,7 +209,7 @@ class TestBookedOrders(_Tree):
         self.assertEqual(self.audit(), [])
 
     def test_a_package_an_order_names_stays_in_the_store(self):
-        """RO-5 ruling 6: a package the ledger names, by an order's event too, is kept."""
+        """A package the ledger names, by an order's event too, is kept."""
         self.book("opened", operator_text="open it")
         self.write("work_packages", [])
         errors = [e for e in self.audit() if e.field == "work_packages"]
@@ -226,14 +225,14 @@ class TestBookedOrders(_Tree):
         self.assertIn("REQ-0009-stray", errors[0].message)
 
     def test_the_next_id_numbers_past_every_booked_order(self):
-        """Ruling 43: one series, never reused, even past an order the store has lost."""
+        """One series, never reused, even past an order the store has lost."""
         catalog = load_catalog(self.root)
         self.assertEqual(next_order_id(catalog, "next", {"RO-0007-gone"}, "repair"), "RO-0008-next")
         self.assertEqual(next_order_id(catalog, "next", set(), "repair"), "RO-0001-next")
 
 
 class TestWorkPackageSeries(_Tree):
-    """The package series compares numbers too, so RP-0001-b reuses RP-0001-a's (RO-5 ruling 6)."""
+    """The package series compares numbers too, so RP-0001-b reuses RP-0001-a's."""
 
     def test_a_padded_number_is_the_same_number(self):
         self.write("work_packages", [_wp("RP-0001-a"), _wp("RP-0001-b", issues=[7])])

@@ -576,7 +576,7 @@ from gzkit.commands.version_sync import (  # noqa: E402
 # ---------------------------------------------------------------------------
 
 # The section is an H3 under the evidence H2 (brief-heading-conventions.md); it ends at
-# the next H2 or H3, which covers the evidence subsections (RP-7 held ruling H12).
+# the next H2 or H3, which covers the evidence subsections (the operator's ruling).
 _CLOSING_ARG_HEADING_RE = re.compile(r"^### Closing Argument\s*$", re.MULTILINE)
 _NEXT_HEADING_RE = re.compile(r"^#{2,3} ", re.MULTILINE)
 _CLOSING_ARG_PLACEHOLDER = "*To be authored at completion from delivered evidence.*"

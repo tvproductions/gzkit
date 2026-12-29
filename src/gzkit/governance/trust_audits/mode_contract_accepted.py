@@ -1,18 +1,18 @@
-"""RP-12's § Mode Contract: each row's Accepted cell is derived from its red point (ruling 275).
+"""RP-12's § Mode Contract: each row's Accepted cell is derived from its red point.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: a control restored under a
-repair order counts as accepted only through its red-witness (I) review (ruling 18), and
-each row of § Mode Contract names the red point that accepts it,
-``<order-id>/red/<kind>:<name>`` on the dock-trial order once that order is opened, and
-none before (ruling 275). This scope reads that table. A row naming a point reads
-``accepted`` exactly when an accepted (I) review with no finding signs the point on the
-ledger, as `gzkit.mx.inspection_points.signed_points` reads it, and ``not yet``
-otherwise; a row naming none reads ``not yet``. A cell that disagrees is refused, so a
-hand-typed accepted fails from the first row, and so are a point outside the red-point
-grammar and a table without its Red point or Accepted column, or naming one twice.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a control restored under a repair
+order counts as accepted only through its red-witness (I) review, and each row of § Mode
+Contract names the red point that accepts it, ``<order-id>/red/<kind>:<name>`` on the
+dock-trial order once that order is opened, and none before. This scope reads that
+table. A row naming a point reads ``accepted`` exactly when an accepted (I) review with
+no finding signs the point on the ledger, as `gzkit.mx.inspection_points.signed_points`
+reads it, and ``not yet`` otherwise; a row naming none reads ``not yet``. A cell that
+disagrees is refused, so a hand-typed accepted fails from the first row, and so are a
+point outside the red-point grammar and a table without its Red point or Accepted
+column, or naming one twice.
 
 The point sits on the dock-trial order alone, which ``data/dock_trial_order.json`` names,
-``null`` until the commit that opens it writes its id (ruling 276). While it names none, a
+``null`` until the commit that opens it writes its id. While it names none, a
 row naming any point is refused; once it names one, an order the ledger has not opened is
 refused, and so is a row whose point sits on another order.
 
@@ -67,26 +67,26 @@ _RERUN = f"then re-run `uv run gz validate --{_SCOPE}`"
 _RECOVERY = (
     "Write the cell the ledger derives: `accepted` only once an accepted (I) review with "
     "no finding signs the row's red point, `not yet` otherwise and for a row naming "
-    f"`none` (RP-12 ruling 275), {_RERUN}."
+    f"`none`, {_RERUN}."
 )
 _POINT_RECOVERY = (
     f"Name `none` in the row's {POINT_COLUMN} column until {DOCK_TRIAL_PATH} names the opened "
-    f"dock-trial order, and then a point on that order alone (RP-12 rulings 275 and 276), {_RERUN}."
+    f"dock-trial order, and then a point on that order alone, {_RERUN}."
 )
 _TABLE_RECOVERY = (
     f"Restore `{SECTION}`'s table on {PAGE}: a header holding `{POINT_COLUMN}` and "
     f"`{ACCEPTED_COLUMN}`, its delimiter row, then one row per control with the header's cells "
-    f"and no blank line between them (RP-12 ruling 275), {_RERUN}."
+    f"and no blank line between them, {_RERUN}."
 )
 _IDENTITY_RECOVERY = (
     f'Keep {DOCK_TRIAL_PATH} as `{{"_doc": <text>, "order": null}}` until the commit that opens '
     f"the dock-trial order with `uv run gz wp order new`, and write that order's id there in that "
-    f"commit (RP-12 ruling 276), {_RERUN}."
+    f"commit, {_RERUN}."
 )
 
 
 class DockTrialOrder(BaseModel):
-    """``data/dock_trial_order.json``: the order every red point sits on (ruling 276)."""
+    """``data/dock_trial_order.json``: the order every red point sits on."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -233,7 +233,7 @@ def _named(control: str) -> str:
 
 
 def dock_trial_order(project_root: Path, ledger: Ledger) -> tuple[str | None, list[str]]:
-    """Read the dock-trial order from ``data/dock_trial_order.json`` (ruling 276).
+    """Read the dock-trial order from ``data/dock_trial_order.json``.
 
     Returns:
         The order's id when the file names one the ledger has opened, otherwise None;
@@ -324,7 +324,7 @@ def _row_finding(
 
 
 def audit_mode_contract_accepted(project_root: Path) -> list[ValidationError]:
-    """Fail closed on an Accepted cell of RP-12's § Mode Contract the ledger does not derive.
+    """Fail closed on an Accepted cell of RP-0012's § Mode Contract the ledger does not derive.
 
     Returns:
         One finding per refused row and per thing that kept the table from being read;

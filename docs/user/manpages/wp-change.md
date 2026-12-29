@@ -21,7 +21,7 @@ gz wp change <WP-id> --rung <rung> [--attestor <who> --operator-text <words>] --
 | `--work-stopped` | Work stopped. Required on a change order, refused on any other rung |
 | `--supplement` | The supplement's work package id (supplement only) |
 | `--item` | The alteration or departure id the change records |
-| `--stop` | The booking of the standing stop a change order or a departure answers, as `gz wp block` and `gz wp runs` print it. It answers that stop alone; refused on any other rung and when no standing stop on the package was booked at it (RP-12 ruling 232) |
+| `--stop` | The booking of the standing stop a change order or a departure answers, as `gz wp block` and `gz wp runs` print it. It answers that stop alone; refused on any other rung and when no standing stop on the package was booked at it |
 | `--configuration-change` | A new alteration's configuration change: `reconnected`, `replaced` or `retired` |
 | `--module` | A path this change order adds to a repair package's footprint. It must exist, or be a path the package changed and left behind, and not be a vendor mirror. Repeatable; refused on any other rung |
 | `--drop-module` | A path this change order drops from the footprint. Repeatable; refused once the package is frozen, because a frozen footprint only grows |
@@ -43,21 +43,20 @@ package against, on the same terms; scope is the operator's, so only a change
 order takes it (GHI #1185).
 
 A call stamped as a subagent's is refused before anything else, the store staged
-or the marker read (RP-12 rulings 17, 221 and 226).
+or the marker read.
 
-The rung decides who approves, never a typed value (RP-12 rulings 221 and 226).
+The rung decides who approves, never a typed value.
 Pen and ink is the coordinator's: its mark is the open MX session's id, read
 from the marker, so it is refused with no session open, carrying the operator's
 words, or on a call stamped as a subagent's, as the coordinator's `gz wp unblock`
-answers are (ruling 214). The five other rungs, the change order, the
+answers are. The five other rungs, the change order, the
 attachment, the supplement, the alteration and the departure, are the
 operator's act: each takes `--attestor` and the operator's words verbatim in
 `--operator-text`, fails closed when either is blank, is refused on a call
-stamped as a subagent's, and records both on the event (rulings 32, 221 and
-225). The event's `approver` is read from the rung; a row booked before
-RP-12 O5 task 4 carries the approver alone and still reads.
+stamped as a subagent's, and records both on the event. The event's `approver` is read from the rung; a row booked before
+RP-0012 carries the approver alone and still reads.
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 
@@ -70,7 +69,7 @@ refused, and booked once one is (the open session supplied in-process, as
 $ uv run gz wp change RP-0016-astral --rung pen_and_ink --change "Resequence the cards" \
     --superseded "Cards 2, 1"
 A pen_and_ink change is the coordinator's, and no MX session is open to carry
-its mark (RP-12 rulings 3 and 226). Have the operator open one through the gz-mx
+its mark. Have the operator open one through the gz-mx
 skill (`uv run gz mx enter`), then record the change again.
 
 $ uv run gz wp change RP-0016-astral --rung pen_and_ink --change "Resequence the cards" \
@@ -85,8 +84,7 @@ it was; with them it is booked:
 $ uv run gz wp change RP-0016-astral --rung departure --change "No Windows runner" \
     --item DFS-1 --form waiver --duration temporary --clear-by "the runner lands"
 A departure change is the operator's act: it carries --attestor and the
-operator's words verbatim in --operator-text, both non-blank (RP-12 rulings 32
-and 225). Record it with `uv run gz wp change RP-0016-astral --rung departure
+operator's words verbatim in --operator-text, both non-blank. Record it with `uv run gz wp change RP-0016-astral --rung departure
 --attestor g0 --operator-text <words> --change <text>`.
 
 $ uv run gz wp change RP-0016-astral --rung departure --attestor g0 \

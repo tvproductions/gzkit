@@ -95,7 +95,7 @@ _STEP_GUARD_META: dict[str, tuple[str, int]] = {
     "Model class only": ("model-class-only", _mx_levels.ERROR),
     "Size limit citations": ("size-limit-citations", _mx_levels.ERROR),
     "Canon relative links": ("canon-relative-links", _mx_levels.ERROR),
-    # CRITICAL: a kit control is on out of service too (RP-12 rulings 28 and 275).
+    # CRITICAL: a kit control is on out of service too.
     "Mode Contract accepted": ("mode-contract-accepted", _mx_levels.CRITICAL),
     "Related skill citations": ("related-skill-citations", _mx_levels.ERROR),
     "Harness session single source": ("harness-session-single-source", _mx_levels.ERROR),
@@ -152,7 +152,7 @@ _STEP_GUARD_META: dict[str, tuple[str, int]] = {
     "Population controls": ("population-controls", _mx_levels.ERROR),
     "Handoff documents": ("handoff-documents", _mx_levels.ERROR),
     # CRITICAL: a hangar handoff is written only while the hangar is open, so a demoted
-    # replay would never block the omission it exists to refuse (RP-12 ruling 295).
+    # replay would never block the omission it exists to refuse.
     "Handoff turnover replay": ("handoff-turnover-replay", _mx_levels.CRITICAL),
     "Preflight": ("preflight", _mx_levels.ERROR),
     "Surface fidelity": ("surface-fidelity", _mx_levels.ERROR),
@@ -738,7 +738,7 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         ("Tautological debt", run_tautological_debt_audit),
         ("Test", run_tests),
         ("Behave", run_behave),
-        # Full tier only (RO-9 tranche 5): it needs the network, and its verdict
+        # Full tier only: it needs the network, and its verdict
         # moves with the advisory databases, not with the change.
         ("Supply chain audit", run_supply_chain_audit),
         ("Docs build", run_mkdocs),

@@ -1,21 +1,20 @@
-"""Acceptance on a work package: the contract a package gives the reducer (RO-14 act 5).
+"""Acceptance on a work package: the contract a package gives the reducer.
 
-Ruling 4 makes acceptance one runtime, and the operator's direction for this act,
+The ruling makes acceptance one runtime, and the operator's direction for this act,
 verbatim: "we will adapt, as much as possible, the current gz-obpi-pipeline". So a
 package supplies what a brief supplies, the contract dictionary the acceptance
 modules already read, and proofs, reviews, closures and readiness run unchanged.
 
-A work package's obligations are its frozen REQs at their frozen revisions, less
-any a `departure` exit moved out (ruling 12). A repair package runs no acceptance of
-its own: its run is its orders' (RP-12 ruling 44), and a carried issue is never an
-obligation (RP-12 ruling 64). An order's are its own frozen REQs, less those a
-`departure` exit on the order moved out, and its records are kept under the order's
-id (RP-12 ruling 60). Neither has the `@covers` scan the legacy grammar has, so their
+A work package's obligations are its frozen REQs at their frozen revisions, less any a
+`departure` exit moved out. A repair package runs no acceptance of its own: its run is
+its orders', and a carried issue is never an obligation. An order's are its own frozen
+REQs, less those a `departure` exit on the order moved out, and its records are kept
+under the order's id. Neither has the `@covers` scan the legacy grammar has, so their
 proofs bind through the mutation sweep: the named tests must kill the named mutants.
 
 Mode contract: a read of the catalog and the ledger, on at the operational condition
 and at both standby levels. It reads no marker; the refusals it raises are the
-acceptance gate's, whose contract is in the RO-14 specification.
+acceptance gate's, whose contract is in the RP-0014 specification.
 """
 
 import re
@@ -35,7 +34,7 @@ STORE_PATH = "data/catalog/work_packages.json"
 ORDER_STORE_PATH = "data/catalog/orders.json"
 _ACCEPTABLE_STATES = frozenset({"commenced", "accepted", "closed"})
 #: A frozen repair order's acceptance opens for its inspections alone, the hanging
-#: point preceding commencement (RP-12 rulings 243 and 248).
+#: point preceding commencement.
 _INSPECTABLE_STATES = _ACCEPTABLE_STATES | {"frozen"}
 
 
@@ -59,7 +58,7 @@ def is_work_package_id(identifier: str) -> bool:
 
 
 def is_order_id(identifier: str) -> bool:
-    """Say whether an acceptance id names an order (RP-12 ruling 60).
+    """Say whether an acceptance id names an order.
 
     Returns:
         True for `WO-nnnn-<slug>` or `RO-nnnn-<slug>`.
@@ -91,9 +90,9 @@ def binds_by_mutation(obligation_id: str) -> bool:
 
 
 def departed_reqs(ledger: Ledger, work_id: str) -> set[str]:
-    """Read the REQs a `departure` exit moved out of the package or order (ruling 12).
+    """Read the REQs a `departure` exit moved out of the package or order.
 
-    An order's exits are its own, as its block is (RP-12 ruling 59).
+    An order's exits are its own, as its block is.
 
     Returns:
         Those REQ ids, which the package or order no longer owes.
@@ -164,9 +163,9 @@ def _baseline_requirements(
 
 
 def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageContract:
-    """Build the acceptance contract of a commenced order (RP-12 ruling 60).
+    """Build the acceptance contract of a commenced order.
 
-    A frozen repair order's contract is built too, for its inspections alone (ruling 248).
+    A frozen repair order's contract is built too, for its inspections alone.
 
     Returns:
         The contract: the order's record and its frozen REQs at their revisions.
@@ -203,7 +202,7 @@ def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageCo
 
 
 def inspections_only(ledger: Ledger, work_id: str) -> bool:
-    """Say whether acceptance on *work_id* admits its inspections alone (RP-12 ruling 248).
+    """Say whether acceptance on *work_id* admits its inspections alone.
 
     Returns:
         True for a frozen order, whose acceptance opens only for an (I) review.
@@ -246,7 +245,7 @@ def package_contract(catalog: Catalog, ledger: Ledger, work_package: str) -> Pac
     if package.kind == "repair":
         msg = (
             f"{package.id} is a repair package; acceptance runs on each of its orders, "
-            "`uv run gz wp acceptance <order-id>` (RP-12 rulings 44, 60 and 64)."
+            "`uv run gz wp acceptance <order-id>`."
         )
         raise ValueError(msg)
     state = work_package_state(ledger, package.id)

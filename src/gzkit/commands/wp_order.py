@@ -1,17 +1,14 @@
-"""``gz wp order`` commands over the orders (RP-12 O2 task 1).
+"""``gz wp order`` commands over the orders.
 
-The verbs the operator named on 2026-11-05 (RP-12 ruling 47, *"a"*): a nested
-group on the work-package surface. `accept` waits on the order's own acceptance
-(ruling 60), and `close` is Gate 5 at the order (rulings 73 to 77). `new`
-writes an order's record with the next `RO-/WO-nnnn-<slug>` (ruling 43) through
-`gzkit.order_store`, into a package that is initiated and not closed (rulings 2,
-44; a work package by the operator's RP-5 ruling of 2026-12-22); `show` reads it
-with the kind of the package it sits in. The record is thin (ruling 46). A refusal of
-the rulings exits 3 and writes nothing,
-naming the flag at fault and the call to re-run; an unknown package or order
-exits 1. `new` books the order's opening on the
-operator's words before it writes the record (ruling 52), so a refusal writes
-neither.
+The verbs the operator named on 2026-11-05 (*"a"*): a nested group on the work-package
+surface. `accept` waits on the order's own acceptance, and `close` is Gate 5 at the
+order. `new` writes an order's record with the next `RO-/WO-nnnn-<slug>` through
+`gzkit.order_store`, into a package that is initiated and not closed (a work package by
+the operator's RP-0005 ruling of 2026-12-22); `show` reads it with the kind of the
+package it sits in. The record is thin. A refusal of the rulings exits 3 and writes
+nothing, naming the flag at fault and the call to re-run; an unknown package or order
+exits 1. `new` books the order's opening on the operator's words before it writes the
+record, so a refusal writes neither.
 """
 
 import re
@@ -153,13 +150,13 @@ def store_broken(breaches: list[str], store: str) -> NoReturn:
 
 
 def _booked_lost(catalog: Catalog, ledger: Ledger) -> None:
-    """Refuse every write while the store has lost an order the ledger names (ruling 52)."""
+    """Refuse every write while the store has lost an order the ledger names."""
     if missing := sorted(booked_order_ids(ledger) - {order.id for order in catalog.orders}):
         store_broken(
             [
                 (
                     f"Orders {', '.join(missing)} have ledger events but no record; an order "
-                    "is born on the ledger and its id is never reused (RP-12 rulings 43, 52)."
+                    "is born on the ledger and its id is never reused."
                 )
             ],
             "orders.json",
@@ -169,7 +166,7 @@ def _booked_lost(catalog: Catalog, ledger: Ledger) -> None:
 def wp_order_new_cmd(
     *, work_package: str, record: dict[str, object], opening: dict[str, str], as_json: bool
 ) -> None:
-    """Write a new order's record and book its opening (RP-12 rulings 43 and 52).
+    """Write a new order's record and book its opening.
 
     ``record`` carries the verb's fields bar the id and the package: the slug, the
     purpose, the procedure and the aliases. ``opening`` carries the operator's words
@@ -188,8 +185,7 @@ def wp_order_new_cmd(
         if not value.strip():
             _refuse(
                 f"{_FLAGS[field]} is empty.",
-                "An order is opened on the operator's words and booked on the ledger "
-                "(RP-12 ruling 52).",
+                "An order is opened on the operator's words and booked on the ledger .",
             )
     slug = str(record["slug"])
     if not _SLUG.match(slug):
@@ -208,7 +204,7 @@ def wp_order_new_cmd(
             }
         )
     except PydanticValidationError as exc:
-        _refuse(f"{_schema_errors(exc)}.", "The order record is ruled by RP-12 ruling 46.")
+        _refuse(f"{_schema_errors(exc)}.", "The order record takes these fields alone.")
     try:
         staged = stage_order(catalog, order)
     except OrderStoreError as exc:
@@ -218,7 +214,7 @@ def wp_order_new_cmd(
             " ".join(exc.breaches),
             "The rulings are in docs/governance/RP-0012-contractor-kit.md.",
         )
-    why = "since its close reads every order's Gate 5 (RP-12 rulings 2 and 44)"
+    why = "since its close reads every order's Gate 5"
     if refusal := open_package_refusal(ledger, package, "An order", why):
         _refuse(*refusal)
     move = OrderMove(
@@ -268,12 +264,12 @@ def _baseline_entry(to_state: str, entry: str, flag: str = "--baseline") -> Base
     return BaselinedReq(req=req, revision=int(revision))
 
 
-#: The kinds a freeze declares a control of, a closed set (RP-12 ruling 269).
+#: The kinds a freeze declares a control of, a closed set.
 _DECLARED_KINDS: tuple[str, ...] = get_args(DeclaredControlKind)
 
 
 def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredControl:
-    """Resolve one ``--declare <kind>:<name>`` against today's registries (ruling 268).
+    """Resolve one ``--declare <kind>:<name>`` against today's registries.
 
     A hook is written as its registry's own name, `hook:settings:<script>` or
     `hook:pre-commit:<id>`, so one control has one red-witness point however it was
@@ -288,15 +284,15 @@ def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredContro
         _refuse_move(
             "frozen",
             f"--declare {written!r} is not <kind>:<name>, <kind> one of "
-            f"{', '.join(_DECLARED_KINDS)} (RP-12 rulings 268 and 269).",
+            f"{', '.join(_DECLARED_KINDS)}.",
         )
     if re.fullmatch(DECLARED_CONTROL_PATTERN, written) is None:
         _refuse_move(
             "frozen",
             f"--declare {written!r} names a {kind} whose name the point grammar does not "
             "admit: a name starts with a letter or digit and holds only letters, digits, "
-            "`.`, `_`, `:` and `-`, since it becomes <order-id>/red/<kind>:<name> (RP-12 "
-            "ruling 268). Rename the control, or declare one whose name the grammar admits.",
+            "`.`, `_`, `:` and `-`, since it becomes <order-id>/red/<kind>:<name>. Rename the "
+            "control, or declare one whose name the grammar admits.",
         )
     resolved = surfaces.resolve(kind, name)
     if resolved is None:
@@ -304,7 +300,7 @@ def _declared_control(surfaces: ProjectSurfaces, written: str) -> DeclaredContro
             "frozen",
             f"--declare {written!r} names no {kind} the project holds; a declared control "
             "resolves against the registry that holds its kind, as a tag's surface does "
-            "(RP-12 rulings 112, 123 and 268).",
+            ".",
         )
     key = resolved if kind == "hook" else name
     return DeclaredControl.model_validate(
@@ -320,20 +316,18 @@ def wp_order_transition_cmd(
     declared: list[str] | None = None,
     called_by_subagent: bool = False,
 ) -> None:
-    """Move an order one step, `frozen` or `commenced` (RP-12 O2 task 3).
+    """Move an order one step, `frozen` or `commenced`.
 
     ``fields`` are the ``OrderMove`` fields the verb's flags supplied; a freeze's
     ``baseline`` arrives as ``REQ-nnnn-<slug>@<revision>`` strings and its ``declared``
-    controls as ``<kind>:<name>``, each resolved against the project's registries
-    (rulings 266, 268 and 269). A freeze seals the
-    package's footprint (ruling 56), a work package's being its outcome's modules, so a
-    repair package's is refused while its footprint does not hold, and approves the
-    package's alterations no earlier freeze approved (ruling
-    63); a commencement crosses the airlock inward on the package's slice (ruling 65).
-    Commencement is the coordinator's unstamped call (ruling 144), refused from a
-    subagent's call before anything is read; it waits on every tag issued on the
-    order being hung, or with none on ``no_isolation`` (rulings 108, 117 and 143).
-    An unknown order exits 1; any refusal exits 3 and writes nothing.
+    controls as ``<kind>:<name>``, each resolved against the project's registries. A
+    freeze seals the package's footprint, a work package's being its outcome's modules,
+    so a repair package's is refused while its footprint does not hold, and approves the
+    package's alterations no earlier freeze approved; a commencement crosses the airlock
+    inward on the package's slice. Commencement is the coordinator's unstamped call,
+    refused from a subagent's call before anything is read; it waits on every tag issued
+    on the order being hung, or with none on ``no_isolation``. An unknown order exits 1;
+    any refusal exits 3 and writes nothing.
     """
     to_state = str(fields["to_state"])
     if called_by_subagent and to_state == "commenced":
@@ -341,7 +335,7 @@ def wp_order_transition_cmd(
             to_state,
             "A commencement is refused from a subagent's call: commencement is the "
             "coordinator's act (record C1), from the unstamped operator-facing session "
-            "(RP-12 rulings 114 and 144). Run it from the main session.",
+            ". Run it from the main session.",
         )
     config = ensure_initialized()
     root = get_project_root()
@@ -357,7 +351,7 @@ def wp_order_transition_cmd(
         None,
         "",
     }:
-        _refuse_move(to_state, f"{refusal} An order's freeze seals it (RP-12 ruling 56).")
+        _refuse_move(to_state, f"{refusal} An order's freeze seals it.")
     entries = [_baseline_entry(to_state, entry) for entry in baseline or ()]
     surfaces = ProjectSurfaces(root)
     controls = [_declared_control(surfaces, written) for written in declared or ()]
@@ -381,13 +375,13 @@ def wp_order_transition_cmd(
 
 
 def _emit_move(event: OrderTransitionedEvent, crossed: str | None, *, as_json: bool) -> None:
-    """Print the move and, for a move across the airlock, what it read (RP-12 ruling 65)."""
+    """Print the move and, for a move across the airlock, what it read."""
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(
         event if as_json else f"{event.id}: {event.from_state or 'nothing'} -> {event.to_state}"
     )
     if not as_json:
-        # Ruling 171: acceptance names each carry; its Gate 5 then takes a pause alone.
+        # Acceptance names each carry; its Gate 5 then takes a pause alone.
         for carry in event.carried:
             fmt.emit(f"  carried: {carry.tag_id} on {carry.discrepancy_id} (Gate 5: pause alone)")
     if crossed not in {None, ""} and not as_json:
@@ -395,7 +389,7 @@ def _emit_move(event: OrderTransitionedEvent, crossed: str | None, *, as_json: b
 
 
 def wp_order_show_cmd(*, order_id: str, as_json: bool) -> None:
-    """Show an order's record, its package's kind, its state, baseline and holds (44, 78)."""
+    """Show an order's record, its package's kind, its state, baseline and holds."""
     config = ensure_initialized()
     root = get_project_root()
     catalog = load_catalog(root)
@@ -427,22 +421,20 @@ def wp_order_show_cmd(*, order_id: str, as_json: bool) -> None:
 
 
 def wp_order_accept_cmd(*, order_id: str, evidence: str, as_json: bool) -> None:
-    """Accept a commenced order once its acceptance reads ready (RP-12 ruling 60).
+    """Accept a commenced order once its acceptance reads ready.
 
-    The lifecycle and the order's block are read first, so a refusal names them
-    (ruling 59) before readiness. Then the order's own readiness is read, its
-    obligations its frozen REQs and its proofs and reviews under its id, with the
-    review-round limit of GHI #1028, and the repair package's sealed footprint
-    (ruling 56), all on every order, so a refusal names each blocker (ruling 88).
-    An order stopped by an exit is excused them, and Gate 5 is how it closes; the
-    move books whether the order read ready as ``acceptance_ready``, which its
-    Gate 5 reads, so a stopped order that read ready may still proceed (rulings
-    80 and 84). A tag the order hung and nobody cleared holds every order, a
-    stopped one included, named beside the other blockers (refusal 6, ruling
-    142), unless one open due-by line of the coordinator's carries it; the move
-    books each carry and the verb prints it (rulings 171, 184 and 186). The
-    move crosses the airlock outward on the package's slice (ruling 65). An
-    unknown order exits 1; any refusal exits 3 and books nothing.
+    The lifecycle and the order's block are read first, so a refusal names them before
+    readiness. Then the order's own readiness is read, its obligations its frozen REQs
+    and its proofs and reviews under its id, with the review-round limit of GHI #1028,
+    and the repair package's sealed footprint, all on every order, so a refusal names
+    each blocker. An order stopped by an exit is excused them, and Gate 5 is how it
+    closes; the move books whether the order read ready as ``acceptance_ready``, which
+    its Gate 5 reads, so a stopped order that read ready may still proceed. A tag the
+    order hung and nobody cleared holds every order, a stopped one included, named
+    beside the other blockers, unless one open due-by line of the coordinator's carries
+    it; the move books each carry and the verb prints it. The move crosses the airlock
+    outward on the package's slice. An unknown order exits 1; any refusal exits 3 and
+    books nothing.
 
     Raises:
         PolicyBreachError: The lifecycle or the block refuses the move, acceptance
@@ -463,18 +455,18 @@ def wp_order_accept_cmd(*, order_id: str, evidence: str, as_json: bool) -> None:
         *acceptance_blockers(root, order.id, dispatch_scope=dispatch_validator_scope),
         *([refusal] if refusal not in {None, ""} else []),
     ]
-    # Ruling 88: the footprint is read on every order, beside any other blocker.
+    # The footprint is read on every order, beside any other blocker.
     if (outside := footprint_refusal(root, package, ledger)) not in {None, ""}:
         blockers.append(outside)
-    # Ruling 84: a stopped order is excused its blockers, so none is named as refusing it,
+    # A stopped order is excused its blockers, so none is named as refusing it,
     # but whether it read ready is booked.
     refusing = [] if order_took_stopping_exit(ledger, order.id) else blockers
     ready = not blockers
     move = OrderMove(order=order.id, to_state="accepted", evidence=evidence, acceptance_ready=ready)
     try:
-        # Refusal 6 and rulings 142, 171 and 186: a hung tag neither cleared nor carried by
+        # A hung tag neither cleared nor carried by
         # one open due-by line holds every order, a stopped one included; a tag or line row
-        # the leaf readers cannot read is refused with its void (rulings 141 and 184).
+        # the leaf readers cannot read is refused with its void.
         if (hung := hung_tag_refusal(ledger, order)) not in {None, ""} or refusing:
             raise PolicyBreachError(
                 "\n".join([*refusing, *([hung] if hung not in {None, ""} else [])])
@@ -493,15 +485,15 @@ def wp_order_close_cmd(
     landed: list[str] | None = None,
     reqs: list[str] | None = None,
 ) -> None:
-    """Close an order through Gate 5 at the order (RP-12 rulings 30 and 73 to 77).
+    """Close an order through Gate 5 at the order.
 
     ``fields`` are the ``OrderMove`` fields the verb's flags supplied, those not given
     left out so a decision's refusal of another decision's field reads them. Gate 5
     is the operator's act, so a call the dispatch stamp marks as a subagent's is
-    refused (ruling 77). The order closes from `accepted`, or from `opened` as a
-    terminate alone (ruling 74), with the decision, the attestor, the operator's
-    verbatim words and the field the decision names (ruling 73); a redirect names an
-    order of the same package already opened and not frozen (ruling 75). An opened
+    refused. The order closes from `accepted`, or from `opened` as a
+    terminate alone, with the decision, the attestor, the operator's
+    verbatim words and the field the decision names; a redirect names an
+    order of the same package already opened and not frozen. An opened
     order proceeds on ``landed`` commits naming ``reqs``, ``REQ-nnnn-<slug>@<revision>``,
     once its own final point is signed for exactly them, git read in the project's root
     (REQ-0010). An unknown order exits 1; any refusal exits 3 and books nothing.
@@ -515,7 +507,7 @@ def wp_order_close_cmd(
     if called_by_subagent:
         msg = (
             "Gate 5 is refused from a subagent's call: it is the operator's act, recorded "
-            "on the operator's own words (RP-12 ruling 77, AGENTS.md § Attestation). Run "
+            "on the operator's own words (AGENTS.md § Attestation). Run "
             "it from the main session."
         )
         raise PolicyBreachError(msg)

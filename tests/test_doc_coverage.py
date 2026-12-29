@@ -495,7 +495,7 @@ class TestIntegration(unittest.TestCase):
         """The AST scan sees every leaf the real parser builds, wherever it registers.
 
         `gz insights` registered from a flat `commands/insights.py`, which the scan
-        did not read, so its missing manpage never surfaced (drydock RO-1 act g).
+        did not read, so its missing manpage never surfaced (RP-0001 act g).
         """
         import argparse  # noqa: PLC0415
 

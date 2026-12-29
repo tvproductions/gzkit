@@ -1,4 +1,4 @@
-"""Per-function cyclomatic scores bound to their AST nodes (RO-9 tranche 4, GHI #1183).
+"""Per-function cyclomatic scores bound to their AST nodes (GHI #1183).
 
 The advisor, the authoring guide and the auto-chain hook diagnose each function
 whose cyclomatic score crosses a `lizard_ccn` band. Radon's ``cc_visit`` supplied

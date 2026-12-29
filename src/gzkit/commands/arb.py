@@ -144,13 +144,13 @@ def _arb_red_commit(commit: str, quiet: bool) -> int:
     return 0
 
 
-#: The red-witness point shapes a pair is for (RP-12 rulings 268 and 274).
+#: The red-witness point shapes a pair is for.
 _RED_POINT_SUFFIX = "/red"
 _DECLARED_RED_INFIX = "/red/"
 
 
 def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool = False) -> int:
-    """Run a code control's red-green pair over one commit (RP-12 rulings 270, 272 and 274).
+    """Run a code control's red-green pair over one commit.
 
     The red run is `gz arb red --commit`'s hunk reversion, receipted and booked as that
     verb books it; the green run is the commit's own test modules on its own tree,
@@ -159,7 +159,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
 
     Returns:
         0 when the pair is paired; 1 when it is not, the point is no red-witness point,
-        or it is a skill's or rule's, whose pair is RP-13's self-test receipt; 2 when a
+        or it is a skill's or rule's, whose pair is RP-0013's self-test receipt; 2 when a
         run cannot be made.
 
     """
@@ -169,7 +169,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
     ):
         fmt.emit_error(
             f"arb pair: --point {point!r} is no red-witness point; a pair is run for "
-            "<TAG-id>/red or <order-id>/red/<kind>:<name> (RP-12 rulings 268 and 274). Run it "
+            "<TAG-id>/red or <order-id>/red/<kind>:<name>. Run it "
             "for the red point `gz wp inspect` owes, e.g. `uv run gz arb pair --commit <sha> "
             "--point TAG-0001-stamp-hook/red`."
         )
@@ -178,8 +178,8 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
     if declared_kind in {"skill", "rule"}:
         fmt.emit_error(
             f"arb pair: --point {point!r} is a {declared_kind}'s red witness, whose pair is "
-            "its declared self-test's receipt, which RP-13 builds; `gz arb pair` runs a code "
-            "control's pair alone (RP-12 ruling 270). Run it for a validator, check or hook "
+            "its declared self-test's receipt, which RP-0013 builds; `gz arb pair` runs a code "
+            "control's pair alone. Run it for a validator, check or hook "
             "point, e.g. `uv run gz arb pair --commit HEAD --point TAG-0001-stamp-hook/red`."
         )
         return 1
@@ -215,7 +215,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
             f"PAIR NOT PAIRED: {pair.point} on {pair.commit[:12]} needs every hunk killed "
             f"(red: {pair.red_verdict}) and the commit's tests passing on its own tree "
             f"(green: {pair.green_exit_status}), so no red-witness inspection can sign it "
-            f"(RP-12 rulings 267 and 274). {recovery}"
+            f". {recovery}"
             f" Then re-run `uv run gz arb pair --commit <sha> --point {pair.point}`."
         )
         return 1
@@ -223,7 +223,7 @@ def arb_pair_cmd(*, commit: str, point: str, quiet: bool = False, as_json: bool 
 
 
 def _pair_recovery(red_verdict: str, green_exit: int | None) -> str:
-    """Name what makes an unpaired commit pair, by its first failing half (rulings 267, 274).
+    """Name what makes an unpaired commit pair, by its first failing half.
 
     Returns:
         The recovery for the red run's verdict, else for the green run.
@@ -400,7 +400,7 @@ def arb_step_cmd(
 
 
 def arb_ty_cmd(*, argv: list[str], quiet: bool = False) -> int:
-    """Run the locked ty (`uv run ty`) via ARB step wrapper (RO-9 tranche 2)."""
+    """Run the locked ty (`uv run ty`) via ARB step wrapper."""
     return arb_step_cmd(name="ty", argv=["uv", "run", "ty", *argv], quiet=quiet)
 
 

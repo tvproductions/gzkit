@@ -36,7 +36,7 @@
           "type": "string"
         },
         "revision": {
-          "description": "Editorial amendments only; never resets proof (RP-12 ruling 31).",
+          "description": "Editorial amendments only; never resets proof.",
           "minimum": 1,
           "title": "Revision",
           "type": "integer"
@@ -184,7 +184,7 @@
           "type": "string"
         },
         "revision": {
-          "description": "Editorial amendments only; never resets proof (RP-12 ruling 31).",
+          "description": "Editorial amendments only; never resets proof.",
           "minimum": 1,
           "title": "Revision",
           "type": "integer"
@@ -216,7 +216,7 @@
           "type": "string"
         },
         "problem_report": {
-          "description": "The GitHub issue it answers (ruling 9).",
+          "description": "The GitHub issue it answers.",
           "minimum": 1,
           "title": "Problem Report",
           "type": "integer"

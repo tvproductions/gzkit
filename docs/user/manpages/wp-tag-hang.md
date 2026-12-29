@@ -21,32 +21,31 @@ gz wp tag hang <TAG-id> --dispatch <D-id> [OPTIONS]
 
 ## Description
 
-The tag-out log is ledger events, its open tags a derived view (RP-12 ruling 4).
+The tag-out log is ledger events, its open tags a derived view.
 The coordinator issues a tag (`gz wp tag issue`); the Repair dispatch, the
-craftsman's repair position, hangs it (ruling 6), and the verb books one
+craftsman's repair position, hangs it, and the verb books one
 `tag_hung` event. `docs/governance/RP-0012-contractor-kit.md` § Rulings holds
 the rulings cited here.
 
-- A hang is the stamped call of the Repair dispatch it names (ruling 133). `gz`'s
+- A hang is the stamped call of the Repair dispatch it names. `gz`'s
   entry keeps the dispatch id the call was stamped with before it consumes the
-  stamp (ruling 37), and the hang is refused unless that id is the one
+  stamp, and the hang is refused unless that id is the one
   `--dispatch` names. An unstamped call, the main session's or a Codex session's,
-  cannot hang. The limit is ruling 1's: the id stops mistakes and shortcuts, not
+  cannot hang. The limit is the ruling's: the id stops mistakes and shortcuts, not
   forgery.
 - The dispatch is a live `Repair` dispatch, booked and not voided, on the tag's
-  own order (rulings 1, 42, 109 and 130), booked with
+  own order, booked with
   `gz wp dispatch <WP-id> --order <order-id> --role Repair --model <tier>`.
-- The order is frozen and not held (rulings 59, 131 and 210): a tag is hung before
+- The order is frozen and not held: a tag is hung before
   the order commences, and a held order's acts are held, whether the stop stands on
   the order or reaches it from another order's surface or its package.
 - The tag is issued, not already hung, and open: a tag whose order closed with it
-  unhung has left the open log (rulings 6 and 122).
-- The event copies the issue's line item (ruling 120), carries the issue's mark as
-  `issued_by_session`, and records the open MX session at the hang as its holder
-  (ruling 133). With no session open the hang is refused, and a marker present
+  unhung has left the open log.
+- The event copies the issue's line item, carries the issue's mark as
+  `issued_by_session`, and records the open MX session at the hang as its holder. With no session open the hang is refused, and a marker present
   but unreadable, unbound or exiting is refused with the repair its cause names.
 - A hung tag reads open until its clear, whatever its order's state, and keeps
-  its surface from a new issue (ruling 129).
+  its surface from a new issue.
 - Limit: the checks read the ledger before the append takes the ledger's lock,
   so two hangs of one tag run at the same moment, from two `Repair` dispatches
   on its order, could both book. No refusal holds them apart yet.
@@ -65,7 +64,7 @@ From an unstamped call, exit 3 (its wording re-captured 2026-11-20):
 ```console
 $ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
 This call is not stamped with a dispatch id, and a hang is the stamped call of
-the Repair dispatch it names, D-ccaaffb54630afa2 (RP-12 ruling 133). If
+the Repair dispatch it names, D-ccaaffb54630afa2. If
 D-ccaaffb54630afa2 is a live Repair dispatch, run the hang from its own
 subagent, its prompt carrying the dispatch line; with none booked for the tag's
 order, have the coordinator book one: `uv run gz wp dispatch <WP-id> --order
@@ -77,7 +76,7 @@ From a call stamped as the other `Repair` dispatch, `D-db80c08de7493108`, exit 3
 ```console
 $ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
 This call is stamped with D-db80c08de7493108, and a hang is the stamped call of
-the Repair dispatch it names, D-ccaaffb54630afa2 (RP-12 ruling 133). If
+the Repair dispatch it names, D-ccaaffb54630afa2. If
 D-db80c08de7493108 is the Repair dispatch meant, name it: `uv run gz wp tag hang
 TAG-0001-stamp-hook --dispatch D-db80c08de7493108`; otherwise the hang belongs to
 D-ccaaffb54630afa2's own subagent.
@@ -95,7 +94,7 @@ The same tag again, from the same dispatch's stamped call, exit 3:
 ```console
 $ uv run gz wp tag hang TAG-0001-stamp-hook --dispatch D-ccaaffb54630afa2
 Tag TAG-0001-stamp-hook is already hung, by dispatch D-ccaaffb54630afa2; a tag is
-hung once (RP-12 ruling 6). Read it with `uv run gz wp tag show --all`; nothing
+hung once. Read it with `uv run gz wp tag show --all`; nothing
 remains to hang.
 ```
 

@@ -27,14 +27,13 @@ A capability is a named grouping of outcomes with a scope; it never carries work
 its record `code`, `family`, `name`, `scope` and `retired` (the contract's § Rulings
 of 2026-12-17). The verb writes it on the operator's word, taking a name and a
 scope, so a mistyped code at admission cannot create one: the entry verb refuses an
-outcome under a capability that has no record (RP-11 ruling 7,
-`docs/governance/RP-0011-intake.md`). A capability is created when its first
-real outcome needs it (ruling 6).
+outcome under a capability that has no record (`docs/governance/RP-0011-intake.md`). A capability is created when its first
+real outcome needs it.
 
 - The code is never typed. It is the family's code and one past the highest number
   any of the family's capabilities holds, a retired one included, so a code is never
   reused: `SES1` for a family that holds none (requirements model § 13.2).
-- The capability names its family in its `family` field, held to the legend (W3).
+- The capability names its family in its `family` field, held to the legend.
 - The record is checked against the rules `gz validate --catalog` reads on
   capabilities before the file is touched, so a refusal writes nothing. A store that
   breaks those rules before the call refuses every write and points to
@@ -42,7 +41,7 @@ real outcome needs it (ruling 6).
 - No ledger event is booked: the record is the store's (Layer 1), as `gz wp new`
   writes its own.
 
-Nothing edits a capability once written; retiring one is RP-5's verbs, unbuilt.
+Nothing edits a capability once written; retiring one is RP-0005's verbs, unbuilt.
 
 ## Exit codes
 
@@ -66,7 +65,7 @@ Wrote capability SES2 (operator direction) in family SES.
 $ uv run gz catalog capability --family XYZ --name "n" --scope "s."
 --family 'XYZ' is not a family data/catalog/families.json holds (AIR, ATT, CTL,
 DEC, GAT, LED, MNT, PKG, QUA, RQW, SES). A capability names its family in a
-field, held to the legend (W3; RP-11 ruling 4). Re-run with one of the legend's
+field, held to the legend. Re-run with one of the legend's
 codes.
 $ uv run gz catalog capability --family SES --name "" --scope "s."
 --name: String should have at least 1 character. The capability record is ruled

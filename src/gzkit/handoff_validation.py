@@ -109,7 +109,7 @@ PICTURE_SECTION = "The Picture"
 #: 2026-11-28, verbatim: "left to right: tactical | operational | strategic").
 PICTURE_LEVELS = ("Tactical", "Operational", "Strategic")
 
-#: The shift turnover a hangar handoff carries (RP-12 rulings 19 and 287): composed by
+#: The shift turnover a hangar handoff carries: composed by
 #: `create_handoff` from the three views while the hangar is open, never authored.
 #: Not in ``REQUIRED_SECTIONS``, for ``SETTLED_SECTION``'s reason, and a handoff
 #: written outside the hangar carries none.

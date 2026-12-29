@@ -489,7 +489,7 @@ class ArchiveGuardUsesTheProductionResolverTests(unittest.TestCase):
 
 
 class ArchiveOneHandoffTests(unittest.TestCase):
-    """RP-12 rulings 291 and 292: one named handoff moved aside alone, a chained one too."""
+    """One named handoff moved aside alone, a chained one too."""
 
     def test_the_named_handoff_moves_alone(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -513,7 +513,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertTrue(locked.exists())
 
     def test_a_chained_handoff_is_moved_and_its_chain_still_resolves(self) -> None:
-        """RP-12 ruling 292: an archived link resolves into archive/, so it may move."""
+        """An archived link resolves into archive/, so it may move."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             _write_handoff(base, "parent.md", timestamp=_OLD_TS)
@@ -526,7 +526,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertTrue(resolved.is_file())
 
     def test_a_rooted_link_resolves_into_the_archive_too(self) -> None:
-        """Ruling 292: a link rooted at .gzkit/handoffs follows its target into archive/."""
+        """A link rooted at .gzkit/handoffs follows its target into archive/."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             _write_handoff(base, "parent.md", timestamp=_OLD_TS)
@@ -549,7 +549,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(plan.skipped_conflict, [".gzkit/handoffs/taken.md"])
 
     def test_a_named_handoff_a_guard_keeps_exits_3(self) -> None:
-        """RP-12 ruling 292: the act the operator named was not done, so it is no success."""
+        """The act the operator named was not done, so it is no success."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             locked = _write_handoff(base, "locked.md", timestamp=_OLD_TS)
@@ -559,9 +559,9 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(caught.exception.exit_code, 3)
             self.assertTrue(locked.exists())
 
-    # output-contract: the refusal names the recovery that can lift its guard (ruling 299).
+    # output-contract: the refusal names the recovery that can lift its guard.
     def test_a_kept_lock_coupled_handoff_names_no_lock_release(self) -> None:
-        """A booked release cites the handoff, so nothing lifts the lock guard (ruling 299)."""
+        """A booked release cites the handoff, so nothing lifts the lock guard."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             _write_handoff(base, "locked.md", timestamp=_OLD_TS)
@@ -573,7 +573,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertIn("nothing lifts", message)
             self.assertNotIn("same-name file", message)
 
-    # output-contract: the refusal names the recovery that can lift its guard (ruling 299).
+    # output-contract: the refusal names the recovery that can lift its guard.
     def test_a_kept_handoff_with_an_occupied_destination_names_the_clearing(self) -> None:
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -587,7 +587,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertIn("same-name file", message)
             self.assertNotIn("lock", message)
 
-    # output-contract: a lock-coupled refusal names what the operator does instead (ruling 299).
+    # output-contract: a lock-coupled refusal names what the operator does instead.
     def test_a_kept_lock_coupled_handoff_names_the_list_of_discrepancies(self) -> None:
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -634,7 +634,7 @@ class ArchiveOneHandoffTests(unittest.TestCase):
             self.assertEqual(caught.exception.exit_code, 3)
 
     def test_a_pointer_into_another_directory_never_resolves_into_the_archive(self) -> None:
-        """Ruling 292's fallback reads a handoff link alone, never any path by its name."""
+        """The ruling's fallback reads a handoff link alone, never any path by its name."""
         with TemporaryDirectory() as tmp:
             base = Path(tmp)
             child = _write_handoff(base, "child.md", timestamp=_OLD_TS)

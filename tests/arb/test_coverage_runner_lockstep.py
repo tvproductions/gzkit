@@ -104,14 +104,14 @@ class TestArbCoverageVerbFollowsCanon(unittest.TestCase):
     def test_arguments_are_still_forwarded_to_coverage(self) -> None:
         with mock.patch("gzkit.commands.arb.arb_step_cmd", return_value=0) as step:
             arb_coverage_cmd(argv=["report", "--fail-under=40"])
-        # The locked coverage, through `uv run` (RO-9 tranche 2).
+        # The locked coverage, through `uv run`.
         self.assertEqual(
             list(step.call_args.kwargs["argv"]),
             ["uv", "run", "coverage", "report", "--fail-under=40"],
         )
 
     def test_arb_ty_help_names_the_locked_tool(self) -> None:
-        # output-contract: the help says which ty runs, the locked one (RO-9 tranche 2)
+        # output-contract: the help says which ty runs, the locked one
         parser = _build_parser()
         arb = subcommand_parser(parser, "arb")
         choices = next(a for a in arb._actions if isinstance(a, argparse._SubParsersAction))

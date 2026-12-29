@@ -1,11 +1,10 @@
-"""``gz wp order`` subparser registrations (RP-12 O2 task 1).
+"""``gz wp order`` subparser registrations.
 
-The nested group the operator ruled on 2026-11-05 (RP-12 ruling 47, *"a"*). Each
-leaf is written out literally, ``p_x = order_commands.add_parser(...)`` then
-``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from a
-parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the
-``gz wp`` subparsers, because the doc-coverage scanner discovers commands from
-that shape.
+The nested group the operator ruled on 2026-11-05 (*"a"*). Each leaf is written out
+literally, ``p_x = order_commands.add_parser(...)`` then ``p_x.set_defaults(func=lambda
+a: _lazy(...)(...))``, and the group hangs from a parameter named ``wp_commands``, the
+name ``register_wp_parsers`` binds to the ``gz wp`` subparsers, because the doc-coverage
+scanner discovers commands from that shape.
 """
 
 from typing import TYPE_CHECKING
@@ -19,7 +18,7 @@ if TYPE_CHECKING:
     from gzkit.cli.parser import StableArgumentParser
 
 
-#: Commencement's refusals, every one booking nothing (RP-12 rulings 59, 108, 117, 144).
+#: Commencement's refusals, every one booking nothing.
 _COMMENCE_EXIT_CODES = """Exit codes
     0   Commenced: the order_transitioned event is booked
     1   User/config error: the project is not initialized, or the order is unknown
@@ -60,7 +59,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         help="Orders: the unit Gate 5 sits at, inside a work package",
         description=(
             "Commands over the orders in data/catalog/orders.json. An order is\n"
-            "RO-/WO-nnnn-<slug>, its kind read from its package (RP-12 ruling 43)."
+            "RO-/WO-nnnn-<slug>, its kind read from its package."
         ),
         epilog=build_epilog(
             [
@@ -80,7 +79,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         help="Write a new order's record with the next id",
         description=(
             "Write a new order's record with the next RO-/WO-nnnn-<slug> in the one\n"
-            "series and book its opening on the operator's words (RP-12 ruling 52).\n"
+            "series and book its opening on the operator's words.\n"
             "It sits in an initiated package: RO- in a repair package, WO- in a work package."
         ),
         epilog=build_epilog(
@@ -128,8 +127,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "on its package, a work order's the catalog REQs of its package's outcome,\n"
             "the risk note, the reviewer's receipt and every planned alteration no\n"
             "earlier order's freeze approved, and each control it restores untagged.\n"
-            "The freeze seals the package's footprint (RP-12 rulings 53, 56,\n"
-            "63, 266, 268 and 269)."
+            "The freeze seals the package's footprint."
         ),
         epilog=build_epilog(
             [
@@ -189,7 +187,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         description=(
             "Record that work has commenced on a frozen order, once every tag issued on\n"
             "it is hung, or with none issued on a stated --no-isolation; the\n"
-            "coordinator's call, a subagent's refused (RP-12 rulings 108, 117, 144)."
+            "coordinator's call, a subagent's refused."
         ),
         epilog=build_epilog(
             [
@@ -227,7 +225,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
         description=(
             "Accept a commenced order. Refused until `gz wp acceptance <order-id>` reads\n"
             "the order ready and every changed file lies in its package's sealed\n"
-            "footprint; an order stopped by an exit is excused (RP-12 ruling 60)."
+            "footprint; an order stopped by an exit is excused."
         ),
         epilog=build_epilog(
             ['gz wp order accept RO-0001-import --evidence "acceptance status reads ready"']
@@ -237,7 +235,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
     p_order_accept.add_argument(
         "--evidence",
         required=True,
-        help="What justifies the move; not the final inspection (rulings 271, 273)",
+        help="What justifies the move; not the final inspection",
     )
     add_json_flag(p_order_accept)
     p_order_accept.set_defaults(
@@ -256,7 +254,7 @@ def _register_wp_order(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "opened order of the same package, and pause --revisit-condition. An\n"
             "opened order proceeds on landed commits with --landed and --req once its\n"
             "own final point is signed for exactly them (REQ-0010). A subagent's call\n"
-            "is refused (RP-12 rulings 30 and 73 to 77)."
+            "is refused."
         ),
         epilog=build_epilog(
             [

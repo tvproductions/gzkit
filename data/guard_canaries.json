@@ -389,7 +389,7 @@
         "label": "a site the baseline does not hold is never refused"
       },
       "binding_sha256": "4ffdfffdd67c2f71f4460f9e02d1c6abdfd011706230d3d64c7a8a6110ea7970",
-      "authority": "docs/governance/RP-0002-identity-seam.md (drydock RO-2 tranche 1); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0002-identity-seam.md (RP-0002); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-19",
       "reviewed_by": "g0"
     },
@@ -403,7 +403,7 @@
         "label": "a baselined site is refused as new"
       },
       "binding_sha256": "e35daf10a243c0ecdbd51f3857f455b79dbb04578db2c1eb6a1b9123b15654c5",
-      "authority": "docs/governance/RP-0002-identity-seam.md (drydock RO-2 tranche 1); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0002-identity-seam.md (RP-0002); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-19",
       "reviewed_by": "g0"
     },
@@ -417,7 +417,7 @@
         "label": "a violation the baseline does not hold is never refused"
       },
       "binding_sha256": "70c6e7615f12d9acfee4c977176117bb70e12249727d9da06727bc23dc1ac860",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 1); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-19",
       "reviewed_by": "g0"
     },
@@ -431,7 +431,7 @@
         "label": "a baselined violation is refused as new"
       },
       "binding_sha256": "1de22939e89aee97c2ac444039568632a967aca46d39aba69d66249225914ab5",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 1); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-19",
       "reviewed_by": "g0"
     },
@@ -445,7 +445,7 @@
         "label": "a function over the ceiling is never refused"
       },
       "binding_sha256": "6e0eda4704be29d0d069f3e4614260198c53322bd2ecdcf52a3b07bdb9157f18",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 4, GHI #1183); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009, GHI #1183); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
     },
@@ -459,7 +459,7 @@
         "label": "a repeated code or id is never reported"
       },
       "binding_sha256": "195b53360aac367c3d54b809355a85e7e5882da37b1df9524cb54b3eaaa6bc3d",
-      "authority": "docs/governance/RP-0003-requirements-store.md (drydock RO-3 tranche 1)",
+      "authority": "docs/governance/RP-0003-requirements-store.md (RP-0003)",
       "proposed_by": "claude-code session 2026-10-21",
       "reviewed_by": "g0"
     },
@@ -473,7 +473,7 @@
         "label": "an ADR nothing records is accepted in governed_by"
       },
       "binding_sha256": "1c2557cf7bf63e555f5c411584be0072e9d073edc5820a0bc4114913238c19b5",
-      "authority": "docs/governance/RP-0003-requirements-store.md (drydock RO-3 tranche 3)",
+      "authority": "docs/governance/RP-0003-requirements-store.md (RP-0003)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
     },
@@ -487,7 +487,7 @@
         "label": "no uncovered PRD need is ever reported"
       },
       "binding_sha256": "06afa888c5d945c770ad983f08fdcb91a20c412008f7d50e98f7b67b3e8c821d",
-      "authority": "docs/governance/RP-0003-requirements-store.md (drydock RO-3 tranche 3)",
+      "authority": "docs/governance/RP-0003-requirements-store.md (RP-0003)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
     },
@@ -501,7 +501,7 @@
         "label": "a BEHAVIOR REQ with no @covers test passes BDD alignment"
       },
       "binding_sha256": "bd556a2ddbeb289836ce8da49b24b0e97a8d37da40e7dc8e2e0e70722e340eeb",
-      "authority": "docs/governance/RP-0003-requirements-store.md (drydock RO-3 tranche 3)",
+      "authority": "docs/governance/RP-0003-requirements-store.md (RP-0003)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
     },
@@ -515,7 +515,7 @@
         "label": "every delivery event reads as naming a REQ, so none is announced"
       },
       "binding_sha256": "c8406ba51ee987c41cff07a7b323b79c35119c653afd9d33c83795b29a92440b",
-      "authority": "docs/governance/RP-0003-requirements-store.md (drydock RO-3 tranche 4)",
+      "authority": "docs/governance/RP-0003-requirements-store.md (RP-0003)",
       "proposed_by": "claude-code session 2026-10-22",
       "reviewed_by": "g0"
     },
@@ -529,7 +529,7 @@
         "label": "a finding no baseline row holds is never refused"
       },
       "binding_sha256": "6d445ff40914202ac351a16a43f8e5c1ed6061340573d0de4c71c045df7cbb4e",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 4, Ruff ALL under data/ruff_baseline.json); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009, Ruff ALL under data/ruff_baseline.json); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-23",
       "reviewed_by": "g0"
     },
@@ -543,7 +543,7 @@
         "label": "a 3.14 floor whose Ruff config does not ban the PEP 563 import is never refused"
       },
       "binding_sha256": "fe2014305e4e3599798880da1f4820a7342ad7a59d1312699ee6f07df382def7",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 4, the PEP 563 ban; operator 2026-10-24: \"Remove first, then ban (Rec.)\"); scorecard row 23b; GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009, the PEP 563 ban; operator 2026-10-24: \"Remove first, then ban (Rec.)\"); scorecard row 23b; GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-24",
       "reviewed_by": "g0"
     },
@@ -570,7 +570,7 @@
         "label": "the step never audits the lock"
       },
       "binding_sha256": "72a9b07057af24d9d0eed325fc3d4c61a3e78374730aa830276ea2984ad09826",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 5, § Ruled for tranche 5); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009, § Ruled for tranche 5); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-28",
       "reviewed_by": "g0"
     },
@@ -584,7 +584,7 @@
         "label": "the step stops reading the project's ignore list"
       },
       "binding_sha256": "8f6966cdcd59ab8ac4dee2c84b0f46500c5b3d43289dcced0b73958f0a9f7964",
-      "authority": "docs/governance/RP-0009-astral-toolchain.md (drydock RO-9 tranche 5, § Ruled for tranche 5); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
+      "authority": "docs/governance/RP-0009-astral-toolchain.md (RP-0009, § Ruled for tranche 5); GHI #1154 item 5 (every registered claim binds a reviewed canary)",
       "proposed_by": "claude-code session 2026-10-28",
       "reviewed_by": "g0"
     },
@@ -598,7 +598,7 @@
         "label": "a delivery package naming an outcome the catalog lacks is accepted"
       },
       "binding_sha256": "1082c689dc02c4895b11ada3b5144b04c850f68434c6c4e962bb2b3d9ee92bf9",
-      "authority": "docs/governance/RP-0005-work-packages.md (drydock RO-5 tranche 1)",
+      "authority": "docs/governance/RP-0005-work-packages.md (RP-0005)",
       "proposed_by": "claude-code session 2026-10-28",
       "reviewed_by": "g0"
     },
@@ -612,7 +612,7 @@
         "label": "an order in a delivery package is accepted"
       },
       "binding_sha256": "3f1318beb4caf0962c0ab981d2a76875299fd79a024c092fd41b352c439015e4",
-      "authority": "docs/governance/RP-0012-contractor-kit.md (RP-12 O2 task 1, rulings 43, 44 and 49)",
+      "authority": "docs/governance/RP-0012-contractor-kit.md",
       "proposed_by": "claude-code session 2026-11-05"
     },
     {
@@ -625,7 +625,7 @@
         "label": "a repair REQ naming an issue its package does not carry is accepted"
       },
       "binding_sha256": "21dd57e13491fac2c93f35e6436b2e97482793c4daa38aef04dced3c92a7d813",
-      "authority": "docs/governance/RP-0012-contractor-kit.md (RP-12 O2 task 2, rulings 45 and 48)",
+      "authority": "docs/governance/RP-0012-contractor-kit.md",
       "proposed_by": "claude-code session 2026-11-05",
       "reviewed_by": "g0"
     },
@@ -812,7 +812,7 @@
         "label": "no row of the table is ever judged"
       },
       "binding_sha256": "59df403eddb829b111ec0637ebfd5d8cae6ed0956a34742b4163c9f3b8eecf29",
-      "authority": "RP-12 ruling 275 (operator, by selection: \"Point column + check (Rec.)\", 2026-12-01)",
+      "authority": "operator ruling (, by selection: \"Point column + check (Rec.)\", 2026-12-01)",
       "proposed_by": "claude-code session 2026-12-02"
     },
     {
@@ -851,7 +851,7 @@
         "label": "no omission the replay finds is ever reported"
       },
       "binding_sha256": "61479d7b77972b91cf7522ad7b8e6b7179d87ab1a645f2d9c45698820ab1ca05",
-      "authority": "RP-12 ruling 295 (operator, by selection: \"A: Pin it, fatal in hangar (Rec.)\", 2026-12-05)",
+      "authority": "operator ruling (, by selection: \"A: Pin it, fatal in hangar (Rec.)\", 2026-12-05)",
       "proposed_by": "claude-code session 2026-12-05",
       "reviewed_by": "g0"
     },
@@ -878,7 +878,7 @@
         "label": "an outcome sits under any capability its code merely opens with"
       },
       "binding_sha256": "11336b6506f4317d4d5f2d2f803da61ea319669c56208f296ac3a54516120a6d",
-      "authority": "docs/governance/RP-0011-intake.md (RP-11 rulings 5 to 7, W3; the contract's § Rulings of 2026-12-17, the negative control ruled \"A\")",
+      "authority": "docs/governance/RP-0011-intake.md (the contract's § Rulings of 2026-12-17, the negative control ruled \"A\")",
       "proposed_by": "claude-code session 2026-12-17"
     },
     {
@@ -891,7 +891,7 @@
         "label": "an outcome id's number may be reused under another slug"
       },
       "binding_sha256": "985074fccbf1cab3a04d737cadce9914cee7d351d64cb1a48fc2daf1c02eb86f",
-      "authority": "docs/governance/ieee/requirements-model.md § 13.6 correction 2 (W17; the contract's § Rulings of 2026-12-18)",
+      "authority": "docs/governance/ieee/requirements-model.md § 13.6 correction 2 (the contract's § Rulings of 2026-12-18)",
       "proposed_by": "claude-code session 2026-12-18"
     },
     {
@@ -904,7 +904,7 @@
         "label": "a source record in its door's form passes whether or not it exists"
       },
       "binding_sha256": "5304a02d724acd30e10a513eedd2211f6746610a083a15adfef1503ed697830d",
-      "authority": "docs/governance/RP-0011-intake.md (RP-11 ruling 2; the contract's § Rulings of 2026-12-17 and 2026-12-18)",
+      "authority": "docs/governance/RP-0011-intake.md (the contract's § Rulings of 2026-12-17 and 2026-12-18)",
       "proposed_by": "claude-code session 2026-12-18"
     },
     {
@@ -917,7 +917,7 @@
         "label": "a stored record that differs from its last booked form passes"
       },
       "binding_sha256": "e29613fed38247b890c7ab2e5c29e2c34ffa5fa0621535e25b82b8777ecbd96a",
-      "authority": "REQ-0024-catalog-edit-on-record, criterion 11 (RP-5 ruling 3 of 2026-10-31, docs/governance/RP-0005-work-packages.md)",
+      "authority": "REQ-0024-catalog-edit-on-record, criterion 11 (the ruling of 2026-10-31, docs/governance/RP-0005-work-packages.md)",
       "proposed_by": "claude-code session 2026-12-27",
       "reviewed_by": "g0"
     },
@@ -931,7 +931,7 @@
         "label": "an edit of a bound requirement passes"
       },
       "binding_sha256": "b3b9044cf5a25f826a2fe02390dbd2321b88346c7eda3226429144b909bf84c3",
-      "authority": "REQ-0025-catalog-lock-on-binding, criterion 6 (RP-5 ruling 5 of 2026-10-31, docs/governance/RP-0005-work-packages.md)",
+      "authority": "REQ-0025-catalog-lock-on-binding, criterion 6 (the ruling of 2026-10-31, docs/governance/RP-0005-work-packages.md)",
       "proposed_by": "claude-code session 2026-12-27",
       "reviewed_by": "g0"
     }

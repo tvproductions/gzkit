@@ -28,39 +28,36 @@ gz wp tag issue <order-id> --slug <slug> --class <Danger|Caution> --surface <kin
 
 ## Description
 
-The tag-out log is ledger events, its open tags a derived view (RP-12 ruling 4).
+The tag-out log is ledger events, its open tags a derived view.
 The coordinator issues a tag as Authorizing Officer before the repair dispatch
-hangs it (ruling 6), and the verb books one `tag_issued` event carrying the whole
-line item (rulings 5 and 120). `docs/governance/RP-0012-contractor-kit.md`
+hangs it, and the verb books one `tag_issued` event carrying the whole
+line item. `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - The id is `TAG-nnnn-<slug>`, numbered past every tag the ledger's history names,
-  a voided issue included, so a number never returns (rulings 111 and 176).
+  a voided issue included, so a number never returns.
 - The surface is `<kind>:<name>`, resolved against the registry that holds that
-  kind today (rulings 112 and 123): `validator:` a `gz validate` scope in its
+  kind today: `validator:` a `gz validate` scope in its
   flag's spelling, `validator:hexagon-tests`; `check:` a `gz check` step's name in
   lower case with its spaces hyphenated, `check:module-size`; `hook:` a hook
   script `.claude/settings.json` registers, by its file name with or without its
   suffix, or a hook id `.pre-commit-config.yaml` declares, written bare or with its
   registry, `hook:settings:<script>` or `hook:pre-commit:<id>`, and recorded with
-  its registry; a bare name both registries hold is refused as ambiguous (ruling
-  127); `path:` a path in the tree, repo-relative
+  its registry; a bare name both registries hold is refused as ambiguous; `path:` a path in the tree, repo-relative
   with forward slashes. The event records the registry's own name beside what was
   written. An unresolved name, and a path escaping the project root, is refused.
-- The check level is C or D, the two levels that disconnect (ruling 113).
-- The open MX session holds the tag and is the coordinator's mark (rulings 3 and
-  114); with no session open the issue is refused, and a marker present but
+- The check level is C or D, the two levels that disconnect.
+- The open MX session holds the tag and is the coordinator's mark; with no session open the issue is refused, and a marker present but
   unreadable, unbound or exiting is refused with the repair its cause names,
   never `gz mx enter`, which a present marker refuses.
 - A surface is named as the tree or registry spells it, so `path:SRC/Stamp.py`
   on a case-insensitive volume names `src/stamp.py`.
-- A tag is issued on an opened or frozen order of an initiated repair package
-  (ruling 121), and a surface carries one open tag at a time (ruling 122). Limit:
+- A tag is issued on an opened or frozen order of an initiated repair package, and a surface carries one open tag at a time. Limit:
   the check reads the ledger before the append takes the ledger's lock, so two
   issues on one surface run at the same moment could both book.
-- The source is one of ruling 5's four kinds, with no reference yet (ruling 124).
+- The source is one of the ruling's four kinds, with no reference yet.
 - A call stamped as a subagent's is refused: the coordinator is the unstamped
-  operator-facing session (ruling 114).
+  operator-facing session.
 
 A refusal names what failed, why and what to do, and books nothing.
 
@@ -73,8 +70,7 @@ With no MX session open, exit 3:
 ```console
 $ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 No MX session is open, so the tag would have no holder. A tag is held by the
-open MX session, whose id is the coordinator's mark on the issue (RP-12 rulings
-3, 113 and 114). Have the operator open one through the gz-mx skill (`uv run gz
+open MX session, whose id is the coordinator's mark on the issue. Have the operator open one through the gz-mx skill (`uv run gz
 mx enter`), then issue the tag.
 ```
 
@@ -90,8 +86,7 @@ A second tag on the same surface, exit 3:
 ```console
 $ uv run gz wp tag issue RO-0001-import --slug again --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 Surface 'validator:hexagon-tests' already carries open tag TAG-0001-hexagon,
-issued on RO-0001-import; a surface carries one tag-out at a time (RP-12 ruling
-122). The tag leaves the open log when RO-0001-import closes. Read the open log
+issued on RO-0001-import; a surface carries one tag-out at a time. The tag leaves the open log when RO-0001-import closes. Read the open log
 with `uv run gz wp tag show`, and issue this one once the surface is free or
 isolate another surface.
 ```
@@ -101,8 +96,7 @@ A check level that does not disconnect, exit 3:
 ```console
 $ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level B
 Check level 'B' does not disconnect. Of the safe-mode doctrine's four levels
-only C and D disconnect, so a tag is issued under one of them (RP-12 ruling
-113). Issue it again with --check-level C or D.
+only C and D disconnect, so a tag is issued under one of them. Issue it again with --check-level C or D.
 ```
 
 A surface its registry does not hold, exit 3:
@@ -110,8 +104,7 @@ A surface its registry does not hold, exit 3:
 ```console
 $ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-test --position advisory --hazard 'The scope reads a half-built map.' --removal-procedure 'Run the scope; it passes.' --source order-work --check-level D
 Surface 'validator:hexagon-test' names no validator the registry holds, so the
-tag would isolate nothing and one tag-out per surface could not be compared
-(RP-12 rulings 112 and 123). Name a `gz validate` scope in its flag's spelling,
+tag would isolate nothing and one tag-out per surface could not be compared. Name a `gz validate` scope in its flag's spelling,
 `validator:hexagon-tests`.
 ```
 
@@ -127,8 +120,8 @@ Observed from a subagent's call in the gzkit checkout, stamped with its root:
 ```console
 $ uv run gz wp tag issue RO-0001-import --slug hexagon --class Caution --surface validator:hexagon-tests --position advisory --hazard "The scope reads a half-built map." --removal-procedure "Run the scope; it passes." --source order-work --check-level D
 A tag is refused from a subagent's call: the issue is the coordinator's act as
-Authorizing Officer (RP-12 ruling 6), and the coordinator is the unstamped
-operator-facing session (RP-12 ruling 114). Run `uv run gz wp tag issue` from
+Authorizing Officer, and the coordinator is the unstamped
+operator-facing session. Run `uv run gz wp tag issue` from
 the main session.
 ```
 

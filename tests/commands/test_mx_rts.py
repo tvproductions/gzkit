@@ -5,8 +5,7 @@ Contract § Rulings of 2026-12-10, *Act 4's design*: `gz mx rts new` writes the 
 (decisions 2 and 3); `gz mx rts carry` adds packages, add-only, refusing a package the
 store does not hold, one carried by another RTS not closed, and a closed RTS (decision 3);
 `gz mx rts bind` books `mx_session_bound` once, for an open session whose opening cites
-no RTS (decision 4), as the operator's act carrying their words (RP-12 rulings 32 and
-225). A refusal writes nothing.
+no RTS (decision 4), as the operator's act carrying their words. A refusal writes nothing.
 """
 
 import json
@@ -248,14 +247,14 @@ class TestBind(_RtsCase):
         self.bind("RTS-0009-none", code=1)
 
     def test_the_binding_is_the_operators_act(self):
-        """RP-12 rulings 32 and 225: blank words exit 1; nothing is booked."""
+        """Blank words exit 1; nothing is booked."""
         _open_session()
         self.gz("bind", "RTS-0001-harbor", "--attestor", "g0", "--operator-text", " ", code=1)
         self.assertEqual(_rows("mx_session_bound"), [])
 
 
 class TestBindRefusesASubagent(_RtsCase):
-    """RP-12 rulings 17 and 32: a call stamped as a subagent's exits 3."""
+    """A call stamped as a subagent's exits 3."""
 
     def test_a_stamped_call_is_refused(self):
         self.new("harbor")

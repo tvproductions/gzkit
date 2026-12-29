@@ -369,7 +369,7 @@ class TestLintNamesOnlyWhatRuns(unittest.TestCase):
         self.assertNotIn("pymarkdown", (lint.__doc__ or "").lower())
 
     def test_gz_lint_help_names_no_retired_lint(self) -> None:
-        """`gz lint --help` must not promise complexipy, retired from the step in RO-9 tranche 4."""
+        """`gz lint --help` must not promise complexipy, retired from the step in RP-0009."""
         from gzkit.cli.main import _build_parser
         from gzkit.commands.quality import lint
 
@@ -712,7 +712,7 @@ class TestLintScopeMatchesPreCommit(unittest.TestCase):
 
 
 class TestRuffAgainstBaseline(unittest.TestCase):
-    """The Lint step's Ruff verdict is the baseline's (RO-9 tranche 4)."""
+    """The Lint step's Ruff verdict is the baseline's."""
 
     def _run(self, report: object = None, error: Exception | None = None) -> QualityResult:
         with patch.object(

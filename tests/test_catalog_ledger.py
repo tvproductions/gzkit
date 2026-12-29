@@ -1,4 +1,4 @@
-"""The catalog's Layer-2 writers: RO-3 tranche 2.
+"""The catalog's Layer-2 writers: RP-0003.
 
 `docs/governance/RP-0003-requirements-store.md` § The events: an outcome moves
 only along decision 4's lifecycle, and a REQ's proof carries one of three verdicts
@@ -291,7 +291,7 @@ class CorpusAccountingTests(_LedgerCase):
 
 
 class RepairReqProofTests(_LedgerCase):
-    """RP-12 ruling 45: proof runs one path for both specializations."""
+    """Proof runs one path for both specializations."""
 
     @override
     def setUp(self) -> None:

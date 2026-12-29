@@ -384,7 +384,7 @@ This project is governed by gzkit. Read `AGENTS.md` for the agent
 contract, and run `uv run gz status` for current gate state.
 """
 
-#: The CI the scaffold ships (RO-9 tranche 7): uv provides Python and tools, the
+#: The CI the scaffold ships: uv provides Python and tools, the
 #: lock is checked, and uv's malware check runs where a new version is installed.
 _CI_WORKFLOW = """name: CI
 
@@ -416,7 +416,7 @@ def _python_floor() -> str:
     """Return gzkit's own Python floor, read from its installed metadata.
 
     The floor is declared once, in gzkit's `requires-python`; the scaffold takes it
-    from there rather than restating it (RO-9 § The discipline).
+    from there rather than restating it (RP-0009 § The discipline).
 
     Returns:
         The floor as `major.minor`.
@@ -467,7 +467,7 @@ def _run_uv(project_root: Path, *args: str) -> None:
         detail = (result.stderr or result.stdout).strip().splitlines()[-1:] or [""]
         msg = (
             f"`{command}` failed (exit {result.returncode}): {detail[0]}. The project "
-            "skeleton is built by uv (RO-9 tranche 7), so nothing further was scaffolded. "
+            "skeleton is built by uv, so nothing further was scaffolded. "
             "Fix the cause uv names, then re-run `gz init`."
         )
         raise GzCliError(msg)
@@ -537,7 +537,7 @@ class ProjectSkeleton(BaseModel):
 def scaffold_project_skeleton(
     project_root: Path, skeleton: ProjectSkeleton, *, dry_run: bool = False
 ) -> list[str]:
-    """Create the Python project skeleton through uv (RO-9 tranche 7).
+    """Create the Python project skeleton through uv.
 
     A project with no pyproject.toml is built by `uv init --<project_type>` at
     gzkit's own Python floor, with `--author-from none` so no git identity lands
@@ -888,7 +888,7 @@ def _present(*statuses: str | None) -> list[str]:
 
 
 def _seed_astral_baseline(project_root: Path, *, dry_run: bool = False) -> str | None:
-    """Seed the project's Astral-discipline baseline when it has none (RO-9 tranche 7).
+    """Seed the project's Astral-discipline baseline when it has none.
 
     Returns:
         A human-readable status string, or None when a baseline already exists.

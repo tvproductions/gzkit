@@ -15,9 +15,9 @@ model: sonnet
 
 ## A pool entry's decision now (2026-12-22)
 
-A pool entry is a draft feature package (requirements model § 13.1, W71). A real architecture
+A pool entry is a draft feature package (requirements model § 13.1). A real architecture
 decision in it becomes a proposed classic ADR, written through `gz-adr-create`
-(`uv run gz adr new`), each citing the other (W75). Promotion below produces a version-shaped
+(`uv run gz adr new`), each citing the other. Promotion below produces a version-shaped
 legacy ADR package; no new OBPI work starts after the drydock's exit (operator, 2026-12-22:
 *"yes, refuse new OBPI work at exit"*).
 

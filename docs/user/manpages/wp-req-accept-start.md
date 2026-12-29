@@ -45,8 +45,7 @@ The acceptance is the operator's act: a call stamped as a subagent's is refused,
 ```console
 $ uv run gz wp req accept-start REQ-0005 --attestor g0
 The acceptance of an unverified start is the operator's act: it carries
---attestor and the operator's words verbatim in --operator-text, both non-blank
-(RP-12 rulings 32 and 225). Nothing was booked; re-run `uv run gz wp req
+--attestor and the operator's words verbatim in --operator-text, both non-blank. Nothing was booked; re-run `uv run gz wp req
 accept-start <REQ-id> --attestor <human> --operator-text "<words>"`.
 $ uv run gz wp req accept-start REQ-0005 --attestor g0 --operator-text "It reads as I wrote it."
 Accepted REQ-0005-import's start; its unverified mark is cleared.

@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 # `--brief-structure` and `adr_coverage`. Two digits is the corpus's actual
 # grammar: 0 of 4396 occurrences under `docs/design/adr` use another width
 # (measured 2026-08-03). Readers anchor this body rather than restating it; since
-# drydock RO-2 it lives in the identity seam and is re-exported here, so existing
+# RP-0002 it lives in the identity seam and is re-exported here, so existing
 # imports keep working.
 
 _REQ_PATTERN = re.compile(rf"^{REQ_ID_BODY}$")

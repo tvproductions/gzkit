@@ -422,7 +422,7 @@ class TestCatalogReqs(unittest.TestCase):
                 ],
             )
             context = load_identity_context(ledger, root, "docs/design")
-        # A repair REQ's parent is the package it is held on (RP-12 ruling 45).
+        # A repair REQ's parent is the package it is held on.
         self.assertEqual(
             context.catalog_members,
             {"REQ-0003-other": "OUT-0011-ses1-1", "REQ-0004-resume": "RP-0001-stamp"},

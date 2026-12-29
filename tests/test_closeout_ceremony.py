@@ -77,7 +77,7 @@ class TestExtractClosingArgument(unittest.TestCase):
     @covers("REQ-0.23.0-04-01")
     def test_extracts_from_the_shipped_brief_layout(self):
         # The template places the section as an H3 under the evidence H2, between
-        # sibling H3s (brief-heading-conventions.md; RP-7 held ruling H12).
+        # sibling H3s (brief-heading-conventions.md; the operator's ruling).
         brief = (
             "## QUALITY GATES\n\n"
             "### Verification Commands (Concrete)\n\n```bash\n# a comment\nuv run gz test\n```\n\n"

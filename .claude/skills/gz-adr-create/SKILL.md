@@ -69,7 +69,7 @@ proposed. It books nothing but what the operator says, and never names an agent 
 
 The version-shaped ADR (`ADR-x.y.z`, holding OBPI briefs) is frozen for new work; its procedure
 is `references/legacy-version-shaped-adr.md`, for reading or repairing an existing record. Its
-kinds are retired for new records (H8). What it holds of a legacy record, for reading one:
+kinds are retired for new records. What it holds of a legacy record, for reading one:
 
 - **Its kind.** *"Foundation = without it, we wouldn't be doing the project."* The lens for
   edge cases: **ports point to invariance; adapters are features**

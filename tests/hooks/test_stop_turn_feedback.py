@@ -45,7 +45,7 @@ _RUFF_FINDINGS = "x.py:1:1: F401 [*] `os` imported but unused\nFound 1 error.\n"
 
 class RunLintArgvTest(unittest.TestCase):
     def test_dirty_files_are_linted_by_gz_lint_against_the_baseline(self):
-        """Ruff selects ALL under data/ruff_baseline.json (RO-9 tranche 4).
+        """Ruff selects ALL under data/ruff_baseline.json.
 
         Bare `ruff check` would block every turn that touched a file the
         baseline holds findings in, so the hook asks `gz lint` instead.

@@ -138,7 +138,7 @@ class TestMxExitCallsAirlockOut(SilencedConsoleTestCase):
             enter_with_rts(
                 reason="repair", attestor="g0", inspection_scope=["ADR-TESTMX"], project_root=root
             )
-            # RP-12 ruling 156's form: a crash in place of the close fails by assertion.
+            # the ruling's form: a crash in place of the close fails by assertion.
             code = _answer(
                 self,
                 lambda: mx_cmd.mx_exit_cmd(

@@ -105,7 +105,7 @@ class TestSpecifyCommand(unittest.TestCase):
             self.assertIn("out of range", result.output)
 
     def test_specify_no_longer_binds_checklist_count_to_scorecard_target(self) -> None:
-        """RO-5 ruling 9 retires the checklist-count step: a count off the target is accepted."""
+        """The ruling retires the checklist-count step: a count off the target is accepted."""
         runner = CliRunner()
         with runner.isolated_filesystem():
             _quick_init()

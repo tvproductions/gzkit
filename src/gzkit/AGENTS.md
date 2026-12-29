@@ -9,7 +9,7 @@
 
 # Cross-Platform Development Policy (Binding)
 
-> **Rule version:** `0.8.1` — § Executable resolution names its AST fence over every spawn, the generated hooks and the canonical scripts included (RO-9 tranche 4); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#cross-platformmd).
+> **Rule version:** `0.8.1` — § Executable resolution names its AST fence over every spawn, the generated hooks and the canonical scripts included; version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#cross-platformmd).
 
 **Platforms:** Windows, macOS, Linux — co-equal. Max cross-platform; no platform is favored over another.
 

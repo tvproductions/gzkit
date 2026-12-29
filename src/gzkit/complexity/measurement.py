@@ -42,7 +42,7 @@ from gzkit.models.exemplar import ExemplarCorpus, ExemplarProject, load_corpus
 
 # Canonical metric keys.  Order is load-bearing — every per-project and
 # cross-project block iterates this tuple, so a baseline.json's metric order
-# is byte-deterministic across runs.  Radon's seven retired in RO-9 tranche 4
+# is byte-deterministic across runs.  Radon's seven retired in RP-0009
 # (GHI #1183, operator "Map or retire each (Rec.)"): ``radon_cc`` gives way to
 # ``lizard_ccn``, module size is ``lizard_file_nloc`` (operator "Lizard file
 # NLOC, re-distilled (Rec.)"), and the maintainability index, Halstead and
@@ -58,7 +58,7 @@ CANONICAL_METRICS: tuple[str, ...] = (
 
 # Required external binaries.  Order is alphabetical for deterministic
 # error messages when more than one is missing.  Each is a locked dev tool and
-# runs from the lock through ``uv run``, never from PATH (RO-9 tranche 2).
+# runs from the lock through ``uv run``, never from PATH.
 _REQUIRED_TOOLS: tuple[str, ...] = ("cohesion", "lizard")
 
 
@@ -311,7 +311,7 @@ def _run_lizard_file_nloc(path: Path) -> list[float]:
     """Return the module's Lizard NLOC as a one-value list; nothing when unreadable.
 
     The per-file size signal (module size) that ``radon raw``'s ``sloc`` was until
-    RO-9 tranche 4. A file that cannot be read or decoded yields no value rather
+    RP-0009. A file that cannot be read or decoded yields no value rather
     than raising: measurement of one file must not abort the whole pipeline.
 
     Returns:

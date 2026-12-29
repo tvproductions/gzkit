@@ -1588,21 +1588,21 @@ Rule home: `.gzkit/rules/skill-authoring.md`.
 
 ### `--mode-contract-accepted`
 
-Fails closed when an Accepted cell of RP-12's § Mode Contract
+Fails closed when an Accepted cell of RP-0012's § Mode Contract
 (`docs/governance/RP-0012-contractor-kit.md`) is not the one its row's red
-point derives from the ledger (RP-12 ruling 275). Runs in the **default**
+point derives from the ledger. Runs in the **default**
 `gz check` scope and as its own step, *Mode Contract accepted*, pinned at
-CRITICAL: a kit control is on out of service too (ruling 28), so an open
+CRITICAL: a kit control is on out of service too, so an open
 Maintenance Hangar never demotes it.
 
 A control restored under a repair order counts as accepted only through its
-red-witness (I) review (ruling 18). Each row names the red point that accepts
+red-witness (I) review. Each row names the red point that accepts
 it, `<order-id>/red/<kind>:<name>` on the dock-trial order once that order is
 opened, and `none` before; the Accepted column is then derived, never typed.
 `data/dock_trial_order.json` names the dock-trial order, `null` until the commit
-that opens it writes its id (ruling 276).
+that opens it writes its id.
 
-**Scope** — gzkit's own tree only: the § Mode Contract table of the RP-12 page,
+**Scope** — gzkit's own tree only: the § Mode Contract table of the RP-0012 page,
 read against `.gzkit/ledger.jsonl` and `data/dock_trial_order.json`. In an
 adopter project the scope reads nothing. In gzkit's tree a missing page,
 section, table or column, or a missing dock-trial record, is a finding.
@@ -1658,14 +1658,14 @@ uv run gz validate --mode-contract-accepted
 uv run gz validate --mode-contract-accepted --json
 ```
 
-Rule home: `.gzkit/rules/mode-contract.md`; ruling 275 in
+Rule home: `.gzkit/rules/mode-contract.md`; the ruling in
 `docs/governance/RP-0012-contractor-kit.md`.
 
 ### `--hexagon-dependencies`
 
 Holds the package to the hexagon's dependency rules, read from the
 hexagonal architecture system package map in `pyproject.toml`
-`[tool.py-gzkit.hexagon]` (RP-15 tranche 6). Runs in the **default**
+`[tool.py-gzkit.hexagon]`. Runs in the **default**
 `gz check` scope, so the flag is for scoping a single run.
 
 The kernel's dependency checker (`gzkit.kernel.dependency_checker`) parses
@@ -1719,7 +1719,7 @@ Rule home: `.gzkit/rules/hexagonal-architecture.md` rule 7.
 ### `--hexagon-tests`
 
 Holds every test module that covers a hexagon region to `.gzkit/rules/tests.md`
-§ Hexagon tests (RP-7, change order of 2026-11-12). Runs in the **default**
+§ Hexagon tests (change order of 2026-11-12). Runs in the **default**
 `gz check` scope, so the flag is for scoping a single run.
 
 A test module covers a region when it imports, at any depth of the file, a
@@ -2609,11 +2609,11 @@ reads proof from a stored artifact — proof is always live-computed.
   must contain an anchor for the REQ ID. Missing anchor → unproven.
 
 REQs with no inline `[kind]` tag are always unproven — explicit tags are
-required at closeout (ruling 6.2-A).
+required at closeout.
 
 For failed SUPPORT REQs, the output prints the exact re-run command
 (`uv run gz validate --<scope>`) so the failing channel can be reproduced in
-one paste. Full stderr inlining is out of scope (ruling 6.2-A).
+one paste. Full stderr inlining is out of scope.
 
 ```bash
 # Recompute per-REQ proof for all in-closeout ADRs
@@ -2630,7 +2630,7 @@ uv run gz validate --closeout-proof --json
 | 3 | Any REQ is unproven | Add `@covers` decorator, fix SUPPORT citation, or add Boundary Invariants anchor |
 
 This scope is included in the `gz check` default pipeline (memoized per scope
-per run — ruling 6.1-A). The ceremony gate `_gate_closeout_proof` on the
+per run — the operator's ruling). The ceremony gate `_gate_closeout_proof` on the
 `EXECUTE→ATTESTATION` edge calls this view directly; an unproven REQ blocks
 the ceremony's advance to attestation.
 
@@ -3137,7 +3137,7 @@ Runs in the default `gz check` pipeline as **MX hardening**.
 
 ### `--astral-discipline`
 
-The witness of RO-9 ([`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md),
+The witness of RP-0009 ([`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md),
 with uv's rules in [`RP-0009-uv-project-norms.md`](../../governance/RP-0009-uv-project-norms.md)):
 each fact is declared once, in the place uv, Ruff and ty read it, and every restatement is removed rather
 than validated against its copies. The rules:
@@ -3166,9 +3166,9 @@ that carries the inventory. ty's binary lists no options, so the dependency-curr
 `check_currency.py --ty-options` gate compares the inventory with ty's published schema.
 
 Today's violations are held by `data/astral_discipline_baseline.json`, a shrink-only ratchet in
-`data/waiver_ratchet_registry.json` keyed by rule, file and subject; RO-9 closes when it is empty. In
+`data/waiver_ratchet_registry.json` keyed by rule, file and subject; RP-0009 closes when it is empty. In
 gzkit's own tree the same rules also run against the project `gz init` scaffolds. A tree with no baseline
-(an adopter before RO-9 tranche 7) has its violations announced as `[advisory]` lines, not failed.
+(an adopter before RP-0009) has its violations announced as `[advisory]` lines, not failed.
 
 **Usage:**
 
@@ -3196,7 +3196,7 @@ Runs in the default `gz check` pipeline as **Astral discipline**.
 
 ### `--complexity-ceiling`
 
-Xenon's C/C/C contract, re-derived over Lizard's native function scores when RO-9 tranche 4 retired
+Xenon's C/C/C contract, re-derived over Lizard's native function scores when RP-0009 retired
 xenon and Radon ([`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md),
 GHI #1183). Three parts, each held at the cyclomatic ceiling Ruff enforces as `C901`,
 `[tool.ruff.lint.mccabe] max-complexity`:
@@ -3253,7 +3253,7 @@ Runs in the default `gz check` pipeline as **Complexity ceiling**.
 
 ### `--id-seam`
 
-The witness of the identity seam (drydock RO-2,
+The witness of the identity seam (RP-0002,
 [`RP-0002-identity-seam.md`](../../governance/RP-0002-identity-seam.md)). One grammar
 body per kind lives in the identifier module, `gzkit.core.domain.identifiers`, which
 `gzkit.core.models` re-exports, and one resolver and parent lookup in
@@ -3269,7 +3269,7 @@ and never inside a word or a character class. The scope runs three checks:
 | Baseline | A baseline row whose sites are gone or fewer | Exit 3: the baseline only shrinks and carries no dead rows |
 | Resolution | A `@covers` REQ, a scenario `@REQ-…` tag, or a brief frontmatter OBPI or ADR id that names no single artifact | Exit 3 |
 
-The baseline is a `shrink-ratchet` in `data/waiver_ratchet_registry.json`; RO-2 closes when
+The baseline is a `shrink-ratchet` in `data/waiver_ratchet_registry.json`; RP-0002 closes when
 it is empty. An embedded hook script (a string handed to `dedent`) is parsed and scanned
 as the Python it is, a template's `@NAME@` markers read as the names they stand for.
 
@@ -3400,14 +3400,14 @@ Validates the requirements catalog under `data/catalog/`, the store
 | File | Holds |
 |------|-------|
 | `families.json` | The family legend, decision 8.3's eleven families in their product and common bands |
-| `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/RP-0011-intake.md`, rulings 5 to 7) |
-| `outcomes.json` | Outcomes, each `OUT-nnnn-<slug>` beside its code, a member of one capability named in its `capability` field, naming its `source` (the door it entered by and the record behind it), its `modules` and its `specification` (empty until RP-11's intake admits one) |
-| `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
+| `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/RP-0011-intake.md`) |
+| `outcomes.json` | Outcomes, each `OUT-nnnn-<slug>` beside its code, a member of one capability named in its `capability` field, naming its `source` (the door it entered by and the record behind it), its `modules` and its `specification` (empty until RP-0011's intake admits one) |
+| `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-0011's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
-| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/RP-0005-work-packages.md`) |
-| `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/RP-0012-contractor-kit.md`, rulings 43 to 49) |
-| `return_to_service.json` | `RTS-nnnn-<slug>` return to service packages, one per opening of the out-of-service flag, each naming why, its specification (a contract or the check level C or D) and the packages it carries (written by `gz mx rts`; W32) |
+| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RP-0005's verbs author them; `docs/governance/RP-0005-work-packages.md`) |
+| `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/RP-0012-contractor-kit.md`) |
+| `return_to_service.json` | `RTS-nnnn-<slug>` return to service packages, one per opening of the out-of-service flag, each naming why, its specification (a contract or the check level C or D) and the packages it carries (written by `gz mx rts`) |
 
 The structure checks:
 
@@ -3417,40 +3417,39 @@ The structure checks:
 - family, capability and outcome codes and REQ ids are unique within their file, a
   retired capability or outcome included, since a retired code is kept so it is
   never reused;
-- each record's parent is read from its field, never from its code's spelling (W3):
+- each record's parent is read from its field, never from its code's spelling:
   a capability's `family` is in the legend and its code opens with that family's
-  (`SES` in `SES1`); an outcome's `capability` is in `capabilities.json` (RP-11
-  ruling 7) and its code opens with that capability's (`SES1` in `SES1.4`);
+  (`SES` in `SES1`); an outcome's `capability` is in `capabilities.json` and its code opens with that capability's (`SES1` in `SES1.4`);
 - an outcome's `OUT-` id and its number are used once, a retired outcome's
   included, and each of its `modules` names a literal path (requirements model
-  § 13.6; RP-11 ruling 1);
+  § 13.6);
 - an outcome's `source` names its record in its door's form, and the record
-  exists: a feature package's `FP-` id (refused until RP-4 lands the feature
+  exists: a feature package's `FP-` id (refused until RP-0004 lands the feature
   package store), an R&D run record and decision heading
   `docs/rnd/<run>.md#<decision>`, a `DSC-` line `discrepancy_recorded` booked,
   the timestamp of an `insight_recorded` pointer whose source is the operator, or
   an ADR id `adr_created` booked; its `specification`, once set, is a file that
-  exists (RP-11 ruling 2; the pilotage contract's § Rulings of 2026-12-17 and
+  exists (the pilotage contract's § Rulings of 2026-12-17 and
   2026-12-18);
 - a work package's number is used once, compared as a number so `WP-001` reuses
-  `WP-01`'s, so an id is never reused (RO-5 ruling 6); each issue belongs to one
-  package and each alias names one (rulings 2, 6);
+  `WP-01`'s, so an id is never reused; each issue belongs to one
+  package and each alias names one;
 - a work package names, by its `OUT-` id, an outcome `outcomes.json` holds and holds no issue or
   lane; a repair package names at least one issue, stores its lane and names no
-  outcome (rulings 1 and 4);
+  outcome;
 - alteration and departure ids are unique within their package; a temporary
   departure has a clear-by condition and a permanent one none; a departure on a
   REQ names one `reqs.json` holds (the 2026-10-28 amendment);
-- an order's number is used once, compared as a number (RP-12 ruling 43); its
+- an order's number is used once, compared as a number; its
   alias is unique within its package and never shaped as an order's or a
-  package's id (rulings 43, 49); it sits in a package `work_packages.json`
+  package's id; it sits in a package `work_packages.json`
   holds, `WO-` in a work package and `RO-` in a repair package (requirements
   model § 13.2).
 
 - a repair REQ is held on a repair package `work_packages.json` holds and names
   a problem report that package carries; its `aligns_to` names a catalog REQ the
   store holds; any REQ's `supersedes` names another REQ the store holds, and a
-  repair REQ's names a repair REQ (RP-12 rulings 31, 45, 50). The edge, coverage
+  repair REQ's names a repair REQ. The edge, coverage
   and BDD checks read catalog REQs only.
 
 The replay (REQ-0024): every stored outcome and REQ is read against its last booked
@@ -3497,7 +3496,7 @@ unblock, so neither id is reused.
 
 While the structure breaks a rule, the check still names every record that differs from the
 ledger or that the store lacks; the edge, BDD, coverage and forward checks wait. Once the
-structure holds, the edge checks (RO-3 tranche 3):
+structure holds, the edge checks:
 
 - `depends_on`: each entry is an outcome's `OUT-` id, `gate:<n>` for a gate
   `.gzkit/manifest.json` declares, or `external:<slug>` from `externals.json`,
@@ -3521,10 +3520,10 @@ the `catalog-bdd` advisory lists what is missing, which never changes the exit c
 The coverage report lists the PRD needs no REQ derives from. It is advisory and
 never changes the exit code.
 
-The forward rule (RO-3 tranche 4) reads the ledger's events of the types
+The forward rule reads the ledger's events of the types
 `delivery_events.json` lists, appended after its cutover, and refuses those that
 name no REQ, outcome or work package as one finding, counted by type (exit 3). It
-was advisory until RO-5 tranche 4 made it fail-closed (operator, 2026-10-28:
+was advisory until RP-0005 made it fail-closed (operator, 2026-10-28:
 *"Fail-closed, legacy exempt (Recommended)"*). Observed on the
 `requirements-catalog-forward-rule` negative control's fixture:
 
@@ -3534,8 +3533,7 @@ was advisory until RO-5 tranche 4 made it fail-closed (operator, 2026-10-28:
    → [catalog] data/catalog/delivery_events.json
     1 of 3 delivery events since 2026-01-01T00:00:00+00:00 name no REQ, outcome
 or work package and no OBPI or ADR (task_started 1). A delivery event names its
-REQ, its outcome or its work package (RO-3 ruling 4, fail-closed since RO-5
-tranche 4; docs/governance/RP-0005-work-packages.md). Book the work under a
+REQ, its outcome or its work package (fail-closed since RP-0005; docs/governance/RP-0005-work-packages.md). Book the work under a
 work package or a REQ, then re-run `uv run gz validate --catalog`.
     Field: delivery_events
 ```
@@ -3572,11 +3570,11 @@ issue #1183):
 ❌ Validation failed with 2 error(s):
 
    → [catalog] data/catalog/work_packages.json
-    Issues #1183 appear more than once in data/catalog/work_packages.json. Each issue belongs to exactly one repair package (RO-5 ruling 2). The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
+    Issues #1183 appear more than once in data/catalog/work_packages.json. Each issue belongs to exactly one repair package. The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
     Field: work_packages
 
    → [catalog] data/catalog/work_packages.json
-    Work package WP-0001-resume (delivery) names outcome H9, which the catalog does not hold. RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape (docs/governance/RP-0005-work-packages.md). The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
+    Work package WP-0001-resume (delivery) names outcome H9, which the catalog does not hold. The rulings and the 2026-10-28 amendment rule its shape (docs/governance/RP-0005-work-packages.md). The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
     Field: work_packages
 ```
 
@@ -3585,11 +3583,11 @@ issue #1183):
 | Code | Meaning | Recovery |
 |------|---------|----------|
 | 0 | The catalog matches its schemas, structure, edge and BDD alignment checks | — |
-| 3 | A catalog file is missing, unparseable or off its schema, repeats a code or id, holds an outcome in a family the legend lacks, has an edge that does not resolve or a dependency cycle, a user-facing outcome out of BDD alignment, a work package off RO-5's rulings, a booked work package missing from the store, or an outcome or REQ that is not its last booked form | Correct the file the finding names, then re-run `gz validate --catalog` |
+| 3 | A catalog file is missing, unparseable or off its schema, repeats a code or id, holds an outcome in a family the legend lacks, has an edge that does not resolve or a dependency cycle, a user-facing outcome out of BDD alignment, a work package off RP-0005's rulings, a booked work package missing from the store, or an outcome or REQ that is not its last booked form | Correct the file the finding names, then re-run `gz validate --catalog` |
 
 Runs in the default `gz check` pipeline as **Requirements catalog**.
 
-**Related:** drydock RO-3 (`docs/governance/RP-0003-requirements-store.md`).
+**Related:** RP-0003 (`docs/governance/RP-0003-requirements-store.md`).
 
 ### `--router-tables`
 
@@ -4132,12 +4130,12 @@ part of `gz validate --audits` / `gz check` aggregate passes.
 | `--brief-reconcile` | opt-in | Check the OBPI brief corpus against project shape across five drift dimensions (frontmatter coherence, lane mismatch, unreplaced scaffold defaults, and more) (ADR-0.0.37) |
 | `--brief-size` | opt-in | Every live OBPI brief is inside its declared size bounds on REQs, requirements, allowed paths, contract bytes and total bytes (GHI #1196) |
 | `--mx-hardening` | opt-in | No MX session is dangling or over max-open; a session past its lease and its advisory debt are announced (GHI #1257) |
-| `--id-seam` | opt-in | No id grammar or spelling-derived parent outside the identity seam beyond its shrink-only baseline, and every cited id resolves (drydock RO-2) |
+| `--id-seam` | opt-in | No id grammar or spelling-derived parent outside the identity seam beyond its shrink-only baseline, and every cited id resolves (RP-0002) |
 | `--identifier-kinds` | opt-in | The requirements model § 13.2's table of kinds agrees with the identifier module's classes: kinds, forms and minimum widths (RP-0002) |
 | `--one-home-terms` | opt-in | No units-of-work term or identifier grammar is defined outside the requirements model § 13 beyond the shrink-only baseline (RP-0002) |
-| `--astral-discipline` | opt-in | Each fact declared once where uv, Ruff and ty read it: no restated Python version, unchecked lock, tool outside the lock or unregistered non-Astral tool beyond the shrink-only baseline (drydock RO-9) |
-| `--complexity-ceiling` | opt-in | The shipped code's largest function, each module mean and the weighted overall mean are at or under Ruff's `max-complexity`, measured by Lizard with no function unmeasured (RO-9 tranche 4, GHI #1183) |
-| `--catalog` | opt-in | The requirements catalog under `data/catalog/` matches its schemas, structure, edge and BDD alignment checks (drydock RO-3) |
+| `--astral-discipline` | opt-in | Each fact declared once where uv, Ruff and ty read it: no restated Python version, unchecked lock, tool outside the lock or unregistered non-Astral tool beyond the shrink-only baseline (RP-0009) |
+| `--complexity-ceiling` | opt-in | The shipped code's largest function, each module mean and the weighted overall mean are at or under Ruff's `max-complexity`, measured by Lizard with no function unmeasured (GHI #1183) |
+| `--catalog` | opt-in | The requirements catalog under `data/catalog/` matches its schemas, structure, edge and BDD alignment checks (RP-0003) |
 | `--brief-structure` | opt-in | Every live OBPI brief carries valid structured frontmatter (`allowlist`, `reqs`, `verification`) instead of falling back to `LegacyBriefShape` |
 | `--changelog` | opt-in | Hermetic structural audit of `CHANGELOG.md` against `.gzkit/templates/changelog.md`: version headers and section headings (GHI #685) |
 | `--config-registry` | opt-in | Every top-level registry under `data/` is declared, with an owner and a loader (GHI #929) |
@@ -4176,9 +4174,9 @@ part of `gz validate --audits` / `gz check` aggregate passes.
 | `--harness-session-single-source` | yes | gzkit's source reads the harness identity and session variables only in lock_manager (GHI #1360, #1370) |
 | `--related-skill-citations` | yes | Every skill a Related Skills section names is a live skill (GHI #1381, #1370) |
 | `--canon-relative-links` | yes | Every relative link in canonical skills, rules, chores, personas and agents resolves (GHI #1379, #1370) |
-| `--mode-contract-accepted` | yes | Each Accepted cell of RP-12's § Mode Contract is the one its row's red point derives from the ledger; pinned, never demoted (RP-12 ruling 275) |
-| `--hexagon-dependencies` | yes | The package holds to the hexagon's dependency rules read from the package map; today's findings in a shrink-only baseline (RP-15 tranche 6) |
-| `--hexagon-tests` | yes | Every test module covering a hexagon region holds to fakes only, given/when/then labels and `@covers`; today's findings in a shrink-only baseline (RP-7) |
+| `--mode-contract-accepted` | yes | Each Accepted cell of RP-0012's § Mode Contract is the one its row's red point derives from the ledger; pinned, never demoted |
+| `--hexagon-dependencies` | yes | The package holds to the hexagon's dependency rules read from the package map; today's findings in a shrink-only baseline |
+| `--hexagon-tests` | yes | Every test module covering a hexagon region holds to fakes only, given/when/then labels and `@covers`; today's findings in a shrink-only baseline |
 | `--audits` | opt-in | Run all four trust-doctrine pattern audits in one pass |
 
 The `--allowlist-only` flag is a sub-modifier for `--unscoped-rules` —

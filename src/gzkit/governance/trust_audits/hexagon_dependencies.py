@@ -1,4 +1,4 @@
-"""The hexagon's dependency rules as a ``gz validate`` scope (RP-15 tranche 6).
+"""The hexagon's dependency rules as a ``gz validate`` scope.
 
 Runs the kernel's dependency checker over the package the project's package map
 names (``pyproject.toml`` ``[tool.py-gzkit.hexagon]``) and holds the result to the
@@ -10,7 +10,7 @@ object of finding keys, fail too: what the scope cannot read never passes.
 
 It sits in the default tier, so it runs in every per-change ``gz check``: the
 policy test it shares a checker with runs only when its own file changes, which
-is RP-7's finding F22. A project with no package map yet has nothing to check and
+is RP-0007's finding F22. A project with no package map yet has nothing to check and
 passes; one whose map is malformed fails.
 
 Mode contract (``.gzkit/rules/mode-contract.md``): on at the operational

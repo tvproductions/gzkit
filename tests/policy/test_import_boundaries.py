@@ -4,7 +4,7 @@ These tests NEVER import or execute application code. They parse source files
 with the `ast` module to verify hexagonal architecture boundaries are respected.
 The one gzkit import is the kernel's dependency checker, which holds no
 application code and parses rather than imports (operator, 2026-11-12:
-*"A: kernel, narrow isolation"*; RP-15 tranche 6).
+*"A: kernel, narrow isolation"*).
 """
 
 import ast
@@ -760,8 +760,8 @@ class TestHexagonDependencyRatchet(unittest.TestCase):
     """The hexagon's dependency rules, read from the package map, hold in place.
 
     gzkit's code migrates into the regions only after return to service, so today's
-    findings sit in a shrink-only baseline (RP-15 tranche 6): a new finding fails,
-    and so does an entry the tree no longer produces.
+    findings sit in a shrink-only baseline: a new finding fails, and so does an entry
+    the tree no longer produces.
     """
 
     @override

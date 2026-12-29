@@ -1,11 +1,10 @@
-"""The records' typed row readers, a leaf below every writer (RP-12 rulings 141 and 184).
+"""The records' typed row readers, a leaf below every writer.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record
-and the list of discrepancies are ledger events, rendered as views (rulings 8 and
-9). `gzkit.mx.discrepancies` imports the order ledger, and the order's acceptance
-reads the list to admit a carry (rulings 171 and 184), so the list's reader lives
-here, importing only the events and the ledger, as the tag-out log's readers live
-in `gzkit.mx.tag_rows` (ruling 141). A malformed row is refused by this one reader
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record and the
+list of discrepancies are ledger events, rendered as views. `gzkit.mx.discrepancies`
+imports the order ledger, and the order's acceptance reads the list to admit a carry, so
+the list's reader lives here, importing only the events and the ledger, as the tag-out
+log's readers live in `gzkit.mx.tag_rows`. A malformed row is refused by this one reader
 everywhere, with the void that recovers it.
 """
 
@@ -23,9 +22,9 @@ from gzkit.events import (
 if TYPE_CHECKING:
     from gzkit.ledger import Ledger, LedgerEvent
 
-#: The source a refuted (I) review's import books, one line per finding (ruling 251).
+#: The source a refuted (I) review's import books, one line per finding.
 INSPECTOR_REJECTION: DiscrepancySource = "inspector-rejection"
-#: The grade a line is due by a named event under, the one a carry reads (rulings 9, 171, 179).
+#: The grade a line is due by a named event under, the one a carry reads.
 DUE_BY: DiscrepancyGrade = "due-by-event"
 
 
@@ -52,7 +51,7 @@ def malformed_row_message(
 ) -> str:
     """Name a row its event's shape does not admit and the void that recovers it.
 
-    Shared by the maintenance record and the list of discrepancies (rulings 8 and 9).
+    Shared by the maintenance record and the list of discrepancies.
 
     Returns:
         The refusal's text.
@@ -60,7 +59,7 @@ def malformed_row_message(
     """
     return (
         f"The ledger's {row.event} row {row.id!r} at {row.ts} does not parse "
-        f"({exc.error_count()} error(s)), so {reading} (RP-12 ruling {ruling}). The ledger is "
+        f"({exc.error_count()} error(s)), so {reading} (RP-0012 ruling {ruling}). The ledger is "
         f"append-only; void the row with `uv run gz ledger correct --subject-event {row.event} "
         f"--subject-id {row.id} --subject-ts {row.ts} --disposition void --cause agent-error "
         '--reason "<why>" --attestor g0`, then read it again.'
@@ -86,7 +85,7 @@ def _parsed[T: BaseModel](ledger: Ledger, event_type: str, model: type[T]) -> li
 
 
 def discrepancy_list(ledger: Ledger) -> list[Discrepancy]:
-    """Read every line the ledger records, oldest first, each with its clear (ruling 9).
+    """Read every line the ledger records, oldest first, each with its clear.
 
     A void correction drops a row from the live stream, so a malformed row is
     recovered by voiding it, never by editing the ledger. A line's first clear is its
@@ -116,7 +115,7 @@ def open_discrepancies(ledger: Ledger) -> list[Discrepancy]:
 
 
 class OpenLine(BaseModel):
-    """An open inspector's line of the order, and the entries citing it (ruling 254)."""
+    """An open inspector's line of the order, and the entries citing it."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -125,7 +124,7 @@ class OpenLine(BaseModel):
 
 
 def open_inspector_lines(ledger: Ledger, order: str) -> list[OpenLine]:
-    """Read an order's open inspector's lines and the entries citing each (rulings 251, 255).
+    """Read an order's open inspector's lines and the entries citing each.
 
     The one reader of both: the re-inspection's brief (`gzkit.mx.inspection`) and the
     buy-back's check (`gzkit.work_package_run.bought_back`) read the lines from here.

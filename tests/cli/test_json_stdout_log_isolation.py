@@ -1,11 +1,10 @@
 """`--json` stdout carries only JSON; logs go to stderr (GHI #1010).
 
-`.gzkit/rules/cli.md` § Output Contracts: `--json` is *"Valid JSON to stdout;
-logs to stderr"*. Before GHI #1010 the entrypoint never applied
-`configure_logging`, and the logger it used then (structlog, replaced by stdlib
-`logging` in RO-9 tranche 6) printed to stdout by default, so every event a
-`--json` command emitted landed inside the document its consumer parses —
-`scripts/session_orientation.py` parses `gz chores status --json`.
+`.gzkit/rules/cli.md` § Output Contracts: `--json` is *"Valid JSON to stdout; logs to
+stderr"*. Before GHI #1010 the entrypoint never applied `configure_logging`, and the
+logger it used then (structlog, replaced by stdlib `logging` in RP-0009) printed to
+stdout by default, so every event a `--json` command emitted landed inside the document
+its consumer parses — `scripts/session_orientation.py` parses `gz chores status --json`.
 
 The producer exercised here is real: in a project with no `.gzkit/chores/`
 overlay, the chores resolver falls back to the package copy and logs

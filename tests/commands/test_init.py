@@ -260,7 +260,7 @@ def _dev_group_names(project: dict[str, Any]) -> set[str]:
 
 
 class TestInitBuildsTheProjectThroughUv(unittest.TestCase):
-    """RO-9 tranche 7: `gz init` builds a new project with uv init and uv add."""
+    """`gz init` builds a new project with uv init and uv add."""
 
     def _init(self, *args: str) -> tuple[dict[str, Any], Path]:
         result = CliRunner().invoke(main, ["init", *args])
@@ -1035,7 +1035,7 @@ class TestScaffoldedManifestIsSelfConsistent(unittest.TestCase):
         """Return every path in the manifest that must exist on disk.
 
         The PEP 621 file-valued fields plus uv_build's module root, the backend
-        the scaffold builds with since RO-9 tranche 7. `readme` and `license`
+        the scaffold builds with since RP-0009. `readme` and `license`
         each accept a bare string or a `{file = ...}` table, and both spellings
         name a file the tree has to carry.
 

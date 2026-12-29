@@ -42,9 +42,9 @@ class StableArgumentParser(argparse.ArgumentParser):
     Always exits with code 2 on parse errors, consistent with the
     CLI Doctrine 4-code map.
 
-    No flag is matched by an abbreviation (RP-12 ruling 228): argparse's default
-    prefix match let a removed `--operator` bind to `--operator-text`. Every
-    subparser ``add_parser`` builds is this class and inherits the default.
+    No flag is matched by an abbreviation: argparse's default prefix match let a removed
+    `--operator` bind to `--operator-text`. Every subparser ``add_parser`` builds is
+    this class and inherits the default.
     """
 
     def __init__(self, **kwargs: Any) -> None:

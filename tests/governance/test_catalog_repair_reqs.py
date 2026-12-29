@@ -1,11 +1,11 @@
-"""The repair requirement beside the catalog requirement: RP-12 O2 task 2.
+"""The repair requirement beside the catalog requirement: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings and
 `docs/governance/ieee/requirements-model.md` § 12: one base requirement carries
-statement, criteria, kind, revision and `supersedes`; the catalog requirement
-keeps `member_of`, `derives_from` and `applies_to`; the repair requirement names
-its package in `held_on`, its problem report, and may name a design REQ it aligns
-to (ruling 45). Both live in `data/catalog/reqs.json`, one `REQ-nnnn-<slug>` sequence.
+statement, criteria, kind, revision and `supersedes`; the catalog requirement keeps
+`member_of`, `derives_from` and `applies_to`; the repair requirement names its package
+in `held_on`, its problem report, and may name a design REQ it aligns to. Both live in
+`data/catalog/reqs.json`, one `REQ-nnnn-<slug>` sequence.
 """
 
 import json
@@ -50,7 +50,7 @@ def _repair_req(req_id: str, held_on: str = "RP-0001-x", **fields: object) -> di
 
 
 class TestSpecializations(unittest.TestCase):
-    """Ruling 45: each REQ is marked as one specialization, and carries only its fields."""
+    """Each REQ is marked as one specialization, and carries only its fields."""
 
     def test_the_mark_selects_the_specialization(self):
         self.assertIsInstance(_REQ.validate_python(_req("REQ-0001-stamp")), CatalogReq)
@@ -109,7 +109,7 @@ class TestRepairReqStore(_Tree):
         self.assertEqual([req.id for req in catalog.catalog_reqs()], ["REQ-0001-stamp"])
 
     def test_staging_an_id_the_store_holds_is_refused_by_that_id(self):
-        """Ruling 48's writer refuses a held id by name; an id is never reused (model § 2)."""
+        """The ruling's writer refuses a held id by name; an id is never reused (model § 2)."""
         self.write(
             "reqs",
             [_req("REQ-0001-stamp"), _repair_req("REQ-0002-import", aligns_to="REQ-0001-stamp")],
@@ -131,7 +131,7 @@ class TestRepairReqStore(_Tree):
                 self.assertEqual(self.fields(), ["reqs"])
 
     def test_a_held_on_breach_names_why_the_package_is_refused(self):
-        # output-contract: a breach's what-failed part, RP-12 ruling 101
+        # output-contract: a breach's what-failed part, the ruling
         for held_on, why in (
             ("RP-0009-gone", "is not in the catalog"),
             ("WP-0002-d", "is a work package"),
@@ -183,7 +183,7 @@ class TestRepairReqStore(_Tree):
         self.assertEqual(self.audit(), [])
 
     def test_a_supersedes_breach_names_its_cause(self):
-        # output-contract: a breach's what-failed part, RP-12 ruling 101
+        # output-contract: a breach's what-failed part, the ruling
         for supersedes, cause in (
             ("REQ-0009-stray", "no REQ the store holds"),
             ("REQ-0002-import", "itself"),
@@ -200,7 +200,7 @@ class TestRepairReqStore(_Tree):
                 )
 
     def test_a_supersession_cycle_is_refused(self):
-        """Ruling 87: a chain ends at a REQ nothing supersedes, so no chain cycles."""
+        """A chain ends at a REQ nothing supersedes, so no chain cycles."""
         self.write(
             "reqs",
             [
@@ -214,14 +214,14 @@ class TestRepairReqStore(_Tree):
         self.assertIn("cycle", errors[0].message)
 
     def test_a_repair_req_never_supersedes_a_catalog_req(self):
-        """Ruling 50: superseding a catalog REQ is a remodel, the catalog's path."""
+        """Superseding a catalog REQ is a remodel, the catalog's path."""
         self.write(
             "reqs",
             [_req("REQ-0001-stamp"), _repair_req("REQ-0002-import", supersedes="REQ-0001-stamp")],
         )
         errors = self.audit()
         self.assertEqual([e.field for e in errors], ["reqs"])
-        self.assertIn("ruling 50", errors[0].message)
+        self.assertIn("a repair REQ supersedes only a repair REQ", errors[0].message)
 
     def test_a_req_the_ledger_names_stays_in_the_store(self):
         """An id is never reused (requirements model § 2), so a booked REQ keeps its record."""

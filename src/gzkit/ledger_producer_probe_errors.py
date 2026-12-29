@@ -1,4 +1,4 @@
-"""Typed producer-probe contract failures (RO-9, TRY003).
+"""Typed producer-probe contract failures (TRY003).
 
 Kept beside :mod:`gzkit.ledger_producer_probe` because that module was over the
 600-line module size limit then in ``.gzkit/rules/pythonic.md``. Each class is

@@ -13,7 +13,7 @@ gz mx enter --rts RTS --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI .
 
 | Argument | Description |
 |----------|-------------|
-| `--rts RTS` | The return to service package this opening serves, its id or short form (required; W32, GHI #1303). Write one with [`gz mx rts new`](mx-rts-new.md) |
+| `--rts RTS` | The return to service package this opening serves, its id or short form (required; GHI #1303). Write one with [`gz mx rts new`](mx-rts-new.md) |
 | `--reason REASON` | Reason for entering MX mode (required; must be non-empty) |
 | `--attestor ATTESTOR` | Operator identity (required; never an agent — only operators may open the hangar) |
 | `--scope ADR_OR_OBPI ...` | ADRs/OBPIs under inspection (optional; 0 or more) |
@@ -24,8 +24,7 @@ gz mx enter --rts RTS --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI .
 
 - Validates that `--reason` and `--attestor` are non-empty; fails closed (exit 1) if either is empty
   or whitespace-only — no marker is written, no ledger event is emitted.
-- Resolves the return to service package (W32; contract § Rulings of 2026-12-10, act 4
-  decisions 4 and 6; GHI #1303). `--rts` must name a record in
+- Resolves the return to service package (contract § Rulings of 2026-12-10; GHI #1303). `--rts` must name a record in
   `data/catalog/return_to_service.json` (exit 1 otherwise) that has not closed and backs no
   other opening (exit 3 otherwise). The level must agree with its specification: the
   drydock opens under an incident's package and reads its contract from the record, a
@@ -47,7 +46,7 @@ gz mx enter --rts RTS --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI .
   advisory, as the hangar does (operator ruling 2026-10-17); the marker also suspends
   ceremony, and the awareness banner names the contract every turn.
 - Mints a fresh MX session id, independent of the harness session, which each `/clear`
-  replaces, and claims the `mx-session` lock held by that id (RP-12 rulings 3 and 149);
+  replaces, and claims the `mx-session` lock held by that id;
   the hung tags and the lease are the MX session's until `gz mx exit` ends it.
 - Writes the marker file (`.gzkit/mx.json`) with `session_id`, `opened_at`, `reason`,
   `attestor`, `inspection_scope`, `level`, `contract` and `rts`; the awareness banner names
@@ -85,8 +84,8 @@ $ uv run gz mx enter --reason "harbor pilotage" --attestor g0
 BLOCKERS: gz mx enter: error: the following arguments are required: --rts
 $ uv run gz mx enter --rts RTS-0002 --level drydock --reason "harbor pilotage" --attestor g0
 ERROR: RTS-0002-c-check names check level C, not a contract; the drydock opens
-under an incident's package, its contract the specification (W32; contract §
-Rulings of 2026-12-10, act 4 decisions 4 and 6; GHI #1303).
+under an incident's package, its contract the specification (contract §
+Rulings of 2026-12-10; GHI #1303).
 $ uv run gz mx enter --rts RTS-0001 --level drydock --reason "harbor pilotage" --attestor g0
 airlock-IN (diagnostic): deferred — no brief-bearing scope to account
 (brief-less DECLARE frontier).

@@ -45,14 +45,14 @@ from gzkit.core.domain.identifiers import (
 from gzkit.skill_contract import SKILL_DESCRIPTION_MAX_CHARS
 
 # ---------------------------------------------------------------------------
-# Identity grammar — one body per kind (drydock RO-2, the identity seam)
+# Identity grammar — one body per kind (RP-0002, the identity seam)
 # ---------------------------------------------------------------------------
 #
 # Nothing outside the seam spells an ADR, OBPI, REQ or TASK grammar
 # (`docs/governance/RP-0002-identity-seam.md` § The seam, item 1); readers embed
 # the bodies, and `gz validate --id-seam` ratchets the copies that remain. The bodies
 # live in the identifier module, `gzkit.core.domain.identifiers`, the one home of every
-# record-id grammar (requirements model § 13.2, W34); this module re-exports them for
+# record-id grammar (requirements model § 13.2); this module re-exports them for
 # its readers (RP-0002's second task).
 
 
@@ -127,14 +127,14 @@ def is_foundation_adr(identifier: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Identity composition and spelling fallback (drydock RO-2 tranche 5)
+# Identity composition and spelling fallback (RP-0002)
 # ---------------------------------------------------------------------------
 #
 # Nothing outside the seam composes an id from parts, scans a child prefix,
 # normalizes input to an id, or recovers a parent from spelling. A reader that
 # holds a ledger calls `gzkit.core.id_resolver.parent_of`; one that holds none
 # calls `spelled_parent`, the seam's marked fallback (every use is a spelling-derived
-# link, counted until RO-3's `member_of` lands).
+# link, counted until RP-0003's `member_of` lands).
 
 _OBPI_PARTS = re.compile(rf"^{OBPI_ID_PARTS_BODY}(?:-(?P<slug>(?i:{SLUG_BODY})))?$")
 _REQ_PARTS = re.compile(rf"^{REQ_ID_BODY}$")

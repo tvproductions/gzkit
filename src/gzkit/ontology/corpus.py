@@ -91,7 +91,7 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "brief_reconcile_drift_detected",
         "brief_reconcile_drift_overridden",
         "brief_reconciled",
-        # A catalog REQ's admission (RP-11 Path 1), dispositioned with outcome_transitioned:
+        # A catalog REQ's admission, dispositioned with outcome_transitioned:
         # a REQ is not a node of this projection.
         "catalog_req_admitted",
         # An edit to an admitted record (REQ-0024), dispositioned with its admission.
@@ -164,7 +164,7 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "obpi_lock_lease_expired",
         "obpi_lock_released",
         "obpi_lock_ttl_warning",
-        # The requirements catalog's delivery status and proof (drydock RO-3). An
+        # The requirements catalog's delivery status and proof (RP-0003). An
         # outcome or a catalog REQ is not a node of this projection, so a move or a
         # verdict about one is no lineage between artifacts here.
         # The operator's approval of an outcome's specification (§ 13.6), likewise no node.
@@ -242,12 +242,11 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "task_started",
         "unowned_ratchet_updated",
         "validates",
-        # A work package's lifecycle, change ladder and issue closes (drydock
-        # RO-5). A work package is a catalog record, not a node of this
-        # projection, so a move, a change or an issue close on one is no
+        # A work package's lifecycle, change ladder and issue closes (RP-0005). A work package is a
+        # catalog record, not a node of this projection, so a move, a change or an issue close on
+        # one is no
         # lineage between artifacts here.
-        # A subagent's claim of its dispatch (RP-12 ruling 40) and its end
-        # (ruling 115), run records.
+        # A subagent's claim of its dispatch and its end, run records.
         "dispatch_claimed",
         "dispatch_ended",
         "dispatch_voided",
@@ -257,25 +256,25 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "work_package_issue_closed",
         "work_package_transitioned",
         "work_package_unblocked",
-        # An order's lifecycle (RP-12 O2 task 3). An order is a catalog record
+        # An order's lifecycle. An order is a catalog record
         # inside its package, not a node of this projection.
         "order_transitioned",
-        # The tag-out log's issue (RP-12 O3 task 2). A tag isolates a surface for
+        # The tag-out log's issue. A tag isolates a surface for
         # an order's repair, a run record, not a node of this projection.
         "tag_issued",
-        # The tag-out log's hang (RP-12 O3 task 3), the repair dispatch's act on an
+        # The tag-out log's hang, the repair dispatch's act on an
         # issued tag, a run record, not a node of this projection.
         "tag_hung",
-        # The tag-out log's clearance authorized (RP-12 O3 task 4), the
+        # The tag-out log's clearance authorized, the
         # coordinator's act on a hung tag, a run record, not a node of this projection.
         "tag_clearance_authorized",
-        # The tag-out log's clear (RP-12 O3 task 4), the restoration dispatch's act
+        # The tag-out log's clear, the restoration dispatch's act
         # on an authorized tag, a run record, not a node of this projection.
         "tag_cleared",
-        # The maintenance record's entry (RP-12 O4 task 1), a performer's record of
+        # The maintenance record's entry, a performer's record of
         # one act on an order, a run record, not a node of this projection.
         "entry_booked",
-        # The list of discrepancies' line and its clear (RP-12 O4 task 2), run
+        # The list of discrepancies' line and its clear, run
         # records of an order's open work, not nodes of this projection.
         "discrepancy_recorded",
         "discrepancy_cleared",

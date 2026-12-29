@@ -2,7 +2,7 @@
   "$defs": {
     "Capability": {
       "additionalProperties": false,
-      "description": "One capability: a named grouping of outcomes with a scope, which never carries work.\n\nRP-11 rulings 5 to 7 and the record shape the operator ruled on 2026-12-17 (\"a\"). Its\nparent is the `family` field, never the spelling of its code (W3).",
+      "description": "One capability: a named grouping of outcomes with a scope, which never carries work.\n\nthe rulings and the record shape the operator ruled on 2026-12-17 (\"a\"). Its\nparent is the `family` field, never the spelling of its code.",
       "properties": {
         "code": {
           "description": "Family code and capability number.",
@@ -11,7 +11,7 @@
           "type": "string"
         },
         "family": {
-          "description": "Its family's code (W3).",
+          "description": "Its family's code.",
           "pattern": "^[A-Z]{3}$",
           "title": "Family",
           "type": "string"
@@ -46,7 +46,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "`data/catalog/capabilities.json`, to be written only by RP-11 ruling 7's capability verb.\n\nThe verb is not built yet; until it lands the store stays empty (ruling 6).",
+  "description": "`data/catalog/capabilities.json`, to be written only by the ruling's capability verb.\n\nThe verb is not built yet; until it lands the store stays empty.",
   "properties": {
     "_doc": {
       "description": "What the file is.",

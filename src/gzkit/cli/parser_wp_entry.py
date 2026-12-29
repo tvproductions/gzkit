@@ -1,11 +1,11 @@
-"""``gz wp entry`` subparser registrations (RP-12 O4 task 1, acts 2 and 3).
+"""``gz wp entry`` subparser registrations.
 
-The group the operator ruled on 2026-11-20 (RP-12 ruling 168, *"A: Two groups
-(Rec.)"*). Each leaf is written out literally, ``p_x = entry_commands.add_parser(...)``
-then ``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from
-a parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the
-``gz wp`` subparsers, because the doc-coverage scanner discovers commands from that
-shape. Building the parser tree imports no handler-only module (GHI #180).
+The group the operator ruled on 2026-11-20 (*"A: Two groups (Rec.)"*). Each leaf is
+written out literally, ``p_x = entry_commands.add_parser(...)`` then
+``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from a
+parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the ``gz wp``
+subparsers, because the doc-coverage scanner discovers commands from that shape.
+Building the parser tree imports no handler-only module (GHI #180).
 """
 
 from typing import TYPE_CHECKING
@@ -60,7 +60,7 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
         help="The maintenance record: one entry per act of maintenance",
         description=(
             "Commands over the maintenance record, ledger events rendered as a\n"
-            "view. An entry is ENT-nnnn-<slug> (RP-12 rulings 8, 168, 169)."
+            "view. An entry is ENT-nnnn-<slug>."
         ),
         epilog=build_epilog([*_BOOK_EXAMPLES[:1], _SHOW_EXAMPLES[0]]),
     )
@@ -74,9 +74,8 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "Book the performer's entry for one act: what was done and the\n"
             "measurement before and after with its witness, on the order the\n"
             "dispatch is bound to, under the open MX session. Only the call\n"
-            "stamped with the dispatch it names may book (RP-12 rulings 8, 167,\n"
-            "169, 173, 175). --discrepancy cites an open line of the order the\n"
-            "rework answers, which the buy-back reads (rulings 16, 255)."
+            "stamped with the dispatch it names may book. --discrepancy cites an open\n"
+            "line of the order the rework answers, which the buy-back reads."
         ),
         epilog=build_epilog(_BOOK_EXAMPLES, exit_codes=_BOOK_EXIT_CODES),
     )
@@ -99,7 +98,7 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
         action="append",
         default=[],
         metavar="DSC-ID",
-        help="An open line of the order this rework cites, repeatable (rulings 16, 255)",
+        help="An open line of the order this rework cites, repeatable",
     )
     add_json_flag(p_entry_book)
     p_entry_book.set_defaults(
@@ -125,7 +124,7 @@ def _register_wp_entry(wp_commands: argparse._SubParsersAction[StableArgumentPar
             "Render the maintenance record from the ledger's entry events, a\n"
             "read-only Layer 3 view, oldest first: each entry with the commits\n"
             "whose subjects name it, or not landed, and its order's Gate 5, the\n"
-            "signature, once the order closes (RP-12 rulings 8, 167, 168, 192)."
+            "signature, once the order closes."
         ),
         epilog=build_epilog(_SHOW_EXAMPLES, exit_codes=_SHOW_EXIT_CODES),
     )

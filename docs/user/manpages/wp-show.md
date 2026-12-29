@@ -31,14 +31,14 @@ always books the stored id (requirements model § 13.3; GHI #1302).
 The state is the last move's target; a package with no move is `not initiated`.
 `delivers` names a work package's outcome by its `OUT-` id, its code beside it as a label, and
 a repair package's issues (contract § Rulings of 2026-12-17).
-The lane is held once (ruling 4): a repair package's stored lane, or for a
+The lane is held once: a repair package's stored lane, or for a
 work package `heavy` exactly when its outcome is user-facing (requirements
-model decision 10; RO-5 tranche 4). A run in flight, from `commenced` until
+model decision 10). A run in flight, from `commenced` until
 `closed`, also shows the position `gz wp runs` reports. `footprint` is what the airlock holds the package against, read from the ledger once frozen, or `undeclared`; `--json` carries it as `footprint`. `--json` prints the record,
 the state, the lane, the position, which is null with no run in flight, and every
 event.
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 

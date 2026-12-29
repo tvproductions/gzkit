@@ -21,12 +21,10 @@ gz wp runs [OPTIONS]
 
 A work package's run is in flight from `commenced` until `closed`, so a package at
 `accepted`, awaiting Gate 5, is still reported. An order's run is in flight the
-same way, from its own `commenced`, since its repair package stays `initiated`
-(RP-12 rulings 44 and 57); its line names the order, and `blocked` reads whether
+same way, from its own `commenced`, since its repair package stays `initiated`; its line names the order, and `blocked` reads whether
 the order is held: a stop standing on it, or one whose reach covers it, a package
-stop or a surface stop on a surface it touches (RP-12 rulings 11 and 210). A frozen order holding a live dispatch, booked and not voided, is
-in flight too, since ruling 40's guard reads that dispatch open (rulings 134 and
-136); a frozen order with none is not reported. For each one the verb prints the
+stop or a surface stop on a surface it touches. A frozen order holding a live dispatch, booked and not voided, is
+in flight too, since the ruling's guard reads that dispatch open; a frozen order with none is not reported. For each one the verb prints the
 last row the run booked (`last`), when it was booked (`at`), the subject last
 dispatched against (`subject`) and whether the run is held
 (`blocked`). No run in flight says so and exits 0. Text the verbs recorded, a block
@@ -34,14 +32,14 @@ reason among it, prints as written.
 
 An unblock's `last` names the exit it took, else its answer (`gz wp unblock
 --answer`), so an answer that cleared nothing, `escalate` or `remedy-authorized`, reads
-as itself while `blocked` stays yes; an unblock booked before RP-12 O5 task 3 with
+as itself while `blocked` stays yes; an unblock booked before RP-0012 with
 no exit reads `cleared`.
 
 The position is replayed from the rows `gz wp dispatch`, `block`, `unblock`,
 `change`, `resolve` and the lifecycle verbs already book. There is no position
 event, so no second row can go missing, and no marker file is read or written: a
 run is reported whatever its age and whatever `.claude/plans/` holds (GHI #1203,
-#1208; the RO-14 specification's ruling 18). Packages come in the catalog's order,
+#1208; the RP-0014 specification's). Packages come in the catalog's order,
 then orders in theirs.
 
 `--json` prints a list with one object per run: `work_package`, `kind`, `state`,
@@ -59,7 +57,7 @@ whose order `RO-0001-import` is commenced and unblocked and whose order
 `RO-0002-matcher` was accepted after a `terminate` exit:
 
 A run with a stop standing on it prints `stop: <trigger>, booked at <ts>`, the booking
-`gz wp change --stop` names (RP-12 ruling 235), for example
+`gz wp change --stop` names, for example
 `  stop: operator-decision, booked at 2026-11-29T09:37:44.476874+00:00`.
 
 ```console
@@ -95,7 +93,7 @@ order RO-0001-import of RP-0001-stamp (repair), state: frozen
 ```
 
 A repair package itself is never in flight: it moves only `initiated` to `closed`,
-and its orders carry the run (RP-12 ruling 44).
+and its orders carry the run.
 
 With no run in flight:
 

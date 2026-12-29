@@ -1,21 +1,21 @@
-"""ARB pair reporter: a control's red-green pair (RP-12 rulings 267, 270, 272 and 274).
+"""ARB pair reporter: a control's red-green pair.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a control, code or
 model-oriented, is accepted only on the QAI's (I) review of one red-green pair, each
-run with a receipt (ruling 267). For a code control the pair is two runs over one
-commit (ruling 274):
+run with a receipt. For a code control the pair is two runs over one
+commit:
 
 - the red run is `gz arb red --commit`'s hunk reversion: each production hunk the
   commit added, reverted alone, must fail the commit's own test modules;
 - the green run is those test modules passing on the commit's own tree.
 
 Each run writes its own receipt, the red the commit witness's
-(`gzkit.arb.red_commit_receipt.v1`), the green an ARB step receipt, and the pair
-receipt (`gzkit.arb.pair_receipt.v1`) names the red-witness point, the commit, both
-receipts and its verdict: `paired` only when every hunk was killed and the green run
-passed. `gz wp inspect --point <red point> --pair-receipt <path>` takes it (ruling
-274). A skill's or rule's pair is its declared self-test's receipt, which RP-13 builds
-(ruling 270); this module runs code controls alone.
+(`gzkit.arb.red_commit_receipt.v1`), the green an ARB step receipt, and the pair receipt
+(`gzkit.arb.pair_receipt.v1`) names the red-witness point, the commit, both receipts and
+its verdict: `paired` only when every hunk was killed and the green run passed. `gz wp
+inspect --point <red point> --pair-receipt <path>` takes it. A skill's or rule's pair is
+its declared self-test's receipt, which RP-0013 builds; this module runs code controls
+alone.
 
 The red run is the caller's, booked as `gz arb red --commit` books it; the green run is
 a parameter, so the pair is tested without git or a test runner.
@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 PAIR_SCHEMA_ID = "gzkit.arb.pair_receipt.v1"
 #: The green run's step name, in the canonical step-name shape (GHI #441).
 GREEN_STEP_NAME = "pairgreen"
-#: A pair's verdict: both runs as ruling 274 requires, or not.
+#: A pair's verdict: both runs as the ruling requires, or not.
 PairVerdict = Literal["paired", "unpaired"]
 #: The run ids the pair cites, as `gz arb red --commit` and the green run mint them; an id
 #: is a file name under the receipts root, so its grammar also keeps it there.
@@ -59,7 +59,7 @@ _ENVELOPE_KEYS = frozenset({"schema", "timestamp_utc", "git"})
 
 
 class PairReceipt(BaseModel):
-    """The pair receipt's fields, as `gz wp inspect --pair-receipt` reads them (ruling 274).
+    """The pair receipt's fields, as `gz wp inspect --pair-receipt` reads them.
 
     Strict, so a value is taken only in its own type, as the receipt's JSON schema takes it.
     """
@@ -83,18 +83,18 @@ class PairReceipt(BaseModel):
 
     @model_validator(mode="after")
     def _verdict_is_derived(self) -> Self:
-        """Refuse a half-recorded green run, and a verdict the two runs do not derive (274)."""
+        """Refuse a half-recorded green run, and a verdict the two runs do not derive."""
         if (self.green_receipt is None) != (self.green_exit_status is None):
             msg = (
                 "the receipt records the green run by half: a green run that ran has both its "
-                "receipt and its exit status, and one that did not has neither (RP-12 ruling 274)"
+                "receipt and its exit status, and one that did not has neither"
             )
             raise ValueError(msg)
         derived = pair_verdict(self.red_verdict, self.green_exit_status)
         if self.verdict != derived:
             msg = (
                 f"the receipt states {self.verdict!r}, but red {self.red_verdict!r} and green "
-                f"exit {self.green_exit_status} derive {derived!r} (RP-12 ruling 274)"
+                f"exit {self.green_exit_status} derive {derived!r}"
             )
             raise ValueError(msg)
         return self
@@ -119,7 +119,7 @@ class GreenRunner(Protocol):
 
 
 def run_green(project_root: Path, commit: str, modules: list[str]) -> tuple[int, str]:
-    """Run the commit's own test modules on the commit's own tree (ruling 274).
+    """Run the commit's own test modules on the commit's own tree.
 
     Returns:
         The runner's exit status and its stdout followed by its stderr.
@@ -130,7 +130,7 @@ def run_green(project_root: Path, commit: str, modules: list[str]) -> tuple[int,
 
 
 def pair_verdict(red_verdict: str, green_exit_status: int | None) -> PairVerdict:
-    """Read the pair's verdict: every hunk killed and the green run passing (ruling 274).
+    """Read the pair's verdict: every hunk killed and the green run passing.
 
     Returns:
         ``paired`` on a ``driven`` red run and a green run that exited 0, else ``unpaired``.
@@ -158,7 +158,7 @@ def _green_receipt(
     """Render the green run as an ARB step receipt.
 
     Its git context is the tree the run read, the commit's own in a clean throwaway
-    worktree, so the receipt names the commit it tested (ruling 274).
+    worktree, so the receipt names the commit it tested.
 
     Returns:
         The receipt payload.
@@ -207,7 +207,7 @@ def run_pair(
     if re.fullmatch(RED_RECEIPT_PATTERN, red_receipt) is None:
         msg = (
             f"the red receipt id {red_receipt!r} is not a `gz arb red --commit` run's id "
-            f"({RED_RECEIPT_PATTERN}); pass the id `gz arb red --commit` wrote (RP-12 ruling 274)"
+            f"({RED_RECEIPT_PATTERN}); pass the id `gz arb red --commit` wrote"
         )
         raise ValueError(msg)
     green_receipt: str | None = None
@@ -244,7 +244,7 @@ def run_pair(
 
 
 def read_pair_receipt(payload: object) -> PairReceipt:
-    """Read a pair receipt's payload, refusing another schema (ruling 274).
+    """Read a pair receipt's payload, refusing another schema.
 
     Returns:
         The pair receipt.
@@ -282,7 +282,7 @@ def _receipt(project_root: Path, run_id: str) -> dict | None:
 
 
 def pair_receipt_contradictions(pair: PairReceipt, project_root: Path) -> list[str]:
-    """Read the pair's two run receipts and say where they disagree with it (ruling 274).
+    """Read the pair's two run receipts and say where they disagree with it.
 
     A pair receipt is a claim about two runs; it is believed only where the receipts those
     runs wrote say the same (AGENTS.md DO IT RIGHT #12: a file present witnesses nothing).

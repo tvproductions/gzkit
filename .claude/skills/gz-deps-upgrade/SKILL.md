@@ -61,7 +61,7 @@ order, not skipping the floor-bump or the verification step.
    ```
 
 3. **Refresh the Python runtime and move the pin with it.** The version is
-   declared once (drydock RO-9): the floor in `requires-python`, the
+   declared once (RP-0009): the floor in `requires-python`, the
    interpreter in `.python-version`, written by `uv python pin`. Nothing else
    states it: CI, Read the Docs and the release take Python from uv, and Ruff
    and ty infer their target from the floor.
@@ -119,7 +119,7 @@ order, not skipping the floor-bump or the verification step.
 
 6. **Sync the environment to the new lock, with uv's malware check on.**
    This is where a new version is first installed, so uv refuses any package
-   OSV names as malware before installing it (RO-9 tranche 5).
+   OSV names as malware before installing it.
 
    ```bash
    UV_MALWARE_CHECK=1 uv sync --locked --preview-features malware-check

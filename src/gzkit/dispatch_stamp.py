@@ -1,17 +1,17 @@
-"""The verb refusal of RP-12 ruling 17: a stamped call aimed at a root its dispatch did not intend.
+"""The verb refusal of the ruling: a stamped call aimed at a root its dispatch did not intend.
 
-The stamp hook (rulings 34 and 35) puts two variables in the environment of a
-dispatched subagent's ``gz`` command: the root its dispatch intends and the
-dispatch id. The main session's calls carry neither, so they are never refused
-(#1296's case 3). The real root is the directory the verb runs in, which is what
-``gzkit.commands.common.get_project_root`` answers, so the check needs only that
-directory and the environment, both taken as parameters.
+The stamp hook puts two variables in the environment of a dispatched subagent's ``gz``
+command: the root its dispatch intends and the dispatch id. The main session's calls
+carry neither, so they are never refused (#1296's case 3). The real root is the
+directory the verb runs in, which is what ``gzkit.commands.common.get_project_root``
+answers, so the check needs only that directory and the environment, both taken as
+parameters.
 
-``gz`` runs it before any handler, for every verb (ruling 36): one check, nothing
-to enumerate, so a writer added later is covered without a change here. It is on
-at every level (ruling 28) and reads no mode. A call that passes consumes the
-stamp from its own process environment (ruling 37), so in one process only the
-first ``main`` call is checked; nothing in the package calls ``main`` twice.
+``gz`` runs it before any handler, for every verb: one check, nothing to enumerate, so a
+writer added later is covered without a change here. It is on at every level and reads
+no mode. A call that passes consumes the stamp from its own process environment, so in
+one process only the first ``main`` call is checked; nothing in the package calls
+``main`` twice.
 """
 
 import base64
@@ -69,7 +69,7 @@ def _same_directory(intended: Path, real: Path) -> bool:
 
 
 def _linked_worktree_of(intended: Path, real: Path) -> bool:
-    """Say whether *real* is a linked worktree of *intended* in ``.claude/worktrees/`` (ruling 51).
+    """Say whether *real* is a linked worktree of *intended* in ``.claude/worktrees/``.
 
     A linked worktree's ``.git`` is a file naming ``<common dir>/worktrees/<name>``.
     It counts as the intended root only when that common dir is the intended root's
@@ -99,7 +99,7 @@ def _linked_worktree_of(intended: Path, real: Path) -> bool:
 
 
 def is_stamped(environ: Mapping[str, str]) -> bool:
-    """Say whether a call carries the stamp, so is a subagent's (rulings 17, 38).
+    """Say whether a call carries the stamp, so is a subagent's.
 
     Returns:
         True when the root variable is present, empty or not.
@@ -120,7 +120,7 @@ def stamp_refusal(environ: Mapping[str, str], real_root: Callable[[], Path]) -> 
     Returns:
         None for an unstamped call, or one whose stamped root is the real root's
         directory or has the real root as its linked worktree under
-        ``.claude/worktrees/`` (ruling 51); otherwise the refusal's message. A stamp
+        ``.claude/worktrees/``; otherwise the refusal's message. A stamp
         naming no root, a subagent with no dispatch record, is refused, and so is a
         root that is not absolute on this host, which no dispatch here books.
 
@@ -134,38 +134,33 @@ def stamp_refusal(environ: Mapping[str, str], real_root: Callable[[], Path]) -> 
         return (
             f"{lead}, which names no intended root: its dispatch is ended, voided or not "
             "booked, or its record could not be read, and such a subagent writes nothing "
-            "(RP-12 rulings 17, 118 and 160). Return the work to the coordinator, who books "
+            ". Return the work to the coordinator, who books "
             "a fresh dispatch (`uv run gz wp dispatch <WP-id> --role <role> --model <tier>`) "
             "and runs it from a new subagent."
         )
     intended = Path(stamped)
     if not intended.is_absolute():
-        return (
-            f"{lead}, whose root {stamped!r} is not an absolute path on this host "
-            "(RP-12 ruling 17)."
-        )
+        return f"{lead}, whose root {stamped!r} is not an absolute path on this host ."
     try:
         real = real_root()
     except OSError as exc:
-        return (
-            f"{lead}, and the directory this verb runs in cannot be read: {exc} (RP-12 ruling 17)."
-        )
+        return f"{lead}, and the directory this verb runs in cannot be read: {exc}."
     if not _same_directory(intended, real) and not _linked_worktree_of(intended, real):
         return (
             f"{lead}, for {intended.as_posix()}, and this verb runs in {real.as_posix()}. "
-            "Run it from the root the dispatch intends (RP-12 ruling 17)."
+            "Run it from the root the dispatch intends."
         )
     return None
 
 
 def consume_stamp(environ: MutableMapping[str, str]) -> None:
-    """Take the stamp out of an environment, once its call has passed (ruling 37).
+    """Take the stamp out of an environment, once its call has passed.
 
     A stamp is checked once, at the call it was put on. What that verb then runs,
     a test whose fixtures sit in a temporary directory or a nested ``gz`` the
     verb aims elsewhere, runs as the main session's would; the test harness
     drops it the same way for a test run started some other way. The limit is
-    ruling 37's: a nested ``gz`` a passing verb starts is unguarded, its
+    the ruling's: a nested ``gz`` a passing verb starts is unguarded, its
     directory chosen by the verb's code, not by the agent.
     """
     for name in (STAMP_ROOT_ENV, STAMP_ID_ENV):
@@ -809,7 +804,7 @@ def _reads_gz(command: str, text: str, *, backticks: bool) -> bool:
 
 
 def names_gz(command: str) -> bool:
-    r"""Say whether a Bash command runs ``gz`` or ``gzkit`` (rulings 34, 41).
+    r"""Say whether a Bash command runs ``gz`` or ``gzkit``.
 
     Reads each simple command down to the program it runs, after dropping
     heredoc bodies and comments and lifting each ``$(…)``, ``<(…)`` and
@@ -821,12 +816,11 @@ def names_gz(command: str) -> bool:
     (``-c``, ``<<<``, stdin) are read for what they run, a quoted command string
     included. Past an option not known to take no value, the word it may have
     consumed is skipped as well. A path or word that is only an argument is not
-    one, so ruling 34's other calls keep their allow rules. A command that does
+    one, so the ruling's other calls keep their allow rules. A command that does
     not parse counts when it names ``gz`` as a word.
 
-    The declared coverage is the form lists in
-    ``tests/test_dispatch_stamp_hook.py`` (ruling 51); a form outside them is
-    ruling 34's limit until O1's dock trial finds it in real use.
+    The declared coverage is the form lists in ``tests/test_dispatch_stamp_hook.py``; a
+    form outside them is the ruling's limit until O1's dock trial finds it in real use.
 
     Returns:
         True when the command runs ``gz`` or ``gzkit``.
@@ -836,7 +830,7 @@ def names_gz(command: str) -> bool:
 
 
 def powershell_names_gz(command: str) -> bool:
-    r"""Say whether a PowerShell command runs ``gz`` or ``gzkit`` (rulings 39, 41).
+    r"""Say whether a PowerShell command runs ``gz`` or ``gzkit``.
 
     Read by the same program reader once here-strings and block comments are
     dropped, its backslashes made slashes so a Windows path keeps its parts
@@ -889,7 +883,7 @@ def _prompt_text(record: dict[str, Any]) -> str:
 
 
 def _subagent_prompt(payload: Mapping[str, Any], agent_id: str) -> str | None:
-    """Read the subagent's prompt from its own transcript (ruling 35).
+    """Read the subagent's prompt from its own transcript.
 
     Returns:
         The prompt its first record past any attachments carries, or None when the
@@ -909,11 +903,10 @@ def _subagent_prompt(payload: Mapping[str, Any], agent_id: str) -> str | None:
 def _stamp_for(payload: Mapping[str, Any], agent_id: str, project_root: Path) -> tuple[str, str]:
     """Decide the root and the dispatch id a subagent's call is stamped with.
 
-    A prompt with no dispatch line is the undispatched subagent, held to this
-    project's own root (ruling 38) unless an unclaimed dispatch for another root
-    is open (ruling 40). One that mentions a dispatch is held to the root the
-    ledger books for it, and its claim is booked (rulings 1, 35, 40). Anything
-    unread stamps no root.
+    A prompt with no dispatch line is the undispatched subagent, held to this project's
+    own root unless an unclaimed dispatch for another root is open. One that mentions a
+    dispatch is held to the root the ledger books for it, and its claim is booked.
+    Anything unread stamps no root.
 
     Returns:
         The root, possibly empty, and the dispatch id, possibly empty.
@@ -954,13 +947,12 @@ def _bind(project_root: Path, dispatch_id: str, agent_id: str, source: str) -> s
 
     Returns:
         The root, or an empty string when the ledger cannot be read, holds no such
-        dispatch, or reads it over: voided (ruling 118) or ended, since a subagent
-        stopped can be resumed through SendMessage still carrying its dispatch line
-        (ruling 160), and is held as a void is. The claim is booked either way, so it
-        records what happened: a foreground subagent's stop books its end before the
-        Agent tool returns, and its claim still lands (ruling 161). A claim that
-        cannot be booked leaves the dispatch open, which errs toward refusal (ruling
-        40).
+        dispatch, or reads it over: voided or ended, since a subagent
+        stopped can be resumed through SendMessage still carrying its dispatch line, and is held as
+        a void is. The claim is booked either way, so it records what happened: a foreground
+        subagent's stop books its end before the
+        Agent tool returns, and its claim still lands. A claim that
+        cannot be booked leaves the dispatch open, which errs toward refusal.
 
     """
     from gzkit.work_package_run import (  # noqa: PLC0415
@@ -983,7 +975,7 @@ def _bind(project_root: Path, dispatch_id: str, agent_id: str, source: str) -> s
 
 
 def _undispatched_root(project_root: Path) -> str:
-    """Read the root an undispatched subagent is held to (rulings 38, 40).
+    """Read the root an undispatched subagent is held to.
 
     Returns:
         The project's own root, or an empty string while an unclaimed dispatch
@@ -1017,14 +1009,14 @@ def stamp_prefix(root: str, dispatch_id: str) -> str:
 POWERSHELL_DENIAL = (
     "A subagent's PowerShell command naming gz is denied: the dispatch stamp is "
     "measured on the Bash tool only, and an unstamped gz call from a subagent is "
-    "the wrong-root write the cwd-escape guard exists to stop (RP-12 ruling 39). "
+    "the wrong-root write the cwd-escape guard exists to stop. "
     "Run the same gz command through the Bash tool, where it is stamped with its "
     "dispatch's root."
 )
 
 
 def powershell_denial() -> dict[str, Any]:
-    """Compose the PreToolUse deny for a subagent's PowerShell ``gz`` call (ruling 39).
+    """Compose the PreToolUse deny for a subagent's PowerShell ``gz`` call.
 
     Returns:
         The hook output: a deny with recovery prose, rewriting nothing.
@@ -1040,7 +1032,7 @@ def powershell_denial() -> dict[str, Any]:
 
 
 def stamp_hook_output(payload: Mapping[str, Any], project_root: Path) -> dict[str, Any] | None:
-    """Decide the PreToolUse output for one Bash call (rulings 34, 35, 38).
+    """Decide the PreToolUse output for one Bash call.
 
     Args:
         payload: The hook's input.
@@ -1049,7 +1041,7 @@ def stamp_hook_output(payload: Mapping[str, Any], project_root: Path) -> dict[st
     Returns:
         None to let the call run untouched: neither Bash nor PowerShell, the main
         session's (no ``agent_id``), or a command naming no ``gz``. A subagent's
-        PowerShell ``gz`` call is denied (ruling 39). Otherwise the output that
+        PowerShell ``gz`` call is denied. Otherwise the output that
         rewrites the command to carry the stamp, with no permission decision: a
         dispatch's root, this project's for an undispatched subagent, or none
         for a dispatch that cannot be read and found.
@@ -1079,13 +1071,13 @@ def stamp_hook_output(payload: Mapping[str, Any], project_root: Path) -> dict[st
 
 
 def claim_hook_output(payload: Mapping[str, Any], project_root: Path) -> None:
-    """Book a dispatch's claim when the Agent tool returns (ruling 40).
+    """Book a dispatch's claim when the Agent tool returns.
 
     PostToolUse on Agent carries the prompt and the subagent's ``agentId``: at a
     foreground subagent's finish, at a background one's launch (probe run 8 and
-    RP-12's dock trial), so a dispatched subagent
-    that never runs ``gz`` still claims its dispatch, and an undispatched one is
-    not held to no root by it for longer than it runs.
+    RP-0012's dock trial), so a dispatched subagent that never runs ``gz`` still claims
+    its dispatch, and an undispatched one is not held to no root by it for longer than
+    it runs.
 
     The hook decides nothing; it only books.
     """
@@ -1106,15 +1098,14 @@ def claim_hook_output(payload: Mapping[str, Any], project_root: Path) -> None:
 
 
 def end_hook_output(payload: Mapping[str, Any], project_root: Path) -> None:
-    """Book a dispatch's end when its subagent stops (RP-12 ruling 115).
+    """Book a dispatch's end when its subagent stops.
 
     `SubagentStop` carries the subagent's `agent_id` and its own transcript as
-    `agent_transcript_path`, whose first record past any attachments is its prompt (§ The
-    `SubagentStop` probe), so the dispatch line is read from there directly. A
-    subagent killed by `TaskStop` fires no `SubagentStop`; its dispatch ends by
-    its void (ruling 118). An end unbooked leaves the dispatch live, and a
-    clearance is refused on a live hanging dispatch (ruling 138), the fail-closed
-    side.
+    `agent_transcript_path`, whose first record past any attachments is its prompt (§
+    The `SubagentStop` probe), so the dispatch line is read from there directly. A
+    subagent killed by `TaskStop` fires no `SubagentStop`; its dispatch ends by its
+    void. An end unbooked leaves the dispatch live, and a clearance is refused on a live
+    hanging dispatch, the fail-closed side.
 
     The hook decides nothing; it only books.
     """

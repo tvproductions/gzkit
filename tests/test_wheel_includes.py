@@ -11,9 +11,9 @@ REPO_ROOT = Path(__file__).parent.parent
 class TestWheelIncludes(unittest.TestCase):
     """Verify the wheel ships every canonical surface.
 
-    The hatchling include list this read was retired for uv_build on 2026-10-22
-    (RO-9 tranche 3), which ships the module tree whole; the assertion reads the
-    predicted wheel, the one `gz validate --distribution` reads.
+    The hatchling include list this read was retired for uv_build on 2026-10-22, which ships the
+    module tree whole; the assertion reads the predicted wheel, the one `gz validate --distribution`
+    reads.
     """
 
     def test_wheel_ships_skills_rules_personas_templates_hooks(self) -> None:

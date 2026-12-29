@@ -1,9 +1,9 @@
-"""The requirements catalog's Layer-2 writers (drydock RO-3 tranche 2; RP-11 Path 1).
+"""The requirements catalog's Layer-2 writers (RP-0003).
 
 `docs/governance/RP-0003-requirements-store.md` § The events: an outcome's
 delivery status and a REQ's proof live only in the ledger (decisions 3 and 4 of
 `docs/governance/ieee/requirements-model.md`), and each is booked by one library
-function here, which the `gz catalog` verbs call (RP-11 Path 1, 2026-12-20).
+function here, which the `gz catalog` verbs call (RP-0011 Path 1, 2026-12-20).
 
 The lifecycle is requirements model § 13.6 correction 4's: `queued → designing →
 specified → verified → validated → released`, with `blocked`, `deferred` and the
@@ -18,7 +18,7 @@ read from the ledger, never taken from the caller. Each state has one writer:
   state but `withdrawn`, by a reopening, `book_reopening` (REQ-0026);
 - `specified`, by the specification approval, which books the move citing itself
   (contract § Rulings of 2026-12-17);
-- `verified` with the work path (Path 3; operator, 2026-12-20: "Defer verified to Path
+- `verified` with the work path (operator, 2026-12-20: "Defer verified to Path
   3"); `validated` never, being derived (§ 13.6 correction 2); `released` with the
   release path; `withdrawn`, terminal, by a withdrawal, `book_withdrawal` (REQ-0027).
 
@@ -77,7 +77,7 @@ _BOOKED_ELSEWHERE = {
     "specified": "by the specification approval, `gz catalog approve` (§ 13.6 correction 2)",
     "verified": "with the work path, Path 3 (operator, 2026-12-20)",
     "validated": "never: it is derived (§ 13.6 correction 2)",
-    "released": "by the release record, with the release path (Path 5)",
+    "released": "by the release record, with the release path",
     "withdrawn": "by the withdrawal, `gz catalog withdraw` (REQ-0027)",
 }
 
@@ -934,7 +934,7 @@ _HOLDERS = {
     "work_package_transitioned": _Holder("package", "work_package", "gz wp close"),
 }
 
-#: The outcome fields its bound members are judged against (RP-5 ruling 5 of 2026-10-31).
+#: The outcome fields its bound members are judged against.
 _JUDGED_AGAINST = ("statement", "modules", "user_facing")
 
 
@@ -974,7 +974,7 @@ def _bindings(rows: Iterable[LedgerEvent]) -> _Bindings:
     """Read what binds each requirement: a freeze of either kind, or a landed close naming it.
 
     A reopening is an `outcome_transitioned` into `designing` whose `reopened` names the
-    requirements it unlocks (RP-5 ruling 8; REQ-0026); a withdrawal is one into `withdrawn`.
+    requirements it unlocks (REQ-0026); a withdrawal is one into `withdrawn`.
 
     Returns:
         The bindings as the rows leave them.
@@ -1179,7 +1179,7 @@ def _compose_withdrawal(ledger: Ledger, asked: Withdrawal) -> OutcomeTransitione
     if any("released" in {row.extra.get("from_state"), row.extra["to_state"]} for row in moves):
         msg = (
             f"Outcome {outcome} was released, and what was released is never withdrawn, even "
-            "after a reopening. Retiring shipped behavior is a new outcome (RP-5 ruling 7), "
+            "after a reopening. Retiring shipped behavior is a new outcome, "
             "admitted with `uv run gz catalog admit`."
         )
         raise CatalogLedgerError(msg)
@@ -1615,8 +1615,8 @@ def record_req_proof(
 ) -> ReqProofRecordedEvent:
     """Book one proof verdict for a REQ at its current revision, or refuse it.
 
-    Proof runs one path for both specializations (RP-12 ruling 45); only a catalog
-    REQ has targets to prove against.
+    Proof runs one path for both specializations; only a catalog REQ has targets to
+    prove against.
 
     Returns:
         The proof event that was validated and appended to the ledger.

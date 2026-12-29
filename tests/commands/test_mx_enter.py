@@ -59,7 +59,7 @@ _HARNESS = {
 
 
 class TestTheMxSessionIsTheHolder(SilencedConsoleTestCase):
-    """RP-12 rulings 3 and 149: enter mints the MX session's own id, and it holds the lease."""
+    """Enter mints the MX session's own id, and it holds the lease."""
 
     def _enter(self, tmp: str) -> Path:
         root = _mk_root(tmp)
@@ -304,7 +304,7 @@ class TestMxEnterSafeMode(SilencedConsoleTestCase):
             self.assertEqual(_read_ledger_events(root, "mx_session_opened")[0].get("mode"), "mx")
 
     def test_safe_mode_under_a_package_naming_no_contract_is_refused(self) -> None:
-        """Act 4 ruling 6 (A): the drydock reads its contract from an incident's package."""
+        """Act 4 the ruling (A): the drydock reads its contract from an incident's package."""
         import io
         from unittest.mock import patch
 
@@ -404,7 +404,7 @@ class TestMxEnterSafeMode(SilencedConsoleTestCase):
 
 
 class TestMxExitStampedCallThroughTheCli(unittest.TestCase):
-    """RP-12 ruling 224 through the CLI: `cli.main` reads the stamp and the mx parser passes it.
+    """The ruling through the CLI: `cli.main` reads the stamp and the mx parser passes it.
 
     Here because this module already drives `gzkit.cli.main`; `test_mx_exit.py` calls the
     handler alone.
@@ -451,7 +451,7 @@ class TestMxEnterCliOutputForm(unittest.TestCase):
             contract.write_text("# contract\n", encoding="utf-8")
             for number, flags in enumerate((["--level", "drydock"], ["--mode", "safe"])):
                 with self.subTest(flags=flags):
-                    # one package per opening (W32), so each opening seats its own
+                    # one package per opening, so each opening seats its own
                     rts = seat_rts(root, contract="docs/governance/pilotage.md", slug=f"s{number}")
                     result = runner.invoke(
                         main,
@@ -505,7 +505,7 @@ class TestMxEnterCliOutputForm(unittest.TestCase):
 
 
 class TestMxEnterRequiresItsRts(SilencedConsoleTestCase):
-    """GHI #1303: every opening cites its return to service package (W32; act 4 rulings 4, 6)."""
+    """GHI #1303: every opening cites its return to service package (act 4s)."""
 
     def _contract(self, root: Path, name: str = "pilotage.md") -> str:
         path = root / "docs" / "governance" / name
@@ -568,7 +568,7 @@ class TestMxEnterRequiresItsRts(SilencedConsoleTestCase):
             self._refused(root, 3, mode="safe", contract=other, rts=rts)
 
     def test_the_level_must_agree_with_the_specification(self) -> None:
-        """Ruling 6 (A): the drydock needs an incident's contract, the hangar a check level."""
+        """The ruling (A): the drydock needs an incident's contract, the hangar a check level."""
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             check = seat_rts(root, slug="check")

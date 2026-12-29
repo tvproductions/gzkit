@@ -1,15 +1,14 @@
-"""The stop record: RP-12 O5 task 1.
+"""The stop record: RP-0012.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a stop is the shared block
-extended (ruling 12), carrying one trigger from a closed list of nine, ruling 11's
-eight and the operator's decision owed, which is today's block (ruling 206). Its
-reach and resolver are read from the trigger, never typed (rulings 11 and 207; the
-record's C4). The finder books it (ruling 207): a live performer's stamped call stops
-its own order on five triggers, the coordinator's unstamped call books those or the
-operator's decision owed on the order or package it names, the tag clear books the
-tag discrepancy and nothing else, and a surveillance hold or an inspector's
-deficiency is refused until O8 and O6 build their positions. A block booked before
-ruling 206 reads as the operator's decision owed. A refusal writes nothing.
+extended, carrying one trigger from a closed list of nine, the ruling's eight and the
+operator's decision owed, which is today's block. Its reach and resolver are read from
+the trigger, never typed (the record's C4). The finder books it: a live performer's
+stamped call stops its own order on five triggers, the coordinator's unstamped call
+books those or the operator's decision owed on the order or package it names, the tag
+clear books the tag discrepancy and nothing else, and a surveillance hold or an
+inspector's deficiency is refused until O8 and O6 build their positions. A block booked
+before the ruling reads as the operator's decision owed. A refusal writes nothing.
 """
 
 import json
@@ -65,7 +64,7 @@ if TYPE_CHECKING:
 _REPAIR = "RP-0001-stamp"
 _DELIVERY = "WP-0002-deliver"
 _ORDER = "RO-0001-import"
-#: Ruling 207's five, written out from its words: an unclear procedure, rework inside
+#: The ruling's five, written out from its words: an unclear procedure, rework inside
 #: scope, a result outside its specification, a deletion, history-rewrite or force-push,
 #: and a change of scope.
 _PERFORMERS_FIVE = (
@@ -75,9 +74,9 @@ _PERFORMERS_FIVE = (
     "destructive",
     "scope-change",
 )
-#: Rulings 207 and 209: the coordinator's six, the five and the operator's decision owed.
+#: The coordinator's six, the five and the operator's decision owed.
 _COORDINATORS_SIX = (*_PERFORMERS_FIVE, "operator-decision")
-#: Each trigger's reach and resolver, written out from ruling 11 and the record's C4, so a
+#: Each trigger's reach and resolver, written out from the ruling and the record's C4, so a
 #: stop is compared to the rulings and never to the table the code reads.
 _ROUTES_FROM_RULING_11: dict[str, tuple[str, str]] = {
     "unclear-procedure": ("order", "coordinator"),
@@ -138,10 +137,10 @@ def _rows(path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-#: The open MX session the coordinator's answers carry as their mark (RP-12 ruling 214).
+#: The open MX session the coordinator's answers carry as their mark.
 SESSION = "mx-session-1"
-#: The operator's mark, their words verbatim and who ruled (RP-12 ruling 13).
-#: The operator's mark as the request types it, `--operator-text` and `--attestor` (225).
+#: The operator's mark, their words verbatim and who ruled.
+#: The operator's mark as the request types it, `--operator-text` and `--attestor`.
 OPERATOR_WORDS: dict[str, str] = {"operator_text": "go on", "attestor": "g0"}
 #: The same mark as the event stores it, under the names rows before task 4 carry.
 STORED_WORDS: dict[str, str] = {"ruling": "go on", "operator": "g0"}
@@ -151,7 +150,7 @@ class FakeCommits:
     """A hand-written `CommitReader`: git's commits as a table, a prefix resolving as git's.
 
     Each read is recorded, so a test can say git was asked; ``failure`` forces the read
-    to raise as a git that cannot be read does (ruling 193).
+    to raise as a git that cannot be read does.
     """
 
     def __init__(self, *commits: CommitRead, failure: CommitsUnreadableError | None = None) -> None:
@@ -174,14 +173,14 @@ class FakeCommits:
 
 
 #: How long after the stop's booking the amending commit is committed, fixed so the
-#: comparison never rests on the wall clock moving (ruling 217).
+#: comparison never rests on the wall clock moving.
 AFTER_THE_STOP = timedelta(minutes=1)
 
 
 def amending_commit(
     booked_at: str, *, after: timedelta = AFTER_THE_STOP, **fields: object
 ) -> CommitRead:
-    """Compose a commit that amends a procedure, on HEAD, ``after`` the stop's booking (217).
+    """Compose a commit that amends a procedure, on HEAD, ``after`` the stop's booking.
 
     Returns:
         The commit, any field overridden.
@@ -230,7 +229,7 @@ def _seat_entry(ledger: Ledger, work_package: str, order: str) -> str:
 
 
 def _seat_tag(ledger: Ledger, work_package: str, order: str, surface: str) -> str:
-    """Seat a tag issued on the stopped surface by hand, a tag-out event (rulings 4, 215).
+    """Seat a tag issued on the stopped surface by hand, a tag-out event.
 
     Returns:
         The tag's id.
@@ -262,7 +261,7 @@ def _seat_tag(ledger: Ledger, work_package: str, order: str, surface: str) -> st
 def seat_change_order(ledger: Ledger, work_package: str, stop: str | None) -> None:
     """Seat a change order on the package by hand; `gz wp change`'s refusals are its own.
 
-    ``stop`` is the booking of the stop it answers (RP-12 ruling 232); None seats the shape
+    ``stop`` is the booking of the stop it answers; None seats the shape
     of a row booked before that ruling, which answers no stop.
     """
     row = {
@@ -279,7 +278,7 @@ def seat_change_order(ledger: Ledger, work_package: str, stop: str | None) -> No
 
 
 def decision_owed(work_package: str, order: str | None = None) -> dict[str, object]:
-    """Compose the operator's decision owed that holds a blocked fence (rulings 206, 210).
+    """Compose the operator's decision owed that holds a blocked fence.
 
     Returns:
         The hold's fields, its reach and resolver read from the trigger's route.
@@ -306,7 +305,7 @@ def answer_stop(
     commits: FakeCommits | None = None,
     **fields: object,
 ) -> WorkPackageUnblockedEvent:
-    """Answer the stop on a run, its resolver's mark read from the stop (rulings 13, 214).
+    """Answer the stop on a run, its resolver's mark read from the stop.
 
     Returns:
         The unblock booked.
@@ -328,9 +327,9 @@ def clear_stop(
     """Clear the stop on a run with the answers its trigger takes, its evidence seated.
 
     Rework and a tag discrepancy are authorized, then cleared on the evidence booked
-    since (ruling 215); an unclear procedure takes a pen-and-ink change (ruling 217); a
-    result outside its specification and a change of scope a change order; every other
-    the operator's ruling (ruling 13).
+    since; an unclear procedure takes a pen-and-ink change; a result outside its
+    specification and a change of scope a change order; every other the operator's
+    ruling.
 
     Returns:
         The clearing unblock.
@@ -479,7 +478,7 @@ class _StopCase(unittest.TestCase):
 
 
 class TheTriggerListIsClosed(unittest.TestCase):
-    """Ruling 206: nine triggers, each with a route, and the verb offers all nine."""
+    """Nine triggers, each with a route, and the verb offers all nine."""
 
     def test_every_trigger_has_a_reach_and_a_resolver(self) -> None:
         self.assertEqual(set(STOP_ROUTES), set(get_args(StopTrigger)))
@@ -501,7 +500,7 @@ class TheTriggerListIsClosed(unittest.TestCase):
 
 
 class TheStoredStopFitsItsTrigger(unittest.TestCase):
-    """Rulings 206 and 207: an old row parses; a stop's fields agree with its trigger."""
+    """An old row parses; a stop's fields agree with its trigger."""
 
     _ROW: ClassVar[dict[str, object]] = {
         "event": "work_package_blocked",
@@ -545,7 +544,7 @@ class TheStoredStopFitsItsTrigger(unittest.TestCase):
 
 
 class TheCoordinatorBooksAStop(_StopCase):
-    """Ruling 207: the coordinator's unstamped call names the order or package."""
+    """The coordinator's unstamped call names the order or package."""
 
     def test_each_of_its_six_records_its_routed_reach_and_resolver(self) -> None:
         for trigger in _COORDINATORS_SIX:
@@ -606,13 +605,13 @@ class TheCoordinatorBooksAStop(_StopCase):
 
 
 class TheUnbuiltPositionsAndTheClear(_StopCase):
-    """Ruling 207: O8's and O6's triggers refused; the tag discrepancy is the clear's."""
+    """O8's and O6's triggers refused; the tag discrepancy is the clear's."""
 
     def test_a_surveillance_hold_waits_on_o8(self) -> None:
         self.assertIn("O8", self.refused("surveillance-hold", order=_ORDER))
 
     def test_an_inspectors_deficiency_is_booked_by_the_import_alone(self) -> None:
-        """Ruling 252: `gz wp block` books it from no caller; the refusal names the import."""
+        """`gz wp block` books it from no caller; the refusal names the import."""
         self.assertIn("review --receipt", self.refused("inspector-deficiency", order=_ORDER))
 
     def test_a_performer_cannot_book_the_unbuilt_triggers_either(self) -> None:
@@ -655,7 +654,7 @@ class TheUnbuiltPositionsAndTheClear(_StopCase):
 
 
 class APerformerStopsItsOwnOrder(_StopCase):
-    """Ruling 207: a live performer's stamped call, its order read from its dispatch."""
+    """A live performer's stamped call, its order read from its dispatch."""
 
     def test_each_of_its_five_lands_on_the_dispatchs_order_and_names_it(self) -> None:
         for trigger in _PERFORMERS_FIVE:

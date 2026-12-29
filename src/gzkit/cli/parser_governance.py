@@ -913,7 +913,7 @@ def register_governance_parsers(  # noqa: PLR0915
         "--rts",
         required=True,
         metavar="RTS",
-        help="The return to service package this opening serves (W32, GHI #1303)",
+        help="The return to service package this opening serves (GHI #1303)",
     )
     p_mx_enter.add_argument(
         "--contract",
@@ -947,7 +947,7 @@ def register_governance_parsers(  # noqa: PLR0915
             "and removes the marker. A record or a git that cannot be read refuses the exit. "
             "Exit is the only path that closes a session. It is return to service, the "
             "operator's act: it takes their words verbatim and refuses a subagent's call "
-            "(RP-12 rulings 32 and 224)."
+            "."
         ),
         epilog=build_epilog(['gz mx exit --attestor g0 --operator-text "return it to service"']),
     )
@@ -959,7 +959,7 @@ def register_governance_parsers(  # noqa: PLR0915
     p_mx_exit.add_argument(
         "--operator-text",
         required=True,
-        help="The operator's words returning to service, verbatim (RP-12 ruling 224)",
+        help="The operator's words returning to service, verbatim",
     )
     p_mx_exit.set_defaults(func=_mx_dispatch)
 
@@ -998,7 +998,7 @@ def register_governance_parsers(  # noqa: PLR0915
     )
     p_mx_repair.set_defaults(func=_mx_dispatch)
 
-    # gz mx rts: the return to service packages (act 4, contract § Rulings of 2026-12-10)
+    # gz mx rts: the return to service packages (contract § Rulings of 2026-12-10)
     p_mx_rts = mx_commands.add_parser(
         "rts",
         help="Return to service packages: one per opening of the out-of-service flag",
@@ -1006,7 +1006,7 @@ def register_governance_parsers(  # noqa: PLR0915
             "Commands over the return to service packages in\n"
             "data/catalog/return_to_service.json. An RTS-nnnn-<slug> record names why the\n"
             "vessel is out of service, its specification (a contract, or a check level C or\n"
-            "D) and the work and repair packages it carries (W32; act 4 decisions 1 to 4)."
+            "D) and the work and repair packages it carries."
         ),
         epilog=build_epilog(
             [
@@ -1024,7 +1024,7 @@ def register_governance_parsers(  # noqa: PLR0915
         description=(
             "Write a new return to service package with the next RTS-nnnn-<slug>: why the\n"
             "vessel is out of service, exactly one specification, and the packages it\n"
-            "carries from the start (act 4 decisions 2 and 3). A refusal writes nothing."
+            "carries from the start. A refusal writes nothing."
         ),
         epilog=build_epilog(
             [
@@ -1069,7 +1069,7 @@ def register_governance_parsers(  # noqa: PLR0915
         description=(
             "Add work or repair packages to a return to service package's carried set.\n"
             "Add-only; refuses a package the store does not hold, one another package not\n"
-            "closed carries, and a closed package (act 4 decision 3)."
+            "closed carries, and a closed package."
         ),
         epilog=build_epilog(["gz mx rts carry RTS-0001-harbor RP-0003-mx-hardening WP-0002-kit"]),
     )
@@ -1085,7 +1085,7 @@ def register_governance_parsers(  # noqa: PLR0915
         help="Bind the open session to its return to service package, once (operator only)",
         description=(
             "Book mx_session_bound for the open MX session whose opening cites no return to\n"
-            "service package, once (act 4 decision 4). The operator's act: it carries the\n"
+            "service package, once. The operator's act: it carries the\n"
             "attestor's mark and the operator's words, and refuses a subagent's call."
         ),
         epilog=build_epilog(
@@ -1097,7 +1097,7 @@ def register_governance_parsers(  # noqa: PLR0915
         "--attestor", required=True, help="Operator identity binding the session (never an agent)"
     )
     p_mx_rts_bind.add_argument(
-        "--operator-text", required=True, help="The operator's words, verbatim (ruling 225)"
+        "--operator-text", required=True, help="The operator's words, verbatim"
     )
     add_json_flag(p_mx_rts_bind)
     p_mx_rts_bind.set_defaults(

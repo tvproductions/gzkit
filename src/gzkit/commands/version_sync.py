@@ -46,10 +46,10 @@ def compute_patch_increment(current_version: str) -> str:
 def uv_set_project_version(project_root: Path, version: str) -> None:
     """Set the project version with ``uv version <version> --no-sync``.
 
-    uv writes ``pyproject.toml`` and ``uv.lock`` together. Editing the
-    ``version`` line alone left the lock naming the old version, so the next
-    ``uv sync --locked`` in CI refused the release commit (RO-9 tranche 3).
-    ``--no-sync`` leaves the environment for the caller's own sync.
+    uv writes ``pyproject.toml`` and ``uv.lock`` together. Editing the ``version`` line
+    alone left the lock naming the old version, so the next ``uv sync --locked`` in CI
+    refused the release commit. ``--no-sync`` leaves the environment for the caller's
+    own sync.
     """
     command = ["uv", "version", version, "--no-sync"]
     returncode, _stdout, stderr = run_exec(command, cwd=project_root)
@@ -59,7 +59,7 @@ def uv_set_project_version(project_root: Path, version: str) -> None:
         msg = (
             f"BLOCKERS:\n- `{' '.join(command)}` exited {returncode}: {stderr or 'no output'}\n"
             "uv owns the project version, so the bump cannot proceed without it "
-            "(docs/governance/RP-0009-astral-toolchain.md, tranche 3). Fix what uv "
+            "(docs/governance/RP-0009-astral-toolchain.md). Fix what uv "
             f"reported, then re-run `{' '.join(command)}` and the release step."
         )
         raise GzCliError(msg)

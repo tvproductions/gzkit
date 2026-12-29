@@ -647,8 +647,8 @@ class LandedDecisionAndStateTests(_LandedCase):
                 # state alone, nothing is written, and the order stays where it was
                 refusal = self.refused(_OTHER)
                 self.assertEqual(order_state(self.ledger, _OTHER), state)
-                # the lifecycle already refuses a close from frozen or commenced (ruling
-                # 74); from accepted only the landed close's own state check refuses
+                # the lifecycle already refuses a close from frozen or commenced; from accepted only
+                # the landed close's own state check refuses
                 if state == "accepted":
                     self.assertIn("proceeds from opened only", refusal)
 
@@ -662,9 +662,9 @@ class LandedDecisionAndStateTests(_LandedCase):
 class OldPathsUnchangedTests(_LandedCase):
     @covers(_REQ)
     def test_proceed_without_landed_is_refused_and_terminate_closes_as_before(self) -> None:
-        """Criterion 9: ruling 74 refuses the first; the second owes no final point."""
+        """Criterion 9: the ruling refuses the first; the second owes no final point."""
         text = self.refused(landed_commits=(), landed_reqs=())
-        self.assertIn("ruling 74", text)
+        self.assertIn("a frozen order closes once it is accepted", text)
         move = OrderMove(
             order=_ORDER,
             to_state="closed",
@@ -773,7 +773,7 @@ class LandedHeldFreezeTests(_CreditCase):
         # then the held-REQ refusal is raised and the ledger is byte-for-byte unchanged
         text = " ".join(str(caught.exception).split())
         self.assertIn("REQ-0001-stamp at revision 1 is held", text)
-        self.assertIn("ruling 81", text)
+        self.assertIn("at that revision", text)
         self.assertEqual(self.path.read_bytes(), before)
         self.assertEqual(order_state(self.ledger, _OTHER), "opened")
 

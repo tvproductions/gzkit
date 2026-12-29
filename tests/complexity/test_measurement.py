@@ -232,7 +232,7 @@ class TestSubprocessInvocationDiscipline(unittest.TestCase):
 
 
 class TestMeasurementToolsRunFromTheLock(unittest.TestCase):
-    """Every measurement tool runs through ``uv run``, never from PATH (RO-9 tranche 2)."""
+    """Every measurement tool runs through ``uv run``, never from PATH."""
 
     def test_every_lizard_and_cohesion_call_goes_through_uv_run(self) -> None:
         with (

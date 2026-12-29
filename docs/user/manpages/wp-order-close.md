@@ -30,64 +30,59 @@ gz wp order close <order-id> --decision <proceed|redirect|pause|terminate> --att
 ## Description
 
 Books the order's `order_transitioned` to `closed`: Gate 5 at the order
-(`docs/governance/RP-0012-contractor-kit.md`, RP-12 rulings 30 and 73 to 77).
+(`docs/governance/RP-0012-contractor-kit.md`).
 The event carries the decision, the attestor, the operator's verbatim words and the
-evidence, and the one field the decision names (ruling 73):
+evidence, and the one field the decision names:
 
 - `proceed` carries `--residual-risk`: the order is delivered, and each repair REQ
   its freeze froze holds at that revision, which
-  [`gz wp order show`](wp-order-show.md) and the repair package's close name
-  (rulings 30 and 78). A catalog REQ's proofs counting toward its outcome's
-  `validated` lands with RP-14, when orders sit on work packages. An order a
+  [`gz wp order show`](wp-order-show.md) and the repair package's close name. A catalog REQ's proofs counting toward its outcome's
+  `validated` lands with RP-0014, when orders sit on work packages. An order a
   stopping exit excused at acceptance delivered nothing, so its `proceed` is
   refused unless its acceptance read ready when it was accepted: the readiness
   [`gz wp order accept`](wp-order-accept.md) booked on the `accepted` move, never
   one earned afterwards. The order writer itself holds this, and an accepted move
-  that booked no readiness reads not ready (rulings 80 and 84). A `proceed` is
+  that booked no readiness reads not ready. A `proceed` is
   refused, too, when a REQ its freeze froze already holds at that revision
   through another order's `proceed`, which a stopped order's REQ refrozen by a
-  later order can reach: no REQ holds twice (ruling 82).
+  later order can reach: no REQ holds twice.
 - `redirect` carries `--superseded-by`, an order of the same package already opened
-  with [`gz wp order new`](wp-order-new.md) and not yet frozen (ruling 75). Rework
+  with [`gz wp order new`](wp-order-new.md) and not yet frozen. Rework
   freezes this order's REQ again in that order; a remodel freezes a new REQ carrying
-  `supersedes`. The REQ's fix-cycle count follows it (ruling 72).
+  `supersedes`. The REQ's fix-cycle count follows it.
 - `pause` carries `--revisit-condition`: the order is deferred until it holds.
 - `terminate` carries nothing more: the order is withdrawn, never delivered, and its
   REQs return to the package unbound.
 
 A decision refuses another decision's field. The order closes from `accepted`,
 after its final inspection, or from `opened` as a `terminate` alone: an order never
-frozen holds no REQ (ruling 74), save by the landed close below. A frozen or commenced order is accepted first; a
+frozen holds no REQ, save by the landed close below. A frozen or commenced order is accepted first; a
 run stopped by a `reopen` or `terminate` exit reaches `accepted` excused of its
 proof through [`gz wp order accept`](wp-order-accept.md). A closed order moves no
-further and holds the production-write fence no longer (ruling 58). Its Gate 5
-ends its hold on its baseline: until then an accepted order still holds it (rulings
-53 and 82). After a `redirect`, `pause` or `terminate` a later order may freeze
+further and holds the production-write fence no longer. Its Gate 5
+ends its hold on its baseline: until then an accepted order still holds it. After a `redirect`, `pause` or `terminate` a later order may freeze
 its REQs again; after a `proceed` they hold at the revision it froze, so a later
 order does not freeze them there, and new work on them is a REQ that supersedes
-them (rulings 78, 81 and 83).
+them.
 
 Gate 5 is the operator's act, so a call the dispatch stamp marks as a subagent's
-is refused (ruling 77). A booked order that lost its record refuses the close
-(ruling 70), an order held by a stop, its own or one whose reach covers it, does not move
-(rulings 59 and 210), and the
-repair package must be initiated and not closed (rulings 2 and 44).
+is refused. A booked order that lost its record refuses the close, an order held by a stop, its own or one whose reach covers it, does not move, and the
+repair package must be initiated and not closed.
 
-A tag the order's acceptance carried (rulings 171 and 184, [`gz wp order
+A tag the order's acceptance carried ([`gz wp order
 accept`](wp-order-accept.md)) holds Gate 5 to a `pause` while it hangs: every
 other decision is refused, naming each carried tag and its line, since the surface
-is still isolated (ruling 171, on ruling 30's pause). An accepted order cannot
+is still isolated (on the ruling's pause). An accepted order cannot
 clear the tag, so a carry always closes as a `pause`. The paused order then clears
 it: its tag clearance, a `Restoration` dispatch on it and the subagent's clear are
-admitted for the tags its acceptance carried, and no others (ruling 187, [`gz wp
+admitted for the tags its acceptance carried, and no others ([`gz wp
 tag authorize`](wp-tag-authorize.md), [`gz wp tag clear`](wp-tag-clear.md)). The
-repair package's close stays refused over the tag until that clear (refusal 6,
-[`gz wp close`](wp-close.md)).
+repair package's close stays refused over the tag until that clear ([`gz wp close`](wp-close.md)).
 
 The order closes on its final inspection: every decision but a `pause` is refused until
 an accepted (I) review with no finding signs `<order-id>/final`, owed once every other point
 the order owes is signed and minted with [`gz wp inspect`](wp-inspect.md) once the order is
-accepted (rulings 14, 271 and 273). A `pause` closes without it, since a carried tag may
+accepted. A `pause` closes without it, since a carried tag may
 still hang, and an order never frozen owes none.
 
 An opened order that was never frozen also closes as a `proceed` on work that landed
@@ -133,7 +128,7 @@ mistake:
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the import holds' --residual-risk none --evidence 'gate 5'
 Order RO-0001-import cannot move from commenced to 'closed'; the lifecycle
 allows accepted from here. An order closes from accepted, or from opened as a
-terminate (RP-12 ruling 74) or as a proceed on landed commits
+terminate or as a proceed on landed commits
 (REQ-0010-landed-close-on-final-point). Nothing was written; correct the call
 and re-run `uv run gz wp order close <order-id> --decision
 <proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
@@ -142,8 +137,7 @@ and re-run `uv run gz wp order close <order-id> --decision
 $ uv run gz wp order close RO-0002-spare --decision proceed --attestor g0 --attestation-text 'keep it' --residual-risk none --evidence 'gate 5'
 Order RO-0002-spare was never frozen and holds no REQ, so it closes only as
 terminate, or as proceed on landed commits with --landed and --req once its own
-final point is signed for them; a frozen order closes once it is accepted (RP-12
-ruling 74; REQ-0010-landed-close-on-final-point). Nothing was written; correct
+final point is signed for them; a frozen order closes once it is accepted (REQ-0010-landed-close-on-final-point). Nothing was written; correct
 the call and re-run `uv run gz wp order close <order-id> --decision
 <proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
 --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
@@ -158,15 +152,14 @@ then the same `terminate` from a subagent's call and from the main session:
 ```console
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'it holds' --residual-risk none --evidence 'gate 5'
 RO-0001-import took a stopping exit and its acceptance did not read ready, so it
-delivered nothing to proceed with, and a proceed would hold its REQs (RP-12
-rulings 78, 80 and 84). Close it as `redirect`, `pause` or `terminate`. Nothing
+delivered nothing to proceed with, and a proceed would hold its REQs. Close it as `redirect`, `pause` or `terminate`. Nothing
 was written; correct the call and re-run `uv run gz wp order close <order-id>
 --decision <proceed|redirect|pause|terminate> --attestor g0 --attestation-text
 <words> --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
 --revisit-condition <text>] [--landed <sha> --req REQ-nnnn-<slug>@<revision>]`.
 $ uv run gz wp order close RO-0001-import --decision terminate --attestor g0 --attestation-text 'stop it' --evidence 'gate 5'
 Gate 5 is refused from a subagent's call: it is the operator's act, recorded on
-the operator's own words (RP-12 ruling 77, AGENTS.md § Attestation). Run it from
+the operator's own words (AGENTS.md § Attestation). Run it from
 the main session.
 $ uv run gz wp order close RO-0001-import --decision terminate --attestor g0 --attestation-text 'the stop stands' --evidence 'gate 5'
 RO-0001-import: accepted -> closed
@@ -190,9 +183,9 @@ the tag still hung (line breaks added to the refusal):
 $ uv run gz wp order close RO-0001-import --decision terminate --attestor g0 --attestation-text ruled --evidence e
 Order RO-0001-import's acceptance carried tag(s) that still hang: TAG-0001-stamp
 (carried by DSC-0001-carry). While a carried tag hangs, Gate 5 takes a pause
-alone, since the surface is still isolated (RP-12 ruling 171, on ruling 30's
+alone, since the surface is still isolated (on the ruling's
 pause). Close it as `pause` with --revisit-condition; the paused order's
-Restoration dispatch then clears the tag (ruling 187). Nothing was written;
+Restoration dispatch then clears the tag. Nothing was written;
 correct the call and re-run `uv run gz wp order close <order-id> --decision
 <proceed|redirect|pause|terminate> --attestor g0 --attestation-text <words>
 --evidence <text> [--residual-risk <text> | --superseded-by <order-id> |
@@ -208,7 +201,7 @@ On the unit tests' accepted order (`tests/commands/test_wp_order_acceptance.py`)
 $ uv run gz wp order close RO-0001-import --decision proceed --attestor g0 --attestation-text 'the import holds' --residual-risk none --evidence 'gate 5'
 Order RO-0001-import closes on its final inspection, and RO-0001-import/final
 carries no accepted inspection with no finding after the order's last tag hung
-or cleared (RP-12 rulings 14, 271, 273 and 281). Once every other point the
+or cleared. Once every other point the
 order owes is signed, mint its QAI dispatch with `uv run gz wp inspect
 RP-0001-stamp --order RO-0001-import --point RO-0001-import/final --model
 <tier>`, relay its brief, and import the review with `uv run gz wp acceptance

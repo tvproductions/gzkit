@@ -86,7 +86,7 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Tautological debt": ("audit", "tests/", "bound", "subprocess"),
     "Test": ("test", "tests/", "bound", "subprocess"),
     "Behave": ("bdd", "features/", "bound", "subprocess"),
-    # Enrolled the same commit it joined `gz check` (RO-9 tranche 5). Subject is
+    # Enrolled the same commit it joined `gz check`. Subject is
     # `pyproject.toml`, the project facts the lock is resolved from. `bound`: a
     # known vulnerability or malware advisory in the lock exits 1 and fails the step.
     "Supply chain audit": ("audit", "pyproject.toml", "bound", "subprocess"),
@@ -136,8 +136,8 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Model class only": ("audit", ".gzkit/", "bound", "python_function"),
     "Size limit citations": ("audit", ".gzkit/", "bound", "python_function"),
     "Canon relative links": ("audit", ".gzkit/", "bound", "python_function"),
-    # Subject is RP-12's page, whose § Mode Contract it reads. `bound`: a disagreeing
-    # Accepted cell exits 3 and fails the step (ruling 275).
+    # Subject is RP-0012's page, whose § Mode Contract it reads. `bound`: a disagreeing
+    # Accepted cell exits 3 and fails the step.
     "Mode Contract accepted": ("audit", "docs/governance/", "bound", "python_function"),
     "Related skill citations": ("audit", ".gzkit/", "bound", "python_function"),
     "Harness session single source": ("audit", ".gzkit/", "bound", "python_function"),

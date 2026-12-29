@@ -18,7 +18,7 @@ from gzkit.traceability import covers
 def _write_pyproject(root: Path, wheel_exclude: list[str] | None = None) -> None:
     """Write a minimal uv_build pyproject.toml; the wheel ships ``src/gzkit`` minus excludes.
 
-    The fixtures modelled hatchling's include globs until RO-9 tranche 3 moved
+    The fixtures modelled hatchling's include globs until RP-0009 moved
     the build to uv_build (2026-10-22), which has no wheel includes: a file is
     left out of the wheel only by an exclude or by sitting outside the module.
     """
@@ -585,7 +585,7 @@ class TestSurfaceDomainIsNotSelfSupplied(unittest.TestCase):
 
         uv_build ships the module tree whole; modelling a glob list instead
         reported shipped files as not-shipped, the defect this replaced the
-        hatchling `packages` test for (RO-9 tranche 3).
+        hatchling `packages` test for.
         """
         from gzkit.governance.trust_audits import audit_distribution
 

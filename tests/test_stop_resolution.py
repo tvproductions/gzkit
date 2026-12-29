@@ -1,26 +1,23 @@
-"""The typed resolution: RP-12 O5 task 3.
+"""The typed resolution: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: a resolution is one answer
-from a closed list fitted to its trigger, carrying the resolver's mark and evidence the
-ledger resolves, refused from anyone but the named resolver, for an answer the trigger
-does not allow, or with evidence the ledger does not resolve (ruling 13). The
-inspector's deficiency is seated with its buy-back and the surveillance hold with its
-resolution, each refused until O6 and O8 build them (ruling 213). The coordinator's mark
-is the open MX session's id, read from the marker, and its answer is refused on a
-subagent's stamped call (ruling 214). Rework and a tag discrepancy take the remedy's
-authorization, which clears nothing and admits that remedy's acts alone, then rework done
-or tag corrected citing the evidence booked since (ruling 215). Escalate is the
-coordinator's, once, on an unclear procedure; the operator then answers with the
-pen-and-ink change or a change order on their words (ruling 216). A pen-and-ink change's
-commit is resolved by git (ruling 217). A rework remedy admits the stopped order's
-performer dispatch, its entries and its footprint writes by both fence arms; a tag
-discrepancy's the Restoration dispatch and the clear on the stopped surface, never the
-coordinator's clearance (ruling 218). A stopping exit outranks a rework remedy, which
-admits nothing on a stopped order (ruling 219), the rework remedy alone, a tag
-discrepancy's still admitting the Restoration dispatch and the clear there (ruling 233),
-and a clear under the tag remedy that
-finds the tag out of position again is refused naming the find (ruling 220). A refusal
-writes nothing.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a resolution is one answer from a
+closed list fitted to its trigger, carrying the resolver's mark and evidence the ledger
+resolves, refused from anyone but the named resolver, for an answer the trigger does not
+allow, or with evidence the ledger does not resolve. The inspector's deficiency is
+seated with its buy-back and the surveillance hold with its resolution, each refused
+until O6 and O8 build them. The coordinator's mark is the open MX session's id, read
+from the marker, and its answer is refused on a subagent's stamped call. Rework and a
+tag discrepancy take the remedy's authorization, which clears nothing and admits that
+remedy's acts alone, then rework done or tag corrected citing the evidence booked since.
+Escalate is the coordinator's, once, on an unclear procedure; the operator then answers
+with the pen-and-ink change or a change order on their words. A pen-and-ink change's
+commit is resolved by git. A rework remedy admits the stopped order's performer
+dispatch, its entries and its footprint writes by both fence arms; a tag discrepancy's
+the Restoration dispatch and the clear on the stopped surface, never the coordinator's
+clearance. A stopping exit outranks a rework remedy, which admits nothing on a stopped
+order, the rework remedy alone, a tag discrepancy's still admitting the Restoration
+dispatch and the clear there, and a clear under the tag remedy that finds the tag out of
+position again is refused naming the find. A refusal writes nothing.
 """
 
 import argparse
@@ -110,7 +107,7 @@ from tests.test_stop_record import (
     seat_change_order,
 )
 
-#: Each trigger's answers, written out from rulings 13, 213, 215 and 216, so the table the
+#: Each trigger's answers, written out from the rulings, so the table the
 #: code reads is compared to the rulings and never to itself.
 _ANSWERS_FROM_RULINGS: dict[str, tuple[str, ...]] = {
     "unclear-procedure": ("pen-and-ink", "escalate"),
@@ -127,7 +124,7 @@ _SURFACE = "check:module-size"
 
 
 class TheAnswerListIsClosed(unittest.TestCase):
-    """Rulings 13 and 213: ten answers, every trigger seated, the verb offering all ten."""
+    """Ten answers, every trigger seated, the verb offering all ten."""
 
     def test_every_trigger_takes_the_answers_its_rulings_give(self) -> None:
         self.assertEqual(STOP_ANSWERS, _ANSWERS_FROM_RULINGS)
@@ -151,7 +148,7 @@ class TheAnswerListIsClosed(unittest.TestCase):
 
 
 class TheStoredResolution(unittest.TestCase):
-    """Rulings 13 and 214: one mark, the operator's words or the MX session, and the
+    """One mark, the operator's words or the MX session, and the
     evidence its answer cites; a row booked before task 3 parses."""
 
     _ROW: ClassVar[dict[str, object]] = {
@@ -189,7 +186,7 @@ class _ResolveCase(_StopCase):
     """The order commenced with its Implementer dispatched; the resolver's answers."""
 
     def booking(self) -> str:
-        """Read the booking of the order's standing stop, which its evidence names (232).
+        """Read the booking of the order's standing stop, which its evidence names.
 
         Returns:
             The stop's booking.
@@ -240,7 +237,7 @@ class _ResolveCase(_StopCase):
         return message
 
     def amend(self, *, after: timedelta = AFTER_THE_STOP, **fields: object) -> CommitRead:
-        """Compose the amending commit, committed ``after`` the stop's booking (217).
+        """Compose the amending commit, committed ``after`` the stop's booking.
 
         Returns:
             The commit.
@@ -251,7 +248,7 @@ class _ResolveCase(_StopCase):
         return amending_commit(hold.booked_at, after=after, **fields)
 
     def seat_stop(self, trigger: str, **fields: object) -> None:
-        """Seat a stop no writer books yet, its route the trigger's (rulings 207 and 213)."""
+        """Seat a stop no writer books yet, its route the trigger's."""
         row = {
             "event": "work_package_blocked",
             "id": _ORDER,
@@ -273,7 +270,7 @@ class _ResolveCase(_StopCase):
 
 
 class TheAnswerFitsTheTrigger(_ResolveCase):
-    """Ruling 13: one answer its trigger allows; the operator's ruling the block's default."""
+    """One answer its trigger allows; the operator's ruling the block's default."""
 
     def test_no_answer_on_the_operators_decision_is_the_operators_ruling(self) -> None:
         self.stop("operator-decision", order=_ORDER)
@@ -305,7 +302,7 @@ class TheAnswerFitsTheTrigger(_ResolveCase):
         self.refused_answer("lifted", pins="and not 'lifted'", words=OPERATOR_WORDS)
 
     def test_the_inspectors_deficiency_takes_the_buy_back_on_its_review(self) -> None:
-        """Rulings 213 and 253: the buy-back is taken now, and cites the review that buys back."""
+        """The buy-back is taken now, and cites the review that buys back."""
         self.seat_stop("inspector-deficiency", reach="order", resolver="inspector")
         self.refused_answer("buy-back", pins="names the accepted (I) review")
 
@@ -317,7 +314,7 @@ class TheAnswerFitsTheTrigger(_ResolveCase):
 
 
 class TheResolverMarksIt(_ResolveCase):
-    """Rulings 12, 13 and 214: the named resolver alone, by its own mark."""
+    """The named resolver alone, by its own mark."""
 
     def test_a_coordinators_answer_on_a_subagents_call_is_refused(self) -> None:
         self.stop("rework", order=_ORDER)
@@ -349,7 +346,7 @@ class TheResolverMarksIt(_ResolveCase):
         )
 
     def test_an_operators_answer_on_a_subagents_call_is_refused(self) -> None:
-        """RP-12 rulings 17 and 32: the operator's answer is never given from a subagent."""
+        """The operator's answer is never given from a subagent."""
         self.stop("destructive", order=_ORDER)
         self.refused_answer(
             "operator-ruling", pins="stamped as a subagent's", words=OPERATOR_WORDS, stamped=True
@@ -371,8 +368,8 @@ class TheResolverMarksIt(_ResolveCase):
                 )
 
     def test_the_inspectors_answer_never_passes_on_the_coordinators_mark(self) -> None:
-        # given an inspector's stop, whose mark ruling 253 reads from the buy-back's review
-        # (ruling 234); the hold is built directly
+        # given an inspector's stop, whose mark the ruling reads from the buy-back's review; the
+        # hold is built directly
         hold = Hold(
             work_package=_REPAIR,
             order=_ORDER,
@@ -390,7 +387,7 @@ class TheResolverMarksIt(_ResolveCase):
         # then it is refused, never read as the coordinator's: the mark is the review's
         message = " ".join(str(caught.exception).split())
         self.assertIn("names the accepted (I) review", message)
-        self.assertIn("rulings 253", message)
+        self.assertIn("back, the re-inspection of the point left unsigned", message)
 
     def test_an_operators_answer_carries_the_words_and_no_mx_session(self) -> None:
         self.stop("destructive", order=_ORDER)
@@ -403,7 +400,7 @@ def _unblock_rows(ledger: Ledger) -> list[LedgerEvent]:
 
 
 class TheOperatorLiftsAnyStop(_ResolveCase):
-    """Rulings 222 and 223: `gz wp unblock --lift` ends any standing stop, whatever its
+    """`gz wp unblock --lift` ends any standing stop, whatever its
     trigger or resolver, on the attestor and the operator's words alone, booked as a lift and
     not an answer; refused without both words, beside an answer, an exit or any evidence, on
     a run with no stop, or on a subagent's stamped call. A refusal writes nothing."""
@@ -449,7 +446,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
                 self.assertEqual(event.covered, ())
 
     def test_a_reader_tells_the_lift_from_a_resolution(self) -> None:
-        """Ruling 222: the run's history and position read the lift as lifted, not cleared."""
+        """The run's history and position read the lift as lifted, not cleared."""
         # given: one stop resolved, then one lifted
         self.stop("operator-decision", order=_ORDER)
         resolved = self.answer(None, words=OPERATOR_WORDS)
@@ -532,7 +529,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
                 WorkPackageUnblockedEvent.model_validate({**row, **fields})
 
     def test_the_verb_lifts_a_coordinators_stop_without_reading_the_marker(self) -> None:
-        """Ruling 222: the lift is the operator's, so a marker not on never pre-empts it."""
+        """The lift is the operator's, so a marker not on never pre-empts it."""
         self.stop("rework", order=_ORDER)
         context = (Path(self._dir.name), self.catalog, self.ledger)
         with (
@@ -549,7 +546,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
         self.assertIsNone(standing_stop(self.ledger, _REPAIR, _ORDER))
 
     def test_the_verb_takes_the_lift_and_the_renamed_words_flags(self) -> None:
-        """Rulings 223 and 225: `--lift`, `--operator-text` and `--attestor`; the old names gone."""
+        """`--lift`, `--operator-text` and `--attestor`; the old names gone."""
         unblock = _subcommands(_subcommands(_build_parser())["wp"])["unblock"]
         flags = {flag for action in unblock._actions for flag in action.option_strings}
         self.assertLessEqual({"--lift", "--operator-text", "--attestor"}, flags)
@@ -557,7 +554,7 @@ class TheOperatorLiftsAnyStop(_ResolveCase):
 
 
 class AnUnclearProcedureEscalates(_ResolveCase):
-    """Ruling 216: escalate is the coordinator's, once; the operator then answers."""
+    """Escalate is the coordinator's, once; the operator then answers."""
 
     @override
     def setUp(self) -> None:
@@ -612,7 +609,7 @@ class AnUnclearProcedureEscalates(_ResolveCase):
 
 
 class APenAndInkChangeIsResolvedByGit(_ResolveCase):
-    """Ruling 217: the commit exists, is on HEAD, follows the stop and touches a procedure."""
+    """The commit exists, is on HEAD, follows the stop and touches a procedure."""
 
     @override
     def setUp(self) -> None:
@@ -676,7 +673,7 @@ class APenAndInkChangeIsResolvedByGit(_ResolveCase):
 
 
 class ReworkIsAuthorizedThenDone(_ResolveCase):
-    """Ruling 215: the remedy's authorization, then rework done on entries booked since."""
+    """The remedy's authorization, then rework done on entries booked since."""
 
     @override
     def setUp(self) -> None:
@@ -724,7 +721,7 @@ class ReworkIsAuthorizedThenDone(_ResolveCase):
 
 
 class ATagDiscrepancyIsAuthorizedThenCorrected(_ResolveCase):
-    """Ruling 215: the remedy's authorization, then tag corrected on its surface's events."""
+    """The remedy's authorization, then tag corrected on its surface's events."""
 
     @override
     def setUp(self) -> None:
@@ -759,7 +756,7 @@ class ATagDiscrepancyIsAuthorizedThenCorrected(_ResolveCase):
 
 
 class AResultOutsideItsSpecification(_ResolveCase):
-    """Ruling 13: a change order, or an accepted departure from specification, since."""
+    """A change order, or an accepted departure from specification, since."""
 
     @override
     def setUp(self) -> None:
@@ -825,7 +822,7 @@ class AResultOutsideItsSpecification(_ResolveCase):
 def seat_departure(case: _ResolveCase, item: str, *, stop: str | None = None) -> None:
     """Seat a departure recorded on the package by hand; `gz wp change` refuses on its own.
 
-    ``stop`` is the booking of the stop it answers (RP-12 ruling 232).
+    ``stop`` is the booking of the stop it answers.
     """
     row = {
         "event": "work_package_changed",
@@ -843,7 +840,7 @@ def seat_departure(case: _ResolveCase, item: str, *, stop: str | None = None) ->
 
 
 class EvidenceAndExitsFitTheAnswer(_ResolveCase):
-    """Ruling 13 and RO-14 ruling 12: evidence an answer does not cite, and an exit off
+    """The ruling and the ruling: evidence an answer does not cite, and an exit off
     the operator's decision owed, are refused."""
 
     def test_evidence_an_answer_does_not_cite_is_refused(self) -> None:
@@ -867,8 +864,8 @@ class EvidenceAndExitsFitTheAnswer(_ResolveCase):
 
 
 class TheVerbReadsTheMarkAndGit(_ResolveCase):
-    """`gz wp unblock`: the marker read only for the coordinator's answer (ruling 214), and a
-    git that cannot be read a policy breach carrying git's cause (rulings 193 and 217)."""
+    """`gz wp unblock`: the marker read only for the coordinator's answer, and a
+    git that cannot be read a policy breach carrying git's cause."""
 
     def verb(
         self,
@@ -929,7 +926,7 @@ class TheVerbReadsTheMarkAndGit(_ResolveCase):
 
 
 class TheEvidenceTableIsOne(unittest.TestCase):
-    """One table holds each evidence field's flag and placeholder (rulings 13, 215, 217)."""
+    """One table holds each evidence field's flag and placeholder."""
 
     def test_the_verbs_evidence_flags_are_the_tables(self) -> None:
         unblock = _subcommands(_subcommands(_build_parser())["wp"])["unblock"]
@@ -984,7 +981,7 @@ _RESOLUTION_FLAGS = frozenset(
 
 
 class _RemedyCase(_HoldCase):
-    """Rulings 215 and 218 on the hold: the remedy admits its acts and no other."""
+    """The rulings on the hold: the remedy admits its acts and no other."""
 
     def answer(self, answer: str, order: str = _IMPORT, **fields: object) -> None:
         request = UnblockRequest.model_validate(
@@ -1016,7 +1013,7 @@ class _RemedyCase(_HoldCase):
         return record_entry_book(self.ledger, book, stamped_id=dispatch, mx_session_id=_SESSION)
 
     def stop_by_an_exit(self) -> None:
-        """Stop the order with a terminate exit at the operator's decision owed (ruling 59)."""
+        """Stop the order with a terminate exit at the operator's decision owed."""
         self.stop("operator-decision")
         stopped = UnblockRequest(
             work_package=_STAMP,
@@ -1028,7 +1025,7 @@ class _RemedyCase(_HoldCase):
         record_work_package_unblock(self.catalog, self.ledger, stopped)
 
     def assert_names_no_answer(self, refusal: str) -> None:
-        """Assert a refusal says no answer clears the stop and names the lift (rulings 219, 223).
+        """Assert a refusal says no answer clears the stop and names the lift.
 
         No entry can be booked under the remedy, so rework done cannot succeed; the stop
         stands until the operator's lift without a resolution, `gz wp unblock --lift`.
@@ -1037,14 +1034,14 @@ class _RemedyCase(_HoldCase):
         said = " ".join(refusal.split())
         self.assertIn("took a stopping exit", said)
         self.assertIn("no answer clears the stop", said)
-        self.assertIn("ruling 219", said)
+        self.assertIn("took a stopping exit", said)
         self.assertIn(f"gz wp unblock {_STAMP} --order {_IMPORT} --lift", said)
         self.assertNotIn("task 4", said, "the lift is built, so no refusal defers to it")
         self.assertNotIn("--answer", said, "no answer the stop takes can succeed")
 
 
 class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
-    """Ruling 218: a performer's dispatch on the stopped order, its entries and its footprint
+    """A performer's dispatch on the stopped order, its entries and its footprint
     writes by both fence arms; everything else stays held."""
 
     @override
@@ -1104,8 +1101,8 @@ class AReworkRemedyAdmitsItsOrdersWork(_RemedyCase):
 
 
 class AStoppingExitOutranksTheRemedy(_RemedyCase):
-    """Ruling 219: an order that took a stopping exit takes no further repair, so a rework
-    remedy authorized on it admits none of ruling 218's acts and the fence holds its tree."""
+    """An order that took a stopping exit takes no further repair, so a rework
+    remedy authorized on it admits none of the ruling's acts and the fence holds its tree."""
 
     @override
     def setUp(self) -> None:
@@ -1122,11 +1119,11 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
         self.assertIsNone(fence.admits, "the remedy admits no footprint on a stopped order")
 
     def test_the_remedy_admits_no_performers_dispatch(self) -> None:
-        # Restoration is the witness: ruling 218 would admit it, and only ruling 219 refuses.
+        # Restoration is the witness: the ruling would admit it, and only the ruling refuses.
         self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
         # Belt and braces: an Implementer is refused on a stopped order by
         # `_check_not_stopped` whatever the remedy, so this witnesses that check and not
-        # ruling 219.
+        # the remedy's own.
         self.refused(WorkPackageLedgerError, lambda: self.book("Implementer"))
 
     def test_each_refusal_names_no_answer_that_cannot_succeed(self) -> None:
@@ -1143,7 +1140,7 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
         self.assertIn("took a stopping exit", refusal)
 
     def test_the_operators_lift_ends_the_stop_the_refusals_name(self) -> None:
-        """RP-12 ruling 223: the holding read takes the lift as ending the rework stop."""
+        """The holding read takes the lift as ending the rework stop."""
         # given: the refusal names the lift
         refusal = self.refused(WorkPackageLedgerError, lambda: self.book("Restoration"))
         self.assert_names_no_answer(refusal)
@@ -1161,12 +1158,12 @@ class AStoppingExitOutranksTheRemedy(_RemedyCase):
         # given: the sibling order, stopped by rework and remedied, took no exit
         self.stop("rework", order=_SIBLING)
         self.answer("remedy-authorized", order=_SIBLING)
-        # then: its performer's dispatch is admitted, as ruling 218 reads
+        # then: its performer's dispatch is admitted, as the ruling reads
         self.assertTrue(self.book("Implementer", order=_SIBLING).startswith("D-"))
 
 
 class AReworkStopOnAStoppedOrderTakesNoRemedyStep(_RemedyCase):
-    """Ruling 219 before the remedy: a stopped order's rework remedy admits nothing, so no
+    """The ruling before the remedy: a stopped order's rework remedy admits nothing, so no
     refusal names the remedy as the step that admits the order's entries or writes."""
 
     @override
@@ -1250,7 +1247,7 @@ class _TagRemedyCase(_RemedyCase):
 
 
 class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
-    """Ruling 218: the Restoration dispatch and the clear of a tag on the stopped surface,
+    """The Restoration dispatch and the clear of a tag on the stopped surface,
     and not the coordinator's clearance, which the clear reuses."""
 
     @override
@@ -1274,7 +1271,7 @@ class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
         self.assertFalse(is_held(self.ledger, _STAMP, _IMPORT))
 
     def test_a_repeat_find_under_the_remedy_is_refused_naming_it(self) -> None:
-        """Ruling 220: the clear is refused, the tag stays hung and nothing is booked."""
+        """The clear is refused, the tag stays hung and nothing is booked."""
         self.authorize_clearance()
         self.discrepancy(_PATH)
         self.answer("remedy-authorized")
@@ -1287,7 +1284,7 @@ class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
         self.assertIn("the tag-discrepancy stop on order RO-0001-import", refusal)
         assert before is not None
         self.assertIn(f"remedy authorized at {before.remedy_since}", refusal)
-        self.assertRegex(refusal, r"rulings? [^)]*\b220\b")
+        self.assertIn("one stop standing per run", refusal)
         self.assertNotIn("already blocked", refusal)
         self.assertEqual(standing_stop(self.ledger, _STAMP, _IMPORT), before)
         (tag,) = (tag for tag in tag_log(self.ledger) if tag.issue.tag_id == self.issue.tag_id)
@@ -1315,9 +1312,9 @@ class ATagRemedyAdmitsTheRestoration(_TagRemedyCase):
 
 
 class AStoppingExitOutranksTheReworkRemedyAlone(_TagRemedyCase):
-    """Ruling 233, amending 219: on an order that took a stopping exit the rework remedy
+    """The ruling, amending 219: on an order that took a stopping exit the rework remedy
     admits nothing, while a tag discrepancy's remedy still admits the Restoration dispatch
-    and the clear of the tag the order hung, which acceptance requires (ruling 142)."""
+    and the clear of the tag the order hung, which acceptance requires."""
 
     @override
     def setUp(self) -> None:
@@ -1352,7 +1349,7 @@ class AStoppingExitOutranksTheReworkRemedyAlone(_TagRemedyCase):
 
 
 class TheGitReader(unittest.TestCase):
-    """Ruling 217's adapter, read against a real git in a temporary repository."""
+    """The ruling's adapter, read against a real git in a temporary repository."""
 
     @override
     def setUp(self) -> None:
@@ -1406,15 +1403,15 @@ class TheGitReader(unittest.TestCase):
         self.assertEqual(read.paths, ("docs/aside.md",))
 
     def test_a_repository_git_cannot_read_raises_with_gits_cause(self) -> None:
-        # given: a .git file pointing nowhere, which git refuses as no repository (128)
+        # given: a .git file pointing nowhere, which git refuses as no repository
         with TemporaryDirectory() as broken:
             (Path(broken) / ".git").write_text("gitdir: ./missing\n", encoding="utf-8")
             # when / then
             with self.assertRaises(CommitsUnreadableError) as caught:
                 GitCommitReader(Path(broken)).read("HEAD")
-        # git's own cause is its exit status and the first line of its stderr (ruling
-        # 193); the wording after `fatal:` varies by git build, Windows reads the
-        # gitfile as "does not point to a valid repository"
+        # git's own cause is its exit status and the first line of its stderr; the wording after
+        # `fatal:` varies by git build, Windows reads the gitfile as "does not point to a valid
+        # repository"
         self.assertRegex(str(caught.exception), r"exited 128: fatal: \S")
 
     def test_a_commit_off_heads_history_is_not_on_head(self) -> None:
@@ -1427,7 +1424,7 @@ class TheGitReader(unittest.TestCase):
 
 
 class AStopsEvidenceNamesTheStop(_HoldCase):
-    """Ruling 232: a change order or a departure answers the stop it names by its booking.
+    """A change order or a departure answers the stop it names by its booking.
 
     `RP-0001-stamp` holds two orders, each stopped out of its specification, so evidence
     recorded for one order's stop is the test of whether it clears the other's.
@@ -1507,7 +1504,7 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
         self.assertIsNone(standing_stop(self.ledger, _STAMP, _SIBLING))
 
     def test_a_change_order_naming_no_stop_answers_none(self) -> None:
-        # The shape of a row booked before ruling 232: it parses and answers no stop.
+        # The shape of a row booked before the ruling: it parses and answers no stop.
         self.assertIsNone(self.change("change_order").stop)
         for order in (_IMPORT, _SIBLING):
             with self.subTest(order):
@@ -1547,7 +1544,7 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
 
     def test_a_change_in_the_stops_own_clock_tick_answers_it(self) -> None:
         # given a change order naming the sibling's stop, its row stated at the stop's
-        # own booking: the write accepted it against the standing stop (ruling 232)
+        # own booking: the write accepted it against the standing stop
         self.change("change_order", stop=self.booked[_SIBLING])
         lines = self.path.read_text(encoding="utf-8").splitlines()
         row = json.loads(lines[-1])
@@ -1581,7 +1578,7 @@ class AStopsEvidenceNamesTheStop(_HoldCase):
             message = " ".join(str(caught.exception).split())
             # output-contract: guardrail-feedback-prose, what failed, why, and the next step
             self.assertIn("--stop is empty", message)
-            self.assertIn("RP-12 ruling 232", message)
+            self.assertIn("booking, and an empty one names no stop", message)
             self.assertIn("uv run gz wp runs", message)
         self.assertEqual(_rows(self.path), before, "a refusal writes nothing")
 

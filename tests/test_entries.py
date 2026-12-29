@@ -1,14 +1,13 @@
-"""The maintenance record's writer and reducer: RP-12 O4 task 1.
+"""The maintenance record's writer and reducer: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record
-is ledger events, rendered as a view (ruling 8). The performer books its own entry
-(ruling 167, 14 CFR § 43.9(a)): a call stamped as the live `Implementer`,
-`SingleDriver` or `Restoration` dispatch it names, on that dispatch's order
-(rulings 133's form, 160 and 175), the order commenced and not blocked. The entry
-carries what was done, the measurement before and after and the witness that
-measured it, none blank (ruling 173), with the open MX session (ruling 8); its id
-is `ENT-nnnn-<slug>` (ruling 169). The order and the package are read from the
-dispatch record, never typed (rulings 1 and 130). A refusal writes nothing.
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record is ledger
+events, rendered as a view. The performer books its own entry (the ruling CFR §
+43.9(a)): a call stamped as the live `Implementer`, `SingleDriver` or `Restoration`
+dispatch it names, on that dispatch's order (the rulings's form, 160 and 175), the order
+commenced and not blocked. The entry carries what was done, the measurement before and
+after and the witness that measured it, none blank, with the open MX session; its id is
+`ENT-nnnn-<slug>`. The order and the package are read from the dispatch record, never
+typed. A refusal writes nothing.
 """
 
 import json
@@ -58,7 +57,7 @@ _SESSION = "mx-20261120-probe"
 _REPAIR = "RP-0001-stamp"
 _ORDER = "RO-0001-import"
 _OTHER = "RO-0002-other"
-#: A call stamped with the dispatch it names, as the stamp hook would (ruling 133's form).
+#: A call stamped with the dispatch it names, as the stamp hook would (the ruling's form).
 _AS_NAMED = "as-named"
 
 
@@ -229,7 +228,7 @@ class _EntryCase(unittest.TestCase):
         )
 
     def booked(self, dispatch_id: str | None = None, **fields: str) -> EntryBookedEvent:
-        """Book an entry, asserting it is not refused (RP-12 ruling 156).
+        """Book an entry, asserting it is not refused.
 
         Returns:
             The entry booked.
@@ -260,7 +259,7 @@ class _EntryCase(unittest.TestCase):
 
 class EntryTests(_EntryCase):
     def test_an_entry_records_the_work_its_measurement_and_its_performer(self) -> None:
-        """Rulings 8, 167, 169 and 173: one event, the order read from the dispatch."""
+        """One event, the order read from the dispatch."""
         before = len(_rows(self.path))
         returned = self.booked()
         rows = _rows(self.path)
@@ -282,13 +281,13 @@ class EntryTests(_EntryCase):
         assert_returns_the_committed_ts(self, self.ledger, returned)
 
     def test_entries_number_in_one_series_past_every_entry(self) -> None:
-        """Ruling 169: the next id is the highest number the ledger names plus one."""
+        """The next id is the highest number the ledger names plus one."""
         self.booked()
         second = self.booked(slug="stamp-docs")
         self.assertEqual(second.entry_id, "ENT-0002-stamp-docs")
 
     def test_the_series_is_numbered_not_spelled_past_99(self) -> None:
-        """Ruling 169: past ENT-100 comes ENT-101, a number compared, never a string.
+        """Past ENT-100 comes ENT-101, a number compared, never a string.
 
         A string maximum reads ENT-99 above ENT-100 and would mint ENT-100 twice.
         """
@@ -304,7 +303,7 @@ class EntryTests(_EntryCase):
         self.assertEqual(self.booked(slug="late").entry_id, "ENT-0101-late")
 
     def test_a_row_the_event_no_longer_admits_still_holds_its_number(self) -> None:
-        """Ruling 176: the series reads each row's id by its shape, a malformed row included.
+        """The series reads each row's id by its shape, a malformed row included.
 
         A row whose id has no ``ENT-nnnn-`` shape holds no number and bars no booking: the
         number is "read from each row's id by its shape" (`gzkit.mx.series`).
@@ -317,7 +316,7 @@ class EntryTests(_EntryCase):
         self.assertEqual(self.booked(slug="after").entry_id, "ENT-0006-after")
 
     def test_a_voided_entrys_number_is_never_reissued(self) -> None:
-        """Ruling 176: the series reads past every number the history names, a void included."""
+        """The series reads past every number the history names, a void included."""
         voided = _rows(self.path)
         self.booked()
         (subject,) = [row for row in _rows(self.path) if row not in voided]
@@ -339,7 +338,7 @@ class EntryTests(_EntryCase):
         self.assertEqual(self.booked(slug="again").entry_id, "ENT-0002-again")
 
     def test_each_performing_role_books_its_entry(self) -> None:
-        """Ruling 175: Implementer, SingleDriver and Restoration each perform maintenance."""
+        """Implementer, SingleDriver and Restoration each perform maintenance."""
         for role in ("SingleDriver", "Restoration"):
             with self.subTest(role=role):
                 dispatch_id = self.seat_dispatch(role)
@@ -348,23 +347,23 @@ class EntryTests(_EntryCase):
 
 class EntryRefusalTests(_EntryCase):
     def test_no_open_mx_session_is_refused(self) -> None:
-        """Ruling 8: the entry carries its MX session; with none open it has none."""
+        """The entry carries its MX session; with none open it has none."""
         self.assert_refused("No MX session is open", lambda: self.entry(session=None))
         self.assert_refused("No MX session is open", lambda: self.entry(session="  "))
 
     def test_a_call_not_stamped_as_the_named_dispatch_is_refused(self) -> None:
-        """Ruling 167: the performer books its own entry, stamped (ruling 133's form)."""
+        """The performer books its own entry, stamped (the ruling's form)."""
         self.assert_refused("not stamped with a dispatch id", lambda: self.entry(stamped=None))
         other = self.book("Implementer")
         refusal = self.assert_refused(f"stamped with {other}", lambda: self.entry(stamped=other))
         self.assertIn(f"--dispatch {other}", refusal)
 
     def test_a_slug_outside_the_grammar_is_refused(self) -> None:
-        """Ruling 169: ENT-nnnn-<slug>, lowercase words joined by hyphens."""
+        """ENT-nnnn-<slug>, lowercase words joined by hyphens."""
         self.assert_refused("is not lowercase words", lambda: self.entry(slug="Stamp Import"))
 
     def test_a_blank_description_or_measurement_or_witness_is_refused(self) -> None:
-        """Rulings 8 and 173: what was done, before, after and the witness are each required."""
+        """What was done, before, after and the witness are each required."""
         for field in ("description", "before", "after", "witness"):
             with self.subTest(field=field):
                 refusal = self.assert_refused(
@@ -373,7 +372,7 @@ class EntryRefusalTests(_EntryCase):
                 self.assertIn(f"--{field}", refusal)
 
     def test_a_dispatch_not_booked_voided_or_ended_is_refused(self) -> None:
-        """Rulings 1, 42, 115 and 160: only a live dispatch performs."""
+        """Only a live dispatch performs."""
         self.assert_refused("not booked", lambda: self.entry(dispatch_id="D-ffffffffffffffff"))
         voided = self.book("Implementer")
         record_dispatch_void(self.ledger, _REPAIR, voided, "killed by TaskStop")
@@ -382,7 +381,7 @@ class EntryRefusalTests(_EntryCase):
         self.assert_refused("ended", self.entry)
 
     def test_a_role_that_performs_no_maintenance_is_refused(self) -> None:
-        """Ruling 175: Repair only hangs tags, and the reviewers perform no maintenance."""
+        """Repair only hangs tags, and the reviewers perform no maintenance."""
         for role in ("Repair", "SpecReviewer", "QualityReviewer"):
             with self.subTest(role=role):
                 dispatch_id = self.seat_dispatch(role)
@@ -394,13 +393,13 @@ class EntryRefusalTests(_EntryCase):
                 self.assertNotIn("on no order", refusal)
 
     def test_a_dispatch_on_no_order_is_refused(self) -> None:
-        """Ruling 175: an entry is booked by a dispatch that performs maintenance on an order."""
+        """An entry is booked by a dispatch that performs maintenance on an order."""
         dispatch_id = self.seat_dispatch("Implementer", None)
         refusal = self.assert_refused("on no order", lambda: self.entry(dispatch_id))
         self.assertIn("Implementer, SingleDriver or Restoration", refusal)
 
     def test_a_frozen_or_accepted_order_is_refused(self) -> None:
-        """Refusal 2, rulings 57 and 132: only a commenced order takes its maintenance."""
+        """Only a commenced order takes its maintenance."""
         dispatch_id = self.seat_dispatch("Implementer", _OTHER)
         for state in ("frozen", "accepted"):
             with self.subTest(state=state):
@@ -418,13 +417,13 @@ class EntryRefusalTests(_EntryCase):
                 self.assert_refused(f"Order {_OTHER} is {state}", lambda: self.entry(dispatch_id))
 
     def test_an_order_not_commenced_is_refused(self) -> None:
-        """Refusal 2, rulings 57 and 132: maintenance is done on a commenced order."""
+        """Maintenance is done on a commenced order."""
         self.move(_OTHER, "opened", operator_text="open it")
         dispatch_id = self.seat_dispatch("Implementer", _OTHER)
         self.assert_refused(f"Order {_OTHER} is opened", lambda: self.entry(dispatch_id))
 
     def test_a_blocked_order_is_refused(self) -> None:
-        """Rulings 59 and 137: a blocked order's acts are held."""
+        """A blocked order's acts are held."""
         record_work_package_block(
             self.catalog,
             self.ledger,
@@ -440,7 +439,7 @@ class EntryRefusalTests(_EntryCase):
         self.assert_refused("is blocked", self.entry)
 
     def test_an_order_stopped_by_an_exit_still_takes_entries(self) -> None:
-        """Ruling 177: a stop ends new work, not the record of the work done."""
+        """A stop ends new work, not the record of the work done."""
         record_work_package_block(
             self.catalog,
             self.ledger,
@@ -472,7 +471,7 @@ class EntryRefusalTests(_EntryCase):
 
 class MaintenanceRecordTests(_EntryCase):
     def test_the_record_reads_every_entry_oldest_first(self) -> None:
-        """Ruling 8: the record is a view over the entry events, never edited."""
+        """The record is a view over the entry events, never edited."""
         first = self.booked()
         second = self.booked(slug="stamp-docs")
         self.assertEqual(
@@ -492,7 +491,7 @@ class MaintenanceRecordTests(_EntryCase):
 
 
 class RecordViewTests(_EntryCase):
-    """Ruling 8: each entry is read with its order's Gate 5, the approver's signature."""
+    """Each entry is read with its order's Gate 5, the approver's signature."""
 
     def close(self, order: str) -> OrderTransitionedEvent:
         """Seat the order's Gate 5 row, the close a terminate or a proceed books.
@@ -579,7 +578,7 @@ def _commit(sha: str, subject: str) -> LandingCommit:
 
 
 class EntryCitationTests(unittest.TestCase):
-    """A landing commit names its entry in its subject (RP-12 ruling 170)."""
+    """A landing commit names its entry in its subject."""
 
     def test_a_subject_cites_each_whole_entry_id_it_names_once(self) -> None:
         cases = {
@@ -610,7 +609,7 @@ class EntryCitationTests(unittest.TestCase):
                 landings(["ENT-0001-stamp-import", "ENT-0003-unlanded"], [first, other, stray])
             )
         )
-        # Ruling 189: a commit naming an id not asked for is no crash; the join answers.
+        # A commit naming an id not asked for is no crash; the join answers.
         self.assertIsNone(raised)
         self.assertEqual(held[0], {"ENT-0001-stamp-import": [first], "ENT-0003-unlanded": []})
 
@@ -624,7 +623,7 @@ class EntryCitationTests(unittest.TestCase):
 
 
 class EntryBlockRendering(unittest.TestCase):
-    """One block per entry, read by `gz wp entry show` and the MX log (RP-12 rulings 191, 192)."""
+    """One block per entry, read by `gz wp entry show` and the MX log."""
 
     def test_a_landed_entry_names_each_commit_that_landed_it(self) -> None:
         # output-contract: docs/user/manpages/wp-entry-show.md, the Landed line
@@ -641,7 +640,7 @@ class EntryBlockRendering(unittest.TestCase):
         self.assertEqual(lines[at + 2], "  Gate 5:      not signed")
 
     def test_a_signed_entry_names_its_orders_gate_5(self) -> None:
-        # output-contract: docs/user/manpages/wp-entry-show.md, the Gate 5 line (ruling 8)
+        # output-contract: docs/user/manpages/wp-entry-show.md, the Gate 5 line
         closed = OrderTransitionedEvent.model_validate(
             {
                 "event": "order_transitioned",
@@ -662,7 +661,7 @@ class EntryBlockRendering(unittest.TestCase):
         self.assertEqual(lines[-1], "  Gate 5:      g0, pause, 2026-11-21T10:00:00+00:00")
 
     def test_an_entry_no_commit_names_reads_not_landed(self) -> None:
-        # output-contract: docs/user/manpages/wp-entry-show.md, ruling 167's reading
+        # output-contract: docs/user/manpages/wp-entry-show.md, the ruling's reading
         lines = entry_block(RecordedEntry(entry=_entry()), []).splitlines()
         self.assertEqual(lines[0], "ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)")
         self.assertIn("  Landed:      not landed", lines)

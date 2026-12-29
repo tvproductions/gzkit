@@ -47,7 +47,7 @@ gz handoff archive (--older-than DURATION | --handoff PATH) [--dry-run] [--json]
 | Option | Description |
 |--------|-------------|
 | `--older-than DURATION` | Age threshold, e.g. `30d`. Handoffs older than this are eligible. One of this or `--handoff` is required. |
-| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked, and a chained handoff may move, since a `continues_from` link resolves into `archive/` (RP-12 ruling 292); the lock-coupling and migration-floor guards still apply. A named handoff a guard keeps exits 3. This is the recovery for a hangar handoff that `gz check`'s `Handoff turnover replay` step refuses, one that never carried a composed Shift Turnover (RP-12 rulings 291 and 295). |
+| `--handoff PATH` | One handoff to move aside alone, named as `gz handoff list` shows it (`.gzkit/handoffs/<timestamp>-<slug>.md`). No age is asked, and a chained handoff may move, since a `continues_from` link resolves into `archive/`; the lock-coupling and migration-floor guards still apply. A named handoff a guard keeps exits 3. This is the recovery for a hangar handoff that `gz check`'s `Handoff turnover replay` step refuses, one that never carried a composed Shift Turnover. |
 | `--dry-run` | Report the would-move set and skipped groups without moving anything. |
 | `--json` | Emit the machine-readable plan/result payload. |
 
@@ -109,7 +109,7 @@ relocated into `archive/`.
 
 A chained handoff may move by name: a `continues_from` link resolves as a sibling, then a
 project-rooted path, then the same name in `archive/`, so the chain still resolves after
-the move (RP-12 ruling 292). The age-based `--older-than` keeps its chain guard. Observed
+the move. The age-based `--older-than` keeps its chain guard. Observed
 2026-12-05, a chained handoff named in a dry run:
 
 ```bash
@@ -136,4 +136,4 @@ is nothing to move aside. Name it as gz handoff list shows it, for example
 | 0 | Plan computed (dry-run) or eligible handoffs moved. |
 | 1 | Invalid `--older-than` value, or `--handoff` names no handoff in `.gzkit/handoffs/`. |
 | 2 | Neither or both of `--older-than` and `--handoff` given (a usage error). |
-| 3 | The handoff `--handoff` names was not moved: a guard keeps it. A lock-coupled handoff is cited by a booked lock release and nothing lifts that guard; an occupied destination clears when the archive's same-name file is moved or removed (RP-12 ruling 299). |
+| 3 | The handoff `--handoff` names was not moved: a guard keeps it. A lock-coupled handoff is cited by a booked lock release and nothing lifts that guard; an occupied destination clears when the archive's same-name file is moved or removed. |

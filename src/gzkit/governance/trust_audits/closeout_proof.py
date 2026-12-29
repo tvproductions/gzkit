@@ -254,7 +254,7 @@ def _check_req(
         return _err(
             artifact,
             f"{req_id}: no inline [kind] tag — explicit tags required at closeout "
-            f"(ruling 6.2-A). Tag as [BEHAVIOR], [SUPPORT], or [STRUCTURAL-FENCE].",
+            f". Tag as [BEHAVIOR], [SUPPORT], or [STRUCTURAL-FENCE].",
         )
     if kind == "BEHAVIOR":
         if _find_covers_in_tests(project_root, req_id):

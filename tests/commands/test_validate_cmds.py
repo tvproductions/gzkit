@@ -83,7 +83,7 @@ Rules here
             self.assertIn("decomposition", result.output.lower())
 
     def test_validate_decomposition_no_longer_binds_the_checklist_count(self) -> None:
-        """RO-5 ruling 9 retires the checklist-count step: a count off the target passes."""
+        """The ruling retires the checklist-count step: a count off the target passes."""
         runner = CliRunner()
         with runner.isolated_filesystem():
             _quick_init()

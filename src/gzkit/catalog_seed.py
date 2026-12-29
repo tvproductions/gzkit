@@ -1,4 +1,4 @@
-"""What `gz init` writes into `data/catalog/` (RO-14, the fresh-project discrepancy).
+"""What `gz init` writes into `data/catalog/` (the fresh-project discrepancy).
 
 The registry seam refuses a missing file as a tree defect (GHI #1067) and no verb
 creates the store, so a project `gz init` left without `data/catalog/` could not

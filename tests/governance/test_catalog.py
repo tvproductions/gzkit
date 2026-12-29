@@ -1,4 +1,4 @@
-"""The requirements store, landed empty: RO-3 tranche 1.
+"""The requirements store, landed empty: RP-0003.
 
 `docs/governance/RP-0003-requirements-store.md` § Tranches row 1: the three
 catalog files with their schemas and models, the family legend seeded, and
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
 _REPO = Path(__file__).resolve().parents[2]
 
 #: Decision 8.3 of docs/governance/ieee/requirements-model.md, ruled 2026-10-18, its letters
-#: recoded to a fixed three (RP-11 ruling 4; the contract's § Rulings of 2026-10-30).
+#: recoded to a fixed three (the contract's § Rulings of 2026-10-30).
 _RULED_BANDS = {
     "product": {"AIR", "SES", "CTL", "MNT", "PKG", "DEC"},
     "common": {"RQW", "GAT", "ATT", "LED", "QUA"},
@@ -232,7 +232,7 @@ class _Tree(unittest.TestCase):
         (self.root / "data" / "catalog" / f"{kind}.json").write_text(text, encoding="utf-8")
 
     def audit(self) -> list[ValidationError]:
-        """Run the audit; a crash in place of its findings fails by assertion (RP-12 ruling 100)."""
+        """Run the audit; a crash in place of its findings fails by assertion."""
         found: list[ValidationError] = []
         raised = _raised(lambda: found.extend(audit_catalog(self.root)))
         self.assertIsNone(raised, f"the audit crashed instead of reporting: {raised!r}")
@@ -251,7 +251,7 @@ class TestModels(unittest.TestCase):
     """Each entry is a frozen model that refuses a shape the spec does not allow."""
 
     def test_a_family_code_is_three_capital_letters(self):
-        """RP-11 ruling 4: family codes are a fixed three letters."""
+        """Family codes are a fixed three letters."""
         # given
         refused = ("H", "SE", "SESS", "ses", "S1S", "")
         # when
@@ -267,7 +267,7 @@ class TestModels(unittest.TestCase):
             Family.model_validate(_family("SES", "other"))
 
     def test_an_outcome_code_is_a_family_code_a_capability_and_one_dotted_part(self):
-        """RP-11 rulings 3 and 4: exactly three catalog levels, `SES1.4`."""
+        """Exactly three catalog levels, `SES1.4`."""
         # given
         admitted = ("SES1.4", "AIR12.3", "QUA1.10")
         refused = (
@@ -339,7 +339,7 @@ class TestModels(unittest.TestCase):
                 Outcome.model_validate({**record, "id": value})
 
     def test_an_outcome_names_its_source_by_one_of_the_five_doors(self):
-        """RP-11 ruling 2 and the ruling of 2026-12-17: `source` is `{door, record}`, required."""
+        """The ruling and the ruling of 2026-12-17: `source` is `{door, record}`, required."""
         # given
         record = _outcome("SES1.1")
         doors = ("feature_package", "rnd_disposition", "deferred_finding", "operator", "adr")
@@ -361,7 +361,7 @@ class TestModels(unittest.TestCase):
             Outcome.model_validate({k: v for k, v in record.items() if k != "source"})
 
     def test_an_outcome_names_at_least_one_module(self):
-        """RP-11 ruling 1 and the ruling of 2026-12-18: a footprint from admission on."""
+        """The ruling and the ruling of 2026-12-18: a footprint from admission on."""
         # given
         record = _outcome("SES1.1")
         # when
@@ -518,7 +518,7 @@ class TestStructure(_Tree):
         self.assertIn("GAT1", errors[0].message)
 
     def test_an_outcome_under_a_capability_with_no_record_fails(self):
-        """RP-11 ruling 7: an outcome under a capability that has no record is refused."""
+        """An outcome under a capability that has no record is refused."""
         # given
         self.write("outcomes", [_outcome("SES1.1"), _outcome("SES2.1")])
         # when
@@ -558,7 +558,7 @@ class TestStructure(_Tree):
 
 
 class TestOutcomeRecords(_Tree):
-    """The outcome record: its `OUT-` id, modules, source and specification (§ 13.6; RP-11)."""
+    """The outcome record: its `OUT-` id, modules, source and specification (§ 13.6)."""
 
     def test_an_outcome_id_or_its_number_is_never_reused(self):
         """W17: a record id's number keys it, so neither the id nor its number repeats."""
@@ -585,7 +585,7 @@ class TestOutcomeRecords(_Tree):
         self.assertIn("OUT-0011-ses1-1 differs from its last booked form", found["id"][1].message)
 
     def test_an_outcome_module_that_names_no_literal_path_fails(self):
-        """The repair footprint's shape (RP-11 ruling 1): each module names a literal path."""
+        """The repair footprint's shape: each module names a literal path."""
         # given
         self.write("outcomes", [_outcome("SES1.1", modules=["src/gzkit/", "s*/x.py"])])
         # when
@@ -809,7 +809,7 @@ class TestOutcomeNames(_Tree):
 
 
 class TestWorkPackages(_Tree):
-    """RO-5 tranche 1: the work-package store's structure (rulings 1, 2, 4 and 6, amendment 4)."""
+    """The work-package store's structure (amendment 4)."""
 
     def test_a_repair_and_a_delivery_package_pass(self):
         self.write(
@@ -826,7 +826,7 @@ class TestWorkPackages(_Tree):
                 WorkPackage.model_validate(_wp(wp_id))
 
     def test_a_package_carries_no_lifecycle_state(self):
-        """State lives only in the ledger (RO-5 ruling 5)."""
+        """State lives only in the ledger."""
         with self.assertRaises(PydanticValidationError):
             WorkPackage.model_validate({**_wp("RP-0001-x"), "state": "frozen"})
 
@@ -890,7 +890,7 @@ class TestWorkPackages(_Tree):
         errors = audit_catalog(self.root)
         self.assertEqual([e.field for e in errors], ["work_packages"])
         self.assertIn("#1183", errors[0].message)
-        self.assertIn("RO-5 ruling 2", errors[0].message)
+        self.assertIn("Each issue belongs to exactly one repair package", errors[0].message)
 
     def test_an_old_name_resolves_to_one_package(self):
         """The held package keys RP-0009, so a record minted there would share its old names.
@@ -1709,7 +1709,7 @@ class TestLiveTree(unittest.TestCase):
         self.assertEqual(by_band, _RULED_BANDS)
 
     def test_no_outcome_or_catalog_req_is_authored_before_admission(self):
-        """RO-3 ruling 2: outcomes and catalog REQs enter only through admission (RP-11),
+        """Outcomes and catalog REQs enter only through admission,
         which the ledger books before the store is written. Repair REQs are authored on
         their packages from RP-0012 on (GHI #1441). The stores land empty in a fresh
         project (`tests/test_catalog_seed.py`)."""

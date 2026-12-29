@@ -1,8 +1,8 @@
-"""Today's registries a tag's surface resolves against (RP-12 O3 task 2, rulings 112 and 123).
+"""Today's registries a tag's surface resolves against.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: a tag's surface is
 written `<kind>:<name>` and resolved against the registry that holds that kind
-today, since no one control registry exists until RP-13's MEL (ruling 112):
+today, since no one control registry exists until RP-0013's MEL:
 
 - `validator:<scope>`, a `gz validate` scope in its flag's spelling,
   `validator:hexagon-tests`; the registry's own name is the scope's stem;
@@ -12,15 +12,15 @@ today, since no one control registry exists until RP-13's MEL (ruling 112):
   with or without its suffix, or a hook id `.pre-commit-config.yaml` declares,
   written bare or as `hook:settings:<script>` or `hook:pre-commit:<id>`; the
   registry's own name records its registry, `settings:<script file>` or
-  `pre-commit:<id>`, and a bare name both hold is refused (rulings 123 and 127);
+  `pre-commit:<id>`, and a bare name both hold is refused;
 - `path:<repo path>`, a path in the tree under the project root, written with
   forward slashes; the registry's own name is the normalized repo path;
 - `skill:<name>` and `rule:<name>`, which an order's freeze declares and no tag
-  takes (RP-12 rulings 268 and 269): a canonical skill, `.gzkit/skills/<name>/SKILL.md`,
+  takes: a canonical skill, `.gzkit/skills/<name>/SKILL.md`,
   and a canonical rule, `.gzkit/rules/<name>.md`; the registry's own name is the name.
 
 The command reads these registries and passes the writer what they hold, so the
-writer in `gzkit.mx.tag_out` reads none itself (ruling 119). This module is that
+writer in `gzkit.mx.tag_out` reads none itself. This module is that
 adapter: a concrete `SurfaceRegistry`, taking the project root as a parameter.
 """
 
@@ -35,7 +35,7 @@ from gzkit.commands.validate_cmd import VALIDATOR_REGISTRY
 from gzkit.core.exceptions import ValidationError
 
 _SETTINGS = PurePosixPath(".claude/settings.json")
-#: Where a declared `skill:` or `rule:` control is held, its file under the name (ruling 269).
+#: Where a declared `skill:` or `rule:` control is held, its file under the name.
 _MODEL_SURFACES: dict[str, PurePosixPath] = {
     "skill": PurePosixPath(".gzkit/skills/{name}/SKILL.md"),
     "rule": PurePosixPath(".gzkit/rules/{name}.md"),
@@ -47,7 +47,7 @@ def _unreadable(registry: PurePosixPath, why: str) -> ValidationError:
     return ValidationError(
         f"{registry} cannot be read as a hook registry: {why}. A `hook:` surface resolves "
         "against the scripts .claude/settings.json registers and the ids "
-        ".pre-commit-config.yaml declares (RP-12 ruling 123), so a registry that does not "
+        ".pre-commit-config.yaml declares, so a registry that does not "
         "parse cannot say what a hook is. Repair the file, then issue the tag again."
     )
 
@@ -127,7 +127,7 @@ class ProjectSurfaces:
         return self._held[kind].get(name)
 
     def _hook(self, name: str) -> str | None:
-        """Resolve a hook by its registry, `settings:<script>` or `pre-commit:<id>` (ruling 127).
+        """Resolve a hook by its registry, `settings:<script>` or `pre-commit:<id>`.
 
         A bare name resolves when one registry alone holds it; a script is named by
         its file name with or without its suffix.
@@ -160,14 +160,14 @@ class ProjectSurfaces:
             msg = (
                 f"Hook {name!r} names more than one registered hook ({', '.join(found)}), so "
                 "the tag could isolate the wrong control; a hook surface names the registry "
-                "it comes from (RP-12 ruling 127). Issue it again with one of "
+                "it comes from. Issue it again with one of "
                 f"{', '.join(f'hook:{own}' for own in found)}."
             )
             raise ValidationError(msg)
         return found[0] if found else None
 
     def _model_surface(self, kind: str, name: str) -> str | None:
-        """Resolve a skill or a rule by its canonical file (RP-12 ruling 269).
+        """Resolve a skill or a rule by its canonical file.
 
         Returns:
             The name, when its file is in the tree; None for a name that is not one
@@ -224,9 +224,9 @@ class ProjectSurfaces:
     def _path(self, name: str) -> str | None:
         """Resolve a repo path in the tree, refusing one that escapes the root.
 
-        The registry's own name is the tree's own spelling (ruling 123), so on a
+        The registry's own name is the tree's own spelling, so on a
         case-insensitive volume `SRC/Stamp.py` names `src/stamp.py` and one tag-out
-        per surface holds however the path is written (ruling 122).
+        per surface holds however the path is written.
 
         Returns:
             The normalized repo-relative posix path, as the tree spells it, or None.

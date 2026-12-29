@@ -104,7 +104,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz handoff rulings`](handoff-rulings.md) | Read the append-only settled-ruling corpus carried across sessions |
 | [`gz handoff decide`](handoff-decide.md) | Book the operator's transit decision on a resumed handoff (advisory record; it gates nothing) |
 | [`gz canary review`](canary-review.md) | Record the operator's review of guard mutation canaries as ledger witnesses |
-| [`gz wp new`](wp-new.md) | Write a new work-package record with the next id in the one series (drydock RO-5) |
+| [`gz wp new`](wp-new.md) | Write a new work-package record with the next id in the one series (RP-0005) |
 | [`gz wp attach`](wp-attach.md) | Attach GitHub issues to a repair package |
 | [`gz wp resolve`](wp-resolve.md) | Record an issue's close against its repair package |
 | [`gz wp evidence`](wp-evidence.md) | Append objective quality evidence to a live work package |
@@ -122,32 +122,32 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz wp show`](wp-show.md) | Show a work package's record, state and ledger history |
 | [`gz wp withdraw-legacy`](wp-withdraw-legacy.md) | Withdraw a legacy unit, permanently, on a human witness |
 | [`gz wp runs`](wp-runs.md) | Report what the ledger says every run in flight has reached |
-| [`gz wp order new`](wp-order-new.md) | Write a new order's record with the next `RO-/WO-nnnn-<slug>` (RP-12 O2) |
-| [`gz wp order freeze`](wp-order-freeze.md) | Freeze an order's REQ baseline and seal its package's footprint (RP-12 O2) |
-| [`gz wp order commence`](wp-order-commence.md) | Record that work has commenced on a frozen order (RP-12 O2) |
-| [`gz wp order accept`](wp-order-accept.md) | Accept a commenced order once its own acceptance reads ready (RP-12 O2) |
-| [`gz wp order close`](wp-order-close.md) | Close an order through Gate 5 with the operator's words (RP-12 O2) |
+| [`gz wp order new`](wp-order-new.md) | Write a new order's record with the next `RO-/WO-nnnn-<slug>` |
+| [`gz wp order freeze`](wp-order-freeze.md) | Freeze an order's REQ baseline and seal its package's footprint |
+| [`gz wp order commence`](wp-order-commence.md) | Record that work has commenced on a frozen order |
+| [`gz wp order accept`](wp-order-accept.md) | Accept a commenced order once its own acceptance reads ready |
+| [`gz wp order close`](wp-order-close.md) | Close an order through Gate 5 with the operator's words |
 | [`gz wp order show`](wp-order-show.md) | Show an order's record, its package's kind, its state and its baseline |
-| [`gz wp tag issue`](wp-tag-issue.md) | Issue a tag on an opened or frozen order, as the coordinator (RP-12 O3) |
-| [`gz wp tag show`](wp-tag-show.md) | Show the tag-out log: the open tags, or every tag with `--all` (RP-12 O3) |
-| [`gz wp tag hang`](wp-tag-hang.md) | Hang an issued tag, as the Repair dispatch's stamped call (RP-12 O3) |
-| [`gz wp tag authorize`](wp-tag-authorize.md) | Authorize a hung tag's clearance, as the coordinator (RP-12 O3) |
-| [`gz wp tag clear`](wp-tag-clear.md) | Clear an authorized tag, as the Restoration dispatch's stamped call (RP-12 O3) |
-| [`gz wp discrepancy clear`](wp-discrepancy-clear.md) | Clear a line on the list of discrepancies on its evidence, the coordinator's call (RP-12 O4) |
-| [`gz wp discrepancy record`](wp-discrepancy-record.md) | Record a line on the list of discrepancies, the coordinator's or a performer's find (RP-12 O4) |
-| [`gz wp discrepancy show`](wp-discrepancy-show.md) | Show the list of discrepancies: the open lines, or every line with `--all` (RP-12 O4) |
-| [`gz wp entry book`](wp-entry-book.md) | Book a maintenance-record entry, as the stamped call of the dispatch that did the work (RP-12 O4) |
-| [`gz wp entry show`](wp-entry-show.md) | Show the maintenance record: every entry, with its order's Gate 5 (RP-12 O4) |
-| [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-nnnn-<slug>`, held on its repair package (RP-12 O2) |
+| [`gz wp tag issue`](wp-tag-issue.md) | Issue a tag on an opened or frozen order, as the coordinator |
+| [`gz wp tag show`](wp-tag-show.md) | Show the tag-out log: the open tags, or every tag with `--all` |
+| [`gz wp tag hang`](wp-tag-hang.md) | Hang an issued tag, as the Repair dispatch's stamped call |
+| [`gz wp tag authorize`](wp-tag-authorize.md) | Authorize a hung tag's clearance, as the coordinator |
+| [`gz wp tag clear`](wp-tag-clear.md) | Clear an authorized tag, as the Restoration dispatch's stamped call |
+| [`gz wp discrepancy clear`](wp-discrepancy-clear.md) | Clear a line on the list of discrepancies on its evidence, the coordinator's call |
+| [`gz wp discrepancy record`](wp-discrepancy-record.md) | Record a line on the list of discrepancies, the coordinator's or a performer's find |
+| [`gz wp discrepancy show`](wp-discrepancy-show.md) | Show the list of discrepancies: the open lines, or every line with `--all` |
+| [`gz wp entry book`](wp-entry-book.md) | Book a maintenance-record entry, as the stamped call of the dispatch that did the work |
+| [`gz wp entry show`](wp-entry-show.md) | Show the maintenance record: every entry, with its order's Gate 5 |
+| [`gz wp req new`](wp-req-new.md) | Write a repair requirement with the next `REQ-nnnn-<slug>`, held on its repair package |
 | [`gz wp req record-start`](wp-req-record-start.md) | Book an existing repair requirement's start from the commit that holds it (REQ-0024) |
 | [`gz wp req accept-start`](wp-req-accept-start.md) | Clear the unverified mark on a repair requirement's start, on the operator's words (REQ-0024) |
-| [`gz catalog admit`](catalog-admit.md) | Admit an outcome with its REQs on the operator's word, booked before the store; `--resume` finishes one (RP-11 ruling 1) |
+| [`gz catalog admit`](catalog-admit.md) | Admit an outcome with its REQs on the operator's word, booked before the store; `--resume` finishes one |
 | [`gz catalog approve`](catalog-approve.md) | Book the operator's approval of an outcome's committed specification with its REQ set, booked before the field; `--resume` writes it (requirements model § 13.6) |
-| [`gz catalog capability`](catalog-capability.md) | Write a capability to the requirements catalog, its code the family's next (RP-11 ruling 7) |
+| [`gz catalog capability`](catalog-capability.md) | Write a capability to the requirements catalog, its code the family's next |
 | [`gz catalog edit`](catalog-edit.md) | Edit one field of an admitted outcome or requirement, booked before the store (REQ-0024) |
 | [`gz catalog reopen`](catalog-reopen.md) | Return an outcome to designing on the operator's words, unlocking the bound requirements named (REQ-0026) |
-| [`gz catalog req`](catalog-req.md) | Admit one catalog REQ into an admitted outcome, booked before the store; `--resume` finishes one (RP-11 Path 1) |
-| [`gz catalog transition`](catalog-transition.md) | Move an admitted outcome into designing or a side state, or back to its origin, on the operator's words (RP-11 Path 1) |
+| [`gz catalog req`](catalog-req.md) | Admit one catalog REQ into an admitted outcome, booked before the store; `--resume` finishes one |
+| [`gz catalog transition`](catalog-transition.md) | Move an admitted outcome into designing or a side state, or back to its origin, on the operator's words |
 | [`gz catalog withdraw`](catalog-withdraw.md) | Withdraw an outcome never released, for good, on the operator's words, once no open package names it; `--resume` finishes a failed store write (REQ-0027) |
 | [`gz handoff authorize`](handoff-authorize.md) | Deprecated alias for `gz handoff decide` |
 | [`gz handoff archive`](handoff-archive.md) | Move handoffs older than a threshold into `.gzkit/handoffs/archive/` (move-not-delete) |
@@ -208,7 +208,7 @@ Command reference pages are operator manpages and part of Gate 3 proof.
 | [`gz arb ruff`](arb-ruff.md) | Run ruff via ARB and emit a lint receipt |
 | [`gz arb step`](arb-step.md) | Wrap an arbitrary command and emit a step receipt |
 | [`gz arb red`](arb-red.md) | Witness a test failing without the code it covers (by REQ or by commit) |
-| [`gz arb pair`](arb-pair.md) | Run a code control's red-green pair over one commit (RP-12 ruling 274) |
+| [`gz arb pair`](arb-pair.md) | Run a code control's red-green pair over one commit |
 | [`gz arb ty`](arb-ty.md) | Run the locked ty (`uv run ty`) via ARB step wrapper |
 | [`gz arb typecheck`](arb-typecheck.md) | Canonical Heavy-lane type-check receipt — wraps `gz typecheck` scope |
 | [`gz arb coverage`](arb-coverage.md) | Run `coverage` via ARB step wrapper |

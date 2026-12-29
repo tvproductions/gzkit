@@ -1,11 +1,10 @@
-"""``gz wp req`` subparser registrations (RP-12 O2 task 2).
+"""``gz wp req`` subparser registrations.
 
-The verb the operator ruled on 2026-11-05 (RP-12 ruling 48, *"a"*). The leaf is
-written out literally, ``p_x = req_commands.add_parser(...)`` then
-``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, and the group hangs from a
-parameter named ``wp_commands``, the name ``register_wp_parsers`` binds to the
-``gz wp`` subparsers, because the doc-coverage scanner discovers commands from
-that shape.
+The verb the operator ruled on 2026-11-05 (*"a"*). The leaf is written out literally,
+``p_x = req_commands.add_parser(...)`` then ``p_x.set_defaults(func=lambda a:
+_lazy(...)(...))``, and the group hangs from a parameter named ``wp_commands``, the name
+``register_wp_parsers`` binds to the ``gz wp`` subparsers, because the doc-coverage
+scanner discovers commands from that shape.
 """
 
 from typing import TYPE_CHECKING
@@ -38,7 +37,7 @@ def _register_wp_req(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Repair requirements, held on their repair package",
         description=(
             "Commands over the repair requirements in data/catalog/reqs.json,\n"
-            "each held on its repair package (RP-12 rulings 45 and 48), its start on the\n"
+            "each held on its repair package, its start on the\n"
             "ledger (REQ-0024)."
         ),
         epilog=build_epilog([_EXAMPLE]),

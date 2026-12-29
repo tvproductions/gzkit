@@ -282,9 +282,9 @@ _PROBE_RTS = "RTS-0001-producer-probe"
 
 
 def _seat_rts(root: Path) -> str:
-    """Seat the catalog with one scheduled D check's return to service package (W32).
+    """Seat the catalog with one scheduled D check's return to service package.
 
-    `gz mx enter` opens the hangar only under a package the store holds (act 4).
+    `gz mx enter` opens the hangar only under a package the store holds.
 
     Returns:
         The package's id.
@@ -1425,7 +1425,7 @@ def _probe_tag_hang(root: Path, event_type: str = "tag_hung") -> ProducerObserva
 
 
 def _seat_inspected(catalog: Catalog, ledger: Ledger, tag_id: str) -> None:
-    """Sign the tag's hanging point, as a QAI's imported inspection signs it (RP-12 ruling 243).
+    """Sign the tag's hanging point, as a QAI's imported inspection signs it.
 
     The QAI dispatch is minted by its own writer; the import's row is seated through the
     typed builder, since the probe's catalog lives in memory and the import reads it from
@@ -1498,7 +1498,7 @@ def _seat_hung_and_ended(catalog: Catalog, ledger: Ledger, tag_id: str, dispatch
 def _observe_tag_clear(
     catalog: Catalog, ledger: Ledger, ledger_path: Path, tag_id: str, hanging: str
 ) -> ProducerObservation:
-    """Authorize the clearance, book a Restoration dispatch, then clear twice (RP-12 O3 task 4).
+    """Authorize the clearance, book a Restoration dispatch, then clear twice.
 
     Returns:
         The verified observation.
@@ -1567,7 +1567,7 @@ def _observe_tag_clear(
 def _observe_tag_clearance(
     catalog: Catalog, ledger: Ledger, ledger_path: Path, tag_id: str, dispatch_id: str
 ) -> ProducerObservation:
-    """Hang the tag, commence, end the hanging dispatch, then authorize twice (RP-12 O3 task 4).
+    """Hang the tag, commence, end the hanging dispatch, then authorize twice.
 
     Returns:
         The verified observation.
@@ -1642,7 +1642,7 @@ _RUN_EVENTS = frozenset(
 def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
     """Commence a work package, then dispatch, block and unblock; each refusal is proven.
 
-    A repair package's run is its orders' (RP-12 ruling 44), so the package-level run
+    A repair package's run is its orders', so the package-level run
     verbs are probed on the work package.
 
     Returns:
@@ -1731,7 +1731,7 @@ def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
 def _observe_dispatch_end(
     ledger: Ledger, ledger_path: Path, dispatch_id: str
 ) -> ProducerObservation:
-    """End a booked dispatch twice, end an unknown id, then a voided one (RP-12 ruling 115).
+    """End a booked dispatch twice, end an unknown id, then a voided one.
 
     Returns:
         The verified observation.
@@ -1773,7 +1773,7 @@ def _observe_dispatch_end(
 def _observe_dispatch_void(
     ledger: Ledger, ledger_path: Path, dispatch_id: str
 ) -> ProducerObservation:
-    """Void a booked dispatch, then try it again and an unknown id (RP-12 ruling 42).
+    """Void a booked dispatch, then try it again and an unknown id.
 
     Returns:
         The verified observation.
@@ -1809,7 +1809,7 @@ def _observe_dispatch_void(
 
 
 def _probe_dispatch_claim(root: Path, event_type: str = "dispatch_claimed") -> ProducerObservation:
-    """Commence and dispatch, then claim it twice and claim an unknown id (RP-12 ruling 40).
+    """Commence and dispatch, then claim it twice and claim an unknown id.
 
     Returns:
         The verified observation.
@@ -1916,7 +1916,7 @@ def _probe_legacy_withdrawal(root: Path) -> ProducerObservation:
 
 
 def _seat_performer(root: Path) -> tuple[Path, Ledger, Catalog, str]:
-    """Seat a repair package initiated, its order commenced and an Implementer on it (RP-12 O4).
+    """Seat a repair package initiated, its order commenced and an Implementer on it.
 
     Returns:
         The ledger's path, the ledger, the catalog and the dispatch's id.
@@ -1989,7 +1989,7 @@ def _seat_performer(root: Path) -> tuple[Path, Ledger, Catalog, str]:
 
 
 def _probe_entry_book(root: Path) -> ProducerObservation:
-    """Book a performer's entry on a commenced order, then again unstamped; refused (RP-12 O4).
+    """Book a performer's entry on a commenced order, then again unstamped; refused.
 
     Returns:
         The verified observation.
@@ -2085,10 +2085,10 @@ def _check_discrepancy_identity(
 
 
 def _probe_discrepancy(root: Path, event_type: str = "discrepancy_recorded") -> ProducerObservation:
-    """Record a line on a commenced order and clear it on an entry, each refused once (RP-12 O4).
+    """Record a line on a commenced order and clear it on an entry, each refused once.
 
     The record probe refuses a performer's stamped call recording what it did not find
-    in the work (ruling 172); the clear probe refuses a stamped clear (rulings 114, 172).
+    in the work; the clear probe refuses a stamped clear.
 
     Returns:
         The verified observation.

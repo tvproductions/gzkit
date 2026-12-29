@@ -4,20 +4,20 @@ The lifecycle is requirements model § 13.6 correction 4's, under the operator's
 "Return-to-origin (Rec.)" grammar of 2026-10-22. This verb books `designing` and the side
 states `blocked` and `deferred`, and the return from a side state to its origin; every other
 state has its own writer: `queued` the admission, `specified` the approval, `verified` the work
-path (Path 3; operator, 2026-12-20: "Defer verified to Path 3"), `validated` never, being
+path (operator, 2026-12-20: "Defer verified to Path 3"), `validated` never, being
 derived, `released` the release path, `withdrawn` the withdrawal below. The operator's words are
 booked as the move's evidence. It writes no store file; the read, the check and the booking
 share the ledger's lock.
 
-``gz catalog reopen`` returns an outcome with a bound requirement to `designing`, from any state
-but `withdrawn`, on the operator's words (RP-5 ruling 6 of 2026-10-31; REQ-0026). It names the
-requirements to change and why, and unlocks those and the outcome's own locked fields until a
-later binding. It writes no store file: `gz catalog edit` makes each change.
+``gz catalog reopen`` returns an outcome with a bound requirement to `designing`, from
+any state but `withdrawn`, on the operator's words (REQ-0026). It names the requirements
+to change and why, and unlocks those and the outcome's own locked fields until a later
+binding. It writes no store file: `gz catalog edit` makes each change.
 
 ``gz catalog withdraw`` moves an outcome never released to the terminal `withdrawn`, on the
-operator's words, once no open package names it, and sets it `retired` (RP-5 ruling 7 of
-2026-10-31; REQ-0027). It books first; `--resume` writes `retired` after a failed store write,
-booking nothing, and refuses a record that stands in any other form (REQ-0023).
+operator's words, once no open package names it, and sets it `retired` (REQ-0027). It books first;
+`--resume` writes `retired` after a failed store write, booking nothing, and refuses a record that
+stands in any other form (REQ-0023).
 
 ``gz catalog approve`` books the operator's approval of an outcome's specification
 (requirements model § 13.6 correction 2; the event's shape ruled 2026-12-17, operator "A";
@@ -99,13 +99,13 @@ def catalog_transition_cmd(
     if held.id not in intakes(ledger):
         msg = (
             f"{held.id} has no intake on the ledger: it was never admitted. An outcome moves "
-            "once `uv run gz catalog admit` has admitted it (RP-11 ruling 1). Nothing was booked."
+            "once `uv run gz catalog admit` has admitted it. Nothing was booked."
         )
         raise PolicyBreachError(msg)
     if not operator_text.strip():
         msg = (
             "--operator-text is empty. A move is booked on the operator's words, recorded as its "
-            "evidence (RP-11 Path 1). Re-run with their words, verbatim."
+            "evidence. Re-run with their words, verbatim."
         )
         raise PolicyBreachError(msg)
     try:

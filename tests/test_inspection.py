@@ -1,10 +1,9 @@
-"""The (I) points an order owes, the verb that mints a QAI dispatch, and the gates (RP-12 O6).
+"""The (I) points an order owes, the verb that mints a QAI dispatch, and the gates.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order owes a point at each
-tag hanging and each clearing (rulings 14 and 242); `gz wp inspect` mints the one QAI
-dispatch against an owed point and composes its brief (rulings 236, 245 and 246); a point
-is signed by an accepted inspection with no finding (ruling 247); a hanging point gates
-commencement (ruling 243).
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order owes a point at each tag
+hanging and each clearing; `gz wp inspect` mints the one QAI dispatch against an owed
+point and composes its brief; a point is signed by an accepted inspection with no
+finding; a hanging point gates commencement.
 """
 
 import json
@@ -117,7 +116,7 @@ class _InspectCase(_HangCase):
 
 class OwedPointTests(_HangCase):
     def test_an_unhung_tag_owes_no_point(self) -> None:
-        """Ruling 242: a point is owed at a tag's hanging, so an issued tag owes none."""
+        """A point is owed at a tag's hanging, so an issued tag owes none."""
         self.assertEqual(owed_points(self.ledger, _ORDER), [])
 
     def test_a_hung_tag_owes_its_hanging_point(self) -> None:
@@ -135,7 +134,7 @@ class OwedPointTests(_HangCase):
 
 class ClearingPointTests(_ClearCase):
     def test_a_cleared_tag_owes_its_clearing_point_with_its_events(self) -> None:
-        """Ruling 242: a clearing point carries the tag's four events, the clear among them."""
+        """A clearing point carries the tag's four events, the clear among them."""
         self.clear()
         clearing = next(p for p in owed_points(self.ledger, _ORDER) if p.kind == "clear")
         self.assertEqual(clearing.point_id, f"{self.tag.tag_id}/clear")
@@ -148,7 +147,7 @@ class ClearingPointTests(_ClearCase):
         self.assertEqual(len(unsigned_points(self.ledger, _ORDER, "clear")), 1)
 
     def test_the_clearing_points_brief_quotes_four_events_and_the_removal(self) -> None:
-        """Ruling 246: a clearing's brief carries the tag's issue, hang, clearance and clear."""
+        """A clearing's brief carries the tag's issue, hang, clearance and clear."""
         self.clear()
         point = f"{self.tag.tag_id}/clear"
         request = InspectRequest(
@@ -170,7 +169,7 @@ class ClearingPointTests(_ClearCase):
         self.assertIn(self.tag.removal_procedure.rstrip("."), check)
 
     def test_the_clearing_point_is_unsigned_until_inspected(self) -> None:
-        """Ruling 243: the clearing holds readiness; the red point is owed and holds nothing."""
+        """The clearing holds readiness; the red point is owed and holds nothing."""
         self.clear()
         unsigned = [point.point_id for point in unsigned_points(self.ledger, _ORDER)]
         self.assertEqual(unsigned, [f"{self.tag.tag_id}/clear"])
@@ -216,7 +215,7 @@ class SignedPointTests(_HangCase):
         self.assertEqual(signed_points(self.ledger, _ORDER), {point})
 
     def test_a_refuted_inspection_or_one_with_a_finding_signs_nothing(self) -> None:
-        """Ruling 247: only an accepted inspection with no finding signs its point."""
+        """Only an accepted inspection with no finding signs its point."""
         self.hang()
         point = _hang_point(self.tag.tag_id)
         finding = {"id": "f-1", "kind": "counterexample", "description": "Not isolated."}
@@ -247,7 +246,7 @@ class SignedPointTests(_HangCase):
         self.assertEqual(signed_points(self.ledger, _ORDER), set())
 
     def test_a_second_person_row_naming_a_point_signs_nothing(self) -> None:
-        """Ruling 15: only an inspection signs an (I) mark."""
+        """Only an inspection signs an (I) mark."""
         self.hang()
         self.book_review(_hang_point(self.tag.tag_id), tier="second-person")
         self.assertEqual(signed_points(self.ledger, _ORDER), set())
@@ -255,7 +254,7 @@ class SignedPointTests(_HangCase):
 
 class InspectTests(_InspectCase):
     def test_the_verb_books_a_qai_dispatch_whose_subject_is_the_point(self) -> None:
-        """Rulings 236 and 245: the runtime mints the QAI dispatch, its subject the point."""
+        """The runtime mints the QAI dispatch, its subject the point."""
         self.hang()
         point = _hang_point(self.tag.tag_id)
         inspection = self.inspect(point)
@@ -267,7 +266,7 @@ class InspectTests(_InspectCase):
         self.assertEqual(inspection.event.dispatch_id, row["dispatch_id"])
 
     def test_the_brief_carries_the_line_the_events_the_check_and_the_envelope(self) -> None:
-        """Ruling 246: the brief is the point's events and its check, none the coordinator's."""
+        """The brief is the point's events and its check, none the coordinator's."""
         self.hang()
         inspection = self.inspect(_hang_point(self.tag.tag_id))
         lines = inspection.brief.splitlines()
@@ -287,7 +286,7 @@ class InspectTests(_InspectCase):
         self.assertIn(self.tag.position, check)
 
     def test_a_point_not_owed_is_refused(self) -> None:
-        """Rulings 245 and 268: an unhung tag owes no point, and a malformed id names none."""
+        """An unhung tag owes no point, and a malformed id names none."""
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "owes no point")
         self.assert_inspect_refused("TAG-0001-x/red", "owes no point")
         for point in ("TAG-0001-x/final", "RO-0001-import"):
@@ -306,7 +305,7 @@ class InspectTests(_InspectCase):
         self.assert_inspect_refused(point, str(live))
 
     def test_a_voided_or_spent_dispatch_leaves_the_point_open(self) -> None:
-        """Ruling 241: a dispatch signs one review; a refuted round takes a new dispatch."""
+        """A dispatch signs one review; a refuted round takes a new dispatch."""
         self.hang()
         point = _hang_point(self.tag.tag_id)
         voided = str(self.inspect(point).event.dispatch_id)
@@ -336,7 +335,7 @@ class InspectTests(_InspectCase):
                 self.assert_inspect_refused(point, failed, work_package=package)
 
     def test_an_order_whose_package_is_not_a_repair_package_is_refused(self) -> None:
-        """Ruling 245: an (I) point is owed by a repair package's order alone."""
+        """An (I) point is owed by a repair package's order alone."""
         self.hang()
         packages = [
             held.model_copy(update={"kind": "work"}) if held.id == _REPAIR else held
@@ -350,7 +349,7 @@ class InspectTests(_InspectCase):
         self.assert_inspect_refused(_hang_point(self.tag.tag_id), "model tier", model=" ")
 
     def test_a_hanging_point_after_commencement_is_refused_for_the_orders_state(self) -> None:
-        """Rulings 14 and 243: a hanging is inspected before commencement alone."""
+        """A hanging is inspected before commencement alone."""
         self.hang()
         point = _hang_point(self.tag.tag_id)
         sign_points(self.ledger, _ORDER)
@@ -358,7 +357,7 @@ class InspectTests(_InspectCase):
         self.assert_inspect_refused(point, "inspected while its order is frozen")
 
     def test_a_blocked_order_takes_no_inspection(self) -> None:
-        """Rulings 13 and 59: an order held by a stop takes no dispatch, a QAI's included."""
+        """An order held by a stop takes no dispatch, a QAI's included."""
         self.hang()
         block = BlockRequest(
             work_package=_REPAIR,
@@ -372,7 +371,7 @@ class InspectTests(_InspectCase):
 
 
 class StoppedOrderTests(_InspectCase):
-    """Ruling 250: a stopped order's points stay inspectable until its package closes."""
+    """A stopped order's points stay inspectable until its package closes."""
 
     def stop_and_commence(self) -> None:
         block = BlockRequest(
@@ -403,7 +402,7 @@ class StoppedOrderTests(_InspectCase):
 
 class AcceptedClearingTests(_ClearCase):
     def test_an_accepted_orders_uncarried_clearing_is_refused(self) -> None:
-        """Rulings 243 and 249: off its commenced order only a carried clearing is admitted."""
+        """Off its commenced order only a carried clearing is admitted."""
         self.clear()
         self.seat_move("commenced", "accepted", acceptance_ready=True)
         request = InspectRequest(
@@ -430,7 +429,7 @@ class CommencementGateTests(_HangCase):
         return _raised(lambda: record_order_transition(self.catalog, self.ledger, move))
 
     def test_a_hung_tag_with_no_inspection_holds_commencement(self) -> None:
-        """Ruling 243: no work runs on an isolation no inspector has checked."""
+        """No work runs on an isolation no inspector has checked."""
         self.hang()
         before = _rows(self.path)
         refusal = self.commence()
@@ -446,7 +445,7 @@ class CommencementGateTests(_HangCase):
 
 
 class RedWitnessPointTests(_ClearCase):
-    """Rulings 266 and 270: a tag cleared on a control surface owes a red witness."""
+    """A tag cleared on a control surface owes a red witness."""
 
     def test_a_cleared_control_tag_owes_its_red_witness_after_its_clearing(self) -> None:
         self.clear()
@@ -499,7 +498,7 @@ class RedWitnessPointTests(_ClearCase):
         self.assertEqual(_rows(self.path), before)
 
     def test_a_red_point_without_its_pair_receipt_is_refused(self) -> None:
-        """Ruling 274: a red witness is inspected on its pair, written by `gz arb pair`."""
+        """A red witness is inspected on its pair, written by `gz arb pair`."""
         self.clear()
         self.assert_red_refused(None, "gz arb pair --commit <sha>")
 
@@ -541,7 +540,7 @@ class RedWitnessPointTests(_ClearCase):
 
 
 class PathTagRedWitnessTests(_ClearCase):
-    """Ruling 266: a path tag's clearing restores no control, so it owes no red witness."""
+    """A path tag's clearing restores no control, so it owes no red witness."""
 
     @override
     def issue(self, session: str | None = _SESSION, **fields: object) -> TagIssuedEvent:
@@ -554,10 +553,10 @@ class PathTagRedWitnessTests(_ClearCase):
 
 
 class DeclaredControlPointTests(_TagCase):
-    """Rulings 266 and 268: each control a freeze declares owes a red witness, tagless."""
+    """Each control a freeze declares owes a red witness, tagless."""
 
     def test_a_malformed_declared_control_names_the_void_that_recovers_it(self) -> None:
-        """Ruling 212's pattern: an unreadable row names its repair (O6 finding 18)."""
+        """The ruling's pattern: an unreadable row names its repair (O6 finding 18)."""
         # given a frozen row whose declared control its model does not admit
         frozen = OrderTransitionedEvent.model_validate(
             {"event": "order_transitioned", "id": _ORDER, "order": _ORDER,
@@ -594,7 +593,7 @@ class DeclaredControlPointTests(_TagCase):
         self.assertEqual(owed[0].control, control)
 
     def test_a_rule_red_point_is_refused_even_on_a_paired_code_receipt(self) -> None:
-        """Ruling 270: a skill's or rule's red point waits on RP-13's self-test receipt."""
+        """A skill's or rule's red point waits on RP-0013's self-test receipt."""
         for kind, name in (("rule", "mx-mode"), ("skill", "gz-wp")):
             with self.subTest(kind=kind):
                 point = f"{_ORDER}/red/{kind}:{name}"
@@ -648,11 +647,11 @@ class DeclaredControlPointTests(_TagCase):
                     )
                 )
                 self.assertIsInstance(raised, InspectionError)
-                self.assertIn("RP-13", str(raised))
+                self.assertIn("its declared self-test's receipt, which", str(raised))
                 self.assertEqual(_rows(self.path), before)
 
     def test_a_declared_red_point_waits_for_commencement(self) -> None:
-        """Ruling 266: a red witness is inspected while its order is commenced."""
+        """A red witness is inspected while its order is commenced."""
         self.move(
             "frozen",
             baseline=(BaselinedReq(req="REQ-0001-stamp", revision=1),),
@@ -702,7 +701,7 @@ class DeclaredControlPointTests(_TagCase):
 
 
 class FinalPointTests(_ClearCase):
-    """Rulings 271 and 273: the final point is owed once every other point is signed."""
+    """The final point is owed once every other point is signed."""
 
     def mint(self, point: str) -> Inspection:
         request = InspectRequest(
@@ -734,7 +733,7 @@ class FinalPointTests(_ClearCase):
         self.assertIsNotNone(final)
 
     def test_the_final_refusal_names_only_the_points_still_unsigned(self) -> None:
-        """Ruling 271: the final waits on the unsigned points, and names those alone."""
+        """The final waits on the unsigned points, and names those alone."""
         self.clear()
         sign_points(self.ledger, _ORDER, "hang")
         raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
@@ -761,8 +760,8 @@ class FinalPointTests(_ClearCase):
         self.assertIn(f"gz wp order show {_ORDER}", check)
 
     def test_a_final_before_the_orders_last_tag_out_row_counts_for_nothing(self) -> None:
-        """Ruling 281: a final judges the record as it stands, so a later clear unsigns it."""
-        # given a final signed while the tag still hangs, as a stopped order's may be (250)
+        """A final judges the record as it stands, so a later clear unsigns it."""
+        # given a final signed while the tag still hangs, as a stopped order's may be
         sign_points(self.ledger, _ORDER, "hang")
         sign_final(self.ledger, _ORDER)
         self.assertTrue(final_signed(self.ledger, _ORDER), "precondition: the final is signed")
@@ -775,7 +774,7 @@ class FinalPointTests(_ClearCase):
         self.assertTrue(final_signed(self.ledger, _ORDER))
 
     def test_a_final_a_later_tag_out_unsigned_is_minted_again(self) -> None:
-        """Ruling 281: the new final a later clear makes owed can be inspected (spec A)."""
+        """The new final a later clear makes owed can be inspected (spec A)."""
         # given a final signed before the tag cleared, then the cleared tag's points signed
         sign_points(self.ledger, _ORDER, "hang")
         sign_final(self.ledger, _ORDER)
@@ -796,7 +795,7 @@ class FinalPointTests(_ClearCase):
 
 
 class PointGrammarTests(unittest.TestCase):
-    """Rulings 245, 268 and 271: the five shapes of an (I) point's id, and no other."""
+    """The five shapes of an (I) point's id, and no other."""
 
     def test_each_ruled_shape_is_a_point(self) -> None:
         for point in (
@@ -825,7 +824,7 @@ class PointGrammarTests(unittest.TestCase):
                 self.assertFalse(is_point_id(point))
 
     def test_the_ledger_schemas_point_patterns_are_the_code_grammar(self) -> None:
-        """Rulings 245, 268 and 271: the schema's copies of the point grammar cannot drift.
+        """The schema's copies of the point grammar cannot drift.
 
         `acceptance_recorded` and `discrepancy_recorded` each restate the point pattern in
         `src/gzkit/schemas/ledger.json`; a replay validates rows against them, so a grammar
@@ -843,14 +842,14 @@ class PointGrammarTests(unittest.TestCase):
 
 
 class _RefutedHangCase(_InspectCase):
-    """A frozen order whose hanging point is refuted, its deficiency standing (ruling 252)."""
+    """A frozen order whose hanging point is refuted, its deficiency standing."""
 
     _FINDING = InspectorFinding(finding_id="F-1", description="The hook still fires.")
 
     def refuted(self, *, stop: bool = True) -> tuple[str, str]:
         """Hang two tags, then book the hanging point's refutation as its import books it.
 
-        With *stop* false the lines are booked and no deficiency stands (ruling 265).
+        With *stop* false the lines are booked and no deficiency stands.
 
         Returns:
             The refuted point and the other tag's point.
@@ -887,7 +886,7 @@ class _RefutedHangCase(_InspectCase):
 
 
 class ReInspectionTests(_RefutedHangCase):
-    """Rulings 252 to 254: the buy-back is the re-inspection of the point left unsigned."""
+    """The buy-back is the re-inspection of the point left unsigned."""
 
     def test_the_deficiency_admits_the_re_inspection_of_its_point(self) -> None:
         point, _ = self.refuted()

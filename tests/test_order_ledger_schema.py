@@ -1,6 +1,6 @@
 """The ledger schema witnesses what the order writer requires at accepted and closed.
 
-RP-12 rulings 73 and 86 have the order writer refuse an ``accepted`` move that books
+the rulings have the order writer refuse an ``accepted`` move that books
 no ``acceptance_ready`` and a ``closed`` move with no Gate 5 attestor and words; the
 schema's conditional rules hold the same at Layer 2, so a row the writer would refuse
 fails ``gz validate --ledger`` (the docs review of O2 task 4, finding 15).
@@ -38,7 +38,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
         )
 
     def test_an_accepted_row_booking_no_readiness_fails(self) -> None:
-        """Ruling 86: an accepted move books whether the order read ready."""
+        """An accepted move books whether the order read ready."""
         found = self.messages(from_state="commenced", to_state="accepted")
         self.assertTrue(any("acceptance_ready" in m and "accepted" in m for m in found), found)
 
@@ -55,14 +55,14 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
         )
 
     def test_a_closed_row_with_no_attestor_fails(self) -> None:
-        """Ruling 73: an order closes only through Gate 5, on an attestor's words."""
+        """An order closes only through Gate 5, on an attestor's words."""
         found = self.messages(
             from_state="opened", to_state="closed", decision="terminate", attestation_text="x"
         )
         self.assertTrue(any("attestor" in m and "closed" in m for m in found), found)
 
     def test_each_decision_requires_its_own_field(self) -> None:
-        """Ruling 73: proceed, redirect and pause each carry the field the decision names."""
+        """Proceed, redirect and pause each carry the field the decision names."""
         for decision, field in (
             ("proceed", "residual_risk"),
             ("redirect", "superseded_by"),
@@ -98,7 +98,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
         self.assertEqual(self.frozen_messages(good), [])
 
     def test_a_malformed_declared_control_fails(self) -> None:
-        """Rulings 268 and 269: the schema holds a declared control to its model's shape.
+        """The schema holds a declared control to its model's shape.
 
         A row the schema admitted but the model refused raised in every owed-point read,
         commencement, readiness, Gate 5 and the package's close (O6's inspection, finding 18).
@@ -115,7 +115,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
                 self.assertNotEqual(self.frozen_messages(broken), [])
 
     def test_an_accepted_row_booking_null_readiness_fails(self) -> None:
-        """Ruling 86: readiness is booked as true or false, never left null."""
+        """Readiness is booked as true or false, never left null."""
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "ledger.jsonl"
             event = OrderTransitionedEvent.model_validate(
@@ -128,7 +128,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
         self.assertTrue(any("acceptance_ready" in m for m in found), found)
 
     def test_a_closed_row_with_blank_gate_5_words_fails(self) -> None:
-        """Ruling 73: the attestor and the operator's words are never blank."""
+        """The attestor and the operator's words are never blank."""
         gate_5 = {
             "from_state": "opened",
             "to_state": "closed",
@@ -142,7 +142,7 @@ class TestOrderRowsAgainstTheSchema(unittest.TestCase):
                 self.assertTrue(any(field in m for m in found), found)
 
     def test_each_decisions_own_field_is_never_blank(self) -> None:
-        """Ruling 73: the field a decision names carries words, not an empty string."""
+        """The field a decision names carries words, not an empty string."""
         for decision, field in (
             ("proceed", "residual_risk"),
             ("redirect", "superseded_by"),

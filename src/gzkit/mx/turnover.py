@@ -1,13 +1,13 @@
-"""The shift turnover's three views, read as the ledger stood at an instant (RP-12 O7 task 1).
+"""The shift turnover's three views, read as the ledger stood at an instant.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: while the hangar is open a
-session relief is a shift turnover (C11), and ruling 19 has `gz handoff create` compose
+session relief is a shift turnover (C11), and the ruling has `gz handoff create` compose
 its § Shift turnover from three views and `gz check`'s own `Handoff turnover replay` step
-replay the ledger to each handoff's timestamp (ruling 295). Both read the views here: the
-tags hung and not cleared, each with its holder (ruling 4); the findings awaiting buy-back,
-the open inspector's lines alone (rulings 16 and 284); and the orders from commencement to
-close, each with the stops holding it (ruling 283). An instant reads the ledger as it stood
-then: its rows to that instant, netted only by the corrections booked by then (ruling 285).
+replay the ledger to each handoff's timestamp. Both read the views here: the
+tags hung and not cleared, each with its holder; the findings awaiting buy-back,
+the open inspector's lines alone; and the orders from commencement to
+close, each with the stops holding it. An instant reads the ledger as it stood
+then: its rows to that instant, netted only by the corrections booked by then.
 A view that cannot be read refuses; it never reads as empty.
 """
 
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-#: The order states ruling 283 turns over: from commencement to close.
+#: The order states the ruling turns over: from commencement to close.
 TurnoverState = Literal["commenced", "accepted"]
 _TURNED_OVER: tuple[TurnoverState, ...] = ("commenced", "accepted")
 
@@ -56,7 +56,7 @@ def _refuse(message: str) -> NoReturn:
 
 
 _READ_ONLY = (
-    "The ledger read as it stood at an instant is a read-only view (RP-12 ruling 285); "
+    "The ledger read as it stood at an instant is a read-only view; "
     "nothing was written. Write through the ledger itself."
 )
 
@@ -72,7 +72,7 @@ def _aware(instant: datetime) -> datetime:
 
 
 def _voided_ever(rows: list[tuple[LedgerEvent, datetime | None]]) -> set[SubjectKey]:
-    """Read the rows a correction voids, whenever it was booked (ruling 293).
+    """Read the rows a correction voids, whenever it was booked.
 
     A row whose ``ts`` does not parse stood at no instant, so a void of it reaches every
     instant; it is read over the whole history, never only the corrections by then.
@@ -112,8 +112,8 @@ def _unplaced(row: LedgerEvent, instant: datetime) -> NoReturn:
     _refuse(
         f"The ledger's {row.event} row {row.id!r} carries a ts that does not parse "
         f"({row.ts!r}), so it cannot be placed before or after {instant.isoformat()} and the "
-        f"ledger cannot be read as it stood then (RP-12 rulings 285 and 286). Void the row with "
-        f"`{command}`; a void of it reaches every instant (ruling 293), and the read goes on."
+        f"ledger cannot be read as it stood then. Void the row with "
+        f"`{command}`; a void of it reaches every instant, and the read goes on."
     )
 
 
@@ -135,15 +135,15 @@ class _ReadOnlyLedger(Ledger):
 
 
 class _LedgerAt(_ReadOnlyLedger):
-    """A read-only view of a ledger as it stood at an instant (ruling 285).
+    """A read-only view of a ledger as it stood at an instant.
 
     Its history is the source's rows whose ``ts`` is at or before the instant, so every
     reader built on the ledger (the live stream, the evidence stream, ``query``) nets
     only the corrections booked by then. A row whose ``ts`` cannot be read cannot be
     placed before or after the instant, so the view refuses rather than guess, unless a
-    correction voids it, whenever booked, since such a row stood at no instant (ruling
-    293); a correction whose own ``ts`` does not parse is inert and is left out. Every
-    write path the ledger exposes is refused.
+    correction voids it, whenever booked, since such a row stood at no instant; a correction whose
+    own ``ts`` does not parse is inert and is left out. Every write path the ledger exposes is
+    refused.
     """
 
     def __init__(self, source: Ledger, instant: datetime) -> None:
@@ -162,7 +162,7 @@ class _LedgerAt(_ReadOnlyLedger):
                     # A correction whose own ts does not parse is inert (`is_well_formed`
                     # refuses it, and no correction voids a correction); any other row
                     # that cannot be placed stood at no instant, so a void of it, booked
-                    # whenever, drops it here, and without one the view refuses (293).
+                    # whenever, drops it here, and without one the view refuses.
                     if row.event != CORRECTION_EVENT and subject_key(row) not in voided:
                         _unplaced(row, self._instant)
                     continue
@@ -176,7 +176,7 @@ def ledger_at(ledger: Ledger, instant: datetime) -> Ledger:
     """Read *ledger* as it stood at *instant*: its rows to then, corrected only by then.
 
     A row that cannot be placed in time is dropped by a void booked at any time, since it
-    stood at no instant (ruling 293).
+    stood at no instant.
 
     A naive *instant* is read as UTC, as the ledger reads a naive ``ts``.
 
@@ -188,7 +188,7 @@ def ledger_at(ledger: Ledger, instant: datetime) -> Ledger:
 
 
 class TurnoverTag(BaseModel):
-    """A tag hung and not cleared at the instant, and its holder (ruling 4)."""
+    """A tag hung and not cleared at the instant, and its holder."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -201,7 +201,7 @@ class TurnoverTag(BaseModel):
 
 
 class TurnoverFinding(BaseModel):
-    """An open inspector's line at the instant, a finding awaiting buy-back (ruling 284)."""
+    """An open inspector's line at the instant, a finding awaiting buy-back."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -214,7 +214,7 @@ class TurnoverFinding(BaseModel):
 
 
 class TurnoverOrder(BaseModel):
-    """An order from commencement to close at the instant, and its holding stops (283)."""
+    """An order from commencement to close at the instant, and its holding stops."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -225,7 +225,7 @@ class TurnoverOrder(BaseModel):
 
 
 class Turnover(BaseModel):
-    """The three views a shift turnover is composed from, as of one instant (ruling 19)."""
+    """The three views a shift turnover is composed from, as of one instant."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -239,7 +239,7 @@ def _tags(ledger: Ledger) -> tuple[TurnoverTag, ...]:
     try:
         hangs, clears = tag_hangs(ledger), tag_clears(ledger)
     except TagOutError as exc:
-        _refuse(f"The turnover's tags view cannot be read (RP-12 ruling 19): {exc}")
+        _refuse(f"The turnover's tags view cannot be read: {exc}")
     return tuple(
         TurnoverTag(
             tag_id=hang.tag_id,
@@ -258,7 +258,7 @@ def _findings(ledger: Ledger) -> tuple[TurnoverFinding, ...]:
     try:
         lines = discrepancy_list(ledger)
     except DiscrepancyError as exc:
-        _refuse(f"The turnover's findings view cannot be read (RP-12 ruling 19): {exc}")
+        _refuse(f"The turnover's findings view cannot be read: {exc}")
     return tuple(
         TurnoverFinding(
             discrepancy_id=item.record.discrepancy_id,
@@ -280,7 +280,7 @@ def _last_moves(ledger: Ledger) -> dict[str, OrderTransitionedEvent]:
             move = OrderTransitionedEvent.model_validate(row.model_dump())
         except ValidationError as exc:
             _refuse(
-                "The turnover's orders view cannot be read (RP-12 ruling 19): "
+                "The turnover's orders view cannot be read: "
                 + malformed_row_message(row, exc, "no order's state can be read", ruling=19)
             )
         last[move.order] = move
@@ -295,7 +295,7 @@ def _stops(ledger: Ledger, work_package: str, order: str) -> tuple[Hold, ...]:
     except (WorkPackageLedgerError, TagOutError, ValidationError, KeyError) as exc:
         _refuse(
             f"The turnover's orders view cannot read the stops holding {order} "
-            f"(RP-12 ruling 283): {exc!r}. A malformed stop row is recovered by voiding it with "
+            f": {exc!r}. A malformed stop row is recovered by voiding it with "
             "`uv run gz ledger correct`, never by editing the ledger."
         )
 
@@ -318,7 +318,7 @@ def _orders(ledger: Ledger) -> tuple[TurnoverOrder, ...]:
 
 
 def read_turnover(ledger: Ledger, instant: datetime) -> Turnover:
-    """Read the shift turnover's three views as the ledger stood at *instant* (ruling 19).
+    """Read the shift turnover's three views as the ledger stood at *instant*.
 
     A view the ledger cannot supply refuses with :class:`TurnoverError`; nothing reads as
     empty in its place. A naive *instant* is read as UTC.
@@ -338,7 +338,7 @@ def read_turnover(ledger: Ledger, instant: datetime) -> Turnover:
     )
 
 
-#: The section's three view headings, each followed by its entries (ruling 19).
+#: The section's three view headings, each followed by its entries.
 TAGS_HEADING = "Tags hung and not cleared"
 FINDINGS_HEADING = "Findings awaiting buy-back"
 ORDERS_HEADING = "Orders from commencement to close"
@@ -349,7 +349,7 @@ _ENTRY_RE = re.compile(r"^- `([^`]+)`")
 
 
 class HandedOver(BaseModel):
-    """The entry ids a written § Shift turnover names, each view apart (ruling 19)."""
+    """The entry ids a written § Shift turnover names, each view apart."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -394,7 +394,7 @@ def _order_line(order: TurnoverOrder) -> str:
 
 
 def render_turnover(turnover: Turnover, notes: Sequence[str] = ()) -> str:
-    """Write § Shift turnover's body from the three views, the author's notes after (19).
+    """Write § Shift turnover's body from the three views, the author's notes after.
 
     Each entry is a bullet led by its id in backticks, under its view's heading, and an
     empty view reads ``- none``; the notes follow under their own heading, so a note
@@ -413,7 +413,7 @@ def render_turnover(turnover: Turnover, notes: Sequence[str] = ()) -> str:
     lines = [
         (
             f"Composed from the ledger as it stood at {turnover.instant.isoformat()} "
-            "(RP-12 rulings 19 and 285); an entry is never removed by hand."
+            "; an entry is never removed by hand."
         ),
     ]
     for heading, entries in views:
@@ -481,12 +481,12 @@ def turnover_body(content: str) -> str:
     return rest[: nxt.start()] if nxt else rest
 
 
-#: How an entry stands at resume against the turnover handed over (ruling 288).
+#: How an entry stands at resume against the turnover handed over.
 ReviewStatus = Literal["standing", "new", "gone"]
 
 
 class ReviewEntry(BaseModel):
-    """One entry of a view, read now or handed over, and how it stands (ruling 288)."""
+    """One entry of a view, read now or handed over, and how it stands."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -497,7 +497,7 @@ class ReviewEntry(BaseModel):
 
 
 class TurnoverReview(BaseModel):
-    """The turnover handed over beside the views read now, for the relief's review (288)."""
+    """The turnover handed over beside the views read now, for the relief's review."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -521,7 +521,7 @@ def _reviewed(handed: tuple[str, ...], now: tuple[str, ...]) -> tuple[ReviewEntr
 
 
 def review_turnover(handed: HandedOver | None, now: Turnover) -> TurnoverReview:
-    """Set the turnover handed over beside the views read now (ruling 288).
+    """Set the turnover handed over beside the views read now.
 
     *handed* is None when the resumed handoff carried no turnover; every entry read now
     is then new.
@@ -543,7 +543,7 @@ def review_turnover(handed: HandedOver | None, now: Turnover) -> TurnoverReview:
 
 
 #: The rows the replay reads: the tags' hangs and clears, the MX sessions' opens and
-#: closes, and the corrections that may void any of them (ruling 19, refusal 7).
+#: closes, and the corrections that may void any of them.
 _REPLAY_EVENTS = frozenset(
     {"tag_hung", "tag_cleared", "mx_session_opened", "mx_session_closed", CORRECTION_EVENT}
 )
@@ -576,11 +576,11 @@ def _hangar_open(view: Ledger) -> bool:
 
 
 def hangar_open_at(ledger: Ledger, instant: datetime) -> bool:
-    """Say whether an MX session was open in *ledger* as it stood at *instant* (289, 298).
+    """Say whether an MX session was open in *ledger* as it stood at *instant*.
 
     The one predicate for a hangar handoff: the replay judges a handoff by it, and
     ``gz handoff create`` composes § Shift Turnover by it, so a handoff gz writes always
-    passes its replay, whatever the marker says (ruling 298). It reads the replay's rows
+    passes its replay, whatever the marker says. It reads the replay's rows
     alone, the tag, session and correction events, so a row of any other event never
     decides it. A ledger that holds, as it stood then, one of those rows the view cannot
     place refuses as the view does, with TurnoverError; a ledger line that cannot be read
@@ -594,12 +594,12 @@ def hangar_open_at(ledger: Ledger, instant: datetime) -> bool:
     return _hangar_open(ledger_at(_Rows(ledger.path, rows), instant))
 
 
-#: A handoff's file name leads with the instant `gz handoff create` wrote it (ruling 290).
+#: A handoff's file name leads with the instant `gz handoff create` wrote it.
 _FILE_INSTANT_RE = re.compile(r"^(\d{8}T\d{6}Z)-")
 
 
 def file_instant(name: str) -> datetime | None:
-    """Read the instant a handoff's file name carries, to the second (ruling 290).
+    """Read the instant a handoff's file name carries, to the second.
 
     Returns:
         The aware instant, or None when the name carries none.
@@ -641,7 +641,7 @@ def handoff_instants(stated: datetime | None, named: datetime | None) -> tuple[d
 
 
 class TurnoverReplay:
-    """Replay the ledger to each hangar handoff's instants (rulings 19, 289 and 290).
+    """Replay the ledger to each hangar handoff's instants.
 
     Built once over the ledger's tag, session and correction rows, then asked of each
     handoff in turn, so a corpus is replayed without re-reading the ledger. A ledger the
@@ -665,10 +665,10 @@ class TurnoverReplay:
         """Name what a handoff placed at *instants* fails to turn over.
 
         A hangar handoff, one written while an MX session was open as the ledger stood
-        at any of its instants, is judged at each such instant by the same rule (rulings
-        289 and 290): every tag hung and not cleared then must be named under its
-        turnover's tags heading, a missing turnover naming none. A handoff carrying more
-        than one turnover heading cannot say which it handed over, and is named for that.
+        at any of its instants, is judged at each such instant by the same rule: every
+        tag hung and not cleared then must be named under its turnover's tags heading, a
+        missing turnover naming none. A handoff carrying more than one turnover heading
+        cannot say which it handed over, and is named for that.
 
         Returns:
             One reason per omission; empty when the handoff turns over every hung tag at

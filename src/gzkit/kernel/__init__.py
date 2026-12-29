@@ -3,7 +3,7 @@
 A sibling of ``core/`` that imports stdlib and Pydantic only and holds no gzkit
 governance concept (``docs/governance/hexagonal-architecture.md`` § The packages).
 The name ``kernel`` is a draft, held open by the hexagonal specification run until
-its diamond 2 (RP-15 tranche 6, ruled 2026-11-12).
+its diamond 2 (ruled 2026-11-12).
 """
 
 from gzkit.kernel.bases import Command, DomainEvent, Dto, Entity, Query, ValueObject

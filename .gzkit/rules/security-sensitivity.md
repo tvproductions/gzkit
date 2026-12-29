@@ -10,7 +10,7 @@ description: Security-sensitivity third axis of attestation rigor (ADR-0.0.22).
 
 # Security Sensitivity (gzkit)
 
-> **Rule version:** `0.7.0` — § Heightened walkthrough carries the checklist `gz obpi complete` reads, and drops the co-presence proxy gate ADR-0.0.36 removed (RP-7 held ruling H4, operator, 2026-11-13: *"A: Add checklist now"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#security-sensitivitymd).
+> **Rule version:** `0.7.0` — § Heightened walkthrough carries the checklist `gz obpi complete` reads, and drops the co-presence proxy gate ADR-0.0.36 removed (operator, 2026-11-13: *"A: Add checklist now"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#security-sensitivitymd).
 
 ## Invariant
 

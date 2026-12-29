@@ -101,7 +101,7 @@ class TestHumanMode(unittest.TestCase):
 
 
 class TestVerbatimEmit(unittest.TestCase):
-    """A relayed block prints as written, unwrapped (RP-12 ruling 246)."""
+    """A relayed block prints as written, unwrapped."""
 
     def test_a_line_past_the_width_is_not_wrapped_and_brackets_survive(self) -> None:
         fmt = OutputFormatter("human")

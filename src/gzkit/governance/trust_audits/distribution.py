@@ -182,7 +182,7 @@ def wheel_shipped_files(project_root: Path, *, missing_ok: bool = False) -> set[
     uv_build has no wheel includes: the wheel is the module under
     ``module-root`` minus ``source-exclude``, ``wheel-exclude`` and uv's own
     defaults, so the prediction walks that tree rather than any glob list
-    (RO-9 tranche 3, `docs/governance/RP-0009-astral-toolchain.md`).
+    (`docs/governance/RP-0009-astral-toolchain.md`).
     Static by contract: no build runs (REQ-0.0.32-07-07).
 
     A project not built by uv_build ships nothing this predictor can model, so it

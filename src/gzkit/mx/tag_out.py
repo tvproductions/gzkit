@@ -1,22 +1,20 @@
-"""The tag-out log's writer and reducer (RP-12 O3 task 2).
+"""The tag-out log's writer and reducer.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
-ledger events, the open log a derived view (ruling 4). The coordinator issues a
-tag as Authorizing Officer (ruling 6), and its `tag_issued` event carries the
-whole line item (rulings 5 and 120): Danger or Caution, the surface as a typed
-`<kind>:<name>` resolved against the registry that holds that kind today
-(rulings 112 and 123), the position it is to be hung in, the hazard, the removal
-procedure, the source (ruling 124), the check level (ruling 113) and the open MX
-session, which holds the tag and is the coordinator's mark (rulings 3 and 114).
-Its id is `TAG-nnnn-<slug>` (ruling 111).
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is ledger events,
+the open log a derived view. The coordinator issues a tag as Authorizing Officer, and
+its `tag_issued` event carries the whole line item: Danger or Caution, the surface as a
+typed `<kind>:<name>` resolved against the registry that holds that kind today, the
+position it is to be hung in, the hazard, the removal procedure, the source, the check
+level and the open MX session, which holds the tag and is the coordinator's mark. Its id
+is `TAG-nnnn-<slug>`.
 
 The writer sits beside the marker and the lease, since the MX session holds the
-tag (ruling 119). It takes the catalog, the ledger, the open session's id and the
-surface registry as parameters (ruling 128), and reads neither the marker nor a registry nor
+tag. It takes the catalog, the ledger, the open session's id and the
+surface registry as parameters, and reads neither the marker nor a registry nor
 the filesystem itself (`.gzkit/rules/hexagonal-architecture.md` rule 4). A
 refusal writes nothing. The typed row readers and `TagOutError` live in the leaf
 `gzkit.mx.tag_rows`, so the order and package ledgers this module imports can
-read tags too (ruling 141); `TagOutError` is re-exported here.
+read tags too; `TagOutError` is re-exported here.
 """
 
 import re
@@ -66,26 +64,26 @@ if TYPE_CHECKING:
     from gzkit.ledger import Ledger
     from gzkit.models.catalog import Catalog, Order, WorkPackage
 
-#: The check levels a tag is issued under, C and D, the two that disconnect (ruling 113).
+#: The check levels a tag is issued under, C and D, the two that disconnect.
 _CHECK_LEVELS: frozenset[str] = frozenset(get_args(TagCheckLevel))
-#: The order states a tag is issued in (ruling 121).
+#: The order states a tag is issued in.
 _ISSUABLE: frozenset[str | None] = frozenset({"opened", "frozen"})
-#: The positions a clear may find a surface in, hung ones or back `on` (ruling 140).
+#: The positions a clear may find a surface in, hung ones or back `on`.
 POSITIONS_FOUND: tuple[str, ...] = get_args(TagPositionFound)
-#: The kinds a surface is written with, each resolved by today's registry (ruling 112).
+#: The kinds a surface is written with, each resolved by today's registry.
 SURFACE_KINDS: tuple[str, ...] = get_args(TagSurfaceKind)
-#: How each kind's registry spells a name (ruling 123), the refusal's next step.
+#: How each kind's registry spells a name, the refusal's next step.
 _SPELLING: dict[str, str] = {
     "validator": "a `gz validate` scope in its flag's spelling, `validator:hexagon-tests`",
     "check": "a `gz check` step's name in lower case, spaces hyphenated, `check:module-size`",
     "hook": (
         "a hook script .claude/settings.json registers or a hook id .pre-commit-config.yaml "
-        "declares, bare or as `hook:settings:<script>` or `hook:pre-commit:<id>` (ruling 127); "
+        "declares, bare or as `hook:settings:<script>` or `hook:pre-commit:<id>`; "
         "a guard is tagged as the `check:` step that runs it"
     ),
     "path": "a path in the tree, repo-relative with forward slashes, `path:src/gzkit/ledger.py`",
 }
-#: The issue's line item a hang copies from the ledger, typing none of it (ruling 120).
+#: The issue's line item a hang copies from the ledger, typing none of it.
 LINE_ITEM: tuple[str, ...] = (
     "order",
     "work_package",
@@ -99,12 +97,12 @@ LINE_ITEM: tuple[str, ...] = (
     "source",
     "check_level",
 )
-#: A tag's slug: lowercase words joined by hyphens, as an order's (rulings 43 and 111).
+#: A tag's slug: lowercase words joined by hyphens, as an order's.
 _SLUG = re.compile(f"^{SLUG_PATTERN}$")
 
 
 class SurfaceRegistry(Protocol):
-    """The port the writer resolves a surface through (RP-12 rulings 112, 119 and 123).
+    """The port the writer resolves a surface through.
 
     The caller backs it with today's registries: `gz validate`'s scopes, `gz
     check`'s steps, the hooks `.claude/settings.json` registers and the ids
@@ -123,33 +121,33 @@ class TagIssue(BaseModel):
 
     slug: str = Field(..., description="The last part of the tag's id, TAG-nnnn-<slug>")
     order: str = Field(..., description="The order the tag is issued on, RO-/WO-nnnn-<slug>")
-    tag_class: TagClass = Field(..., description="Danger or Caution (ruling 5)")
-    surface: str = Field(..., description="The surface, <kind>:<name> (ruling 112)")
+    tag_class: TagClass = Field(..., description="Danger or Caution")
+    surface: str = Field(..., description="The surface, <kind>:<name>")
     position: TagPosition = Field(..., description="The position it is to be hung in")
     hazard: str = Field(..., description="The hazard the tag guards against")
     removal_procedure: str = Field(..., description="How it is removed, legible to anyone")
-    source: TagSource = Field(..., description="What the tag is hung for (ruling 124)")
-    check_level: str = Field(..., description="The check level, C or D (ruling 113)")
+    source: TagSource = Field(..., description="What the tag is hung for")
+    check_level: str = Field(..., description="The check level, C or D")
 
 
 class Tag(BaseModel):
     """One tag as the log reads it: its issue, its hang, and whether it is open.
 
-    A hung tag reads open until it is cleared, whatever its order's state (ruling
-    129); an unhung tag reads closed once its order has closed (ruling 122).
+    A hung tag reads open until it is cleared, whatever its order's state; an unhung tag reads
+    closed once its order has closed.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     issue: TagIssuedEvent = Field(..., description="The tag's issue, its whole line item")
-    hang: TagHungEvent | None = Field(None, description="Its hang, None while unhung (ruling 6)")
+    hang: TagHungEvent | None = Field(None, description="Its hang, None while unhung")
     clearance: TagClearanceAuthorizedEvent | None = Field(
-        None, description="Its clearance authorized, None until then (ruling 6)"
+        None, description="Its clearance authorized, None until then"
     )
-    clear: TagClearedEvent | None = Field(None, description="Its clear, None until then (ruling 6)")
+    clear: TagClearedEvent | None = Field(None, description="Its clear, None until then")
     is_open: bool = Field(
         ...,
-        description="Hung, open until cleared (ruling 129); unhung, closed once its order closes",
+        description="Hung, open until cleared; unhung, closed once its order closes",
     )
 
 
@@ -158,10 +156,10 @@ def _refuse(message: str) -> NoReturn:
 
 
 def next_tag_id(ledger: Ledger, slug: str) -> str:
-    """Return the next id in the one series (ruling 111): the highest number plus one.
+    """Return the next id in the one series: the highest number plus one.
 
-    The ledger is the log's only store (ruling 4), so the series is read from its
-    history, a voided issue's number included, so a number never returns (ruling 176).
+    The ledger is the log's only store, so the series is read from its
+    history, a voided issue's number included, so a number never returns.
 
     Returns:
         `TAG-nnnn-<slug>`, numbered past every tag the ledger's history names.
@@ -173,10 +171,10 @@ def next_tag_id(ledger: Ledger, slug: str) -> str:
 def tag_log(ledger: Ledger) -> list[Tag]:
     """Read every tag the ledger names, oldest first.
 
-    A hung tag reads open until it is cleared, whatever its order's state (ruling
-    129), and so holds its surface; a cleared tag reads closed and frees it. An
-    unhung tag reads closed once its order has reached `closed` (ruling 122), so a
-    terminated order's unhung tag frees its surface; otherwise it is open.
+    A hung tag reads open until it is cleared, whatever its order's state, and so holds
+    its surface; a cleared tag reads closed and frees it. An unhung tag reads closed
+    once its order has reached `closed`, so a terminated order's unhung tag frees its
+    surface; otherwise it is open.
 
     Returns:
         Each tag with its hang, clearance and clear, and whether it is open.
@@ -202,7 +200,7 @@ def tag_log(ledger: Ledger) -> list[Tag]:
 
 
 def open_tags(ledger: Ledger) -> list[Tag]:
-    """Read the open tags, the tag-out log's default view (ruling 110).
+    """Read the open tags, the tag-out log's default view.
 
     Returns:
         The tags still open, oldest first.
@@ -216,7 +214,7 @@ def _order(catalog: Catalog, order_id: str) -> Order:
     if held is None:
         _refuse(
             f"Order {order_id!r} is not in data/catalog/orders.json, and a tag is issued on "
-            "an order the store holds, opened or frozen (RP-12 rulings 47 and 121). Name an "
+            "an order the store holds, opened or frozen. Name an "
             "order `uv run gz wp order show <order-id>` finds, or write one with `uv run gz wp "
             "order new`."
         )
@@ -228,7 +226,7 @@ def _package(catalog: Catalog, order: Order) -> WorkPackage:
 
 
 def _surface(written: str) -> tuple[str, str]:
-    """Split a surface into its kind and name, refusing one of no known kind (ruling 112).
+    """Split a surface into its kind and name, refusing one of no known kind.
 
     Returns:
         The kind and the name as written.
@@ -238,7 +236,7 @@ def _surface(written: str) -> tuple[str, str]:
     if not colon or kind not in SURFACE_KINDS:
         _refuse(
             f"Surface {written!r} is not <kind>:<name> with its kind one of "
-            f"{', '.join(SURFACE_KINDS)}, so no registry can resolve it (RP-12 ruling 112). "
+            f"{', '.join(SURFACE_KINDS)}, so no registry can resolve it. "
             "Write it as, for example, `validator:hexagon-tests`, `check:module-size`, "
             "`hook:<script or hook id>` or `path:<repo path>`."
         )
@@ -246,7 +244,7 @@ def _surface(written: str) -> tuple[str, str]:
 
 
 def _check_surface_free(ledger: Ledger, written: str, kind: str, resolved: str) -> None:
-    """Refuse a surface that already carries an open tag (rulings 122 and 129).
+    """Refuse a surface that already carries an open tag.
 
     Surfaces compare on their kind and the registry's own name, so two spellings of
     one surface hold it once.
@@ -264,13 +262,13 @@ def _check_surface_free(ledger: Ledger, written: str, kind: str, resolved: str) 
     issued = held.issue
     leaves = (
         f"It is hung, by dispatch {held.hang.dispatch_id}, and holds the surface until "
-        "it is cleared, whatever its order's state (RP-12 ruling 129)"
+        "it is cleared, whatever its order's state"
         if held.hang
         else f"The tag leaves the open log when {issued.order} closes"
     )
     _refuse(
         f"Surface {written!r} already carries open tag {issued.tag_id}, issued on "
-        f"{issued.order}; a surface carries one tag-out at a time (RP-12 ruling 122). "
+        f"{issued.order}; a surface carries one tag-out at a time. "
         f"{leaves}. Read the open log with `uv run gz wp tag show`, and issue this one "
         "once the surface is free or isolate another surface."
     )
@@ -293,27 +291,27 @@ def record_tag_issue(
     if not (mx_session_id or "").strip():
         _refuse(
             "No MX session is open, so the tag would have no holder. A tag is held by the "
-            "open MX session, whose id is the coordinator's mark on the issue (RP-12 "
-            "rulings 3, 113 and 114). Have the operator open one through the gz-mx skill "
+            "open MX session, whose id is the coordinator's mark on the issue. Have the operator "
+            "open one through the gz-mx skill "
             "(`uv run gz mx enter`), then issue the tag."
         )
     if request.check_level not in _CHECK_LEVELS:
         _refuse(
             f"Check level {request.check_level!r} does not disconnect. Of the safe-mode "
             "doctrine's four levels only C and D disconnect, so a tag is issued under one "
-            "of them (RP-12 ruling 113). Issue it again with --check-level C or D."
+            "of them. Issue it again with --check-level C or D."
         )
     if not _SLUG.match(request.slug):
         _refuse(
             f"--slug {request.slug!r} is not lowercase words joined by hyphens. It is the "
             "last part of the tag's id, TAG-nnnn-<slug>, the grammar of orders and packages "
-            "(RP-12 ruling 111). Issue it again with a slug such as `stamp-hook`."
+            ". Issue it again with a slug such as `stamp-hook`."
         )
     if blank := [f for f in ("hazard", "removal_procedure") if not getattr(request, f).strip()]:
         flags = " and ".join(f"--{field.replace('_', '-')}" for field in blank)
         _refuse(
             f"{flags} is blank. A tag names the hazard it guards against and a removal "
-            "procedure legible to a worker not involved (RP-12 ruling 5, JFMM I-13.2.c). "
+            "procedure legible to a worker not involved (JFMM I-13.2.c). "
             "Issue it again with both written out."
         )
     kind, name = _surface(request.surface)
@@ -322,15 +320,15 @@ def record_tag_issue(
     if package.kind != "repair":
         _refuse(
             f"Order {order.id} sits in {package.id}, a {package.kind} package. A tag isolates "
-            "a surface for a repair, so it is issued only on a repair package's order (RP-12 "
-            "rulings 2 and 44). Issue it on an order of the repair package that owns the work."
+            "a surface for a repair, so it is issued only on a repair package's order. Issue it "
+            "on an order of the repair package that owns the work."
         )
     package_state = work_package_state(ledger, package.id)
     if package_state != "initiated":
         _refuse(
             f"Work package {package.id} is {package_state or 'not initiated'}; an order is "
-            "acted on only while its repair package is initiated and not closed (RP-12 "
-            f"rulings 2 and 44). `uv run gz wp show {package.id}` shows its state; issue the "
+            "acted on only while its repair package is initiated and not closed. `uv run gz wp "
+            f"show {package.id}` shows its state; issue the "
             "tag on an order of an initiated repair package."
         )
     order_now = order_state(ledger, order.id)
@@ -338,7 +336,7 @@ def record_tag_issue(
         _refuse(
             f"Order {order.id} is {order_now or 'not opened'}. A tag is issued on an opened "
             "or frozen order, so every tag issued can be hung before the order commences "
-            "(RP-12 rulings 108 and 121). Issue it on an order opened with `uv run gz wp "
+            ". Issue it on an order opened with `uv run gz wp "
             "order new` and not yet commenced."
         )
     resolved = registry.resolve(kind, name)
@@ -346,7 +344,7 @@ def record_tag_issue(
         _refuse(
             f"Surface {request.surface!r} names no {kind} the registry holds, so the tag "
             "would isolate nothing and one tag-out per surface could not be compared "
-            f"(RP-12 rulings 112 and 123). Name {_SPELLING[kind]}."
+            f". Name {_SPELLING[kind]}."
         )
     _check_surface_free(ledger, request.surface, kind, resolved)
     tag_id = next_tag_id(ledger, request.slug)
@@ -373,7 +371,7 @@ def record_tag_issue(
 
 
 def _refuse_unstamped_hang(tag_id: str, dispatch_id: str, stamped_id: str | None) -> None:
-    """Refuse a hang whose call is not stamped as the dispatch it names (RP-12 ruling 133).
+    """Refuse a hang whose call is not stamped as the dispatch it names.
 
     The next step is one that can succeed: naming the dispatch the call is stamped
     with, or running the hang from the named dispatch's subagent, never the same call.
@@ -395,7 +393,7 @@ def _refuse_unstamped_hang(tag_id: str, dispatch_id: str, stamped_id: str | None
         )
     _refuse(
         f"This call is {stamp}, and a hang is the stamped call of the Repair dispatch it "
-        f"names, {dispatch_id} (RP-12 ruling 133). {step}"
+        f"names, {dispatch_id}. {step}"
     )
 
 
@@ -416,7 +414,7 @@ def record_tag_hang(
     if not (mx_session_id or "").strip():
         _refuse(
             "No MX session is open, so the hung tag would have no holder. A hung tag is held "
-            "by the open MX session (RP-12 rulings 3 and 133). Have the operator open one "
+            "by the open MX session. Have the operator open one "
             "through the gz-mx skill (`uv run gz mx enter`), then hang the tag."
         )
     if stamped_id != dispatch_id:
@@ -425,20 +423,20 @@ def record_tag_hang(
     if issue is None:
         _refuse(
             f"Tag {tag_id!r} is not issued in the ledger, so the hang has no line item to "
-            "copy; the coordinator issues a tag before the repair dispatch hangs it (RP-12 "
-            "rulings 6 and 120). Read the open log with `uv run gz wp tag show` and hang a "
+            "copy; the coordinator issues a tag before the repair dispatch hangs it. Read the "
+            "open log with `uv run gz wp tag show` and hang a "
             "tag it lists."
         )
     if hung := tag_hangs(ledger).get(tag_id):
         _refuse(
             f"Tag {tag_id} is already hung, by dispatch {hung.dispatch_id}; a tag is hung "
-            "once (RP-12 ruling 6). Read it with `uv run gz wp tag show --all`; nothing "
+            "once. Read it with `uv run gz wp tag show --all`; nothing "
             "remains to hang."
         )
     if order_state(ledger, issue.order) in TERMINATED:
         _refuse(
             f"Tag {tag_id} is not open: its order {issue.order} has closed with the tag "
-            "unhung, so it left the open log and freed its surface (RP-12 ruling 122). Have "
+            "unhung, so it left the open log and freed its surface. Have "
             "the coordinator issue a new tag on an opened or frozen order: `uv run gz wp tag "
             "issue`."
         )
@@ -448,28 +446,28 @@ def record_tag_hang(
         state = over or "not booked"
         _refuse(
             f"Dispatch {dispatch_id} is not a live dispatch in the ledger ({state}), so the "
-            "ledger says it may do nothing (RP-12 rulings 1, 42, 115 and 160). Have the "
+            "ledger says it may do nothing. Have the "
             f"coordinator book one: `uv run gz wp dispatch {issue.work_package} --order "
             f"{issue.order} --role {REPAIR} --model <tier>`."
         )
     if dispatch.role != REPAIR:
         _refuse(
             f"Dispatch {dispatch_id} is a {dispatch.role} dispatch; a tag is hung by a "
-            f"{REPAIR} dispatch, the craftsman's repair position (RP-12 rulings 6 and 109). "
+            f"{REPAIR} dispatch, the craftsman's repair position. "
             f"Hang it from a {REPAIR} dispatch on {issue.order}: `uv run gz wp dispatch "
             f"{issue.work_package} --order {issue.order} --role {REPAIR} --model <tier>`."
         )
     if dispatch.order != issue.order:
         _refuse(
             f"Dispatch {dispatch_id} is bound to {dispatch.order}, and tag {tag_id} is "
-            f"issued on {issue.order}; a {REPAIR} dispatch hangs its own order's tags (RP-12 "
-            f"ruling 130). Hang it from a {REPAIR} dispatch booked on {issue.order}."
+            f"issued on {issue.order}; a {REPAIR} dispatch hangs its own order's tags. Hang it "
+            f"from a {REPAIR} dispatch booked on {issue.order}."
         )
     order_now = order_state(ledger, issue.order)
     if order_now != "frozen":
         _refuse(
             f"Order {issue.order} is {order_now or 'not opened'}; a tag is hung on a frozen "
-            "order, before it commences (RP-12 rulings 108 and 131). A tag left unhung at "
+            "order, before it commences. A tag left unhung at "
             f"commencement is hung no more; `uv run gz wp order show {issue.order}` reads "
             "its state."
         )
@@ -479,7 +477,7 @@ def record_tag_hang(
         issue.order,
         own=lambda hold: (
             f"Order {issue.order} is blocked on the {hold.resolver}, and a blocked order's acts "
-            "are held, its hangs among them (RP-12 rulings 59 and 131). Hang the tag once "
+            "are held, its hangs among them. Hang the tag once "
             f"{hold.lift()} records its resolution."
         ),
         acts="hangs",
@@ -503,21 +501,21 @@ def record_tag_hang(
 def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearance") -> None:
     """Refuse a clearance or a clear on an order not commenced, or blocked.
 
-    A Restoration dispatch clears on a commenced order, a stopped one included
-    (rulings 132 and 135), so its clearance is authorized there, and on a paused one
-    for the tags its acceptance carried (ruling 187); a blocked order's acts are
-    held, an out-of-position find's block among them (rulings 59, 137 and 188).
+    A Restoration dispatch clears on a commenced order, a stopped one included, so its
+    clearance is authorized there, and on a paused one for the tags its acceptance
+    carried; a blocked order's acts are held, an out-of-position find's block among
+    them.
     """
     order_now = order_state(ledger, issue.order)
     done = "authorized" if act == "clearance" else "made"
-    # Ruling 187: a tag its acceptance carried is cleared on its paused order too.
+    # A tag its acceptance carried is cleared on its paused order too.
     carried = issue.tag_id in paused_carried_tags(ledger, issue.order)
     if order_now != "commenced" and not carried:
         _refuse(
             f"Order {issue.order} is {order_now or 'not opened'}; a tag's {act} is "
             f"{done} on a commenced order, where the Restoration dispatch that clears it "
-            "is booked (RP-12 rulings 132 and 135), or, for a tag its acceptance carried, "
-            f"on the order once Gate 5 has paused it (ruling 187). `uv run gz wp order show "
+            "is booked, or, for a tag its acceptance carried, "
+            f"on the order once Gate 5 has paused it. `uv run gz wp order show "
             f"{issue.order}` reads its state."
         )
     # The tag rows are read once, and only when a hold could admit the clear.
@@ -528,11 +526,11 @@ def _check_clearable(ledger: Ledger, issue: TagIssuedEvent, act: str = "clearanc
         issue.order,
         own=lambda hold: (
             f"Order {issue.order} is blocked on the {hold.resolver}, and a blocked order's acts "
-            f"are held, its {act}s among them (RP-12 rulings 59 and 137). Run the {act} again "
+            f"are held, its {act}s among them. Run the {act} again "
             f"once {hold.lift()} records its resolution."
         ),
         acts=f"{act}s",
-        # Ruling 218: a tag discrepancy's remedy admits the clear of a tag on its surface,
+        # A tag discrepancy's remedy admits the clear of a tag on its surface,
         # never the coordinator's clearance, which the clear reuses.
         admits=(lambda hold: remedies_tag_clear(hold, issue, issues())) if act == "clear" else None,
     )
@@ -545,9 +543,9 @@ def record_tag_clearance(
 ) -> TagClearanceAuthorizedEvent:
     """Book the coordinator's clearance authorized for one hung tag, or refuse it.
 
-    The hanging dispatch's state is read from the ledger, never typed (ruling 7): a
-    live one is refused (ruling 138), so the repair activity is recorded *not
-    available*, naming the dispatch and how it was read over. A refusal writes nothing.
+    The hanging dispatch's state is read from the ledger, never typed: a live one is
+    refused, so the repair activity is recorded *not available*, naming the dispatch and
+    how it was read over. A refusal writes nothing.
 
     Returns:
         The event booked.
@@ -556,27 +554,27 @@ def record_tag_clearance(
     if not (mx_session_id or "").strip():
         _refuse(
             "No MX session is open, so the clearance would carry no mark. The coordinator's "
-            "mark is the open MX session, which holds the tag (RP-12 rulings 3 and 114). "
+            "mark is the open MX session, which holds the tag. "
             "Have the operator open one through the gz-mx skill (`uv run gz mx enter`), "
             "then authorize the clearance."
         )
     tag = next((tag for tag in tag_log(ledger) if tag.issue.tag_id == tag_id), None)
     if tag is None:
         _refuse(
-            f"Tag {tag_id!r} is not issued in the ledger, so there is nothing to clear (RP-12 "
-            "ruling 6). Read the open log with `uv run gz wp tag show` and authorize the "
+            f"Tag {tag_id!r} is not issued in the ledger, so there is nothing to clear. Read the "
+            "open log with `uv run gz wp tag show` and authorize the "
             "clearance of a tag it lists."
         )
     if tag.hang is None:
         _refuse(
             f"Tag {tag_id} is not hung, so nothing isolates its surface to clear; clearance "
-            "follows a hang (RP-12 ruling 6). An unhung tag leaves the open log when its "
-            f"order closes (ruling 122); `uv run gz wp tag show --all` reads it."
+            "follows a hang. An unhung tag leaves the open log when its "
+            f"order closes; `uv run gz wp tag show --all` reads it."
         )
     if tag.clearance is not None:
         _refuse(
             f"Tag {tag_id}'s clearance is already authorized, by MX session "
-            f"{tag.clearance.mx_session_id}; it is authorized once (RP-12 ruling 6). The "
+            f"{tag.clearance.mx_session_id}; it is authorized once. The "
             "Restoration dispatch clears it next."
         )
     _check_clearable(ledger, tag.issue)
@@ -586,7 +584,7 @@ def record_tag_clearance(
         _refuse(
             f"Dispatch {hanging}, which hung {tag_id}, is still live: it has neither ended nor "
             "been voided, and its concurrence is not recorded, so the clearance is refused "
-            "(RP-12 rulings 7 and 138). Let its subagent finish, which books its end, or, if "
+            ". Let its subagent finish, which books its end, or, if "
             "it was killed or abandoned, have the coordinator void it: `uv run gz wp dispatch "
             f'{tag.issue.work_package} --void {hanging} --reason "<why>"`.'
         )
@@ -618,23 +616,23 @@ def _cleared_tag(
     tag = next((tag for tag in tag_log(ledger) if tag.issue.tag_id == tag_id), None)
     if tag is None:
         _refuse(
-            f"Tag {tag_id!r} is not issued in the ledger, so there is nothing to clear (RP-12 "
-            "ruling 6). Read the open log with `uv run gz wp tag show` and clear a tag it lists."
+            f"Tag {tag_id!r} is not issued in the ledger, so there is nothing to clear. Read the "
+            "open log with `uv run gz wp tag show` and clear a tag it lists."
         )
     if tag.hang is None:
         _refuse(
             f"Tag {tag_id} is not hung, so nothing isolates its surface to clear; a clear "
-            "follows a hang (RP-12 ruling 6). `uv run gz wp tag show --all` reads it."
+            "follows a hang. `uv run gz wp tag show --all` reads it."
         )
     if tag.clear is not None:
         _refuse(
             f"Tag {tag_id} is already cleared, by dispatch {tag.clear.dispatch_id}; a tag is "
-            "cleared once (RP-12 ruling 6). `uv run gz wp tag show --all` reads it."
+            "cleared once. `uv run gz wp tag show --all` reads it."
         )
     if tag.clearance is None:
         _refuse(
             f"Tag {tag_id}'s clearance is not authorized; the coordinator authorizes it "
-            "before the Restoration dispatch clears it (RP-12 ruling 6). Have the coordinator "
+            "before the Restoration dispatch clears it. Have the coordinator "
             f"run `uv run gz wp tag authorize {tag_id}`."
         )
     return tag.issue, tag.hang, tag.clearance
@@ -643,8 +641,8 @@ def _cleared_tag(
 def _check_restorer(ledger: Ledger, issue: TagIssuedEvent, hanging: str, dispatch_id: str) -> None:
     """Refuse a clearing dispatch not live, not Restoration, on another order, or the hanger's.
 
-    Refusal 1 compares the dispatch ids and the subagents that claimed them (rulings
-    6, 109 and 139), so one subagent never both hangs and clears a tag.
+    The refusal compares the dispatch ids and the subagents that claimed them, so one subagent never
+    both hangs and clears a tag.
     """
     book = (
         f"`uv run gz wp dispatch {issue.work_package} --order {issue.order} --role "
@@ -656,27 +654,27 @@ def _check_restorer(ledger: Ledger, issue: TagIssuedEvent, hanging: str, dispatc
         state = over or "not booked"
         _refuse(
             f"Dispatch {dispatch_id} is not a live dispatch in the ledger ({state}), so the "
-            "ledger says it may do nothing (RP-12 rulings 1, 42 and 115). Have the "
+            "ledger says it may do nothing. Have the "
             f"coordinator book one: {book}."
         )
     if dispatch.role != RESTORATION:
         _refuse(
             f"Dispatch {dispatch_id} is a {dispatch.role} dispatch; a tag is cleared by a "
-            f"{RESTORATION} dispatch, the craftsman's restoration position (RP-12 rulings 6, "
-            f"109 and 132). Have the coordinator book one: {book}."
+            f"{RESTORATION} dispatch, the craftsman's restoration position. Have the coordinator "
+            f"book one: {book}."
         )
     if dispatch.order != issue.order:
         _refuse(
             f"Dispatch {dispatch_id} is bound to {dispatch.order}, and tag {issue.tag_id} is "
             f"issued on {issue.order}; a {RESTORATION} dispatch clears its own order's tags "
-            f"(RP-12 rulings 130 and 132). Clear it from one booked on {issue.order}: {book}."
+            f". Clear it from one booked on {issue.order}: {book}."
         )
     shared = claiming_agents(ledger, hanging) & claiming_agents(ledger, dispatch_id)
     if dispatch_id == hanging or shared:
         who = f"subagent {', '.join(sorted(shared))}" if shared else f"dispatch {dispatch_id}"
         _refuse(
             f"Tag {issue.tag_id} was hung by dispatch {hanging}, and {who} would clear it too; "
-            "the one who hung a tag never clears it (RP-12 rulings 6, 109 and 139, refusal 1). "
+            "the one who hung a tag never clears it. "
             f"Clear it from another subagent on a fresh dispatch: {book}."
         )
 
@@ -684,12 +682,12 @@ def _check_restorer(ledger: Ledger, issue: TagIssuedEvent, hanging: str, dispatc
 def _check_repeat_find(
     ledger: Ledger, issue: TagIssuedEvent, hang: TagHungEvent, found: str
 ) -> None:
-    """Refuse a clear that finds the tag out of position again under its remedy (ruling 220).
+    """Refuse a clear that finds the tag out of position again under its remedy.
 
-    A clear on a held order passes only under a tag discrepancy's authorized remedy
-    (ruling 218), so a hold that admits it here is the standing stop on this surface.
-    The find books no second stop: one stop stands per run, and the standing stop and
-    its remedy still hold the surface.
+    A clear on a held order passes only under a tag discrepancy's authorized remedy, so
+    a hold that admits it here is the standing stop on this surface. The find books no
+    second stop: one stop stands per run, and the standing stop and its remedy still
+    hold the surface.
     """
     issued = tag_issues(ledger)
     remedied = [
@@ -707,7 +705,7 @@ def _check_repeat_find(
         f"Tag {hang.tag_id} was hung {hang.position} on {hang.surface}, and this clear found it "
         f"{found}: out of position again, under the remedy already authorized. The surface is "
         f"still held by {standing}, so the clear is refused, the tag stays hung and nothing "
-        "is booked, one stop standing per run (RP-12 rulings 59, 215 and 220). Restore "
+        "is booked, one stop standing per run. Restore "
         f"{hang.surface} to {hang.position}, clear {hang.tag_id} in position from the "
         f"{RESTORATION} dispatch, then {lifts} clears the stop."
     )
@@ -722,9 +720,9 @@ def _block_out_of_position(
     *,
     dispatch_id: str,
 ) -> WorkPackageBlockedEvent:
-    """Book the order block an out-of-position find owes, its words the runtime's (ruling 137).
+    """Book the order block an out-of-position find owes, its words the runtime's.
 
-    The hang carries the issue's line item (ruling 120), so it names the tag, surface
+    The hang carries the issue's line item, so it names the tag, surface
     and order; the refutations are read here alone, for the order the block holds.
 
     Returns:
@@ -736,7 +734,7 @@ def _block_out_of_position(
     reason = (
         f"Tag {hang.tag_id} was hung with {hang.surface} {hung}, and its clear found it "
         f"{found}: out of position, so restoration stops and the discrepancy goes to the "
-        "Authorizing Officer (RP-12 ruling 137, TUM 1.8.5.b(2)). The tag stays hung."
+        "Authorizing Officer (TUM 1.8.5.b(2)). The tag stays hung."
     )
     if refutations is None:
         reason += " (acceptance history unreadable, refutations not counted)"
@@ -745,7 +743,7 @@ def _block_out_of_position(
         f"Rule on how {hang.surface} came to be {found}, not {hung}, and what restores it; "
         f"then authorize the remedy on {hang.order} ({on} --answer remedy-authorized`), have "
         f"a {RESTORATION} dispatch clear {hang.tag_id} in position, and clear the stop on "
-        f"that clear ({on} --answer tag-corrected --tag {hang.tag_id}`) (RP-12 ruling 215)."
+        f"that clear ({on} --answer tag-corrected --tag {hang.tag_id}`)."
     )
     request = BlockRequest(
         work_package=hang.work_package,
@@ -755,8 +753,8 @@ def _block_out_of_position(
         order=hang.order,
         surface=hang.surface,
     )
-    # Ruling 188: a paused order holding a carried tag takes the block its find books.
-    # Ruling 207: the clear books the tag discrepancy, which holds the tag's surface.
+    # A paused order holding a carried tag takes the block its find books.
+    # The clear books the tag discrepancy, which holds the tag's surface.
     return record_work_package_block(
         catalog,
         ledger,
@@ -783,10 +781,10 @@ def record_tag_clear(
 
     A position found other than the hung one books one `work_package_blocked` on the
     tag's order instead, its reason and decision written here from the tag and the
-    two positions, and the tag stays hung (ruling 137). ``read_refutations`` reads
-    the acceptance runtime's own count for an order, which the block carries (ruling
-    8), or None when the history is unreadable, which the block's reason then says;
-    it is called only when a block is booked, so a clear or a refusal never reads it.
+    two positions, and the tag stays hung. ``read_refutations`` reads
+    the acceptance runtime's own count for an order, which the block carries, or None when the
+    history is unreadable, which the block's reason then says; it is called only when a block is
+    booked, so a clear or a refusal never reads it.
 
     Returns:
         The clear booked, or the block an out-of-position find booked.
@@ -795,7 +793,7 @@ def record_tag_clear(
     if not (mx_session_id or "").strip():
         _refuse(
             "No MX session is open, so the cleared tag would have no holder. A tag is held by "
-            "the open MX session (RP-12 rulings 3 and 133). Have the operator open one through "
+            "the open MX session. Have the operator open one through "
             "the gz-mx skill (`uv run gz mx enter`), then clear the tag."
         )
     if stamped_id != dispatch_id:
@@ -806,13 +804,13 @@ def record_tag_clear(
         )
         _refuse(
             f"This call is {stamp}, and a clear is the stamped call of the {RESTORATION} "
-            f"dispatch it names, {dispatch_id} (RP-12 rulings 6 and 133). Run the clear from "
+            f"dispatch it names, {dispatch_id}. Run the clear from "
             f"{dispatch_id}'s own subagent, its prompt carrying the dispatch line."
         )
     if position_found not in POSITIONS_FOUND:
         _refuse(
             f"--position-found {position_found!r} is not one of {', '.join(POSITIONS_FOUND)}: "
-            "a position a tag is hung in, or back on (RP-12 ruling 140). Clear it again "
+            "a position a tag is hung in, or back on. Clear it again "
             "naming the position the surface was found in."
         )
     issue, hang, clearance = _cleared_tag(ledger, tag_id)

@@ -11,7 +11,7 @@ paths:
 
 # Complexity Doctrine (gzkit)
 
-> **Rule version:** `0.4.3` — the pairing example cites Lizard's `lizard_ccn` p90 from the binding 2026-10-22 distillation, not retired Radon's (RP-7 held ruling H7, operator, 2026-11-13: *"A: Fix and loosen"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#complexity-doctrinemd).
+> **Rule version:** `0.4.3` — the pairing example cites Lizard's `lizard_ccn` p90 from the binding 2026-10-22 distillation, not retired Radon's (operator, 2026-11-13: *"A: Fix and loosen"*); prior banners in [Rule Version History](../../docs/governance/rule-version-history.md#complexity-doctrinemd).
 
 ## Invariant
 

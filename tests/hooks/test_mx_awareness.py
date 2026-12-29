@@ -67,7 +67,7 @@ class TestBannerReadsTheCondition(unittest.TestCase):
             return awareness.get_banner(root), hook._banner_stdlib(str(root))
 
     def test_a_bound_marker_names_its_return_to_service_package(self):
-        """Act 4: the banner and its fallback name the RTS the session serves (W32)."""
+        """Act 4: the banner and its fallback name the RTS the session serves."""
         safe = '{"session_id": "s", "mode": "safe", "contract": "c.md", "rts": "RTS-0001-harbor"}'
         hangar = '{"session_id": "s", "rts": "RTS-0002-check"}'
         for raw, start in (

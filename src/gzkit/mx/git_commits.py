@@ -1,18 +1,18 @@
-"""Git's commits as the maintenance record's views read them (RP-12 rulings 170, 192 and 193).
+"""Git's commits as the maintenance record's views read them.
 
 `docs/governance/RP-0012-contractor-kit.md` § Rulings: the commit that lands an
-entry's work names it in its subject (ruling 170), and both views of the record, the
+entry's work names it in its subject, and both views of the record, the
 MX log at `gz mx exit` and `gz wp entry show`, join each entry to those commits
-through `gzkit.mx.entries.landings`, which takes the commits as a parameter (ruling
-192). This module is the one git reader both views call, so both read the subject as
-git does, ``%s``: the first paragraph of the message, its lines joined.
+through `gzkit.mx.entries.landings`, which takes the commits as a parameter. This module is the one
+git reader both views call, so both read the subject as git does, ``%s``: the first paragraph of the
+message, its lines joined.
 
-A git that cannot be read is never an empty history (ruling 193): the reader raises
+A git that cannot be read is never an empty history: the reader raises
 `CommitsUnreadableError` naming the cause, the exit refuses on it, and
 `gz wp entry show` names it in place of each Landed line.
 
 `GitCommitReader` is the adapter behind `gzkit.work_package_run.CommitReader`, the port a
-pen-and-ink change's commit is resolved through (ruling 217).
+pen-and-ink change's commit is resolved through.
 """
 
 import subprocess
@@ -36,7 +36,7 @@ _MAIN_BRANCH = "refs/heads/main"
 
 
 class CommitsUnreadableError(RuntimeError):
-    """Git could not be read, so no view may read the commits as none (ruling 193)."""
+    """Git could not be read, so no view may read the commits as none."""
 
 
 def git_log(root: Path, selection: list[str], fields: tuple[str, ...]) -> list[list[str]]:
@@ -72,7 +72,7 @@ def git_log(root: Path, selection: list[str], fields: tuple[str, ...]) -> list[l
 
 
 def commits_citing_entries(root: Path) -> list[LandingCommit]:
-    """Read every commit in HEAD's ancestry whose message carries ``ENT-`` (ruling 192).
+    """Read every commit in HEAD's ancestry whose message carries ``ENT-``.
 
     `gz wp entry show` joins the record to these through `gzkit.mx.entries.landings`,
     which reads each whole id from the subject alone; git's ``--grep`` only narrows
@@ -114,7 +114,7 @@ def _git(root: Path, args: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def _cause(result: subprocess.CompletedProcess[str]) -> str:
-    """Read git's own cause from a failed command: the first line of its stderr (ruling 193).
+    """Read git's own cause from a failed command: the first line of its stderr.
 
     The first line is git's ``fatal:`` or ``error:``; the hints that may follow it are not
     the cause, and every view that names the cause renders it on one line.
@@ -128,7 +128,7 @@ def _cause(result: subprocess.CompletedProcess[str]) -> str:
 
 
 class GitCommitReader:
-    """The git adapter behind `gzkit.work_package_run.CommitReader` (RP-12 ruling 217).
+    """The git adapter behind `gzkit.work_package_run.CommitReader`.
 
     A pen-and-ink change cites the commit that amends the procedure; git says whether it
     exists, its full id, whether it is an ancestor of HEAD, when it was committed and

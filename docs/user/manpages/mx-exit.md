@@ -1,9 +1,9 @@
 # gz mx exit
 
 Close the Maintenance Hangar — hard gate. The close is return to service, the operator's
-act (RP-12 rulings 32 and 224). The agent runs it through the gz-mx skill, relaying the
+act. The agent runs it through the gz-mx skill, relaying the
 operator's verbatim words as it relays a Gate 5 attestation, so it cannot close the hangar
-without words of the operator's (ruling 227).
+without words of the operator's.
 
 ## Usage
 
@@ -17,12 +17,12 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
 | Argument | Description |
 |----------|-------------|
 | `--attestor ATTESTOR` | Operator identity who signs airworthiness (required; never an agent) |
-| `--operator-text WORDS` | The operator's words returning to service, verbatim (required; RP-12 rulings 224 and 225) |
+| `--operator-text WORDS` | The operator's words returning to service, verbatim (required) |
 
 ## Runtime Behavior
 
 - Refuses a call the dispatch stamp marks as a subagent's at exit 3, before anything is read
-  or written, as `gz wp close` refuses one (RP-12 rulings 17, 77 and 224): return to service
+  or written, as `gz wp close` refuses one: return to service
   is the operator's act.
 - Validates that `--attestor` and `--operator-text` are non-empty; fails closed (exit 1) if
   either is empty or whitespace-only — no guard runs, no marker is cleared, no ledger event
@@ -41,14 +41,12 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
   findings as warnings; it is **diagnostic-only** and never blocks the close (real-entry accounting
   deferred). Then writes one `mx_session_closed` ledger event, carrying the attestor, the
   operator's words as `operator_text` and the return to service package it closes as `rts`,
-  read from the session's opening or its binding (the RTS's closing event, act 4 decision 5),
+  read from the session's opening or its binding (the RTS's closing event),
   and only then removes the marker; the success message names the package; the operator's
-  `--attestor` and words are the airworthiness signature. A close booked before RP-12 O5
-  task 4 carries the attestor alone and still reads.
+  `--attestor` and words are the airworthiness signature. A close booked before RP-0012 carries the attestor alone and still reads.
 - Before the airlock-OUT and the signature, renders the MX log for the operator, assembled
   from the ledger and the commits between the session's enter and now (OBPI-0.0.74-06). The
-  log is the maintenance record's view (RP-12 rulings 166, 189 to 191,
-  `docs/governance/RP-0012-contractor-kit.md`):
+  log is the maintenance record's view (`docs/governance/RP-0012-contractor-kit.md`):
     - **Maintenance record**: the entries booked under this session within its window
       ([`gz wp entry book`](wp-entry-book.md)), grouped by order, each in the block
       [`gz wp entry show`](wp-entry-show.md) writes, its Landed line naming the window commits
@@ -58,21 +56,21 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
       record holds, and every one naming an entry it does not hold (a mistyped id, a voided
       entry, another session's), which says `names <id>, which this session's record does not
       hold`. A commit naming one held and one unheld entry shows in both places: on the held
-      entry's Landed line, and here with the unheld id named (rulings 189 and 194).
+      entry's Landed line, and here with the unheld id named.
     - **Fixes**: every window commit with the ADRs, OBPIs and REQs it names, then the
       artifacts touched and the count of ledger events in the window.
 - If the maintenance record cannot be read (an `entry_booked` row, or an order's closing
   `order_transitioned` row, does not parse): names the row and the `gz ledger correct` void
   that recovers it, puts the marker back as it was and exits 3. No signature is taken over a
-  record that could not be read (ruling 190).
+  record that could not be read.
 - If git cannot be read (not installed, the project not a repository, one with no commit
   yet, or a commit message carrying git's field or record separator): names the cause
   (`git could not run (<error>)`, `` `git log` exited <code>: <git's message> `` or
   `` a `git log` record did not parse: <record> ``), says the window's commits cannot be read,
-  puts the marker back and exits 3. The view is never taken as an empty window (ruling 193).
+  puts the marker back and exits 3. The view is never taken as an empty window.
 - If the ledger cannot be read (`.gzkit/ledger.jsonl` missing or unreadable, or holding a row
   its reader cannot decode): names the file and the cause, says the ledger cannot be read, puts the marker back and exits 3. A window it
-  could not bound takes no signature (ruling 204).
+  could not bound takes no signature.
 - The log is printed as written: brackets, `:name:` emoji codes and long lines in an entry or
   a commit subject read as their authors wrote them.
 

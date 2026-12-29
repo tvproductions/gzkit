@@ -2,8 +2,8 @@
 
 The requirements model § 13.2 (`docs/governance/ieee/requirements-model.md`) rules the work
 package `WP-nnnn-<slug>` and the repair package `RP-nnnn-<slug>`, the work order `WO-` and the
-repair order `RO-`, each kind its own sequence, the package's kind agreeing with its prefix (W29,
-W30); § 13.3 maps `ORD-<NN>-<slug>` to a `WO-` or `RO-` id by its package's kind and holds
+repair order `RO-`, each kind its own sequence, the package's kind agreeing with its prefix; § 13.3
+maps `ORD-<NN>-<slug>` to a `WO-` or `RO-` id by its package's kind and holds
 `RP-0000` to `RP-0015` for the drydock's packages and `WP-0001` as `RP-0009`'s alias. Until the
 minting, the stores mint § 13.2's forms above every number § 13.3 holds, and the store's reader
 alone admits `WP-01-astral-toolchain` (contract § Rulings of 2026-12-07, operator "A").
@@ -60,7 +60,7 @@ def _order(order_id: str, package: str) -> Order:
 
 
 class TestAPackagesIdAgreesWithItsKind(unittest.TestCase):
-    """`WP-` names a work package and `RP-` a repair package, four digits each (W29, W30)."""
+    """`WP-` names a work package and `RP-` a repair package, four digits each."""
 
     def test_each_kind_takes_its_own_prefix(self) -> None:
         self.assertEqual(WorkPackage.model_validate(_wp("RP-0016-stamp")).id, "RP-0016-stamp")

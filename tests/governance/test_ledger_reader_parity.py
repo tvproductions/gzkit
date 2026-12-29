@@ -574,7 +574,7 @@ def _schema_patterns(
 class PatternsAgreeAcrossBothReaders(unittest.TestCase):
     """The schema's ``pattern`` is enforced, and as the typed models enforce it.
 
-    `gz validate --ledger` read no ``pattern`` until 2026-11-20 (RP-12 O4 task 2's
+    `gz validate --ledger` read no ``pattern`` until 2026-11-20 (RP-0012's
     re-review; operator: "fix pattern now"), so a malformed id validated and then
     failed typed replay. Canonical: JSON Schema 2020-12 Validation § 6.3.3
     (``pattern``, ECMA-262, not implicitly anchored); Pydantic's ``Field(pattern=)``.

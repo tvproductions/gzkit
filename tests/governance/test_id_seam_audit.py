@@ -1,10 +1,10 @@
 """``gz validate --id-seam``: the identity seam's ratchet and resolution check.
 
-Drydock RO-2 tranche 1 (`docs/governance/RP-0002-identity-seam.md` § The
-witness). The scan finds every id grammar and spelling-derived parent outside the
-seam; the baseline holds today's sites, keyed by file and enclosing symbol, and
-may only shrink; the resolution check resolves every ``@covers`` REQ, scenario
-REQ tag, and brief frontmatter OBPI and ADR id through the seam's resolver.
+RP-0002 (`docs/governance/RP-0002-identity-seam.md` § The witness). The scan finds every
+id grammar and spelling-derived parent outside the seam; the baseline holds today's
+sites, keyed by file and enclosing symbol, and may only shrink; the resolution check
+resolves every ``@covers`` REQ, scenario REQ tag, and brief frontmatter OBPI and ADR id
+through the seam's resolver.
 """
 
 import json
@@ -76,7 +76,7 @@ class TestTheScanFindsGrammarCopies(unittest.TestCase):
         self.assertEqual(found, [("h", "parent"), ("h", "parent"), ("h", "parent")])
 
     def test_an_id_composed_from_parts_is_a_compose_site_counted_once(self) -> None:
-        """Composition recovers a parent or scans for children by spelling (tranche 5)."""
+        """Composition recovers a parent or scans for children by spelling."""
         found = _kinds(
             r"""
             import re

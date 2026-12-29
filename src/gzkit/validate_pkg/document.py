@@ -286,7 +286,7 @@ def _validate_adr_decomposition(body: str, artifact_path: str) -> list[Validatio
             )
         )
 
-    # The checklist-count step is retired (RO-5 ruling 9).
+    # The checklist-count step is retired.
     return errors
 
 

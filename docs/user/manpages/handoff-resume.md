@@ -92,7 +92,7 @@ position (computed from the record):
     from .gzkit/ledger.jsonl, discrepancy_recorded and discrepancy_cleared
   Contract discrepancy lines: 16 blocking, 69 open
     from docs/governance/harbor-pilotage-candidate-2026-10-15.md § List of
-discrepancies, lines recorded before RP-12 O9
+discrepancies, lines recorded before RP-0012
   Passage log, last entry: 2026-11-19
     from docs/governance/harbor-pilotage-candidate-2026-10-15.md § Passage log
   Commits since this handoff: 0 of 12 name a repair order or the drydock
@@ -120,7 +120,7 @@ The `--json` form carries the picture as `picture` and the handoff's `timestamp`
 the computed position is a property of the tree, not of the document, so it is in
 the human report only.
 
-## Shift turnover review (RP-12 ruling 288)
+## Shift turnover review
 
 While the hangar is open, resume sets the resumed handoff's `Shift Turnover` (see
 `gz handoff create` § Shift Turnover) beside the three views read now, and marks each

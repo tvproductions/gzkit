@@ -30,7 +30,7 @@ class ProducerProbeTests(unittest.TestCase):
             with self.subTest(event_type=event_type):
                 observation = probe_producer(event_type)
                 self.assertEqual(observation.status, "verified", observation.error)
-                # A repair package's run is its orders' (RP-12 ruling 44): the delivery one.
+                # A repair package's run is its orders': the delivery one.
                 self.assertEqual(observation.subject, "WP-0002-producer-probe")
 
     def test_a_refusal_for_another_reason_past_the_bound_gets_no_credit(self) -> None:
@@ -53,7 +53,7 @@ class ProducerProbeTests(unittest.TestCase):
         self.assertEqual(observation.status, "failed")
 
     def test_the_order_writer_is_verified_and_refuses_a_second_opening(self) -> None:
-        """RP-12 ruling 52: the order's opening is booked once, in its repair package."""
+        """The order's opening is booked once, in its repair package."""
         observation = probe_producer("order_transitioned")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.order_ledger.record_order_transition")
@@ -62,54 +62,54 @@ class ProducerProbeTests(unittest.TestCase):
     def test_the_tag_issue_writer_is_verified_and_refuses_a_second_tag_on_a_surface(
         self,
     ) -> None:
-        """RP-12 rulings 120 and 122: one issue booked, a second on its surface refused."""
+        """One issue booked, a second on its surface refused."""
         observation = probe_producer("tag_issued")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_issue")
         self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_entry_writer_is_verified_and_refuses_an_unstamped_entry(self) -> None:
-        """RP-12 rulings 8, 167 and 169: one entry booked by its performer, unstamped refused."""
+        """One entry booked by its performer, unstamped refused."""
         observation = probe_producer("entry_booked")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.entries.record_entry_book")
         self.assertEqual(observation.subject, "ENT-0001-producer-probe")
 
     def test_the_tag_hang_writer_is_verified_and_refuses_a_second_hang(self) -> None:
-        """RP-12 rulings 6, 120 and 133: one hang booked, a second refused."""
+        """One hang booked, a second refused."""
         observation = probe_producer("tag_hung")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_hang")
         self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_clearance_writer_is_verified_and_refuses_a_second_clearance(self) -> None:
-        """RP-12 rulings 7 and 138: one clearance, not available from the end, a second refused."""
+        """One clearance, not available from the end, a second refused."""
         observation = probe_producer("tag_clearance_authorized")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_clearance")
         self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_clear_writer_is_verified_and_refuses_a_second_clear(self) -> None:
-        """RP-12 rulings 6 and 129: one clear by a Restoration dispatch, a second refused."""
+        """One clear by a Restoration dispatch, a second refused."""
         observation = probe_producer("tag_cleared")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.tag_out.record_tag_clear")
         self.assertEqual(observation.subject, "TAG-0001-producer-probe")
 
     def test_the_claim_writer_is_verified_and_books_each_pair_once(self) -> None:
-        """RP-12 ruling 40: one claim per dispatch and agent, none for no dispatch."""
+        """One claim per dispatch and agent, none for no dispatch."""
         observation = probe_producer("dispatch_claimed")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertRegex(observation.subject or "", r"^D-[0-9a-f]{16}$")
 
     def test_the_void_writer_is_verified_and_its_refusals_proven(self) -> None:
-        """RP-12 ruling 42: one void, none for a voided or unknown dispatch."""
+        """One void, none for a voided or unknown dispatch."""
         observation = probe_producer("dispatch_voided")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertRegex(observation.subject or "", r"^D-[0-9a-f]{16}$")
 
     def test_the_end_writer_is_verified_and_books_each_live_pair_once(self) -> None:
-        """RP-12 ruling 115: one end per dispatch and agent, none for no live dispatch."""
+        """One end per dispatch and agent, none for no live dispatch."""
         observation = probe_producer("dispatch_ended")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.work_package_run.record_dispatch_end")
@@ -283,17 +283,17 @@ class ReportProducerProbeTests(unittest.TestCase):
 
 
 class DiscrepancyProducerProbeTests(unittest.TestCase):
-    """The list of discrepancies' two writers, each probed with a refusal (RP-12 O4 task 2)."""
+    """The list of discrepancies' two writers, each probed with a refusal."""
 
     def test_the_discrepancy_writer_is_verified_and_refuses_a_stamped_left_broken(self) -> None:
-        """RP-12 rulings 9, 172 and 178: one line on its order, a performer's non-find refused."""
+        """One line on its order, a performer's non-find refused."""
         observation = probe_producer("discrepancy_recorded")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.discrepancies.record_discrepancy")
         self.assertEqual(observation.subject, "DSC-0001-producer-probe")
 
     def test_the_discrepancy_clear_is_verified_and_refuses_a_stamped_clear(self) -> None:
-        """RP-12 rulings 172 and 181: one clear on an entry, a stamped clear refused."""
+        """One clear on an entry, a stamped clear refused."""
         observation = probe_producer("discrepancy_cleared")
         self.assertEqual(observation.status, "verified", observation.error)
         self.assertEqual(observation.producer, "gzkit.mx.discrepancies.record_discrepancy_clear")
@@ -517,7 +517,7 @@ class MxLeaseRenewalProducerProbeTests(unittest.TestCase):
 
 
 class MxSessionBindingProducerProbeTests(unittest.TestCase):
-    """The real binding books one `mx_session_bound` naming its RTS (act 4 decision 4)."""
+    """The real binding books one `mx_session_bound` naming its RTS."""
 
     def test_the_real_binding_books_one_record_in_a_disposable_project(self):
         observation = probe_producer("mx_session_bound")
@@ -551,7 +551,7 @@ class MxSessionBindingProducerProbeTests(unittest.TestCase):
 
 
 class CatalogProducerProbeTests(unittest.TestCase):
-    """The catalog writers book their events and refuse what the grammar refuses (RO-3)."""
+    """The catalog writers book their events and refuse what the grammar refuses."""
 
     def test_the_real_writers_book_one_event_each_in_a_disposable_project(self):
         for event_type, producer in (
@@ -623,7 +623,7 @@ class CatalogProducerProbeTests(unittest.TestCase):
 
 
 class WorkPackageProducerProbeTests(unittest.TestCase):
-    """The work-package writers book their events and refuse what the grammar refuses (RO-5)."""
+    """The work-package writers book their events and refuse what the grammar refuses."""
 
     _WRITERS = (
         ("work_package_transitioned", "record_work_package_transition", "WP-0002-producer-probe"),
@@ -683,7 +683,7 @@ def _then_refuse(first: Callable[..., object]) -> Callable[..., object]:
 
 
 class LegacyWithdrawalProducerProbeTests(unittest.TestCase):
-    """The withdrawal books one true row and refuses a second (RO-14 act 7)."""
+    """The withdrawal books one true row and refuses a second."""
 
     def test_a_writer_that_books_the_wrong_record_gets_no_credit(self) -> None:
         real = legacy_units.withdraw_legacy_unit
@@ -740,7 +740,7 @@ class LegacyWithdrawalProducerProbeTests(unittest.TestCase):
 
 
 class OrderProducerProbeTests(unittest.TestCase):
-    """RP-12 ruling 52: the order writer gets credit only for one true opening."""
+    """The order writer gets credit only for one true opening."""
 
     @staticmethod
     def _writer(book: Callable[[Any, Any], None]) -> Callable[..., None]:
@@ -823,7 +823,7 @@ class OrderProducerProbeTests(unittest.TestCase):
 
 
 class TagIssueProducerProbeTests(unittest.TestCase):
-    """RP-12 O3 task 2: the tag issue writer gets credit only for one true issue."""
+    """The tag issue writer gets credit only for one true issue."""
 
     @staticmethod
     def _writer(book: Callable[[Any], None]) -> Callable[..., None]:
@@ -914,7 +914,7 @@ class TagIssueProducerProbeTests(unittest.TestCase):
 
 
 class EntryProducerProbeTests(unittest.TestCase):
-    """RP-12 O4 task 1: the entry writer gets credit only for one true entry."""
+    """The entry writer gets credit only for one true entry."""
 
     @staticmethod
     def _writer(book: Callable[[Any], None]) -> Callable[..., None]:
@@ -1001,7 +1001,7 @@ class EntryProducerProbeTests(unittest.TestCase):
 
 
 class TagHangProducerProbeTests(unittest.TestCase):
-    """RP-12 O3 task 3: the tag hang writer gets credit only for one true hang."""
+    """The tag hang writer gets credit only for one true hang."""
 
     @staticmethod
     def _writer(book: Callable[[Any], None]) -> Callable[..., None]:

@@ -21,9 +21,9 @@ gz mx enter --rts RTS --reason REASON --attestor ATTESTOR [--scope ADR_OR_OBPI .
 ```
 
 Sets the marker file, writes one `mx_session_opened` ledger event citing the return to
-service package the opening serves (`--rts`, required; W32, GHI #1303), and captures the
+service package the opening serves (`--rts`, required; GHI #1303), and captures the
 inspection scope. The drydock opens under an incident's package and reads its contract from
-it; the hangar under a check level's (contract § Rulings of 2026-12-10, act 4 ruling 6). The marker's presence means MX==TRUE — most governance guards drop to
+it; the hangar under a check level's (contract § Rulings of 2026-12-10, act 4). The marker's presence means MX==TRUE — most governance guards drop to
 advisory. gate5_invariants and every guard pinned CRITICAL still bind; the PRIME
 DIRECTIVE binds in full in the hangar, and in safe mode as trackability, its fixes
 waiting for the exit except lint and fast-static debt.
@@ -68,7 +68,7 @@ marker. **There is no `--force` flag.** You cannot narrow your way out of a red 
 **Exit is the ONLY path that clears the marker.** A marker removed without a matching
 `mx_session_closed` event is a detected dangling state (ADR-0.0.74 Boundary Invariant #4).
 
-The close is return to service, the operator's act (RP-12 rulings 32 and 224): a call
+The close is return to service, the operator's act: a call
 stamped as a subagent's is refused at exit 3, and an empty or whitespace-only `--attestor`
 or `--operator-text` fails closed with exit 1 — no marker is cleared, no ledger event is
 emitted.
@@ -104,10 +104,10 @@ recovery the condition's announcement names (operator ruling 2026-10-31, GHI #12
 ### rts
 
 The return to service packages, `RTS-nnnn-<slug>`, one per opening of the out-of-service
-flag (W32), in `data/catalog/return_to_service.json`. Each names why the vessel is out of
+flag, in `data/catalog/return_to_service.json`. Each names why the vessel is out of
 service, its specification (a contract, or a check level C or D) and the work and repair
 packages it carries; its opening, binding and close live in the ledger (contract § Rulings of
-2026-12-10, act 4).
+2026-12-10).
 
 <!-- gz-validate-skip: command-shape -->
 ```bash
@@ -127,7 +127,7 @@ act. See [`gz mx rts new`](mx-rts-new.md), [`gz mx rts carry`](mx-rts-carry.md) 
 |------|-----------|-------------|
 | `--reason REASON` | enter | Reason for entering MX mode (required; must be non-empty) |
 | `--attestor ATTESTOR` | enter, exit, renew, repair | Operator identity; never an agent (required) |
-| `--operator-text WORDS` | exit | The operator's words returning to service, verbatim (required; RP-12 ruling 224) |
+| `--operator-text WORDS` | exit | The operator's words returning to service, verbatim (required) |
 | `--scope ADR_OR_OBPI ...` | enter | ADRs/OBPIs under inspection (optional; 0 or more) |
 
 ## Examples
@@ -163,7 +163,7 @@ gz mx exit --attestor g0 --operator-text "return it to service"
 
 ### exit
 
-1. Refuses a call stamped as a subagent's at exit 3, nothing read or written (RP-12 ruling 224).
+1. Refuses a call stamped as a subagent's at exit 3, nothing read or written.
 2. Validates `--attestor` and `--operator-text` are non-empty. Fails closed (exit 1) if either
    is empty.
 3. Checks the hangar is open (`marker.is_active`). Fails closed (exit 1) if not.

@@ -1,4 +1,4 @@
-"""The production-write fence on a work package (RO-14 act 4, GHI #1206).
+"""The production-write fence on a work package (GHI #1206).
 
 A control that holds at launch must hold at re-entry. `gz wp dispatch` refuses all
 work on a package that is blocked on the operator or accepted, and implementing
@@ -14,36 +14,32 @@ ledger alone: there is no marker to lose, and a damaged or edited catalog lifts
 nothing. A ledger that cannot be read fences the tree, since no state can be
 shown. A package names no paths, so one fenced package fences the whole tree.
 
-An order fences as a package does (RP-12 ruling 58): one commenced or accepted
-that is held, accepted, or stopped by an exit holds every write in the tree, and
-its refusal names the order. Held is the one holding read,
-`gzkit.work_package_ledger.holds`: a stop on the run itself, or one whose reach
-covers it, a package stop holding its orders and a surface stop every order that
-touches its surface (RP-12 rulings 11 and 210). An order frozen and not yet
-commenced holds its repair package's sealed footprint alone, blocked or not, so
-no work lands on a surface before its tag hangs (rulings 116 and 145); a frozen
-order whose seal names nothing holds the whole tree, failing closed (ruling 147).
-An order closed, or only opened, does not fence. A rework stop whose remedy is
+An order fences as a package does: one commenced or accepted that is held, accepted, or
+stopped by an exit holds every write in the tree, and its refusal names the order. Held
+is the one holding read, `gzkit.work_package_ledger.holds`: a stop on the run itself, or
+one whose reach covers it, a package stop holding its orders and a surface stop every
+order that touches its surface. An order frozen and not yet commenced holds its repair
+package's sealed footprint alone, blocked or not, so no work lands on a surface before
+its tag hangs; a frozen order whose seal names nothing holds the whole tree, failing
+closed. An order closed, or only opened, does not fence. A rework stop whose remedy is
 authorized admits the production writes inside its order's sealed footprint, by both
-arms, while it alone holds the order (RP-12 ruling 218); a write outside it stays held,
-and an order that took a stopping exit is held whole whatever remedy stands (ruling 219).
+arms, while it alone holds the order; a write outside it stays held, and an order that
+took a stopping exit is held whole whatever remedy stands.
 
 Three refusals of `gz wp dispatch` are not fenced. A package not yet commenced has
 not been worked, so nothing re-enters; it is fenced only while blocked or stopped.
 The other two cannot be told from admitted work. A subject at the fix-cycle bound:
 the ledger shows the same rows while the last admitted cycle runs and after it
-ends. A held subject: ruling 17 stops only that subject, and a write names none.
+ends. A held subject: the ruling stops only that subject, and a write names none.
 
-Mode contract: the commit arm is on at the operational condition and at both
-standby levels, under the `post-authoring-src-commits` pin. The write arm is on at
-the operational condition and advisory at both standby levels, under the
-`pipeline-gate` demotion, except the frozen-order footprint and the hold arm, a
-stop's hold on a package or an order, which the hook checks before that demotion
-and so are on at every level (rulings 146 and 230), an unreadable ledger holding
-the write there too (ruling 148); the accepted and stopped arms keep the demotion.
-MEL entry:
-`docs/governance/RP-0014-obpi-forward-migration.md` § Act 4's reading. Self-test:
-`tests/commands/test_wp_fence.py`.
+Mode contract: the commit arm is on at the operational condition and at both standby
+levels, under the `post-authoring-src-commits` pin. The write arm is on at the
+operational condition and advisory at both standby levels, under the `pipeline-gate`
+demotion, except the frozen-order footprint and the hold arm, a stop's hold on a package
+or an order, which the hook checks before that demotion and so are on at every level, an
+unreadable ledger holding the write there too; the accepted and stopped arms keep the
+demotion. MEL entry: `docs/governance/RP-0014-obpi-forward-migration.md` § Act 4's
+reading. Self-test: `tests/commands/test_wp_fence.py`.
 """
 
 from typing import TYPE_CHECKING, Literal, Self
@@ -76,34 +72,32 @@ class FencedPackage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     work_package: str = Field(..., description="The package's id, or the ledger itself")
-    # "frozen" widens the closed set by RP-12 ruling 116.
+    # "frozen" widens the closed set by the ruling.
     reason: Literal["blocked", "accepted", "stopped", "unreadable", "frozen"] = Field(
         ..., description="Why it holds the fence"
     )
-    order: str | None = Field(None, description="The order that holds it (RP-12 ruling 58)")
+    order: str | None = Field(None, description="The order that holds it")
     footprint: tuple[str, ...] | None = Field(
-        None, description="The paths a frozen order holds; None holds the whole tree (116, 147)"
+        None, description="The paths a frozen order holds; None holds the whole tree"
     )
     held_by: tuple[Hold, ...] = Field(
-        (), description="The stops that hold a blocked run, its own first (rulings 11, 210)"
+        (), description="The stops that hold a blocked run, its own first"
     )
     cause: str | None = Field(
-        None, description="An unreadable row's own refusal, naming its repair (ruling 212)"
+        None, description="An unreadable row's own refusal, naming its repair"
     )
     admits: tuple[str, ...] | None = Field(
-        None, description="The footprint a rework remedy admits writes inside (ruling 218)"
+        None, description="The footprint a rework remedy admits writes inside"
     )
-    stopped: bool = Field(
-        default=False, description="Its order took a stopping exit (rulings 59 and 219)"
-    )
+    stopped: bool = Field(default=False, description="Its order took a stopping exit")
 
     @model_validator(mode="after")
     def _frozen_names_its_order(self) -> Self:
         if self.reason == "frozen" and self.order is None:
-            msg = "A frozen fence is an order's: it names the order (RP-12 ruling 116)."
+            msg = "A frozen fence is an order's: it names the order."
             raise ValueError(msg)
         if self.reason == "blocked" and not self.held_by:
-            msg = "A blocked fence names the stops that hold it (RP-12 rulings 11 and 210)."
+            msg = "A blocked fence names the stops that hold it."
             raise ValueError(msg)
         return self
 
@@ -115,7 +109,7 @@ class FencedPackage(BaseModel):
 
         """
         if self.admits is not None:
-            # Ruling 218: the rework remedy admits the order's footprint, nothing past it.
+            # The rework remedy admits the order's footprint, nothing past it.
             return not _covers(self.admits, rel_path)
         if self.footprint is None:
             return True
@@ -142,7 +136,7 @@ def fenced_packages(project_root: Path) -> tuple[FencedPackage, ...]:
         config = GzkitConfig.load(project_root / ".gzkit.json")
         return _read_fence(Ledger(project_root / config.paths.ledger))
     except (TagOutError, OrderLedgerError) as exc:
-        # Ruling 212: a row the holding read cannot parse still holds the tree, and the
+        # A row the holding read cannot parse still holds the tree, and the
         # read's own refusal names the void that recovers it.
         return (FencedPackage(work_package=_UNREADABLE, reason="unreadable", cause=str(exc)),)
     except OSError, ValueError, TypeError, KeyError, RecursionError:
@@ -171,12 +165,12 @@ def _read_fence(ledger: Ledger) -> tuple[FencedPackage, ...]:
     return (*fenced, *_read_order_fence(ledger))
 
 
-#: An order commenced or accepted holds the tree in a refused state (ruling 58).
+#: An order commenced or accepted holds the tree in a refused state.
 _ORDER_FENCEABLE = frozenset({"commenced", "accepted"})
 
 
 def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
-    """Read the orders that hold the fence, as a package does (RP-12 rulings 58 and 116).
+    """Read the orders that hold the fence, as a package does.
 
     Returns:
         Each frozen order with its sealed footprint, and each commenced or accepted
@@ -204,7 +198,7 @@ def _read_order_fence(ledger: Ledger) -> list[FencedPackage]:
 
 
 def _fenced_order(ledger: Ledger, package: str, order: str, state: str) -> FencedPackage | None:
-    """Read whether a commenced or accepted order holds the fence (rulings 58, 218 and 219).
+    """Read whether a commenced or accepted order holds the fence.
 
     Returns:
         The order's fence when it is blocked, accepted or stopped, else None.
@@ -221,8 +215,8 @@ def _fenced_order(ledger: Ledger, package: str, order: str, state: str) -> Fence
         reason = "stopped"
     else:
         return None
-    # Ruling 218: a rework remedy standing alone on the order admits its footprint, and
-    # ruling 219: never on an order a stopping exit stopped, so no remedy is read there.
+    # A rework remedy standing alone on the order admits its footprint, and
+    # Never on an order a stopping exit stopped, so no remedy is read there.
     remedied = (
         bool(held)
         and not stopped
@@ -259,7 +253,7 @@ def _order_recovery(fence: FencedPackage) -> str:
     close = (
         f"the operator closes it through Gate 5 at the order with `uv run gz wp order close "
         f"{order} --decision <decision> --attestor g0 --attestation-text <words> --evidence "
-        "<text>`, which lifts this fence (RP-12 rulings 58 and 73)"
+        "<text>`, which lifts this fence"
     )
     if fence.reason == "blocked":
         return _blocked_recovery(fence)
@@ -273,11 +267,11 @@ def _order_recovery(fence: FencedPackage) -> str:
 
 
 def _blocked_recovery(fence: FencedPackage) -> str:
-    """Name the answer the run's own stop takes next, and its resolver (RP-12 ruling 13).
+    """Name the answer the run's own stop takes next, and its resolver.
 
     Returns:
         The recovery; an exit is named only on the operator's decision owed, the bound's,
-        and no answer on a rework stop whose order took a stopping exit (ruling 219).
+        and no answer on a rework stop whose order took a stopping exit.
 
     """
     hold = fence.held_by[0]
@@ -293,7 +287,6 @@ def _blocked_recovery(fence: FencedPackage) -> str:
     )
     remedy = (
         "; its authorized remedy admits writes inside the order's sealed footprint alone "
-        "(RP-12 ruling 218)"
         if fence.admits is not None
         else ""
     )
@@ -307,7 +300,7 @@ def _reached(fence: FencedPackage) -> tuple[Hold, ...]:
     """Read the stops that hold a blocked run from another run, when none stands on it.
 
     Returns:
-        The reaching stops, or none when the run's own stop leads (rulings 59 and 210).
+        The reaching stops, or none when the run's own stop leads.
 
     """
     held = fence.held_by
@@ -329,9 +322,7 @@ def _recovery(fence: FencedPackage) -> str:
         return base
     by = "; and by ".join(hold.describe() for hold in also)
     lifts = " and ".join(hold.lift() for hold in also)
-    return (
-        f"{base}; it is also held by {by}, until {lifts} records its resolution (RP-12 ruling 210)"
-    )
+    return f"{base}; it is also held by {by}, until {lifts} records its resolution"
 
 
 def _first_recovery(fence: FencedPackage) -> str:
@@ -339,7 +330,7 @@ def _first_recovery(fence: FencedPackage) -> str:
         lifts = " and ".join(hold.lift() for hold in reached)
         return (
             f"the stop's resolver answers and {lifts} records it, on the run the stop stands on, "
-            "since this run has no block of its own to lift (RP-12 rulings 59 and 210); if "
+            "since this run has no block of its own to lift; if "
             "the fence still holds, its next refusal names the next step"
         )
     if fence.order is not None:
@@ -371,7 +362,7 @@ def _why(fence: FencedPackage) -> str:
     if fence.reason == "unreadable" and fence.cause is not None:
         return (
             "a ledger row the holding read cannot parse leaves no stop's reach showable, so "
-            "every production write is held (RP-12 rulings 148, 157 and 212)"
+            "every production write is held"
         )
     if fence.reason == "unreadable":
         return "the ledger or `.gzkit.json` cannot be read, so no work package's state can be shown"
@@ -384,7 +375,7 @@ def _why(fence: FencedPackage) -> str:
         return (
             f"order {fence.order} of work package {fence.work_package} is frozen and not "
             f"commenced, and it holds {held}: work before commencement lands on a surface "
-            "before its tag hangs (refusal 2; RP-12 rulings 108, 116 and 147)"
+            "before its tag hangs"
         )
     if reached := _reached(fence):
         run = (
@@ -395,13 +386,13 @@ def _why(fence: FencedPackage) -> str:
         by = "; and by ".join(hold.describe() for hold in reached)
         return (
             f"{run} is held by {by}, and `gz wp dispatch` refuses implementing work on a held "
-            "run, so a write here would step around that refusal (RP-12 rulings 58 and 210)"
+            "run, so a write here would step around that refusal"
         )
     if fence.order is not None:
         return (
             f"order {fence.order} of work package {fence.work_package} is {fence.reason}, and "
             "`gz wp dispatch --order` refuses implementing work on it, so a write here would "
-            "step around that refusal (RP-12 ruling 58)"
+            "step around that refusal"
         )
     return (
         f"work package {fence.work_package} is {fence.reason}, and `gz wp dispatch` refuses "

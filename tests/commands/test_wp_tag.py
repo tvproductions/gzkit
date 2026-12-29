@@ -1,16 +1,14 @@
-"""``gz wp tag``'s wiring: RP-12 O3 task 2, acts 2 and 3.
+"""``gz wp tag``'s wiring: RP-0012, acts 2 and 3.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator issues
-a tag with `gz wp tag issue` (rulings 6 and 110), an unstamped call recorded with
-the open MX session (ruling 114), and `gz wp tag show` renders the log, the open
-tags by default and every tag on request (rulings 4 and 110). Every refusal of
-the tag-out log, and the reducer that reads a tag open or closed, is proved in
-`tests/test_tag_out.py`; these held tests prove the wiring alone, the verbs' exit
-codes, the stamp refusal and the epilogs (ruling 125). `gz wp tag hang` (O3 task 3,
-act 3) is the stamped call of the Repair dispatch it names (ruling 133);
-`gz wp tag authorize` (O3 task 4) is the coordinator's unstamped call (ruling 114),
-and `gz wp tag clear` the stamped call of the Restoration dispatch it names, an
-out-of-position find exiting 3 with the order blocked (rulings 137 to 140).
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator issues a tag with
+`gz wp tag issue`, an unstamped call recorded with the open MX session, and `gz wp tag
+show` renders the log, the open tags by default and every tag on request. Every refusal
+of the tag-out log, and the reducer that reads a tag open or closed, is proved in
+`tests/test_tag_out.py`; these held tests prove the wiring alone, the verbs' exit codes,
+the stamp refusal and the epilogs. `gz wp tag hang` (O3 task 3) is the stamped call of
+the Repair dispatch it names; `gz wp tag authorize` (O3 task 4) is the coordinator's
+unstamped call, and `gz wp tag clear` the stamped call of the Restoration dispatch it
+names, an out-of-position find exiting 3 with the order blocked.
 """
 
 import json
@@ -79,7 +77,7 @@ class _TagCase(unittest.TestCase):
             self.assertEqual(result.exit_code, 0, result.output)
 
     def stamp(self) -> None:
-        """Stamp the call as a subagent's, held to this project's root (ruling 38)."""
+        """Stamp the call as a subagent's, held to this project's root."""
         os.environ[STAMP_ROOT_ENV] = Path.cwd().resolve().as_posix()
         self.addCleanup(os.environ.pop, STAMP_ROOT_ENV, None)
 
@@ -159,7 +157,7 @@ class TagIssueWiringTests(_TagCase):
 
 class TagShowWiringTests(_TagCase):
     def close_order(self) -> None:
-        """Terminate RO-0001-import from opened, so its tag reads closed (ruling 122)."""
+        """Terminate RO-0001-import from opened, so its tag reads closed."""
         result = self.runner.invoke(
             main,
             [
@@ -221,7 +219,7 @@ class TagShowWiringTests(_TagCase):
         self.assertIn("RO-0001-import", output)
 
     def test_show_writes_each_tag_as_its_whole_line_item(self) -> None:
-        # output-contract: ruling 126 names the labelled-block rendering the view's form
+        # output-contract: the ruling names the labelled-block rendering the view's form
         # given a tag issued on RO-0001-import under an open MX session
         open_marker(Path.cwd())
         self.assertEqual(self.issue(*_ISSUE)[0], 0)
@@ -350,7 +348,7 @@ class _HungTagCase(_TagCase):
         self.dispatch = json.loads(result.output)["dispatch_id"]
 
     def stamp_as(self, dispatch_id: str) -> None:
-        """Stamp the call as the named dispatch's subagent, held to this root (ruling 133)."""
+        """Stamp the call as the named dispatch's subagent, held to this root."""
         self.stamp()
         os.environ[STAMP_ID_ENV] = dispatch_id
         self.addCleanup(os.environ.pop, STAMP_ID_ENV, None)
@@ -367,7 +365,7 @@ class _HungTagCase(_TagCase):
 
 class TagHangWiringTests(_HungTagCase):
     def test_show_names_a_hung_tags_dispatch_in_its_block_and_json(self) -> None:
-        # output-contract: ruling 129 names the hang's dispatch in the view's block and JSON
+        # output-contract: the ruling names the hang's dispatch in the view's block and JSON
         # given the tag hung by the Repair dispatch's stamped call
         self.stamp_as(self.dispatch)
         self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
@@ -419,7 +417,7 @@ class TagHangWiringTests(_HungTagCase):
         self.assertEqual(_tag_rows("tag_hung"), [])
 
     def test_an_id_with_no_stamped_root_is_no_stamp(self) -> None:
-        # given the dispatch's id in the environment and no stamped root (ruling 133)
+        # given the dispatch's id in the environment and no stamped root
         os.environ[STAMP_ID_ENV] = self.dispatch
         self.addCleanup(os.environ.pop, STAMP_ID_ENV, None)
         # when
@@ -449,7 +447,7 @@ class TagAuthorizeWiringTests(_HungTagCase):
         self.stamp_as(self.dispatch)
         self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
-        # Ruling 243: the hanging point is inspected before the order commences.
+        # The hanging point is inspected before the order commences.
         sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "RO-0001-import")
         for args in (
             ["wp", "order", "commence", "RO-0001-import", "--evidence", "E"],
@@ -514,7 +512,7 @@ class TagAuthorizeWiringTests(_HungTagCase):
         self.assertEqual(_tag_rows("tag_clearance_authorized"), [])
 
     def test_a_stamped_authorize_is_refused_and_books_nothing(self) -> None:
-        # given a call stamped as a subagent's (ruling 114)
+        # given a call stamped as a subagent's
         self.stamp_as(self.dispatch)
         # when
         code, output = self.authorize("TAG-0001-stamp-hook")
@@ -533,7 +531,7 @@ class TagClearWiringTests(_HungTagCase):
         self.stamp_as(self.dispatch)
         self.assertEqual(self.hang("TAG-0001-stamp-hook", "--dispatch", self.dispatch)[0], 0)
         self.unstamp()
-        # Ruling 243: the hanging point is inspected before the order commences.
+        # The hanging point is inspected before the order commences.
         sign_points(Ledger(Path(".gzkit") / "ledger.jsonl"), "RO-0001-import")
         root = Path.cwd().resolve().as_posix()
         for args in (
@@ -565,7 +563,7 @@ class TagClearWiringTests(_HungTagCase):
         code, output = self.clear("off")
         self.unstamp()
         printed = self.runner.invoke(main, ["wp", "tag", "show", "--all", "--json"])
-        # then the clear is booked and the tag reads closed (ruling 129)
+        # then the clear is booked and the tag reads closed
         expected = f"Cleared TAG-0001-stamp-hook by {self.restorer}, found off."
         self.assertEqual((code, output), (0, expected))
         (row,) = _tag_rows("tag_cleared")
@@ -620,9 +618,9 @@ class TagClearWiringTests(_HungTagCase):
         # given the surface found back on
         # when
         code, output = self.clear("on")
-        # then the human line names the order, and the counts were read (ruling 8)
+        # then the human line names the order, and the counts were read
         self.assertEqual(code, 3, output)
-        # RP-12 ruling 207: the tag discrepancy is the coordinator's to resolve.
+        # The tag discrepancy is the coordinator's to resolve.
         self.assertIn("Blocked order RO-0001-import on the coordinator:", output)
         (block,) = _tag_rows("work_package_blocked")
         self.assertNotIn("acceptance history unreadable", block["reason"])
@@ -665,7 +663,7 @@ class TagClearWiringTests(_HungTagCase):
         self.assertIn("(acceptance history unreadable, refutations not counted)", block["reason"])
 
     def test_an_out_of_position_clear_exits_3_with_the_order_blocked(self) -> None:
-        # given the surface found back on, not off as it was hung (rulings 137, 140)
+        # given the surface found back on, not off as it was hung
         # when
         code, output = self.clear("on")
         # then the order's block is booked, no clear, and the tag stays hung

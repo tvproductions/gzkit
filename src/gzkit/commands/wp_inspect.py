@@ -1,9 +1,9 @@
-"""`gz wp inspect`: mint a QAI dispatch against an owed (I) point (RP-12 O6 task 2).
+"""`gz wp inspect`: mint a QAI dispatch against an owed (I) point.
 
 The command layer reads the project, the catalog, the ledger and the order's current
-acceptance input digest, and hands them to `gzkit.mx.inspection`, which refuses or
-books the dispatch and composes the brief (rulings 236, 245 and 246). The brief is
-printed whole, for the coordinator to relay unaltered.
+acceptance input digest, and hands them to `gzkit.mx.inspection`, which refuses or books
+the dispatch and composes the brief. The brief is printed whole, for the coordinator to
+relay unaltered.
 """
 
 import json
@@ -21,7 +21,7 @@ from gzkit.mx.inspection import InspectRequest, record_inspection_dispatch
 
 
 def _pair_receipt(path: str | None, root: Path) -> PairReceipt | None:
-    """Read ``--pair-receipt`` from disk and check it against its runs' receipts (ruling 274).
+    """Read ``--pair-receipt`` from disk and check it against its runs' receipts.
 
     The writer reads no file; the pair is believed only where the red and green receipts it
     names, under *root*'s receipts root, say the same.
@@ -36,7 +36,7 @@ def _pair_receipt(path: str | None, root: Path) -> PairReceipt | None:
     """
     if path is None:
         return None
-    rerun = "`uv run gz arb pair --commit <sha> --point <red point>` (RP-12 ruling 274)"
+    rerun = "`uv run gz arb pair --commit <sha> --point <red point>`"
     try:
         pair = read_pair_receipt(json.loads(Path(path).read_text(encoding="utf-8")))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
@@ -54,12 +54,11 @@ def _pair_receipt(path: str | None, root: Path) -> PairReceipt | None:
 def wp_inspect_cmd(
     *, fields: dict[str, object], as_json: bool, pair_receipt: str | None = None
 ) -> None:
-    """Mint one QAI dispatch against an owed (I) point and print its brief (ruling 236).
+    """Mint one QAI dispatch against an owed (I) point and print its brief.
 
-    The point is one the order's record owes (rulings 242, 266, 268 and 271), named as
-    `gz wp inspect --point` takes it (rulings 245, 268 and 271); a red witness is taken
-    with its pair receipt, read here (ruling 274). The brief carries the dispatch line,
-    the point's events, its check and the return contract (ruling 246).
+    The point is one the order's record owes, named as `gz wp inspect --point` takes it;
+    a red witness is taken with its pair receipt, read here. The brief carries the
+    dispatch line, the point's events, its check and the return contract.
 
     Raises:
         PolicyBreachError: The inspection is refused; nothing is booked.

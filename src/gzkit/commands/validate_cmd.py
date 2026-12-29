@@ -333,7 +333,7 @@ VALIDATOR_REGISTRY: tuple[_ScopeEntry, ...] = (
         "rule_version_markers", "default", True, lambda r, _f: _rule_version_markers_runner(r)
     ),
     _ScopeEntry("invariant_witness", "default", True, lambda r, _f: _invariant_witness_runner(r)),
-    # Default tier (RP-7 H6, operator 2026-11-13: "A: Wire into gz check"): scorecard row 48
+    # Default tier (RP-0007 H6, operator 2026-11-13: "A: Wire into gz check"): scorecard row 48
     # scores the security floor Mechanical, and an uncalled scope witnesses nothing.
     _ScopeEntry("sensitivity", "default", False, lambda r, _f: _sensitivity_umbrella_runner(r)),
     _ScopeEntry(
@@ -430,7 +430,7 @@ VALIDATOR_REGISTRY: tuple[_ScopeEntry, ...] = (
         in_other_scopes=True,
         run=lambda r, _f: _ta().audit_canon_relative_links(r),
     ),
-    _ScopeEntry(  # CRITICAL: a kit control is on out of service too (RP-12 rulings 28, 275)
+    _ScopeEntry(  # CRITICAL: a kit control is on out of service too
         "mode_contract_accepted",
         "default",
         in_other_scopes=True,
@@ -545,16 +545,16 @@ VALIDATOR_REGISTRY: tuple[_ScopeEntry, ...] = (
     # invoked `gz migrate-semver`, and 87 rows under 21 bare ids accumulated between
     # runs. Gating on it makes the reconciliation continuous (Boundary 4).
     _ScopeEntry("pending_renames", "default", True, lambda r, _f: _validate_pending_renames(r)),
-    # Default tier (RP-15 tranche 6): the hexagon's dependency rules, read from the
+    # Default tier: the hexagon's dependency rules, read from the
     # package map, over the whole package. The policy test sharing its checker runs
-    # only when its own file changes (RP-7 finding F22), so the gate lives here.
+    # only when its own file changes (RP-0007 finding F22), so the gate lives here.
     _ScopeEntry(
         "hexagon_dependencies",
         "default",
         in_other_scopes=True,
         run=lambda r, _f: _ta().audit_hexagon_dependencies(r),
     ),
-    # Default tier (RP-7, change order of 2026-11-12): the hexagon test gates, fakes
+    # Default tier (change order of 2026-11-12): the hexagon test gates, fakes
     # only, given/when/then labels and @covers, over every test module covering a
     # region of the package map, the kernel excluded (operator rulings 2026-11-13).
     _ScopeEntry(
@@ -1041,7 +1041,7 @@ def _run_sensitivity_scope(
 
 
 def _sensitivity_exit_code(project_root: Path, *, breached: bool) -> int:
-    """Return the `--sensitivity` exit code, honouring the safe-mode checkpoint (RP-7 H5).
+    """Return the `--sensitivity` exit code, honouring the safe-mode checkpoint (RP-0007 H5).
 
     A policy breach exits 3 unless the hangar demotes the scope, in which case it is
     announced and exits 0: demoted, never discarded (GHI #843; security-sensitivity clause 3).

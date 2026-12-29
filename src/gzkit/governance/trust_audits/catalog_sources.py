@@ -1,11 +1,11 @@
 """An outcome's source and specification, each held to a record that exists.
 
-RP-11 ruling 2 makes `source` required, one of five doors; the contract's § Rulings of
+the ruling makes `source` required, one of five doors; the contract's § Rulings of
 2026-12-17 shapes it `{door, record}` and puts the specification under
 `docs/design/outcomes/`, checked to exist once set; § Rulings of 2026-12-18 gives each door
 its record's form and has `gz validate --catalog` read each where it lives (operator: "A"):
 
-* a feature package's `FP-nnnn-<slug>`, held by the feature package store, which RP-4 lands;
+* a feature package's `FP-nnnn-<slug>`, held by the feature package store, which RP-0004 lands;
   until it does, no feature package can be named;
 * an R&D disposition's run record, `docs/rnd/<run>.md#<decision>`, the run record a file
   directly under `docs/rnd/` and the anchor one of its headings as the docs build spells it;
@@ -56,7 +56,7 @@ _FORMS = {
 
 _WHY = (
     "An outcome names the door it entered by and the record behind it, in that door's form and "
-    "held where that record lives (RP-11 ruling 2; the contract's § Rulings of 2026-12-17 and "
+    "held where that record lives (the contract's § Rulings of 2026-12-17 and "
     "2026-12-18)."
 )
 _SPECIFICATION_WHY = (
@@ -217,7 +217,7 @@ def _source_breach(outcome: Outcome, held: _Held) -> str | None:
     if held.holds(door, record):
         return None
     where = (
-        "no feature package store exists yet to hold it; RP-4 lands the store"
+        "no feature package store exists yet to hold it; RP-0004 lands the store"
         if door == "feature_package"
         else "no such record is held"
     )

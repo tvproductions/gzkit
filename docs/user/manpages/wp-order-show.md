@@ -22,16 +22,16 @@ gz wp order show <order-id> [OPTIONS]
 
 Reads the order's record from `data/catalog/orders.json` and the kind of its
 package from `data/catalog/work_packages.json`: an order's kind is its
-package's, never a field of its own (RP-12 ruling 43).
+package's, never a field of its own.
 
-The order's lifecycle lives only in the ledger (ruling 44), as
+The order's lifecycle lives only in the ledger, as
 `order_transitioned`, so its state and its frozen baseline are read from there:
-`opened` from `gz wp order new` (ruling 52), then `frozen` and `commenced` from
+`opened` from `gz wp order new`, then `frozen` and `commenced` from
 [`gz wp order freeze`](wp-order-freeze.md) and
 [`gz wp order commence`](wp-order-commence.md). Before a freeze the baseline is
 empty. `holds` names each repair REQ the order holds, at the revision its freeze
 froze it, once it is closed as `proceed` through
-[`gz wp order close`](wp-order-close.md), and is empty otherwise (ruling 78).
+[`gz wp order close`](wp-order-close.md), and is empty otherwise.
 `--json` prints the record, the kind, the state, the baseline and the holds.
 
 ## Examples

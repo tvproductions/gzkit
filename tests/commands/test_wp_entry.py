@@ -1,13 +1,11 @@
-"""``gz wp entry book``'s wiring: RP-12 O4 task 1, act 2.
+"""``gz wp entry book``'s wiring: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings: the performer books its
-own maintenance-record entry (ruling 167), the call stamped with the live
-`Implementer`, `SingleDriver` or `Restoration` dispatch it names (ruling 133's form;
-ruling 175), its order and package read from the dispatch record (rulings 1 and
-130), with the open MX session (ruling 8). Every refusal of the writer, and the
-reducer, is proved in `tests/test_entries.py`; these held tests prove the wiring
-alone: the stamp and the session read at the CLI, the exit codes and the epilogs
-(ruling 125).
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the performer books its own
+maintenance-record entry, the call stamped with the live `Implementer`, `SingleDriver`
+or `Restoration` dispatch it names (the ruling's form), its order and package read from
+the dispatch record, with the open MX session. Every refusal of the writer, and the
+reducer, is proved in `tests/test_entries.py`; these held tests prove the wiring alone:
+the stamp and the session read at the CLI, the exit codes and the epilogs.
 """
 
 import json
@@ -68,7 +66,7 @@ def _land(subject: str) -> str:
 
 
 def _parsed(case: unittest.TestCase, output: str) -> Any:
-    """Parse ``--json`` output, so output that is not JSON fails by assertion (ruling 156)."""
+    """Parse ``--json`` output, so output that is not JSON fails by assertion."""
     try:
         return json.loads(output)
     except ValueError as exc:
@@ -135,7 +133,7 @@ class _EntryCase(unittest.TestCase):
         self.dispatch = json.loads(result.output)["dispatch_id"]
 
     def stamp_as(self, dispatch_id: str) -> None:
-        """Stamp the call as the named dispatch's subagent, held to this root (ruling 133)."""
+        """Stamp the call as the named dispatch's subagent, held to this root."""
         os.environ[STAMP_ROOT_ENV] = Path.cwd().resolve().as_posix()
         os.environ[STAMP_ID_ENV] = dispatch_id
         self.addCleanup(os.environ.pop, STAMP_ROOT_ENV, None)
@@ -253,7 +251,7 @@ class EntryShowWiringTests(_EntryCase):
         _land("chore: an unrelated commit")
         # when
         code, output = self.show()
-        # then the whole entry reads, its signature not yet given (ruling 8)
+        # then the whole entry reads, its signature not yet given
         self.assertEqual(code, 0, output)
         lines = [line.strip() for line in output.splitlines()]
         self.assertEqual(lines[0], "ENT-0001-stamp-import on RO-0001-import (RP-0001-stamp)")
@@ -265,7 +263,7 @@ class EntryShowWiringTests(_EntryCase):
         self.assertIn("Gate 5:      not signed", lines)
 
     def test_an_entry_a_commit_subject_names_reads_landed_by_it(self) -> None:
-        # output-contract: docs/user/manpages/wp-entry-show.md, the Landed line (ruling 192)
+        # output-contract: docs/user/manpages/wp-entry-show.md, the Landed line
         # given an entry booked, then the coordinator's commit naming it in its subject
         self.booked()
         subject = "fix(stamp): the template imports again (ENT-0001-stamp-import)"
@@ -291,7 +289,7 @@ class EntryShowWiringTests(_EntryCase):
         self.assertEqual(printed["landed"], [])
 
     def test_an_entry_named_in_a_commit_body_alone_reads_not_landed(self) -> None:
-        # output-contract: docs/user/manpages/wp-entry-show.md, the subject alone (ruling 170)
+        # output-contract: docs/user/manpages/wp-entry-show.md, the subject alone
         # given an entry booked and a commit naming it in its body, not its subject
         self.booked()
         _land("fix(stamp): the template imports again\n\nLands ENT-0001-stamp-import.")
@@ -302,7 +300,7 @@ class EntryShowWiringTests(_EntryCase):
         self.assertIn("Landed: not landed", " ".join(output.split()))
 
     def test_outside_a_git_repository_each_landed_line_names_why(self) -> None:
-        # output-contract: docs/user/manpages/wp-entry-show.md, git not read (ruling 193)
+        # output-contract: docs/user/manpages/wp-entry-show.md, git not read
         # given an entry booked in a project that is no git repository, git's search
         # for one held to the project so a repository above the temp dir is not read
         self.booked()
@@ -325,14 +323,14 @@ class EntryShowWiringTests(_EntryCase):
         sha = _land(subject)
         # when
         code, output = self.show("--json")
-        # then the entry carries its landing commit, as the human form reads it (ruling 192)
+        # then the entry carries its landing commit, as the human form reads it
         self.assertEqual(code, 0, output)
         (printed,) = _parsed(self, output)
         self.assertEqual(printed["landed"], [{"commit_sha": sha, "subject": subject}])
 
     def test_json_gate5_is_the_orders_closing_move(self) -> None:
         # docs/user/manpages/wp-entry-show.md: `--json` gives each entry `gate5`, "the
-        # order's `order_transitioned` event to `closed` or `null`" (ruling 8)
+        # order's `order_transitioned` event to `closed` or `null`"
         # given an entry booked, then its order closed at Gate 5
         self.booked()
         _land("chore: an unrelated commit")
@@ -366,7 +364,7 @@ class EntryShowWiringTests(_EntryCase):
 
     def test_an_unreadable_entry_row_refuses_at_3_naming_the_row_and_its_void(self) -> None:
         # docs/user/manpages/wp-entry-show.md § Exit codes, 3: an `entry_booked` row does
-        # not parse; "the refusal names the row and the `gz ledger correct` void" (ruling 190)
+        # not parse; "the refusal names the row and the `gz ledger correct` void"
         # given an entry booked, then a row its event's shape does not admit
         self.booked()
         _land("chore: an unrelated commit")

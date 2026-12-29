@@ -448,7 +448,7 @@ class TestTemplatesLayoutDualSurface(unittest.TestCase):
 
         Amended 2026-10-22 (operator, verbatim "Amend in place (Rec.)"). The REQ's
         attested Given is `[tool.hatch.build.targets.wheel] include:`; uv_build
-        replaced hatchling (RO-9 ruling 3) and has no wheel includes, so the Given
+        replaced hatchling and has no wheel includes, so the Given
         is `[tool.uv.build-backend]` and the outcome is that the predicted wheel
         ships every canonical surface.
         """

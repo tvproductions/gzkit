@@ -80,7 +80,7 @@ def _fake_uv_version(calls: list[tuple[Path, str]]):
 
 
 class TestSyncProjectVersion(unittest.TestCase):
-    """RO-9 tranche 3: uv owns the project version; the other surfaces derive from it."""
+    """Uv owns the project version; the other surfaces derive from it."""
 
     def _make_project(self, root: Path, version: str = "0.12.0") -> None:
         (root / "pyproject.toml").write_text(

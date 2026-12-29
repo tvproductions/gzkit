@@ -151,8 +151,8 @@ def _command_fails_argv(
 
 
 def _ep_lint(root: Path) -> int:
-    # The Lint step's Ruff verdict is `gz lint`'s, judged against data/ruff_baseline.json
-    # (RO-9 tranche 4); the fixture has no baseline, so its planted finding is unheld.
+    # The Lint step's Ruff verdict is `gz lint`'s, judged against data/ruff_baseline.json; the
+    # fixture has no baseline, so its planted finding is unheld.
     return _gz_command_fails(("lint",), root, expected_exit=1, expect_output="bad.py:1:8 F401")
 
 
@@ -991,7 +991,7 @@ def _ep_canon_relative_links(root: Path) -> list[ValidationError]:
 
 #: The rows the Mode Contract control plants and the decoys it writes beside them,
 #: spelled here rather than read from the builder, so a scope that let a plant pass or
-#: refused a decoy fails the control (RP-12 ruling 275).
+#: refused a decoy fails the control.
 _MODE_CONTRACT_PLANTS = frozenset({"P1", "P2", "P3", "P4", "P5", "P6"})
 _MODE_CONTRACT_DECOYS = frozenset({"D1", "D2", "D3"})
 
@@ -1030,8 +1030,7 @@ def _ep_mode_contract_accepted(root: Path) -> list[ValidationError]:
     unsigned red point, a point outside the red-point grammar, a point on an order
     that is not the dock-trial order, a hand-typed accepted without outer pipes and
     ``not yet`` on a signed point; the decoys read ``not yet`` with no point and with an
-    unsigned one on the dock-trial order, and ``accepted`` on a signed one (rulings 275
-    and 276).
+    unsigned one on the dock-trial order, and ``accepted`` on a signed one.
 
     Returns:
         Every finding when exactly the planted rows fired, otherwise nothing.
@@ -1223,7 +1222,7 @@ def _ep_hexagon_dependencies(root: Path) -> list[ValidationError]:
 
     The decoy domain module imports only stdlib and Pydantic. A gate that refused
     it, or that missed the planted import, reports no catch, so the control fails
-    on either over-reach or a narrowed rule (RP-15 tranche 6).
+    on either over-reach or a narrowed rule.
 
     Returns:
         The findings when exactly the planted module fired; otherwise nothing.
@@ -1252,9 +1251,8 @@ def _ep_hexagon_tests(root: Path) -> list[ValidationError]:
     """Return the findings when exactly the planted breaches fired.
 
     A breach per gate, and an adapter patching a package target, are planted beside
-    decoys the rules admit. A gate that
-    refused a decoy, or missed a planted breach, reports no catch, so the control
-    fails on over-reach or on any one gate narrowed (RP-7).
+    decoys the rules admit. A gate that refused a decoy, or missed a planted breach,
+    reports no catch, so the control fails on over-reach or on any one gate narrowed.
 
     Returns:
         The findings when exactly the planted breaches fired; otherwise nothing.
@@ -1847,7 +1845,7 @@ _REPLAY_PLANT_SLUG = "replay-plant"
 
 
 def _ep_handoff_turnover_replay(root: Path) -> list[str]:
-    """Return the replay's omission only when the plant alone is named, once (ruling 295).
+    """Return the replay's omission only when the plant alone is named, once.
 
     The plant is the hangar handoff slugged ``_REPLAY_PLANT_SLUG``, whose turnover omits
     the hung tag; the decoys before the hangar, before the tag hung and naming the tag must

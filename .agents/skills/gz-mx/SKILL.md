@@ -41,7 +41,7 @@ contract for an incident, the generated package for a scheduled C or D check. Re
 is the operator's act at that package's close, apart from each order's Gate 5.
 
 The operator rules entry, exit and lease renewal; the agent performs each through this skill on
-the operator's word (W47, `docs/governance/drydock-taxonomy.md` § 9). The skill invokes `gz mx`;
+the operator's word (`docs/governance/drydock-taxonomy.md` § 9). The skill invokes `gz mx`;
 nobody shells out to `gz mx enter` or `gz mx exit` directly. The operator never types the verb:
 entry and exit are the skill's steps below, and an instruction that hands the
 operator a raw `gz mx` command is a defect in the surface that gave it.
@@ -85,9 +85,8 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    ```
    Removes `.gzkit/mx.json` marker. Every guard re-runs at full strength;
    exit is a hard gate (all guards must pass before exit succeeds). The exit is return to
-   service, the operator's act (RP-12 rulings 32 and 224): you run it, relaying the
-   operator's words through `--operator-text` unchanged, and never run it without them
-   (ruling 227); the verb records them on `mx_session_closed`, refuses blank words, and
+   service, the operator's act: you run it, relaying the
+   operator's words through `--operator-text` unchanged, and never run it without them; the verb records them on `mx_session_closed`, refuses blank words, and
    refuses a call stamped as a subagent's.
 
 ## Workflow — safe mode (GHI #1244)
@@ -117,7 +116,7 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
 
 3. **Work the repair packages under the contract.** Each task is one commit with its
    `Task:` trailer, and the maintenance record takes one `ENT-` entry per task; the
-   passage log is a closed dated record (W37, W50). The ledger is written only through `gz`
+   passage log is a closed dated record. The ledger is written only through `gz`
    verbs; no control is removed.
 
    **Renew the lease when a session resumes past it** (GHI #1261). The orientation
@@ -126,15 +125,13 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    uv run gz mx renew --attestor g0
    ```
    Lease-only: no guard runs, the marker stays, debt keeps aging; a lease that ran out is
-   booked expired first and announced, and the MX session id holds the renewed lock
-   (RP-12 rulings 3 and 149). Never exit and re-enter to renew; the exit is for the
+   booked expired first and announced, and the MX session id holds the renewed lock. Never exit and re-enter to renew; the exit is for the
    drydock's end.
 
 4. **Read the exit before leaving.** The skill reads the contract's § Exit conditions
    and its open packages (the orientation's drydock block once GHI #1245 lands; until
    then each witness re-run) and names any condition not met or package still open. The
-   handback's ratification (the contract's § The handback) follows the exit's re-run and is not read here
-   (W48). Any other unmet condition stops here: the exit is not attempted, and the operator
+   handback's ratification (the contract's § The handback) follows the exit's re-run and is not read here. Any other unmet condition stops here: the exit is not attempted, and the operator
    decides whether it is waived by a recorded ruling or worked.
 
 5. **Exit through the hard gate, on the operator's word**
@@ -142,9 +139,9 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    uv run gz mx exit --attestor g0 --operator-text "<the operator's exact words>"
    ```
    Every guard re-runs at full strength with the marker held (marked `exiting`), and the
-   enter-to-exit log is rendered for the operator. Ruled (W48): the marker stays held after the
+   enter-to-exit log is rendered for the operator. Ruled: the marker stays held after the
    re-run, the session drafts the handback (step 6), and the operator's ratification, the
-   return-to-service words, closes the flag. **The verb has not caught up:** until RP-0 builds
+   return-to-service words, closes the flag. **The verb has not caught up:** until RP-0000 builds
    W48, `gz mx exit` still writes `mx_session_closed` and removes the marker at once, so the
    handback follows the exit as before. The log is the maintenance record's view: the session's entries
    by order with their landing commits, then every commit no entry accounts for as
@@ -157,7 +154,7 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    each package by the operator's close or carried open into civil rule as the holder of its lines
    due by a named event, the maintenance record carried, the suspended rules restored) is drafted by the session and ratified by the operator. The ratification is the
    return-to-service words, the return to service package's closing event; it closes the flag,
-   and civil rule resumes on it, not on the exit (W32, W48).
+   and civil rule resumes on it, not on the exit.
 
    The handback takes the form of a **transfer of custody**. It enumerates three
    categories: every open discrepancy on the list of discrepancies, every departure from
@@ -167,7 +164,7 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    log, its sources; the handback is not a third copy of them (`docs/rnd/contractor-kit.md`,
    decision C12 and its correction, which replaces *punch list* with *list of
    discrepancies*; operator: *"A"*). No verb checks the enumeration against its sources
-   yet. RP-12 ruling 33 specifies it and it is not built: the drafting verb will compose the
+   yet. The ruling specifies it and it is not built: the drafting verb will compose the
    three categories from their sources, and refuse an enumeration that does not match them.
    Until it lands the check is the operator's ratification.
 
@@ -198,7 +195,7 @@ uv run gz mx exit --attestor g0 --operator-text "return it to service"
 
 ## The return to service package
 
-Every opening of the flag has a return to service package, `RTS-nnnn-<slug>` (W32): a
+Every opening of the flag has a return to service package, `RTS-nnnn-<slug>`: a
 record in `data/catalog/return_to_service.json` naming why the vessel is out of service,
 its specification (the contract for an incident, the check level C or D for a scheduled
 check) and the work and repair packages it carries. Its opening, binding and close live in
@@ -213,7 +210,7 @@ uv run gz mx rts bind <RTS-id> --attestor g0 --operator-text "<the operator's ex
 `new` writes the next record; `carry` adds packages, add-only, refusing one another open
 package carries. `bind` is the operator's act, run on their word: it books
 `mx_session_bound` once, for the session opened before entry required a package, and
-refuses a subagent's call (RP-12 ruling 225).
+refuses a subagent's call.
 
 ## Repairing the marker
 

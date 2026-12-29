@@ -17,14 +17,14 @@
           "type": "string"
         },
         "capability": {
-          "description": "Its capability's code (W3).",
+          "description": "Its capability's code.",
           "pattern": "^[A-Z]{3}[1-9][0-9]*$",
           "title": "Capability",
           "type": "string"
         },
         "source": {
           "$ref": "#/$defs/OutcomeSource",
-          "description": "The door it entered by (RP-11 ruling 2)."
+          "description": "The door it entered by."
         },
         "modules": {
           "description": "Its footprint, in a repair package's shape; a work package reads it.",
@@ -122,7 +122,7 @@
       "description": "The door an outcome entered by and the record behind it, in that door's form.\n\nThe record forms (contract \u00a7 Rulings of 2026-12-18, operator: \"A\"): a feature package's\n`FP-` id, an R&D run record's `docs/rnd/<run>.md#<decision>`, a deferred finding's `DSC-`\nline, the timestamp of the operator's `insight_recorded` pointer, an ADR's id in either\nform. `gz validate --catalog` reads each where it lives.",
       "properties": {
         "door": {
-          "description": "Which of the five doors (RP-11 ruling 2).",
+          "description": "Which of the five doors.",
           "enum": [
             "feature_package",
             "rnd_disposition",

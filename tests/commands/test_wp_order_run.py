@@ -1,6 +1,6 @@
-"""``gz wp dispatch``, ``block`` and ``unblock`` with ``--order``: RP-12 O2 task 3, act 3.
+"""``gz wp dispatch``, ``block`` and ``unblock`` with ``--order``: RP-0012.
 
-`docs/governance/RP-0012-contractor-kit.md` § Rulings 57 and 59: the verbs
+`docs/governance/RP-0012-contractor-kit.md` § The rulings: the verbs
 take ``--order``, a dispatch on it targets only a REQ its freeze holds, and a
 block on it holds that order alone until the operator's ruling lifts it. A
 refusal exits 3 and books nothing; a wrong flag combination exits 2.
@@ -46,7 +46,7 @@ class _CommencedOrder(_OrderCase):
 
     def wp(self, *args: str, code: int = 0) -> str:
         if args[:2] == ("order", "close"):
-            # Rulings 271 and 273: Gate 5 but a pause waits on the final inspection.
+            # Gate 5 but a pause waits on the final inspection.
             sign_final(Ledger(Path(".gzkit") / "ledger.jsonl"), args[2])
         result = self.runner.invoke(main, ["wp", *args])
         self.assertEqual(result.exit_code, code, result.output)
@@ -74,7 +74,7 @@ class DispatchOrderCli(_CommencedOrder):
             "dispatch", _PACKAGE, "--order", _ORDER, "--role", "Implementer", "--model", "m",
             "--req", "REQ-0002-import", code=3,
         )  # fmt: skip
-        self.assertIn("ruling 57", output)
+        self.assertIn("waits for a new order or a re-freeze", output)
         self.assertEqual(self.rows("work_package_dispatched"), [])
 
     def test_void_takes_no_order(self) -> None:
@@ -99,7 +99,7 @@ class BlockOrderCli(_CommencedOrder):
         self.dispatch()
 
     def test_a_block_on_the_repair_package_alone_exits_3(self) -> None:
-        """RP-12 ruling 44: the block names the order, and a refusal books nothing."""
+        """The block names the order, and a refusal books nothing."""
         self.wp(
             "block",
             _PACKAGE,

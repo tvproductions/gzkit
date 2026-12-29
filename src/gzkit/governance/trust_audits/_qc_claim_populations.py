@@ -54,10 +54,10 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     # The fence's roots are its own scope, and no other surface declares them; the
     # control writes each literally and passes only when each is caught (GHI #1379).
     "canon-relative-links": POPULATION_NONE,
-    # The rows are the page's own table; no other surface declares them (ruling 275).
+    # The rows are the page's own table; no other surface declares them.
     "mode-contract-accepted": POPULATION_NONE,
     # Walks the glob .gzkit/handoffs/*.md against the ledger's own rows; the members are
-    # whatever handoffs exist, never a set another surface declares (RP-12 ruling 295).
+    # whatever handoffs exist, never a set another surface declares.
     "handoff-turnover-replay": POPULATION_NONE,
     # The population is the installed ty's own rule table, read at run time (GHI #1332).
     "astral-discipline-ty-strictness": POPULATION_NONE,
@@ -88,15 +88,15 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     "brief-size": POPULATION_NONE,
     "brief-size-grandfathered": POPULATION_NONE,
     # Walks every module of the package the package map names; the members are
-    # whatever files exist, never a set another surface declares. RP-15 tranche 6.
+    # whatever files exist, never a set another surface declares. RP-0015.
     "hexagon-dependencies": POPULATION_NONE,
     "hexagon-dependencies-baselined": POPULATION_NONE,
     # Walks every test module under tests/; the members are whatever files exist and
-    # whichever regions they import, never a set another surface declares. RP-7.
+    # whichever regions they import, never a set another surface declares. RP-0007.
     "hexagon-tests": POPULATION_NONE,
     "hexagon-tests-baselined": POPULATION_NONE,
     # Reads the three catalog files the store names; the entries are whatever the
-    # files hold, never a set another surface declares (drydock RO-3).
+    # files hold, never a set another surface declares (RP-0003).
     "requirements-catalog": POPULATION_NONE,
     "requirements-catalog-edges": POPULATION_NONE,
     "requirements-catalog-coverage": POPULATION_NONE,
@@ -114,7 +114,7 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     # open, never a set another surface declares (GHI #1257).
     "mx-hardening": POPULATION_NONE,
     # Walks src/gzkit/** and the tests, features and briefs in code; the members are
-    # whatever files exist, never a set another surface declares (drydock RO-2).
+    # whatever files exist, never a set another surface declares (RP-0002).
     "identity-seam": POPULATION_NONE,
     # One table held to one tuple: a row the reader dropped already fails the kind-list
     # comparison, so the claim ranges over no set declared elsewhere (RP-0002).
@@ -126,12 +126,12 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     "one-home-terms-baselined": POPULATION_NONE,
     "identity-seam-baselined": POPULATION_NONE,
     # Reads the project's own manifest, workflows and sources; the members are
-    # whatever the tree declares, never a set another surface declares (RO-9).
+    # whatever the tree declares, never a set another surface declares.
     "astral-discipline": POPULATION_NONE,
     "astral-discipline-baselined": POPULATION_NONE,
     "astral-discipline-deferred-annotations": POPULATION_NONE,
     # Walks the module tree the wheel ships in code; the members are whatever Python
-    # files exist there, never a set another surface lists (RO-9 tranche 4).
+    # files exist there, never a set another surface lists.
     "complexity-ceiling": POPULATION_NONE,
     # Walks tests/** in code; the members are whatever test files exist, never a set
     # another surface declares (GHI #808).
@@ -145,7 +145,7 @@ QC_CLAIM_POPULATIONS: dict[str, Callable[[], Sequence[str]] | str] = {
     # verdict to every canary in it, so it cannot pin a literal subset (GHI #1191).
     "guard-canary-sweep": POPULATION_NONE,
     # uv reads the lock itself on every run and asks the service about every
-    # package in it, so the step cannot pin a literal subset (RO-9 tranche 5).
+    # package in it, so the step cannot pin a literal subset.
     "supply-chain-audit": POPULATION_NONE,
     "supply-chain-audit-ignored": POPULATION_NONE,
     # Each ratchet reads its subject set from the declaring surface itself on every

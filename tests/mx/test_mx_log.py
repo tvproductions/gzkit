@@ -84,7 +84,7 @@ def _book_entry(
     order: str = "RO-0001-import",
     ts: str | None = None,
 ) -> None:
-    """Seat one maintenance-record entry, as the performer's writer books it (RP-12 ruling 8)."""
+    """Seat one maintenance-record entry, as the performer's writer books it."""
     entry = EntryBookedEvent.model_validate(
         {
             "event": "entry_booked",
@@ -136,7 +136,7 @@ def _commit(root: Path, filename: str, message: str) -> None:
 
 
 def _raised(act: Callable[[], object]) -> Exception | None:
-    """Run *act* and return what it raised, so a crash fails an assertion (RP-12 ruling 156)."""
+    """Run *act* and return what it raised, so a crash fails an assertion."""
     try:
         act()
     except Exception as exc:  # a crash in place of the behaviour must fail, not error
@@ -383,8 +383,8 @@ class TestExitRendersLogBeforeSigning(SilencedConsoleTestCase):
 
 
 # ---------------------------------------------------------------------------
-# RP-12 O4 task 4: the MX log is the maintenance record's view at exit
-# (docs/governance/RP-0012-contractor-kit.md rulings 166, 170, 189 to 191).
+# RP-0012: the MX log is the maintenance record's view at exit
+# (docs/governance/RP-0012-contractor-kit.md the rulings).
 # ---------------------------------------------------------------------------
 def _record_window(tmp: str, subjects: list[str]) -> Path:
     """Open session ``s``, book one entry under it and one under another, land *subjects*."""
@@ -399,7 +399,7 @@ def _record_window(tmp: str, subjects: list[str]) -> Path:
 
 
 def _seat_unreadable_entry(root: Path) -> None:
-    """Seat an `entry_booked` row its event's shape does not admit (ruling 190)."""
+    """Seat an `entry_booked` row its event's shape does not admit."""
     row = _session_row("entry_booked", "2026-11-21T00:00:00+00:00", "ENT-0003-x")
     with (root / ".gzkit" / "ledger.jsonl").open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(row) + "\n")
@@ -501,7 +501,7 @@ class TestTheLogIsTheRecordsView(unittest.TestCase):
 
 
 class TestRecordViewRendering(unittest.TestCase):
-    """The record's view at exit (rulings 166, 189 and 191)."""
+    """The record's view at exit."""
 
     def test_entries_render_by_order_and_unrecorded_work_names_what_it_cites(self) -> None:
         # output-contract: docs/user/manpages/mx-exit.md, the record's view before the signature
@@ -522,7 +522,7 @@ class TestRecordViewRendering(unittest.TestCase):
         self.assertIn("Fixes (2):", unrecorded)
 
     def test_entries_of_two_orders_render_under_each_order_once(self) -> None:
-        # output-contract: docs/user/manpages/mx-exit.md, the record by order (ruling 191)
+        # output-contract: docs/user/manpages/mx-exit.md, the record by order
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             _write_ledger(
@@ -541,7 +541,7 @@ class TestRecordViewRendering(unittest.TestCase):
 
 
 class TestUnreadableGit(unittest.TestCase):
-    """Ruling 193: a git that cannot be read is named, never read as no commit."""
+    """A git that cannot be read is named, never read as no commit."""
 
     def test_the_log_names_why_the_commits_could_not_be_read(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -566,7 +566,7 @@ def _no_repository_above(tmp: str) -> AbstractContextManager[object]:
 
 
 class TestGitReader(unittest.TestCase):
-    """The one git reader both views call (rulings 192 and 193)."""
+    """The one git reader both views call."""
 
     def test_a_commit_with_an_empty_message_reads_as_an_empty_subject(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -606,7 +606,7 @@ class TestGitReader(unittest.TestCase):
 
 
 class TestEmptyRecordRendering(unittest.TestCase):
-    """A session with no entry and no unrecorded commit says so in each section (ruling 166)."""
+    """A session with no entry and no unrecorded commit says so in each section."""
 
     def test_an_empty_record_and_no_unrecorded_work_each_read_as_none(self) -> None:
         # output-contract: docs/user/manpages/mx-exit.md, the record's view with nothing in it
@@ -640,10 +640,10 @@ class TestParseArtifactsRefusesWildcards(unittest.TestCase):
 
 
 class TestExitRefusesWhatItCannotRead(unittest.TestCase):
-    """Rulings 190 and 193: the operator never signs over a record or commits it could not read."""
+    """The operator never signs over a record or commits it could not read."""
 
     def _exit(self, root: Path) -> tuple[int | str | None, str]:
-        # Ruling 156: the refusal's code is read; an error escaping in its place fails by
+        # The refusal's code is read; an error escaping in its place fails by
         # assertion, never as a test error.
         with console.capture() as captured:
             code = _answer(
@@ -679,8 +679,8 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
         self.assertIn("gz ledger correct", printed)
         self.assertIn("2026-11-21T00:00:00+00:00", printed)
         # output-contract: docs/user/manpages/mx-exit.md, the refusal names its cause, the
-        # maintenance record (ruling 190), never the window's commits (ruling 193; ruling
-        # 97). The EntryError text names the record too, so the verb's own line is pinned.
+        # maintenance record, never the window's commits. The EntryError text names the record too,
+        # so the verb's own line is pinned.
         self.assertIn("The maintenance record cannot be read. MX session remains open.", printed)
         self.assertNotIn("window's commits", printed)
 
@@ -724,7 +724,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
         self.assertIn("window's commits cannot be read", printed)
 
     def test_a_ledger_it_cannot_read_refuses_at_3_and_signs_nothing(self) -> None:
-        # Ruling 204: the ledger is the exit's evidence; an unread one is never an empty window.
+        # The ledger is the exit's evidence; an unread one is never an empty window.
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             _init_git_repo(root)
@@ -745,8 +745,8 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
         self.assertIn("ledger cannot be read", printed)
 
     def test_a_ledger_row_that_does_not_parse_refuses_at_3_and_signs_nothing(self) -> None:
-        # Ruling 204: a row the ledger's reader cannot decode is a ledger the exit cannot
-        # read, refused as rulings 190 and 193 refuse, never a crash past green guards.
+        # A row the ledger's reader cannot decode is a ledger the exit cannot
+        # read, refused as the rulings refuse, never a crash past green guards.
         for row in ("not json at all", "[1, 2]", '{"schema": "gzkit.ledger.v1"}'):
             with self.subTest(row=row), TemporaryDirectory() as tmp:
                 root = _mk_root(tmp)
@@ -767,7 +767,7 @@ class TestExitRefusesWhatItCannotRead(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# RP-12 O4's dock trial (ruling 27): the triage's test gaps and crash rows.
+# RP-0012's dock trial: the triage's test gaps and crash rows.
 # ---------------------------------------------------------------------------
 def _row(kind: str, ts: str, session_id: str = "s", **fields: str) -> dict[str, Any]:
     """A session-scoped ledger row, as the session's verbs book it."""
@@ -827,7 +827,7 @@ class TestTheWindowIsTheSessionsOwn(unittest.TestCase):
 
     @covers("REQ-0.0.74-06-01")
     def test_a_lease_renewal_leaves_the_window_open(self) -> None:
-        # REQ-0.0.74-06-01 and ruling 166: only the matching close ends the window; a renewal
+        # REQ-0.0.74-06-01 and the ruling: only the matching close ends the window; a renewal
         # carries the session's id (mx-mode rule § The lease) and closes nothing.
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
@@ -864,7 +864,7 @@ class TestTheWindowIsTheSessionsOwn(unittest.TestCase):
 
 
 class TestTheAssemblyAnswers(unittest.TestCase):
-    """Ruling 156's form: a call that should answer is run through `_raised`."""
+    """The ruling's form: a call that should answer is run through `_raised`."""
 
     @covers("REQ-0.0.74-06-01")
     def test_an_open_window_over_a_readable_git_answers_with_its_commits(self) -> None:
@@ -880,7 +880,7 @@ class TestTheAssemblyAnswers(unittest.TestCase):
         self.assertEqual([fix.subject for fix in held[0].fixes], ["fix: one"])
 
     def test_a_git_it_cannot_read_answers_with_the_cause(self) -> None:
-        # Ruling 193 and assemble_window's contract: a git that cannot be read names its cause
+        # The ruling and assemble_window's contract: a git that cannot be read names its cause
         # in `commits_unread`, leaving no commit.
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
@@ -895,7 +895,7 @@ class TestTheAssemblyAnswers(unittest.TestCase):
     @covers("REQ-0.0.74-06-03")
     def test_the_entry_point_renders_a_readable_window(self) -> None:
         # REQ-0.0.74-06-03 and assemble_and_render's contract: it returns the rendered log
-        # for review, refusing only a git it could not read (ruling 193).
+        # for review, refusing only a git it could not read.
         with TemporaryDirectory() as tmp:
             root = _mk_root(tmp)
             _init_git_repo(root)
@@ -908,11 +908,11 @@ class TestTheAssemblyAnswers(unittest.TestCase):
 
 
 class TestRecordViewLinesRendering(unittest.TestCase):
-    """docs/user/manpages/mx-exit.md, the record's view: each section's lines (ruling 166)."""
+    """docs/user/manpages/mx-exit.md, the record's view: each section's lines."""
 
     def test_a_record_with_an_entry_and_one_unrecorded_commit_reads_each_line(self) -> None:
         # output-contract: docs/user/manpages/mx-exit.md, Maintenance record, Unrecorded work
-        # and Fixes; "names <id>, ..." only for an unheld id (ruling 189).
+        # and Fixes; "names <id>, ..." only for an unheld id.
         landing, sync = "fix(stamp): imports again (ENT-0001-stamp-import)", "chore: sync"
         with TemporaryDirectory() as tmp:
             window = log.assemble_window(_record_window(tmp, [landing, sync]), "s")
@@ -949,10 +949,10 @@ class TestRecordViewLinesRendering(unittest.TestCase):
 
 
 class TestGitReaderNamesItsCause(unittest.TestCase):
-    """Ruling 193 and mx-exit.md: the reader names git's cause, never a crash of its own."""
+    """The ruling and mx-exit.md: the reader names git's cause, never a crash of its own."""
 
     def test_a_git_that_cannot_run_raises_the_readers_refusal(self) -> None:
-        # Ruling 193: `git could not run (<error>)`, a CommitsUnreadableError both views catch.
+        # `git could not run (<error>)`, a CommitsUnreadableError both views catch.
         with TemporaryDirectory() as tmp:
             missing = Path(tmp) / "no-such-project"
             with _no_repository_above(tmp):

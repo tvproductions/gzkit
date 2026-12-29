@@ -1,4 +1,4 @@
-"""Requirements catalog scope, edges, coverage and BDD alignment (drydock RO-3 tranche 3).
+"""Requirements catalog scope, edges, coverage and BDD alignment (RP-0003).
 
 `docs/governance/RP-0003-requirements-store.md` § The witness. Every check is a
 pure function over parsed inputs; `gzkit.governance.trust_audits.catalog` gathers
@@ -7,12 +7,12 @@ them from the project and runs these after the structure checks pass.
 * **Edges**: `depends_on` names an outcome by its `OUT-` id, `gate:<n>` for a gate the
   manifest declares, or `external:<slug>` from the catalog's roster (operator,
   "Declared prefixes (Rec.)", 2026-10-22), and the outcome edges are acyclic;
-  `governed_by` resolves to an ADR through the RO-2 seam; `member_of` names an
+  `governed_by` resolves to an ADR through the RP-0002 seam; `member_of` names an
   outcome by its `OUT-` id, its code a label (contract § Rulings of 2026-12-17);
   `derives_from` names a live PRD FR or a § 7 attribute as `NFR-<slug>` derived
   from its heading (operator, "Derive from heading (Rec.)").
 * **Decisions**: a catalog REQ names its deciding ADR in `decided_by` only when it is
-  marked `significant`, the ADR resolving through the RO-2 seam; a significant REQ
+  marked `significant`, the ADR resolving through the RP-0002 seam; a significant REQ
   naming none yet is listed for an advisory (contract § Rulings of 2026-12-20).
 * **Coverage report**: the PRD needs no REQ derives from, advisory until the
   catalog is populated.
@@ -22,7 +22,7 @@ them from the project and runs these after the structure checks pass.
   REQ is SATISFIED or the outcome `verified` (requirements model decision 10; operator,
   2026-12-22) and listed for an advisory until then.
 
-The freeze lock is no check here (operator, "Leave to RO-5 (Rec.)"): `edit_lock` in
+The freeze lock is no check here (operator, "Leave to RP-0005 (Rec.)"): `edit_lock` in
 `gzkit.catalog_ledger` holds it, for `gz catalog edit` and `gz validate --catalog` (REQ-0025).
 """
 
@@ -208,7 +208,7 @@ def decision_findings(catalog: Catalog, *, governs: Callable[[str], bool]) -> li
     """Check each catalog REQ's deciding ADR (contract § Rulings of 2026-12-17 and 2026-12-20).
 
     An architecturally significant REQ names the ADR that decides it in `decided_by`, which
-    resolves through the RO-2 seam as `governed_by` does; a REQ not marked significant names
+    resolves through the RP-0002 seam as `governed_by` does; a REQ not marked significant names
     none. A significant REQ whose decision is not yet made is no finding: `undecided_asrs`
     lists it for the advisory.
 

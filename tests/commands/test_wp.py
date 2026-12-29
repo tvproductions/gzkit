@@ -1,8 +1,8 @@
-"""``gz wp`` drives a work package end to end: RO-5 tranche 2.
+"""``gz wp`` drives a work package end to end: RP-0005.
 
 `docs/governance/RP-0005-work-packages.md` § Tranches row 2, with the verb
 names the operator ruled on 2026-10-28 ("gz wp <verb> (Recommended)"): the
-record is written only through `gz wp new` and `gz wp attach` (ruling 3), the
+record is written only through `gz wp new` and `gz wp attach`, the
 lifecycle and the change ladder only through the ledger writers, and a refusal
 exits 3 with nothing written.
 """
@@ -361,7 +361,7 @@ class HeldBaselineOnChangeTests(_WpCase):
 
 
 class NumberNeverReusedTests(_WpCase):
-    """GHI #1351: a number any ledger row names is never minted again (RO-5 ruling 6)."""
+    """GHI #1351: a number any ledger row names is never minted again."""
 
     def test_a_booked_package_the_store_lost_keeps_its_number(self) -> None:
         _book("work_package_transitioned", "RP-0016-astral")
@@ -394,7 +394,7 @@ class NumberNeverReusedTests(_WpCase):
 
 
 class GithubTaggingTests(_WpCase):
-    """Ruling 7 with the 2026-10-28 rulings: check the edit, tag on GitHub, then write."""
+    """The ruling with the 2026-10-28 rulings: check the edit, tag on GitHub, then write."""
 
     def test_new_and_attach_tag_only_the_issues_they_add(self) -> None:
         self.new_repair()
@@ -493,7 +493,7 @@ class OldNameTests(_WpCase):
 
 
 class EvidenceTests(_WpCase):
-    """Amendment 1: OQE is recorded from initiation, append-only (RO-5 tranche 5 correction)."""
+    """Amendment 1: OQE is recorded from initiation, append-only (RP-0005 correction)."""
 
     @override
     def setUp(self) -> None:
@@ -515,7 +515,7 @@ class EvidenceTests(_WpCase):
         )  # fmt: skip
         self.gz("commence", "WP-0002-resume", "--evidence", "E")
         self.gz("accept", "WP-0002-resume", "--evidence", "E")
-        # RP-12 rulings 76 and 225: a delivery close takes no --operator-text, refused.
+        # A delivery close takes no --operator-text, refused.
         self.gz(
             "close", "WP-0002-resume", "--decision", "proceed", "--attestor", "g0",
             "--operator-text", "close it", "--residual-risk", "none", "--evidence", "E", code=3,
@@ -538,7 +538,7 @@ class EvidenceTests(_WpCase):
 
 
 class ResolveTests(_WpCase):
-    """Ruling 10: gz wp resolve books an issue's close; the package closes only through Gate 5."""
+    """Gz wp resolve books an issue's close; the package closes only through Gate 5."""
 
     @override
     def setUp(self) -> None:
@@ -646,7 +646,7 @@ class ChangeTests(_WpCase):
         self.assertEqual((event["duration"], event["clear_by"]), ("temporary", "the runner lands"))
 
     def test_a_stop_names_a_standing_stop_on_its_own_rungs_alone(self) -> None:
-        """RP-12 ruling 232: `--stop` names a standing stop's booking, on two rungs alone."""
+        """`--stop` names a standing stop's booking, on two rungs alone."""
         words = ("--attestor", "g0", "--operator-text", "change it")
         output = self.gz(
             "change", "WP-0002-resume", "--rung", "departure", *words, "--change", "No runner.",
@@ -662,7 +662,7 @@ class ChangeTests(_WpCase):
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
     def test_a_refused_change_leaves_the_record_and_the_ledger_as_they_were(self) -> None:
-        # RP-12 ruling 221: a departure without the operator's words is refused.
+        # A departure without the operator's words is refused.
         self.gz(
             "change", "WP-0002-resume", "--rung", "departure",
             "--change", "No runner.", "--item", "DFS-1", "--form", "waiver",
@@ -672,7 +672,7 @@ class ChangeTests(_WpCase):
         self.assertEqual(_ledger_rows("work_package_changed"), [])
 
     def test_the_typed_approver_is_gone(self) -> None:
-        """RP-12 ruling 226: `--approver` leaves `gz wp change`, a usage error."""
+        """`--approver` leaves `gz wp change`, a usage error."""
         self.gz(
             "change", "WP-0002-resume", "--rung", "attachment", "--approver", "operator",
             "--attestor", "g0", "--operator-text", "add it", "--change", "Add.", code=2,
@@ -712,7 +712,7 @@ class ChangeTests(_WpCase):
         )
 
     def test_a_closed_package_answers_before_an_unreadable_marker(self) -> None:
-        """Ruling 226 on ruling 214's path: the writer's own refusals answer first."""
+        """The ruling on the ruling's path: the writer's own refusals answer first."""
         self.gz(
             "freeze", "WP-0002-resume", "--baseline", "REQ-0001-stamp@2", "--risk-note", "R",
             "--review-receipt", "RV", "--evidence", "E",

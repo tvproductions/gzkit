@@ -413,7 +413,7 @@ def _stamp_back(
     """Write each committed stamp back onto the caller's event, once the write is durable.
 
     The stamp is the writer's, not the caller's, so it stays unstated and a second
-    append of the same object is stamped at its own write (GHI #1074, ruling 278).
+    append of the same object is stamped at its own write (GHI #1074).
     """
     for event, payload, stamp in zip(events, payloads, stamp_under_lock, strict=True):
         if stamp:
@@ -624,9 +624,9 @@ class Ledger:
 
         A typed event is frozen, so the stamp :meth:`append_many` writes back onto a
         ``LedgerEvent`` cannot reach it; a producer that returned its own instance
-        reported a construction-time ``ts`` no row carries (GHI #1420, RP-12 ruling
-        278). A ``ts`` the caller stated is kept, as :func:`ledger_row` keeps it; the
-        writer's stamp is not a statement, so the copy booked again is stamped afresh.
+        reported a construction-time ``ts`` no row carries (GHI #1420). A ``ts`` the caller stated
+        is kept, as :func:`ledger_row` keeps it; the writer's stamp is not a statement, so the copy
+        booked again is stamped afresh.
 
         Args:
             event: The typed event to book.
@@ -680,7 +680,7 @@ class Ledger:
 
         :meth:`book_checked` for an act of several rows, with a step after the booking: a
         catalog writer books what was authorized and then writes the store from it, and no
-        other writer can read between the two (RP-11 Path 1, operator 2026-12-20). *compose*
+        other writer can read between the two (operator 2026-12-20). *compose*
         reads the ledger it is given and returns the events to book, or none; it refuses by
         raising, and a refusal writes nothing. The rows land all or none. *then* receives the
         booked events; if it raises, the rows stay booked, the durable record a recovery
@@ -745,7 +745,7 @@ class Ledger:
         Once the write is durable, each stamped ``ts`` is written back onto the
         caller's own event, so a producer that prints, returns or keys on the event it
         built reports the row the ledger holds, not its construction-time default
-        (GHI #1420, RP-12 ruling 278). A failed write writes nothing back, leaving each
+        (GHI #1420). A failed write writes nothing back, leaving each
         unstated ``ts`` to be fixed at a retry's own write.
 
         Args:

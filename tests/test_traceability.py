@@ -1526,7 +1526,7 @@ class TestScanFeatureTree(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Drydock RO-3 tranche 3: the catalog's REQ-nnnn-<slug> on both bindings
+# RP-0003: the catalog's REQ-nnnn-<slug> on both bindings
 # ---------------------------------------------------------------------------
 
 
@@ -1670,7 +1670,7 @@ class TestCoversAcceptsACatalogReq(unittest.TestCase):
             with patch("gzkit.traceability._find_project_root", return_value=root):
                 known = _load_known_reqs()
         self.assertIn("REQ-0003-other", known)
-        # A repair REQ is a known `@covers` target too: proof runs one path (ruling 45).
+        # A repair REQ is a known `@covers` target too: proof runs one path.
         self.assertIn("REQ-0004-resume", known)
 
 

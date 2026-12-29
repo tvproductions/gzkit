@@ -732,13 +732,13 @@ def _register_quality_parsers(
         "--hexagon-dependencies",
         dest="check_hexagon_dependencies",
         action="store_true",
-        help="Hold the package to the hexagon's dependency rules (RP-15 tranche 6)",
+        help="Hold the package to the hexagon's dependency rules",
     )
     p_validate.add_argument(
         "--hexagon-tests",
         dest="check_hexagon_tests",
         action="store_true",
-        help="Hold hexagon tests to fakes only, labels and @covers (RP-7)",
+        help="Hold hexagon tests to fakes only, labels and @covers",
     )
     p_validate.add_argument(
         "--chores-layout",
@@ -949,7 +949,7 @@ def _register_quality_parsers(
         "--catalog",
         dest="check_catalog",
         action="store_true",
-        help="data/catalog/ matches its schemas and structure checks, exit 3 (drydock RO-3).",
+        help="data/catalog/ matches its schemas and structure checks, exit 3 (RP-0003).",
     )
     p_validate.add_argument(
         "--mx-hardening",
@@ -979,13 +979,13 @@ def _register_quality_parsers(
         "--astral-discipline",
         dest="check_astral_discipline",
         action="store_true",
-        help="Restated facts or tools outside uv beyond the RO-9 baseline: exit 3.",
+        help="Restated facts or tools outside uv beyond the RP-0009 baseline: exit 3.",
     )
     p_validate.add_argument(
         "--complexity-ceiling",
         dest="check_complexity_ceiling",
         action="store_true",
-        help="Shipped code over the Lizard C/C/C ceiling Ruff reads (RO-9): exit 3.",
+        help="Shipped code over the Lizard C/C/C ceiling Ruff reads: exit 3.",
     )
     p_validate.add_argument(
         "--distribution",

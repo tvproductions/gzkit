@@ -119,7 +119,7 @@
     },
     "Handoff turnover replay": {
       "class": "read_only",
-      "why": "Measured 2026-12-05 (RP-12 ruling 295), run alone against a marker file: nothing under the tree was newer afterwards; it reads .gzkit/handoffs/ and the ledger only.",
+      "why": "Measured 2026-12-05, run alone against a marker file: nothing under the tree was newer afterwards; it reads .gzkit/handoffs/ and the ledger only.",
       "measured_seconds": 0.43
     },
     "Insights shape": {
@@ -364,7 +364,7 @@
     },
     "Supply chain audit": {
       "class": "read_only",
-      "why": "Measured 2026-10-28 (RO-9 tranche 5), run alone against a marker file: `uv audit --locked` reads pyproject.toml and uv.lock and asks the vulnerability service; nothing under the tree was newer afterwards. Full tier only: src/gzkit/check_step_scopes.json drops it from the per-change gate.",
+      "why": "Measured 2026-10-28, run alone against a marker file: `uv audit --locked` reads pyproject.toml and uv.lock and asks the vulnerability service; nothing under the tree was newer afterwards. Full tier only: src/gzkit/check_step_scopes.json drops it from the per-change gate.",
       "measured_seconds": 1.78
     }
   }

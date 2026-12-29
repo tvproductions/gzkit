@@ -3,7 +3,7 @@ Feature: gz init — the uv-built project and the version-aware canonical refres
   surface packaging). Exercises the three-state IDENTICAL/STALE/EDITED
   detection in :func:`gzkit.commands.init_cmd._refresh_canonical_surfaces`
   via the operator-facing ``gz init --update`` flag. The first scenario is
-  RO-9 tranche 7's operator flow: ``gz init --project-type`` builds the
+  RP-0009's operator flow: ``gz init --project-type`` builds the
   project through uv and leaves it inside the Astral discipline.
 
   Scenario: gz init builds a package project through uv

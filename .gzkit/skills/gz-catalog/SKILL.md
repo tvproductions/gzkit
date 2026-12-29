@@ -15,20 +15,19 @@ model: haiku
 # gz-catalog
 
 Write the requirements catalog with `gz catalog`: its capability records with
-`gz catalog capability` (RP-11 rulings 6 and 7), its outcomes with `gz catalog admit` and
+`gz catalog capability`, its outcomes with `gz catalog admit` and
 their further REQs with `gz catalog req`, a change to either with `gz catalog edit`
 (REQ-0024), an outcome's moves with `gz catalog transition`, its reopening with
 `gz catalog reopen` (REQ-0026), its withdrawal with `gz catalog withdraw` (REQ-0027) and
-its specification's approval with `gz catalog approve` (ruling 1; Path 1,
-`docs/governance/RP-0011-intake.md`).
+its specification's approval with `gz catalog approve` (`docs/governance/RP-0011-intake.md`).
 
 ## When
 
 Each verb runs on the operator's word, never to make another call pass.
 
-- A capability is written when its first real outcome needs it (ruling 6): the entry verb
+- A capability is written when its first real outcome needs it: the entry verb
   refuses an outcome under a capability that has no record, so a mistyped code at
-  admission cannot create one (ruling 7).
+  admission cannot create one.
 - An outcome is admitted when the operator names it, with its REQs or with none; its
   specification's approval later needs at least one REQ (operator, 2026-12-20).
 

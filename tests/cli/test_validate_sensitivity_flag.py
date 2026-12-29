@@ -226,7 +226,7 @@ class TestSensitivityAll(unittest.TestCase):
 
 
 class TestSensitivityHonoursTheCheckpoint(unittest.TestCase):
-    """`--sensitivity` alone demotes in the hangar, as rule clause 3 says (RP-7 H5)."""
+    """`--sensitivity` alone demotes in the hangar, as rule clause 3 says (RP-0007 H5)."""
 
     def _run(self, root: Path) -> tuple[str | int | None, str]:
         err_buf = io.StringIO()

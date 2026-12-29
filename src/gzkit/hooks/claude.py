@@ -75,11 +75,11 @@ def _claude_hooks_readme() -> str:
             "  with the root its dispatch intends, read from the subagent's own",
             "  transcript and the ledger, or the project's root when it has no",
             "  dispatch, so `gz` refuses it anywhere else; a subagent's",
-            "  PowerShell `gz` call is denied (ruling 39), and on the Agent",
-            "  tool's return it books the subagent's claim (ruling 40), and on",
-            "  SubagentStop the end of its dispatch (ruling 115); no permission",
+            "  PowerShell `gz` call is denied, and on the Agent",
+            "  tool's return it books the subagent's claim, and on",
+            "  SubagentStop the end of its dispatch; no permission",
             "  decision, a no-root stamp when gzkit or the decision fails, on at",
-            "  every mode level (RP-12 rulings 17, 34, 35, 38, 39, 40, 115).",
+            "  every mode level.",
             "- `uv-python-gate.py`",
             "  PreToolUse (`Bash|PowerShell`) hook that refuses a command running",
             "  a Python interpreter outside uv (`python3`, `.venv/bin/python`,",
@@ -154,7 +154,7 @@ def _claude_hooks_readme() -> str:
             "## Registration Order",
             "",
             "- `PreToolUse` `ExitPlanMode`: `plan-audit-gate.py`",
-            "- `PostToolUse` `Agent`: `dispatch-stamp.py` (the claim, ruling 40)",
+            "- `PostToolUse` `Agent`: `dispatch-stamp.py` (the claim)",
             "- `PostToolUse` `ExitPlanMode`: `pipeline-router.py`",
             "- `PreToolUse` `Write|Edit|NotebookEdit`: `session-staleness-check.py`,",
             "  then `pipeline-gate.py`, then `obpi-completion-validator.py`",
@@ -168,7 +168,7 @@ def _claude_hooks_readme() -> str:
             "- `PostToolUse` `Edit|Write`: `post-edit-ruff.py`,",
             "  then `ledger-writer.py`",
             "- `Stop` `*`: `stop-turn-feedback.py`",
-            "- `SubagentStop` `*`: `dispatch-stamp.py` (the end, ruling 115)",
+            "- `SubagentStop` `*`: `dispatch-stamp.py` (the end)",
             "- `UserPromptSubmit` `*`: `mx-awareness.py`",
             "- `SessionStart` `*`: `session-start-advisement.py` (only without",
             "  `scripts/session_orientation.py`)",
@@ -219,16 +219,14 @@ def gzkit_owned_phases() -> tuple[str, ...]:
     GHI #756 found on `SessionStart`, whose orientation scan had been
     hand-wired here since ADR-0.0.65 and delivered to no adopter.
 
-    `SessionEnd` is owned so the exit-beat bookmark is a delivered surface
-    rather than a local convenience (GHI #756); `SessionStart` is owned so the
-    handoff advisement is (GHI #757); `SubagentStop` is owned so a dispatch's
-    end is booked wherever the stamp hook ships (RP-12 ruling 115). Phases NOT
-    listed (e.g. `PreCompact`) pass through untouched, which is how an
-    adopter's own hooks survive a sync — ownership is deliberately narrow, not
-    total. Within an owned phase,
-    hooks that do not reference the gzkit hooks directory are preserved
-    alongside gzkit's, so a project's own `SessionStart` orientation script
-    keeps running.
+    `SessionEnd` is owned so the exit-beat bookmark is a delivered surface rather than a
+    local convenience (GHI #756); `SessionStart` is owned so the handoff advisement is
+    (GHI #757); `SubagentStop` is owned so a dispatch's end is booked wherever the stamp
+    hook ships. Phases NOT listed (e.g. `PreCompact`) pass through untouched, which is
+    how an adopter's own hooks survive a sync — ownership is deliberately narrow, not
+    total. Within an owned phase, hooks that do not reference the gzkit hooks directory
+    are preserved alongside gzkit's, so a project's own `SessionStart` orientation
+    script keeps running.
 
     Returns:
         The owned phase names.
@@ -254,7 +252,7 @@ def generate_claude_settings(
         config: Project configuration.
         project_root: Project root. Where it carries the orientation script, the
             orientation hosts the handoff advisement and no SessionStart hook is
-            generated for it (drydock RO-1 act a: one session-start channel).
+            generated for it (RP-0001 act a: one session-start channel).
 
     Returns:
         Settings dictionary for Claude Code.
@@ -333,7 +331,7 @@ def generate_claude_settings(
                 },
                 {
                     # A subagent's PowerShell gz call is denied, not stamped: the
-                    # stamp is measured on Bash only (RP-12 ruling 39).
+                    # stamp is measured on Bash only.
                     "matcher": "PowerShell",
                     "hooks": [
                         {
@@ -367,8 +365,7 @@ def generate_claude_settings(
             ],
             "PostToolUse": [
                 {
-                    # Books a returned subagent's claim of its dispatch (RP-12
-                    # ruling 40); decides nothing.
+                    # Books a returned subagent's claim of its dispatch; decides nothing.
                     "matcher": "Agent",
                     "hooks": [
                         {
@@ -413,8 +410,7 @@ def generate_claude_settings(
             ],
             "SubagentStop": [
                 {
-                    # Books the end of the stopping subagent's dispatch (RP-12
-                    # ruling 115); decides nothing.
+                    # Books the end of the stopping subagent's dispatch; decides nothing.
                     "matcher": "*",
                     "hooks": [
                         {
@@ -670,7 +666,7 @@ def _write_hook_dir(
 #: dead hook on disk. Only names gzkit itself wrote belong here.
 _RETIRED_HOOKS: tuple[str, ...] = (
     # Read `.github/instructions/`, which nothing renders since GHI #924; Claude
-    # loads the same rules natively from `.claude/rules/` (drydock RO-1 act b).
+    # loads the same rules natively from `.claude/rules/` (RP-0001 act b).
     "instruction-router.py",
     # Hand-wired under this name before the generator delivered it as
     # `prefer-lsp.py` (GHI #1278).

@@ -9,7 +9,7 @@
 
 # Cross-Platform Development Policy (Binding)
 
-> **Rule version:** `0.8.1` — § Executable resolution names its AST fence over every spawn, the generated hooks and the canonical scripts included (RO-9 tranche 4); version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#cross-platformmd).
+> **Rule version:** `0.8.1` — § Executable resolution names its AST fence over every spawn, the generated hooks and the canonical scripts included; version narrative in [Rule Version History](../../docs/governance/rule-version-history.md#cross-platformmd).
 
 **Platforms:** Windows, macOS, Linux — co-equal. Max cross-platform; no platform is favored over another.
 
@@ -177,7 +177,7 @@ OBPI-scoped: `gz covers` → `gz task start` → TDD cycle → commit with `Task
 
 ## Hexagon tests (binding)
 
-For tests of code in the hexagon's regions (domain, ports, handlers, adapters; `docs/governance/hexagonal-architecture.md` § Testing). A test module is held when it imports, at any depth, a module the package map places in one of those regions; the kernel and the configurator are not held. `gz validate --hexagon-tests` gates the first three clauses on every per-change `gz check`, with today's findings in the shrink-only `data/hexagon_test_baseline.json`: inside the walls a test imports no `unittest.mock`, and an adapter test may patch only targets outside the package; a fake adapter's own tests declare `# hexagon-test: fake-adapter` to leave the `@covers` clause (operator rulings of 2026-11-13, RP-7). The variant clause is advisory until the first hexagon REQ is admitted (H15).
+For tests of code in the hexagon's regions (domain, ports, handlers, adapters; `docs/governance/hexagonal-architecture.md` § Testing). A test module is held when it imports, at any depth, a module the package map places in one of those regions; the kernel and the configurator are not held. `gz validate --hexagon-tests` gates the first three clauses on every per-change `gz check`, with today's findings in the shrink-only `data/hexagon_test_baseline.json`: inside the walls a test imports no `unittest.mock`, and an adapter test may patch only targets outside the package; a fake adapter's own tests declare `# hexagon-test: fake-adapter` to leave the `@covers` clause (operator rulings of 2026-11-13). The variant clause is advisory until the first hexagon REQ is admitted (H15).
 
 - **Fakes only, inside the hexagon.** Each driven port gets a hand-written fake that satisfies its `Protocol`, can force a failure and records its calls; `unittest.mock` and `patch` are not imported in a hexagon test, and a mock is allowed only at an adapter's outer edge, for a dependency gzkit does not own.
 - **Given, when, then labels.** Every hexagon unit test carries `# given`, `# when`, `# then` comments in that order; the checker reads them with `tokenize`, since the AST drops comments.

@@ -1,12 +1,12 @@
 """Withdrawing a legacy unit, shared by `gz obpi withdraw` and `gz wp withdraw-legacy`.
 
-RO-14 tranche 1 lands the successor so RO-8's withdrawal does not hold `gz obpi`
+RP-0014 lands the successor so RP-0008's withdrawal does not hold `gz obpi`
 open; the two verbs read one rule until `gz obpi` is removed, so they cannot differ
 on what may be withdrawn. Both write a withdrawal: `WITHDRAWN_EVENTS` in
 `gzkit.obpi_lifecycle` is what every reader of one consults.
 
 Mode contract: the refusals are on at the operational condition and at both standby
-levels, reading no marker, because RO-8 runs its withdrawals on the operator's word
+levels, reading no marker, because RP-0008 runs its withdrawals on the operator's word
 at the handback. MEL: (M) none, the recovery is the refusal's own text; no (O)
 limitation, placard or restore deadline; self-test
 `tests/commands/test_wp_withdraw_legacy.py`, every change that touches it; accepted

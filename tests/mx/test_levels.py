@@ -36,7 +36,7 @@ class TestLadderReusesStdlib(unittest.TestCase):
     @covers("REQ-0.0.74-11-01")
     def test_notice_is_the_rung_python_omits(self) -> None:
         # NOTICE = 25 is the rung Python omits — it sits strictly between
-        # INFO (20) and WARNING (30), the drift band.
+        # INFO and WARNING, the drift band.
         self.assertEqual(levels.NOTICE, 25)
         self.assertLess(levels.INFO, levels.NOTICE)
         self.assertLess(levels.NOTICE, levels.WARNING)

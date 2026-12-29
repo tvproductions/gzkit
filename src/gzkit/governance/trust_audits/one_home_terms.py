@@ -2,10 +2,10 @@
 
 The requirements model is the one home of the ruled work, repair and catalog taxonomy, and
 *"a units-of-work term or identifier grammar defined anywhere else is a defect"*
-(`docs/governance/ieee/requirements-model.md` § 13; W14, operator: *"A, the requirements model is
+(`docs/governance/ieee/requirements-model.md` § 13; operator: *"A, the requirements model is
 the one home"*). `gz validate --identifier-kinds` holds the grammar's code half, the module's
 classes, to § 13.2; this scope is the term half of the one-home witness, the contract's line under
-`RP-0002` (W93, operator: *"accept"*).
+`RP-0002` (operator: *"accept"*).
 
 **The vocabulary is read from § 13, never listed here.** The terms are § 13.1's level table, each
 level and each record of its construction and repair columns, and § 13.5's retired names whose
@@ -31,7 +31,7 @@ home.
 rules, personas, agents, templates and chores, and the root `AGENTS.md`, `CLAUDE.md` and
 `README.md`, and the requirements model outside its home, where a link to § 13 is an in-document
 anchor (`](#13…`; operator, 2026-12-09, verbatim *"A"*). Not read: the home itself, § 13 and the
-level table of § 12 that § 13 adopts as the canon form of the model (W14); dated records, by the
+level table of § 12 that § 13 adopts as the canon form of the model; dated records, by the
 family's marker (a path part with an ISO date, a `harbor-` record), the pages that close themselves
 as dated records, the records of rulings § 13 later superseded, and `proofs`, `archive`, `sources`
 and `raw` captures; and the record stores, the R&D runs under `docs/rnd`, the ADR and OBPI records
@@ -43,7 +43,7 @@ seeded, keyed by file and term with a site count, never by line. A site it does 
 and so does a row whose sites are gone or fewer, so it cannot carry dead rows. It is a registered
 `shrink-ratchet`, and the term half is whole when it is empty.
 
-**When the project glossary lands** (`data/glossary.json`, RP-12's), its units-of-work entries
+**When the project glossary lands** (`data/glossary.json`, RP-0012's), its units-of-work entries
 point at § 13 rather than define the terms; this scope reads Markdown and does not yet read it.
 
 Registered as ``gz validate --one-home-terms``; runs in ``gz check`` as the "One-home terms" step.
@@ -371,7 +371,7 @@ def check_term_baseline(sites: Iterable[DefinitionSite], rows: list[dict]) -> li
                     f"{_PREFIX} {site.file}:{site.line} defines '{site.term}' ({site.text!r}), "
                     f"{count - allowed} definition(s) {BASELINE_RELPATH} does not hold. A "
                     f"units-of-work term or identifier grammar is defined only in {_HOME}, and "
-                    "one defined anywhere else is a defect (W14; RP-0002's one-home line). Link "
+                    "one defined anywhere else is a defect (RP-0002's one-home line). Link "
                     f"the row, line or paragraph to § 13 ({_POINTER}…), qualify or reword the "
                     "word so it names something else, or move the definition into § 13 by "
                     f"ruling; then re-run `uv run gz validate --{_SCOPE}`.",
@@ -445,7 +445,7 @@ def audit_one_home_terms(root: Path) -> list[ValidationError]:
                 MODEL_RELPATH,
                 f"{_PREFIX} {MODEL_RELPATH} has no § 13 with its level table (§ 13.1), its "
                 "retired terms (§ 13.5) and its table of kinds (§ 13.2), so no units-of-work "
-                "term has a home to be held to (W14). Restore § 13 from git and re-run "
+                "term has a home to be held to. Restore § 13 from git and re-run "
                 f"`uv run gz validate --{_SCOPE}`.",
             )
         ]

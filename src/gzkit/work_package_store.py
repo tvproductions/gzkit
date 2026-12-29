@@ -1,9 +1,9 @@
-"""The work-package store's one writer (drydock RO-5 tranche 2).
+"""The work-package store's one writer (RP-0005).
 
-`data/catalog/work_packages.json` is edited only through `gz` verbs (RO-5 ruling
-3), and this module is what they call. Every write is checked against the same
-rules `gz validate --catalog` reads (`work_package_findings`) before it reaches
-the file, so a verb can never leave the store in a state the scope refuses.
+`data/catalog/work_packages.json` is edited only through `gz` verbs, and this module is
+what they call. Every write is checked against the same rules `gz validate --catalog`
+reads (`work_package_findings`) before it reaches the file, so a verb can never leave
+the store in a state the scope refuses.
 """
 
 import json
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 class WorkPackageStoreError(ValueError):
-    """A store edit the RO-5 rulings refuse; nothing was written."""
+    """A store edit the RP-0005 rulings refuse; nothing was written."""
 
 
 #: The first number each kind mints before the minting: `RP-0000` to `RP-0015` are the
@@ -36,10 +36,10 @@ def next_id(
     """Return the next id in ``kind``'s own sequence: its highest number plus one, at its floor.
 
     Each kind is its own sequence in its own prefix, `WP-` or `RP-` (requirements model
-    § 13.2, W29, W30). A held legacy id holds no number of either sequence; the floors keep
+    § 13.2). A held legacy id holds no number of either sequence; the floors keep
     every number § 13.3 holds. ``booked`` is every package id the ledger's history names
     (`booked_work_package_ids`), so a number is never reused even if the store has lost its
-    record or the row naming it was voided (GHI #1351; RO-5 ruling 6).
+    record or the row naming it was voided (GHI #1351).
 
     Returns:
         `WP-nnnn-<slug>` or `RP-nnnn-<slug>`, numbered past every package of its kind the

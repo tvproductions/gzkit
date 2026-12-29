@@ -108,13 +108,12 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # the patterns and the dated-record exclusions are fixed code properties that
     # define what a violation is (GHI #1379, GHI #1370).
     "canon-relative-links": EXEMPTS_NONE,
-    # No waiver admits a disagreeing cell: the page's table and the ledger define it
-    # (RP-12 ruling 275).
+    # No waiver admits a disagreeing cell: the page's table and the ledger define it.
     "mode-contract-accepted": EXEMPTS_NONE,
     # No waiver, grandfather or cutover admits an omission: every handoff under
     # .gzkit/handoffs/ is replayed whatever its date. Archiving one moves it out of the
     # scanned directory (a scope predicate) and a void corrects the ledger the replay
-    # reads, so neither admits a judged omission (RP-12 rulings 291 and 295).
+    # reads, so neither admits a judged omission.
     "handoff-turnover-replay": EXEMPTS_NONE,
     # The inventory is the tracking, not a waiver: an off item it lists is still
     # refused once on, and nothing admits an untracked one (GHI #1332).
@@ -158,7 +157,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # baseline, data/hexagon_dependency_baseline.json, is a data file a project
     # controls that admits a judged finding, so the admit path is exercised by a
     # registered control rather than declared away. A project with no package map
-    # has nothing to compare, an artifact-absent return. RP-15 tranche 6.
+    # has nothing to compare, an artifact-absent return. RP-0015.
     "hexagon-dependencies": "hexagon-dependencies-baselined",
     # The admit half reads the same gate and admits nothing of its own.
     "hexagon-dependencies-baselined": EXEMPTS_NONE,
@@ -166,13 +165,13 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # baseline, data/hexagon_test_baseline.json, and the fake-adapter marker each
     # admit a judged finding, so the admit path is exercised by a registered control
     # rather than declared away. A project with no package map has nothing to
-    # check, an artifact-absent return. RP-7, change order of 2026-11-12.
+    # check, an artifact-absent return. RP-0007, change order of 2026-11-12.
     "hexagon-tests": "hexagon-tests-baselined",
     # The admit half reads the same gate and admits nothing of its own.
     "hexagon-tests-baselined": EXEMPTS_NONE,
     # Validates data/catalog/ against its schemas and structure. No waiver table,
     # allowlist, baseline or flag admits a finding; the three files are the whole
-    # subject, a scope predicate. Drydock RO-3.
+    # subject, a scope predicate. RP-0003.
     "requirements-catalog": EXEMPTS_NONE,
     # Tranche 3's edge, coverage and BDD checks read the same files with the PRD,
     # the manifest's gates, the ledger, features and tests; none admits a finding.
@@ -182,13 +181,13 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # Tranche 4's forward rule reads the registry's types after its cutover; the
     # cutover bounds what is read, and nothing admits a finding.
     "requirements-catalog-forward-rule": EXEMPTS_NONE,
-    # RO-5 tranche 1's work-package store checks; no table or flag admits a finding.
+    # RP-0005's work-package store checks; no table or flag admits a finding.
     "requirements-catalog-work-packages": EXEMPTS_NONE,
-    # RP-12 O2's order store checks; no table or flag admits a finding.
+    # RP-0012's order store checks; no table or flag admits a finding.
     "requirements-catalog-orders": EXEMPTS_NONE,
-    # RP-11's parent-field checks (W3, ruling 7); no table or flag admits a finding.
+    # RP-0011's parent-field checks; no table or flag admits a finding.
     "requirements-catalog-parentage": EXEMPTS_NONE,
-    # RP-11's outcome record (§ 13.6; rulings of 2026-12-17 and -18); no table or flag admits one.
+    # RP-0011's outcome record (§ 13.6; rulings of 2026-12-17 and -18); no table or flag admits one.
     "requirements-catalog-outcome-identity": EXEMPTS_NONE,
     "requirements-catalog-outcome-sources": EXEMPTS_NONE,
     # REQ-0024's replay of each record's last booked form; an unverified start is still held
@@ -196,7 +195,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     "requirements-catalog-booked-form": EXEMPTS_NONE,
     # REQ-0025's replay of the lock over each booked edit; no table or flag admits a finding.
     "requirements-catalog-lock": EXEMPTS_NONE,
-    # RP-12 O2's repair-requirement checks; no table or flag admits a finding.
+    # RP-0012's repair-requirement checks; no table or flag admits a finding.
     "requirements-catalog-repair-reqs": EXEMPTS_NONE,
     # Runs the MX hangar's hardening guards over the ledger's open sessions. No
     # waiver table, allowlist or flag admits a finding; in-hangar advisory comes
@@ -206,7 +205,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # The baseline `data/id_seam_baseline.json` admits each site it holds: a
     # project-controlled data file, so an exemption exercised by a registered
     # admit-half control rather than declared away. It is a shrink-ratchet in the
-    # waiver-ratchet registry. Drydock RO-2.
+    # waiver-ratchet registry. RP-0002.
     "identity-seam": "identity-seam-baselined",
     # No input makes the gate admit a drift between § 13.2 and the module: a row the
     # model or the classes change alone always fails (RP-0002).
@@ -221,7 +220,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # The baseline `data/astral_discipline_baseline.json` admits each violation it
     # holds, and the exception register `data/astral_exceptions.json` admits each
     # non-Astral tool it names with a reason: project-controlled data files, so the
-    # baseline is exercised by a registered admit-half control. Drydock RO-9.
+    # baseline is exercised by a registered admit-half control. RP-0009.
     "astral-discipline": "astral-discipline-baselined",
     # The admit half reads the same gate and admits nothing of its own.
     "astral-discipline-baselined": EXEMPTS_NONE,
@@ -231,7 +230,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # The ceiling is a threshold parameter read from `[tool.ruff.lint.mccabe]`, and an
     # undeclared one is refused rather than admitted. A body of `...` alone is a scope
     # predicate fixed in code (it carries no decision), never a project-set input.
-    # No waiver, marker or flag admits a function over the ceiling. RO-9 tranche 4.
+    # No waiver, marker or flag admits a function over the ceiling. RP-0009.
     "complexity-ceiling": EXEMPTS_NONE,
     # AST scan of tests/** for a literal `git` argv spawned without the boundary
     # env. No waiver table, allowlist, escape marker or opt-in flag admits an
@@ -381,7 +380,7 @@ QC_CLAIM_EXEMPTS: dict[str, str] = {
     # The grandfather roster belongs to the binding check (a claim with no canary),
     # which this step does not run, and a project with no registry has nothing to sweep.
     "guard-canary-sweep": EXEMPTS_NONE,
-    # --- RO-9 tranche 5 -------------------------------------------------------
+    # --- RP-0009 -------------------------------------------------------
     # uv reads `[tool.uv.audit] ignore` and `ignore-until-fixed` from pyproject.toml
     # and admits each advisory they name: a project-controlled input, so the step's
     # exemption is exercised by a registered admit-half control.

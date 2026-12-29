@@ -73,7 +73,7 @@ class SeamReads(unittest.TestCase):
 
 
 class SeamSubdirectories(unittest.TestCase):
-    """The seam admits its one declared subdirectory, `catalog/`, and no other path (RO-3)."""
+    """The seam admits its one declared subdirectory, `catalog/`, and no other path."""
 
     @override
     def setUp(self) -> None:

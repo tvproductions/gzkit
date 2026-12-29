@@ -67,7 +67,7 @@ def validate_decomposition(project_root: Path) -> list[ValidationError]:
         if scorecard is None:
             continue
 
-        # The checklist-count step is retired (RO-5 ruling 9).
+        # The checklist-count step is retired.
 
         # Check that OBPI brief files exist for each checklist item
         adr_dir = adr_md.parent

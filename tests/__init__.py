@@ -31,11 +31,10 @@ MX full strength (GHI #1263): CI's report-only job sets ``GZKIT_MX_FULL_STRENGTH
 Tests build their own markers and assert the demotion, so the switch is dropped
 here; a test that needs it sets it with ``patch.dict``.
 
-The dispatch stamp (RP-12 ruling 37): a dispatched agent's test run inherits the
-stamp its ``gz`` call carried, and every fixture that runs ``gz`` from a
-temporary directory would be refused as another root. The stamp is dropped
-here as a passing ``gz`` call drops it; a test that needs one sets it with
-``patch.dict``.
+The dispatch stamp: a dispatched agent's test run inherits the stamp its ``gz`` call
+carried, and every fixture that runs ``gz`` from a temporary directory would be refused
+as another root. The stamp is dropped here as a passing ``gz`` call drops it; a test
+that needs one sets it with ``patch.dict``.
 """
 
 import os

@@ -1,12 +1,11 @@
-"""The airlock on the work package (RO-14 act 6, GHI #1185).
+"""The airlock on the work package (GHI #1185).
 
-A work package enters through the airlock at commencement and leaves it at
-acceptance, and the exit names every file the package changed outside its declared
-footprint. A repair package's run is its orders' (RP-12 ruling 44), so its order's
-freeze seals the footprint (ruling 56) and the order's commencement and acceptance
-cross the airlock on the package's slice (ruling 65). Operator rulings 2026-11-01, by
-selection: "Repair declares (Recommended)", "Task trailer (Recommended)" and "Refuse at
-accept (Recommended)".
+A work package enters through the airlock at commencement and leaves it at acceptance,
+and the exit names every file the package changed outside its declared footprint. A
+repair package's run is its orders', so its order's freeze seals the footprint and the
+order's commencement and acceptance cross the airlock on the package's slice. Operator
+rulings 2026-11-01, by selection: "Repair declares (Recommended)", "Task trailer
+(Recommended)" and "Refuse at accept (Recommended)".
 
 The package's commits are real commits in a real repository, because attribution
 is what these tests are for: a hand-built list of changed files would hide a
@@ -137,8 +136,8 @@ def _stopped() -> Generator[None]:
     """Stand in for an order that took a stopping exit, at both places that read it.
 
     The command excuses a stopped order's blockers, and the order writer re-reads the
-    same fact before it books an acceptance that did not read ready (RP-12 O2, ruling
-    86), so stubbing the command's copy alone books an unready, unstopped acceptance.
+    same fact before it books an acceptance that did not read ready, so stubbing the command's copy
+    alone books an unready, unstopped acceptance.
     """
     with (
         mock.patch("gzkit.commands.wp_order.order_took_stopping_exit", return_value=True),
@@ -307,7 +306,7 @@ class TestAccept(_AirlockCase):
         self.assertEqual(rows[0]["observed_files"], 4)
 
     def test_the_orders_accept_prints_what_the_airlock_read(self) -> None:
-        """Ruling 65: the order's acceptance crosses outward and says what it read."""
+        """The order's acceptance crosses outward and says what it read."""
         self._commence()
         _commit(_INSIDE, _TRAILER)
         self.assertIn("airlock out: clean", self._wp(*_ORDER_ACCEPT[1:]))
@@ -464,7 +463,7 @@ class TestUndeclared(_AirlockCase):
         self._freeze_order()
 
     def test_the_repair_packages_own_freeze_names_the_orders(self) -> None:
-        """RP-12 ruling 44: the package does not freeze; its order does."""
+        """The package does not freeze; its order does."""
         self._wp("initiate", _PACKAGE, "--operator-text", "go")
         result = self.runner.invoke(
             main,

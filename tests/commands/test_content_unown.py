@@ -3004,7 +3004,7 @@ class TestContentUnownRound9(unittest.TestCase):
 
         This next step read "Inspect {journal} against the ledger, reconcile the
         declaration by hand, then delete the journal and retry" while the ledger
-        refusal 400 lines away said "The recovery is the retry below, never a
+        the refusal lines away said "The recovery is the retry below, never a
         hand-edit of the declaration". Two next steps in one file giving
         opposite instructions for the same residue -- and this one is reachable
         with NO `.gzkit/` access: an interrupted write leaves a truncated

@@ -25,14 +25,14 @@ Moves a frozen work package to `commenced` (C1 of the contractor-kit record:
 once every surface the package works has its tag hung). A repair package moves
 only `initiated` to `closed`; its commencement is refused with exit 3 and names
 [`gz wp order commence`](wp-order-commence.md), which crosses the airlock on the
-package's slice (RP-12 rulings 44 and 65). The tag-out log is RO-12's;
+package's slice. The tag-out log is RP-0012's;
 until it lands, `--evidence` names what was checked. A move that skips a step
 exits 3.
 
 Commencing crosses the airlock: it books one `airlock_in` for the package and
 prints what it read (GHI #1185). The airlock reports and refuses nothing here.
 
-The verbs are drydock RO-5 tranche 2; the operator named them on 2026-10-28.
+The verbs are RP-0005; the operator named them on 2026-10-28.
 
 ## Examples
 
@@ -46,7 +46,7 @@ WP-0002-resume: frozen -> commenced
 
 $ uv run gz wp commence RP-0016-astral --evidence early
 Repair package RP-0016-astral moves only initiated -> closed; its orders carry
-the run's states (RP-12 ruling 44). Run `uv run gz wp order commence <order-id>`
+the run's states. Run `uv run gz wp order commence <order-id>`
 on the order instead.
 ```
 
@@ -56,7 +56,7 @@ On a repair package, in a scratch project at `/private/tmp/gz-act5` holding
 ```console
 $ uv run gz wp commence RP-0001-stamp --evidence E
 Repair package RP-0001-stamp moves only initiated -> closed; its orders carry the
-run's states (RP-12 ruling 44). Run `uv run gz wp order commence <order-id>` on
+run's states. Run `uv run gz wp order commence <order-id>` on
 the order instead.
 ```
 
