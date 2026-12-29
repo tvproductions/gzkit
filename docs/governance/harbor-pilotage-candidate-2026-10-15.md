@@ -181,13 +181,16 @@ One document, ratified by the operator, holding:
 
 A package whose remaining lines are all due by a later event stays open as their holder. Normal service also takes up the context budgets, the removal of `gz obpi`, most of the outdated-documents sweep, the pool's conversion (#1435), the mode contract across all controls, the ADR inventory, the 0.35.0 release and the campaign plan.
 
-## Old names and records
+## What may change, and what may not
 
-Ruled 2026-12-29 (operator, verbatim: *"just one little decoder message available for an agent is probably more than sufficient to say it was called this, but we ended up renaming it to that to have cohesion instead of going and changing historical records."*).
+Ruled 2026-12-29 (operator, verbatim: *"there's a kind of 2 tiers, right? Things you can't change, which are records of actual events, and things you can change"* and *"Logged receipts and things of that nature we don't change."*).
 
-- **Records are never changed to match a rename.** The ledger, receipts, handoffs, insights, bug reports, sign-offs and dated pages keep their words.
-- **One decoder,** [old names](old-names.md), says what each old name is called now.
-- **Live files use the current names:** source, comments, tests, help pages, skills and rules.
+| Tier | What it holds | On a rename |
+|---|---|---|
+| **Records of events** | The ledger, receipts, insight logs, reported bugs, handoffs, recorded rulings and the operator's quoted words | Never changed. [Old names](old-names.md) says what each old name is called now |
+| **Working artifacts** | Code, comments, tests and their `@covers` marks, help pages, skills, rules, designs, package pages, and the specifications of work items in the catalog | Changed to match what was settled. Git keeps what they said before |
+
+- A working artifact the ledger also tracks, such as a catalog requirement, is changed through its `gz` verb.
 - **Finished work gets no new records.** New and unfinished work uses the new ones.
 
 Where the history's wording of a line below asks for more than this, this section governs.
@@ -216,6 +219,7 @@ No order. What is built is closed on its evidence, and the names and wording are
 
 - `open` **blocks return to service** — 3077, RP-0014: Acceptance gaps on the work package: a ruling on which still matter.
 - `open` **blocks return to service** — 3079, RP-0014: Airlock gaps on the work package: a ruling on which still matter.
+- `open` **blocks return to service** — 3025, RP-0000: Old labels in the package pages and the catalog's work items. Code, tests, help pages and skills are done (`a7c265523`).
 
 ### Step 2, record when a save finishes
 
@@ -307,7 +311,6 @@ After the eight steps, though some can be done at any time.
 - `cleared` — 3148, RP-0006: The charter's definition of Gate 5. Evidence: corrected 2026-12-29.
 - `cleared` — 3149, RP-0006: The constitution equates Gate 5 with return to service. Evidence: corrected 2026-12-29.
 - `cleared` — 3152, RP-0006: *Work order* used for a GitHub issue. Evidence: corrected 2026-12-29.
-- `cleared` — 3025, RP-0000: Page-made numbers and old package names in live text and code. Evidence: `a7c265523`.
 - `cleared` — 3091, RP-0014: *Fix cycle* renamed *rework*. Evidence: `bcd3f706b`.
 - `cleared` — 3024, RP-0000: Past work units made into records. Evidence: ruled unneeded 2026-12-29; the decoder names them.
 - `cleared` — 3042, RP-0002: One identifier module for every record kind. Evidence: `gz validate --identifier-kinds` and `--id-seam` pass at full strength; its tests need no fix records (2026-12-29).

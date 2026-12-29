@@ -1,6 +1,6 @@
 # Old names, decoded
 
-The ledger, receipts, handoffs, insights, bug reports and dated pages are records. They keep the names they were written with and are never edited to match a rename. When one uses a name you don't recognise, read it here.
+The ledger, receipts, handoffs, insight logs and reported bugs record what happened. They keep the names they were written with and are never edited to match a rename. Everything else, such as code, tests, designs and specifications, uses the current names. When one uses a name you don't recognise, read it here.
 
 | A record says | It is now called |
 |---|---|
