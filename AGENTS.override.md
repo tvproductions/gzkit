@@ -19,6 +19,13 @@ This comes before every other rule.
 
   Then compare the page with what you said before the work, and name every difference.
 
+## Keep to the design
+
+- Before the work, name the part of the architecture it changes and the design rule it follows.
+- If the work needs a different design, stop and say so before you build.
+- When the same place breaks a third time, stop patching. Find the cause, and bring the operator the design problem in plain words.
+- On the page before Gate 5, say whether the design changed.
+
 ## What we are building
 
 A replacement for the ADR-to-OBPI process, working end to end:
