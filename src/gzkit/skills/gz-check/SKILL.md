@@ -29,7 +29,7 @@ Unified quality gate for all code verification.
 | `uv run gz test` | Full unittest suite |
 | `uv run gz test --bdd` | Unit tests + behave (ADR closeout / Heavy-lane) |
 | `uv run gz check` | Per-change gate: lint, format, typecheck, every validator, the smoke tier and the tests the change touches (GHI #1191) |
-| `uv run gz check --full` | The per-change gate plus the whole unit tier, behave, the docs build, preflight and the guard-canary sweep: CI, release and the `quality-check` chore (GHI #1088, #1191) |
+| `uv run gz check --full` | The per-change gate plus the whole unit tier, behave, the docs build, preflight and the supply chain audit: CI, release and the `quality-check` chore (GHI #1088, #1191) |
 
 `gz smoke` is the cheapest useful signal: it runs only `@smoke`-marked tests and
 fails closed if they exceed the budget in `.gzkit/rules/tests.md`. An empty tier
@@ -43,7 +43,7 @@ which proves it is correct.
 - **Every change:** Run `gz check`, the per-change gate. Run it once per change, after `git add -A`, so the pre-push hook reuses the pass
 - **Before `gz git-sync --apply`:** Run `gz check` first
 - **Gate 2:** `gz test` runs the whole unit tier; plain `gz check` runs only the tests the change touches and is not Gate 2 evidence
-- **Before a release, at heavy-lane closeout, or to reproduce CI locally:** Run `gz check --full`. The whole unit tier, behave, the docs build and the guard-canary sweep are full-tier work: CI runs them on every code push (`src/gzkit/check_step_scopes.json`, shipped in the package). While the drydock holds the slow alarms off, the sweep runs no mutant and passes
+- **Before a release, at heavy-lane closeout, or to reproduce CI locally:** Run `gz check --full`. The whole unit tier, behave and the docs build are full-tier work: CI runs them on every code push (`src/gzkit/check_step_scopes.json`, shipped in the package). Canaries and mutants are the `mutation-checks` chore, run only when the operator asks
 
 ## Workflow
 
@@ -90,7 +90,7 @@ or audit evidence needs receipt IDs, run the canonical ARB invocations listed in
 # Per-change gate (preferred)
 uv run gz check
 
-# Full sweep: whole unit tier, behave, docs build, canary sweep (release, closeout, CI parity)
+# Full sweep: whole unit tier, behave, docs build (release, closeout, CI parity)
 uv run gz check --full
 
 # Individual checks when iterating

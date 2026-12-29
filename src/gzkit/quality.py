@@ -1364,21 +1364,6 @@ def run_adversarial_validation_audit(project_root: Path) -> QualityResult:
     return run_command("uv run gz validate --adversarial-validation", cwd=project_root)
 
 
-def run_red_parity_audit(project_root: Path) -> QualityResult:
-    """Run the BEHAVIOR-REQ RED falsifiability gate (GHI #642).
-
-    Fails closed when a post-cutover heavy-lane BEHAVIOR REQ carries no
-    `red_receipt_emitted` witness, or carries one whose `failure_class` is `none`
-    (its covering test passed with the production hunks withheld, so it cannot fail).
-    Recovery: `uv run gz arb red --req <REQ> --obpi <OBPI>`.
-
-    Returns:
-        QualityResult of running ``uv run gz validate --red-parity``.
-
-    """
-    return run_command("uv run gz validate --red-parity", cwd=project_root)
-
-
 def run_producer_fields_audit(project_root: Path) -> QualityResult:
     """Run the producer-side ledger contract-parity gate (GHI #877, reopened).
 
@@ -2770,11 +2755,8 @@ def run_guard_canary_sweep_audit(project_root: Path) -> QualityResult:
     """Run every reviewed guard canary's mutant; fail when one is not killed (GHI #1191).
 
     The sweep applies each registered mutant to an isolated copy of the tree and
-    runs its designated test in a subprocess, one after another. It was a single
-    unit test, which a parallel runner cannot split, so the unit tier took as
-    long as the sweep did. It is full-tier work: `src/gzkit/check_step_scopes.json`
-    drops it from the per-change gate, and the binding check that reports a
-    changed guard, claim or designated test stays in the unit tier.
+    runs its designated test in a subprocess, one after another. No gate runs it: it
+    is the `mutation-checks` chore's (operator ruling 2026-12-29).
 
     Returns:
         QualityResult of the guard-canary sweep subprocess.

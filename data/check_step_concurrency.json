@@ -113,11 +113,6 @@
       "class": "read_only",
       "measured_seconds": 0.24
     },
-    "Guard canary sweep": {
-      "class": "read_only",
-      "why": "Measured 2026-10-11 (GHI #1191), run alone against a marker file: it mutates only an isolated temp copy of src/, tests/ and data/, and nothing under the tree was newer afterwards except bytecode for modules edited in the same session. Full tier only: data/check_step_scopes.json drops it from the per-change gate.",
-      "measured_seconds": 53.32
-    },
     "Handoff documents": {
       "class": "read_only",
       "measured_seconds": 4.05
@@ -234,10 +229,6 @@
     "QC binding": {
       "class": "read_only",
       "measured_seconds": 1.6
-    },
-    "RED parity": {
-      "class": "read_only",
-      "measured_seconds": 0.26
     },
     "REQ kind discipline": {
       "class": "read_only",

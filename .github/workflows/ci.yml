@@ -5,7 +5,7 @@ name: CI
 # `gz check --full` is the heavy sweep and belongs here, not on every keyboard;
 # plain `gz check` is the per-change gate (GHI #1088). Since GHI #1191 that gate
 # runs only the tests a change touches, so this job is where the whole unit
-# tier, behave, the docs build and the guard-canary sweep run on every push.
+# tier, behave and the docs build run on every push.
 on:
   push:
     branches: [main]
@@ -98,7 +98,7 @@ jobs:
       - name: Sync dependencies
         run: uv sync --locked
 
-      - name: Run gz check --full (lint, format, typecheck, test, behave, validators, canary sweep)
+      - name: Run gz check --full (lint, format, typecheck, test, behave, validators)
         if: runner.os != 'Windows'
         run: uv run gz check --full
 
@@ -107,9 +107,7 @@ jobs:
       # and its per-step reasons are declared in `src/gzkit/check_step_scopes.json`
       # (`cross-platform`): every step that reads paths, spawns a subprocess,
       # decodes output or compares bytes stays, because that is the class this
-      # platform is in the matrix to catch. Measured on CI run 38875151441 (a dated
-      # record): the guard-canary sweep took 280.51s here and ran after the unit
-      # tier finished, directly on the critical path.
+      # platform is in the matrix to catch.
       - name: Run gz check --cross-platform (the full sweep minus platform-independent steps)
         if: runner.os == 'Windows'
         run: uv run gz check --cross-platform

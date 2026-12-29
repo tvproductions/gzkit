@@ -1,6 +1,6 @@
 # gz check
 
-Run the per-change quality gate (lint, typecheck, validators, the tests the change touches) and advisory drift detection in a single pass. `--full` adds the whole unit tier, Behave, the docs build, preflight and the guard-canary sweep: the CI, release and chore sweep.
+Run the per-change quality gate (lint, typecheck, validators, the tests the change touches) and advisory drift detection in a single pass. `--full` adds the whole unit tier, Behave, the docs build, preflight and the supply chain audit: the CI, release and chore sweep.
 
 ## Usage
 
@@ -13,7 +13,7 @@ gz check [OPTIONS]
 | Flag | Description |
 |------|-------------|
 | `--json` | Output results as JSON to stdout |
-| `--full` | Full sweep: the default steps plus `Test`, `Behave`, `Docs build`, `Preflight`, `Guard canary sweep` and `Supply chain audit`. CI runs it on Linux on every code push |
+| `--full` | Full sweep: the default steps plus `Test`, `Behave`, `Docs build`, `Preflight` and `Supply chain audit`. CI runs it on Linux on every code push |
 | `--cross-platform` | The full sweep minus the steps whose verdict no platform can change. CI runs it on Windows. Cannot be combined with `--full` |
 | `--reuse-verified` | Skip the run when this exact staged tree already passed a check covering the requested scope. Used by the pre-push gate |
 
@@ -23,7 +23,7 @@ Plain `gz check` runs the `change` scope declared in `src/gzkit/check_step_scope
 inside the gzkit package, so every project that installs gzkit runs this gate:
 lint, format, typecheck, every validator, the smoke tier, and `Test (changed)`,
 the tests the change touches. It drops `Test` (the whole unit tier), `Behave`,
-`Docs build`, `Preflight`, `Guard canary sweep` (GHI #1088, #1191) and
+`Docs build`, `Preflight` (GHI #1088, #1191) and
 `Supply chain audit` (RO-9 tranche 5). The pre-push hook runs this scope.
 
 `Test (changed)` selects test modules two ways: a changed test module exactly,
@@ -44,12 +44,9 @@ quality-check` runs it as a chore, and it is the sweep to run before a release.
 Heavy-lane Gate 4 evidence comes from its own canonical behave invocation, not
 from this sweep, and Gate 2 at OBPI completion is `gz test`.
 
-`Guard canary sweep` applies every reviewed mutant in `data/guard_canaries.json`
-to an isolated copy of the tree and requires its designated test to fail. It
-exits 3 when a mutant is not killed. A project with no canary registry has
-nothing to sweep. While the drydock holds the slow alarms off (`.gzkit/mx.json`
-open at the `drydock` level), the step runs no mutant, says it is off and
-passes; it sweeps again once the marker leaves that level.
+No scope runs a check that breaks code to see whether a test fails. The canary
+sweep and the red-parity check are the `mutation-checks` chore's, run when the
+operator asks (operator ruling 2026-12-29): `uv run gz chores run mutation-checks`.
 
 `Supply chain audit` runs `uv audit --locked`, which asks OSV about every package
 in `uv.lock` and exits 1 on a known vulnerability or a malware (`MAL-`)
@@ -65,16 +62,15 @@ its shape, so it named nothing the default did not.
 ### `--cross-platform`
 
 Runs the `cross-platform` scope declared in `src/gzkit/check_step_scopes.json`:
-the full sweep minus `Guard canary sweep`, `Preflight` (GHI #1253) and
+the full sweep minus `Preflight` (GHI #1253) and
 `Supply chain audit`, which audits one lock against one service. CI runs
 it on Windows, beside the Linux `--full` run of the same push.
 
 Windows is in the CI matrix to catch one failure class: compared paths, console
 and subprocess encoding, line endings. Every step that reads paths, spawns a
 subprocess, decodes output or compares bytes reaches that class, so it stays.
-The two dropped steps cannot reach it. The canary sweep grades whether tests
-kill their mutants, which is a property of the test logic. Preflight's verdict
-depends on how old a marker is. The Linux run returns both verdicts.
+The two dropped steps cannot reach it. Preflight's verdict depends on how old a
+marker is, and the supply chain audit's on the lock. The Linux run returns both.
 
 A cross-platform pass never records the reuse fingerprint, and only a `--full`
 pass satisfies `--cross-platform --reuse-verified`.
@@ -142,7 +138,7 @@ When drift exists, `gz check` appends an advisory section after the blocking che
   ✓ Typecheck
   ✓ Test (changed)
 
-✓ All per-change checks passed. (Behave, Docs build, Guard canary sweep, Preflight, Supply chain audit, Test are full-tier scope: run `gz check --full` in CI and before a release)
+✓ All per-change checks passed. (Behave, Docs build, Preflight, Supply chain audit, Test are full-tier scope: run `gz check --full` in CI and before a release)
 
 ⚠ Advisory: spec-test-code drift detected
   Unlinked specs (REQs with no test):
@@ -183,7 +179,7 @@ still sees them (operator ruling 2026-11-07). With the tautological-debt step de
 2026-11-07, it reads:
 
 ```text
-✓ All per-change checks passed. — 1 guard demoted by the MX hangar: Tautological debt (Behave, Docs build, Guard canary sweep, Preflight, Supply chain audit, Test are full-tier scope: run `gz check --full` in CI and before a release)
+✓ All per-change checks passed. — 1 guard demoted by the MX hangar: Tautological debt (Behave, Docs build, Preflight, Supply chain audit, Test are full-tier scope: run `gz check --full` in CI and before a release)
 ```
 
 `gz check --json` names each demoted step and its guard under `demoted`; `checks` still reads

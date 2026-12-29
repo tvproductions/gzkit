@@ -188,8 +188,8 @@ repos:
       - id: gz-check-pre-push
         name: gz check (pre-push gate)
         # Runs the default per-change scope: every validator and the tests the
-        # change touches, without the whole unit tier, Behave, the docs build or
-        # the guard-canary sweep (GHI #1088, #1191). `gz check --full` runs
+        # change touches, without the whole unit tier, Behave or
+        # the docs build (GHI #1088, #1191). `gz check --full` runs
         # those, in CI on every code push.
         # --reuse-verified skips the run when this exact tree CONTENT already
         # passed a check covering that scope (GHI #835). A fix used to pay the gate twice: once

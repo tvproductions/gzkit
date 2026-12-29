@@ -902,7 +902,7 @@ def _push_release(project_root: Path) -> None:
 
     A release is where the full tier runs locally (operator ruling 2026-10-11,
     GHI #1191): the per-change gate runs only the tests a change touches, so the
-    whole unit tier, behave, the docs build and the guard-canary sweep are paid
+    whole unit tier, behave and the docs build are paid
     here, once per release. The release commit already exists, so a passing
     sweep records the tree as verified and the pre-push hook reuses it.
 

@@ -1535,7 +1535,7 @@ Use [`/gz-check`](skills/gz-check.md) to run all quality checks in one pass, or 
 - `uv run gz preflight` (detect stale markers and orphan receipts)
 - `uv run gz preflight --apply` (clean up stale artifacts)
 - `uv run gz check` (the per-change gate + advisory drift: every validator and the tests the change touches)
-- `uv run gz check --full` (the full sweep CI runs: adds the whole unit tier, behave, the docs build, preflight and the guard-canary sweep; run it before a release)
+- `uv run gz check --full` (the full sweep CI runs: adds the whole unit tier, behave, the docs build, preflight and the supply chain audit; run it before a release)
 - `uv run gz check --json` (machine-readable output with advisory drift section)
 - `uv run gz adr audit-check ADR-<X.Y.Z>`
 - `uv run gz adr covers-check ADR-<X.Y.Z>`

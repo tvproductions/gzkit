@@ -145,7 +145,7 @@ REQ mode (`--req`):
 - Schema: `gzkit.arb.red_receipt.v1` (`data/schemas/arb_red_receipt.schema.json`)
 - Prefix: `arb-red-<REQ-ID>-<uuid4 hex>`
 - Ledger event: `red_receipt_emitted`
-- Read by `gz validate --red-parity`, a bound `gz check` step.
+- Read by `gz validate --red-parity`, which the `mutation-checks` chore runs.
 
 Commit mode (`--commit`):
 

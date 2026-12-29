@@ -4,12 +4,9 @@ A claim's proof can be erased without anyone deciding to: the guard changes, or 
 kills a mutant of it is renamed, weakened or deleted. Operator ruling (defaults taken
 2026-10-01, "approve all three"): a canary is bound by a hash of the guard's code (its source
 less docstrings and comments, GHI #1311), the claim and the designated failing test id. These
-tests derive from that ruling: they hold the live registry to its binding and drive each way a
-binding can go stale.
-
-The kill sweep over the whole live registry is the `Guard canary sweep` step of
-`gz check --full` (GHI #1191). It ran here as one test, 22 mutants in series, and set the
-unit tier's wall time. What stays here drives the sweep's own verdicts on a planted tree.
+tests derive from that ruling: they drive each way a binding can go stale, and the sweep's own
+verdicts on a planted tree. The live registry's bindings and its kill sweep are the
+`mutation-checks` chore's (operator ruling 2026-12-29).
 """
 
 import contextlib
@@ -30,7 +27,6 @@ from gzkit.core import exceptions as gz_errors
 from gzkit.enforcement import production_enforcement_registry
 from gzkit.guard_canary import Canary, CanaryMutation
 from gzkit.models.catalog import load_catalog
-from gzkit.mx.alarms import alarms_off
 from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
 from gzkit.registries import registry_path
 from tests.witness_marker import marker_above
@@ -235,16 +231,6 @@ class TestTheBindingReadsCodeOnly(unittest.TestCase):
 
 
 class TestTheLiveRegistry(unittest.TestCase):
-    def test_every_registered_claim_has_a_bound_canary_or_a_disclosure(self):
-        found = gc.check_canaries(_ROOT, _registered())
-        if alarms_off(_ROOT):
-            # Operator ruling 2026-12-17 ("A"): a control landed while the drydock holds the
-            # alarms off owes its canary by the exit, booked on the list of discrepancies.
-            # Only that finding waits; a stale binding, an unresolved guard or a deleted
-            # designated test still fails here.
-            found = [e for e in found if "has no guard mutation canary" not in e.message]
-        self.assertEqual(found, [])
-
     def test_a_canary_run_leaves_the_working_tree_as_it_found_it(self):
         with _sweeping_the_copy() as root:
             canary = gc.load_canaries(root)[0]
@@ -318,7 +304,7 @@ def _planted_tree(root: Path, test_source: str) -> None:
 
 
 class TestTheKillSweepStep(unittest.TestCase):
-    """GHI #1191: the sweep is a full-tier step, and only a killed mutant passes it."""
+    """GHI #1191: only a killed mutant passes the sweep, which is a chore."""
 
     def test_a_mutant_its_designated_test_kills_passes_the_sweep(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -339,29 +325,14 @@ class TestTheKillSweepStep(unittest.TestCase):
             result = _sweep(Path(tmp))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_the_drydock_holds_the_sweep_off_until_the_exit(self):
-        """Operator ruling 2026-12-17 ("A"): the step runs no canary while the drydock holds
-        the alarms off; once the marker leaves the drydock level it sweeps again."""
-        # given
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            _planted_tree(root, _BLIND_TEST)
-            with (
-                mock.patch.object(gc, "alarms_off", return_value=True) as off,
-                mock.patch.object(gc, "run_canaries") as runs,
-            ):
-                # when
-                code = gc.sweep_step_main(root)
-        # then
-        self.assertEqual(code, 0)
-        off.assert_called_once_with(root.resolve())
-        runs.assert_not_called()
-
-    def test_the_sweep_runs_in_the_full_tier_and_not_per_change(self):
+    def test_no_tier_of_gz_check_runs_a_check_that_breaks_code(self):
+        """Operator ruling 2026-12-29: canaries and mutants are chores, never a gate."""
         from gzkit.commands.quality import _select_check_steps  # noqa: PLC0415
 
-        self.assertIn("Guard canary sweep", [n for n, _ in _select_check_steps("full")])
-        self.assertNotIn("Guard canary sweep", [n for n, _ in _select_check_steps("change")])
+        for scope in ("full", "change", "cross-platform"):
+            steps = [name for name, _ in _select_check_steps(scope)]
+            self.assertNotIn("Guard canary sweep", steps)
+            self.assertNotIn("RED parity", steps)
 
 
 class TestABindingGoesStale(unittest.TestCase):

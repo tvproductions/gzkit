@@ -235,7 +235,7 @@ def _register_quality_parsers(
         description=(
             "Run lint, format, typecheck, test (the tests the change touches), the "
             "validators, the smoke tier and advisory drift. --full adds the whole unit tier, "
-            "behave, the docs build, preflight and the guard-canary sweep: the CI, "
+            "behave, the docs build, preflight and the supply chain audit: the CI, "
             "release and chore sweep."
         ),
         epilog=build_epilog(
@@ -253,7 +253,7 @@ def _register_quality_parsers(
     check_scope.add_argument(
         "--full",
         action="store_true",
-        help="Full sweep: unit tier, behave, docs build, preflight, canary sweep",
+        help="Full sweep: unit tier, behave, docs build, preflight, supply chain",
     )
     check_scope.add_argument(
         "--cross-platform",

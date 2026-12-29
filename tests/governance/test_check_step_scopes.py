@@ -162,7 +162,7 @@ class TestEveryProjectGetsThePerChangeGate(unittest.TestCase):
 
     def test_a_project_with_no_data_directory_runs_the_per_change_gate(self) -> None:
         change = self._steps_in_a_project_without_gzkit_data("change")
-        for heavy in ("Test", "Behave", "Docs build", "Preflight", "Guard canary sweep"):
+        for heavy in ("Test", "Behave", "Docs build", "Preflight"):
             self.assertNotIn(heavy, change)
         self.assertIn("Test (changed)", change)
         self.assertIn("Lint", change)
@@ -283,11 +283,6 @@ class TestTheCrossPlatformScope(unittest.TestCase):
         self.assertTrue(declared, "the scope must be declared, or it silently runs everything")
         self.assertEqual(full - cross, set(declared))
         self.assertEqual(cross - full, set())
-
-    def test_it_drops_the_guard_canary_sweep(self) -> None:
-        """The sweep grades test strength; it sits last on the Windows critical path."""
-        steps = [name for name, _ in _select_check_steps("cross-platform")]
-        self.assertNotIn("Guard canary sweep", steps)
 
     def test_it_never_records_the_verified_fingerprint(self) -> None:
         self.assertFalse(_scope_records_verified("cross-platform"))

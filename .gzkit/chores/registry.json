@@ -1338,6 +1338,33 @@
         "level": "A",
         "provisional": true
       }
+    },
+    {
+      "slug": "mutation-checks",
+      "projectLocal": true,
+      "title": "Mutation Checks (Canaries, Mutants and Red-Green Pairs)",
+      "version": "1.0.0",
+      "path": ".gzkit/chores/mutation-checks",
+      "lane": "lite",
+      "timeoutSeconds": 1800,
+      "class": "conformance",
+      "rung": "propose",
+      "idempotent": true,
+      "staleness": {
+        "signal": "elapsed-time",
+        "periodDays": 90,
+        "graceDays": 30
+      },
+      "remediation": {
+        "category": "no_fix_planned",
+        "details": "Findings become one list with a recommendation for each; the operator decides what to fix and when."
+      },
+      "nonAuthority": "Never blocks a commit, push, order, Gate 5 or release; never starts unless the operator asks; never edits a guard, a test or a canary.",
+      "governingRule": "none",
+      "check": {
+        "level": "C",
+        "provisional": true
+      }
     }
   ]
 }

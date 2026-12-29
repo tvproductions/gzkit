@@ -1,9 +1,9 @@
 {
   "_doc": "Declared gz check membership for gz validate scopes (GHI #744). in_check = scopes the commit-time gate actually invokes, as run_command(\"uv run gz validate --<flag>\") strings reached from _build_check_steps(). out_of_check = registered scopes deliberately outside the gate. Enforced by tests/governance/test_check_scope_parity.py: a new scope in neither list fails closed. Editing this file is a decision, not bookkeeping -- moving a stem into in_check without wiring the step, or vice versa, fails the parity assertion.",
   "_counts": {
-    "registry_scopes": 120,
+    "registry_scopes": 121,
     "in_check": 81,
-    "out_of_check": 39,
+    "out_of_check": 40,
     "reached_outside_registry": []
   },
   "in_check": [
@@ -70,7 +70,6 @@
     "producer_fields",
     "qc_binding",
     "receipt_shape",
-    "red_parity",
     "rendition_floor_coherence",
     "rendition_freshness",
     "rendition_lineage",
@@ -119,6 +118,7 @@
     "pool_adr_isolation",
     "pydantic_models",
     "reconcile_freshness",
+    "red_parity",
     "requirements",
     "router_tables",
     "setpoint_coherence",

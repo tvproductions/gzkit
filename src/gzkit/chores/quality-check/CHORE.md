@@ -12,7 +12,7 @@ Run the full gz quality gate set and capture deterministic evidence.
 
 ## Policy and Guardrails
 
-- **Lane:** Heavy — exercises the full sweep, `gz check --full`: every per-change step plus the whole unit tier, behave, the docs build, preflight and the guard-canary sweep. Plain `gz check` is the per-change gate and runs only the tests a change touches (GHI #1191), so this chore and CI are where the whole tier runs on a schedule
+- **Lane:** Heavy — exercises the full sweep, `gz check --full`: every per-change step plus the whole unit tier, behave, the docs build, preflight and the supply chain audit. Plain `gz check` is the per-change gate and runs only the tests a change touches (GHI #1191), so this chore and CI are where the whole tier runs on a schedule
 - **Timeout:** 900s — explicit per-chore `timeoutSeconds` on the registry entry; lane no longer carries a duration semantic (GHI #447). The full sweep measured 156s and, on one loaded run, 514s on a developer host on 2026-10-11 (a dated record, GHI #1191)
 - **Tool:** `gz check --full` runs every registered quality step in one pass
 

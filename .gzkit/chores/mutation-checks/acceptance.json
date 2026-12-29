@@ -1,0 +1,22 @@
+{
+  "criteria": [
+    {
+      "type": "exitCodeEquals",
+      "command": "uv run python .gzkit/chores/mutation-checks/check_mutations.py --bindings",
+      "expected": 0,
+      "description": "Every canary still matches the safety check, claim and test it was reviewed against"
+    },
+    {
+      "type": "exitCodeEquals",
+      "command": "uv run python .gzkit/chores/mutation-checks/check_mutations.py --canaries",
+      "expected": 0,
+      "description": "Every canary's deliberate break makes its named test fail"
+    },
+    {
+      "type": "exitCodeEquals",
+      "command": "uv run gz validate --red-parity",
+      "expected": 0,
+      "description": "Each older requirement that owes a record of its test failing first has one"
+    }
+  ]
+}

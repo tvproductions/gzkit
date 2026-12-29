@@ -86,10 +86,6 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     "Tautological debt": ("audit", "tests/", "bound", "subprocess"),
     "Test": ("test", "tests/", "bound", "subprocess"),
     "Behave": ("bdd", "features/", "bound", "subprocess"),
-    # Enrolled the same commit it joined `gz check` (GHI #1191). Subject is
-    # `src/`: the population it mutates is the guard functions there. `bound`:
-    # a mutant its designated test does not kill exits 3.
-    "Guard canary sweep": ("audit", "src/", "bound", "subprocess"),
     # Enrolled the same commit it joined `gz check` (RO-9 tranche 5). Subject is
     # `pyproject.toml`, the project facts the lock is resolved from. `bound`: a
     # known vulnerability or malware advisory in the lock exits 1 and fails the step.
@@ -117,9 +113,6 @@ _STEP_CLASSIFICATION: dict[str, _StepMeta] = {
     # Spans both surfaces by construction (GHI #676): the ledger half reads
     # `.gzkit/ledger.jsonl`, the brief half reads `docs/design/adr/**`.
     "Adversarial validation": ("audit", "all", "bound", "python_function"),
-    # The falsifiability gate is itself falsifiable: its NC builds a completed brief
-    # whose BEHAVIOR REQ has no RED witness, and asserts the audit catches it (GHI #642).
-    "RED parity": ("audit", "all", "bound", "python_function"),
     # Producer-side contract parity: its NC undeclares a real producer field and
     # asserts the audit catches it, which the committed-row fence cannot (GHI #877).
     "Producer field parity": ("audit", "all", "bound", "python_function"),

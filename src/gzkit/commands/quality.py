@@ -74,7 +74,6 @@ _STEP_GUARD_META: dict[str, tuple[str, int]] = {
     "Tautological debt": ("tautological-debt", _mx_levels.ERROR),
     "Test": ("test", _mx_levels.ERROR),
     "Behave": ("behave", _mx_levels.ERROR),
-    "Guard canary sweep": ("guard-canary-sweep", _mx_levels.ERROR),
     "Supply chain audit": ("supply-chain-audit", _mx_levels.ERROR),
     "Docs build": ("docs-build", _mx_levels.ERROR),
     "Validate default scopes": ("validate-default-scopes", _mx_levels.ERROR),
@@ -86,7 +85,6 @@ _STEP_GUARD_META: dict[str, tuple[str, int]] = {
     "ADR status freshness": ("adr-status-fresh", _mx_levels.ERROR),
     "Advisory scorecard coverage": ("advisory-scorecard", _mx_levels.ERROR),
     "Adversarial validation": ("adversarial-validation", _mx_levels.ERROR),
-    "RED parity": ("red-parity", _mx_levels.ERROR),
     "Producer field parity": ("producer-fields", _mx_levels.ERROR),
     "Rendition freshness": ("rendition-freshness", _mx_levels.ERROR),
     "Rendition floor coherence": ("rendition-floor-coherence", _mx_levels.ERROR),
@@ -676,7 +674,6 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         run_format_check,
         run_gate_callers_audit,
         run_gate_enrollment_audit,
-        run_guard_canary_sweep_audit,
         run_handoff_document_audit,
         run_handoff_turnover_replay,
         run_harness_session_single_source_audit,
@@ -708,7 +705,6 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         run_qc_binding_audit,
         run_readiness_audit,
         run_receipt_shape_audit,
-        run_red_parity_audit,
         run_related_skill_citations_audit,
         run_rendition_floor_coherence_audit,
         run_rendition_freshness_audit,
@@ -742,8 +738,6 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         ("Tautological debt", run_tautological_debt_audit),
         ("Test", run_tests),
         ("Behave", run_behave),
-        # Full tier only (GHI #1191): `check_step_scopes.json` drops it per change.
-        ("Guard canary sweep", run_guard_canary_sweep_audit),
         # Full tier only (RO-9 tranche 5): it needs the network, and its verdict
         # moves with the advisory databases, not with the change.
         ("Supply chain audit", run_supply_chain_audit),
@@ -758,7 +752,6 @@ def _build_check_steps() -> list[tuple[str, CheckStepRunner]]:
         ("Advisory scorecard coverage", run_advisory_scorecard_audit),
         ("OBPI lifecycle coherence", run_obpi_lifecycle_coherence_audit),
         ("Adversarial validation", run_adversarial_validation_audit),
-        ("RED parity", run_red_parity_audit),
         ("Producer field parity", run_producer_fields_audit),
         ("Rendition freshness", run_rendition_freshness_audit),
         ("Rendition floor coherence", run_rendition_floor_coherence_audit),
