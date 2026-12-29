@@ -220,7 +220,8 @@ Run on 2026-12-29, gzkit refused it, named the order that locked the requirement
 **4. What did we accept or save for later?**
 
 - **Accepted by you:** one rare case where the way out of a stopped repair is refused after a failed save. Writing another replacement requirement gets past it.
-- **Waived by you:** a check that undoes code to see if a test fails. It was stopped before it finished, so it shows nothing either way. You ruled that checks of this kind are chores and never hold up an order.
+- **Waived by you:** a check that undoes code to see if a test fails. It was stopped before it finished, so it shows nothing either way. You ruled that checks of this kind are chores and never hold up an order. gzkit now follows that ruling when it accepts and closes an order: the check still shows as not signed, and nothing waits on it.
+- **Allowed once by you:** that change put this work's four proofs out of date, and the tool makes new proofs by breaking code on purpose. You let them run one more time. Taking that demand out of the proofs waits until this order closes.
 - **Taken out of this sign-off by you:** the requirement about finishing interrupted saves safely. It is built, with one gap: some values written by hand get past it.
 - **Saved, with your approval:** a small follow-up order with two requirements. One closes that gap. The other keeps the list of 11 unverified requirements showing when a catalog file is malformed.
 - **For you to rule on:** the list below.
@@ -236,6 +237,7 @@ The statement above was confirmed on 2026-12-28, after the build, so this is a w
 1. **The rule for finishing a review changed.** It now counts your recorded ruling on a last finding, once an independent reviewer has covered every requirement. You allowed this. It affects later orders too.
 2. **The tool that tests our safety checks was repaired,** because this work's tests could not load in it.
 3. **One planned check was not finished.** The order promised it at the start, and you waived it on 2026-12-29.
+4. **gzkit stopped demanding that kind of check.** This was not part of the work as described. You approved the change, five files for it and the one rerun of the proofs on 2026-12-29. It affects every later order. The full test run after it showed only the eight failures known from before.
 
 **Did the design change?** No. The part changed is the requirements catalog and its record. It follows the rule set before the work: every change goes on the record before the files change, and the lock is a command that refuses. Recording when a save finishes would change the design. That has not been done, and comes to you as its own question.
 
