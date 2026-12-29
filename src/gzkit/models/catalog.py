@@ -39,7 +39,7 @@ from gzkit.core.domain.identifiers import (
 from gzkit.registries import RegistryError, load_registry, registry_path
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
 #: The catalog files, by kind, and the seam name each is read under.
 CATALOG_FILES: dict[str, str] = {
@@ -785,8 +785,13 @@ def load_catalog(project_root: Path) -> Catalog:
     )
 
 
-def refused_files(project_root: Path) -> dict[str, PydanticValidationError]:
+def refused_files(
+    project_root: Path, *, broken: Collection[str]
+) -> dict[str, PydanticValidationError]:
     """Read each catalog file by its own model, so one refusal hides no other.
+
+    A file in *broken* fails its schema, so its model is not asked: a model reads shapes the
+    schema has passed.
 
     Returns:
         What each refused file's model says, by file kind; empty when every file is read.
@@ -794,6 +799,8 @@ def refused_files(project_root: Path) -> dict[str, PydanticValidationError]:
     """
     refused = {}
     for kind, model in FILE_MODELS.items():
+        if kind in broken:
+            continue
         try:
             model.model_validate(
                 load_registry(project_root, CATALOG_FILES[kind]),
@@ -801,8 +808,6 @@ def refused_files(project_root: Path) -> dict[str, PydanticValidationError]:
             )
         except PydanticValidationError as exc:
             refused[kind] = exc
-        except RegistryError:
-            continue  # missing or not JSON, which the schema check names
     return refused
 
 

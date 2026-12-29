@@ -927,8 +927,7 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     """
     _advise_unverified(project_root)
     errors = schema_findings(project_root)
-    broken = {finding.field for finding in errors}
-    refused = {k: exc for k, exc in refused_files(project_root).items() if k not in broken}
+    refused = refused_files(project_root, broken={str(finding.field) for finding in errors})
     if errors or refused:
         named = [
             f for kind, exc in refused.items() for f in _refused_values(project_root, kind, exc)

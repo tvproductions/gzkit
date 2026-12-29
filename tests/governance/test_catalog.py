@@ -1131,6 +1131,22 @@ class TestBookedForm(_BookedTree):
                 self.assertIn(_REPAIR_ID, line)
                 self.assertIn("families", self.fields())
 
+    @covers("REQ-0030-malformed-catalog-still-advises")
+    @covers("REQ-0031-hand-value-names-record")
+    def test_a_file_that_fails_its_schema_is_never_read_by_its_model(self) -> None:
+        """A package kind of `[]` crashes a model that is asked to read it."""
+        self.mark_unverified()
+        path = self.root / "data" / "catalog" / "work_packages.json"
+        packages = json.loads(path.read_text(encoding="utf-8"))
+        packages["work_packages"][0]["kind"] = []
+        self.write_raw("work_packages", json.dumps(packages))
+        self.by_hand("REQ-0001-stamp", member_of="OUT-0011-ses1-1\n")
+        (line,) = self.advisories(clean=False)
+        self.assertIn(_REPAIR_ID, line)
+        found = audit_catalog(self.root)
+        self.assertEqual({f.field for f in found}, {"reqs", "work_packages"})
+        self.assertTrue(any("refuses, in REQ-0001-stamp" in f.message for f in found))
+
     @covers("REQ-0031-hand-value-names-record")
     def test_a_value_the_schema_passes_and_the_model_refuses_names_the_record(self) -> None:
         """REQ-0031 criterion 1: the schema's `$` admits a last newline and the model does not."""
