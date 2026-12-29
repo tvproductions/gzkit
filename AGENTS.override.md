@@ -2,7 +2,7 @@
 
 GZKit is out of service for repair, since 2026-10-20. This page replaces the normal instructions until `gz mx exit`. Where another file in this repository disagrees with it, follow this page. The operator's word outranks both.
 
-**The job: finish the five paths, pass the sea trial, return to service.** Take the next item, build it, commit it, move on.
+**The job: finish the eight steps, pass the sea trial, return to service.** Take the next item, build it, commit it, move on.
 
 ## Stay aligned
 
@@ -38,18 +38,21 @@ A replacement for the ADR-to-OBPI process, working end to end:
 
 ## The way out
 
-| Step | What it delivers | Packages | Blocking lines, 2026-12-28 |
-|---|---|---|---|
-| Path 1, intake | Outcomes enter the catalog | RP-0011 | accepted 2026-12-21 |
-| Path 2, identity and decisions | One identifier module; ADRs in their new form | RP-0002, RP-0006 | 5 |
-| Path 3, the work path | New work runs from the catalog to a closed package | RP-0005, RP-0014, RP-0011, RP-0012, RP-0006 | 14 |
-| Path 4, the repair path | A repair runs from an issue to a closed package | RP-0012 | 6 |
-| Path 5, the release path | A release is planned and closed without an ADR | RP-0004, RP-0011 | 6 |
-| Exit work | Alarms back on, known test debt recorded, `gz check --full` green, this page replaced for normal service. The old instruction files do not all return: each comes back only as needed | several | 15 |
-| Sea trial | One new piece of work and one repair, judged by the operator | | |
-| Handback | The operator ratifies it, and `gz mx exit` closes the drydock | RP-0000 | |
+| Step | What it delivers | Blocking lines, 2026-12-29 |
+|---|---|---|
+| 1. Tidy up | What is built is closed; the wording is fixed. No order | 12 |
+| 2. Saves | The ledger records when a save finishes | 1 |
+| 3. Four commands | Work package, work order, repair package and repair order each get their own command | 1 |
+| 4. Fix records | Each fix has a record, one GitHub issue and one way to prove it | 4 |
+| 5. Orders and tasks | An order lists what it covers; a task names its order | 3 |
+| 6. New work runs | A work order runs its own pipeline from the catalog to Gate 5 | 6 |
+| 7. Releases | A release is planned and closed without an ADR | 6 |
+| 8. Switch-over | New OBPI work is refused | 2 |
+| Exit work | Alarms back on, known test debt recorded, `gz check --full` green, this page replaced for normal service. The old instruction files do not all return: each comes back only as needed | 16 |
+| Sea trial | One new piece of work and one repair, judged by the operator | |
+| Handback | The operator ratifies it, and `gz mx exit` closes the drydock | |
 
-**Open orders.** `RO-0004` (path 3, taken early): catalog edit, freeze lock, reopen and withdraw. `RO-0003`: holds nothing, and waits to be the sea trial's repair.
+Steps 2 to 8 are one order each. **Open order:** `RO-0003` holds nothing, and waits to be the sea trial's repair.
 
 Current position: `uv run gz handoff resume`. Each line's detail: `docs/governance/harbor-contract-rewrite-draft-2026-12-23.md` § Remaining work.
 

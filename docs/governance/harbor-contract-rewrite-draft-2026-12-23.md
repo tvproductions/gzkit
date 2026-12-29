@@ -2,7 +2,7 @@
 
 # The harbor pilotage contract, rewritten (draft for review, 2026-12-23)
 
-**Draft. Not in force.** The binding text is still [the contract](harbor-pilotage-candidate-2026-10-15.md). This draft states the current agreement from start to finish, then shows what it did with the old text. It was read against all of that contract's current sections, its rulings from October 17 to December 22 and its register. Its superseded sections and passage log were not re-read, because the draft leaves them as history.
+**Draft. Not in force.** The binding text is still [the contract](harbor-pilotage-candidate-2026-10-15.md). This draft states the current agreement from start to finish, then shows what it did with the old text. It was read against all of that contract's current sections, its rulings from October 17 to December 22 and its register, and brought up to its rulings of December 29. Its superseded sections and passage log were not re-read, because the draft leaves them as history.
 
 - **The proposed contract** runs from § Purpose to § Passage log.
 - **For your review** follows it: nine decisions, the first ruled on 2026-12-23 and eight open, the readings made, where every open line goes, and where every old section goes.
@@ -40,8 +40,8 @@ This contract is the specification of the return to service package `RTS-0001-ha
 
 **How work is done.**
 
-- One commit per task, with its `Task:` trailer. A task runs the tests it writes. Heavier checks wait for the operator's call, and each report says what ran.
-- Each order takes two reviews. Before its freeze, a nine-criteria review checks the requirements it will bind. At its end, one independent reviewer who did none of its work covers specification, quality and adversarial evidence in one consolidated review. The required inspections, the final one included, stay as separate evidence, and the operator's Gate 5 then closes the order.
+- One commit per task, with its `Task:` trailer. Testing follows the table under § Exit work, and each report says what ran. `gz` records a test run already made and runs none itself. A check that breaks or undoes code is a chore, run when the operator asks.
+- Each order takes two reviews. Before its freeze, a nine-criteria review checks the requirements it will bind. At its end, one independent reviewer who did none of its work covers specification, quality and adversarial evidence in one consolidated review. The final inspection follows, and the operator's Gate 5 then closes the order. A later review checks the fixes alone, and three rounds is the limit.
 - An order restores every safeguard it disconnected, to the old state or the new one, before it closes.
 
 **The scope is sealed.** The packages are `RP-0000` to `RP-0015`; no other repair package is added. A new finding blocks return to service only if it makes an exit condition, or a planned package's own witness, read false. Everything else becomes a GitHub issue for civil rule. Until exit, no R&D run opens and no scope is widened, except to repair a blocking finding or by a ruling that names the exception.
@@ -53,7 +53,7 @@ This contract is the specification of the return to service package `RTS-0001-ha
 **Suspended while the drydock is open:**
 
 - Every guard outside the floor is advisory.
-- The long checks do not run: the slow commit and push hooks, `gz check` at push, and the guard canary sweep.
+- The long checks do not run: the slow commit and push hooks, and `gz check` at push. The guard canary sweep is a chore and does not return.
 - The agent may cut and run repair orders without a separate initiation for each. Initiating a package stays the operator's.
 - The OBPI ceremony. None is initiated or completed.
 - *Fix it immediately* becomes *put it on the list of discrepancies*. Lint is the exception: each task leaves its own files clean.
@@ -65,7 +65,7 @@ This contract is the specification of the return to service package `RTS-0001-ha
 - Lint and the fast static checks, the pytest ban, and commit authorship.
 - No control is removed. One switched off here is restored by the exit.
 
-A control built in the drydock owes no guard canary by the exit; canaries are ordinary repair afterward.
+A control built in the drydock owes no guard canary by the exit; canaries are the `mutation-checks` chore.
 
 ## The general arrangement
 
@@ -93,94 +93,128 @@ The Mermaid drawing in the contract today moves here unchanged.
 
 ## Remaining work
 
-The register holds 119 open lines. 46 block return to service and are listed here, each under the path that clears it. The other 73 carry into civil rule. *Line* is the line's number in the contract as it stands today.
+The register holds 122 open lines. 49 block return to service and are listed here, each under the step that clears it. The other 73 carry into civil rule. *Line* is the line's number in the contract as it stands today. Two more block from the ledger: `DSC-0021` and `DSC-0022`, both exit work.
 
-The work runs in five paths, in this order. A path may need orders in more than one package, since an order belongs to one package; each such order closes on its own.
+The work runs in eight steps, in this order (operator, 2026-12-29, verbatim: *"if you've got this 8-stage plan to get back in business, I accept."*). They replace the order of the five paths; path 1, intake, was accepted 2026-12-21. Steps 2 to 8 are one order each, and an order may clear another package's line.
 
-### Path 1, intake
+### Step 1, tidy up
 
-Accepted 2026-12-21. Its leftovers sit in the later paths.
-
-### Path 2, identity and decisions
-
-The identifier module first, then the ADR in its true form.
+No order. What is built is closed on its evidence, and the wording is fixed.
 
 | Line | Package | What is left |
 |---|---|---|
-| 3023 | RP-0002 | One identifier module for every record kind |
-| 3122 | RP-0006 | New ADRs still written in the old form |
-| 3123 | RP-0006 | The point where new decisions take sequential ids |
-| 3124 | RP-0006 | The operator's approval of an ADR edition is not on the ledger |
-| 3130 | RP-0006 | *Work order* used for a GitHub issue |
+| 3145 | RP-0006 | Built: new decisions take sequential ids |
+| 3146 | RP-0006 | Built: approving an ADR edition is on the ledger |
+| 3050 | RP-0005 | Built: the delivery rule refuses, read at full strength 2026-12-29 |
+| 3069 | RP-0014 | Built by `RO-0004`: the checked `reopen` exit |
+| 3105 | RP-0011 | Built by `RO-0004`: a hand-written record no longer passes as an admission |
+| 3042 | RP-0002 | Built: the identifier module. Its tests' links to fixes need a ruling (decision 2) |
+| 3077 | RP-0014 | Acceptance gaps on the work package: a ruling on which still matter |
+| 3079 | RP-0014 | Airlock gaps on the work package: a ruling on which still matter |
+| 3144 | RP-0006 | The old ADR form left in one template, one skill and one page |
+| 3148 | RP-0006 | The charter's definition of Gate 5 |
+| 3149 | RP-0006 | The constitution equates Gate 5 with return to service |
+| 3152 | RP-0006 | *Work order* used for a GitHub issue |
 
-### Path 3, the work path
+### Step 2, record when a save finishes
 
-A real piece of new work can run from the catalog to a closed package.
-
-| Line | Package | What is left |
-|---|---|---|
-| 3031 | RP-0005 | The rule that new delivery events name a requirement, an outcome or a package, at full strength |
-| 3032 | RP-0005 | New work goes to work packages, not OBPI briefs |
-| 3033 | RP-0005 | No command edits, reopens or withdraws a catalog record; no freeze lock (`RO-0004`) |
-| 3035 | RP-0005 | A work package names one outcome, not a declared list |
-| 3036 | RP-0005 | The package's change types cut to the four ruled |
-| 3043 | RP-0014 | A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package |
-| 3045 | RP-0014 | Loaded instructions still send new work to the OBPI, and nothing refuses it |
-| 3048 | RP-0014 | The `reopen` exit is unchecked, and a hand-raised counter resets the rework count (`RO-0004`) |
-| 3056 | RP-0014 | Acceptance gaps on the work package |
-| 3058 | RP-0014 | Airlock gaps on the work package |
-| 3083 | RP-0011 | A hand-written record passes as a finished admission (`RO-0004`) |
-| 3090 | RP-0012 | An order does not list what it binds, nor a task its order |
-| 3096 | RP-0012 | The maintenance record is not one entry per task |
-| 3126 | RP-0006 | The charter's definition of Gate 5 |
-
-### Path 4, the repair path
-
-A real repair can run from an issue to a closed package.
+With `RO-0004`'s two approved requirements, which are not yet written.
 
 | Line | Package | What is left |
 |---|---|---|
-| 3088 | RP-0012 | No fix record exists |
-| 3089 | RP-0012 | Two proof paths where one is ruled |
-| 3091 | RP-0012 | Closing a package still asks for a Gate 5 decision |
-| 3092 | RP-0012 | An issue's close is recorded against the package, not its fixes |
-| 3093 | RP-0012 | No way to close an in-service repair order on review |
-| 3098 | RP-0012 | The edit counter keeps its old name |
+| 3059 | RP-0005 | A store write books its start and never its finish |
 
-### Path 5, the release path
+<!-- gz-validate-skip: command-shape -->
+### Step 3, the four commands
+
+One command for each record, over one shared runtime. It comes early so nothing new is built on the old layout.
+
+<!-- gz-validate-skip: command-shape -->
+| Command | What it handles |
+|---|---|
+| `gz wp` | The package of new work: start, change, close |
+| `gz wo` | The order of new work: freeze, run the pipeline, review, Gate 5 |
+| `gz rp` | The package of repairs: start, attach issues, close |
+| `gz ro` | The order of repairs: hold its fixes, run, review, sign-off |
+
+| Line | Package | What is left |
+|---|---|---|
+| 3060 | RP-0005 | `gz wp` serves all four records |
+
+### Step 4, fix records
+
+Before orders, because an order lists its fixes.
+
+| Line | Package | What is left |
+|---|---|---|
+| 3110 | RP-0012 | No fix record exists |
+| 3111 | RP-0012 | Two proof paths where one is ruled |
+| 3114 | RP-0012 | An issue's close is recorded against the package, not its fixes |
+| 3120 | RP-0012 | The edit counter keeps its old name |
+
+### Step 5, orders and tasks
+
+| Line | Package | What is left |
+|---|---|---|
+| 3112 | RP-0012 | An order does not list what it binds, nor a task its order |
+| 3118 | RP-0012 | The maintenance record is not one entry per task |
+| 3115 | RP-0012 | No way to close an in-service repair order on review |
+
+### Step 6, new work runs
+
+The operator and a working session move the pipeline.
+
+| Line | Package | What is left |
+|---|---|---|
+| 3064 | RP-0014 | A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package |
+| 3093 | RP-0014 | No pipeline runs a work order |
+| 3054 | RP-0005 | A work package names one outcome, not a declared list |
+| 3055 | RP-0005 | The package's change types cut to the four ruled |
+| 3113 | RP-0012 | Closing a work package still asks for a Gate 5 decision |
+| 3052 | RP-0005 | A work package's close does not move its outcome; the rest landed with `RO-0004` |
+
+### Step 7, releases
 
 A release can be planned, closed and recorded without an ADR.
 
 | Line | Package | What is left |
 |---|---|---|
-| 3079 | RP-0011 | Intake has no draft feature package |
-| 3111 | RP-0004 | Version and closeout still keyed to the ADR |
-| 3112 | RP-0004 | The old release event, to be replaced |
-| 3113 | RP-0004 | The old release skill, to be replaced |
-| 3114 | RP-0004 | The old release template, to be retired |
-| 3115 | RP-0004 | The feature package has no store and no value attestation |
+| 3101 | RP-0011 | Intake has no draft feature package |
+| 3133 | RP-0004 | Version and closeout still keyed to the ADR |
+| 3134 | RP-0004 | The old release event, to be replaced |
+| 3135 | RP-0004 | The old release skill, to be replaced |
+| 3136 | RP-0004 | The old release template, to be retired |
+| 3137 | RP-0004 | The feature package has no store and no value attestation |
 
-### Exit work
+### Step 8, the switch-over
 
-Done after the paths. Some can be repaired at any time.
+Last, because it needs the new route working and changes about 45 test modules.
 
 | Line | Package | What is left |
 |---|---|---|
-| 2980 | RP-0000 | The alarms switched off, run again at full strength |
-| 3007 | RP-0000 | `RTS-0001` does not yet carry its work packages |
-| 3078 | RP-0011 | Contractor-kit tests with no requirement, label or fake |
-| 3081 | RP-0011 | Five capability tests with no requirement |
-| 3082 | RP-0011 | 25 catalog command tests with no requirement |
-| 3127 | RP-0006 | The constitution equates Gate 5 with return to service |
-| 3144 | RP-0007 | Two OBPI-0.39.0 briefs lack their security marking |
-| 3150 | RP-0007 | The hexagon test gates, confirmed with the alarms on |
-| 3152 | RP-0007 | 69 test findings from direct fixes |
-| 3160 | RP-0008 | The accepted departure, carried in the handback |
-| 3197 | Every open package | A flaky test: an entry named only in a commit body |
-| 3198 | Every open package | A test that breaks on long paths |
-| 3200 | Every open package | Eight skills past their review age |
-| 3201 | Every open package | Ten test findings in the catalog's package tests |
-| 3202 | Every open package | 185 test findings no line had carried |
+| 3066 | RP-0014 | Loaded instructions still send new work to the OBPI, and nothing refuses it |
+| 3051 | RP-0005 | New work goes to work packages, not OBPI briefs |
+
+### Exit work
+
+Done after the eight steps. Some can be repaired at any time.
+
+| Line | Package | What is left |
+|---|---|---|
+| 2999 | RP-0000 | The alarms switched off, run again at full strength |
+| 3026 | RP-0000 | `RTS-0001` does not yet carry its work packages |
+| 3100 | RP-0011 | Contractor-kit tests with no requirement, label or fake |
+| 3103 | RP-0011 | Five capability tests with no requirement |
+| 3104 | RP-0011 | 25 catalog command tests with no requirement |
+| 3166 | RP-0007 | Two OBPI-0.39.0 briefs lack their security marking |
+| 3172 | RP-0007 | The hexagon test gates, confirmed with the alarms on |
+| 3174 | RP-0007 | 69 test findings from direct fixes |
+| 3182 | RP-0008 | The accepted departure, carried in the handback |
+| 3219 | Every open package | A flaky test: an entry named only in a commit body |
+| 3220 | Every open package | A test that breaks on long paths |
+| 3222 | Every open package | Eight skills past their review age |
+| 3223 | Every open package | Ten test findings in the catalog's package tests |
+| 3224 | Every open package | 185 test findings no line had carried |
 
 **The instructions at the exit** (operator, 2026-12-29, verbatim: *"I am already SOLD, we'll reconstruct/readd these as needed."*)**.** The old instruction files do not all return. The drydock page is replaced by one for normal service, and an old file, or a part of one, comes back only when it is needed. `DSC-0021-normal-service-instructions` holds it, in `RP-0005`, and blocks return to service.
 
@@ -197,15 +231,15 @@ Lint means the Astral tools: Ruff (check and format) and ty. A check is owed aga
 
 ### Work already authorized or decided
 
-- `RO-0004-catalog-verbs-after-entry` is open in `RP-0005`: editing, reopening and withdrawing catalog records, and the lock an order's freeze sets. It clears three lines of the work path. Its freeze, reviews and implementation each wait for the operator.
+- `RO-0004-catalog-verbs-after-entry` closed on 2026-12-29, on the operator's words.
 - `RO-0003-landed-close-under-lock` is open and holds nothing. It waits for the fix record and is then the repair run in the sea trial.
-- The Operator Addendum's new design is approved. `OUT-0001` is replaced by it once the withdraw verb lands, on the operator's word.
+- The Operator Addendum's new design is approved. `OUT-0001` can now be replaced by it, since the withdraw verb has landed, on the operator's word.
 
 ## Exit — return to service
 
 The vessel returns to service in this order.
 
-1. **The five paths are complete** and every line graded *blocks return to service* is cleared with its evidence.
+1. **The eight steps are complete** and every line graded *blocks return to service* is cleared with its evidence.
 2. **The exit conditions below read true,** each from its witness.
 3. **The sea trial passes.** *[Decision: the sea trial]* One real piece of new work and one real repair each run from start to finish through the new structure, the first from the catalog to a release and the second from an issue to a release. The operator and the agent run it in a working session, and the operator decides whether the system holds. If not, each deficiency becomes a blocking line and the work goes back.
 4. **The handback is put to the operator,** as described below.
@@ -266,19 +300,19 @@ Each is a place where rulings conflict or leave something open. The first is rul
 - **A (ruled):** the nine-criteria review stays, because it reads the requirements and not the work; then one independent reviewer covers the rest in a single pass at the end. The runtime may need a change to accept that, which would come back to you.
 - **B:** the runtime's reviews stand as built, and the ruling is amended.
 
-**2. Blocking lines that wait on deferred work.** Lines 3007 and 3023 block return to service, but part of each clears only when every past unit is minted as a record. That minting (line 3005) is due after the handback, so neither can clear in time.
-- **A (recommended):** line 3007 clears when `RTS-0001` carries every work package that exists at the handback. Line 3023 clears on the identifier module itself, and its tests' links to fixes move to line 3005.
+**2. Blocking lines that wait on deferred work.** Lines 3026 and 3042 block return to service, but part of each clears only when every past unit is minted as a record. That minting (line 3024) is due after the handback, so neither can clear in time.
+- **A (recommended):** line 3026 clears when `RTS-0001` carries every work package that exists at the handback. Line 3042 clears on the identifier module itself, and its tests' links to fixes move to line 3024.
 - **B:** the minting blocks again.
 
-**3. The exit command.** The contract says `gz mx exit` holds the drydock open until you ratify the handback. The command closes it at once, and building the hold (line 3009) is due after this drydock.
+**3. The exit command.** The contract says `gz mx exit` holds the drydock open until you ratify the handback. The command closes it at once, and building the hold (line 3028) is due after this drydock.
 - **A (recommended):** you ratify the handback first, then the command runs on those words. This needs only #1271's repair.
-- **B:** build the hold now, and line 3009 blocks again.
+- **B:** build the hold now, and line 3028 blocks again.
 
 **4. The sea trial.** On 2026-12-15 it had to run one new piece of work and one repair through every level. On 2026-12-20 its form became yours, with a working session allowed. It is unclear whether the end-to-end run is still required.
 - **A (recommended):** both hold: the end-to-end run, judged by you in a working session. The new work is the Operator Addendum, so delivering it is part of the trial. The repair is `RO-0003`.
 - **B:** the working session alone is enough, and the Addendum may finish later.
 
-**5. The tests that name no requirement.** On 2026-12-20 you ruled that 801 findings go into the held baseline, including five capability tests (line 3081). Line 3081 still asks for admitted requirements instead. The next day you kept 25 more (line 3082) out of the baseline, and on December 22 left them for their own ruling.
+**5. The tests that name no requirement.** On 2026-12-20 you ruled that 801 findings go into the held baseline, including five capability tests (line 3103). Line 3103 still asks for admitted requirements instead. The next day you kept 25 more (line 3104) out of the baseline, and on December 22 left them for their own ruling.
 - **A (recommended):** hold all of them in the baseline, so the count shrinks as requirements are admitted.
 - **B:** admit requirements for the catalog commands and tag those 30 tests before exit.
 
@@ -286,12 +320,12 @@ Each is a place where rulings conflict or leave something open. The first is rul
 - **A (recommended):** the withdrawn record may stay, since withdrawal keeps history whole.
 - **B:** another reading you prefer.
 
-**7. Lines without a full grade.** The contract allows two grades. Line 3147 reads *deferred*, 3158 *retired* and 3159 *replaced*. Line 3064 has no holder. Line 3075 says its canary is due by the exit, which the ruling of 2026-12-20 reversed.
-- **A (recommended):** grade the first three *due by a named event*: 3147 on the conditions its record names, 3158 and 3159 as the first work under civil rule, held by `RP-0008`. Give 3064 to `RP-0014`. Make 3075 due by the first guard canary sweep after handback.
+**7. Lines without a full grade.** The contract allows two grades. Line 3169 reads *deferred*, 3180 *retired* and 3181 *replaced*. Line 3085 has no holder. Line 3097 says its canary is due by the exit, which the ruling of 2026-12-20 reversed.
+- **A (recommended):** grade the first three *due by a named event*: 3169 on the conditions its record names, 3180 and 3181 as the first work under civil rule, held by `RP-0008`. Give 3085 to `RP-0014`. Make 3097 due by the first guard canary sweep after handback.
 - **B:** leave them as written.
 
-**8. Exit work with no line.** Rulings require these before exit, but no line on the register holds them, so a shorter contract could lose them: #1271's repair; the canary failures named on 2026-12-20 (#1446, #1448, the `requirements-catalog-orders` mutant and the inconclusive `identifier-kinds` one); the unit-test failures that ruling refers to; landing or withdrawing [the work-structure draft](work-structure-draft.md); and `RP-0008`'s plan for ADR-0.35.0, which I have not confirmed is booked.
-- **A (recommended):** add one blocking line for each of the five.
+**8. Exit work with no line.** Rulings require work before exit that no line on the register holds. Much of it has since fallen away: the known unit-test failures were cleared on 2026-12-29 (`3efd77d27`), and the canary failures (#1446, #1448 and two mutants) belong to the chore. Three are left: #1271's repair; landing or withdrawing [the work-structure draft](work-structure-draft.md); and `RP-0008`'s plan for ADR-0.35.0, which I have not confirmed is booked.
+- **A (recommended):** add one blocking line for each of the three.
 - **B:** keep them only in the exit text.
 
 **9. Where the history lives.** About 222 lines in other tracked files cite the contract's dated rulings.
@@ -311,89 +345,89 @@ These follow a later or more specific ruling. Say so if one is wrong.
 - **Paths and orders:** the ruling of 2026-12-20 calls each path one repair order, but an order belongs to one package and three paths span several. The draft lets a path hold several orders, as `RO-0004` already does.
 
 **Lines whose state may be out of date.** Nothing is cleared here; each needs its evidence read.
-- 3122, 3123 and 3124: the new ADR commands and approval event landed on 2026-12-22 (`2060e8cee`, `10241ccf4`).
-- 3043 says work orders are refused. Since `049192bea` one can be opened and frozen; dispatch is still refused, so it still blocks.
-- 3151 is due by *the first hexagon REQ admitted*. Seven catalog requirements were admitted on 2026-12-22, so its event may have happened.
+- 3144, 3145 and 3146: the new ADR commands and approval event landed on 2026-12-22 (`2060e8cee`, `10241ccf4`).
+- 3064 says work orders are refused. Since `049192bea` one can be opened and frozen; dispatch is still refused, so it still blocks.
+- 3173 is due by *the first hexagon REQ admitted*. Seven catalog requirements were admitted on 2026-12-22, so its event may have happened.
 
 ## For your review: where every open line goes
 
-A script compared this with the register: all 119 open lines appear once, and none changes section, grade or state. The 46 blocking lines are in § Remaining work. The other 73 are below.
+A script compared this with the register: all 119 open lines of that day appeared once, and none changes section, grade or state. Three were added on 2026-12-29. The 49 blocking lines are in § Remaining work. The other 73 are below.
 
 | Line | Section | Grade today | Holder | Due by | What it is |
 |---|---|---|---|---|---|
-| 2981 | RP-0000 | due by event | `RP-0000` | #1268 is fixed | The commit witness as a per-task record |
-| 2986 | RP-0000 | due by event | `RP-0000` | The operator's reading of the first handoffs after handback | The three-level handoff picture |
-| 2996 | RP-0000 | due by event | `SES`, `MNT`; R&D's when specified | The three-level brief is specified | Session, R&D and chore edges with no ledger record |
-| 3005 | RP-0000 | due by event | `RP-0000` | First repair package opened after handback | Past work units minted as records |
-| 3006 | RP-0000 | due by event | `RP-0000` | The typed decision events land | Page-coined numbers in live text |
-| 3008 | RP-0000 | due by event | `RP-0000` | First documents-consolidation chore run after handback | Package pages renamed, with old paths resolving |
-| 3009 | RP-0000 | due by event | `RP-0000` | The next return to service package opens | `gz mx exit` holding until ratification |
-| 3010 | RP-0000 | due by event | `RP-0000` | First documents-consolidation chore run after handback | An outdated safe-mode sentence in `AGENTS.md` |
-| 3012 | RP-0000 | due by event | Each package | Its own close | Packages that carry no issue |
-| 3016 | RP-0001 | due by event | `RP-0007` | Civil rule's first context cut | The effectiveness flight, #1252 |
-| 3017 | RP-0001 | due by event | `RP-0007` | Civil rule's first context cut | Session-start text and skill descriptions over budget |
-| 3029 | RP-0005 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Brief-lane checks confirmed |
-| 3030 | RP-0005 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The retired checklist-count step |
-| 3037 | RP-0005 | due by event | `RP-0005` | First documents-consolidation chore run after handback | *Task card* in three places |
-| 3039 | RP-0005 | due by event | `RP-0005` | First documents-consolidation chore run after handback | A missing forward note on Gate 5 |
-| 3044 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | `gz obpi` and its live surfaces removed |
-| 3050 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Two lock files that stop `gz preflight` |
-| 3052 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Unread OBPI run leftovers |
-| 3054 | RP-0014 | due by event | `RP-0014` | First work package commenced after handback | Gaps in the work-package fence |
-| 3062 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | A circular import |
-| 3064 | RP-0014 | due by event | None named | After the handback | The documentation folders reorganized |
-| 3066 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | OBPI lane spelling, #1319 |
-| 3067 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The OBPI-reference baseline |
-| 3068 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The legacy-to-successor map |
-| 3069 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | *Run id* used for a package id |
-| 3070 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | *Fix cycle* renamed *rework* |
-| 3071 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | `AGENTS.md` on undoing a completion |
-| 3075 | RP-0011 | due by event | `RP-0011` | Written as the exit; see the decision on lines without a full grade | A canary for the deciding-ADR check |
-| 3087 | RP-0012 | due by event | `RP-0012` | The next return to service package's handback | Composing the transfer of custody |
-| 3094 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | The positions record |
-| 3095 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | Three refusals that say *handback* |
-| 3097 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | The MX log's description |
-| 3099 | RP-0012 | due by event | `RP-0012` | `data/glossary.json` lands | The glossary held to the one home |
-| 3103 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | Controls with no named contract, counted |
-| 3104 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | The checkpoint's undeclared demotion |
-| 3105 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | The standby level, #1304 |
-| 3106 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | Entries for controls altered in the drydock |
-| 3107 | RP-0013 | due by event | `RP-0013` | Each retrofit order's close | The remaining controls, to zero |
-| 3116 | RP-0004 | due by event | `RP-0004` | First shipped amendment | The amendment's release route |
-| 3120 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Snapshots of replaced text |
-| 3121 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The engineering-order rung |
-| 3125 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Witnesses for the canon work |
-| 3128 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The constitution's maintenance visit |
-| 3129 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The October 5 ladder made a dated record |
-| 3131 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Corrections to `doctrine-merge.md` |
-| 3132 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Gate 5 tied to the heavy lane in three documents |
-| 3136 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Generated nested `AGENTS.md` files |
-| 3137 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | The skill-body exceptions list |
-| 3138 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Merged skills |
-| 3139 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Archived memory files |
-| 3140 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Memory rules moved to canon |
-| 3141 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | 18 corrected rules |
-| 3142 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Four witness exceptions |
-| 3143 | RP-0007 | due by event | `RP-0007` | First `quality-check` chore run after handback | Five checks that run on no gate |
-| 3145 | RP-0007 | due by event | `RP-0007` | The next security-sensitive Gate 5 | The empty security walkthrough |
-| 3146 | RP-0007 | due by event | `RP-0007` | First `quality-check` chore run after handback | The placement review's remaining findings |
-| 3147 | RP-0007 | deferred | Named in its record | Named in its record | Six deferred placement findings |
-| 3148 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Compression that forgets a fact's readers |
-| 3149 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Re-tiering root `AGENTS.md` |
-| 3151 | RP-0007 | due by event | `RP-0007` | First hexagon REQ admitted | The variant gate |
-| 3153 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | The budget check that cannot fail |
-| 3154 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Control-plane regrowth |
-| 3158 | RP-0008 | retired | `RP-0008` | None named; handed over at the handback | Unfinished ADR-0.35.0 briefs withdrawn |
-| 3159 | RP-0008 | replaced | `RP-0008` | None named; handed over at the handback | Their obligations carried to the catalog |
-| 3176 | RP-0010 | due by event | `RP-0010` | Its outcome is admitted | Safe-mode guard classification |
-| 3180 | RP-0015 | due by event | `RP-0015` | First `gz init` on an existing project after exit | `gz init` breaks an existing build |
-| 3181 | RP-0015 | due by event | `RP-0015` | The best-form sea trial | Project-structure rules |
-| 3182 | RP-0015 | due by event | `RP-0015` | First use case migrated into `core/domain` | Gaps in the hexagon checker |
-| 3183 | RP-0015 | due by event | `RP-0015` | The best-form sea trial | The locked `gz` and clean-install proof |
-| 3184 | RP-0015 | due by event | `RP-0015` | First use case migrated into `core/domain` | The domain boundary check, #1267 |
-| 3195 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | Kills with no named test |
-| 3196 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | A stale dock-trial entry |
-| 3199 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | A kill that depends on its folder |
+| 3000 | RP-0000 | due by event | `RP-0000` | #1268 is fixed | The commit witness as a per-task record |
+| 3005 | RP-0000 | due by event | `RP-0000` | The operator's reading of the first handoffs after handback | The three-level handoff picture |
+| 3015 | RP-0000 | due by event | `SES`, `MNT`; R&D's when specified | The three-level brief is specified | Session, R&D and chore edges with no ledger record |
+| 3024 | RP-0000 | due by event | `RP-0000` | First repair package opened after handback | Past work units minted as records |
+| 3025 | RP-0000 | due by event | `RP-0000` | The typed decision events land | Page-coined numbers in live text |
+| 3027 | RP-0000 | due by event | `RP-0000` | First documents-consolidation chore run after handback | Package pages renamed, with old paths resolving |
+| 3028 | RP-0000 | due by event | `RP-0000` | The next return to service package opens | `gz mx exit` holding until ratification |
+| 3029 | RP-0000 | due by event | `RP-0000` | First documents-consolidation chore run after handback | An outdated safe-mode sentence in `AGENTS.md` |
+| 3031 | RP-0000 | due by event | Each package | Its own close | Packages that carry no issue |
+| 3035 | RP-0001 | due by event | `RP-0007` | Civil rule's first context cut | The effectiveness flight, #1252 |
+| 3036 | RP-0001 | due by event | `RP-0007` | Civil rule's first context cut | Session-start text and skill descriptions over budget |
+| 3048 | RP-0005 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Brief-lane checks confirmed |
+| 3049 | RP-0005 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The retired checklist-count step |
+| 3056 | RP-0005 | due by event | `RP-0005` | First documents-consolidation chore run after handback | *Task card* in three places |
+| 3058 | RP-0005 | due by event | `RP-0005` | First documents-consolidation chore run after handback | A missing forward note on Gate 5 |
+| 3065 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | `gz obpi` and its live surfaces removed |
+| 3071 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Two lock files that stop `gz preflight` |
+| 3073 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | Unread OBPI run leftovers |
+| 3075 | RP-0014 | due by event | `RP-0014` | First work package commenced after handback | Gaps in the work-package fence |
+| 3083 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | A circular import |
+| 3085 | RP-0014 | due by event | None named | After the handback | The documentation folders reorganized |
+| 3087 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | OBPI lane spelling, #1319 |
+| 3088 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The OBPI-reference baseline |
+| 3089 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | The legacy-to-successor map |
+| 3090 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | *Run id* used for a package id |
+| 3091 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | *Fix cycle* renamed *rework* |
+| 3092 | RP-0014 | due by event | `RP-0014` | Before the 1.0 Release Package closes | `AGENTS.md` on undoing a completion |
+| 3097 | RP-0011 | due by event | `RP-0011` | Written as the exit; see the decision on lines without a full grade | A canary for the deciding-ADR check |
+| 3109 | RP-0012 | due by event | `RP-0012` | The next return to service package's handback | Composing the transfer of custody |
+| 3116 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | The positions record |
+| 3117 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | Three refusals that say *handback* |
+| 3119 | RP-0012 | due by event | `RP-0012` | The next return to service package opens | The MX log's description |
+| 3121 | RP-0012 | due by event | `RP-0012` | `data/glossary.json` lands | The glossary held to the one home |
+| 3125 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | Controls with no named contract, counted |
+| 3126 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | The checkpoint's undeclared demotion |
+| 3127 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | The standby level, #1304 |
+| 3128 | RP-0013 | due by event | `RP-0013` | The next return to service package opens | Entries for controls altered in the drydock |
+| 3129 | RP-0013 | due by event | `RP-0013` | Each retrofit order's close | The remaining controls, to zero |
+| 3138 | RP-0004 | due by event | `RP-0004` | First shipped amendment | The amendment's release route |
+| 3142 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Snapshots of replaced text |
+| 3143 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The engineering-order rung |
+| 3147 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Witnesses for the canon work |
+| 3150 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The constitution's maintenance visit |
+| 3151 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | The October 5 ladder made a dated record |
+| 3153 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Corrections to `doctrine-merge.md` |
+| 3154 | RP-0006 | due by event | `RP-0006` | First documents-consolidation chore run after handback | Gate 5 tied to the heavy lane in three documents |
+| 3158 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Generated nested `AGENTS.md` files |
+| 3159 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | The skill-body exceptions list |
+| 3160 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Merged skills |
+| 3161 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Archived memory files |
+| 3162 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Memory rules moved to canon |
+| 3163 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | 18 corrected rules |
+| 3164 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Four witness exceptions |
+| 3165 | RP-0007 | due by event | `RP-0007` | First `quality-check` chore run after handback | Five checks that run on no gate |
+| 3167 | RP-0007 | due by event | `RP-0007` | The next security-sensitive Gate 5 | The empty security walkthrough |
+| 3168 | RP-0007 | due by event | `RP-0007` | First `quality-check` chore run after handback | The placement review's remaining findings |
+| 3169 | RP-0007 | deferred | Named in its record | Named in its record | Six deferred placement findings |
+| 3170 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Compression that forgets a fact's readers |
+| 3171 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Re-tiering root `AGENTS.md` |
+| 3173 | RP-0007 | due by event | `RP-0007` | First hexagon REQ admitted | The variant gate |
+| 3175 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | The budget check that cannot fail |
+| 3176 | RP-0007 | due by event | `RP-0007` | Civil rule's first context cut | Control-plane regrowth |
+| 3180 | RP-0008 | retired | `RP-0008` | None named; handed over at the handback | Unfinished ADR-0.35.0 briefs withdrawn |
+| 3181 | RP-0008 | replaced | `RP-0008` | None named; handed over at the handback | Their obligations carried to the catalog |
+| 3198 | RP-0010 | due by event | `RP-0010` | Its outcome is admitted | Safe-mode guard classification |
+| 3202 | RP-0015 | due by event | `RP-0015` | First `gz init` on an existing project after exit | `gz init` breaks an existing build |
+| 3203 | RP-0015 | due by event | `RP-0015` | The best-form sea trial | Project-structure rules |
+| 3204 | RP-0015 | due by event | `RP-0015` | First use case migrated into `core/domain` | Gaps in the hexagon checker |
+| 3205 | RP-0015 | due by event | `RP-0015` | The best-form sea trial | The locked `gz` and clean-install proof |
+| 3206 | RP-0015 | due by event | `RP-0015` | First use case migrated into `core/domain` | The domain boundary check, #1267 |
+| 3217 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | Kills with no named test |
+| 3218 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | A stale dock-trial entry |
+| 3221 | Every open package | due by event | `RP-0012` | First guard canary sweep after handback | A kill that depends on its folder |
 
 The cleared lines stay in the register, because `RP-0009`'s record cites its own.
 
