@@ -163,7 +163,7 @@ decisions take sequential `ADR-nnnn-<slug>` ids from that commit. CO-6's produce
 lands with the refusal of new OBPI work at the drydock's exit, as the operator ruled that day.
 
 *Forward note, 2026-12-07 (`RP-0002`'s opening; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07)).* H2 was
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07)).* H2 was
 made while RP-2 stood closed. With RP-2 reopened as `RP-0002` (W34), the operator ruled, verbatim
 *"A"*: the code in the resolver seam that parses and orders the decision id and the edition reference
 is `RP-0002`'s identifier module's, and CO-2 on `RP-0006` keeps the identity crossover, the point

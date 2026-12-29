@@ -6,7 +6,7 @@
 
 
 **2026-10-21. Status: specified; tranche 1 landed (`96e7ed62f`, `cd1afd70f`); tranche 2 landed (`2fa677a76`, `d39752974`, `a43f0220e`); tranche 3 landed (`a627dbc2d`, `021db4c62`, `67227d524`); tranche 4 landed (`ed9ca3e74`, `b4f7c92b0`); all four tranches landed and the witness reads true; RO-3 closed 2026-10-22 on the operator's word.** Operator: **g0**. Repair order RO-3 of the
-[harbor pilotage drydock](harbor-pilotage-candidate-2026-10-15.md#repair-orders): the store that
+[harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders): the store that
 [the requirements model](ieee/requirements-model.md) rules, landed as empty structure under
 `data/catalog/`. It populates nothing beyond the ruled family legend, changes no identifier, and
 migrates no legacy ADR, OBPI or REQ. The verbs that edit the catalog, freeze a baseline and move an
@@ -190,7 +190,7 @@ the catalog is populated, not here.
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07); the dated record
 [`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
 booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
 the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,

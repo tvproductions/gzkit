@@ -145,7 +145,7 @@ two-way mode contract in its design (`.gzkit/rules/mode-contract.md`).
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07); the dated record
 [`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
 booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
 the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,

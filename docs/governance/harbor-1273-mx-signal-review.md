@@ -2,7 +2,7 @@
 
 # GHI #1273 review — the MX signal, audited against the ruled model
 
-**2026-10-31. Status: review written; All three questions ruled, and the repair landed the same day (operator: *"a"*); § The repair lists it.** Operator: **g0**. This is the deliverable #1273's closure contract names, a precondition of [RO-12](harbor-pilotage-candidate-2026-10-15.md#repair-orders). Its measurements are dated and taken at `145a44b6b`.
+**2026-10-31. Status: review written; All three questions ruled, and the repair landed the same day (operator: *"a"*); § The repair lists it.** Operator: **g0**. This is the deliverable #1273's closure contract names, a precondition of [RO-12](harbor-pilotage-history-2026-12-29.md#repair-orders). Its measurements are dated and taken at `145a44b6b`.
 
 ## What this review is
 

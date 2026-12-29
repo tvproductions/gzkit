@@ -6,7 +6,7 @@
 
 
 **2026-10-18. Status: tranche 1 landed (2026-10-19, the seam, its witness and a seeded baseline of 187 rows); tranche 2 landed (2026-10-19, the 21 REQ and TASK rows retired, 166 remain); tranche 3 landed (2026-10-19, the 37 OBPI rows retired, 126 remain, and the separator-less brief finders closed); tranche 4 landed (2026-10-19, the 39 ADR rows retired, 87 remain); tranche 5 landed (2026-10-19, the 19 `parent` and 68 `compose` rows retired, 0 remain); RO-2 closed 2026-10-19.** Operator: **g0**. Repair order RO-2 of the
-[harbor pilotage drydock](harbor-pilotage-candidate-2026-10-15.md#repair-orders), mandate item 2:
+[harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders), mandate item 2:
 give REQ, TASK and release identity independent of the ADR, by alias and resolver, renaming nothing
 before 1.0. This is phase 1 of [`ADR-pool.identifier-ladder-migration`](../design/adr/pool/ADR-pool.identifier-ladder-migration.md),
 pulled forward by R5. It changes no identifier, and the 1.0 rename (that ADR's phase 2) is not part of it.
@@ -209,7 +209,7 @@ events name a REQ. They are re-read when RO-2 closes.
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07); the dated record
 [`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
 booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
 the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
@@ -233,7 +233,7 @@ W53 to W58, W81, W83). The dated rulings above keep their words; this section is
   the edition reference `ADR-nnnn-nnn` (W17, W82), parsed and ordered here with nothing authoring or
   minting by them; the identity crossover stays `RP-0006`'s. Put at the order's opening against H2's
   RP-6 (W84) and ruled 2026-12-07, operator verbatim *"A"* (the contract's
-  [§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07), RP-0002's
+  [§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07), RP-0002's
   opening).
 
 The close of 2026-10-19 above stands on this page alone and is a discrepancy until the operator

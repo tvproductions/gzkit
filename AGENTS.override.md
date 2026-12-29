@@ -54,7 +54,7 @@ A replacement for the ADR-to-OBPI process, working end to end:
 
 Steps 2 to 8 are one order each. **Open order:** `RO-0003` holds nothing, and waits to be the sea trial's repair.
 
-Current position: `uv run gz handoff resume`. Each line's detail: `docs/governance/harbor-contract-rewrite-draft-2026-12-23.md` § Remaining work.
+Current position: `uv run gz handoff resume`. Each line: the contract's § List of discrepancies.
 
 ## How an order runs
 
@@ -124,4 +124,4 @@ Also: no pytest, and no `--no-verify`. No control is deleted; one switched off h
 - Search `uv run gz handoff rulings --search "<text>"` before asking, so nothing ruled is asked twice.
 - Initiating a package, admitting an outcome, Gate 5, the lease and the exit wait for the operator's word.
 
-The contract in force is `docs/governance/harbor-pilotage-candidate-2026-10-15.md`. Read the section you need, not the whole file.
+The contract in force is `docs/governance/harbor-pilotage-candidate-2026-10-15.md`. It is short; read it. The long form it replaced is `docs/governance/harbor-pilotage-history-2026-12-29.md`: read only the line or ruling you need.

@@ -5,7 +5,7 @@
 > Named `RO-11` until 2026-11-03; `RP-11` replaces it in live text and `RO-11` stays its alias (contract § Rulings of 2026-11-03). The dated rulings below keep the name they were written with.
 
 
-**2026-10-30. Status: specified; drafted by the agent unasked, its open points ruled one at a time, and the page and its tranches accepted by the operator the same day (*"yes"*).** Operator: **g0**. Repair order RO-11 of the [harbor pilotage drydock](harbor-pilotage-candidate-2026-10-15.md#repair-orders), serving the catalog. Sequenced after RO-12 and before RO-4 (operator: *"A"*), because RO-4's release and feature packages reference outcome codes this order settles. The rulings are quoted in full in the contract's § Rulings of 2026-10-29 and § Rulings of 2026-10-30.
+**2026-10-30. Status: specified; drafted by the agent unasked, its open points ruled one at a time, and the page and its tranches accepted by the operator the same day (*"yes"*).** Operator: **g0**. Repair order RO-11 of the [harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders), serving the catalog. Sequenced after RO-12 and before RO-4 (operator: *"A"*), because RO-4's release and feature packages reference outcome codes this order settles. The rulings are quoted in full in the contract's § Rulings of 2026-10-29 and § Rulings of 2026-10-30.
 
 ## Scope
 
@@ -123,7 +123,7 @@ The entry verb's unit tests, run against a temporary catalog with a real pool en
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07); the dated record
 [`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
 booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
 the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
@@ -141,5 +141,5 @@ New scope:
 Corrections: ruling 3 reads *"exactly three catalog levels"* (W83); *change order* reads *revision*
 (W27); *tranche* is retired (requirements model § 13.4), and § Tranches' three rows are run as tasks
 under the bootstrap exception of the contract's
-[§ Rulings of 2026-12-16](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-16), each one
+[§ Rulings of 2026-12-16](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-16), each one
 commit with an independent review.

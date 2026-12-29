@@ -5,7 +5,7 @@
 > Named `RO-6` until 2026-11-03; `RP-6` replaces it in live text and `RO-6` stays its alias (contract § Rulings of 2026-11-03). The dated rulings below keep the name they were written with.
 
 
-**2026-10-25. Status: specified; every open question ruled the same day.** Operator: **g0**. Repair order RO-6 of the [harbor pilotage drydock](harbor-pilotage-candidate-2026-10-15.md#repair-orders), serving every band. Nothing of RO-6 has landed.
+**2026-10-25. Status: specified; every open question ruled the same day.** Operator: **g0**. Repair order RO-6 of the [harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders), serving every band. Nothing of RO-6 has landed.
 
 ## Settled by the record, not asked
 
@@ -55,7 +55,7 @@ RO-6 changes text, not controls, so it expects few lines: any validator or test 
 ## Revision of 2026-12-07 (W35)
 
 W35's contract amendment, ratified 2026-12-07 (operator, verbatim: *"yes, ratified"*; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07); the dated record
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07); the dated record
 [`drydock-w35-amendment.md`](drydock-w35-amendment.md) § C). A revision, W27's rung; its ledger event is
 booked when this package is minted. The taxonomy's word rules apply to this page's live text (*level*,
 the noun *run*, the noun *block*, *package* and *freeze* never bare; bare *order* the order level; W26,
@@ -87,7 +87,7 @@ decision 9 read the pool as draft-stage feature packages and the classic ADR as 
 (W71, W75, W82, W87). The rest of this revision carries its lines on § List of discrepancies (W93).
 
 *Forward note, 2026-12-07 (`RP-0002`'s opening; the contract's
-[§ Rulings of 2026-12-07](harbor-pilotage-candidate-2026-10-15.md#rulings-of-2026-12-07)).* Held
+[§ Rulings of 2026-12-07](harbor-pilotage-history-2026-12-29.md#rulings-of-2026-12-07)).* Held
 ruling H2 of the classic ADR change orders narrows, operator verbatim *"A"*: the code that parses and
 orders the decision id `ADR-nnnn-<slug>`, its short form and the edition reference `ADR-nnnn-nnn` is
 `RP-0002`'s, in its identifier module. This package keeps the identity crossover, the point after

@@ -131,9 +131,9 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    drydock's end.
 
 4. **Read the exit before leaving.** The skill reads the contract's § Exit conditions
-   and § Repair orders (the orientation's drydock block once GHI #1245 lands; until
+   and its open packages (the orientation's drydock block once GHI #1245 lands; until
    then each witness re-run) and names any condition not met or package still open. The
-   handback's ratification (§ Exit item 9) follows the exit's re-run and is not read here
+   handback's ratification (the contract's § The handback) follows the exit's re-run and is not read here
    (W48). Any other unmet condition stops here: the exit is not attempted, and the operator
    decides whether it is waived by a recorded ruling or worked.
 
@@ -152,7 +152,7 @@ operator a raw `gz mx` command is a defect in the surface that gave it.
    or a record that cannot be read, puts the marker back and refuses. A session past
    its lease is announced, booked as `mx_session_lease_expired`, and never blocks exit.
 
-6. **Hand back.** The contract's handback amendment (§ Exit item 9: every blocking line
+6. **Hand back.** The contract's handback amendment (§ The handback: every blocking line
    cleared, every other line transferred to its holder, each order closed through Gate 5 and
    each package by the operator's close or carried open into civil rule as the holder of its lines
    due by a named event, the maintenance record carried, the suspended rules restored) is drafted by the session and ratified by the operator. The ratification is the
