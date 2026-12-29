@@ -193,7 +193,7 @@ Done after the paths. Some can be repaired at any time.
 | On a schedule | The full suite; failures become a to-do list | Nobody waits |
 | Before a release | The full suite, and it must pass | Once |
 
-A check is owed again only when something it depends on changes. The GitHub run may stay, as long as nobody waits for it. This replaces the earlier ruling that the full suite stays at the gate.
+Lint means the Astral tools: Ruff (check and format) and ty. A check is owed again only when something it depends on changes. The GitHub run may stay, as long as nobody waits for it. This replaces the earlier ruling that the full suite stays at the gate.
 
 ### Work already authorized or decided
 

@@ -82,6 +82,7 @@ The operator locked this on 2026-12-29 (*"lock it hard, etch it in stone"*). It 
 | On a schedule | The full suite; failures become a to-do list | Nobody waits |
 | Before a release | The full suite, and it must pass | Once |
 
+- Lint means the Astral tools: Ruff (check and format) and ty.
 - Fix it, check it quickly, fix it again. A wording change needs no test.
 - Never run the full suite for a commit or a push, and never wait for the GitHub run.
 - A check is owed again only when something it depends on changes.
