@@ -54,9 +54,10 @@ a file outside the footprint and a hung tag beside the others (ruling 88):
    by that tag's clear (ruling 185, [`gz wp discrepancy
    clear`](wp-discrepancy-clear.md)). The rule holds whatever the order's stop.
 4. Every (I) point the order owes carries an accepted inspection with no finding
-   (rulings 14, 15 and 243): each tag's hanging and clearing, a cleared control
-   tag's red witness and each control its freeze declared. Each unsigned point is
-   a blocker naming the [`gz wp inspect`](wp-inspect.md) call that mints its QAI
+   (rulings 14, 15 and 243): each tag's hanging and clearing. A red witness, of a
+   cleared control tag or of a control the freeze declared, holds nothing: a check
+   that breaks or undoes code to see a test fail is a chore (operator ruling
+   2026-12-29). Each other unsigned point is a blocker naming the [`gz wp inspect`](wp-inspect.md) call that mints its QAI
    dispatch. The final inspection is not among them: it is minted once the order
    is accepted, and it gates the order's Gate 5 (rulings 271 and 273).
 

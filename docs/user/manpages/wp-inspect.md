@@ -32,13 +32,14 @@ path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order
 (I) point at each tag it hung and each tag it cleared, read from the tag-out log's events
 (rulings 14 and 242), and a red-witness point at each tag it cleared on a `validator`,
 `check` or `hook` surface and at each control its freeze declares (rulings 266 and 268).
-Every owed point holds the order's readiness (ruling 243). A red-witness point is inspected
+Every owed point but a red witness holds the order's readiness (ruling 243; operator
+ruling 2026-12-29). A red-witness point is inspected
 on its control's red-green pair, taken with `--pair-receipt` from [`gz arb pair`](arb-pair.md)
 and quoted in the brief (rulings 267, 270, 272 and 274); a skill's or rule's red point is
 refused whatever receipt is passed, its pair being its declared self-test's receipt, which
 RP-13 builds, so its point waits. The order's final inspection,
-`<order-id>/final`, is owed once the order was frozen and every other point it owes is
-signed; it is inspected once the order is accepted, reads the order's whole record, and
+`<order-id>/final`, is owed once the order was frozen and every other point it owes, a
+red witness excepted, is signed; it is inspected once the order is accepted, reads the order's whole record, and
 gates every Gate 5 decision but a pause (rulings 14, 271 and 273). A paused order's final
 is inspected on the pause once no tag its acceptance carried still hangs, and its repair
 package's close waits on it (ruling 267). A final counts only once it follows the order's
@@ -57,7 +58,8 @@ The verb books one `work_package_dispatched` event, role `QAI`, its subject the 
 - a point the order does not owe, or an id in none of the point forms;
 - a red-witness point without its pair receipt, with one for another point, or with one not
   paired, and a pair receipt on a point that is no red witness (ruling 274);
-- the final point, before the order was frozen or while another point it owes is unsigned,
+- the final point, before the order was frozen or while another point it owes, a red witness
+  excepted, is unsigned,
   on an order neither accepted nor paused, or while a tag its acceptance carried still hangs
   (rulings 187, 267, 271 and 273);
 - a point an accepted inspection with no finding already signs; a final counts as signed
@@ -93,7 +95,7 @@ import of a refuted re-inspection carrying `stop`, refused when its point holds 
 the standing deficiency to the operator, whose pen-and-ink change or change order, on
 their words, hands it back for the buy-back (ruling 258). On an order that takes no block, paused carrying a tag or accepted or closed before its package closes, a refuted inspection's import books its lines alone and no stop, and the operator clears each with `gz wp discrepancy clear` on their words (ruling 263), its find block standing or not (ruling 264). The coordinator then answers the
 stop with `gz wp unblock --answer buy-back --review <review-id>` (ruling 253). `gz wp order commence` refuses while any hanging point is
-unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243); a repair package's `gz wp close` refuses while any of its orders owes an unsigned point (ruling 249).
+unsigned, and readiness, so `gz wp order accept`, while any owed point is (ruling 243), a red witness excepted: a check that breaks or undoes code to see a test fail is a chore and holds nothing (operator ruling 2026-12-29); a repair package's `gz wp close` refuses while any of its orders owes an unsigned point (ruling 249).
 
 ## Exit codes
 

@@ -638,8 +638,8 @@ def _check_final_inspection(ledger: Ledger, order: Order, move: OrderMove) -> No
     Rulings 18, 271 and 273. An order never frozen owes no final point (ruling 74), and a
     pause holds the order while a carried tag may still hang (ruling 171). Every owed
     point is read again here, since a stopped order's final can be signed while a tag
-    still hangs, and the tag cleared after it owes points of its own (ruling 18: a
-    restored control without its red witness cannot reach Gate 5).
+    still hangs, and the tag cleared after it owes a clearing point of its own. A red
+    witness holds nothing here (operator ruling 2026-12-29).
     """
     if move.decision == "pause" or order_state(ledger, order.id) == "opened":
         return

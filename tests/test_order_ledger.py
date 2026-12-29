@@ -822,16 +822,16 @@ class FinalInspectionGateTests(_OrderCase):
         self.assertEqual(order_state(self.ledger, "RO-0001-import"), "closed")
 
     def test_an_owed_point_unsigned_holds_gate_5_even_with_the_final_signed(self) -> None:
-        """Ruling 18: a restored control without its red witness cannot reach Gate 5.
+        """Gate 5 reads every point that holds the order, not the final signature alone.
 
-        A stopped order's final point can be signed while a tag still hangs, and the tag
-        cleared after it owes clearing and red points; Gate 5 reads every owed point, not
-        the final signature alone. A declared control's unsigned red point stands in here.
+        The tag here is cleared before the final is signed, and nobody inspected the
+        clearing, so Gate 5 still waits on it.
         """
-        self.move("opened", **_PAYLOADS["opened"])
-        self.move("frozen", **_FREEZE, declared_controls=(_declared("rule:mx-mode"),))
-        self.move("commenced", **_PAYLOADS["commenced"])
-        self.move("accepted", **_PAYLOADS["accepted"])
+        self.walk_unsigned_to_accepted()
+        cleared = seat_issue(self.ledger, 1)
+        seat_hang(self.ledger, 1)
+        sign_points(self.ledger, "RO-0001-import", "hang")
+        seat_clear(self.ledger, 1)
         sign_final(self.ledger, "RO-0001-import")
         for decision in ({**_CLOSE}, {**_CLOSE, "decision": "terminate", "residual_risk": None}):
             with self.subTest(decision=decision["decision"]):
@@ -839,8 +839,18 @@ class FinalInspectionGateTests(_OrderCase):
                 before = _rows(self.path)
                 raised = self.close_unsigned(**fields)
                 self.assertIsInstance(raised, OrderLedgerError)
-                self.assertIn("RO-0001-import/red/rule:mx-mode", str(raised))
+                self.assertIn(f"{cleared}/clear", str(raised))
                 self.assertEqual(_rows(self.path), before)
+
+    def test_a_declared_controls_unsigned_red_point_does_not_hold_gate_5(self) -> None:
+        """Operator ruling 2026-12-29: a check that breaks code is a chore, never a gate."""
+        self.move("opened", **_PAYLOADS["opened"])
+        self.move("frozen", **_FREEZE, declared_controls=(_declared("rule:mx-mode"),))
+        self.move("commenced", **_PAYLOADS["commenced"])
+        self.move("accepted", **_PAYLOADS["accepted"])
+        sign_final(self.ledger, "RO-0001-import")
+        self.assertIsNone(self.close_unsigned(**_CLOSE))
+        self.assertEqual(order_state(self.ledger, "RO-0001-import"), "closed")
 
     def test_a_pause_closes_without_the_final_point(self) -> None:
         self.walk_unsigned_to_accepted()

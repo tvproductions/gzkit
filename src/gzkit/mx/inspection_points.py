@@ -384,7 +384,11 @@ def final_signed(ledger: Ledger, order: str) -> bool:
 def unsigned_points(
     ledger: Ledger, order: str, kind: InspectionPointKind | None = None
 ) -> list[InspectionPoint]:
-    """Read the owed points no (I) review signs, of one kind or every kind (ruling 243).
+    """Read the owed points that hold the order and no (I) review signs (ruling 243).
+
+    A red witness holds nothing: breaking or undoing code to see a test fail is a chore,
+    never a gate (operator ruling 2026-12-29, reversing RP-12 rulings 267 and 274). The point
+    stays owed, so it can still be inspected and is never reported as signed.
 
     Returns:
         The unsigned points, in owed order.
@@ -394,7 +398,7 @@ def unsigned_points(
     return [
         point
         for point in owed_points(ledger, order)
-        if point.point_id not in signed and kind in {None, point.kind}
+        if point.kind != "red" and point.point_id not in signed and kind in {None, point.kind}
     ]
 
 

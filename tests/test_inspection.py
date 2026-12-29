@@ -170,10 +170,14 @@ class ClearingPointTests(_ClearCase):
         self.assertIn(self.tag.removal_procedure.rstrip("."), check)
 
     def test_the_clearing_point_is_unsigned_until_inspected(self) -> None:
-        """Rulings 243 and 266: every owed point holds readiness, the clearing's and the red's."""
+        """Ruling 243: the clearing holds readiness; the red point is owed and holds nothing."""
         self.clear()
         unsigned = [point.point_id for point in unsigned_points(self.ledger, _ORDER)]
-        self.assertEqual(unsigned, [f"{self.tag.tag_id}/clear", f"{self.tag.tag_id}/red"])
+        self.assertEqual(unsigned, [f"{self.tag.tag_id}/clear"])
+        # the red point is not signed either: it stays owed, and no reader calls it passed
+        red = f"{self.tag.tag_id}/red"
+        self.assertIn(red, [point.point_id for point in owed_points(self.ledger, _ORDER)])
+        self.assertNotIn(red, signed_points(self.ledger, _ORDER))
 
 
 class SignedPointTests(_HangCase):
@@ -718,17 +722,24 @@ class FinalPointTests(_ClearCase):
         before = _rows(self.path)
         raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
         self.assertIsInstance(raised, InspectionError)
-        self.assertIn(f"{self.tag.tag_id}/red", str(raised))
+        self.assertIn(f"{self.tag.tag_id}/clear", str(raised))
         self.assertEqual(_rows(self.path), before)
+
+    def test_the_final_point_is_owed_while_only_a_red_point_is_unsigned(self) -> None:
+        """Operator ruling 2026-12-29: a red witness is a chore, so the final never waits on it."""
+        self.clear()
+        sign_points(self.ledger, _ORDER, "hang")
+        sign_points(self.ledger, _ORDER, "clear")
+        final = final_point(self.ledger, _ORDER)
+        self.assertIsNotNone(final)
 
     def test_the_final_refusal_names_only_the_points_still_unsigned(self) -> None:
         """Ruling 271: the final waits on the unsigned points, and names those alone."""
         self.clear()
         sign_points(self.ledger, _ORDER, "hang")
-        sign_points(self.ledger, _ORDER, "clear")
         raised = _raised(lambda: self.mint(f"{_ORDER}/final"))
         self.assertIsInstance(raised, InspectionError)
-        self.assertIn(f"unsigned: {self.tag.tag_id}/red", str(raised))
+        self.assertIn(f"unsigned: {self.tag.tag_id}/clear", str(raised))
         self.assertNotIn(f"{self.tag.tag_id}/hang", str(raised))
 
     def test_the_final_point_is_owed_once_every_point_is_signed(self) -> None:
