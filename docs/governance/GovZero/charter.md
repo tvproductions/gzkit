@@ -71,13 +71,15 @@ Audit is a reconciliation mechanism, not an authority mechanism.
 
 ### Gate 5: Human Attestation
 
-**Purpose:** Human directly observes artifacts and attests to ADR completion.
+**Purpose:** The operator's attestation closes an order: a work order, or a repair order while out of service. The decision is proceed, redirect, pause or terminate.
 
-**Artifact:** Explicit human attestation recorded with timestamp.
+**Artifact:** The operator's own words, recorded on the ledger with the decision and a timestamp.
 
-**Applies to:** All work (Lite and Heavy lanes). Gate 5 is universal: every OBPI completion in every lane, kind and sensitivity needs the operator's attestation (ADR-0.0.36, GHI #342; `AGENTS.md` § Gate Covenant). It read "Heavy lane only (required for ADR closeout)" until 2026-10-10 (corrected under R&D run `renewing-vows`, row 2 (a)).
+**Where it does not sit:** A repair order in normal service closes on an independent reviewer's confirmation. A package closes by the operator's separate act, which is not Gate 5. An amendment is acknowledged, not attested. Return to service is the operator's own act.
 
-**Authority:** Human attestation is the sole authority for ADR closeout.
+**Legacy:** For records made before work orders, Gate 5 also names ADR closeout and OBPI completion, and it is universal there: every OBPI completion in every lane, kind and sensitivity needs the operator's attestation (ADR-0.0.36, GHI #342; `AGENTS.md` § Gate Covenant). It read "Heavy lane only (required for ADR closeout)" until 2026-10-10 (corrected under R&D run `renewing-vows`, row 2 (a)).
+
+**Authority:** Human attestation is the sole authority for closing an order, and for a legacy ADR closeout.
 Agents present artifacts; humans observe and attest. Audit runs post-attestation.
 
 ---

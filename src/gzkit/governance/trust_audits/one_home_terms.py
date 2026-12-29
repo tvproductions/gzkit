@@ -57,6 +57,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gzkit.core.domain.identifiers import RpRecordId
 from gzkit.core.validation_rules import ValidationError
 from gzkit.governance.trust_audits.identifier_kinds import read_model_kind_rows
 from gzkit.governance.trust_audits.prose_fence import live_files, missing_roots
@@ -95,7 +96,7 @@ SKIPPED_PARTS = ("proofs", "archive", "sources", "raw")
 #: The record stores: R&D runs, the ADR and OBPI records, the release notes.
 RECORD_STORES = ("docs/rnd", "docs/design/adr", "docs/releases")
 #: A path part naming a dated record: an ISO date, or a drydock `harbor-` record.
-DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-|^RP-\d{4}-")
+DATED_RECORD = re.compile(rf"\d{{4}}-\d{{2}}-\d{{2}}|^harbor-|^{RpRecordId.body()}")
 #: Dated records with no date in their name: the closed taxonomy walk and W35's amendment, and
 #: the two governance records the size-limit fence's boundary placed (GHI #1366); and three
 #: records of rulings § 13 later superseded, the closed architecture planning memo and the

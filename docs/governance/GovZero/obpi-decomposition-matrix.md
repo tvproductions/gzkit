@@ -4,7 +4,7 @@ Status: Active
 Last reviewed: 2026-10-28
 Authority: Canon (Defines the granularity standards for work breakdown structures)
 
-This document provides the formal matrix for sizing work. **Rekeyed 2026-10-28** by drydock RO-5 ruling 9 (`docs/governance/RP-0005-work-packages.md`): the five dimensions and the single-narrative rule size an **outcome** and a **task card** instead of an ADR checklist, detached from lane and kind. The Lite, Heavy and Foundation columns and the checklist-count step are retired. A work package's lane is read from its outcome (heavy when the outcome is user-facing, requirements model decision 10) or stored on its repair package (ruling 4), never from this matrix. Legacy ADR checklists and OBPIs stay as frozen history; the sections marked *legacy* below describe how they were sized.
+This document provides the formal matrix for sizing work. **Rekeyed 2026-10-28** by drydock RO-5 ruling 9 (`docs/governance/RP-0005-work-packages.md`): the five dimensions and the single-narrative rule size an **outcome** and a **task** instead of an ADR checklist, detached from lane and kind. The Lite, Heavy and Foundation columns and the checklist-count step are retired. A work package's lane is read from its outcome (heavy when the outcome is user-facing, requirements model decision 10) or stored on its repair package (ruling 4), never from this matrix. Legacy ADR checklists and OBPIs stay as frozen history; the sections marked *legacy* below describe how they were sized.
 
 ---
 
@@ -34,10 +34,10 @@ Legacy **Heavy** and **Foundation (0.0.x)** ADRs followed a standard three-layer
 
 ## Refining Overlay: The Matrix of Four
 
-Apply the **Matrix of Four** as an overlay filter to each task card (and, on legacy ADRs, to each OBPI). A unit that fails a principle MUST be decomposed further.
+Apply the **Matrix of Four** as an overlay filter to each task (and, on legacy ADRs, to each OBPI). A unit that fails a principle MUST be decomposed further.
 
 ### 1. The Single-Narrative Rule (Overlay)
-**One task card = One clear "Value Narrative."**
+**One task = One clear "Value Narrative."**
 -   *Rule*: Avoid the word "and" in objectives.
 -   *Decomposition*: If OBPI-03 covers "Implement CLI commands AND automated auditing," split into two OBPIs.
 
@@ -124,4 +124,4 @@ evidence (rework rate, failed gates, attestation churn, and delivery predictabil
 
 ## Enforcement
 
-Agents sizing an outcome or its task cards perform a "Granularity Assessment" against the five dimensions and the overlays, and present the rationale. The `gz-plan` and `gz-adr-promote` skills still read the legacy scorecard for ADRs authored before the rekey.
+Agents sizing an outcome or its tasks perform a "Granularity Assessment" against the five dimensions and the overlays, and present the rationale. The `gz-plan` and `gz-adr-promote` skills still read the legacy scorecard for ADRs authored before the rekey.

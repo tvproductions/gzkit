@@ -617,7 +617,7 @@ checkpoint decays into a stand-in:
 |---|---|
 | Coherence | **supply the ruling** — information only the operator holds |
 | Curation | judge what is still useful — **the likeliest rubber-stamp site**; name the role or expect decay |
-| Mining | decide whether a recurring pattern is worth a work order |
+| Mining | decide whether a recurring pattern is worth an issue |
 | Conformance, Currency | normally nothing at write time; the operator-only-repair rung handles canon |
 
 Anthropic, *How we contain Claude* (2026), quantifies the decay: *"users approved
@@ -1311,7 +1311,7 @@ generalizes, already returns 3 on stale evidence.
    `scripts/check_proof_freshness.py` rather than building a parallel register, and
    puts the overdue announcement in `scripts/session_orientation.py`. GHI #936 —
    *"chore currency gates are only readable by running the chore they gate"* — is the
-   existing work order for this step, and its Expected section names that announcement
+   existing issue for this step, and its Expected section names that announcement
    site. **As landed (2026-09-14):** `gz chores status [--json]` renders every
    registered chore as `overdue`, `due`, `unmeasured`, `paused` or `current` and exits 0
    in every band, which answers § The indicator surface's open exit-status question by

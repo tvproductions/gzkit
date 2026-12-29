@@ -282,6 +282,9 @@ The *row* entries refer to the run's disposition map.
 
 ### Mapping to gzkit ADR taxonomy
 
+This reads legacy, version-shaped ADRs only. A new ADR (`ADR-nnnn`) records one decision and has no
+kind or version, so it maps to neither a port nor an adapter.
+
 gzkit's ADR-kind taxonomy maps directly onto Cockburn's pattern:
 
 | Cockburn term | gzkit ADR kind | Semver | Examples |

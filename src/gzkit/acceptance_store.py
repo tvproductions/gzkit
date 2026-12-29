@@ -65,7 +65,7 @@ from gzkit.acceptance_package import (
     departed_reqs,
     inspections_only,
     is_order_id,
-    is_run_id,
+    is_work_id,
     is_work_package_id,
     run_contract,
 )
@@ -165,7 +165,7 @@ def resolve_brief(root: Path, obpi_id: str) -> AcceptanceSource:
     """
     from gzkit.commands.obpi_precomplete import resolve_brief_path  # noqa: PLC0415
 
-    if is_run_id(obpi_id):
+    if is_work_id(obpi_id):
         try:
             return run_contract(load_catalog(root), acceptance_ledger(root), obpi_id)
         except RegistryError as exc:
@@ -274,7 +274,7 @@ def _without_departed(root: Path, obpi_id: str, history: AcceptanceHistory) -> A
         The history of what the package still owes.
 
     """
-    if not is_run_id(obpi_id):
+    if not is_work_id(obpi_id):
         return history
     departed = departed_reqs(acceptance_ledger(root), obpi_id)
     if not departed:
@@ -322,7 +322,7 @@ def initialize(root: Path, obpi_id: str, author_id: str) -> Contract:
     if previous is not None:
         # A departure narrows a package's obligations; its author stays the identity.
         same = previous == contract or (
-            is_run_id(obpi_id) and previous.author_id == contract.author_id
+            is_work_id(obpi_id) and previous.author_id == contract.author_id
         )
         if not same:
             raise AcceptanceAlreadyInitializedError
@@ -1125,7 +1125,7 @@ def record_human_review(
     """
     if inspections_only(acceptance_ledger(root), obpi_id):
         raise AcceptanceBeforeCommencementError(obpi_id, "a human review")
-    if is_run_id(obpi_id):
+    if is_work_id(obpi_id):
         refusal = round_bound_refusal(root, obpi_id)
         if refusal not in {None, ""}:
             raise ValueError(refusal)
@@ -1173,7 +1173,7 @@ def owed_ids(root: Path, obpi_id: str, contract: Contract) -> set[str]:
 
     """
     owed = {item.id for item in contract.obligations}
-    if is_run_id(obpi_id):
+    if is_work_id(obpi_id):
         owed -= departed_reqs(acceptance_ledger(root), obpi_id)
     return owed
 
@@ -1332,7 +1332,7 @@ def acceptance_verb(obpi_id: str) -> str:
         `gz wp acceptance` for a work package or an order, else `gz obpi acceptance`.
 
     """
-    return "gz wp acceptance" if is_run_id(obpi_id) else "gz obpi acceptance"
+    return "gz wp acceptance" if is_work_id(obpi_id) else "gz obpi acceptance"
 
 
 def acceptance_blockers(

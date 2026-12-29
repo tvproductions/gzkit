@@ -86,8 +86,8 @@ than treating the implementation's tests or receipts as the specification.
 Use an existing review stage or a focused review where appropriate; this adds
 no OBPI ceremony or mandatory additional agent. Re-run verification when a
 change, failure, or unresolved contract claim warrants it. Once the contract,
-review, and required gates pass, close with that evidence and stop this work
-order. Further investigation needs new evidence or another work order.
+review, and required gates pass, close with that evidence and stop. Further
+investigation needs new evidence or its own issue.
 
 When the same GHI is reopened again after a corrective pass, reassess the
 contract, shared validation authority, and fixture assumptions before another
@@ -400,7 +400,7 @@ Four-phase protocol: **read**, **execute**, **verify**, **close**.
 
 9a. **Record the close against its repair package** (RO-5 ruling 10). When a work package carries the issue (`gz wp show <WP-ID>`; an attached issue carries the `repair` label and the package's comment), run `uv run gz wp resolve <WP-ID> <N> --commit <fix-sha> --reviewer <the Review line's reviewer>`. The last issue's close leaves the package open: it closes only through Gate 5 (`gz wp close`), so report the open issues `resolve` prints and stop there.
 
-10. **Propagate and stop.** Record the close through the permitted surfaces; preserve append-only history and operator-only brief-edit rules. Report references requiring another authorized workflow rather than initiating it. Once accounting and guarded sync finish, stop this work order; do not draw a discovered sibling automatically.
+10. **Propagate and stop.** Record the close through the permitted surfaces; preserve append-only history and operator-only brief-edit rules. Report references requiring another authorized workflow rather than initiating it. Once accounting and guarded sync finish, stop; do not draw a discovered sibling automatically.
 
 ## Examples
 

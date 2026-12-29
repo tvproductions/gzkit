@@ -1,6 +1,6 @@
 <!-- markdownlint-configure-file { "MD013": { "line_length": 9999 } } -->
 
-# RP-5 specification — work packages, task cards and repair orders
+# RP-0005 specification — work packages, tasks and repair orders
 
 > Named `RO-5` until 2026-11-03; `RP-5` replaces it in live text and `RO-5` stays its alias (contract § Rulings of 2026-11-03). The dated rulings below keep the name they were written with.
 

@@ -296,9 +296,9 @@ gzkit already owns these words. An R&D run must not redefine them:
 | Word | Already means |
 |---|---|
 | `brief` | an OBPI brief |
-| `gate` | the five-gate covenant; **Gate 5 is OBPI/ADR completion attestation and nothing else** |
-| `freeze` | lock-down (LEGO, Virgin) *or* set-aside (Alessi) — **the source collides with itself**; do not import it |
-| `work order` | a GHI is the work order and the receipt |
+| `gate` | the five-gate covenant; **Gate 5 is the operator's attestation closing an order** (the charter defines it) |
+| `freeze` | lock-down only, and always qualified: an order freeze. The sources also use it for *set aside*; do not import that |
+| `work order` | the order level of new work, `WO-nnnn`; a GHI is a problem report |
 | `CONTEXT.md` | `gz context <ADR-ID>` is a registered verb; a glossary file named `CONTEXT.md` collides with it |
 
 **Three agent coinages were caught mid-session and retired.** Each was a wrong model

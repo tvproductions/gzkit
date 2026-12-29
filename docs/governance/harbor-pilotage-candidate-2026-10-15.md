@@ -211,21 +211,9 @@ The number on each line is its line number in [the history](harbor-pilotage-hist
 
 No order. What is built is closed on its evidence, and the names and wording are put right.
 
-- `open` **blocks return to service** — 3145, RP-0006: Built: new decisions take sequential ids.
-- `open` **blocks return to service** — 3146, RP-0006: Built: approving an ADR edition is on the ledger.
-- `open` **blocks return to service** — 3050, RP-0005: Built: the delivery rule refuses, read at full strength 2026-12-29.
-- `open` **blocks return to service** — 3069, RP-0014: Built by `RO-0004`: the checked `reopen` exit.
-- `open` **blocks return to service** — 3105, RP-0011: Built by `RO-0004`: a hand-written record no longer passes as an admission.
 - `open` **blocks return to service** — 3077, RP-0014: Acceptance gaps on the work package: a ruling on which still matter.
 - `open` **blocks return to service** — 3079, RP-0014: Airlock gaps on the work package: a ruling on which still matter.
-- `open` **blocks return to service** — 3144, RP-0006: The old ADR form left in one template, one skill and one page.
-- `open` **blocks return to service** — 3148, RP-0006: The charter's definition of Gate 5.
-- `open` **blocks return to service** — 3149, RP-0006: The constitution equates Gate 5 with return to service.
-- `open` **blocks return to service** — 3152, RP-0006: *Work order* used for a GitHub issue.
-- `open` **blocks return to service** — 3027, RP-0000: Package pages renamed to their package's id, with old paths resolving.
 - `open` **blocks return to service** — 3025, RP-0000: Page-made numbers and old package names in live text and code.
-- `open` **blocks return to service** — 3056, RP-0005: *Task card* in three places.
-- `open` **blocks return to service** — 3090, RP-0014: *Run id* used for a package id.
 - `open` **blocks return to service** — 3091, RP-0014: *Fix cycle* renamed *rework*.
 
 ### Step 2, record when a save finishes
@@ -288,6 +276,7 @@ A release can be planned, closed and recorded without an ADR.
 Last, because it needs the new route working. It touches about 45 test modules.
 
 - `open` **blocks return to service** — 3066, RP-0014: Loaded instructions still send new work to the OBPI, and nothing refuses it.
+- `open` **blocks return to service** — 3144, RP-0006: The old ADR template and `gz-plan`, which go when the command that uses them is switched off.
 - `open` **blocks return to service** — 3051, RP-0005: New work goes to work packages, not OBPI briefs.
 
 ### Exit work
@@ -307,6 +296,20 @@ After the eight steps, though some can be done at any time.
 - `open` **blocks return to service** — 3222, Every open package: Eight skills past their review age.
 - `open` **blocks return to service** — 3223, Every open package: Ten test findings in the catalog's package tests.
 - `open` **blocks return to service** — 3224, Every open package: 185 test findings no line had carried.
+
+### Cleared since 2026-12-29
+
+- `cleared` — 3027, RP-0000: Package pages renamed to their package's id, with old paths resolving. Evidence: `f9a95c425`, `data/path_aliases.json`. This contract is `RP-0000`'s page; the catalog's own records change paths under 3024.
+- `cleared` — 3050, RP-0005: The delivery rule refuses, read at full strength 2026-12-29. Evidence: `gz validate --catalog` passes at full strength, 2026-12-29.
+- `cleared` — 3056, RP-0005: *Task card* in three places. Evidence: corrected 2026-12-29.
+- `cleared` — 3069, RP-0014: The checked `reopen` exit. Evidence: `RO-0004`, signed off 2026-12-29.
+- `cleared` — 3090, RP-0014: *Run id* used for a package id. Evidence: corrected 2026-12-29.
+- `cleared` — 3105, RP-0011: A hand-written record no longer passes as an admission. Evidence: `RO-0004`, signed off 2026-12-29.
+- `cleared` — 3145, RP-0006: New decisions take sequential ids. Evidence: `2060e8cee`; `gz validate --identifier-kinds` passes.
+- `cleared` — 3146, RP-0006: Approving an ADR edition is on the ledger. Evidence: `10241ccf4`, `gz adr approve`.
+- `cleared` — 3148, RP-0006: The charter's definition of Gate 5. Evidence: corrected 2026-12-29.
+- `cleared` — 3149, RP-0006: The constitution equates Gate 5 with return to service. Evidence: corrected 2026-12-29.
+- `cleared` — 3152, RP-0006: *Work order* used for a GitHub issue. Evidence: corrected 2026-12-29.
 
 ### Carried into normal service
 

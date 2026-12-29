@@ -147,57 +147,37 @@ After design approval, ask:
 - No OBPI briefs yet — pool entries are stubs
 - No odometer bump
 
-**Canonical ADR** (ready to implement):
-- Confirm: next available ADR semver (check `uv run gz status --table`)
-- Confirm: lane (Lite = Gates 1–2; Heavy adds Gate 3 docs and Gate 4 BDD; Gate 5 attestation is universal — every lane, ADR-0.0.36)
-- **Confirm: kind (feature/pool).** Feature = release-carrying capability (`0.y.z` and up). Pool = backlog awaiting promotion. **`foundation` is CLOSED in every project, adopters included (ADR-0.34.0 Foundation Sunset; GHI #1402)** — `gz plan create --kind foundation` and `gz adr promote --kind foundation` are rejected at the command layer, so do not offer it. Read gzkit's grandfathered foundation ADRs with the invariance test, *"Foundation = without it, we wouldn't be doing the project"* (the hexagonal-ports lens: ports point to invariance; adapters are features), per `docs/user/concepts/foundation-feature-invariance-test.md` and `docs/user/concepts/adr-taxonomy.md`; it classifies that frozen set and opens no new choice.
-- Invoke `gz-adr-create` with semver, slug, lane, and OBPI count
-- OBPIs are co-created with the ADR — never deferred
-- Design content from this conversation populates the ADR's Intent, Decision, Alternatives Considered, and Consequences sections
+**ADR** (one architecture decision, ready to record):
+- Invoke `gz-adr-create` with a title and slug. The ADR takes the next number and carries no version, kind, checklist or briefs
+- This conversation supplies its context, alternatives, decision and consequences
+- The operator approves the edition as a separate act
+- The work itself goes to a work package, never into the ADR
 
-### Step 6: Quality Check
+### Step 6: User Reviews
 
-After the ADR is written, invoke `gz-adr-evaluate` on it:
+Ask the user to review the ADR edition before closing:
 
-```
-/gz-adr-evaluate ADR-X.Y.Z
-```
+> "The ADR is at `docs/design/decisions/ADR-nnnn-001-{slug}.md`. Please review it. Do you approve this edition?"
 
-Any dimension scoring 1 must be revised before proceeding.
+`gz-adr-create` books the approval on the user's own words.
 
-**Pool ADRs are exempt.** `gz adr evaluate` resolves an ADR *package*
-(canonical/feature/foundation directory structure); a pool ADR is a flat
-stub file with no package and no OBPIs yet, so the CLI errors if invoked
-on one. The evaluate gate fires at **promotion** (`gz adr promote` builds
-the package), not at pool authoring. Skip this step for pool ADRs.
+### Step 7: Hand Off
 
-### Step 7: User Reviews
+- **Pool entry**: done. No further action.
+- **ADR**: done once approved. The work it calls for goes to a work package, which the
+  operator initiates; this skill does not.
 
-Ask the user to review the booked ADR file before proceeding:
-
-> "ADR booked at `docs/design/adr/<kind-dir>/ADR-{id}-{slug}/`. Please review it and its briefs and confirm before we close the design."
-
-### Step 8: Hand Off
-
-Once the user approves:
-
-- **Pool ADR**: done. No further action. Pool entries are promoted via `gz-adr-promote` later.
-- **Canonical ADR**: done. Its OBPI briefs were co-created in Step 5; use
-  `gz-obpi-specify` only to finish authoring a brief that is still thin. The
-  operator initiates each OBPI through `gz-obpi-pipeline` — this skill does not.
-
-Do NOT invoke any implementation skill. A booked, evaluated, reviewed ADR is the
-terminal state.
+Do NOT invoke any implementation skill. A reviewed ADR is the terminal state.
 
 ---
 
 ## ADR vs Pool Decision Heuristics
 
-| Signal | Book canonical ADR | Park as pool |
+| Signal | Record an ADR | Park as pool |
 |--------|-------------------|--------------|
-| Next OBPI is known | ✓ | |
+| A choice has to be made before the work can start | ✓ | |
 | Depends on in-flight ADR not yet complete | | ✓ |
-| Lane is clear | ✓ | |
+| The alternatives are understood | ✓ | |
 | Scope is still fuzzy | | ✓ |
 | User says "let's do this now" | ✓ | |
 | User says "capture this for later" | | ✓ |

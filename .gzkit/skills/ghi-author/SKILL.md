@@ -1,7 +1,7 @@
 ---
 name: ghi-author
 persona: main-session
-description: Use to file a GitHub issue when a finding needs its own work order or the operator asks; OBPI corrections stay in its change log.
+description: Use to file a GitHub issue when a finding needs its own tracking or the operator asks; OBPI corrections stay in its change log.
 category: agent-operations
 lifecycle_state: active
 owner: gzkit-governance
@@ -24,9 +24,9 @@ the remote; the skill records the assigned number into session evidence
 after creation (step 6). Passing an ID would conflict with GitHub's
 auto-assignment and corrupt cross-references.
 
-First determine whether the finding needs an independent work order or
+First determine whether the finding needs its own problem report or
 disposition. `AGENTS.md` § PRIME DIRECTIVE requires durable tracking;
-an active OBPI already supplies a work order, requirement identities, and
+an active OBPI already supplies its own scope, requirement identities, and
 evidence provenance. It does not need an issue number for each correction.
 
 **Active-OBPI boundary (operator ruling, 2026-09-08).** Changes necessary to
@@ -47,13 +47,13 @@ finding/closure records remain there.
 ## Doctrine — A GHI's purpose is observation routing, not implementation tracking (binding)
 
 **Invocation boundary (GHI #980).** When this skill is invoked only to record
-an independent discovery during another work order, or the operator requested
+an independent discovery during other work, or the operator requested
 authoring only, create the durable issue, record its eligibility and next-work
 disposition, then return. Do not implement it or author an ADR/OBPI destination
 as a side effect. An eligible but unselected issue is open work, not a technical
 blocker and not a dead letter. This branch takes precedence over the same-session
 execution and destination-authoring instructions below. Those instructions
-apply when resolution of this finding is part of the selected work order.
+apply when resolution of this finding is part of the selected work.
 
 A GHI exists to **route an observation to a durable governance artifact**.
 Once the finding has been homed in a registered destination (a commit SHA,
@@ -103,7 +103,7 @@ when they silently shadow Layer-2 truth.
 
 ## Trigger
 
-- A finding needs an independent work order or disposition beyond the active OBPI
+- A finding needs its own problem report or disposition beyond the active OBPI
 - A defect in an accepted deliverable needs corrective work
 - An investigation or enhancement needs its own durable home
 - Operator says "file a GHI for that" or equivalent
@@ -163,7 +163,7 @@ may rule into the in-flight ADR as a repair assignment, and never the agent's to
    |--------|--------|
    | An open GHI already covers this exact finding | **Do not file.** Add a comment to the existing GHI with this session's new evidence; record the issue number in session evidence; stop. Duplicate-filing is the failure mode this step closes. |
    | An open GHI covers an adjacent / sibling-cut of the same root cause | Author this GHI but include `Related: #N` in the body's `## Related` section AND post a cross-link comment on the sibling GHI naming the relationship (root vs. symptom, per-skill vs. catalog-wide, etc.) at authoring time, not as a follow-up. Write the bare `#N` — never `#N (open)` (§ Step 4) |
-   | The finding is the **Nth member of a recurring family** already tracked as a class | **Do not enumerate the siblings.** Cross-linking each one is noise that grows quadratically and decays immediately. Name the family once and the locus that tracks it — the campaign box, or the row of `docs/governance/advisory-rules-audit.md` that scores the class — and file only if THIS instance needs its own work order. If no locus tracks the class yet, say so in `## Related`: an untracked recurring family is itself a finding, and it is the operator's to route |
+   | The finding is the **Nth member of a recurring family** already tracked as a class | **Do not enumerate the siblings.** Cross-linking each one is noise that grows quadratically and decays immediately. Name the family once and the locus that tracks it — the campaign box, or the row of `docs/governance/advisory-rules-audit.md` that scores the class — and file only if THIS instance needs its own report. If no locus tracks the class yet, say so in `## Related`: an untracked recurring family is itself a finding, and it is the operator's to route |
    | A recently-closed GHI (≤30 days) addressed this exact finding | Re-open it (`gh issue reopen <N>`) with a comment citing the regression evidence — never file a fresh GHI for the same root cause |
    | The active, operator-initiated OBPI owns this correction under its approved obligations | **Do not file unless the operator explicitly requested an issue.** Keep the correction and evidence in that OBPI's change log and continue its pipeline; an explicitly requested issue links back to that work. |
    | Another live OBPI owns the work, or the correction requires an unapproved amendment | Read the brief's `status:`, parent ADR, and matching requirement lines; surface the actual ownership or amendment decision to the operator. Do not initiate that OBPI or file a duplicate work order. |
@@ -319,7 +319,7 @@ Surface **the brief id, its `status:`, its parent ADR, and the requirement lines
    | Bounded planned-increment finding under an existing active ADR | OBPI brief | `gz-obpi-specify` against the parent ADR, then close `superseded` citing the new OBPI ID |
    | No same-session destination yet (genuinely needs operator design conversation) | None yet | Leave the GHI **open** with a blocker comment naming the next concrete operator action — see `ghi-close` § Doctrine — NEVER, EVER, EVER dead-letter a GHI |
 
-   For a selected resolution work order, routing-and-closing is the normal
+   When resolution is the selected work, routing-and-closing is the normal
    completion path; name a real blocker when resolution cannot proceed.
    For capture-only invocations, the durable issue and next-work disposition
    complete this invocation. Do not invent a blocker to justify leaving
@@ -337,7 +337,7 @@ ADR and closed in the same session.
 - **Never author a GHI with the user's personal email in the body, title, or evidence block.** Use GitHub noreply or `g0`; see `AGENTS.md` § Execution Rules (Operator PII).
 - **Never paraphrase observed output.** Paste verbatim or cite the file:line. Narrative reconstruction is the reporting-pathway drift `AGENTS.md` § DO IT RIGHT 6h exists to prevent.
 - **Never bundle unrelated defects into one GHI.** One GHI, one class of failure. Bundling creates a routing ambiguity the matrix cannot resolve.
-- **Do not substitute filing for completing the active repair contract.** Fix its failure mechanism and directly coupled correctness surfaces. Track independent discoveries without automatically implementing them; sharing a file or being easy to fix does not make a new finding part of the active work order. Follow `ghi-close`'s evidence-based expansion rule.
+- **Do not substitute filing for completing the active repair contract.** Fix its failure mechanism and directly coupled correctness surfaces. Track independent discoveries without automatically implementing them; sharing a file or being easy to fix does not make a new finding part of the active work. Follow `ghi-close`'s evidence-based expansion rule.
 - **Never omit a secondary label whose Step-1 predicate fired.** Missing `runtime` on a runtime-touching GHI silently drops it from `gz patch release` qualification; missing `security` defeats the Gate-5 walkthrough trigger; missing `eval-feedback` breaks the commit-trailer requirement under ADR-0.0.26. Secondary labels are not optional triage hints — they are mechanical inputs to downstream gates.
 - **Never call `gh issue create` outside this skill.** Bypassing `/ghi-author` skips Step 0's prior-art lookup, the only defense against sibling-cut duplicates. The binding rule is `AGENTS.md` § Behavior Rules (the GHI-authoring rule; rationale in `docs/governance/behavior-rules.md` § Always #13). Cross-repo filing goes through `gz issue file`, which itself must run Step 0's pre-flight against the target repository before delegating to `gh issue create`.
 

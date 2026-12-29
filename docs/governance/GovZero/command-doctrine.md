@@ -68,8 +68,10 @@ Ruled whole by the operator on 2026-10-10: 'it stands, add the seventh'.
   ([§ 13.5](../ieee/requirements-model.md#135-terms-of-art)), binds one work package and carries
   the role's auspices. *(Line 2; the term named in full, amended 2026-12-09 to the requirements
   model's one home.)*
-- **Release.** The captain's signature on what ships; in gzkit, Gate 5 attestation, which is
-  return to service. *(Line 6; `AGENTS.md` § Gate Covenant; 14 CFR § 43.9 as landed.)*
+- **Release.** The captain's signature on what ships; in gzkit, Gate 5 attestation, at each order.
+  Return to service is a separate act: the operator's own words closing the return to service
+  package. *(Line 6; the [charter](charter.md), Gate 5; 14 CFR § 43.9 as landed. Corrected
+  2026-12-29: it had read Gate 5 as return to service.)*
 
 ## The command doctrine
 

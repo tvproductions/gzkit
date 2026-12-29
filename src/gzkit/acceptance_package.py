@@ -68,7 +68,7 @@ def is_order_id(identifier: str) -> bool:
     return re.fullmatch(ORDER_ID_PATTERN, identifier) is not None
 
 
-def is_run_id(identifier: str) -> bool:
+def is_work_id(identifier: str) -> bool:
     """Say whether an acceptance id names a package or an order, never an OBPI.
 
     Returns:
@@ -90,7 +90,7 @@ def binds_by_mutation(obligation_id: str) -> bool:
     return re.fullmatch(REQ_ID_PATTERN, obligation_id) is not None
 
 
-def departed_reqs(ledger: Ledger, run_id: str) -> set[str]:
+def departed_reqs(ledger: Ledger, work_id: str) -> set[str]:
     """Read the REQs a `departure` exit moved out of the package or order (ruling 12).
 
     An order's exits are its own, as its block is (RP-12 ruling 59).
@@ -99,10 +99,10 @@ def departed_reqs(ledger: Ledger, run_id: str) -> set[str]:
         Those REQ ids, which the package or order no longer owes.
 
     """
-    reader = order_rows if is_order_id(run_id) else package_rows
+    reader = order_rows if is_order_id(work_id) else package_rows
     return {
         str(row.extra["req"])
-        for row in reader(ledger, "work_package_unblocked", run_id)
+        for row in reader(ledger, "work_package_unblocked", work_id)
         if row.extra.get("exit_taken") == "departure" and row.extra.get("req")
     }
 
@@ -202,26 +202,26 @@ def order_contract(catalog: Catalog, ledger: Ledger, order_id: str) -> PackageCo
     )
 
 
-def inspections_only(ledger: Ledger, run_id: str) -> bool:
-    """Say whether acceptance on *run_id* admits its inspections alone (RP-12 ruling 248).
+def inspections_only(ledger: Ledger, work_id: str) -> bool:
+    """Say whether acceptance on *work_id* admits its inspections alone (RP-12 ruling 248).
 
     Returns:
         True for a frozen order, whose acceptance opens only for an (I) review.
 
     """
-    return is_order_id(run_id) and order_state(ledger, run_id) == "frozen"
+    return is_order_id(work_id) and order_state(ledger, work_id) == "frozen"
 
 
-def run_contract(catalog: Catalog, ledger: Ledger, run_id: str) -> PackageContract:
+def run_contract(catalog: Catalog, ledger: Ledger, work_id: str) -> PackageContract:
     """Build the acceptance contract of a package or an order.
 
     Returns:
         The contract.
 
     """
-    if is_order_id(run_id):
-        return order_contract(catalog, ledger, run_id)
-    return package_contract(catalog, ledger, run_id)
+    if is_order_id(work_id):
+        return order_contract(catalog, ledger, work_id)
+    return package_contract(catalog, ledger, work_id)
 
 
 def package_contract(catalog: Catalog, ledger: Ledger, work_package: str) -> PackageContract:

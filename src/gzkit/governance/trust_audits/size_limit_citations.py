@@ -72,6 +72,7 @@ import re
 import tokenize
 from typing import TYPE_CHECKING
 
+from gzkit.core.domain.identifiers import RpRecordId
 from gzkit.core.validation_rules import ValidationError
 from gzkit.governance.trust_audits.prose_fence import live_files, missing_roots
 
@@ -99,7 +100,7 @@ ROOT_FILES = ("AGENTS.md", "CLAUDE.md", "README.md")
 SUFFIXES = (".md", ".py", ".jsonl")
 SKIPPED_PARTS = ("proofs", "archive")
 #: A path part naming a dated record: an ISO date, or a drydock `harbor-` record.
-DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-|^RP-\d{4}-")
+DATED_RECORD = re.compile(rf"\d{{4}}-\d{{2}}-\d{{2}}|^harbor-|^{RpRecordId.body()}")
 #: Dated records with no date in their name, from the #1366 re-review's boundary.
 DATED_RECORD_FILES = (
     "docs/governance/rule-version-history.md",
