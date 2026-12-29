@@ -11,7 +11,7 @@ The ledger, receipts, handoffs, insights, bug reports and dated pages are record
 | *W12*, *U6*, *T30* | a decision, correction or question in `drydock-taxonomy.md` |
 | *O3*, *tranche 2*, *act 4*, *Path 1* | a slice of a package's work, described on that package's page |
 | *fix cycle*, `fix_cycles` | *rework*, `reworks` |
-| *task card* | *task* |
+| a card for a *task* | a *task*; the word *card* was dropped |
 | a numbered line of the contract, or a section it no longer has | the same line in `harbor-pilotage-history-2026-12-29.md` |
 
 Current terms are defined in the [requirements model, § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14).
