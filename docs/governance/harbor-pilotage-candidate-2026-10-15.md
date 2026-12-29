@@ -44,6 +44,7 @@ This contract is the specification of the return to service package `RTS-0001-ha
 **Suspended until the exit:**
 
 - Every guard outside the floor is advisory.
+- The maintenance lease runs a week at a time.
 - The long checks do not run: the slow commit and push hooks, and `gz check` at push.
 - The agent may cut and run repair orders without a separate initiation for each.
 - No OBPI is initiated or completed.
@@ -144,8 +145,11 @@ In this order, with no earlier exit:
 1. **The eight steps and the exit work are done,** and every blocking line is cleared on its evidence.
 2. **The exit conditions below read true.**
 3. **The sea trial passes.** One real piece of new work runs from the catalog to a release, and one real repair runs from an issue to a release, both through the new structure. The operator decides whether the system holds. If not, each deficiency becomes a blocking line. *(Decision 4 is open.)*
-4. **The operator ratifies the handback,** in return-to-service words.
-5. **`gz mx exit` runs on those words.** It re-runs `gz check --full` with every guard at full strength. Red keeps the drydock open; green closes `RTS-0001`. *(Decision 3 is open.)*
+4. **Acceptance preparation is done.** This is the work of turning the lights back on. Every alarm is run at full strength while the drydock is still open, the overdue chores are run, and the skills are reviewed. What they turn up is fixed, carried by name, or dropped by the operator. The operator sees what turning the lights back on will mean before approving anything.
+5. **The operator approves the handback,** in return-to-service words. The drydock stays open until then.
+6. **`gz mx exit` runs on those words.** It runs the full set of checks, `gz check --full`, with every guard at full strength. Red keeps the drydock open; green closes `RTS-0001`.
+
+Ruled 2026-12-29 (operator, verbatim: *"The dry dock stays open until I approve the handback. Full stop."* and *"We might even just say fixing all kinds of crap as a condition of turning the lights back on."*). The way of working in the drydock is expected to become the normal one: preparation brings a check back only where it earns its place.
 
 ### Exit conditions
 
@@ -194,7 +198,6 @@ Asked one at a time. Each shows the recommended answer, and none is in force unt
 
 | # | Question | Recommended |
 |---|---|---|
-| 3 | The contract holds the drydock open until the handback is ratified, but `gz mx exit` closes it at once. Which gives way? | Ratify first, then run the command. This needs only #1271's repair |
 | 4 | Must the sea trial run new work and a repair end to end, or is a working session enough? | Both: the end-to-end run, judged in a working session. The Operator Addendum is the new work and `RO-0003` the repair |
 | 5 | Do the tests that name no requirement get requirements before the exit? | No. Hold them all in the baseline, which shrinks as requirements are admitted |
 | 6 | May the withdrawn `OUT-0001` stay in the catalog beside its replacement? | Yes. Withdrawal keeps history whole |
@@ -205,7 +208,7 @@ Lines 3077 and 3079 also need a ruling on which of their gaps still matter.
 
 ## List of discrepancies
 
-The number on each line is its line number in [the history](harbor-pilotage-history-2026-12-29.md), which never changes. **The full wording there, *cleared when* included, decides whether a line is cleared.** The cleared lines are there too. Two more lines block from the ledger, `DSC-0021` and `DSC-0022`, both exit work; new lines go on the ledger, through `gz wp discrepancy`.
+The number on each line is its line number in [the history](harbor-pilotage-history-2026-12-29.md), which never changes. **The full wording there, *cleared when* included, decides whether a line is cleared.** The cleared lines are there too. Four more lines block from the ledger, all exit work: `DSC-0021` and `DSC-0022`, the exit command's full set of checks (#1271), and acceptance preparation. New lines go on the ledger, through `gz wp discrepancy`.
 
 ### Step 1, tidy up
 

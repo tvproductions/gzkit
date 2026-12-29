@@ -22,7 +22,7 @@ from tests.commands.common import SilencedConsoleTestCase
 from tests.mx.held import enter_with_rts, git_project
 
 _BASE = datetime(2026, 1, 1, 0, 0, 0, tzinfo=UTC)
-_LEASE = timedelta(minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES)
+_LEASE = timedelta(minutes=lock_manager.MX_LEASE_MINUTES)
 
 
 def _opened(session_id: str) -> dict[str, Any]:
@@ -57,7 +57,7 @@ def _renewed(session_id: str, at: datetime) -> dict[str, Any]:
         "session_id": session_id,
         "attestor": "g0",
         "renewed_at": at.isoformat(),
-        "lease_minutes": lock_manager.DEFAULT_LOCK_TTL_MINUTES,
+        "lease_minutes": lock_manager.MX_LEASE_MINUTES,
     }
 
 
@@ -93,7 +93,7 @@ class TestLeaseExpiryBooking(unittest.TestCase):
         self.assertEqual(second, [])
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["session_id"], "s1")
-        self.assertEqual(rows[0]["lease_minutes"], lock_manager.DEFAULT_LOCK_TTL_MINUTES)
+        self.assertEqual(rows[0]["lease_minutes"], lock_manager.MX_LEASE_MINUTES)
         self.assertEqual(rows[0]["opened_at"], _BASE.isoformat())
 
     def test_a_renewed_lease_is_booked_again_only_when_it_expires_again(self) -> None:
@@ -164,7 +164,7 @@ class TestLeaseExpiryBooking(unittest.TestCase):
                     session_id="s1",
                     claimed_at=_BASE.isoformat(),
                     branch="main",
-                    ttl_minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES,
+                    ttl_minutes=lock_manager.MX_LEASE_MINUTES,
                 ),
             )
             lease.book_lease_expiries(root, now=_BASE + 2 * _LEASE)
@@ -210,7 +210,7 @@ class TestOneLeaseKey(SilencedConsoleTestCase):
                 session_id="earlier",
                 claimed_at=claimed.isoformat(),
                 branch="main",
-                ttl_minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES,
+                ttl_minutes=lock_manager.MX_LEASE_MINUTES,
             ),
         )
 
@@ -267,7 +267,7 @@ class TestReaperLeavesAnOpenHangarsLock(unittest.TestCase):
                 session_id="s1",
                 claimed_at=(datetime.now(UTC) - 2 * _LEASE).isoformat(),
                 branch="main",
-                ttl_minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES,
+                ttl_minutes=lock_manager.MX_LEASE_MINUTES,
             ),
         )
 

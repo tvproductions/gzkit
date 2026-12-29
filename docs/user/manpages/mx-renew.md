@@ -59,7 +59,7 @@ Observed in a scratch project whose hangar was opened and whose lease then ran o
 $ uv run gz mx renew --attestor g0
 Lease expiry booked. The lease of session 5c7bf21b-3c12-4092-866b-1eef7444e87f
 ran out before this renewal; its expiry is booked once, never an eviction.
-Lease renewed. session_id=5c7bf21b-3c12-4092-866b-1eef7444e87f, lease=24h,
+Lease renewed. session_id=5c7bf21b-3c12-4092-866b-1eef7444e87f, lease=168h,
 attestor=g0. No guards were run; `gz mx exit` remains the full-strength gate.
 ```
 

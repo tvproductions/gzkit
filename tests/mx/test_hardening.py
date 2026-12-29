@@ -90,7 +90,7 @@ class TestTtlMaxOpen(unittest.TestCase):
                 _write_ledger(root, [_opened("s1", _BASE)])
                 if held is not None:
                     marker.write(held, root)
-                result = hardening.ttl_max_open_status(root, now=_BASE + timedelta(hours=30))
+                result = hardening.ttl_max_open_status(root, now=_BASE + timedelta(days=8))
                 self.assertIn("s1", result.flagged_sessions)
                 self.assertEqual(result.emitted_level, levels.WARNING)
                 self.assertFalse(result.grounds)
@@ -99,7 +99,7 @@ class TestTtlMaxOpen(unittest.TestCase):
     def test_the_hangar_lease_is_the_session_lock_ttl(self) -> None:
         """One lease, as in the token block: the hangar reads the lock rail's TTL.
 
-        The TTL is moved under the guard, so a guard that kept its own 24h constant
+        The TTL is moved under the guard, so a guard that kept its own constant
         would still flag at 30 minutes and fail here.
         """
         from unittest.mock import patch
@@ -109,7 +109,7 @@ class TestTtlMaxOpen(unittest.TestCase):
 
         with (
             TemporaryDirectory() as tmp,
-            patch.object(lock_manager, "DEFAULT_LOCK_TTL_MINUTES", 60),
+            patch.object(lock_manager, "MX_LEASE_MINUTES", 60),
         ):
             root = Path(tmp)
             _write_ledger(root, [_opened("s1", _BASE)])
@@ -159,7 +159,7 @@ class TestTtlMaxOpen(unittest.TestCase):
             root = Path(tmp)
             _write_ledger(root, [_opened("s1", _BASE)])
             marker.write(Marker(session_id="s1"), root)  # hangar open
-            now = _BASE + timedelta(hours=30)  # past the 24h TTL
+            now = _BASE + timedelta(days=8)  # past the week's lease
             result = hardening.ttl_max_open_status(root, now=now)
 
         self.assertIn("s1", result.flagged_sessions)
@@ -248,8 +248,8 @@ class TestDebtAging(unittest.TestCase):
         self.assertEqual(levels_seen, sorted(levels_seen))
 
     @covers("REQ-0.0.74-14-03")
-    def test_the_debt_rungs_are_fractions_of_the_lease(self) -> None:
-        """A quarter of the lease is NOTICE and a half warns, whatever the lease is."""
+    def test_the_debt_rungs_are_fractions_of_a_day(self) -> None:
+        """A quarter of a day is NOTICE and a half warns, whatever the lease is."""
         from unittest.mock import patch
 
         from gzkit import lock_manager
@@ -343,7 +343,7 @@ class TestDebtAgesPerContract(unittest.TestCase):
 
     @covers("REQ-0.0.74-14-03")
     def test_a_cycle_under_the_same_contract_keeps_the_debt(self) -> None:
-        # 21 h is past half the 24 h lease; the second session alone is 1 h old.
+        # 21 h is past half a day; the second session alone is 1 h old.
         self.assertEqual(self._after_cycle(self._CONTRACT), (21.0, levels.WARNING))
 
     @covers("REQ-0.0.74-14-03")
@@ -441,13 +441,13 @@ class TestStructuralFence(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            # One open session aged 30h, no marker file on disk. From this fixture
+            # One open session aged eight days, no marker file on disk. From this fixture
             # the REQ semantics fix each guard's emitted level without consulting
             # the guard: TTL past the lease → WARNING; debt aged past the lease →
             # WARNING; ledger-open + marker-missing → ERROR; no marker → release
             # guard emits INFO.
             _write_ledger(root, [_opened("s1", _BASE)])
-            now = _BASE + timedelta(hours=30)
+            now = _BASE + timedelta(days=8)
             cases = (
                 (hardening.ttl_max_open_status(root, now=now), "mx-ttl-max-open", levels.WARNING),
                 (hardening.debt_aging_status(root, now=now), "mx-debt-aging", levels.WARNING),

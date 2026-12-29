@@ -26,9 +26,13 @@ if TYPE_CHECKING:
 
 
 # Canonical default lock TTL: 24 hours (token-block-discipline.md § Sub-Invariant 4).
-# Single source of truth for the CLI claim default, the preflight expiry fallback, and
-# the MX session lock, so the value cannot drift between sites (GHI #604).
+# Single source of truth for the CLI claim default and the preflight expiry fallback, so
+# the value cannot drift between sites (GHI #604).
 DEFAULT_LOCK_TTL_MINUTES = 24 * 60
+
+# The maintenance lease: one week (operator, 2026-12-29: "change the maintenance lease for
+# like a week"). Single source of truth for the MX session lock, its expiry and its renewal.
+MX_LEASE_MINUTES = 7 * 24 * 60
 
 
 class _LedgerSink(Protocol):

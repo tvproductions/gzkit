@@ -4,8 +4,8 @@ Derived from GHI #604 ("token-block TTL default contradiction: canon 24h vs CLI
 --ttl 120m") and token-block-discipline.md § Sub-Invariant 4 (Default TTL: 24 hours).
 
 The canon is 24 hours. There must be a single source of truth (`DEFAULT_LOCK_TTL_MINUTES`)
-that the CLI claim default, the preflight expiry fallback, and the MX session lock all
-reference — so the value cannot drift between sites (the defect this fixes).
+that the CLI claim default and the preflight expiry fallback reference, so the value cannot
+drift between sites. The maintenance lease has its own constant, one week.
 """
 
 import json
@@ -14,9 +14,9 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gzkit.commands.mx_cmd import _DEFAULT_TTL_MINUTES
+from gzkit.commands.mx_cmd import _LEASE_MINUTES
 from gzkit.commands.preflight import _find_expired_locks
-from gzkit.lock_manager import DEFAULT_LOCK_TTL_MINUTES
+from gzkit.lock_manager import DEFAULT_LOCK_TTL_MINUTES, MX_LEASE_MINUTES
 
 
 class TestLockTtlCanon(unittest.TestCase):
@@ -46,9 +46,10 @@ class TestLockTtlCanon(unittest.TestCase):
             self.assertEqual(expired, [])
 
     def test_mx_session_lock_ttl_tracks_canon(self) -> None:
-        # mx_cmd's session-lock TTL declares it matches the OBPI lock TTL; it must
-        # reference the same canon constant so the two cannot drift apart.
-        self.assertEqual(_DEFAULT_TTL_MINUTES, DEFAULT_LOCK_TTL_MINUTES)
+        # The operator set the maintenance lease to a week on 2026-12-29; the MX session
+        # lock reads that one constant, apart from the OBPI lock's 24 hours.
+        self.assertEqual(MX_LEASE_MINUTES, 7 * 24 * 60)
+        self.assertEqual(_LEASE_MINUTES, MX_LEASE_MINUTES)
 
 
 if __name__ == "__main__":

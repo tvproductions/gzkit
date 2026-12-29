@@ -34,9 +34,8 @@ from gzkit import lock_manager
 from gzkit.ledger import Ledger
 from gzkit.mx import checkpoint, disposition, levels, marker
 
-# Hangar bounds. The lease is the session lock's TTL on the token rail, read from
-# lock_manager at call time and never restated here: one definition, as in the
-# token block (.gzkit/rules/token-block-discipline.md § Sub-Invariant 4; GHI #1257).
+# Hangar bounds. The lease is the MX session lock's TTL, read from lock_manager at call
+# time and never restated here (GHI #1257).
 # The hangar is single-occupancy, so more than one open session is a hard breach.
 _MAX_OPEN = 1
 
@@ -146,8 +145,8 @@ def lease_starts(root: Path) -> dict[str, str]:
 
 
 def lease_hours() -> float:
-    """Return the hangar's lease in hours: the session lock's TTL on the token rail."""
-    return lock_manager.DEFAULT_LOCK_TTL_MINUTES / 60
+    """Return the hangar's lease in hours: the MX session lock's TTL."""
+    return lock_manager.MX_LEASE_MINUTES / 60
 
 
 def age_hours(opened_at: str, now: datetime) -> float:
@@ -247,18 +246,18 @@ def normal_release_blocked(root: Path | None = None) -> ReleaseLockResult:
 def _debt_level(age: float) -> int:
     """Map the oldest open session's age to a rising, never-grounding level.
 
-    The rungs are fractions of the lease: a quarter is NOTICE, a half warns. The top
+    The rungs are fractions of a day, whatever the lease: a quarter is NOTICE, a half warns. The top
     rung is WARNING, never a grounding level: debt past the lease announces at full
     volume and blocks nothing, exit included (GHI #1257, operator ruling 2026-10-18).
 
     Returns:
-        WARNING at half the lease or more, NOTICE at a quarter or more, otherwise INFO.
+        WARNING at half a day or more, NOTICE at a quarter or more, otherwise INFO.
 
     """
-    lease = lease_hours()
-    if age >= lease / 2:
+    day = lock_manager.DEFAULT_LOCK_TTL_MINUTES / 60
+    if age >= day / 2:
         return levels.WARNING
-    if age >= lease / 4:
+    if age >= day / 4:
         return levels.NOTICE
     return levels.INFO
 

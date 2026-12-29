@@ -24,7 +24,7 @@ from gzkit.mx.lease import book_lease_expiries
 from tests.commands.common import SilencedConsoleTestCase
 from tests.mx.held import enter_with_rts
 
-_LEASE = timedelta(minutes=lock_manager.DEFAULT_LOCK_TTL_MINUTES)
+_LEASE = timedelta(minutes=lock_manager.MX_LEASE_MINUTES)
 
 
 def _open_session(tmp: str) -> Path:

@@ -108,10 +108,9 @@ def _entry_refusal_message(existing: LockData | None) -> str:
     )
 
 
-# Session-lock TTL tracks the canonical OBPI lock TTL via the shared constant (the
-# marker is the real session truth, not the lock; the lock serializes concurrent
-# entry only). Sharing the constant keeps the two from drifting apart (GHI #604).
-_DEFAULT_TTL_MINUTES = lock_manager.DEFAULT_LOCK_TTL_MINUTES
+# The session lock's TTL is the maintenance lease (the marker is the real session truth,
+# not the lock; the lock serializes concurrent entry only).
+_LEASE_MINUTES = lock_manager.MX_LEASE_MINUTES
 
 # Ledger path relative to project root (parallel to marker.py's _LEDGER_RELPATH).
 _LEDGER_RELPATH = (".gzkit", "ledger.jsonl")
@@ -421,7 +420,7 @@ def mx_enter_cmd(
         session_id=session_id,
         claimed_at=datetime.now(UTC).isoformat(),
         branch=lock_manager.current_branch(),
-        ttl_minutes=_DEFAULT_TTL_MINUTES,
+        ttl_minutes=_LEASE_MINUTES,
     )
     # An orphan from a crashed session blocks entry forever otherwise: write_lock
     # is exclusive-creation and never consults TTL (GHI #848).
@@ -761,7 +760,7 @@ def mx_renew_cmd(attestor: str, project_root: Path | None = None) -> None:
             session_id=held.session_id,
             claimed_at=renewed_at.isoformat(),
             branch=lock_manager.current_branch(),
-            ttl_minutes=_DEFAULT_TTL_MINUTES,
+            ttl_minutes=_LEASE_MINUTES,
         ),
     )
     Ledger(root.joinpath(*_LEDGER_RELPATH)).append(
@@ -772,12 +771,12 @@ def mx_renew_cmd(attestor: str, project_root: Path | None = None) -> None:
                 "session_id": held.session_id,
                 "attestor": attestor.strip(),
                 "renewed_at": renewed_at.isoformat(),
-                "lease_minutes": _DEFAULT_TTL_MINUTES,
+                "lease_minutes": _LEASE_MINUTES,
             },
         )
     )
     console.print(
         f"[green]Lease renewed.[/green] session_id={held.session_id}, "
-        f"lease={_DEFAULT_TTL_MINUTES // 60}h, attestor={attestor.strip()}. "
+        f"lease={_LEASE_MINUTES // 60}h, attestor={attestor.strip()}. "
         "No guards were run; `gz mx exit` remains the full-strength gate."
     )

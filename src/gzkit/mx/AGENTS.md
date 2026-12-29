@@ -118,7 +118,7 @@ Witness: `tests/mx/test_checkpoint.py::TestSafeMode`, `tests/commands/test_mx_en
 ### The lease: expiry is booked and announced, never evicted
 
 - The hangar runs the token block's lifecycle; its lease is the `mx-session` lock's TTL
-  (`lock_manager.DEFAULT_LOCK_TTL_MINUTES`), one definition for both.
+  (`lock_manager.MX_LEASE_MINUTES`), one week.
 - Past the lease nothing is evicted (operator ruling 2026-10-18, verbatim *"at worst, we book
   a status at least expiry and notify"*): session start books one `mx_session_lease_expired`
   and announces it, and the lock reaper leaves an open hangar's lock in place.

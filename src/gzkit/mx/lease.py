@@ -1,7 +1,7 @@
 """MX hangar lease expiry: book a status, never evict (GHI #1257).
 
 The hangar runs the token block's lifecycle: declare entry, gain a lease, do the
-work, close. The lease is the session lock's TTL on the token rail. When an open
+work, close. The lease is the MX session lock's TTL, one week. When an open
 session outlives it, the operator ruled (2026-10-18, verbatim): "what are we going
 to do? evict? at worst, we book a status at least expiry and notify." So expiry is
 one ``mx_session_lease_expired`` ledger event per session, and nothing moves: the
@@ -62,7 +62,7 @@ def book_lease_expiries(root: Path, *, now: datetime | None = None) -> list[str]
                     "session_id": session_id,
                     "opened_at": opened_at,
                     "lease_started_at": starts[session_id],
-                    "lease_minutes": lock_manager.DEFAULT_LOCK_TTL_MINUTES,
+                    "lease_minutes": lock_manager.MX_LEASE_MINUTES,
                     "age_minutes": round(hardening.age_hours(opened_at, now) * 60, 1),
                 },
             )
