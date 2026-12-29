@@ -184,6 +184,17 @@ Done after the paths. Some can be repaired at any time.
 
 **The instructions at the exit** (operator, 2026-12-29, verbatim: *"I am already SOLD, we'll reconstruct/readd these as needed."*)**.** The old instruction files do not all return. The drydock page is replaced by one for normal service, and an old file, or a part of one, comes back only when it is needed. `DSC-0021-normal-service-instructions` holds it, in `RP-0005`, and blocks return to service.
 
+**Testing after the exit** (operator, 2026-12-29, verbatim: *"That 4-row table, that's it. That's the answer. Lock it, book it, make it etched in stone."*)**.** The page for normal service carries this table unchanged, and what returns at the exit is fitted to it:
+
+| When | What runs | How long |
+|---|---|---|
+| While working | The one test for what you are changing. That is all TDD asks for | Seconds |
+| On a push | Lint, plus tests for the code that changed | A minute or two |
+| On a schedule | The full suite; failures become a to-do list | Nobody waits |
+| Before a release | The full suite, and it must pass | Once |
+
+A check is owed again only when something it depends on changes. The GitHub run may stay, as long as nobody waits for it. This replaces the earlier ruling that the full suite stays at the gate.
+
 ### Work already authorized or decided
 
 - `RO-0004-catalog-verbs-after-entry` is open in `RP-0005`: editing, reopening and withdrawing catalog records, and the lock an order's freeze sets. It clears three lines of the work path. Its freeze, reviews and implementation each wait for the operator.

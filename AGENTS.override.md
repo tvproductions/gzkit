@@ -61,8 +61,6 @@ Current position: `uv run gz handoff resume`. Each line's detail: `docs/governan
 
 Between those points there are no per-task reviews, no failing test first, no `gz check` and no guard canaries.
 
-**Fix it, check it quickly, fix it again.** Match the check to the change: a wording change needs none, and a code change needs the one test or command that shows cause and effect. Do not run the full suite in drydock, for a commit or a push. If a tool demands more than the change deserves, stop and tell the operator. Broader checks come back once the repairs hold together as a whole, at the exit work and the sea trial.
-
 A check that breaks or undoes code to see if a test fails is a chore, under any name. If a tool demands one, stop and tell the operator.
 
 How review ends:
@@ -72,6 +70,22 @@ How review ends:
 - Three rounds is the limit. At the limit, do not offer or recommend another round. Offer: accept, waive, redesign or stop.
 
 In drydock this overrides earlier rulings on closing findings where they disagree.
+
+## How testing works
+
+The operator locked this on 2026-12-29 (*"lock it hard, etch it in stone"*). It holds in drydock and in normal service, and only the operator changes it. Where a rule, skill, handoff or tool asks for more, this table wins.
+
+| When | What runs | How long |
+|---|---|---|
+| While working | The one test for what you are changing. That is all TDD asks for | Seconds |
+| On a push | Lint, plus tests for the code that changed | A minute or two |
+| On a schedule | The full suite; failures become a to-do list | Nobody waits |
+| Before a release | The full suite, and it must pass | Once |
+
+- Fix it, check it quickly, fix it again. A wording change needs no test.
+- Never run the full suite for a commit or a push, and never wait for the GitHub run.
+- A check is owed again only when something it depends on changes.
+- If a tool demands more than this, stop and tell the operator.
 
 ## What you find along the way
 
