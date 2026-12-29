@@ -1255,7 +1255,7 @@
       "statement": "Every write to the outcome and requirement stores that follows a booked act books its finish on the ledger, so the record says when a save ended and nothing has to guess. The finish names the records written and is booked under the same lock, after the files are safely in place.",
       "criteria": [
         {
-          "state_or_input": "an admission, a lone requirement admission, a specification approval, an edit, a withdrawal or a new repair requirement is booked and its file write succeeds",
+          "state_or_input": "an admission, a lone requirement admission, a specification approval, an edit, a withdrawal or a new repair requirement is booked and its file write succeeds, a renewed approval that changes no file included",
           "required_outcome": "the ledger holds one finish row after the act, naming each record written",
           "evidence": "a test drives each verb and reads the rows in order"
         },
@@ -1265,23 +1265,23 @@
           "evidence": "a test makes the write fail for each verb and reads the ledger"
         },
         {
-          "state_or_input": "a resume writes a record its booked act left unwritten",
-          "required_outcome": "the finish is booked for that record",
+          "state_or_input": "a resume writes a record, or a booked change, that the store lacks",
+          "required_outcome": "the finish is booked for that record, and no act is booked again. The finish is the only row a resume adds; REQ-0023 criteria 7 and 8 and REQ-0024 criterion 13 are read so",
           "evidence": "a test resumes a failed write for each verb that has a resume"
         },
         {
-          "state_or_input": "a resume finds the record written as booked and no finish booked for its newest act",
+          "state_or_input": "a resume finds the record written as booked, and its newest file-writing act was booked after the first finish row and has no finish",
           "required_outcome": "the finish is booked and the verb says so; a second resume books nothing",
           "evidence": "a test runs the resume twice"
         },
         {
-          "state_or_input": "an act was booked before the first finish row on the ledger",
+          "state_or_input": "an act was booked before the first finish row on the ledger, and no finish row answers it. A finish answers the newest file-writing act booked on its record before it",
           "required_outcome": "it reads as finished when it was booked, and no old row is changed",
           "evidence": "a test reads a ledger holding old acts and one finish"
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 2,
       "supersedes": null,
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
@@ -1290,7 +1290,7 @@
     },
     {
       "id": "REQ-0029-reopen-reads-finish",
-      "statement": "The reopen exit reads when a successor requirement was first written from its finish row, and guesses nothing. A successor counts when its first finish is later than the stop. This answers DSC-0017 and DSC-0020.",
+      "statement": "The reopen exit reads when a successor requirement was first written from its finish row, and guesses nothing. A successor counts when the store holds it as last booked and the first finish answering its start is later than the stop; a start with no finish of its own is read by REQ-0028 criterion 5. A start read from a commit is never one written since. This answers DSC-0017 and DSC-0020.",
       "criteria": [
         {
           "state_or_input": "a successor was written in full before the stop, then removed and restored after it",
@@ -1300,7 +1300,7 @@
         {
           "state_or_input": "a successor was started before the stop, its write failed, and a resume finished it after the stop",
           "required_outcome": "the reopen exit takes it",
-          "evidence": "a test fails the write, stops the order, resumes and reopens"
+          "evidence": "a test fails the write, stops the order, resumes and reopens, on a ledger with no earlier finish"
         },
         {
           "state_or_input": "a successor whose write failed had its start voided before the stop, then reinstated and finished by a resume after it",
@@ -1308,13 +1308,28 @@
           "evidence": "a test voids, stops, reinstates, resumes and reopens"
         },
         {
+          "state_or_input": "a successor whose write failed was held by hand in another form at the stop, and is corrected and resumed after it",
+          "required_outcome": "the reopen exit takes it",
+          "evidence": "a test follows those steps"
+        },
+        {
+          "state_or_input": "a successor finished before the stop is edited after it",
+          "required_outcome": "the reopen exit refuses it, the finish of an edit not being the finish of a start",
+          "evidence": "a test edits an old successor after a stop"
+        },
+        {
+          "state_or_input": "the store holds a successor whose start has no finish it is owed",
+          "required_outcome": "the reopen exit refuses it and names the resume that books the finish",
+          "evidence": "a test removes the finish row"
+        },
+        {
           "state_or_input": "a stop is booked",
-          "required_outcome": "it no longer lists successors as unwritten, and a stop booked before this change that lists some still reads",
+          "required_outcome": "it no longer lists successors as unwritten; a stop booked before this change still parses, and its list is not used",
           "evidence": "a test books a stop and reads an old row"
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 3,
       "supersedes": null,
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
@@ -1326,13 +1341,13 @@
       "statement": "gz validate --catalog names every repair requirement whose start is marked unverified on every run, a run that fails on a malformed catalog file included. It extends criterion 15 of REQ-0024-catalog-edit-on-record, which stands.",
       "criteria": [
         {
-          "state_or_input": "a catalog file breaks its schema and a repair requirement holds a start marked unverified",
+          "state_or_input": "a catalog file breaks its schema or is not JSON, and a repair requirement holds a start marked unverified",
           "required_outcome": "the check exits 3 with the schema finding and still prints the advisory naming the requirement",
-          "evidence": "a test breaks one file and reads both"
+          "evidence": "a test breaks one file each way and reads both"
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 2,
       "supersedes": null,
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
@@ -1351,11 +1366,11 @@
         {
           "state_or_input": "the refused value is in a record with no booked form, or in another catalog file",
           "required_outcome": "the check exits 3 with a finding naming the file and what the model refused",
-          "evidence": "a test writes such a value in a work package record"
+          "evidence": "a test writes each case"
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 2,
       "supersedes": null,
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
