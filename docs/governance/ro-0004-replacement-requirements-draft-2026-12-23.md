@@ -266,3 +266,5 @@ None is recommended for fixing before the sign-off. None does damage in normal u
 | 19 | A closed package might read as open again after a correction (read in the code, not tried) | Save |
 
 Item numbers are the `DSC-` numbers on the list of discrepancies.
+
+The operator accepted these recommendations on 2026-12-29: "The recommendations are fine".

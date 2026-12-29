@@ -56,10 +56,12 @@ Current position: `uv run gz handoff resume`. Each line's detail: `docs/governan
 ## How an order runs
 
 1. Before the freeze, one nine-criteria review of its requirements.
-2. Build one requirement at a time: one commit per task, with its `Task:` trailer and the tests it needs. Run those tests, and leave the files you touched lint-clean.
+2. Build one requirement at a time: one commit per task, with its `Task:` trailer. Run the smallest smoke check that shows the change did what you meant, then move on. Leave the files you touched lint-clean.
 3. At the end, one independent reviewer covers the whole order in one pass. Then come the final inspection and the operator's Gate 5.
 
 Between those points there are no per-task reviews, no failing test first, no `gz check` and no guard canaries.
+
+**Fix it, check it quickly, fix it again.** Match the check to the change: a wording change needs none, and a code change needs the one test or command that shows cause and effect. Do not run the full suite in drydock, for a commit or a push. If a tool demands more than the change deserves, stop and tell the operator. Broader checks come back once the repairs hold together as a whole, at the exit work and the sea trial.
 
 A check that breaks or undoes code to see if a test fails is a chore, under any name. If a tool demands one, stop and tell the operator.
 
