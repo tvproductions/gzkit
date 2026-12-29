@@ -13791,6 +13791,13 @@
       "reason": "A new held hexagon test of step 1's outcome identity task, naming an outcome by its OUT- id wherever a record or event points at one (requirements model § 13.6; the contract's § Rulings of 2026-12-17, how an outcome is named elsewhere, and of 2026-12-18, what gz wp new --outcome accepts), in a module every test of which is held: no outcome or catalog REQ can be admitted before step 1 builds admission, so there is no REQ for it to cover yet. It takes its @covers when RP-11's REQs are admitted; its labels are present.",
       "authorized_by": "g0",
       "ruling": "A"
+    },
+    {
+      "data_file": "data/uncalled_gate_grandfather.json",
+      "identity": "validate:red_parity",
+      "reason": "The red-green check left `gz check` for the mutation-checks chore on 2026-12-29, so nothing calls it automatically, by design.",
+      "authorized_by": "g0",
+      "ruling": "A check that breaks or undoes code to see if a test fails is a chore, under any name. It never blocks an order or Gate 5."
     }
   ]
 }

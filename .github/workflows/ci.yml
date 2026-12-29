@@ -23,6 +23,12 @@ on:
       - ".gzkit/insights/**"
       - ".gzkit/ledger.jsonl"
   pull_request:
+  # The testing table's "On a schedule" row (AGENTS.override.md § How testing works):
+  # the full suite runs weekly even when nothing was pushed. Its failures are a
+  # to-do list; nobody waits for it. `paths-ignore` does not apply to a schedule.
+  schedule:
+    - cron: "0 7 * * 1" # Mondays, 07:00 UTC
+  workflow_dispatch:
 
 permissions:
   contents: read

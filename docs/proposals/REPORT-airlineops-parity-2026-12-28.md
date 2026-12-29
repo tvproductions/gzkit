@@ -6,6 +6,7 @@
 - Scanner: Codex, main-session
 - gzkit: `agents/gzkit` at `f23431db6`
 - Canonical source: unresolved
+- Overall parity status: **Unknown** (the scan stopped at root resolution)
 - Scope: GovZero governance tools, rules, policies and proof surfaces
 - Identity rule: `GovZero = AirlineOps - (AirlineOps product capabilities)`
 

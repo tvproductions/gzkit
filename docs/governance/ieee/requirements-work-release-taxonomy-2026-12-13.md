@@ -285,7 +285,7 @@ Three rules from § 12:
   - Larger work splits into more tasks. *"Nothing sits below the task"* (W37).
   - A commit names it as `Task: TASK-<n>` (RM § 13.2).
 - **Identity.** `TASK-nnnnnn-<slug>`, six digits, held in the ledger (RM § 13.2).
-- **Built today.** The prior semver TASK is built and used. The new task exists as an identifier class only. An order's unit of work today is a dispatch, `D-<16 hex>`, whose subject is `REQ@revision` (`src/gzkit/mx/work_package_run.py`).
+- **Built today.** The prior semver TASK is built and used. The new task exists as an identifier class only. An order's unit of work today is a dispatch, `D-<16 hex>`, whose subject is `REQ@revision` (`src/gzkit/work_package_run.py`).
 
 ### 2.4 The release side: what ships
 
@@ -527,7 +527,7 @@ This section is the one the operator asked for: where the structure is unclear, 
    - The level table puts the work order under the work package, as the repair order sits under the repair package (RM § 12).
    - RP-12 ruling 44 and the code refuse any order that sits in a work package *"until RP-14"* (`src/gzkit/governance/trust_audits/catalog.py`, `order_breaches`). So no construction order can exist today.
    - Canon names RP-14 as the forward migration but does not state whether every work order opens inside an initiated work package with declared outcomes, or whether a work package only groups orders after the fact.
-3. **Whether a work package keeps a freeze of its own.** The question is left to RP-5's order opening (RM § 13.4, *States*; W80, W84). Meanwhile the code gives a work package five states and a Gate 5 close (`src/gzkit/mx/work_package_ledger.py`), and § 13.1 closes it by the operator's act, with no Gate 5.
+3. **Whether a work package keeps a freeze of its own.** The question is left to RP-5's order opening (RM § 13.4, *States*; W80, W84). Meanwhile the code gives a work package five states and a Gate 5 close (`src/gzkit/work_package_ledger.py`), and § 13.1 closes it by the operator's act, with no Gate 5.
 4. **How the feature package's value is attested.**
    - The records table keeps the 2026-10-30 ruling: *"its value delivered attested by a human at the release or work package attestation"* (RM § The records).
    - § 13.1 and the contract make it *"its own named act"*, never Gate 5 (W36; C § How work moves).

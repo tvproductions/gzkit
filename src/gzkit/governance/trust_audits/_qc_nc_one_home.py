@@ -23,6 +23,28 @@ MODEL_RELPATH = Path("docs") / "governance" / "ieee" / "requirements-model.md"
 #: The live page a fixture defines its member in.
 PLANTED_RELPATH = "docs/user/terms.md"
 
+#: A small § 13 for a project that carries no requirements model, so the gate is still proven there.
+_SAMPLE_MODEL = """# Requirements model
+
+### 13. The taxonomy
+
+#### 13.1 Levels
+
+| Level | Construction | Repair |
+|---|---|---|
+| Story | Work package | Repair package |
+
+#### 13.2 Identifiers
+
+| Kind | Form | Minimum width | Record | Where it lives | Ruled by |
+|---|---|---|---|---|---|
+| `WP` | `WP-nnnn-<slug>` | 4 | work package | the catalog | W30 |
+
+#### 13.5 Terms
+
+**Retired terms.** *tranche* → repair or work order.
+"""
+
 _BACKTICKED = re.compile(r"`([^`]+)`")
 
 
@@ -48,6 +70,12 @@ def _table_rows(text: str, section: str, header: str) -> list[list[str]]:
     return rows
 
 
+def _model_text() -> str:
+    """Return the project's requirements model, or the sample where the project has none."""
+    model = Path.cwd() / MODEL_RELPATH
+    return model.read_text(encoding="utf-8") if model.is_file() else _SAMPLE_MODEL
+
+
 def one_home_population() -> list[str]:
     """Return § 13.1's levels and records and § 13.2's forms, from the live model.
 
@@ -56,7 +84,7 @@ def one_home_population() -> list[str]:
         de-duplicated in order.
 
     """
-    text = (Path.cwd() / MODEL_RELPATH).read_text(encoding="utf-8")
+    text = _model_text()
     members: list[str] = []
     for cells in _table_rows(text, "#### 13.1 ", "| Level |"):
         members.append(cells[0])
@@ -70,7 +98,7 @@ def one_home_population() -> list[str]:
 
 def _root(slug: str, definition: str, baseline_rows: list[dict[str, object]]) -> Path:
     root = create_fixture_tempdir(prefix=f"gzkit-qc-nc-{slug}-")
-    model = (Path.cwd() / MODEL_RELPATH).read_text(encoding="utf-8")
+    model = _model_text()
     baseline = {"_doc": "Negative-control fixture (RP-0002).", "sites": baseline_rows}
     for path, content in (
         (root / MODEL_RELPATH, model),

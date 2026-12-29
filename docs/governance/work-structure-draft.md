@@ -33,10 +33,10 @@ The operator, 2026-11-03: *"the table needs to kept and associated as canon - it
 
 | Work level | Construction | Repair | Succeeds | Decides | Who | Closed by |
 |---|---|---|---|---|---|---|
-| **Epic** | Feature package `FP-` | Return to service package `RTS-` | nothing (new) | why, and the measure of success: value delivered, or seaworthiness | Operator | FP: the value attestation. RTS: the operator's return-to-service words. Each a named act, never Gate 5 (W32, W36) |
-| **Story** | Work package `WP-` | Repair package `RP-` | the mADR | the cohesive grouping of orders; scope and footprint; initiation | Operator | the operator's separate act, no Gate 5 decision; a repair package on a read of its orders' final inspections and Gate 5s (W36, W85) |
-| **Order** | Work order `WO-` | Repair order `RO-` | the OBPI | the binding of REQs (or FIXes) to tasks, and their order; the order freeze; inspection and buy-back; **Gate 5** | Coordinator, inspector, operator | Gate 5: proceed, redirect, pause or terminate. A *line* repair order closes on the independent reviewer's confirmation instead (W36, W79) |
-| **Action** | Task `TASK-` | Task `TASK-` | the TASK | one recorded action, its measure, its (V) mark | Craftsman | one commit with its `Task:` trailer; nothing sits below the task (W37) |
+| **Epic** | Feature package `FP-` | Return to service package `RTS-` | nothing (new) | why, and the measure of success: value delivered, or seaworthiness | Operator | FP: the value attestation. RTS: the operator's return-to-service words. Each a named act, never Gate 5 (W32, W36); [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| **Story** | Work package `WP-` | Repair package `RP-` | the mADR | the cohesive grouping of orders; scope and footprint; initiation | Operator | the operator's separate act, no Gate 5 decision; a repair package on a read of its orders' final inspections and Gate 5s (W36, W85); [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| **Order** | Work order `WO-` | Repair order `RO-` | the OBPI | the binding of REQs (or FIXes) to tasks, and their order; the order freeze; inspection and buy-back; **Gate 5** | Coordinator, inspector, operator | Gate 5: proceed, redirect, pause or terminate. A *line* repair order closes on the independent reviewer's confirmation instead (W36, W79); [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| **Action** | Task `TASK-` | Task `TASK-` | the TASK | one recorded action, its measure, its (V) mark | Craftsman | one commit with its `Task:` trailer; nothing sits below the task (W37); [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 
 Sources: RM:346-351, 410-415; RWO:528-533. Successions, operator 2026-11-03: *"work package is the mADR successor, the WO is the OBPI successor"* (RWO:475); *"I'm saying that the WO IS the OBPI, which is a correction"* (RWO:447). The epic, operator: *"A wins because you elevate the feature pack to "epic" and keep the WP (mADR) as a story"* (RWO:500-513).
 
@@ -76,13 +76,13 @@ Operator: *"the inputs are different, but execuation patterns are not"* (RWO:140
 | REQ | catalog, under an outcome | one atomic obligation: what must be true; what work orders bind and `@covers` proves | `REQ-nnnn-<slug>`, area-free | `data/catalog/reqs.json` | model only; 0 catalog REQs |
 | FIX | repair requirement | what must hold again: the REQ's shape and proof path, answering exactly one GitHub issue, living in one repair order | `FIX-nnnn-<slug>` | `data/catalog/fixes.json` | no (a repair REQ stands in) |
 | Feature file | proof of user-facing behaviour | the executable behaviour of one user-facing outcome; each scenario tagged with the REQ it proves | the outcome's code as a tag, `@SES1.4` | `features/` | legacy form (tagged by legacy REQ ids) |
-| Feature package | construction epic | a list of catalog outcomes and the story of why they belong together and the value they bring | `FP-nnnn-<slug>` | not yet named (RP-4) | no |
-| Return to service package | repair epic | one per opening of the out-of-service flag: why the vessel is out of service, its specification and the packages it carries | `RTS-nnnn-<slug>` | `data/catalog/return_to_service.json` | yes; `RTS-0001-harbor-pilotage` open |
-| Work package | construction story | a cohesive grouping of work orders drawing REQs from its declared outcomes; the mADR's successor | `WP-nnnn-<slug>` (first is `WP-0002`) | `data/catalog/work_packages.json`, kind `work` | machinery built to the older shape; 0 held |
-| Repair package | repair story | the repair grouping: repair orders and the GitHub issues their FIXes answer | `RP-nnnn-<slug>` | `data/catalog/work_packages.json`, kind `repair` | yes; `RP-0000` to `RP-0015` |
-| Work order | construction order | which REQs marry which tasks, in what order; its own freeze, inspection, buy-back and Gate 5; the OBPI's successor | `WO-nnnn-<slug>` | `data/catalog/orders.json` | no: the validator refuses an order in a work package |
-| Repair order | repair order | the work order's mirror, binding FIXes | `RO-nnnn-<slug>` | `data/catalog/orders.json` | yes, binding repair REQs; `RO-0001`, `RO-0002` |
-| Task | action, both sides | one recorded action sized to an agent's context: one commit, one trailer, driving one REQ or FIX | `TASK-nnnnnn-<slug>` (six digits) | the ledger | no: tasks run in the legacy OBPI form |
+| Feature package | construction epic | a list of catalog outcomes and the story of why they belong together and the value they bring | `FP-nnnn-<slug>` | not yet named (RP-4) | no; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Return to service package | repair epic | one per opening of the out-of-service flag: why the vessel is out of service, its specification and the packages it carries | `RTS-nnnn-<slug>` | `data/catalog/return_to_service.json` | yes; `RTS-0001-harbor-pilotage` open; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work package | construction story | a cohesive grouping of work orders drawing REQs from its declared outcomes; the mADR's successor | `WP-nnnn-<slug>` (first is `WP-0002`) | `data/catalog/work_packages.json`, kind `work` | machinery built to the older shape; 0 held; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair package | repair story | the repair grouping: repair orders and the GitHub issues their FIXes answer | `RP-nnnn-<slug>` | `data/catalog/work_packages.json`, kind `repair` | yes; `RP-0000` to `RP-0015`; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work order | construction order | which REQs marry which tasks, in what order; its own freeze, inspection, buy-back and Gate 5; the OBPI's successor | `WO-nnnn-<slug>` | `data/catalog/orders.json` | no: the validator refuses an order in a work package; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair order | repair order | the work order's mirror, binding FIXes | `RO-nnnn-<slug>` | `data/catalog/orders.json` | yes, binding repair REQs; `RO-0001`, `RO-0002`; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Task | action, both sides | one recorded action sized to an agent's context: one commit, one trailer, driving one REQ or FIX | `TASK-nnnnnn-<slug>` (six digits) | the ledger | no: tasks run in the legacy OBPI form; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | Release Package | shipping | the cart for one release: which outcomes (and repair packages) a version is planned to carry; mutable while a target | `GZ-<maj>.<min>.<patch>-<slug>`; `GZ-<version>` resolves | not yet named (RP-4) | no |
 | Release record | shipping, Layer 2 | the shipped claim: the version, its members, and the completed orders that delivered them | ledger event `release_recorded` | the ledger | no |
 | ADR | decision, peer of the catalog | one architecture decision: context, alternatives, consequences, status, supersession | `ADR-nnnn-<slug>`; edition `ADR-nnnn-nnn` | not yet named (RP-6) | no: live ADRs are the legacy `ADR-x.y.z` |
@@ -303,17 +303,17 @@ Each card states what canon rules. Where the code or a page disagrees, the card 
 | Outcome | owns | REQ | 1 to many | `member_of`; a REQ belongs to exactly one outcome | RM:136-138 |
 | Outcome | depends on | outcome, gate, `external:<slug>` | many to many | explicit, acyclic; readiness derives only from these edges | RM:186-189 |
 | ADR | governs | outcome | many to many | `governed_by` on the outcome | RM:255 |
-| Feature package | lists | outcome | 1 to many; an outcome in at most one FP *for now* | revisit on the first outcome that belongs to two stories | RM:36; FR:235-246 |
-| Work package | declares | outcome | 1 to many | set at initiation; widening is a revision | W20 |
-| Work package | holds | work order | 1 to many | | RM:38 |
-| Work order | binds | REQ | 1 to many; a REQ in at most one open order | listed, fixed at the order freeze | W21 |
-| Repair package | carries | GitHub issue | 1 to many | its problem reports | W39 |
+| Feature package | lists | outcome | 1 to many; an outcome in at most one FP *for now* | revisit on the first outcome that belongs to two stories | RM:36; FR:235-246; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work package | declares | outcome | 1 to many | set at initiation; widening is a revision | W20; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work package | holds | work order | 1 to many | | RM:38; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work order | binds | REQ | 1 to many; a REQ in at most one open order | listed, fixed at the order freeze | W21; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair package | carries | GitHub issue | 1 to many | its problem reports | W39; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | GitHub issue | answered by | FIX | 1 to many; each FIX answers exactly one issue | | W9 |
-| Repair package | holds | repair order | 1 to many | | RM:41 |
-| Repair order | binds | FIX | 1 to many; a FIX lives in exactly one order for life | the FIX names its order, never a package | W8, W13 |
-| Task | drives | REQ or FIX | many to 1 | its parent; the start event names the order | W22 |
+| Repair package | holds | repair order | 1 to many | | RM:41; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair order | binds | FIX | 1 to many; a FIX lives in exactly one order for life | the FIX names its order, never a package | W8, W13; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Task | drives | REQ or FIX | many to 1 | its parent; the start event names the order | W22; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | Commit | lands | task | 1 to 1 | `Task: TASK-<n>` trailer | RM:495 |
-| Task | recorded by | maintenance record entry | 1 to 1 | | W37, W50 |
+| Task | recorded by | maintenance record entry | 1 to 1 | | W37, W50; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | RTS package | carries | work package, repair package | 1 to many; a package in at most one RTS | add-only | RM:438; code |
 | Release Package | plans | outcome, feature package (whole or part), repair package | many to many | membership is mutable while a target | RM:228-231; C:191 |
 | Release record | names | completed work order | 1 to many | including those of an incomplete work package | RM:366-367 |
@@ -331,12 +331,12 @@ Each card states what canon rules. Where the code or a page disagrees, the card 
 |---|---|---|---|---|
 | Outcome | queued → designing → specified → planned → in_progress → implemented → reviewed → verified → validated → released; blocked, deferred; withdrawn | `released` from the release record; `validated` derived | operator admits; release records | RM:160-173 |
 | REQ / FIX proof | UNKNOWN, SATISFIED, UNSATISFIED | none: proof only | — | RM:175-184 |
-| Feature package | draft → (out of draft) → closed | value attestation | operator | W36, W73, W74 |
+| Feature package | draft → (out of draft) → closed | value attestation | operator | W36, W73, W74; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | RTS package | open → closed | return-to-service words ratifying the handback | operator | W32, W48 |
-| Work package | initiated → frozen → commenced → accepted → closed (own freeze: open) | separate act, no Gate 5 decision | operator | W36; RM:626-628 |
-| Repair package | initiated → closed | separate act on a read of its orders | operator | W85; ro12 ruling 44 |
+| Work package | initiated → frozen → commenced → accepted → closed (own freeze: open) | separate act, no Gate 5 decision | operator | W36; RM:626-628; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair package | initiated → closed | separate act on a read of its orders | operator | W85; ro12 ruling 44; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | Work order / repair order | opened → frozen → commenced → accepted → closed | Gate 5 (proceed, redirect, pause, terminate); line repair order: reviewer's confirmation | operator; independent reviewer | W36, W79 |
-| Task | started → landed | one commit with its trailer | craftsman | W22, W37 |
+| Task | started → landed | one commit with its trailer | craftsman | W22, W37; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | Tag | issued → hung → clearance authorized → cleared | clear by `Restoration`, never the hanger | coordinator; craftsman | ro12 ruling 6 |
 | Discrepancy | open → cleared | clearance on evidence | coordinator; QAI for an inspector's line | ro12 rulings 9, 185 |
 | ADR | proposed → Current → Retired | approval of an identified edition | operator | W75, W82 |
@@ -449,7 +449,7 @@ gate, safeguard, **interlock** (the census's tripwire), **annunciator** (the cen
 | Pool entry `ADR-pool.<slug>` | an intention | a **draft feature package** `FP-`, the pool id its alias; a real decision also a `proposed` ADR | W71, W75 |
 | OBPI | one unit of work with its REQs, Gate 5 at completion | **work order**; operator: *"The OBPI, was NOT failing, at all actually"* | RWO:447; FR:30-31 |
 | Brief REQ `REQ-<semver>-NN-MM` | an obligation scoped to its brief | catalog **REQ** `REQ-nnnn-<slug>`, a member of an outcome | HX:2075-2079; RM:561 |
-| `TASK-<semver>-NN-NN-NN` | a task inside an OBPI | **task** `TASK-nnnnnn-<slug>` under one REQ or FIX | W22, W30 |
+| `TASK-<semver>-NN-NN-NN` | a task inside an OBPI | **task** `TASK-nnnnnn-<slug>` under one REQ or FIX | W22, W30; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | `TASK-<slug>[-#ghi]` trailer | direct-fix labour attribution | `Task: TASK-<n>` | W22; RM:561 |
 | GitHub issue as work order | both the defect report and the unit of work; a direct fix closed it | the issue is the **problem report** only; FIXes answer it; it closes when they hold | W9, W11, W39 |
 | Direct GHI fix on the line | `AGENTS.md` § Defect-fix routing | **line repair**: repair package, repair order, FIX, task; the order closes on the independent reviewer's confirmation | W10, W79 |
@@ -484,13 +484,13 @@ gate, safeguard, **interlock** (the census's tripwire), **annunciator** (the cen
 | Catalog REQ | `edits`, admission | `revision`, no writer | RP-12, RP-11 | C:2452 |
 | FIX | `fixes.json`, own sequence, names its order | `RepairReq` on a package, shared sequence | RP-12 | C:2442 |
 | Proof | one `proof_recorded` with `obligation` | `req_proof_recorded` (never written) beside the OBPI-shaped acceptance store | RP-12 | C:2443 |
-| Task | `TASK-nnnnnn`, parent REQ/FIX, start names order | semver, OBPI- and ADR-keyed | RP-12 | C:2444 |
-| Work order | lists REQs; binds catalog REQs within declared outcomes | refused by the validator; freeze takes only repair REQs | RP-12, RP-14 | C:2444, 2402 |
-| Repair order | binds FIXes; line close on review | binds repair REQs; no line close | RP-12 | C:2447 |
-| Work package | `outcomes`, close by separate act, four rungs | one `outcome`, Gate 5 close, six rungs | RP-5, RP-12 | C:2394, 2395, 2445 |
-| Repair package | GHI close on FIXes | close against the package | RP-12 | C:2446 |
+| Task | `TASK-nnnnnn`, parent REQ/FIX, start names order | semver, OBPI- and ADR-keyed | RP-12 | C:2444; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work order | lists REQs; binds catalog REQs within declared outcomes | refused by the validator; freeze takes only repair REQs | RP-12, RP-14 | C:2444, 2402; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair order | binds FIXes; line close on review | binds repair REQs; no line close | RP-12 | C:2447; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Work package | `outcomes`, close by separate act, four rungs | one `outcome`, Gate 5 close, six rungs | RP-5, RP-12 | C:2394, 2395, 2445; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
+| Repair package | GHI close on FIXes | close against the package | RP-12 | C:2446; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | RTS package | W48 ratification close; carries work packages | interim `mx_session_closed` | RP-0 | C:2366, 2368 |
-| Feature package | store, draft, value attestation | id class only | RP-4, RP-11 | C:2467, 2436 |
+| Feature package | store, draft, value attestation | id class only | RP-4, RP-11 | C:2467, 2436; [§ 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14) |
 | Release Package | store, membership, `release_recorded`, `gz closeout <version>` | id class only | RP-4 | C:2463-2466 |
 | ADR | `ADR-nnnn`, editions, three states | legacy only | RP-6, RP-2 | C:2474-2477 |
 | Entry | one per task, naming it | keyed on dispatch and order | RP-12 | C:2450 |

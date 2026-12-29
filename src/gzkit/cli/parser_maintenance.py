@@ -973,7 +973,7 @@ def _register_quality_parsers(
         "--one-home-terms",
         dest="check_one_home_terms",
         action="store_true",
-        help="A units-of-work term or id grammar defined outside requirements model § 13: exit 3.",
+        help="A units-of-work term defined outside requirements model § 13: exit 3.",
     )
     p_validate.add_argument(
         "--astral-discipline",

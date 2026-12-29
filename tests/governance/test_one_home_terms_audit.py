@@ -62,7 +62,7 @@ class TestTheVocabularyIsReadFromSection13(unittest.TestCase):
         # given the live requirements model
         _terms, kinds = _vocabulary()
         # then the kinds are § 13.2's table, in order
-        self.assertEqual(kinds[:4], ("REQ", "FIX", "TASK", "WP"))
+        self.assertEqual(kinds[:5], ("OUT", "REQ", "FIX", "TASK", "WP"))
         self.assertIn("RTS", kinds)
 
 

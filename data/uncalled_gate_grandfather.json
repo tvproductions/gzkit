@@ -164,6 +164,10 @@
     {
       "gate": "chore:pythonic-design-pattern-detection",
       "reason": "Chore gate script scan.py has no automatic caller -- it runs when a human runs the chore. Detection-only by design (it surfaces refactor candidates rather than gating), so a caller ruling should decide whether an advisory scan belongs in an automatic surface at all."
+    },
+    {
+      "gate": "validate:red_parity",
+      "reason": "Uncalled by operator ruling, 2026-12-29: a check that breaks or undoes code to see if a test fails is a chore and never blocks. Run by the mutation-checks chore when the operator asks."
     }
   ]
 }

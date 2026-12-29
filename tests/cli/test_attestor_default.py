@@ -72,6 +72,9 @@ _HUMAN_ACT = frozenset(
         "gz wp discrepancy clear",
         # RP-11 Path 1: approving an outcome's specification is the operator's act (§ 13.6).
         "gz catalog approve",
+        # RP-0006: approving an ADR's edition, and retiring a decision, are the operator's acts.
+        "gz adr approve",
+        "gz adr retire",
         # REQ-0026: reopening an outcome's bound requirements is the operator's act.
         "gz catalog reopen",
         # REQ-0027: withdrawing an outcome is the operator's act.
