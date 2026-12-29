@@ -72,7 +72,6 @@ from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
     DELIVERY_EVENTS_FILE,
-    FILE_MODELS,
     ORDER_ID_KINDS,
     ORDER_ID_PATTERN,
     PACKAGE_ID_KINDS,
@@ -85,6 +84,7 @@ from gzkit.models.catalog import (
     WorkPackage,
     load_catalog,
     load_delivery_events,
+    refused_files,
 )
 from gzkit.models.catalog_store import stored_entries
 from gzkit.order_ledger import booked_order_ids
@@ -929,16 +929,18 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
     errors = schema_findings(project_root)
     if errors:
         return errors + _entry_findings(project_root)
-    try:
-        catalog = load_catalog(project_root)
-    except PydanticValidationError as exc:
-        return _refused_values(project_root, exc) + _entry_findings(project_root)
-    return catalog_findings(project_root, catalog, advise=True)
+    if refused := refused_files(project_root):
+        named = [
+            f for kind, exc in refused.items() for f in _refused_values(project_root, kind, exc)
+        ]
+        return named + _entry_findings(project_root)
+    return catalog_findings(project_root, load_catalog(project_root), advise=True)
 
 
-def _refused_values(project_root: Path, refused: PydanticValidationError) -> list[ValidationError]:
+def _refused_values(
+    project_root: Path, kind: str, refused: PydanticValidationError
+) -> list[ValidationError]:
     """Name each value a file's schema passes and its record model refuses (REQ-0031)."""
-    kind = next(k for k, model in FILE_MODELS.items() if model.__name__ == refused.title)
     held = load_registry(project_root, CATALOG_FILES[kind]).get(kind, [])
     findings = []
     for error in refused.errors():

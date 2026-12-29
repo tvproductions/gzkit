@@ -42,7 +42,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CatalogReq, Criterion
-from gzkit.models.catalog_store import RecordConflictError, write_records
+from gzkit.models.catalog_store import RecordConflictError, stored_entries, write_records
 from gzkit.req_store import next_req_id
 
 _SLUG = re.compile(f"^{SLUG_BODY}$")
@@ -206,7 +206,7 @@ def _resume(req: str, *, as_json: bool) -> None:
             restored.extend(write_records(root, "reqs", [record]))
         return restored, named
 
-    finished = book_resume(ledger, resume)
+    finished = book_resume(ledger, resume, lambda: stored_entries(root))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"req": named[0], "restored": restored, "finished": finished})

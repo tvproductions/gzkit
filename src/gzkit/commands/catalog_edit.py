@@ -335,7 +335,7 @@ def _resume_edit(record: str, *, as_json: bool) -> None:
         written.extend(gap.fields)
         return named, named
 
-    finished = book_resume(ledger, resume)
+    finished = book_resume(ledger, resume, lambda: stored_entries(root))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"record": named[0], "written": written, "finished": finished})

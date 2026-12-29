@@ -2424,6 +2424,9 @@
           ],
           "pattern": "^[0-9a-f]{40,64}$"
         },
+        "finish_follows": {
+          "type": "boolean"
+        },
         "unverified": {
           "type": "boolean"
         }

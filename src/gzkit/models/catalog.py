@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, model_validator
+from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.core.domain.identifiers import (
     RETIRED_WORK_PACKAGE_IDS,
@@ -782,6 +783,25 @@ def load_catalog(project_root: Path) -> Catalog:
         orders=orders.orders,
         return_to_service=return_to_service.return_to_service,
     )
+
+
+def refused_files(project_root: Path) -> dict[str, PydanticValidationError]:
+    """Read each catalog file by its own model, so one refusal hides no other.
+
+    Returns:
+        What each refused file's model says, by file kind; empty when every file is read.
+
+    """
+    refused = {}
+    for kind, model in FILE_MODELS.items():
+        try:
+            model.model_validate(
+                load_registry(project_root, CATALOG_FILES[kind]),
+                context={HELD_LEGACY_CONTEXT: HELD_LEGACY_PACKAGE_IDS},
+            )
+        except PydanticValidationError as exc:
+            refused[kind] = exc
+    return refused
 
 
 class DeliveryEventsFile(BaseModel):

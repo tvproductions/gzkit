@@ -1167,6 +1167,12 @@ class TestBookedForm(_BookedTree):
         (finding,) = audit_catalog(self.root)
         self.assertEqual(finding.artifact, "data/catalog/work_packages.json")
         self.assertIn("WP-0042-import", finding.message)
+        # and both files are named when both hold one
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertEqual(
+            {finding.artifact for finding in audit_catalog(self.root)},
+            {"data/catalog/reqs.json", "data/catalog/work_packages.json"},
+        )
 
     @covers(_ON_RECORD)
     def test_a_hand_edit_to_an_unverified_record_fails_accepted_or_not(self) -> None:

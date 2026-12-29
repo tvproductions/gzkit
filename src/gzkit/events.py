@@ -2047,6 +2047,9 @@ class RepairReqStartedEvent(_EventBase):
     unverified: bool = Field(
         default=False, description="True until the operator accepts a start nothing proves"
     )
+    finish_follows: bool = Field(
+        default=False, description="True when the save it begins books its finish (REQ-0028)"
+    )
 
     @model_validator(mode="after")
     def _record_is_the_req_started(self) -> Self:

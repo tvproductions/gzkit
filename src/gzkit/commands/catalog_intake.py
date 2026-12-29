@@ -639,7 +639,7 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
         ]
         return restored, [booked, *admitted]
 
-    finished = book_resume(ledger, resume)
+    finished = book_resume(ledger, resume, lambda: stored_entries(root))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "restored": restored, "finished": finished})

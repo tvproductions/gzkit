@@ -770,8 +770,11 @@ class _Write(NamedTuple):
         """Read when the write ended, or None when its finish is owed (REQ-0028).
 
         An act booked before the ledger's first finish row, which no finish answers, reads as
-        finished when it was booked.
+        finished when it was booked. So does a start booked before saves had finishes, whatever
+        a later restore booked: only a start that says its finish follows can owe one.
         """
+        if self.row.event == "repair_req_started" and not self.row.extra.get("finish_follows"):
+            return self.row.ts
         if self.finished is not None:
             return self.finished
         return self.row.ts if self.before_finishes else None
@@ -823,12 +826,15 @@ def write_finish(
 
 
 def book_resume(
-    ledger: Ledger, resume: Callable[[Ledger], tuple[Iterable[str], Iterable[str]]]
+    ledger: Ledger,
+    resume: Callable[[Ledger], tuple[Iterable[str], Iterable[str]]],
+    stored: Callable[[], Iterable[Mapping[str, Any]]],
 ) -> tuple[str, ...]:
     """Finish a booked save under the ledger's one lock, and book its end alone (REQ-0028).
 
     *resume* writes what the store lacks and returns the records it wrote and the records it
-    was asked for. No act is booked again.
+    was asked for. No act is booked again. *stored* reads the files' entries after it: a record
+    in any form but its last booked one still has an act unfinished, so it gets no finish.
 
     Returns:
         The records whose finish was booked.
@@ -842,7 +848,10 @@ def book_resume(
         return []
 
     def finish(reading: Ledger) -> list[CatalogWriteFinishedEvent]:
-        rows = write_finish(reading, *done[0])
+        entries = list(stored())
+        whole = {str(entry["id"]) for entry in entries}
+        whole -= {gap.name for gap in form_gaps(entries, reading)}
+        rows = write_finish(reading, *([n for n in names if n in whole] for names in done[0]))
         closed.extend(name for row in rows for name in row.records)
         return rows
 
@@ -1562,6 +1571,7 @@ def book_req_start(
                     "record": start.req.model_dump(mode="json"),
                     "commit": start.commit,
                     "unverified": start.unverified,
+                    "finish_follows": start.commit is None,
                 }
             )
         ]

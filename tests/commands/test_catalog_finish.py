@@ -175,3 +175,19 @@ class FinishTests(_EditCase):
         self.gz("catalog", "admit", "--resume", _OUT)
         self.assertEqual(_rows(_FINISH)[-1]["records"], [_FIRST])
         self.assertEqual(catalog_writes(Ledger(Path(_LEDGER)))[_FIRST][0].ended, first)
+
+    @covers(_REQ)
+    def test_one_acts_resume_never_finishes_another_acts_failed_write(self) -> None:
+        """Criteria 2 and 4: an approval's resume beside an edit the store lacks."""
+        # given an approved outcome, and an edit of it whose write failed
+        self.gz(*self._approve())
+        self.failed_edit(_OUT, "owner", "the crew", store="outcomes")
+        count = len(_rows(_FINISH))
+        # when the approval is resumed, then nothing is booked and the edit stays unfinished
+        self.gz("catalog", "approve", _OUT, "--resume")
+        self.assertEqual(len(_rows(_FINISH)), count)
+        self.assertIsNone(catalog_writes(Ledger(_LEDGER))[_OUT][-1].ended)
+        # and the edit's own resume books it
+        self.gz("catalog", "edit", _OUT, "--resume")
+        self.assertEqual(len(_rows(_FINISH)), count + 1)
+        self.assertIsNotNone(catalog_writes(Ledger(_LEDGER))[_OUT][-1].ended)

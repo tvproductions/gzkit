@@ -724,15 +724,30 @@ def _probe_catalog_edit(root: Path) -> ProducerObservation:
 
 
 def _probe_write_finish(root: Path) -> ProducerObservation:
-    """Drive an admission through its write; the finish names each record written (REQ-0028)."""
-    catalog, ledger_path = _seat_admission(root, with_req=True)
+    """Admit an outcome and its REQ into empty stores; the finish follows the files (REQ-0028)."""
+    from gzkit import catalog_ledger  # noqa: PLC0415 - the writer; import only when probed
+    from gzkit.ledger import Ledger  # noqa: PLC0415
+    from gzkit.models.catalog_store import stored_entries, write_records  # noqa: PLC0415
+
+    catalog = _seat_catalog(root)
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    for kind in ("outcomes", "reqs"):
+        empty = json.dumps({"_doc": "Probe.", kind: []})
+        (root / f"data/catalog/{kind}.json").write_text(empty, encoding="utf-8")
+
+    def write(admission: catalog_ledger.Admission) -> None:
+        write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")])
+        write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs])
+
+    admitted = catalog_ledger.Admission(catalog.outcomes[0], catalog.catalog_reqs(), _AUTHOR)
+    catalog_ledger.book_admission(Ledger(ledger_path), lambda _reading: admitted, then=write)
     persisted, rows = _rows_of(ledger_path, "catalog_write_finished")
     if len(rows) != 1:
         raise WriterRecordCountError
     event = parse_typed_event(rows[0])
     if not isinstance(event, CatalogWriteFinishedEvent):
         raise WriterEventTypeError
-    if event.records != (catalog.outcomes[0].id, *(req.id for req in catalog.catalog_reqs())):
+    if list(event.records) != [entry["id"] for entry in stored_entries(root)]:
         raise AdmissionMismatchError
     return ProducerObservation(
         event_type="catalog_write_finished",

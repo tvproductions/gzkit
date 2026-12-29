@@ -321,7 +321,7 @@ def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
             written.append("retired")
         return named if written else [], named
 
-    finished = book_resume(Ledger(root / config.paths.ledger), resume)
+    finished = book_resume(Ledger(root / config.paths.ledger), resume, lambda: stored_entries(root))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "written": written, "finished": finished})
@@ -505,7 +505,7 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
             written.append(path)
         return named if written else [], named
 
-    finished = book_resume(ledger, resume)
+    finished = book_resume(ledger, resume, lambda: stored_entries(root))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "written": written, "finished": finished})

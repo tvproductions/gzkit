@@ -1573,6 +1573,24 @@ class RepairSuccessorWritten(_RepairExit):
         self.assert_exit_refused()
 
     @covers(_FINISH_REQ)
+    def test_one_written_before_saves_had_finishes_and_restored_is_refused(self) -> None:
+        """REQ-0029 criterion 1, on a ledger from before finishes were booked."""
+        # given a successor whose rows are as they were booked then
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        path = Path(".gzkit") / "ledger.jsonl"
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        old = [row for row in rows if row["event"] != "catalog_write_finished"]
+        for row in old:
+            row.pop("finish_follows", None)
+        path.write_text("".join(json.dumps(row) + "\n" for row in old), encoding="utf-8")
+        # when it is removed, the order stopped and the record restored
+        _drop("REQ-0002-again")
+        self.stop_at_the_limit()
+        self.wp(*self._RESUME_IT)
+        # then it is not one written since
+        self.assert_exit_refused()
+
+    @covers(_FINISH_REQ)
     def test_one_whose_write_a_resume_finished_after_the_stop_is_taken(self) -> None:
         """REQ-0029 criterion 2, on a ledger with no earlier finish."""
         path = Path(".gzkit") / "ledger.jsonl"
