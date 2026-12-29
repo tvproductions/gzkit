@@ -1,6 +1,6 @@
 """Acceptance on an order and ``gz wp order accept``: RP-12 O2 task 3, act 4.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Ruling 60: `gz wp order accept`
+`docs/governance/RP-0012-contractor-kit.md` § Ruling 60: `gz wp order accept`
 refuses until the acceptance runtime reads the order ready. The order's
 obligations are its frozen REQs at their frozen revisions, its proofs and reviews
 are recorded under the order's id, a stopped order is excused, and the footprint

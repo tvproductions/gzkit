@@ -1,6 +1,6 @@
 """The list of discrepancies' writer and reducer (RP-12 O4 task 2).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the list of discrepancies
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the list of discrepancies
 is ledger events, rendered as a view (ruling 9). A `discrepancy_recorded` event books
 one line, graded *blocks return to service* or *due by a named event*, the event named
 in text (ruling 179), always on an order (ruling 178); a `discrepancy_cleared` event

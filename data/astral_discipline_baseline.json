@@ -1,4 +1,4 @@
 {
-  "_doc": "Drydock RO-9 witness (docs/governance/harbor-ro9-astral-toolchain.md § The witness): every departure from Astral's project discipline in gzkit and in the project `gz init` scaffolds, seeded 2026-10-19 by `gz validate --astral-discipline` at tranche 1. Keyed by rule, file and subject, never line. A shrink-ratchet: rows only leave or lower, and RO-9 closes when 'violations' is empty.",
+  "_doc": "Drydock RO-9 witness (docs/governance/RP-0009-astral-toolchain.md § The witness): every departure from Astral's project discipline in gzkit and in the project `gz init` scaffolds, seeded 2026-10-19 by `gz validate --astral-discipline` at tranche 1. Keyed by rule, file and subject, never line. A shrink-ratchet: rows only leave or lower, and RO-9 closes when 'violations' is empty.",
   "violations": []
 }

@@ -33,7 +33,7 @@ gz wp dispatch <WP-id> --void <D-id> --reason <why> [OPTIONS]
 ## Description
 
 The verb books one `work_package_dispatched` event, and fix cycles are counted from
-those rows (GHI #1200, `docs/governance/harbor-ro14-obpi-forward-migration.md`).
+those rows (GHI #1200, `docs/governance/RP-0014-obpi-forward-migration.md`).
 
 The bound counts against a frozen subject: a REQ of the package's or the order's
 baseline at its revision. A carried issue is never a subject; `--issue` is retired
@@ -54,7 +54,7 @@ repair cycle. A reviewer may still look at a subject at the bound. After a
 subject. A package that is not commenced, or is held by a stop, takes no dispatch.
 
 A repair package's run is its orders' (RP-12 ruling 44,
-`docs/governance/harbor-ro12-contractor-kit.md`), so its dispatch names the order
+`docs/governance/RP-0012-contractor-kit.md`), so its dispatch names the order
 with `--order`, and one that does not is refused with exit 3. With `--order` the
 dispatch is on an order of a repair package (ruling 57). It takes a subject only
 when the REQ is in the order's frozen baseline, at the revision frozen, and only
@@ -95,7 +95,7 @@ books is not counted. A subject with no review and no single-driver declaration
 has no bound, because the count starts at a review.
 
 Each dispatch is its own record (RP-12 ruling 1,
-`docs/governance/harbor-ro12-contractor-kit.md`): the runtime mints a dispatch id,
+`docs/governance/RP-0012-contractor-kit.md`): the runtime mints a dispatch id,
 binds it to the role, the subject and the intended root, and prints the line that
 names it. Put that line in the dispatched agent's prompt. The stamp hook reads it
 from the subagent's own transcript to learn which dispatch, and so which root, a

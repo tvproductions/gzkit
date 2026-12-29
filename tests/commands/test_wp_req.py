@@ -1,6 +1,6 @@
 """``gz wp req new``: RP-12 O2 task 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: `gz wp req new
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: `gz wp req new
 <WP-id>` writes one repair REQ with the next `REQ-nnnn-<slug>`, held on that package,
 carrying its statement, criteria, kind and problem report, and refuses a package
 not of `kind: repair` and an issue the package does not carry (ruling 48); the

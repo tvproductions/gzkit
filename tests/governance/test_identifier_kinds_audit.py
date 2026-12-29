@@ -1,6 +1,6 @@
 """`gz validate --identifier-kinds` holds the requirements model § 13.2's table to the module.
 
-Read from `docs/governance/harbor-ro2-identity-seam.md` § The identifier module's design and the
+Read from `docs/governance/RP-0002-identity-seam.md` § The identifier module's design and the
 operator's ruling of 2026-12-07 (*"A"*, a `gz validate` scope): the canon and the code are one rule
 in two places, so a drift on either side fails, and a missing table fails rather than passing.
 """

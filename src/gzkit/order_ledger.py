@@ -1,6 +1,6 @@
 """The order's Layer-2 writer (RP-12 O2 task 3).
 
-`docs/governance/harbor-ro12-contractor-kit.md`: an order's lifecycle lives only
+`docs/governance/RP-0012-contractor-kit.md`: an order's lifecycle lives only
 in the ledger (ruling 44), as `order_transitioned`. `gz wp order new` books
 `opened` on the operator's words (ruling 52), and the order then moves `frozen`,
 `commenced` and `accepted`, one step at a time, and `closed` through Gate 5 at

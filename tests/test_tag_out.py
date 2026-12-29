@@ -1,6 +1,6 @@
 """The tag-out log's writers and reducer: RP-12 O3 tasks 2, 3 and 4.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the tag-out log is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
 ledger events (ruling 4); the coordinator issues a tag (ruling 6) whose
 `tag_issued` event carries the whole line item (rulings 5 and 120), held by the
 open MX session (rulings 3, 113 and 114), under check level C or D (113), on a

@@ -1,6 +1,6 @@
 """Astral discipline scope: each fact declared once, where Astral's tools read it (RO-9).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § The witness. The rules, one
+`docs/governance/RP-0009-astral-toolchain.md` § The witness. The rules, one
 per row of the measured population:
 
 - ``version-home-missing`` / ``version-below-floor`` / ``version-restated`` /
@@ -70,7 +70,7 @@ BASELINE_RELPATH = f"data/{BASELINE_NAME}"
 EXCEPTIONS_NAME = "astral_exceptions.json"
 EXCEPTIONS_RELPATH = f"data/{EXCEPTIONS_NAME}"
 
-_SPEC = "docs/governance/harbor-ro9-astral-toolchain.md"
+_SPEC = "docs/governance/RP-0009-astral-toolchain.md"
 _RECOVER = "uv run gz validate --astral-discipline"
 #: The tools Astral ships, by normalized distribution name.
 ASTRAL_TOOLS = frozenset({"ruff", "ty", "uv", "uv-build"})
@@ -631,7 +631,7 @@ def check_discipline_baseline(
 _SEEDED_DOC = (
     "The violations of RO-9's Astral discipline this project carried when `gz init` "
     "seeded it, keyed by rule, file and subject (docs/governance/"
-    'harbor-ro9-astral-toolchain.md, operator ruling 2026-10-29: "Seed at init"). '
+    'RP-0009-astral-toolchain.md, operator ruling 2026-10-29: "Seed at init"). '
     "`gz validate --astral-discipline` fails on any violation not held here, and a "
     "row whose violation is gone must be removed: the list only shrinks."
 )

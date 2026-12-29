@@ -1,6 +1,6 @@
 """The repair requirement beside the catalog requirement: RP-12 O2 task 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings and
+`docs/governance/RP-0012-contractor-kit.md` § Rulings and
 `docs/governance/ieee/requirements-model.md` § 12: one base requirement carries
 statement, criteria, kind, revision and `supersedes`; the catalog requirement
 keeps `member_of`, `derives_from` and `applies_to`; the repair requirement names

@@ -26,7 +26,7 @@ gz wp inspect <WP-id> --order <order-id> --point <point> --model <tier> [--pair-
 
 ## Description
 
-The coordinator dispatches no inspector (`docs/governance/harbor-ro12-contractor-kit.md`,
+The coordinator dispatches no inspector (`docs/governance/RP-0012-contractor-kit.md`,
 A5 and refusal 3), so `gz wp dispatch --role QAI` is refused and this verb is the only
 path a QAI dispatch is booked by (RP-12 rulings 236 and 237). Every repair order owes an
 (I) point at each tag it hung and each tag it cleared, read from the tag-out log's events

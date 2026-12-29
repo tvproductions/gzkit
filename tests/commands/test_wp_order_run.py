@@ -1,6 +1,6 @@
 """``gz wp dispatch``, ``block`` and ``unblock`` with ``--order``: RP-12 O2 task 3, act 3.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings 57 and 59: the verbs
+`docs/governance/RP-0012-contractor-kit.md` § Rulings 57 and 59: the verbs
 take ``--order``, a dispatch on it targets only a REQ its freeze holds, and a
 block on it holds that order alone until the operator's ruling lifts it. A
 refusal exits 3 and books nothing; a wrong flag combination exits 2.

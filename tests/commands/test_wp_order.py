@@ -1,6 +1,6 @@
 """``gz wp order new`` and ``show``: RP-12 O2 task 1.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: `gz wp order new`
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: `gz wp order new`
 writes an order's record with the next `RO-/WO-nnnn-<slug>` (rulings 43, 47), a thin
 record naming its package, aliases, purpose and procedure (ruling 46), on an
 initiated repair package or, since the operator's RP-5 ruling of 2026-12-22, work

@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O3's dock trial, its code-path half: every branch O3's rows cite, red then green.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md`, rulings 27 and
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md`, rulings 27 and
 150 to 154). Ruling 150 splits O3's trial: the hook arms are flown against a real
 dispatched subagent, and the code-path guards are red-proved by mutants, this script.
 
@@ -27,8 +27,8 @@ later by a test red-proved alone against it, or disclosed with the reading behin
 
 Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o3_mutation_sweep.py --plan
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o3_mutation_sweep.py <out.json>
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o3_mutation_sweep.py --plan
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o3_mutation_sweep.py <out.json>
 """
 
 import json

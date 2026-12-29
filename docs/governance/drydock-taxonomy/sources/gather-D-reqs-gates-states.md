@@ -45,7 +45,7 @@ Each line cite is `path:line`, and paths are repo-relative to `the repository ro
 | 7.23 | The construction side's name | Level table: **Construction** / Repair (`requirements-model.md:253-258`). REQ mark: **catalog** / repair. Work package kind: **delivery** / repair (`models/catalog.py:204`). | as cited | as cited | **CONTRADICTED**: one side of the construction-and-repair split has three names (construction, catalog, delivery). |
 | 7.24 | Legacy REQ | `REQ-<semver>-<NN>-<NN>`. "Legacy `ADR-`, `OBPI-`, `REQ-<semver>-NN-MM` and `TASK-` identifiers are frozen and resolve through the ledger's `artifact_renamed` alias layer" | `requirements-model.md:57-59` | `src/gzkit/core/models.py:62-66` (`REQ_ID_BODY`, `REQ_ID_BODY_PLAIN`); `ReqId` `:517-534`; the parent is derived from the spelling at `:260-263, 280-293` | **RULED** (§ 2) |
 | 7.25 | Short REQ reference | "The item-criterion form (``REQ-NN-MM``) a commit message cites, relative to its ADR" | `core/models.py:67-68` | `REQ_SHORT_ID_BODY` | **SOURCED** (code only; no canon page names it) |
-| 7.26 | Catalog REQ id | "`REQ-<n>`, sequential, area-free, never reused". "`REQ-<n>` carries no dots, so it cannot be mistaken for the legacy" form | `harbor-ro3-requirements-store.md:87, 100-102`; `requirements-model.md:32, 52-56` | `core/models.py:69-71, 187-211`; `models/catalog.py:43` | **RULED**: § 2 ("the 2026-10-17 ruling stands"). `IDENTITY_MODELS["REQ"]` is the legacy `ReqId` only (`core/models.py:581-587`), so `IdKind.REQ` covers both grammars while the REQ identity model admits one. |
+| 7.26 | Catalog REQ id | "`REQ-<n>`, sequential, area-free, never reused". "`REQ-<n>` carries no dots, so it cannot be mistaken for the legacy" form | `RP-0003-requirements-store.md:87, 100-102`; `requirements-model.md:32, 52-56` | `core/models.py:69-71, 187-211`; `models/catalog.py:43` | **RULED**: § 2 ("the 2026-10-17 ruling stands"). `IDENTITY_MODELS["REQ"]` is the legacy `ReqId` only (`core/models.py:581-587`), so `IdKind.REQ` covers both grammars while the REQ identity model admits one. |
 | 7.27 | `statement` | "effect and rationale" | `harbor-ro3:88`; `requirements-model.md:225` | `catalog.py:107` | **RULED** (§ 11, maxim 8, 2026-10-18) |
 | 7.28 | `criteria` / `Criterion` | "one or more pass/fail criteria (state or input → required outcome → evidence), on the `ghi-close` closure-contract precedent" | `requirements-model.md:225`; `harbor-ro3:88-90` | `catalog.py:87-94` (`state_or_input`, `required_outcome`, `evidence`), `:108` (`min_length=1`) | **RULED** (§ 11, maxim 8) |
 | 7.29 | `revision` | "counts editorial amendments only … and a revision never resets proof; a change a test asserting the prior statement would fail against is a new REQ carrying `supersedes`" | `requirements-model.md:96, 297` | `catalog.py:112-114` (`ge=1`) | **RULED**: RP-12 ruling 31, operator *"A"*, 2026-11-04. Residue: `harbor-ro3:90` still says "an integer that only rises", and § 11's *Done drift* row (`requirements-model.md:226`) says a reopening "resets that REQ's proof". That row is about reopening, not revision, so it is listed here as a residue to confirm, not as a contradiction. |
@@ -214,7 +214,7 @@ Each row is counted once, by its primary status.
 |---|---|
 | `docs/governance/drydock-taxonomy.md` | 149 |
 | `docs/governance/ieee/requirements-model.md` | 491 |
-| `docs/governance/harbor-ro3-requirements-store.md` | 173 |
+| `docs/governance/RP-0003-requirements-store.md` | 173 |
 | `src/gzkit/models/catalog.py` | 429 |
 | `src/gzkit/core/models.py` | 754 |
 | `data/catalog/reqs.json` | 4 |

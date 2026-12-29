@@ -1,6 +1,6 @@
 r"""Identity seam scope: one grammar and one resolver, ratcheted to zero (drydock RO-2).
 
-`docs/governance/harbor-ro2-identity-seam.md` § The witness. Three checks:
+`docs/governance/RP-0002-identity-seam.md` § The witness. Three checks:
 
 - **The scan.** An AST pass over ``src/gzkit/**/*.py`` finds every regex literal
   handed to ``re`` or to a ``pattern=`` keyword that encodes the grammar of a record
@@ -74,7 +74,7 @@ SEAM_MODULES = frozenset(
     }
 )
 
-_SPEC = "docs/governance/harbor-ro2-identity-seam.md"
+_SPEC = "docs/governance/RP-0002-identity-seam.md"
 _RE_FUNCTIONS = frozenset(
     {"compile", "match", "search", "fullmatch", "findall", "finditer", "sub", "subn", "split"}
 )

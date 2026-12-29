@@ -1,6 +1,6 @@
 """ARB pair reporter: a control's red-green pair (RP-12 rulings 267, 270, 272 and 274).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a control, code or
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a control, code or
 model-oriented, is accepted only on the QAI's (I) review of one red-green pair, each
 run with a receipt (ruling 267). For a code control the pair is two runs over one
 commit (ruling 274):

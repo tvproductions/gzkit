@@ -7,9 +7,9 @@ the files listed at the end), **CONTRADICTED** (two sources disagree, both quote
 defined in what was read).
 
 Abbreviations: `CCC` = `docs/rnd/contractor-kit/sources/census-code-controls.md`; `CMS` =
-`docs/rnd/contractor-kit/sources/census-model-surfaces.md`; `KIT` = `docs/governance/harbor-ro12-contractor-kit.md`;
+`docs/rnd/contractor-kit/sources/census-model-surfaces.md`; `KIT` = `docs/governance/RP-0012-contractor-kit.md`;
 `REC` = `docs/rnd/contractor-kit.md` (the R&D record); `MAT` = `docs/rnd/contractor-kit/vocabulary-matrix.md`;
-`REV` = `docs/rnd/contractor-kit/review.md`; `RO10` = `docs/governance/harbor-ro10-safe-mode-classification.md`;
+`REV` = `docs/rnd/contractor-kit/review.md`; `RO10` = `docs/governance/RP-0010-safe-mode-classification.md`;
 `WPR` = `src/gzkit/work_package_run.py`.
 
 Line numbers are of the tree on 2026-11-22.
@@ -31,7 +31,7 @@ The only operator words on the role names are about counts and order, not defini
 (2026-10-26), *"these might need decorators or something similar ... ==> "218 safeguards, 116 tripwires, 52
 gates, 13 monitors, 12 alarms""*; and the RO-13 route, `REC:3189-3193`, option A *"code controls first, by
 role: alarms, gates, then safeguards, monitors and tripwires"*, operator *"A"* (2026-10-27), carried as
-`docs/governance/harbor-ro13-mode-contract.md:28` (*"The retrofit runs code by role ..."* operator *"a"*)
+`docs/governance/RP-0013-mode-contract.md:28` (*"The retrofit runs code by role ..."* operator *"a"*)
 and `:54` (*"R1, code controls by role. Alarms, gates, then safeguards, monitors and tripwires."*). So the
 **use** of the role names as RO-13's ordering is ruled; their **definitions** are not.
 
@@ -42,7 +42,7 @@ and `:54` (*"R1, code controls by role. Alarms, gates, then safeguards, monitors
 | tripwire | census: *"for any other blocking check"* | `CCC:70`; 116 counted `CCC:771` | none | **CONTRADICTED**: `RO10:49` *"A **tripwire** does not stop the work and does not ring; it records that an order touched something it guards, as a list-of-discrepancies line"*; `REC:1084-1085` *"**Danger** and **Caution** tags (an alarm off and locked; a tripwire that records)"*, ruled *"A"* 2026-10-25. Operator, `RO10:22` (2026-10-25): *"tripwires for the cheap ones, long ones fully off"* |
 | alarm | census: *"when it only announces or warns"* | `CCC:70-71`; 12 counted | `src/gzkit/mx/alarms.py:24-39` (`alarms_off`, the wrapper that skips blocking hooks) | **CONTRADICTED**: `RO10:49` *"An **alarm** stops the work."*; `safe-mode-doctrine.md:28` *"The alarm test decides between the line and out of service ... Work that must lower an alarm ... is out of service"*; the code's `gzkit.mx.alarms` switches off hooks the census itself classes *tripwire* (G6, G18) and *dispatcher* (G17) (`CCC:106`, `:117-118`). Operator, `RO10:18`: *"turn the "security alarms" back on"* |
 | monitor | *"when it only records or observes"* | `CCC:71`; 13 counted | none | SOURCED. Overlaps RO-10's tripwire (*"records that an order touched something"*); see the tripwire row. Operator uses the word undefined, `REC:1875`: *"the controls, monitors, alarms, and safeguards each needs to understsnd what a safemode, standby, lockout singal is"* |
-| dispatcher (role) | not in the five-role rule (`CCC:66-71`); glossed by § 10b's heading *"Distinct places of call (dispatchers) and what each dispatches"* | `CCC:779`; used as a role at `CCC:105`, `:117`, `:328`, `:760`; 3 counted `CCC:771` | the 22 dispatchers D1 to D22 (`CCC:781-804`), e.g. `gzkit.hooks.guards.run_guards`, `quality._run_check_steps` | SOURCED (by the § 10b gloss only; absent from the classification rule). RP-13 F4 reads *"the census's dispatchers (§ 10b)"* (`harbor-ro13-mode-contract.md:45`) |
+| dispatcher (role) | not in the five-role rule (`CCC:66-71`); glossed by § 10b's heading *"Distinct places of call (dispatchers) and what each dispatches"* | `CCC:779`; used as a role at `CCC:105`, `:117`, `:328`, `:760`; 3 counted `CCC:771` | the 22 dispatchers D1 to D22 (`CCC:781-804`), e.g. `gzkit.hooks.guards.run_guards`, `quality._run_check_steps` | SOURCED (by the § 10b gloss only; absent from the classification rule). RP-13 F4 reads *"the census's dispatchers (§ 10b)"* (`RP-0013-mode-contract.md:45`) |
 | other: producer | G1 *"other: producer (stamps `Task:` trailers ...)"* | `CCC:101` | `.gzkit/hooks/prepare-commit-msg-task-trailers` | SOURCED (named where used, per `CCC:71`) |
 | other: fixer | G3 *"other: fixer (the commit fails when files were rewritten)"*; G11 *"other: fixer/tripwire"*; G12, G13 | `CCC:103`, `:111-113` | pre-commit hooks | SOURCED (named where used) |
 | other: router | H13 *"other: router (emits a routing instruction)"* | `CCC:171` | `.claude/hooks/pipeline-router.py` | SOURCED (named where used) |
@@ -204,7 +204,7 @@ It holds no authority and rules nothing."* `orders.json` and `reqs.json` hold em
 ## Contradictions
 
 1. **tripwire**: the code census defines it as *"any other blocking check"* (`CCC:70`); RP-10 defines it as a check that *"does not stop the work and does not ring; it records"* (`RO10:49`), and the record maps the Caution tag to *"a tripwire that records"* (`REC:1084-1085`, ruled *"A"*).
-2. **alarm**: the census defines it as *"when it only announces or warns"* (`CCC:70-71`); RP-10 (`RO10:49`, *"An **alarm** stops the work."*), the doctrine's alarm test (`safe-mode-doctrine.md:28`) and the code's `gzkit.mx.alarms` (which switches off blocking hooks) all use the opposite sense. RO-13's retrofit order (*"Alarms, gates, then safeguards, monitors and tripwires"*, `harbor-ro13-mode-contract.md:54`) is ruled on the census's names, so the order rests on contested definitions.
+2. **alarm**: the census defines it as *"when it only announces or warns"* (`CCC:70-71`); RP-10 (`RO10:49`, *"An **alarm** stops the work."*), the doctrine's alarm test (`safe-mode-doctrine.md:28`) and the code's `gzkit.mx.alarms` (which switches off blocking hooks) all use the opposite sense. RO-13's retrofit order (*"Alarms, gates, then safeguards, monitors and tripwires"*, `RP-0013-mode-contract.md:54`) is ruled on the census's names, so the order rests on contested definitions.
 3. **Dispatch roles**: the draft taxonomy lists four (`drydock-taxonomy.md:77`); `WPR:87-94` holds six (`SpecReviewer` and `QualityReviewer` omitted).
 4. **SingleDriver on an order**: ruling 175 (`KIT:770`) says repair work runs as an `Implementer` or `SingleDriver` dispatch and admits SingleDriver entries; `WPR:514-515` refuses SingleDriver on every repair package before the order is read, so the arm cannot be reached.
 5. **Reviewer role naming**: `SpecReviewer` (`WPR:89`) against `"Reviewer"` (`pipeline_dispatch.py:31`; `roles.py:130`, where Spec and Quality are sub-roles of one Reviewer). Three role vocabularies stand: `roles.py` (Planner, Implementer, Reviewer, Narrator), `ROLE_PERSONA_MAP` (Implementer, Reviewer, QualityReviewer, Narrator), `ROLES` (the six).
@@ -227,12 +227,12 @@ It holds no authority and rules nothing."* `orders.json` and `reqs.json` hold em
 | `docs/governance/drydock-taxonomy.md` | 149 | whole |
 | `docs/rnd/contractor-kit/sources/census-code-controls.md` | 870 | whole, except the enforcement-claim table rows E1 to E134 (lines 473 to 606), read by tallying their role column (131 *"safeguard (negative control)"*, 3 *"safeguard (GATE5 NC)"*) and listing their claim ids, not row by row |
 | `docs/rnd/contractor-kit/sources/census-model-surfaces.md` | 550 | whole; skill rows 141 to 158 read in their name, role and persona columns only |
-| `docs/governance/harbor-ro12-contractor-kit.md` | 828 | whole |
+| `docs/governance/RP-0012-contractor-kit.md` | 828 | whole |
 | `docs/rnd/contractor-kit.md` | 3404 | whole |
 | `docs/rnd/contractor-kit/vocabulary-matrix.md` | 105 | whole |
 | `docs/rnd/contractor-kit/review.md` | 161 | whole |
 | `docs/rnd/contractor-kit/defect-review.md` | 75 | whole |
-| `docs/governance/harbor-ro10-safe-mode-classification.md` | 84 | whole (read for the alarm and tripwire definitions) |
+| `docs/governance/RP-0010-safe-mode-classification.md` | 84 | whole (read for the alarm and tripwire definitions) |
 | `.gzkit/personas/flight-test-engineer.md` | 57 | whole |
 | `.gzkit/personas/implementer.md` | 52 | whole |
 | `.gzkit/personas/main-session.md` | 43 | whole |
@@ -246,7 +246,7 @@ It holds no authority and rules nothing."* `orders.json` and `reqs.json` hold em
 **Read in part (not counted as full reads):** `src/gzkit/pipeline_dispatch.py` lines 15 to 54 (`ROLE_PERSONA_MAP`,
 `_persona_frame`); `src/gzkit/roles.py` lines 1 to 15 and 125 to 160, and its role definitions by text search
 (338 lines); `data/catalog/work_packages.json` (first 2,500 characters, the WP-01 record); `.gzkit/agents/roles.json`
-(first 40 lines); `docs/governance/harbor-ro13-mode-contract.md`, `docs/governance/safe-mode-doctrine.md` and
+(first 40 lines); `docs/governance/RP-0013-mode-contract.md`, `docs/governance/safe-mode-doctrine.md` and
 `.gzkit/rules/mx-mode.md` by text search for the role words only; listings of `data/`, `data/catalog/`,
 `.gzkit/personas/`, `.agents/personas/`, `.gzkit/skills/`.
 
@@ -311,7 +311,7 @@ New rejected synonyms from Part 0, with their ruling (item 13, `doctrine-merge.m
 | *objectives* (for gates) | gates | `:424`, `:470` |
 | *prioritised target list* | the campaign order | `:383`, `:472-473` (renamed) |
 | *maintenance planning document* (for the chore registry) | the maintenance schedule | `:410`, `:473-474` (renamed) |
-| *lockout* as a mode signal | the tag-out log carries isolation of one surface | RP-13 ruling 10, `harbor-ro13-mode-contract.md:33`: *"**Lockout is dropped as a mode signal** (operator: *"A"*)"*, 2026-10-31; corpus *"Lockout is dropped as a mode signal; the tag-out log carries isolation of a surface (verbatim: "A")"*. This amends the record's three signals *"safe mode, standby, lockout"* (`REC:1911-1913`, `:2086`) |
+| *lockout* as a mode signal | the tag-out log carries isolation of one surface | RP-13 ruling 10, `RP-0013-mode-contract.md:33`: *"**Lockout is dropped as a mode signal** (operator: *"A"*)"*, 2026-10-31; corpus *"Lockout is dropped as a mode signal; the tag-out log carries isolation of a surface (verbatim: "A")"*. This amends the record's three signals *"safe mode, standby, lockout"* (`REC:1911-1913`, `:2086`) |
 
 ### G2. The settled-ruling corpus
 
@@ -333,8 +333,8 @@ Rulings my table lacked:
 
 | Term | Ruling found (verbatim, booked) | Effect |
 |---|---|---|
-| dispatcher | *"One control per distinct check, wherever reached; the entry sits at the implementation and dispatchers inherit it (verbatim: "A")."* (2026-10-31), RP-13 ruling 2, `harbor-ro13-mode-contract.md:24`: *"A step, hook line or twin that only dispatches to it inherits that entry."* | **SOURCED → CONTRADICTED** (new contradiction 13) |
-| gate, safeguard, tripwire, alarm, monitor (as a role label) | RP-13 ruling 5, `harbor-ro13-mode-contract.md:26`: *"**The operator rules a default level per role** (operator: *"a"*). An entry at its default is written by the craftsman and inspected by the QAI, role label included."*; ruling 8, `:29`: *"Self-test intervals are defaults per role and kind, in JSON"* (both booked 2026-10-31) | No status change: the definitions stay unruled (tripwire and alarm stay CONTRADICTED). But the role is now a **ruled field of every MEL entry and the key of two default tables** (RP-13 T0, `:50`), so the unruled, contested definitions are load-bearing |
+| dispatcher | *"One control per distinct check, wherever reached; the entry sits at the implementation and dispatchers inherit it (verbatim: "A")."* (2026-10-31), RP-13 ruling 2, `RP-0013-mode-contract.md:24`: *"A step, hook line or twin that only dispatches to it inherits that entry."* | **SOURCED → CONTRADICTED** (new contradiction 13) |
+| gate, safeguard, tripwire, alarm, monitor (as a role label) | RP-13 ruling 5, `RP-0013-mode-contract.md:26`: *"**The operator rules a default level per role** (operator: *"a"*). An entry at its default is written by the craftsman and inspected by the QAI, role label included."*; ruling 8, `:29`: *"Self-test intervals are defaults per role and kind, in JSON"* (both booked 2026-10-31) | No status change: the definitions stay unruled (tripwire and alarm stay CONTRADICTED). But the role is now a **ruled field of every MEL entry and the key of two default tables** (RP-13 T0, `:50`), so the unruled, contested definitions are load-bearing |
 | alarm | *"The alarm test decides between the line and out of service (verbatim: "the alarm test decides, and I like it")."* (2026-11-03) | Stays CONTRADICTED. The doctrine's sense of *alarm* (lowering one takes work out of service) now has an operator ruling behind it; the census's sense has none |
 | tripwire | *"Three kinds of protection: ... old-structure checks go off, cheap ones as tripwires (verbatim: "1. yes; 2. yes; 3. yes, off" and "tripwires for the cheap ones, long ones fully off")."* | Already cited (`RO10:21-22`); no change |
 | self-test | *"Self-test intervals are defaults per role and kind in JSON; lengthening past a default is on the operator's word (verbatim: "a")."*; *"The self-test chore is admitted in the foundation, and gz check re-runs the self-tests of controls a change touches (verbatim: "a")."* (2026-10-31; RP-13 rulings 8, 9) | RULED, two rulings added |
@@ -398,7 +398,7 @@ number 28: the 20 first-pass rows, less *work order* (reinstated), plus 9 new.
 9. *(restated)* **Work order**: Part 0 still says the term *"was retired on 2026-10-16"* (`doctrine-merge.md:141-142`), against its own 2026-11-03 amendment (*"each work or repair order's work"*, `:126-127`), the ruling booked 2026-11-03 (*"the WO IS the OBPI, which is a correction"*), the level table and kit ruling 43. Only the `WO-1` to `WO-11` names were retired.
 11. **The ladder**: Part 0's glossary (`doctrine-merge.md:435`, *"ruled 2026-10-05"*) maps feature ADR → engineering order, OBPI → work package, TASK → task card. The rulings booked 2026-11-03 make the work order the OBPI's successor and the work package the mADR's successor (the story), with the feature package the epic.
 12. **Sea trial**: Part 0 defines it as *"One work package run on a fresh install of the released wheel"* (`doctrine-merge.md:136`). The record ruled two approved forms, best and better (`REC:665-675`; corpus *"(verbatim: "Make the two an OR"; "A")"*). The matrix marks *"the Part 0 amendment is commissioned"* (`MAT:73`); it has not been made.
-13. **Dispatcher**: the code census counts dispatchers as a control role (3 of 421, `CCC:760-771`) and counts twins and dispatching steps as separate controls. RP-13 ruling 2 (operator *"A"*, 2026-10-31, `harbor-ro13-mode-contract.md:24`): *"A step, hook line or twin that only dispatches to it inherits that entry"*, and R1: *"Twins collapse to one entry"* (`:54`). RP-13 F4 replaces the census counts (`:45`), but the role list the RP-13 rulings key on still carries *dispatcher*.
+13. **Dispatcher**: the code census counts dispatchers as a control role (3 of 421, `CCC:760-771`) and counts twins and dispatching steps as separate controls. RP-13 ruling 2 (operator *"A"*, 2026-10-31, `RP-0013-mode-contract.md:24`): *"A step, hook line or twin that only dispatches to it inherits that entry"*, and R1: *"Twins collapse to one entry"* (`:54`). RP-13 F4 replaces the census counts (`:45`), but the role list the RP-13 rulings key on still carries *dispatcher*.
 14. **The settled-ruling corpus keeps superseded rulings unmarked** under its banner *"settled rulings — do NOT re-open"*. Three instances: Gate 5 *"attested once at the work package's close"* (2026-10-30) beside Gate 5 at the order (2026-11-03; RP-12 rulings 2, 30); *"--approver and --operator stay typed names"* (2026-11-02) beside ruling 32 (2026-11-04); *"The punch list is the compliance register"* (2026-10-25) beside B8 *"B′"*.
 
 **Collision added:** Part 0's ruled term *orchestrating session* (`doctrine-merge.md:113-114`) names the session the kit calls the *coordinator*, whose synonym *orchestrator* ruling 21 rejects. Ruling 21's exact-string scan would not catch *orchestrating*.
@@ -409,7 +409,7 @@ number 28: the 20 first-pass rows, less *work order* (reinstated), plus 9 new.
 |---|---|---|
 | `docs/rnd/renewing-vows/doctrine-merge.md` | 797 | whole |
 | `docs/governance/GovZero/command-doctrine.md` | 219 | lines 44 to 80 (§ Terms), plus a text search for the terms; not whole |
-| `docs/governance/harbor-ro13-mode-contract.md` | 68 | lines 1 to 36 (header, scope, rulings 1 to 11), plus a text search for *role*; not whole |
+| `docs/governance/RP-0013-mode-contract.md` | 68 | lines 1 to 36 (header, scope, rulings 1 to 11), plus a text search for *role*; not whole |
 | `docs/rnd/contractor-kit/sources/census-code-controls.md` | 870 | rows E1 to E134 (lines 473 to 606), every column; the rest whole in the first pass |
 | `docs/rnd/contractor-kit/sources/census-model-surfaces.md` | 550 | skill rows (lines 86 to 158), every column; the rest whole in the first pass |
 | `.gzkit/handoffs/rulings.jsonl` | 2464 | through `gz handoff rulings` (152 searches) and `--json`; the provenance fields read for 18 matching lines only |

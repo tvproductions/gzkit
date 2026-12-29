@@ -1,6 +1,6 @@
 """The identity seam's composition and spelling-fallback helpers (drydock RO-2 tranche 5).
 
-`docs/governance/harbor-ro2-identity-seam.md` § The seam, item 3 and § Tranches
+`docs/governance/RP-0002-identity-seam.md` § The seam, item 3 and § Tranches
 row 5. Nothing outside the seam composes an id from parts, scans a child prefix,
 normalizes input to an id, or recovers a parent from spelling; every such reader
 calls these helpers, which are the seam's marked fallback for the places that

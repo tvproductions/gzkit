@@ -2,7 +2,7 @@
 
 ``gz catalog`` is the catalog's verb group: the capability records now, and the entry verb
 and RO-5's verbs after entry as they land (RP-11 ruling 1,
-`docs/governance/harbor-ro11-intake.md`). The handler resolves through ``_lazy`` so
+`docs/governance/RP-0011-intake.md`). The handler resolves through ``_lazy`` so
 ``gz --help`` imports none of it. The leaf is written out literally,
 ``p_x = catalog_commands.add_parser(...)`` then
 ``p_x.set_defaults(func=lambda a: _lazy(...)(...))``, because the doc-coverage scanner

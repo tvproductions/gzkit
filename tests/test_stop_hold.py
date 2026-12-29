@@ -1,6 +1,6 @@
 """The hold's reach: RP-12 O5 task 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a stop holds what its
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a stop holds what its
 trigger reaches (ruling 11). An unclear procedure, rework inside scope and the like
 hold the order they arose on; a tag discrepancy and a surveillance hold also hold the
 surface, across every order that touches it; a change of scope holds the package,

@@ -431,7 +431,7 @@ def _python_floor() -> str:
         msg = (
             f"gzkit's installed metadata declares no Python floor (Requires-Python "
             f"{declared!r}), so the scaffold cannot pin one. The floor lives in gzkit's "
-            "pyproject.toml `requires-python` (docs/governance/harbor-ro9-astral-toolchain.md). "
+            "pyproject.toml `requires-python` (docs/governance/RP-0009-astral-toolchain.md). "
             "Reinstall gzkit (`uv tool install --reinstall py-gzkit`) and re-run `gz init`."
         )
         raise GzCliError(msg)

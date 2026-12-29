@@ -1,6 +1,6 @@
 """Requirements catalog scope, edges, coverage and BDD alignment (drydock RO-3 tranche 3).
 
-`docs/governance/harbor-ro3-requirements-store.md` § The witness. Every check is a
+`docs/governance/RP-0003-requirements-store.md` § The witness. Every check is a
 pure function over parsed inputs; `gzkit.governance.trust_audits.catalog` gathers
 them from the project and runs these after the structure checks pass.
 
@@ -35,7 +35,7 @@ from gzkit.traceability import CatalogBindings
 
 _TYPE = "catalog"
 _RECOVER = (
-    "The catalog's edges are ruled in docs/governance/harbor-ro3-requirements-store.md "
+    "The catalog's edges are ruled in docs/governance/RP-0003-requirements-store.md "
     "(The witness). Correct the entry, then re-run `uv run gz validate --catalog`."
 )
 

@@ -1,6 +1,6 @@
 """The repair tagging scheme on GitHub: RO-5 tranche 3, ruling 7.
 
-`docs/governance/harbor-ro5-work-packages.md` ruling 7: every issue attached to a
+`docs/governance/RP-0005-work-packages.md` ruling 7: every issue attached to a
 repair package carries the one `repair` label, and the attaching verb comments
 the package id on it, with the old names the identifier module derives for a drydock
 package (`WP-01-astral-toolchain (RP-9, RO-9, WP-01, WP-0001)`). The verb creates the

@@ -304,7 +304,7 @@ meet its declared intent of record.
 
 > The list of discrepancies' writer and reducer (RP-12 O4 task 2).
 >
-> `docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the list of discrepancies
+> `docs/governance/RP-0012-contractor-kit.md` § Rulings: the list of discrepancies
 > is ledger events, rendered as a view (ruling 9). A `discrepancy_recorded` event books
 > one line, graded *blocks return to service* or *due by a named event*, the event named
 > in text (ruling 179), always on an order (ruling 178); a `discrepancy_cleared` event
@@ -780,7 +780,7 @@ obpi. now, we'll have release packages. this means that a work order (the new ob
 check to see the state of the release package. i know this is part of a doctor pass for
 inconsstencies in exiting files, but the drydock we are currently in is meant to move forward to
 new structural arrangements."* The second was booked as RP-4 ruling 9
-(`docs/governance/harbor-ro4-release.md`, `09b16889f`). Both were recorded as insights:
+(`docs/governance/RP-0004-release.md`, `09b16889f`). Both were recorded as insights:
 `prompt-audit:legacy-vocabulary-surfaces` and `prompt-audit:drydock-forward-not-doctor`.
 
 The agent then broke this run's decision *`last_reviewed` records a review, never an edit*. The
@@ -796,7 +796,7 @@ then the review of W44 to W50 against the separated model.
 
 Session 0cce0fdc, 2026-11-27, resuming on the operator's ruling of the handoff
 `20261127T080353Z-m25-m29-ty-rp4-r9-rnd-resumed.md`, verbatim: *"renew the lease, then
-proceed"*. Read in full before the question was put: `docs/governance/harbor-ro12-contractor-kit.md`
+proceed"*. Read in full before the question was put: `docs/governance/RP-0012-contractor-kit.md`
 (828 lines, rulings 1 to 205), `docs/governance/ieee/requirements-model.md` (563 lines, § 12
 among them) and the FIX rulings W6 to W19 and W51 of `docs/governance/drydock-taxonomy.md` § 9.
 
@@ -1190,12 +1190,12 @@ Checked by the method of *W9 stands*, each against this run's decisions, `docs/g
 > and the persona it was given, the persona files stop calling themselves roles, and
 > `ROLE_PERSONA_MAP` becomes a reader of the crosswalk [...] Operator: *"A: Crosswalk + record"*.
 
-`docs/governance/harbor-ro12-contractor-kit.md`, ruling 20 (2026-11-04) · read 2026-12-06
+`docs/governance/RP-0012-contractor-kit.md`, ruling 20 (2026-11-04) · read 2026-12-06
 
 > Its rows live in `data/maintenance_crosswalk.json`, each carrying the term, its Part 0 column,
 > the aviation, Navy and maritime names, the departure with its rejected synonym, and the ruling
 
-`docs/governance/harbor-ro12-contractor-kit.md`, ruling 301 (2026-12-06) · read 2026-12-06
+`docs/governance/RP-0012-contractor-kit.md`, ruling 301 (2026-12-06) · read 2026-12-06
 
 > So O8 builds the glossary and that verb in place of `data/maintenance_crosswalk.json` and its
 > `docs/governance/` page, and ruling 21's term witness reads the glossary's entries where it read

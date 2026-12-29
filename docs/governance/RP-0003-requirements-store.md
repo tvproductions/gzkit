@@ -81,7 +81,7 @@ described in one place in [the requirements model § The store](ieee/requirement
 **`families.json`** — the legend, seeded with decision 8.3's table: `code` (one letter), `band`
 (`product` or `common`), `name`, and `scope` (one sentence). Product: X, H, C, M, P, D. Common: R, G,
 A, L, Q. (*Amended 2026-10-30*: codes become a fixed three letters, re-coded by
-[RO-11](harbor-ro11-intake.md), which also tightens the outcome code to `SES1.4`'s shape.)
+[RO-11](RP-0011-intake.md), which also tightens the outcome code to `SES1.4`'s shape.)
 
 **`outcomes.json`** — empty. Each entry: `code` (family letter and dotted number, `H1.4`), `statement`,
 `owner`, `user_facing` (decision 10's test), `governed_by` (ADR ids, resolved through the RO-2 seam),
@@ -116,7 +116,7 @@ declared in `data/config_registry.json` with its reader as owner.
 
 Each lands on all five registration surfaces with its isolated producer probe (ruling 3).
 
-*Amended 2026-12-20* (RP-11 Path 1, [`harbor-ro11-intake.md` § Path 1](harbor-ro11-intake.md#path-1-2026-12-20)):
+*Amended 2026-12-20* (RP-11 Path 1, [`RP-0011-intake.md` § Path 1](RP-0011-intake.md#path-1-2026-12-20)):
 the lifecycle is requirements model § 13.6 correction 4's; `validated` is derived, so
 `attestor` is no longer required or written; the intake moves an outcome from no state to
 `queued` and carries the admitted record and REQ set; two events join, `catalog_req_admitted`

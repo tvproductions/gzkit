@@ -33,7 +33,7 @@ gz wp change <WP-id> --rung <rung> [--attestor <who> --operator-text <words>] --
 
 ## Description
 
-Books one `work_package_changed` event (the change ladder, `docs/governance/harbor-ro5-work-packages.md`
+Books one `work_package_changed` event (the change ladder, `docs/governance/RP-0005-work-packages.md`
 amendments 3 and 4). A package must be initiated and not closed. A departure or
 alteration not yet in the record joins the store together with the event that
 records it; when the change is refused, neither the record nor the ledger

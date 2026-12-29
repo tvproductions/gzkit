@@ -1,6 +1,6 @@
 """The maintenance record's writer and reducer: RP-12 O4 task 1.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the maintenance record
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record
 is ledger events, rendered as a view (ruling 8). The performer books its own entry
 (ruling 167, 14 CFR § 43.9(a)): a call stamped as the live `Implementer`,
 `SingleDriver` or `Restoration` dispatch it names, on that dispatch's order

@@ -59,7 +59,7 @@ def uv_set_project_version(project_root: Path, version: str) -> None:
         msg = (
             f"BLOCKERS:\n- `{' '.join(command)}` exited {returncode}: {stderr or 'no output'}\n"
             "uv owns the project version, so the bump cannot proceed without it "
-            "(docs/governance/harbor-ro9-astral-toolchain.md, tranche 3). Fix what uv "
+            "(docs/governance/RP-0009-astral-toolchain.md, tranche 3). Fix what uv "
             f"reported, then re-run `{' '.join(command)}` and the release step."
         )
         raise GzCliError(msg)

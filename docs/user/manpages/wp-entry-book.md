@@ -29,7 +29,7 @@ gz wp entry book --dispatch <D-id> --slug <slug> --description <text> \
 
 The maintenance record is ledger events, rendered as a view (RP-12 ruling 8):
 one `entry_booked` event per act of maintenance, each element of 14 CFR
-§ 43.9(a) a field. `docs/governance/harbor-ro12-contractor-kit.md` § Rulings
+§ 43.9(a) a field. `docs/governance/RP-0012-contractor-kit.md` § Rulings
 holds the rulings cited here.
 
 - The performer books its own entry (ruling 167). The entry is the stamped call

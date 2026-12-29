@@ -27,7 +27,7 @@ _DATA_DIR = "data"
 
 #: The subdirectories of `data/` the seam resolves into, one level deep. The
 #: requirements catalog is a store of three files rather than one registry
-#: (docs/governance/harbor-ro3-requirements-store.md); every other name stays bare.
+#: (docs/governance/RP-0003-requirements-store.md); every other name stays bare.
 _DECLARED_SUBDIRS = frozenset({"catalog"})
 
 

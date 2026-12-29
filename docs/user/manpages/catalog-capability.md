@@ -28,7 +28,7 @@ its record `code`, `family`, `name`, `scope` and `retired` (the contract's § Ru
 of 2026-12-17). The verb writes it on the operator's word, taking a name and a
 scope, so a mistyped code at admission cannot create one: the entry verb refuses an
 outcome under a capability that has no record (RP-11 ruling 7,
-`docs/governance/harbor-ro11-intake.md`). A capability is created when its first
+`docs/governance/RP-0011-intake.md`). A capability is created when its first
 real outcome needs it (ruling 6).
 
 - The code is never typed. It is the family's code and one past the highest number

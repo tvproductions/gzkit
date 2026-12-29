@@ -1,6 +1,6 @@
 """The identity seam's resolver and parent lookup (drydock RO-2 tranche 1).
 
-`docs/governance/harbor-ro2-identity-seam.md` § The seam, items 2 and 3: one
+`docs/governance/RP-0002-identity-seam.md` § The seam, items 2 and 3: one
 ``resolve`` over the rename fold and the active-prefix rule, failing closed on
 ambiguity, and one ``parent_of`` that reads stored fields before it falls back to
 an id's spelling. The fixture is the reused ``OBPI-0.28.0-01`` slot: parked

@@ -37,7 +37,7 @@ is the operator's rulings below.
 | [Return to service package](#132-identifiers) | 1, with its events in 2 | `RTS-nnnn-<slug>` (W32) | *Added 2026-12-07* (§ 13.1): one per opening of the out-of-service flag, naming its specification and the packages it carries; closed by the operator's return-to-service words | why the vessel is out of service, and whether it is seaworthy |
 | [Work package](#132-identifiers) | 1, with its events in 2 | `WP-nnnn-<slug>` (W29, W30) | *Amended 2026-11-03* (§ 12): the **story** and the mADR's successor, a cohesive grouping of work orders drawing REQs from any outcomes, bound to no feature package or release; it may ship part of its work, and its remainder is rebundled. Ruled 2026-10-30 as one dated attempt to deliver one outcome and the OBPI's successor. *Amended 2026-12-07* (§ 13.1): store kind `work`; it declares its `outcomes` at initiation; its REQ baseline is on its orders; it closes by the operator's separate act. *Amended 2026-12-16* (§ 13.6): it records its authorized outcomes, original scope and approved changes, and holds no REQ baseline of its own | how work is grouped for cohesion |
 | [Repair package](#132-identifiers) | 1, with its events in 2 | `RP-nnnn-<slug>` (W29, W30) | *Added 2026-12-07* (§ 13.1): the repair story, holding repair orders and the GHIs its FIXes answer | how repair is grouped |
-| [Work order](#132-identifiers) | 1, with its events in 2 | `WO-nnnn-<slug>` (W30); its record is `data/catalog/orders.json`, written by `gz wp order new`; ruled 2026-11-05 as `ORD-<NN>-<slug>` for both kinds ([RP-12 ruling 43](../harbor-ro12-contractor-kit.md#rulings)) | Which REQs marry which tasks, in what order; its own freeze, inspection and buy-back; Gate 5. The OBPI's successor (ruled 2026-11-03, § 12). *Amended 2026-12-07* (§ 13.1): its record lists the REQs it binds (W21), reversing RP-12 ruling 46 | how REQs are delivered |
+| [Work order](#132-identifiers) | 1, with its events in 2 | `WO-nnnn-<slug>` (W30); its record is `data/catalog/orders.json`, written by `gz wp order new`; ruled 2026-11-05 as `ORD-<NN>-<slug>` for both kinds ([RP-12 ruling 43](../RP-0012-contractor-kit.md#rulings)) | Which REQs marry which tasks, in what order; its own freeze, inspection and buy-back; Gate 5. The OBPI's successor (ruled 2026-11-03, § 12). *Amended 2026-12-07* (§ 13.1): its record lists the REQs it binds (W21), reversing RP-12 ruling 46 | how REQs are delivered |
 | [Repair order](#132-identifiers) | 1, with its events in 2 | `RO-nnnn-<slug>` (W30) | *Added 2026-12-07* (§ 13.1): the work order's repair mirror, binding FIXes; a line repair order closes on the independent reviewer's confirmation | how FIXes are delivered |
 | [Task](#132-identifiers) | 1, with its events in 2 | `TASK-nnnnnn-<slug>` (W30) | One recorded action sized to an agent's context: one commit, one trailer, the REQ ids it drives, its measure and its (V) mark. Called *task card* until 2026-11-03. *Amended 2026-12-07* (§ 13.1): its parent is the one REQ or FIX it drives, its start event naming its order (W22) | the increment |
 | Release Package | 1, with its events in 2 | `GZ-<maj>.<min>.<patch>-<slug>`, the version its key (W78) | Which outcomes a version is planned to carry; mutable while a target. *Amended 2026-12-16* (§ 13.6): open while its contents can change; closed at release attestation through `gz closeout`, which writes one `release_recorded` event | what is planned to ship |
@@ -176,7 +176,7 @@ this split: its ROADMAP is the catalog, its BACKLOG is the ledger.
 `queued → designing → specified → planned → in_progress → implemented → reviewed → verified → validated → released`,
 with the side states `blocked` and `deferred`. Each transition needs a named ledger event as its
 evidence. `verified` means every member REQ is SATISFIED at its current revision and review findings
-are resolved. *Note 2026-12-28* ([RP-12 ruling 31](../harbor-ro12-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ is
+are resolved. *Note 2026-12-28* ([RP-12 ruling 31](../RP-0012-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ is
 SATISFIED by its newest proof whatever its `revision`, which counts clarifications and resets no
 proof. Only a Gate 5 human attestation on the outcome, made after reading the inspector's
 report, moves `verified` to `validated`. It is one act, recorded at the close of the outcome's work
@@ -199,7 +199,7 @@ never a fabricated failure. Evidence is bound to the REQ's revision and the comm
 a behaviour-changing revision resets the affected claims to `UNKNOWN` until revalidated ("a prior
 pass at commit B does not prove commit C"). *Amended 2026-11-03* (§ 12): a change to the obligation
 is not a revision. A remodel revises forward into a new REQ that supersedes the prior, and the prior
-REQ stays whole with its evidence. *Amended 2026-11-04* ([RP-12 ruling 31](../harbor-ro12-contractor-kit.md#rulings), operator: *"A"*): `revision` counts editorial amendments only, wording or criteria clarified with the obligation unchanged, each with its approver, and a revision never resets proof; a change a test asserting the prior statement would fail against is a new REQ carrying `supersedes`. The resetting rule above is retired. A deferral or exclusion is a scope disposition with an
+REQ stays whole with its evidence. *Amended 2026-11-04* ([RP-12 ruling 31](../RP-0012-contractor-kit.md#rulings), operator: *"A"*): `revision` counts editorial amendments only, wording or criteria clarified with the obligation unchanged, each with its approver, and a revision never resets proof; a change a test asserting the prior statement would fail against is a new REQ carrying `supersedes`. The resetting rule above is retired. A deferral or exclusion is a scope disposition with an
 approver and a revisit condition, never a satisfaction result. *Amended 2026-12-07* (W28): the
 editorial counter is `edits`; *revision* is the change ladder's rung (W27). One proof path serves
 REQ and FIX (W18).
@@ -233,7 +233,7 @@ accounting for each order's result and any unfinished work.
 A work package delivers exactly one outcome. It freezes that outcome's REQ set as its baseline,
 carries the task cards that execute it, and closes by the 100% rule: every REQ in the baseline
 SATISFIED at its current revision or moved out by a recorded disposition, and nothing landed that no
-REQ asked for. *Note 2026-12-28* ([RP-12 ruling 31](../harbor-ro12-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ's
+REQ asked for. *Note 2026-12-28* ([RP-12 ruling 31](../RP-0012-contractor-kit.md#rulings); `REQ-0024-catalog-edit-on-record`): a REQ's
 `revision` counts clarifications and resets no proof, so a REQ proven before a clarification is
 still SATISFIED. The outcome outlives its work packages: a reopened outcome takes a new work package,
 with a ledger record naming the REQs that changed and why, and the first package's record stays
@@ -350,7 +350,7 @@ insight record. Maxims and concepts are the note's numbering.
 | Done drift | maxim 2 | Agents may draft REQs before freeze; after freeze the catalog verb refuses an edit to a baselined REQ except a reopening carrying the operator's words and attestor, which opens a new work package and resets that REQ's proof |
 | REQ quality | protocol step 1 | Before freeze, the independent reviewer checks each baselined REQ against BABOK's nine criteria and returns failures by name, never rewriting; the validator checks only *testable* and *atomic*; *prioritized* is met at package level |
 | Risk | maxim 12 | A short note at freeze (how the evidence could be green and still wrong) and the residual at validation, read at Gate 5; no scored register |
-| Gate outcomes | protocol step 8 | *Amended 2026-11-03* (§ 12): Gate 5 now sits on the work order; how these four outcomes apply to an order is ruled at [RP-12 ruling 30](../harbor-ro12-contractor-kit.md#rulings) (2026-11-04, operator: *"A"*): each applies at the order, redirect as a superseding order in the same package and terminate returning the REQ to the package unbound. As ruled on an outcome: Gate 5 on an outcome records one of proceed (→ `validated`), redirect (→ reopening, new work package), pause (→ `deferred` with a revisit condition) or terminate (→ withdrawal, never delivered); PRD FR-009's Completed, Partial and Dropped map to proceed, redirect and terminate |
+| Gate outcomes | protocol step 8 | *Amended 2026-11-03* (§ 12): Gate 5 now sits on the work order; how these four outcomes apply to an order is ruled at [RP-12 ruling 30](../RP-0012-contractor-kit.md#rulings) (2026-11-04, operator: *"A"*): each applies at the order, redirect as a superseding order in the same package and terminate returning the REQ to the package unbound. As ruled on an outcome: Gate 5 on an outcome records one of proceed (→ `validated`), redirect (→ reopening, new work package), pause (→ `deferred` with a revisit condition) or terminate (→ withdrawal, never delivered); PRD FR-009's Completed, Partial and Dropped map to proceed, redirect and terminate |
 | Derive | concept 3 | A REQ names the PRD FR or § 7 attributes it refines (`derives_from`); an FR with no deriving REQ is reported, and a PRD change lists the REQs it touches |
 | Needs and requirements | concept 1 | The PRD FR or § 7 attribute is the stakeholder need, written by the operator; the catalog REQ is the system requirement derived from it, drafted by an agent and frozen by the operator. Solution wording in FRs is flagged for later rewording |
 
@@ -408,7 +408,7 @@ associated as canon - it captures the design very well"*).
 likely have some specialization"*). A base requirement carries statement, criteria, kind, revision
 and proof. The **catalog requirement** keeps `member_of` an outcome, `derives_from` and `applies_to`.
 The **repair requirement** is held on its repair package, names its problem report, and may name a
-design REQ it aligns to. Proof runs one path. Which fields and how they are declared are RP-12's. *Declared 2026-11-05* ([RP-12 rulings 45 and 48](../harbor-ro12-contractor-kit.md#rulings)): both live in `data/catalog/reqs.json`, one `REQ-<n>` sequence, each marked `"specialization": "catalog"` or `"repair"`; the base carries `supersedes`; the repair requirement carries `held_on`, `problem_report` (the issue number) and `aligns_to`; `gz wp req new` writes it. *Amended 2026-12-07* (§ 13.1): the repair requirement is the FIX, `FIX-nnnn-<slug>` in `data/catalog/fixes.json`, living in one repair order and naming no package (W6, W13), reversing RP-12 ruling 45's shared `REQ-<n>` sequence; one proof path serves both (W18). A repair order freezes once its FIXes are known.
+design REQ it aligns to. Proof runs one path. Which fields and how they are declared are RP-12's. *Declared 2026-11-05* ([RP-12 rulings 45 and 48](../RP-0012-contractor-kit.md#rulings)): both live in `data/catalog/reqs.json`, one `REQ-<n>` sequence, each marked `"specialization": "catalog"` or `"repair"`; the base carries `supersedes`; the repair requirement carries `held_on`, `problem_report` (the issue number) and `aligns_to`; `gz wp req new` writes it. *Amended 2026-12-07* (§ 13.1): the repair requirement is the FIX, `FIX-nnnn-<slug>` in `data/catalog/fixes.json`, living in one repair order and naming no package (W6, W13), reversing RP-12 ruling 45's shared `REQ-<n>` sequence; one proof path serves both (W18). A repair order freezes once its FIXes are known.
 
 **The input sets the REQ's relationship and the release.**
 
@@ -844,7 +844,7 @@ at one, a catalog REQ's `member_of`, a work package's `outcome`, an outcome's `d
 `outcome_transitioned`, its code a label; `gz wp new --outcome` takes the id or its short form,
 `OUT-nnnn`, and refuses the code (operator, *"A"*). A feature file's tag keeps the code, a label.
 *Landed 2026-12-20* (RP-11 Path 1, the operator's rulings of that day,
-[`harbor-ro11-intake.md` § Path 1](../harbor-ro11-intake.md#path-1-2026-12-20)): the lifecycle
+[`RP-0011-intake.md` § Path 1](../RP-0011-intake.md#path-1-2026-12-20)): the lifecycle
 of correction 4, `withdrawn` its terminal state; the specification approval event,
 `outcome_specification_approved`, booked with the move into `specified` that cites it; the
 intake, null to `queued` on the first admission only, carrying the admitted record and REQ set;

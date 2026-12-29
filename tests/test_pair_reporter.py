@@ -1,6 +1,6 @@
 """The red-green pair `gz arb pair` writes (RP-12 O6 task 4, rulings 267, 270, 272 and 274).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a code control is accepted on
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a code control is accepted on
 one red-green pair over the commit that restores it, the red run every hunk killed and
 the green run the commit's own tests passing on its own tree (ruling 274). Each run has
 its own receipt, and the pair receipt names the point, the commit, both receipts and its

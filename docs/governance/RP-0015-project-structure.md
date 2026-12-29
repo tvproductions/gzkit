@@ -5,7 +5,7 @@
 > Named `RO-15` until 2026-11-03; `RP-15` replaces it in live text and `RO-15` stays its alias (contract § Rulings of 2026-11-03). The dated rulings below keep the name they were written with.
 
 
-**2026-11-01. Status: scope, the brownfield reach and placement ruled; tranche 6 owner ruled 2026-11-12, tranches 1 to 5 owner open; tranche 6 started 2026-11-12.** Operator: **g0**. Repair order of the [harbor pilotage contract](harbor-pilotage-candidate-2026-10-15.md), added by amendment. It follows [RO-9](harbor-ro9-astral-toolchain.md), which aligned the toolchain and left the structure of a project unwitnessed.
+**2026-11-01. Status: scope, the brownfield reach and placement ruled; tranche 6 owner ruled 2026-11-12, tranches 1 to 5 owner open; tranche 6 started 2026-11-12.** Operator: **g0**. Repair order of the [harbor pilotage contract](harbor-pilotage-candidate-2026-10-15.md), added by amendment. It follows [RO-9](RP-0009-astral-toolchain.md), which aligned the toolchain and left the structure of a project unwitnessed.
 
 ## Scope
 

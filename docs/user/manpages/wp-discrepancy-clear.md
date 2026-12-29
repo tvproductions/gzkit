@@ -31,7 +31,7 @@ gz wp discrepancy clear <DSC-id> [--entry <ENT-id>] [--tag <TAG-id>] [--ghi <n>]
 ## Description
 
 A line of the list of discrepancies is cleared by one `discrepancy_cleared` event
-with its evidence (RP-12 ruling 9). `docs/governance/harbor-ro12-contractor-kit.md`
+with its evidence (RP-12 ruling 9). `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - The coordinator's unstamped call alone clears a line; a subagent's call is

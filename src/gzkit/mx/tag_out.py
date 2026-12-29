@@ -1,6 +1,6 @@
 """The tag-out log's writer and reducer (RP-12 O3 task 2).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the tag-out log is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
 ledger events, the open log a derived view (ruling 4). The coordinator issues a
 tag as Authorizing Officer (ruling 6), and its `tag_issued` event carries the
 whole line item (rulings 5 and 120): Danger or Caution, the surface as a typed

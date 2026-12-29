@@ -1,6 +1,6 @@
 """``gz validate --astral-discipline``: the RO-9 witness (drydock, 2026-10-19).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § The witness. Each fact is
+`docs/governance/RP-0009-astral-toolchain.md` § The witness. Each fact is
 declared once, in the place Astral's tools read it; a restatement, a lock that
 is never checked, a tool run outside the lock, or a non-Astral tool with no
 recorded reason is a violation. Today's violations seed a shrink-only baseline.
@@ -54,7 +54,7 @@ _BAN = """
 _PYPROJECT = _UNBANNED + _BAN
 
 _EXCEPTIONS = {
-    "_doc": "fixture (docs/governance/harbor-ro9-astral-toolchain.md)",
+    "_doc": "fixture (docs/governance/RP-0009-astral-toolchain.md)",
     "tools": [{"name": "behave", "reason": "Astral ships no BDD runner."}],
     "restatements": [
         {
@@ -397,7 +397,7 @@ class TestTheBaselineOnlyShrinks(unittest.TestCase):
         self.assertEqual(
             [e.artifact for e in errors], ["setup-python::d.yml::actions/setup-python"]
         )
-        self.assertIn("harbor-ro9-astral-toolchain.md", errors[0].message)
+        self.assertIn("RP-0009-astral-toolchain.md", errors[0].message)
 
     def test_a_gone_shrunk_or_duplicated_row_fails(self) -> None:
         self.assertEqual(len(check_discipline_baseline([], list(self.rows))), 1)

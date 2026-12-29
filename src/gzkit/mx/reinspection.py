@@ -1,6 +1,6 @@
 """What a re-inspection may carry, read once for its dispatch, brief and import (RP-12 O6 task 3).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a `buy_back` belongs to the
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a `buy_back` belongs to the
 accepted re-inspection of a point holding an open inspector's line while the order's
 inspector's deficiency stands (rulings 254, 260 and 265); a `stop` to the refuted
 re-inspection of such a point while that deficiency stands unescalated (rulings 257 and

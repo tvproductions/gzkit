@@ -1,6 +1,6 @@
 """The catalog's edges, coverage report and BDD alignment: RO-3 tranche 3.
 
-`docs/governance/harbor-ro3-requirements-store.md` § Tranches row 3 and § The
+`docs/governance/RP-0003-requirements-store.md` § Tranches row 3 and § The
 witness: `depends_on` resolving and acyclic, `governed_by` resolving through the
 RO-2 seam, `member_of` resolving, `derives_from` naming a live PRD FR or § 7
 attribute, the coverage report, and BDD alignment. Rulings of 2026-10-22: a § 7

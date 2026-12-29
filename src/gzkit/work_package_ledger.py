@@ -1,6 +1,6 @@
 """The work-package Layer-2 writers (drydock RO-5 tranche 1).
 
-`docs/governance/harbor-ro5-work-packages.md`: a work package's lifecycle lives
+`docs/governance/RP-0005-work-packages.md`: a work package's lifecycle lives
 only in the ledger, as `work_package_transitioned` (ruling 5 as amended
 2026-10-28: `initiated`, `frozen`, `commenced`, `accepted`, `closed`), and every
 change to it rides `work_package_changed`, naming its rung on the change ladder

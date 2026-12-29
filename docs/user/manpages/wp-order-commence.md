@@ -23,7 +23,7 @@ gz wp order commence <order-id> --evidence <text> [OPTIONS]
 ## Description
 
 Books the order's `order_transitioned` from `frozen` to `commenced`
-(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 O2 task 3). The lifecycle
+(`docs/governance/RP-0012-contractor-kit.md`, RP-12 O2 task 3). The lifecycle
 moves one step at a time, so an order that is not frozen is refused, and its
 repair package must be initiated and not closed (rulings 2 and 44).
 

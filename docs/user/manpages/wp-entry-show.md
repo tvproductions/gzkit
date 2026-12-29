@@ -21,7 +21,7 @@ gz wp entry show [OPTIONS]
 
 The maintenance record is ledger events, and the record is a Layer 3 view
 rendered from them, never edited (RP-12 rulings 8 and 168). `gz wp entry show`
-renders it. `docs/governance/harbor-ro12-contractor-kit.md` § Rulings holds the
+renders it. `docs/governance/RP-0012-contractor-kit.md` § Rulings holds the
 rulings cited here.
 
 - Each entry is a block of labelled lines, the form ruling 126 gave the tag-out

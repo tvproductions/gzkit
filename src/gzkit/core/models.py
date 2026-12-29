@@ -49,7 +49,7 @@ from gzkit.skill_contract import SKILL_DESCRIPTION_MAX_CHARS
 # ---------------------------------------------------------------------------
 #
 # Nothing outside the seam spells an ADR, OBPI, REQ or TASK grammar
-# (`docs/governance/harbor-ro2-identity-seam.md` § The seam, item 1); readers embed
+# (`docs/governance/RP-0002-identity-seam.md` § The seam, item 1); readers embed
 # the bodies, and `gz validate --id-seam` ratchets the copies that remain. The bodies
 # live in the identifier module, `gzkit.core.domain.identifiers`, the one home of every
 # record-id grammar (requirements model § 13.2, W34); this module re-exports them for

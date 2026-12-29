@@ -31,7 +31,7 @@ gz wp tag issue <order-id> --slug <slug> --class <Danger|Caution> --surface <kin
 The tag-out log is ledger events, its open tags a derived view (RP-12 ruling 4).
 The coordinator issues a tag as Authorizing Officer before the repair dispatch
 hangs it (ruling 6), and the verb books one `tag_issued` event carrying the whole
-line item (rulings 5 and 120). `docs/governance/harbor-ro12-contractor-kit.md`
+line item (rulings 5 and 120). `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - The id is `TAG-nnnn-<slug>`, numbered past every tag the ledger's history names,

@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O3's dock trial, its flight: the hook arms against a real dispatched subagent.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md`, rulings 27,
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md`, rulings 27,
 150, 153, 158 to 160), the companion of ``o3_mutation_sweep.py``. Ruling 150 flies the
 arms that live in harness hooks; ruling 158's probe found refusal 1's subagent arm not
 reachable through Claude Code, so the flight takes refusal 2's write arm, a dispatch's
@@ -31,7 +31,7 @@ The evidence is on disk and in P's ledger, never the session's report: the bytes
 every Write, Agent, SendMessage and Bash payload. A file written through Bash is not
 seen by the write hook; the commit guard holds it, and no run tests that arm. Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o3_flight.py <scratch-dir>
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o3_flight.py <scratch-dir>
 
 It writes ``<scratch-dir>/flight.json``. A failed setup step stops the flight.
 """

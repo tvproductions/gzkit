@@ -1,6 +1,6 @@
 """The shift turnover's three views, read as the ledger stood at an instant (RP-12 O7 task 1).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: while the hangar is open a
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: while the hangar is open a
 session relief is a shift turnover (C11), and ruling 19 has `gz handoff create` compose
 its § Shift turnover from three views and `gz check`'s own `Handoff turnover replay` step
 replay the ledger to each handoff's timestamp (ruling 295). Both read the views here: the

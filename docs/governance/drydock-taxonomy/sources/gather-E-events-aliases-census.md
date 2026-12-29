@@ -144,8 +144,8 @@ report and similar).
   outcome being below the feature package. **UNBUILT.**
 - **Work and repair share every package and order event.** No event name says `repair_` or `work_`; kind
   is read from the package record (`WorkPackage.kind`), as RO-5 ruling 6 and RP-12 ruling 43 rule. **RULED**
-  (RO-5 ruling 6, selection *"A"*, `docs/governance/harbor-ro5-work-packages.md:29`; RP-12 ruling 43,
-  *"a"*, 2026-11-05, `docs/governance/harbor-ro12-contractor-kit.md:501`).
+  (RO-5 ruling 6, selection *"A"*, `docs/governance/RP-0005-work-packages.md:29`; RP-12 ruling 43,
+  *"a"*, 2026-11-05, `docs/governance/RP-0012-contractor-kit.md:501`).
 - **The `work_package_` prefix covers orders too.** `work_package_dispatched`, `work_package_blocked` and
   `work_package_unblocked` act on an order when their `order` field is set, and the block's `id` is then
   the **order's** id (`events.py:1984-2030`), while `work_package_dispatched`'s `id` is always the
@@ -155,10 +155,10 @@ report and similar).
   and 2 `work_package_issue_closed` rows (#1183, #1184). It is a repair package run through all five
   states, before RP-12 ruling 44 (2026-11-05) cut a repair package to `initiated → closed`; ruling 44
   names this case itself (*"`WP-01-astral-toolchain`, closed 2026-10-29 through all five p[hases]…"*,
-  `harbor-ro12-contractor-kit.md:503`). **RULED**, not a contradiction.
+  `RP-0012-contractor-kit.md:503`). **RULED**, not a contradiction.
 - **`TASK` events are keyed to the legacy chain.** `_TaskEventBase` requires `obpi_id` and `adr_id`
   (`events.py:679-680`). An order's tasks "bind by their own ledger events naming the order" (RP-12
-  ruling 46, *"b"*, 2026-11-05, `harbor-ro12-contractor-kit.md:507`), but no TASK event has an `order`
+  ruling 46, *"b"*, 2026-11-05, `RP-0012-contractor-kit.md:507`), but no TASK event has an `order`
   field. **CONTRADICTED** (see Contradictions, C4).
 - **`entry_id` names two things.** `corpus_entry_appended.entry_id` (`events.py:794`) is a corpus row id;
   `entry_booked.entry_id` and `discrepancy_cleared.entry_id` (`events.py:2284`, `2352`) are `ENT-<NN>-<slug>`.
@@ -193,7 +193,7 @@ report and similar).
   `LedgerEventCorrectedEvent.disposition` (three) and `.cause` (four), `HandoffResumeDecidedEvent.decision`
   (`proceed | pause | hold | revert`, a fourth decision set beside Gate 5's and the exits).
 - **Specified, not built.** RO-5's amended row 6 names a `catalog_edited` event and `withdrawn` in
-  `LifecycleState` (`docs/governance/harbor-ro5-work-packages.md:94`). Neither exists in `events.py`.
+  `LifecycleState` (`docs/governance/RP-0005-work-packages.md:94`). Neither exists in `events.py`.
   **UNBUILT.**
 
 ## 2. Alias mechanisms (item 13)
@@ -220,7 +220,7 @@ Status of the alias rulings:
 
 - **RO-n resolves through the identity seam: RULED, not built (CONTRADICTED by the code).** RO-5 ruling 6,
   selection *"A"*: *"the drydock's `RO-n` names stay as aliases resolved through RO-2's identity seam"*
-  (`docs/governance/harbor-ro5-work-packages.md:29`). Operator 2026-11-03, *"A"*: *"`RP-n` replaces `RO-n`
+  (`docs/governance/RP-0005-work-packages.md:29`). Operator 2026-11-03, *"A"*: *"`RP-n` replaces `RO-n`
   in the contract and specifications by contract amendment, keeping the numbers, `RO-n` staying an alias
   through the identity seam, …, the record id staying `WP-<NN>-<slug>`"*
   (`docs/rnd/repair-work-organization.md:400`); commissioned *"2 — the `RP-n` alias in the identity seam,
@@ -325,7 +325,7 @@ Identifiers found that the draft's §§ 2-4 do not list:
 ## Contradictions
 
 - **C1. RO-n / RP-n resolution: ruled, unbuilt.** Ruled: RO-5 ruling 6 (*"A"*), *"the drydock's `RO-n`
-  names stay as aliases resolved through RO-2's identity seam"* (`docs/governance/harbor-ro5-work-packages.md:29`);
+  names stay as aliases resolved through RO-2's identity seam"* (`docs/governance/RP-0005-work-packages.md:29`);
   operator 2026-11-03, *"A"*, *"`RO-n` staying an alias through the identity seam"*
   (`docs/rnd/repair-work-organization.md:400`). Code: `aliases: tuple[str, ...] = Field(..., description="Drydock
   names such as `RO-9`.")` (`src/gzkit/models/catalog.py:212`), with no grammar and no resolver; `class IdKind`
@@ -333,7 +333,7 @@ Identifiers found that the draft's §§ 2-4 do not list:
   line numbers have gone stale.
 - **C2. Order alias "resolves" by ruling, is never resolved in code.** RP-12 ruling 49 (*"b"*,
   2026-11-05): *"`O2` reads as the second order of its package and resolves with the package beside it"*
-  (`harbor-ro12-contractor-kit.md:514`). Code: `held = next((order for order in catalog.orders if order.id ==
+  (`RP-0012-contractor-kit.md:514`). Code: `held = next((order for order in catalog.orders if order.id ==
   order_id), None)` (`src/gzkit/commands/wp_order.py:60`); no reader takes an alias.
 - **C3. The WP id series can reissue a number the ledger holds.** Code message: *"One id series: a number
   names one package, never reused (RO-5 ruling 6)."* (`src/gzkit/governance/trust_audits/catalog.py:330`), and
@@ -343,11 +343,11 @@ Identifiers found that the draft's §§ 2-4 do not list:
   (`order_store.py:43-44`), and `next_series_id`, which reads ledger history (ruling 176). A package dropped
   from the store would free its number while 7 ledger rows still name `WP-01-…`. Ruling 176 itself scopes
   out only the order series (*"The order series, minted from its store as well as the ledger, is not changed
-  by this ruling"*, `harbor-ro12-contractor-kit.md:772`); it is silent on WP. A defect candidate: it needs a
+  by this ruling"*, `RP-0012-contractor-kit.md:772`); it is silent on WP. A defect candidate: it needs a
   GHI or a ruling, and this gathering files neither.
 - **C4. Tasks bind to orders by ruling, but TASK events cannot name an order.** RP-12 ruling 46 (*"b"*,
   2026-11-05): *"A task binds to its order by its own ledger events naming the order"*
-  (`harbor-ro12-contractor-kit.md:507`). Code: `_TaskEventBase` requires `task_id`, `obpi_id`, `adr_id` and
+  (`RP-0012-contractor-kit.md:507`). Code: `_TaskEventBase` requires `task_id`, `obpi_id`, `adr_id` and
   `agent`, and has no `order` field (`src/gzkit/events.py:675-681`); the TASK grammar is semver/OBPI-keyed
   or a free slug. Whether the drydock's maintenance-record entry (`entry_booked`, which does carry `order`) is
   meant as the order's action record in place of the TASK is not stated in what was read.
@@ -376,7 +376,7 @@ Identifiers found that the draft's §§ 2-4 do not list:
   (`core/models.py:581-587`). `EV-` is in neither the draft nor `IdKind`.
 - **C10. The dispatch id's attribution.** Draft § 3: *"`D-<16 hex>` … `DISPATCH_ID_PATTERN`; RP-12 O1"*.
   Code: *"A dispatch id as the runtime mints it (RP-12 ruling 1)"* (`events.py:1884`), and the kit's ruling 1
-  is the dispatch-record ruling (*"Dispatch record (Recommended)"*, `harbor-ro12-contractor-kit.md:426`).
+  is the dispatch-record ruling (*"Dispatch record (Recommended)"*, `RP-0012-contractor-kit.md:426`).
   Only the citation differs (O1 is where it was built, ruling 1 is what ruled it). Minor.
 
 ## Files read in full (line counts)
@@ -410,8 +410,8 @@ Read in part (named ranges only, so nothing here rests on their absence of a thi
 79-102; `src/gzkit/mx/tag_out.py` 159-169, `entries.py` 55-66 and 250-260, `discrepancies.py` 125-132,
 `git_commits.py` 85-97; `src/gzkit/work_package_run.py` 100-120, 620-640; `src/gzkit/tasks.py` 189-207 and its
 pattern lines; `src/gzkit/commands/init_cmd.py` 1622-1646; `src/gzkit/mx/marker.py` 78-90;
-`docs/rnd/repair-work-organization.md` 70-95, 395-403, 593; `docs/governance/harbor-ro12-contractor-kit.md`
+`docs/rnd/repair-work-organization.md` 70-95, 395-403, 593; `docs/governance/RP-0012-contractor-kit.md`
 rulings 1, 5, 8, 43, 44, 46, 47, 49, 52, 111, 169, 176 (lines 426-433, 501-520, 639, 758, 772);
-`docs/governance/harbor-ro5-work-packages.md` lines 29, 77-78, 94; `docs/governance/ieee/requirements-model.md`
+`docs/governance/RP-0005-work-packages.md` lines 29, 77-78, 94; `docs/governance/ieee/requirements-model.md`
 29-33, 48-60, 186-196. Grep sweeps (string searches, not reads) located the mint and render sites and the
 absence of any `RP-`/`RO-`/`WO-` grammar under `src/gzkit`. Each site cited above was then read at its lines.

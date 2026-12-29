@@ -1,6 +1,6 @@
 """The (I) points an order owes, the verb that mints a QAI dispatch, and the gates (RP-12 O6).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: an order owes a point at each
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order owes a point at each
 tag hanging and each clearing (rulings 14 and 242); `gz wp inspect` mints the one QAI
 dispatch against an owed point and composes its brief (rulings 236, 245 and 246); a point
 is signed by an accepted inspection with no finding (ruling 247); a hanging point gates

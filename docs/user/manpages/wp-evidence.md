@@ -23,7 +23,7 @@ gz wp evidence <WP-id> --oqe <entry>... [OPTIONS]
 
 A work package bundles its formal work package and its objective quality
 evidence (OQE), the record of what was observed, measured or tested
-(`docs/governance/harbor-ro5-work-packages.md`, amendment 1). The OQE is required
+(`docs/governance/RP-0005-work-packages.md`, amendment 1). The OQE is required
 from `initiated`, so `evidence` appends to a package that is initiated and not
 yet closed, writing `data/catalog/work_packages.json` through the store's one
 writer. An entry is never edited or removed. An empty entry, an entry the

@@ -384,7 +384,7 @@ class TestExitRendersLogBeforeSigning(SilencedConsoleTestCase):
 
 # ---------------------------------------------------------------------------
 # RP-12 O4 task 4: the MX log is the maintenance record's view at exit
-# (docs/governance/harbor-ro12-contractor-kit.md rulings 166, 170, 189 to 191).
+# (docs/governance/RP-0012-contractor-kit.md rulings 166, 170, 189 to 191).
 # ---------------------------------------------------------------------------
 def _record_window(tmp: str, subjects: list[str]) -> Path:
     """Open session ``s``, book one entry under it and one under another, land *subjects*."""

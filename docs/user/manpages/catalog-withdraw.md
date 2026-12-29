@@ -26,7 +26,7 @@ gz catalog withdraw <OUT-id> --resume [OPTIONS]
 
 An outcome that will not be delivered leaves by one act of the operator, with its history whole
 (`REQ-0027-catalog-withdraw-undelivered`; RP-5 ruling 7 of 2026-10-31,
-`docs/governance/harbor-ro5-work-packages.md`).
+`docs/governance/RP-0005-work-packages.md`).
 
 - **What it books.** One `outcome_transitioned` event into the terminal state `withdrawn`,
   holding the operator's words (`operator_text`) and the attestor. Then it sets the outcome's

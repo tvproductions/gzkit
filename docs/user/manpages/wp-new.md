@@ -28,7 +28,7 @@ gz wp new --kind {work,repair} --slug <slug> [--outcome <OUT-id>] [--issue <n>].
 
 ## Description
 
-The store is edited only through `gz` verbs (RO-5 ruling 3, `docs/governance/harbor-ro5-work-packages.md`). `new`
+The store is edited only through `gz` verbs (RO-5 ruling 3, `docs/governance/RP-0005-work-packages.md`). `new`
 mints the id in its kind's own sequence, `WP-nnnn-<slug>` for a work package
 and `RP-nnnn-<slug>` for a repair package, numbered past every package of that
 kind the store holds or any ledger row names, a voided row included, so an id is never

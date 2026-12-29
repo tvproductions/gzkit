@@ -1,6 +1,6 @@
 """``gz catalog capability``: step 1's capability verb (RP-11 rulings 1, 6 and 7).
 
-`docs/governance/harbor-ro11-intake.md` ruling 7: a capability is written by `gz catalog
+`docs/governance/RP-0011-intake.md` ruling 7: a capability is written by `gz catalog
 capability` on the operator's word, taking a name and a scope, so a mistyped code at
 admission cannot create one. Its code is the family's code and next number (requirements
 model § 13.2), counting a retired capability, whose code is never reused (the contract's

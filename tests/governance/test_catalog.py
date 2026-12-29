@@ -1,6 +1,6 @@
 """The requirements store, landed empty: RO-3 tranche 1.
 
-`docs/governance/harbor-ro3-requirements-store.md` § Tranches row 1: the three
+`docs/governance/RP-0003-requirements-store.md` § Tranches row 1: the three
 catalog files with their schemas and models, the family legend seeded, and
 `gz validate --catalog` with the structure checks. Done when the files validate,
 the scope runs in `gz check`, the legend's eleven families pass and a malformed
@@ -469,7 +469,7 @@ class TestStructure(_Tree):
         self.write("families", [_family("SES", "other")])
         (error,) = audit_catalog(self.root)
         self.assertEqual(error.artifact, "data/catalog/families.json")
-        self.assertIn("harbor-ro3-requirements-store.md", error.message)
+        self.assertIn("RP-0003-requirements-store.md", error.message)
         self.assertIn("uv run gz validate --catalog", error.message)
 
     def test_a_file_without_its_doc_header_fails(self):

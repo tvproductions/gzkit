@@ -1,6 +1,6 @@
 """The run of an order: dispatch, block and unblock (RP-12 O2 task 3, act 3).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: with `--order`,
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: with `--order`,
 `gz wp dispatch` takes only a REQ the order's freeze holds, at its frozen
 revision, while the order is commenced (ruling 57); `gz wp block --order` holds
 that order alone, its dispatches and lifecycle moves refused until

@@ -32,7 +32,7 @@ alteration at freeze (ruling of 2026-10-28), so the approved set must equal the
 package's alterations.
 
 A repair package moves only `initiated` to `closed`, and its orders carry the run's
-states (RP-12 ruling 44, `docs/governance/harbor-ro12-contractor-kit.md`). Its
+states (RP-12 ruling 44, `docs/governance/RP-0012-contractor-kit.md`). Its
 freeze is refused with exit 3 and names [`gz wp order freeze`](wp-order-freeze.md),
 where each order's freeze seals the package's footprint (ruling 56) and approves
 the alterations no earlier order's freeze approved (ruling 63).

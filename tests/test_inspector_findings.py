@@ -1,6 +1,6 @@
 """The inspector's findings and the buy-back (RP-12 O6 task 3).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a refuted (I) review's import
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a refuted (I) review's import
 books each finding as an inspector's line graded blocks return to service (rulings 251 and
 256) and the inspector's deficiency stop on the point's order from its bound QAI dispatch
 (ruling 252), the stop admitting its own order's rework and holding every other act; the

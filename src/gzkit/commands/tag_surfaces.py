@@ -1,6 +1,6 @@
 """Today's registries a tag's surface resolves against (RP-12 O3 task 2, rulings 112 and 123).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a tag's surface is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a tag's surface is
 written `<kind>:<name>` and resolved against the registry that holds that kind
 today, since no one control registry exists until RP-13's MEL (ruling 112):
 

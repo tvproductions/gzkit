@@ -1977,7 +1977,7 @@ def _build_mode_contract_accepted() -> Path:
         "| D3 | t | `RO-0001-dock/red/check:s` | accepted: on its pair |\n"
         "\n## Rulings\n"
     )
-    _write(root / "docs" / "governance" / "harbor-ro12-contractor-kit.md", page)
+    _write(root / "docs" / "governance" / "RP-0012-contractor-kit.md", page)
     _write(
         root / "data" / "dock_trial_order.json",
         json.dumps({"_doc": "the dock-trial order", "order": "RO-0001-dock"}),
@@ -2252,7 +2252,7 @@ def _id_seam_root(slug: str, *, fresh: bool) -> Path:
             'import re\n\n\ndef fresh():\n    return re.compile(r"REQ-\\d+")\n',
         )
     baseline = {
-        "_doc": "Negative-control fixture (docs/governance/harbor-ro2-identity-seam.md).",
+        "_doc": "Negative-control fixture (docs/governance/RP-0002-identity-seam.md).",
         "sites": [{"file": "src/gzkit/held.py", "symbol": "held", "kind": "OBPI", "sites": 1}],
     }
     _write(root / "data" / "id_seam_baseline.json", json.dumps(baseline))
@@ -2297,7 +2297,7 @@ def _astral_root(slug: str, *, fresh: bool, ban: bool = True) -> Path:
         "count": 1,
     }
     baseline = {
-        "_doc": "Negative-control fixture (docs/governance/harbor-ro9-astral-toolchain.md).",
+        "_doc": "Negative-control fixture (docs/governance/RP-0009-astral-toolchain.md).",
         "violations": [held],
     }
     _write(root / "data" / "astral_discipline_baseline.json", json.dumps(baseline))

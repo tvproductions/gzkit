@@ -1185,7 +1185,7 @@ def run_supply_chain_audit(project_root: Path, service_url: str | None = None) -
             stdout="",
             stderr="supply chain audit: no uv.lock, so there are no locked packages to audit.\n"
             "A uv project declares its dependencies once, in pyproject.toml and uv.lock "
-            "(docs/governance/harbor-ro9-astral-toolchain.md § The discipline).\n"
+            "(docs/governance/RP-0009-astral-toolchain.md § The discipline).\n"
             "Recovery: run `uv lock`, commit uv.lock, and re-run `uv run gz check --full`.",
             returncode=3,
         )

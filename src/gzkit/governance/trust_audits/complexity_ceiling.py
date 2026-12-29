@@ -1,6 +1,6 @@
 """Complexity ceiling scope: xenon's C/C/C contract over Lizard (RO-9 tranche 4, GHI #1183).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § Ruled for tranche 4. Xenon and
+`docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4. Xenon and
 Radon are retired; the three-part ceiling they enforced is re-derived over
 Lizard's native function scores, held by gzkit rather than a wrapper:
 

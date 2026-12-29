@@ -26,7 +26,7 @@ Started on the operator's *"Yes, R&D first"*. The words are booked as insight
 
 ## source · the Astral alliance, RP-9's rulings and witness
 
-`docs/governance/harbor-ro9-astral-toolchain.md` · read in full 2026-11-08
+`docs/governance/RP-0009-astral-toolchain.md` · read in full 2026-11-08
 
 > *"I want strict https://docs.astral.sh/uv/concepts/projects/ compliance for gzkit and all of its
 > adopters."*; *"I want tight compliance - even gzkit itself might need to change."*
@@ -55,7 +55,7 @@ transitive direction check was routed to GHI #1267.
 
 ## source · RP-15, project structure for gzkit and every project it governs
 
-`docs/governance/harbor-ro15-project-structure.md` · read in full 2026-11-08
+`docs/governance/RP-0015-project-structure.md` · read in full 2026-11-08
 
 > gzkit and every project it governs follow [uv's project model](https://docs.astral.sh/uv/concepts/projects/) to the maximum, as [`tvproductions/gz-skills-first-starter`](https://github.com/tvproductions/gz-skills-first-starter) does.
 
@@ -123,7 +123,7 @@ discipline, part of hexagonal is judgment no gate can grade.
 
 ## source · the outside-core population, RP-7 held ruling H1
 
-`docs/governance/harbor-ro7-placement.md` row H1 · read 2026-11-08
+`docs/governance/RP-0007-placement.md` row H1 · read 2026-11-08
 
 > | H1 | hexagonal rule 1, *"Any third-party import … is confined to an adapter module behind a port"* | yaml in 21 modules, rich in 65, jsonschema in 7 (`governance/`, `ontology/okf.py`) behind no port; the witness covers `src/gzkit/core/` only; row 64 scores the universal sentence Mechanical | narrow to the core plus new heavy dependencies through an adapter |
 
@@ -962,7 +962,7 @@ Operator, verbatim:
 
 ## source · what `uv init` writes for each project type
 
-`uv init <type> --vcs none --name demo .` run in four scratch directories on uv 0.13.7, files listed and `pyproject.toml` read, then deleted; `uv init --help`; `docs/governance/harbor-ro9-uv-project-norms.md` § 3 · run and read 2026-11-08
+`uv init <type> --vcs none --name demo .` run in four scratch directories on uv 0.13.7, files listed and `pyproject.toml` read, then deleted; `uv init --help`; `docs/governance/RP-0009-uv-project-norms.md` § 3 · run and read 2026-11-08
 
 > `--package  Set up the project to be built as a Python package` · `--app  Create a project for an application` · `--lib  Create a project for a library` · `--bare  Only create a pyproject.toml` · `--script  Create a script`
 
@@ -1170,7 +1170,7 @@ style, then do they reside in the right places now?"*
 - **Not admitted:** B1 to B7 and B10 to B14, as governance. Whether each sits in the right place is
   not this run's to settle: it is the question the RP-7 change order of 2026-11-08 already owns, its
   item 1 placing every clause of the rules, skills, `AGENTS.md`, hooks and orientation as a gate, a
-  chore or a rule (`docs/governance/harbor-ro7-placement.md`). The twelve are inside that population.
+  chore or a rule (`docs/governance/RP-0007-placement.md`). The twelve are inside that population.
   Two of them carry findings already graded there: B11 (LSP lookups) is F6, the `prefer-lsp` hook's
   false blocks, *"a repeat always passes, so it enforces nothing"*; B14 (H3 evidence headings) is F5
   and H12, the code matching H2 only.

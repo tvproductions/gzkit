@@ -33,7 +33,7 @@ gz catalog req --resume <REQ-id> [--json]
 ## Description
 
 Intake admits requirements into the catalog (RP-11 § Scope,
-`docs/governance/harbor-ro11-intake.md`). An outcome admitted with no REQ, or with fewer
+`docs/governance/RP-0011-intake.md`). An outcome admitted with no REQ, or with fewer
 than its specification comes to need, takes more here; its specification's approval needs
 at least one (operator, 2026-12-20).
 

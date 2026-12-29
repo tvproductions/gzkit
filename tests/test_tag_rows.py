@@ -1,6 +1,6 @@
 """The tag-out log's leaf row readers: RP-12 ruling 141.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the typed readers of
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the typed readers of
 the four tag events live in `gzkit.mx.tag_rows`, which imports only the events
 and the ledger, so the order writer and the repair package's close can read the
 tags issued on an order without importing `gzkit.mx.tag_out` (ruling 141). An

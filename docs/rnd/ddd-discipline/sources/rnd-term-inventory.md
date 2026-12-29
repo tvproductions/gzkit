@@ -417,7 +417,7 @@
   - Defines **drydock**: "A drydock repairs, refits, rearms and upgrades".
   - op: "A, but we don't need to wait for civil rule - classic dry dock is for repair, refit, rearm, or even upgrade [...]". Dated 2026-11-27.
 - **T244** `:838-852`, `## decision · W9 stands, and a paused ruling is checked, never put again`. "a FIX is atomic". Dated 2026-11-27. (borderline)
-- Usage, not a ruling here: `:776-784` records the operator's words (2026-11-27): "a work order (the new obpi) needs to check to see the state of the release package". This was booked as RP-4 ruling 9 in `docs/governance/harbor-ro4-release.md` (not read). `[#1421: work order]`
+- Usage, not a ruling here: `:776-784` records the operator's words (2026-11-27): "a work order (the new obpi) needs to check to see the state of the release package". This was booked as RP-4 ruling 9 in `docs/governance/RP-0004-release.md` (not read). `[#1421: work order]`
 
 ### inspection-method.md (opened 2026-11-30)
 - **T245** `:89-101`, `## decision · a control's red witness is one red-green pair, recorded with receipts`. Defines **red witness** as a **red-green pair**. op: "A: One red-green pair (Rec.)".
@@ -612,5 +612,5 @@ Terms the R&D records retire, reject or decline that #1421 does **not** list:
 - Whether these entries are operator-ruled is uncertain: T11, T41, T206 and T223 (no operator words, or the operator words cover a sibling question); T156–T158 (matrix rows marked "ruled" whose record entry was not located); T168, T170 and T181 (the agent's reading or wording); T39 (the 2026-10-05 nomenclature table beyond its explicitly ruled rows).
 - The conceptual-model run has no sign-off, so T226–T244 are recorded rulings of an unsigned run.
 - Most dates are inferred; each entry says which.
-- Outside docs/rnd and not read here: `.gzkit/handoffs/rulings.jsonl`, `docs/governance/safe-mode-doctrine.md`, `docs/governance/GovZero/command-doctrine.md`, `docs/governance/harbor-ro4-release.md` and the RP-12 page. Several entries cite these as where a ruling was booked.
+- Outside docs/rnd and not read here: `.gzkit/handoffs/rulings.jsonl`, `docs/governance/safe-mode-doctrine.md`, `docs/governance/GovZero/command-doctrine.md`, `docs/governance/RP-0004-release.md` and the RP-12 page. Several entries cite these as where a ruling was booked.
 - Line numbers and quotes outside the 36 re-checked lines are as the reading tracks reported them.

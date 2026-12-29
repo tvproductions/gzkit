@@ -24,7 +24,7 @@ gz wp resolve <WP-id> <issue> --commit <sha> --reviewer <name> [OPTIONS]
 ## Description
 
 `ghi-close` records each fixed issue against the repair package that carries it
-(RO-5 ruling 10, `docs/governance/harbor-ro5-work-packages.md`). The verb books
+(RO-5 ruling 10, `docs/governance/RP-0005-work-packages.md`). The verb books
 one `work_package_issue_closed` event naming the issue, the fix's commit and the
 reviewer, then prints the package's issues still open.
 

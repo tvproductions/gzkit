@@ -1,6 +1,6 @@
 """``gz wp tag``'s wiring: RP-12 O3 task 2, acts 2 and 3.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the coordinator issues
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator issues
 a tag with `gz wp tag issue` (rulings 6 and 110), an unstamped call recorded with
 the open MX session (ruling 114), and `gz wp tag show` renders the log, the open
 tags by default and every tag on request (rulings 4 and 110). Every refusal of

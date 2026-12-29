@@ -20,7 +20,7 @@ their further REQs with `gz catalog req`, a change to either with `gz catalog ed
 (REQ-0024), an outcome's moves with `gz catalog transition`, its reopening with
 `gz catalog reopen` (REQ-0026), its withdrawal with `gz catalog withdraw` (REQ-0027) and
 its specification's approval with `gz catalog approve` (ruling 1; Path 1,
-`docs/governance/harbor-ro11-intake.md`).
+`docs/governance/RP-0011-intake.md`).
 
 ## When
 

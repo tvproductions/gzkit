@@ -1,6 +1,6 @@
 """The `Supply chain audit` step: `uv audit` over the lock, full tier only (RO-9 tranche 5).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § Tranches, row 5. The step
+`docs/governance/RP-0009-astral-toolchain.md` § Tranches, row 5. The step
 asks OSV about every locked package and fails on a known vulnerability or
 malware advisory. Its verdict moves with the world rather than with the change,
 and it needs the network, so the per-change gate drops it (operator ruling
@@ -109,7 +109,7 @@ class TestTheAuditJudgesTheLock(unittest.TestCase):
         self.assertEqual(result.returncode, 3)
         self.assertIn("uv.lock", result.stderr)
         self.assertIn("uv lock", result.stderr)
-        self.assertIn("harbor-ro9-astral-toolchain.md", result.stderr)
+        self.assertIn("RP-0009-astral-toolchain.md", result.stderr)
 
 
 class TestTheStepIsQcBound(unittest.TestCase):

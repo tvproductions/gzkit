@@ -1,6 +1,6 @@
 """Requirements catalog scope, the forward rule (drydock RO-3 tranche 4).
 
-`docs/governance/harbor-ro3-requirements-store.md` § The witness: a delivery event
+`docs/governance/RP-0003-requirements-store.md` § The witness: a delivery event
 appended after the cutover that names no REQ or outcome is refused (ruling 4,
 advisory until RO-5; fail-closed since RO-5 tranche 4, operator 2026-10-28:
 "Fail-closed, legacy exempt (Recommended)"). An event naming an OBPI or ADR id is

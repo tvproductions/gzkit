@@ -23,7 +23,7 @@ gz wp tag show [--all] [OPTIONS]
 The tag-out log is ledger events, and the log is a Layer 3 view rendered from
 them, never edited (RP-12 ruling 4). `gz wp tag show` renders it, the open tags
 by default and every tag on request (ruling 110).
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings holds the rulings
+`docs/governance/RP-0012-contractor-kit.md` § Rulings holds the rulings
 cited here.
 
 - Each tag is a block (ruling 126): its id and order, then who hung it (the

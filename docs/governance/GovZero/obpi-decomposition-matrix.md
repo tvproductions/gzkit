@@ -4,7 +4,7 @@ Status: Active
 Last reviewed: 2026-10-28
 Authority: Canon (Defines the granularity standards for work breakdown structures)
 
-This document provides the formal matrix for sizing work. **Rekeyed 2026-10-28** by drydock RO-5 ruling 9 (`docs/governance/harbor-ro5-work-packages.md`): the five dimensions and the single-narrative rule size an **outcome** and a **task card** instead of an ADR checklist, detached from lane and kind. The Lite, Heavy and Foundation columns and the checklist-count step are retired. A work package's lane is read from its outcome (heavy when the outcome is user-facing, requirements model decision 10) or stored on its repair package (ruling 4), never from this matrix. Legacy ADR checklists and OBPIs stay as frozen history; the sections marked *legacy* below describe how they were sized.
+This document provides the formal matrix for sizing work. **Rekeyed 2026-10-28** by drydock RO-5 ruling 9 (`docs/governance/RP-0005-work-packages.md`): the five dimensions and the single-narrative rule size an **outcome** and a **task card** instead of an ADR checklist, detached from lane and kind. The Lite, Heavy and Foundation columns and the checklist-count step are retired. A work package's lane is read from its outcome (heavy when the outcome is user-facing, requirements model decision 10) or stored on its repair package (ruling 4), never from this matrix. Legacy ADR checklists and OBPIs stay as frozen history; the sections marked *legacy* below describe how they were sized.
 
 ---
 

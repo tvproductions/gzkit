@@ -74,7 +74,7 @@ Read 2026-11-02. `docs/governance/ieee/requirements-model.md` § The records:
 
 > | Feature package | 1 | to be named when its store lands | A list of outcomes already in the catalog, each in at most one feature package, plus the story of why they belong together and the value they bring together; no version, release or order; its value delivered attested by a human at the release or work package attestation (ruled 2026-10-30, [the four-records R&D](../../rnd/four-records.md)); the successor to the mADR | why these outcomes belong together |
 
-`docs/governance/harbor-ro5-work-packages.md`, ruling 1:
+`docs/governance/RP-0005-work-packages.md`, ruling 1:
 
 > **A repair order is a work package** (selection *"A"*): one work-package record with `kind: delivery | repair`. A delivery package names its outcome; a repair package names its GitHub issues in the outcome's place. One set of verbs, one freeze-and-close lifecycle.
 
@@ -609,4 +609,4 @@ Ruled at the sign-off walk-through, 2026-11-03, on the R&D discipline itself. Th
 
 ## What this record does not license
 
-No record, verb, rename or canon change is authorized by this run; funding authorizes none. Rows 2 to 5 await the operator's go on each row, and row 7's run opens on the operator's word. The one canon change made during the run, the seventh disposition row, was the operator's ruling on the R&D discipline itself, not a row of this run. The RP-12 specification draft (`docs/governance/harbor-ro12-contractor-kit.md`) stays paused, its ruling 1 standing.
+No record, verb, rename or canon change is authorized by this run; funding authorizes none. Rows 2 to 5 await the operator's go on each row, and row 7's run opens on the operator's word. The one canon change made during the run, the seventh disposition row, was the operator's ruling on the R&D discipline itself, not a row of this run. The RP-12 specification draft (`docs/governance/RP-0012-contractor-kit.md`) stays paused, its ruling 1 standing.

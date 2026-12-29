@@ -1,7 +1,7 @@
 """``gz catalog capability``, the capability record's writer (RP-11 rulings 1, 6 and 7).
 
 A capability is written on the operator's word, taking a name and a scope, so a mistyped
-code at admission cannot create one (RP-11 ruling 7, `docs/governance/harbor-ro11-intake.md`).
+code at admission cannot create one (RP-11 ruling 7, `docs/governance/RP-0011-intake.md`).
 The verb takes the capability's family, its name and its scope; its code is the family's
 code and the next number of that family (requirements model § 13.2), never typed, and a
 retired capability keeps its code, so no number is reused (the record shape ruled on

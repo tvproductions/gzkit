@@ -1,6 +1,6 @@
 """REQ and TASK readers take their grammar from the identity seam (drydock RO-2 tranche 2).
 
-`docs/governance/harbor-ro2-identity-seam.md` § Tranches row 2. Each reader that
+`docs/governance/RP-0002-identity-seam.md` § Tranches row 2. Each reader that
 once spelled its own width now embeds the seam body, so a width-loose id (one
 index digit, three digits) is no longer read as a REQ or TASK id by any of them.
 """

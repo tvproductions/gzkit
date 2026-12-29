@@ -283,7 +283,7 @@ class AuditTests(unittest.TestCase):
         artifacts = self._artifacts(
             {
                 "docs/governance/campaign-2026-09-20.md": limit,
-                "docs/governance/harbor-ro7-placement.md": limit,
+                "docs/governance/RP-0007-placement.md": limit,
                 "docs/governance/rule-version-history.md": limit,
                 "docs/governance/rules-tools-audits-refactors-alignment.md": limit,
                 ".gzkit/chores/c/proofs/p.md": limit,

@@ -13,7 +13,7 @@ model: sonnet
 
 # gz-wp
 
-Run a work package through its record, lifecycle and change ladder with `gz wp` (drydock RO-5, `docs/governance/harbor-ro5-work-packages.md`; RP-12's contractor kit).
+Run a work package through its record, lifecycle and change ladder with `gz wp` (drydock RO-5, `docs/governance/RP-0005-work-packages.md`; RP-12's contractor kit).
 
 ## The record
 

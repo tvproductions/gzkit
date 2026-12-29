@@ -1,6 +1,6 @@
 """The (I) points a repair order owes and which an inspection signs (RP-12 O6 task 2).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: every repair order carries
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: every repair order carries
 an (I) point at each tag hanging, at each clearing, at each restored control's red
 witness and at its final inspection (ruling 14); the four kinds are the closed set
 `gzkit.events.InspectionPointKind`. A tag's hanging and clearing are read from the

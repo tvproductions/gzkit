@@ -6,7 +6,7 @@ Write a capability to the requirements catalog through `gz catalog capability`, 
 
 ## Purpose
 
-`/gz-catalog` exposes the canonical gz-catalog workflow for operator invocation. A capability groups outcomes in the requirements catalog (`data/catalog/capabilities.json`), and `gz catalog capability` is its only writer (RP-11 rulings 1, 6 and 7, `docs/governance/harbor-ro11-intake.md`).
+`/gz-catalog` exposes the canonical gz-catalog workflow for operator invocation. A capability groups outcomes in the requirements catalog (`data/catalog/capabilities.json`), and `gz catalog capability` is its only writer (RP-11 rulings 1, 6 and 7, `docs/governance/RP-0011-intake.md`).
 
 ## When to Use
 

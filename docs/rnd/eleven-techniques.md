@@ -394,7 +394,7 @@ changes DO IT RIGHT #6.
 ## source · gzkit's side of the Mikado method: how an order gets its tasks
 
 Read 2026-12-06. In full: `docs/rnd/repair-work-organization.md` (the record that ruled
-the four levels). In part: `docs/governance/harbor-ro12-contractor-kit.md` ruling 46 and
+the four levels). In part: `docs/governance/RP-0012-contractor-kit.md` ruling 46 and
 the lines naming the freeze; `src/gzkit/models/catalog.py` (module docstring, `Outcome`).
 Root `AGENTS.md` § Operator Doctrine, the local-worktree ruling. Not read: the order
 ledger (`order_ledger.py`) and the rest of the contractor kit.

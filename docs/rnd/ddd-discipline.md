@@ -125,7 +125,7 @@ ruled since (repair package, repair order, task, list of discrepancies, ruling) 
 
 ## source · the drydock's vocabulary has its own ruled home, not yet built
 
-`docs/governance/harbor-ro12-contractor-kit.md` ruling 20 (line 540) and the order table
+`docs/governance/RP-0012-contractor-kit.md` ruling 20 (line 540) and the order table
 (line 556) · read 2026-12-06
 
 > 20. **The crosswalk's home is data with a rendered view, landed by RP-12** (operator,
@@ -467,7 +467,7 @@ state); **retired name**, a name once canon and withdrawn by a ruling the entry 
 
 > {"ts": "2026-11-30T10:51:25Z", "source": "20261130T105124Z-rp12-o6-task4-opened-inspection-method-funded-schedule-next.md", "text": "Track the term residue three ways: a GHI, O8's term witness widened to all of canon, a glossary's-home R&D run (verbatim: \"all three\")."}
 
-With ruling 21 (`harbor-ro12-contractor-kit.md`, read above in the ruling-20 source's
+With ruling 21 (`RP-0012-contractor-kit.md`, read above in the ruling-20 source's
 context): the witness refuses a declared term resolving to no row, an undeclared use, and
 any rejected synonym the rows hold, matching exact strings. So the language arm's *check*
 is ruled; this run does not put it again. What canon did not settle is how an entry is
@@ -869,7 +869,7 @@ await the operator's opening.
 **Row 4 carried out, 2026-12-06, after the sign-off.** (a) `.gzkit/skills/gz-rnd/SKILL.md`
 § Interrogate and the `grilling` row: the operator's answer first, options beside it
 (skill-version 0.10.0; mirrors synced by `gz agent sync control-surfaces`). (b)
-`docs/governance/harbor-ro12-contractor-kit.md`: ruling 301 amends ruling 20 and carries
+`docs/governance/RP-0012-contractor-kit.md`: ruling 301 amends ruling 20 and carries
 row 4(d) into O8's scope, and O8's row in the order table names it. (c)
 `docs/governance/build-to-1.0-campaign-2026-09-20.md` § Amendments 2026-12-06. (d) waits
 on the glossary, carried by ruling 301.

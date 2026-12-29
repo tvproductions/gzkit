@@ -1,6 +1,6 @@
 """``gz wp discrepancy record`` and ``clear``'s wiring: RP-12 O4 task 2, act 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the coordinator's
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator's
 unstamped call records a line on its order, and a performer's stamped call records
 a find in the work (rulings 9, 172, 178); the coordinator alone clears a line on its
 evidence, an issue confirmed through `gh` (rulings 172, 180, 181). Every refusal of

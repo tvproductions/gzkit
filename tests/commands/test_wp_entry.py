@@ -1,6 +1,6 @@
 """``gz wp entry book``'s wiring: RP-12 O4 task 1, act 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the performer books its
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the performer books its
 own maintenance-record entry (ruling 167), the call stamped with the live
 `Implementer`, `SingleDriver` or `Restoration` dispatch it names (ruling 133's form;
 ruling 175), its order and package read from the dispatch record (rulings 1 and

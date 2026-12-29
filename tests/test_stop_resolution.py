@@ -1,6 +1,6 @@
 """The typed resolution: RP-12 O5 task 3.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a resolution is one answer
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a resolution is one answer
 from a closed list fitted to its trigger, carrying the resolver's mark and evidence the
 ledger resolves, refused from anyone but the named resolver, for an answer the trigger
 does not allow, or with evidence the ledger does not resolve (ruling 13). The

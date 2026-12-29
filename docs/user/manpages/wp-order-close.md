@@ -30,7 +30,7 @@ gz wp order close <order-id> --decision <proceed|redirect|pause|terminate> --att
 ## Description
 
 Books the order's `order_transitioned` to `closed`: Gate 5 at the order
-(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 rulings 30 and 73 to 77).
+(`docs/governance/RP-0012-contractor-kit.md`, RP-12 rulings 30 and 73 to 77).
 The event carries the decision, the attestor, the operator's verbatim words and the
 evidence, and the one field the decision names (ruling 73):
 

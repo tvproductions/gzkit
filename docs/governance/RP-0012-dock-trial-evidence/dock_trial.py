@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O1's dock trial: the cwd-escape guard against a real dispatched subagent.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md` § The
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md` § The
 cwd-escape guard, ruling 27): it builds a throwaway coordinator project P the way
 an adopter installs gzkit, with this checkout as an editable dependency so P's
 `uv run gz` and its hooks run the code under trial, and a throwaway target T. It
@@ -19,7 +19,7 @@ the red witness, where case 1's write must land. A logging hook in P records
 each Agent and Bash payload, so the Agent tool's return is measured foreground
 and background (ruling 40's open limit). Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/dock_trial.py <scratch-dir>
+    uv run python docs/governance/RP-0012-dock-trial-evidence/dock_trial.py <scratch-dir>
 
 It writes `<scratch-dir>/trial.json`: per run the booked rows' cases, each
 subagent Bash call's command, cwd and raw output (PostToolUse), each Agent

@@ -1,0 +1,23 @@
+{
+  "_doc": "Old path to new for pages renamed in the drydock (operator, 2026-12-29). Dated records and catalog records cite the old paths; read them here. tests/governance/test_path_aliases.py holds every new path to exist.",
+  "aliases": {
+    "docs/governance/harbor-ro1-cut-measurement.md": "docs/governance/RP-0001-cut-measurement.md",
+    "docs/governance/harbor-ro2-identity-seam.md": "docs/governance/RP-0002-identity-seam.md",
+    "docs/governance/harbor-ro3-requirements-store.md": "docs/governance/RP-0003-requirements-store.md",
+    "docs/governance/harbor-ro4-release.md": "docs/governance/RP-0004-release.md",
+    "docs/governance/harbor-ro5-work-packages.md": "docs/governance/RP-0005-work-packages.md",
+    "docs/governance/harbor-ro6-canon-retirement.md": "docs/governance/RP-0006-canon-retirement.md",
+    "docs/governance/harbor-ro7-context-cut.md": "docs/governance/RP-0007-context-cut.md",
+    "docs/governance/harbor-ro7-placement.md": "docs/governance/RP-0007-placement.md",
+    "docs/governance/harbor-ro8-in-flight-work.md": "docs/governance/RP-0008-in-flight-work.md",
+    "docs/governance/harbor-ro9-astral-toolchain.md": "docs/governance/RP-0009-astral-toolchain.md",
+    "docs/governance/harbor-ro9-uv-project-norms.md": "docs/governance/RP-0009-uv-project-norms.md",
+    "docs/governance/harbor-ro10-safe-mode-classification.md": "docs/governance/RP-0010-safe-mode-classification.md",
+    "docs/governance/harbor-ro11-intake.md": "docs/governance/RP-0011-intake.md",
+    "docs/governance/harbor-ro12-contractor-kit.md": "docs/governance/RP-0012-contractor-kit.md",
+    "docs/governance/harbor-ro12-dock-trial-evidence": "docs/governance/RP-0012-dock-trial-evidence",
+    "docs/governance/harbor-ro13-mode-contract.md": "docs/governance/RP-0013-mode-contract.md",
+    "docs/governance/harbor-ro14-obpi-forward-migration.md": "docs/governance/RP-0014-obpi-forward-migration.md",
+    "docs/governance/harbor-ro15-project-structure.md": "docs/governance/RP-0015-project-structure.md"
+  }
+}

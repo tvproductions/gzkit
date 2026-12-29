@@ -26,7 +26,7 @@ gz wp block <WP-id> --trigger <trigger> [--order <order-id> | --dispatch <D-id>]
 ## Description
 
 A stop is the block extended (RP-12 rulings 12 and 206,
-`docs/governance/harbor-ro12-contractor-kit.md`). It carries one trigger from a
+`docs/governance/RP-0012-contractor-kit.md`). It carries one trigger from a
 closed list of nine, and the runtime writes its reach and resolver from the trigger,
 never from the caller (ruling 207, after ruling 11 and the contractor-kit record's C4):
 
@@ -94,7 +94,7 @@ An accepted package or order takes no block (RP-12 ruling 69): its final
 inspection is done, so it closes through Gate 5's own outcomes, not an exit.
 
 With `--order` the block stands on that order (RP-12 ruling 59,
-`docs/governance/harbor-ro12-contractor-kit.md`), and its reach says what else it
+`docs/governance/RP-0012-contractor-kit.md`), and its reach says what else it
 holds, as above. Its facts are the order's own:
 the subjects of its frozen baseline, and the exits its own unblocks took. The
 event's `id` is the order's, and it names the order in `order`. While the order is

@@ -1,6 +1,6 @@
 """Drivers for the OBPI readers tranche 3 moved onto the identity seam (drydock RO-2).
 
-`docs/governance/harbor-ro2-identity-seam.md` § Tranches row 3. Each reader once spelled its
+`docs/governance/RP-0002-identity-seam.md` § Tranches row 3. Each reader once spelled its
 own OBPI width; each now embeds a seam body, so every one reads the seam's short form
 (``OBPI-<semver>-<NN>``) and none reads an id the seam does not. The hook generators
 substitute the bodies at render time, so a rendered script carries them and no placeholder.

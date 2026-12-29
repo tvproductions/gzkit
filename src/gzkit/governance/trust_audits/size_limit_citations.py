@@ -99,7 +99,7 @@ ROOT_FILES = ("AGENTS.md", "CLAUDE.md", "README.md")
 SUFFIXES = (".md", ".py", ".jsonl")
 SKIPPED_PARTS = ("proofs", "archive")
 #: A path part naming a dated record: an ISO date, or a drydock `harbor-` record.
-DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-")
+DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-|^RP-\d{4}-")
 #: Dated records with no date in their name, from the #1366 re-review's boundary.
 DATED_RECORD_FILES = (
     "docs/governance/rule-version-history.md",

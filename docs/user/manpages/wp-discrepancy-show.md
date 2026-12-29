@@ -22,7 +22,7 @@ gz wp discrepancy show [--all] [OPTIONS]
 
 The list of discrepancies is ledger events, rendered as a view (RP-12 rulings 9 and
 168): this verb renders it, read-only, from the `discrepancy_recorded` and
-`discrepancy_cleared` events, oldest first. `docs/governance/harbor-ro12-contractor-kit.md`
+`discrepancy_cleared` events, oldest first. `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - By default it shows the open lines, those with no clear; `--all` shows every

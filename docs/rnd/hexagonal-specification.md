@@ -2300,7 +2300,7 @@ canonized"*. They are recorded here as stated.
    operator's point 4 and weakens option A. A's best remaining support is that the `gz` verbs are near Khononov's use
    cases, so the families may come near his coherent-use-case test (Ch. 1, p. 12); that is unchecked.
 2. **The family codes in the data are stale.** On 2026-10-30 the operator ruled the codes a fixed three letters,
-   `AIR`, `SES`, `CTL`, `MNT`, `PKG`, `DEC`, `RQW`, `GAT`, `ATT`, `LED`, `QUA` (`docs/governance/harbor-ro11-intake.md`
+   `AIR`, `SES`, `CTL`, `MNT`, `PKG`, `DEC`, `RQW`, `GAT`, `ATT`, `LED`, `QUA` (`docs/governance/RP-0011-intake.md`
    rulings 4 and 5; `requirements-model.md` decision 8.3, amended 2026-10-30). `families.json` still carries one letter
    each (`X`, `H`, `C`, `M`, `P`, `D`, `R`, `G`, `A`, `L`, `Q`), and its `_doc` still cites only decision 8.3's
    original ruling. The re-code is tracked: RP-11 ruling 5 assigns it and RP-11 tranche 1 names `families.json`
@@ -2474,7 +2474,7 @@ routing.
 ## decision · row 4, first item: the canon page becomes the specification; the rule changes only where overturned (operator ruling)
 
 Operator, verbatim, on the row: *"Yes, row 4"*. Before the first edit the agent read the rule and the canon page in
-full and found the rule owned in part elsewhere: RP-7's placement change order (`docs/governance/harbor-ro7-placement.md`)
+full and found the rule owned in part elsewhere: RP-7's placement change order (`docs/governance/RP-0007-placement.md`)
 owns the rule's placement and holds H1, rule 1's scope, recommending it be narrowed to the core; scorecard rows 64 to
 64e pin rules 1 to 6 under `gz validate --bullet-retention`. Put to the operator: (A) rewrite the canon page in full
 and the rule only where this run overturned it, leaving H1 and placement to RP-7 with a note that this run's

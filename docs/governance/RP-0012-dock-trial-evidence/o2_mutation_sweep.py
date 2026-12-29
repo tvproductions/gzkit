@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O2's dock trial: every branch of O2's cited code mutated, red then green.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md`, rulings 27 and
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md`, rulings 27 and
 90 to 99). Ruling 27 has each order's dock trial show each refusal red then green, and
 ruling 90 chose a mutation sweep for O2.
 
@@ -40,8 +40,8 @@ is then re-run, and the record keeps the two outcomes apart:
 
 Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o2_mutation_sweep.py --plan
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o2_mutation_sweep.py <out.json>
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o2_mutation_sweep.py --plan
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o2_mutation_sweep.py <out.json>
 """
 
 import ast

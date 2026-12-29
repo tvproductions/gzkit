@@ -10,20 +10,20 @@
 
 **Order of work** (the register's order, which is dependency order):
 
-1. [RP-5](harbor-ro5-work-packages.md) — work packages, repair orders, GitHub coupling (tranches 1 to 5 landed; RP-5 stays open for tranche 6, step 4).
-2. [RP-14](harbor-ro14-obpi-forward-migration.md), tranche 1 — the runtime parts on the work-package surface, with #1200, #1206, #1208 and #1028 repaired there (amended 2026-10-31, operator: *"a"*). **Not worked by this contractor**: the operator and a working session land it. Stop and wait.
+1. [RP-5](RP-0005-work-packages.md) — work packages, repair orders, GitHub coupling (tranches 1 to 5 landed; RP-5 stays open for tranche 6, step 4).
+2. [RP-14](RP-0014-obpi-forward-migration.md), tranche 1 — the runtime parts on the work-package surface, with #1200, #1206, #1208 and #1028 repaired there (amended 2026-10-31, operator: *"a"*). **Not worked by this contractor**: the operator and a working session land it. Stop and wait.
 3. RP-12 — the contractor kit. **Not worked by this contractor**: the operator and a working session build it (the bootstrap, the contract's § Division of labor), after RP-14's tranche 1 and the other reused-part defects the contract's RP-12 row lists are repaired. Stop and wait. Every order below then runs under the kit as its first flight.
-4. [RP-11](harbor-ro11-intake.md) — intake: the capability records, the three-letter legend and the entry verb (three tranches; placed before RP-4, amended 2026-10-30, operator: *"A"*).
-5. [RP-5](harbor-ro5-work-packages.md), tranche 6 — the catalog verbs after entry, the freeze lock and the delivery close (operator: *"A"*).
-6. [RP-13](harbor-ro13-mode-contract.md), foundation tranches F1 to F5 — the two-way mode contract's shared parts (operator: *"c"*). **Not worked by this contractor**: the operator and a working session land them (operator: *"A"*). Stop and wait.
-7. [RP-15](harbor-ro15-project-structure.md) — maximal Astral project structure (five tranches; placed before RP-4, amended 2026-11-01, operator: *"agree"*; owner open).
-8. [RP-4](harbor-ro4-release.md) — release detached from the ADR (four tranches).
-9. [RP-6](harbor-ro6-canon-retirement.md) — superseded canon corrected (three tranches).
-10. [RP-7](harbor-ro7-context-cut.md) — the context cut (seven stages, each measured by [RP-1's protocol](harbor-ro1-cut-measurement.md); RP-1's baseline report is written first).
-11. [RP-8](harbor-ro8-in-flight-work.md) — the in-flight work absorbed (four acts; act 3 waits for the operator's review).
-12. [RP-14](harbor-ro14-obpi-forward-migration.md), tranche 2 — the pipeline, skills, rules and docs, before the retrofit below. **The pipeline itself is not worked by this contractor**: the operator and a working session move it (operator: *"a"*). Stop and wait.
-13. [RP-13](harbor-ro13-mode-contract.md), retrofit tranches R1 to R3 — code controls by role, then skills, then rules and the other surfaces, after the operator rules the tables (T0).
-14. [RP-14](harbor-ro14-obpi-forward-migration.md), tranche 3 — `gz obpi` removed, last.
+4. [RP-11](RP-0011-intake.md) — intake: the capability records, the three-letter legend and the entry verb (three tranches; placed before RP-4, amended 2026-10-30, operator: *"A"*).
+5. [RP-5](RP-0005-work-packages.md), tranche 6 — the catalog verbs after entry, the freeze lock and the delivery close (operator: *"A"*).
+6. [RP-13](RP-0013-mode-contract.md), foundation tranches F1 to F5 — the two-way mode contract's shared parts (operator: *"c"*). **Not worked by this contractor**: the operator and a working session land them (operator: *"A"*). Stop and wait.
+7. [RP-15](RP-0015-project-structure.md) — maximal Astral project structure (five tranches; placed before RP-4, amended 2026-11-01, operator: *"agree"*; owner open).
+8. [RP-4](RP-0004-release.md) — release detached from the ADR (four tranches).
+9. [RP-6](RP-0006-canon-retirement.md) — superseded canon corrected (three tranches).
+10. [RP-7](RP-0007-context-cut.md) — the context cut (seven stages, each measured by [RP-1's protocol](RP-0001-cut-measurement.md); RP-1's baseline report is written first).
+11. [RP-8](RP-0008-in-flight-work.md) — the in-flight work absorbed (four acts; act 3 waits for the operator's review).
+12. [RP-14](RP-0014-obpi-forward-migration.md), tranche 2 — the pipeline, skills, rules and docs, before the retrofit below. **The pipeline itself is not worked by this contractor**: the operator and a working session move it (operator: *"a"*). Stop and wait.
+13. [RP-13](RP-0013-mode-contract.md), retrofit tranches R1 to R3 — code controls by role, then skills, then rules and the other surfaces, after the operator rules the tables (T0).
+14. [RP-14](RP-0014-obpi-forward-migration.md), tranche 3 — `gz obpi` removed, last.
 
 RP-10 is parked and not worked. RP-9 closed through Gate 5 on 2026-10-29.
 **Each act:**

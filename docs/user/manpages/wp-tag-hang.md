@@ -24,7 +24,7 @@ gz wp tag hang <TAG-id> --dispatch <D-id> [OPTIONS]
 The tag-out log is ledger events, its open tags a derived view (RP-12 ruling 4).
 The coordinator issues a tag (`gz wp tag issue`); the Repair dispatch, the
 craftsman's repair position, hangs it (ruling 6), and the verb books one
-`tag_hung` event. `docs/governance/harbor-ro12-contractor-kit.md` § Rulings holds
+`tag_hung` event. `docs/governance/RP-0012-contractor-kit.md` § Rulings holds
 the rulings cited here.
 
 - A hang is the stamped call of the Repair dispatch it names (ruling 133). `gz`'s

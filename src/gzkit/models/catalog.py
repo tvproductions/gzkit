@@ -1,16 +1,16 @@
 """The requirements catalog: families, outcomes and REQs (drydock RO-3).
 
 The store `docs/governance/ieee/requirements-model.md` rules, laid out as
-`docs/governance/harbor-ro3-requirements-store.md` § The store specifies: three
+`docs/governance/RP-0003-requirements-store.md` § The store specifies: three
 files under `data/catalog/`, each a list under a `_doc` header, one model and one
 committed schema each. Tranche 3 adds a fourth, the roster of external boundaries
 `depends_on` may name (operator, "Declared prefixes (Rec.)", 2026-10-22). RO-5
-tranche 1 adds a fifth, the work packages (`docs/governance/harbor-ro5-work-packages.md`).
-RP-12 O2 adds a sixth, the orders (`docs/governance/harbor-ro12-contractor-kit.md`,
+tranche 1 adds a fifth, the work packages (`docs/governance/RP-0005-work-packages.md`).
+RP-12 O2 adds a sixth, the orders (`docs/governance/RP-0012-contractor-kit.md`,
 rulings 43 to 47). The minting's act 4 adds a seventh, the return to service packages
 (contract § Rulings of 2026-12-10, W32). RP-11's capability records add an eighth, the
 capabilities, each naming its family in a field as an outcome names its capability (rulings
-5 to 7, W3; `docs/governance/harbor-ro11-intake.md`).
+5 to 7, W3; `docs/governance/RP-0011-intake.md`).
 
 What a catalog entry does NOT carry is as ruled as what it does: an outcome has
 no lifecycle state (delivery status lives only in the ledger, decision 3) and a

@@ -32,7 +32,7 @@ gz wp discrepancy record --slug <slug> --grade <grade> --source <source> \
 The list of discrepancies is ledger events, rendered as a view (RP-12 ruling 9):
 one `discrepancy_recorded` event per line, cleared later by a
 `discrepancy_cleared` event with its evidence (`gz wp discrepancy clear`).
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings holds the rulings cited
+`docs/governance/RP-0012-contractor-kit.md` § Rulings holds the rulings cited
 here.
 
 - A line is graded `blocks-return-to-service`, which holds the repair package's

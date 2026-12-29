@@ -1,6 +1,6 @@
 """The identity seam's grammar bodies: one per kind, every reader agreeing.
 
-Drydock RO-2 tranche 1 (`docs/governance/harbor-ro2-identity-seam.md` § The seam,
+Drydock RO-2 tranche 1 (`docs/governance/RP-0002-identity-seam.md` § The seam,
 item 1). Widths are settled once, in the seam, at the strict two digits the JSON
 schemas and the REQ grammar already pinned. Measured 2026-10-18 before the
 tightening: no OBPI, REQ or TASK id in the ledger, the briefs, the commit

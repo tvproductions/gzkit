@@ -29,7 +29,7 @@ gz wp order freeze <order-id> --baseline REQ-nnnn-<slug>@<rev> --risk-note <text
 ## Description
 
 Books the order's `order_transitioned` to `frozen`
-(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 O2 task 3). The order
+(`docs/governance/RP-0012-contractor-kit.md`, RP-12 O2 task 3). The order
 moves one step at a time, `opened` then `frozen`, `commenced` and `accepted`;
 `closed` is Gate 5 at the order, [`gz wp order close`](wp-order-close.md).
 

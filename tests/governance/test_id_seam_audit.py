@@ -1,6 +1,6 @@
 """``gz validate --id-seam``: the identity seam's ratchet and resolution check.
 
-Drydock RO-2 tranche 1 (`docs/governance/harbor-ro2-identity-seam.md` § The
+Drydock RO-2 tranche 1 (`docs/governance/RP-0002-identity-seam.md` § The
 witness). The scan finds every id grammar and spelling-derived parent outside the
 seam; the baseline holds today's sites, keyed by file and enclosing symbol, and
 may only shrink; the resolution check resolves every ``@covers`` REQ, scenario
@@ -152,7 +152,7 @@ class TestTheBaselineOnlyShrinks(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("b.py", errors[0].artifact)
         self.assertIn("gzkit.core.models", errors[0].message)
-        self.assertIn("harbor-ro2-identity-seam.md", errors[0].message)
+        self.assertIn("RP-0002-identity-seam.md", errors[0].message)
 
     def test_a_grown_symbol_fails(self) -> None:
         sites = [_site("a.py", "f", "OBPI")] * 3

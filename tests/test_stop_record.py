@@ -1,6 +1,6 @@
 """The stop record: RP-12 O5 task 1.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a stop is the shared block
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a stop is the shared block
 extended (ruling 12), carrying one trigger from a closed list of nine, ruling 11's
 eight and the operator's decision owed, which is today's block (ruling 206). Its
 reach and resolver are read from the trigger, never typed (rulings 11 and 207; the

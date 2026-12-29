@@ -1,6 +1,6 @@
 """Ruff ALL under a counted shrink-ratchet baseline (RO-9 tranche 4).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § Ruled for tranche 4: the
+`docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4: the
 findings the tree carried when the selection widened are held per (file, rule)
 with a count, and the verdict is exact. A new finding fails, a row above its
 findings must be lowered, and a row whose findings are gone must be removed.
@@ -426,7 +426,7 @@ class RenderReportRendering(unittest.TestCase):
         )
         text = render_report(lint_against_baseline(self.root, runner=ruff))
         self.assertIn("new.py:7:1 T201", text)
-        self.assertIn("harbor-ro9-astral-toolchain.md", text)
+        self.assertIn("RP-0009-astral-toolchain.md", text)
         self.assertIn("then re-run `uv run gz lint`", text)
         self.assertEqual(text.count("uv run gz lint --ratchet"), 2)
 

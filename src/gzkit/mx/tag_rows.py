@@ -1,6 +1,6 @@
 """The tag-out log's typed row readers, a leaf below every writer (RP-12 ruling 141).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the tag-out log is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the tag-out log is
 ledger events (ruling 4). `gzkit.mx.tag_out` imports the order and package
 ledgers, so they cannot import it; the readers of the four tag events live here,
 importing only the events and the ledger, and every writer that reads tags, the

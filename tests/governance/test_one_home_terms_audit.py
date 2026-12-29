@@ -180,7 +180,7 @@ class TestTheFilesItReads(unittest.TestCase):
         files = {
             "docs/rnd/run.md": "| Task | a step |\n",
             "docs/governance/notes-2026-12-01.md": "| Task | a step |\n",
-            "docs/governance/harbor-ro9-x.md": "| Task | a step |\n",
+            "docs/governance/RP-0009-x.md": "| Task | a step |\n",
             "docs/governance/drydock-taxonomy.md": "| Task | a step |\n",
             "docs/design/ARCHITECTURE-PLANNING-MEMO.md": "| TASK | a step |\n",
             "docs/governance/ieee/OPEN-QUESTIONS.md": "| Work package | `OBPI-0.35.0-14` |\n",

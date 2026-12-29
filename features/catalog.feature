@@ -1,7 +1,7 @@
 Feature: The requirements catalog is written through gz catalog
   A capability is written to the requirements catalog on the operator's word, taking a
   name and a scope, its code the family's next (RP-11 ruling 7); an outcome is admitted
-  under a capability the catalog holds (ruling 1, docs/governance/harbor-ro11-intake.md).
+  under a capability the catalog holds (ruling 1, docs/governance/RP-0011-intake.md).
 
   Scenario: the catalog group lists the capability verb
     When I run the gz command "catalog --help"

@@ -1,6 +1,6 @@
 """ADR readers follow the identity seam (drydock RO-2 tranche 4).
 
-`docs/governance/harbor-ro2-identity-seam.md` § Tranches row 4. The ADR grammar
+`docs/governance/RP-0002-identity-seam.md` § Tranches row 4. The ADR grammar
 and the foundation test (``0.0.x``) are spelled once, in ``gzkit.core.models``;
 no reader outside the seam carries its own copy.
 """

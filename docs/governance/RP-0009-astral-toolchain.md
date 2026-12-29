@@ -33,7 +33,7 @@ Operator, verbatim, 2026-10-19, each recorded as an insight (scopes `toolchain-a
   contract (application, packaged application, library, `--bare`, the files each writes) and builds
   `gz init` on it, writing only what `uv init` does not.
 
-uv's own rules, read end to end, are recorded in [`harbor-ro9-uv-project-norms.md`](harbor-ro9-uv-project-norms.md).
+uv's own rules, read end to end, are recorded in [`RP-0009-uv-project-norms.md`](RP-0009-uv-project-norms.md).
 
 **What the rulings supersede.** Newer statements replace older rules (the operator's ruling above), so:
 

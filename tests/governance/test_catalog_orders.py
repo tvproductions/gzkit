@@ -1,6 +1,6 @@
 """The order record in the catalog: RP-12 O2 task 1.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: an order is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order is
 `RO-/WO-nnnn-<slug>`, one grammar for both kinds, its kind read from its package
 (ruling 43); the catalog's record is thin, holding its id, its package, its
 aliases, its purpose and its procedure and no REQ list, since the `frozen`

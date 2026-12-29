@@ -1,6 +1,6 @@
 """The work-package Layer-2 writers: RO-5 tranche 1.
 
-`docs/governance/harbor-ro5-work-packages.md`: a package moves `initiated`,
+`docs/governance/RP-0005-work-packages.md`: a package moves `initiated`,
 `frozen`, `commenced`, `accepted`, `closed` one step at a time (ruling 5 as
 amended 2026-10-28); a freeze carries the risk note, the reviewer's receipt, a
 baseline at the catalog's revisions and the operator's approval of every

@@ -8,9 +8,9 @@ Abbreviations for paths:
 
 - `DOC` = `docs/governance/safe-mode-doctrine.md`
 - `CON` = `docs/governance/harbor-pilotage-candidate-2026-10-15.md` (the contract)
-- `KIT` = `docs/governance/harbor-ro12-contractor-kit.md`
-- `R13` = `docs/governance/harbor-ro13-mode-contract.md`
-- `R5` = `docs/governance/harbor-ro5-work-packages.md`
+- `KIT` = `docs/governance/RP-0012-contractor-kit.md`
+- `R13` = `docs/governance/RP-0013-mode-contract.md`
+- `R5` = `docs/governance/RP-0005-work-packages.md`
 - `MCR` = `.gzkit/rules/mode-contract.md`; `MXR` = `.gzkit/rules/mx-mode.md`
 - `SK` = `.gzkit/skills/gz-mx/SKILL.md`; `TPL` = `.gzkit/templates/safe_mode_contract.md`
 - `REC` = `docs/rnd/contractor-kit.md` (R&D record; read by section, see Files read)
@@ -42,7 +42,7 @@ Abbreviations for paths:
 | 15 | **problem report** and its states (recorded, classified, resolved, closed) | *"In its role the GitHub issue is a problem report (AC 00-71 § 3.1) ... the fix commit's SHA witnesses resolved, and only a review ... closes it"* | DOC:15; REC:3059 | `ev:1869-1881` `work_package_issue_closed` | RULED — B12, DOC:15 operator *"A"* (2026-10-27) | — |
 | 16 | **return to service** (the act) | *"the operator's act at that package's close, apart from each order's Gate 5, and the flag closes on it"* | DOC:41; RM:275-277; P0:125-129 (amended) | none: no event, no verb; KIT ruling 32 gates it (unbuilt, KIT:61 row 14 "Partial") | RULED — RWO:554 *"Option A"* (2026-11-03) | P0 before 2026-11-03: *"Gate 5 attestation, which is return to service"* (amended); collision with § 1 Epic row ("Return to service package") |
 | 17 | **return to service package** | *"Every opening of the flag has a return to service package ... written from diagnosis for an incident, where the drydock contract is that package; generated from the level for a scheduled check"* | DOC:41; TPL:7-10; RWO:404-408; RM:255 | none (GHI #1303; `SK:65-66` *"until GHI #1303 makes the verb require it, the skill asks and --reason names it"*) | RULED — RWO:406 *"a"*; name RWO:255 *"it should be called a return to service package"* | withdrawn: *out-of-service package* (RWO:259); held, not ruled: *return to service plan* (RWO:249); = § 1 Epic, repair column |
-| 18 | **dock trial** | REC:641 *"each job order states its dock trial (its own witness, its alarms reconnected, run by the restorer, inspected, before return to service)"*; KIT ruling 27 (KIT:469) *"Each order's dock trial runs its own refusal tests at full strength, each refusal shown red then green, with gz check"* | REC:633-654; KIT:94-106, 469, 820 | none (scripts under `docs/governance/harbor-ro12-dock-trial-evidence/`) | RULED — REC:645 *"Yes, I like A's compromise"*; KIT:469 *"A"*; narrowed by ruling 201, KIT:820 *"Item 5 governs"* (from O5 no full-strength dock trial) | REC's *"run by the restorer"* superseded by KIT ruling 27 (working session runs, independent reviewer inspects) |
+| 18 | **dock trial** | REC:641 *"each job order states its dock trial (its own witness, its alarms reconnected, run by the restorer, inspected, before return to service)"*; KIT ruling 27 (KIT:469) *"Each order's dock trial runs its own refusal tests at full strength, each refusal shown red then green, with gz check"* | REC:633-654; KIT:94-106, 469, 820 | none (scripts under `docs/governance/RP-0012-dock-trial-evidence/`) | RULED — REC:645 *"Yes, I like A's compromise"*; KIT:469 *"A"*; narrowed by ruling 201, KIT:820 *"Item 5 governs"* (from O5 no full-strength dock trial) | REC's *"run by the restorer"* superseded by KIT ruling 27 (working session runs, independent reviewer inspects) |
 | 19 | **sea trial** | DOC:53 *"done by the normal crew rather than the contractors, in one of two approved forms. Best: a fresh project on the released wheel ... Better: an increment of real work in gzkit itself"* | DOC:53; CON:447-459 (exit item 10) | none | CONTRADICTED — ruled REC:675 *"A"* (and *"Make the two an OR ..."*), but P0:136 still reads *"Sea trial. One work package run on a fresh install of the released wheel"* and TPL:117 *"The sea trial belongs to civil rule's first voyage, not to the exit"* | REC:603 *"Sea trial stays contested"* (term) |
 | 20 | **seaworthy / seaworthiness** | *"The structure is repaired and its witnesses read true; the ship can sail under normal ceremony without choking"* | DOC:53; P0:137; CON:413 (§ Exit — seaworthiness) | none | RULED — P0 ratified (*"ratify Part 0"*): *"Seaworthy. The one condition on which safe mode ends."* | — |
 | 21 | **handback** | *"The amendment the operator ratifies at seaworthiness, in the form of a transfer of custody"* | DOC:54; P0:137-138; SK:138-153 | none (KIT ruling 33's drafting verb unbuilt; witness floor row 15 "Nothing", KIT:62) | CONTRADICTED — CON:415-416, 434 makes the ratified handback an exit condition (*"Safe mode ends when ... 9. The handback amendment is ratified"*) vs DOC:99 *"The handback amendment follows the exit and precedes civil rule"* and SK step 6 after step 5 | — |
@@ -186,10 +186,10 @@ Superseded, not live contradictions (noted so they are not re-raised): REC:641 *
 | `docs/governance/safe-mode-doctrine.md` | 103 | whole |
 | `.gzkit/rules/mode-contract.md` | 28 | whole |
 | `docs/governance/harbor-pilotage-candidate-2026-10-15.md` | 1953 | whole (lines 1-1953, paged) |
-| `docs/governance/harbor-ro12-contractor-kit.md` | 828 | whole (lines 1-828, paged) |
-| `docs/governance/harbor-ro13-mode-contract.md` | 68 | whole |
+| `docs/governance/RP-0012-contractor-kit.md` | 828 | whole (lines 1-828, paged) |
+| `docs/governance/RP-0013-mode-contract.md` | 68 | whole |
 | `.gzkit/skills/gz-mx/SKILL.md` | 234 | whole |
-| `docs/governance/harbor-ro5-work-packages.md` | 106 | whole |
+| `docs/governance/RP-0005-work-packages.md` | 106 | whole |
 | `.gzkit/templates/safe_mode_contract.md` | 126 | whole |
 | `.gzkit/rules/mx-mode.md` (via its `.claude/rules/` mirror, delivered in context) | ~150 | whole |
 | `src/gzkit/mx/marker.py` | 288 | whole |

@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O4's dock trial: every branch O4's rows cite and its tasks changed, red then green.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md`, rulings 27 and
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md`, rulings 27 and
 195 to 199). Ruling 195 makes O4's trial a red-proof sweep alone, O3's code-path half
 reused, with no flight: every O4 refusal is a code path.
 
@@ -28,8 +28,8 @@ survivors outside the first run's lists, and only those three are re-swept.
 
 Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o4_mutation_sweep.py --plan
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o4_mutation_sweep.py <out.json>
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o4_mutation_sweep.py --plan
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o4_mutation_sweep.py <out.json>
 """
 
 import json

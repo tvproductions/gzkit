@@ -34,7 +34,7 @@ gz catalog admit --resume <OUT-id> [--json]
 ## Description
 
 Intake is one act: admitting an outcome, and the requirements it carries, into the
-catalog (RP-11 ruling 1 and § Scope, `docs/governance/harbor-ro11-intake.md`). Admission
+catalog (RP-11 ruling 1 and § Scope, `docs/governance/RP-0011-intake.md`). Admission
 is on the operator's word and is separate from work selection. An outcome may enter with
 no REQ; its specification's approval then needs at least one (operator, 2026-12-20).
 

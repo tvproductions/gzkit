@@ -216,7 +216,7 @@ def wp_order_new_cmd(
             store_broken(exc.breaches, "orders.json")
         _refuse(
             " ".join(exc.breaches),
-            "The rulings are in docs/governance/harbor-ro12-contractor-kit.md.",
+            "The rulings are in docs/governance/RP-0012-contractor-kit.md.",
         )
     why = "since its close reads every order's Gate 5 (RP-12 rulings 2 and 44)"
     if refusal := open_package_refusal(ledger, package, "An order", why):
@@ -230,7 +230,7 @@ def wp_order_new_cmd(
     try:
         record_order_transition(staged, ledger, move)
     except OrderLedgerError as exc:
-        _refuse(str(exc), "The rulings are in docs/governance/harbor-ro12-contractor-kit.md.")
+        _refuse(str(exc), "The rulings are in docs/governance/RP-0012-contractor-kit.md.")
     write_orders(root, staged)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(order if as_json else f"Wrote {order.id} in {package.id} ({package.kind}).")

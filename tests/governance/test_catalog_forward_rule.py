@@ -1,6 +1,6 @@
 """The forward rule, its delivery-event registry and cutover: RO-3 tranche 4.
 
-`docs/governance/harbor-ro3-requirements-store.md` § Tranches row 4: an undeclared
+`docs/governance/RP-0003-requirements-store.md` § Tranches row 4: an undeclared
 delivery event after the cutover is refused; legacy events are not read. Ruling
 4 kept it advisory until RO-5; RO-5 tranche 4 made it fail-closed with frozen
 legacy exempt (operator, 2026-10-28: "Fail-closed, legacy exempt (Recommended)"):

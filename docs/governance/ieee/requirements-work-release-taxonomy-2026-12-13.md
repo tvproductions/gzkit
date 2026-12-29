@@ -23,7 +23,7 @@ Every statement cites the canon line it rests on. Appendix A lists the whole cor
 | TX | `docs/governance/drydock-taxonomy.md`, the taxonomy walk, W1 to W95, a dated record |
 | FR | `docs/rnd/four-records.md` |
 | RWO | `docs/rnd/repair-work-organization.md` |
-| KIT | `docs/governance/harbor-ro12-contractor-kit.md`, RP-12's rulings |
+| KIT | `docs/governance/RP-0012-contractor-kit.md`, RP-12's rulings |
 | CH | `docs/governance/GovZero/charter.md` |
 | LIFE | `docs/governance/GovZero/adr-lifecycle.md` |
 
@@ -716,26 +716,26 @@ The agent's earlier review draft of the work structure is not in the corpus. It 
 | `docs/governance/ieee/references/FAA-AR-08-32.pdf` | 146 pp | source extract | reference | supporting |
 | `docs/governance/harbor-pilotage-candidate-2026-10-15.md` | 2728 | canon | both | core |
 | `docs/governance/safe-mode-doctrine.md` | 104 | canon | both | core |
-| `docs/governance/harbor-ro12-contractor-kit.md` | 1082 | canon | both | core |
+| `docs/governance/RP-0012-contractor-kit.md` | 1082 | canon | both | core |
 | `docs/governance/drydock-taxonomy.md` | 1716 | dated record | both | core |
 | `docs/governance/drydock-w35-amendment.md` | 288 | dated record | new | core |
-| `docs/governance/harbor-ro2-identity-seam.md` | 310 | canon | both | core |
-| `docs/governance/harbor-ro3-requirements-store.md` | 187 | canon | new | core |
-| `docs/governance/harbor-ro4-release.md` | 86 | canon | both | core |
-| `docs/governance/harbor-ro5-work-packages.md` | 129 | canon | both | core |
-| `docs/governance/harbor-ro6-canon-retirement.md` | 95 | canon | both | core |
-| `docs/governance/harbor-ro8-in-flight-work.md` | 68 | canon | both | core |
-| `docs/governance/harbor-ro11-intake.md` | 67 | canon | new | core |
-| `docs/governance/harbor-ro14-obpi-forward-migration.md` | 200 | canon | both | core |
+| `docs/governance/RP-0002-identity-seam.md` | 310 | canon | both | core |
+| `docs/governance/RP-0003-requirements-store.md` | 187 | canon | new | core |
+| `docs/governance/RP-0004-release.md` | 86 | canon | both | core |
+| `docs/governance/RP-0005-work-packages.md` | 129 | canon | both | core |
+| `docs/governance/RP-0006-canon-retirement.md` | 95 | canon | both | core |
+| `docs/governance/RP-0008-in-flight-work.md` | 68 | canon | both | core |
+| `docs/governance/RP-0011-intake.md` | 67 | canon | new | core |
+| `docs/governance/RP-0014-obpi-forward-migration.md` | 200 | canon | both | core |
 | `docs/governance/harbor-classic-adr-change-order.md` | 170 | dated record | both | core |
 | `docs/governance/harbor-contractor-brief.md` | 64 | canon | new | supporting |
-| `docs/governance/harbor-ro10-safe-mode-classification.md` | 84 | canon | new | supporting |
-| `docs/governance/harbor-ro13-mode-contract.md` | 85 | canon | new | supporting |
-| `docs/governance/harbor-ro1-cut-measurement.md` | 58 | canon | new | peripheral |
-| `docs/governance/harbor-ro7-context-cut.md` | 104 | canon | new | peripheral |
-| `docs/governance/harbor-ro7-placement.md` | 204 | dated record | new | peripheral |
-| `docs/governance/harbor-ro9-astral-toolchain.md` | 382 | canon | new | peripheral |
-| `docs/governance/harbor-ro15-project-structure.md` | 152 | canon | new | peripheral |
+| `docs/governance/RP-0010-safe-mode-classification.md` | 84 | canon | new | supporting |
+| `docs/governance/RP-0013-mode-contract.md` | 85 | canon | new | supporting |
+| `docs/governance/RP-0001-cut-measurement.md` | 58 | canon | new | peripheral |
+| `docs/governance/RP-0007-context-cut.md` | 104 | canon | new | peripheral |
+| `docs/governance/RP-0007-placement.md` | 204 | dated record | new | peripheral |
+| `docs/governance/RP-0009-astral-toolchain.md` | 382 | canon | new | peripheral |
+| `docs/governance/RP-0015-project-structure.md` | 152 | canon | new | peripheral |
 | `docs/governance/harbor-1273-mx-signal-review.md` | 118 | dated record | new | peripheral |
 
 ### A.2 The R&D that designed it, with its sources
@@ -1358,18 +1358,18 @@ The agent's earlier review draft of the work structure is not in the corpus. It 
 | `data/one_home_terms_baseline.json` | 4 | data | new | supporting |
 | `data/id_seam_baseline.json` | 65 | data | both | supporting |
 | `data/obpi_pipeline_control_inventory.json` | 9824 | data | prior | core |
-| `docs/governance/harbor-ro12-dock-trial-evidence/dock_trial.py` | 337 | code | new | supporting |
-| `docs/governance/harbor-ro12-dock-trial-evidence/trial-2026-11-05.json` | 236 | dated record | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o2_mutation_sweep.py` | 592 | code | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o2_red_proofs.py` | 114 | code | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o3_flight.py` | 355 | code | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o3_mutation_sweep.py` | 269 | code | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o4_mutation_sweep.py` | 320 | code | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o2-red-proofs-2026-11-15.json` | 1265 | dated record | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o2-sweep-2026-11-15.json` | 62103 | dated record | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o3-flight-2026-11-19.json` | 652 | dated record | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o3-sweep-2026-11-18.json` | 26019 | dated record | new | peripheral |
-| `docs/governance/harbor-ro12-dock-trial-evidence/o4-sweep-2026-11-21.json` | 27265 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/dock_trial.py` | 337 | code | new | supporting |
+| `docs/governance/RP-0012-dock-trial-evidence/trial-2026-11-05.json` | 236 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o2_mutation_sweep.py` | 592 | code | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o2_red_proofs.py` | 114 | code | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o3_flight.py` | 355 | code | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o3_mutation_sweep.py` | 269 | code | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o4_mutation_sweep.py` | 320 | code | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o2-red-proofs-2026-11-15.json` | 1265 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o2-sweep-2026-11-15.json` | 62103 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o3-flight-2026-11-19.json` | 652 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o3-sweep-2026-11-18.json` | 26019 | dated record | new | peripheral |
+| `docs/governance/RP-0012-dock-trial-evidence/o4-sweep-2026-11-21.json` | 27265 | dated record | new | peripheral |
 
 ## Appendix B. Paths the corpus cites that do not exist at `f37043917`
 
@@ -1415,7 +1415,7 @@ Each of these is named in the corpus as a path, and none exists in the tree at `
 | `docs/design/domain/glossary.md` | `docs/design/adr/pool/ADR-pool.ddd-domain-cascade.md`, `docs/rnd/design-amendment.md` |
 | `docs/design/obpis` | `docs/design/adr/meta/README.md`, `docs/design/lodestar/project-structure.md`, `docs/proposals/REPORT-airlineops-govzero-mining-2026-02-15.md` and 3 more |
 | `docs/di/DI-027-di-revision-taxonomy.md` | `docs/rnd/repair-work-organization.md` |
-| `docs/evals/control-plane-cut-baseline-2026-10-16.md` | `docs/governance/harbor-ro1-cut-measurement.md` |
+| `docs/evals/control-plane-cut-baseline-2026-10-16.md` | `docs/governance/RP-0001-cut-measurement.md` |
 | `docs/evals/three-pillars` | `.gzkit/chores/control-surface-rule-conflicts/proofs/archive/2026-09-19/summary.md`, `.gzkit/insights/agent-insights.jsonl`, `data/ruff_baseline.json` and 6 more |
 | `docs/governance/ADR_DISPOSITION_RUBRIC.md` | `docs/governance/GovZero/audits/governance-harmonization-2026-01-11.md` |
 | `docs/governance/GOVERNANCE_AND_AGENT_TOOLING_INDEX.md` | `docs/governance/GovZero/adr-obpi-ghi-audit-linkage.md`, `docs/governance/GovZero/audits/governance-harmonization-2026-01-11.md` |
@@ -1525,7 +1525,7 @@ The readers met these paths in the corpus and did not read them, because they be
 - **`docs/evals`** (6): `docs/evals/`, `docs/evals/compression-sweep-2026-09-24.md`, `docs/evals/gzkit-campaign-architecture-review-2026-08-17.md`, `docs/evals/test-suite-integrity-audit-2026-09-24.md`, `docs/evals/three-pillars-corrective-delivery-2026-09-19.md`, `docs/evals/three-pillars-remedy-2026-09-19/corpus.json`
 - **`docs/examples`** (4): `docs/examples/gzkit-readiness-assessment.md`, `docs/examples/presentations/index.md`, `docs/examples/templates/prd-template.md`, `docs/examples/tutorial-rhea-bootstrap.md`
 - **`docs/flighttest`** (2): `docs/flighttest/README.md`, `docs/flighttest/manifest.md`
-- **`docs/governance`** (43): `docs/governance/`, `docs/governance/AGENTS.md`, `docs/governance/GovZero/`, `docs/governance/GovZero/releases/`, `docs/governance/agent-control-surface-rendering-substrate.md`, `docs/governance/agents-md-doctrine.md`, `docs/governance/airlock-in-constellation-2026-06-30.md`, `docs/governance/airlock-in-hatch-2026-07-07.md`, `docs/governance/arb-middleware.md`, `docs/governance/capability-control-review-2026-09-12.md`, `docs/governance/complexity/`, `docs/governance/complexity/AGENTS.md`, `docs/governance/complexity/distilled-characteristics-2026-10-22.md`, `docs/governance/config-derivation-census-2026-09-20.md`, `docs/governance/config-surface-design-2026-09-20.md`, `docs/governance/context-audit-2026-09-12/root-doctrine.md`, `docs/governance/context-phase-review-2026-10-04-evidence/README.md`, `docs/governance/distribution_invariant_catalog.md`, `docs/governance/enforcement-claim-nc-audit-2026-07-18.md`, `docs/governance/external-proving-ground-note-2026-06-24.md`, `docs/governance/f1-family-share-2026-09-20-evidence/measure.py`, `docs/governance/f1-family-share-measurement-2026-09-20.md`, `docs/governance/gpt-tuning.md`, `docs/governance/harbor-ro12-dock-trial-evidence/`, `docs/governance/harness-engineering-appraisal.md`, `docs/governance/harness-loop-engineering-strategy-note-2026-06-23.md`, `docs/governance/health-audit-2026-09-12.md`, `docs/governance/hexagonal-architecture.md`, `docs/governance/historical-self-close-waivers.md`, `docs/governance/instructions-files-budget-history.md`, `docs/governance/okf-cms-knowledge-structure-note-2026-06-23.md`, `docs/governance/ontology-ownership-plane-doctrine.md`, `docs/governance/opus-tuning.md`, `docs/governance/prior-art-scaffold-firewall-2026-06-14.md`, `docs/governance/reckoning-2026-09-20-evidence/reckon.py`, `docs/governance/research_sources/asd-ste100-issue-9.md`, `docs/governance/ro9-tranche7-red-sweep-2026-10-29-evidence/README.md`, `docs/governance/rule-version-history.md`, `docs/governance/rules-tools-audits-refactors-alignment.md`, `docs/governance/security-sensitivity-rationale.md`, `docs/governance/ultraplan-brief.md`, `docs/governance/untrusted-content.md`, `docs/governance/vocabulary-config-first-exorcism-GHI-615.md`
+- **`docs/governance`** (43): `docs/governance/`, `docs/governance/AGENTS.md`, `docs/governance/GovZero/`, `docs/governance/GovZero/releases/`, `docs/governance/agent-control-surface-rendering-substrate.md`, `docs/governance/agents-md-doctrine.md`, `docs/governance/airlock-in-constellation-2026-06-30.md`, `docs/governance/airlock-in-hatch-2026-07-07.md`, `docs/governance/arb-middleware.md`, `docs/governance/capability-control-review-2026-09-12.md`, `docs/governance/complexity/`, `docs/governance/complexity/AGENTS.md`, `docs/governance/complexity/distilled-characteristics-2026-10-22.md`, `docs/governance/config-derivation-census-2026-09-20.md`, `docs/governance/config-surface-design-2026-09-20.md`, `docs/governance/context-audit-2026-09-12/root-doctrine.md`, `docs/governance/context-phase-review-2026-10-04-evidence/README.md`, `docs/governance/distribution_invariant_catalog.md`, `docs/governance/enforcement-claim-nc-audit-2026-07-18.md`, `docs/governance/external-proving-ground-note-2026-06-24.md`, `docs/governance/f1-family-share-2026-09-20-evidence/measure.py`, `docs/governance/f1-family-share-measurement-2026-09-20.md`, `docs/governance/gpt-tuning.md`, `docs/governance/RP-0012-dock-trial-evidence/`, `docs/governance/harness-engineering-appraisal.md`, `docs/governance/harness-loop-engineering-strategy-note-2026-06-23.md`, `docs/governance/health-audit-2026-09-12.md`, `docs/governance/hexagonal-architecture.md`, `docs/governance/historical-self-close-waivers.md`, `docs/governance/instructions-files-budget-history.md`, `docs/governance/okf-cms-knowledge-structure-note-2026-06-23.md`, `docs/governance/ontology-ownership-plane-doctrine.md`, `docs/governance/opus-tuning.md`, `docs/governance/prior-art-scaffold-firewall-2026-06-14.md`, `docs/governance/reckoning-2026-09-20-evidence/reckon.py`, `docs/governance/research_sources/asd-ste100-issue-9.md`, `docs/governance/ro9-tranche7-red-sweep-2026-10-29-evidence/README.md`, `docs/governance/rule-version-history.md`, `docs/governance/rules-tools-audits-refactors-alignment.md`, `docs/governance/security-sensitivity-rationale.md`, `docs/governance/ultraplan-brief.md`, `docs/governance/untrusted-content.md`, `docs/governance/vocabulary-config-first-exorcism-GHI-615.md`
 - **`docs/user`** (9): `docs/user/manpages/`, `docs/user/manpages/content.md`, `docs/user/manpages/covers.md`, `docs/user/manpages/index.md`, `docs/user/manpages/init.md`, `docs/user/manpages/validate.md`, `docs/user/reference/`, `docs/user/reference/agent-input-disciplines.md`, `docs/user/skills/`
 - **`features/agent_sync.feature`** (1): `features/agent_sync.feature`
 - **`features/distribution_invariant.feature`** (1): `features/distribution_invariant.feature`

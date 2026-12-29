@@ -48,7 +48,7 @@ gz mx exit --attestor ATTESTOR --operator-text WORDS
 - Before the airlock-OUT and the signature, renders the MX log for the operator, assembled
   from the ledger and the commits between the session's enter and now (OBPI-0.0.74-06). The
   log is the maintenance record's view (RP-12 rulings 166, 189 to 191,
-  `docs/governance/harbor-ro12-contractor-kit.md`):
+  `docs/governance/RP-0012-contractor-kit.md`):
     - **Maintenance record**: the entries booked under this session within its window
       ([`gz wp entry book`](wp-entry-book.md)), grouped by order, each in the block
       [`gz wp entry show`](wp-entry-show.md) writes, its Landed line naming the window commits

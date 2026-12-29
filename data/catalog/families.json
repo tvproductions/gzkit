@@ -1,5 +1,5 @@
 {
-  "_doc": "The family legend of the requirements catalog: decision 8.3 of docs/governance/ieee/requirements-model.md (operator ruling 2026-10-18), Scheme A's families banded as MIL-STD-881's product and common elements; each scope is Scheme A's. Seeded by drydock RO-3 (docs/governance/harbor-ro3-requirements-store.md, operator ruling 2026-10-21: \"Seed the legend (Rec.)\"). Shape: src/gzkit/schemas/catalog_families.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
+  "_doc": "The family legend of the requirements catalog: decision 8.3 of docs/governance/ieee/requirements-model.md (operator ruling 2026-10-18), Scheme A's families banded as MIL-STD-881's product and common elements; each scope is Scheme A's. Seeded by drydock RO-3 (docs/governance/RP-0003-requirements-store.md, operator ruling 2026-10-21: \"Seed the legend (Rec.)\"). Shape: src/gzkit/schemas/catalog_families.json; read by gzkit/models/catalog.py; witnessed by `gz validate --catalog`.",
   "families": [
     {
       "code": "AIR",

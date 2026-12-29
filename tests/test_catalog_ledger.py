@@ -1,6 +1,6 @@
 """The catalog's Layer-2 writers: RO-3 tranche 2.
 
-`docs/governance/harbor-ro3-requirements-store.md` § The events: an outcome moves
+`docs/governance/RP-0003-requirements-store.md` § The events: an outcome moves
 only along decision 4's lifecycle, and a REQ's proof carries one of three verdicts
 against a revision the catalog holds. The transition grammar is the operator's
 'Return-to-origin (Rec.)' selection of 2026-10-22.

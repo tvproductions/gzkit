@@ -1,6 +1,6 @@
 """The order's Layer-2 writer: RP-12 O2 task 3, act 1.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: an order's lifecycle
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: an order's lifecycle
 lives only in the ledger (ruling 44), `opened` booked on the operator's words when
 the order is written (ruling 52), then `frozen`, `commenced` and `accepted` one
 step at a time; `closed` is Gate 5 at the order, O2 task 4. A freeze carries the

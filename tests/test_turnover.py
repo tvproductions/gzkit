@@ -1,6 +1,6 @@
 """The shift turnover's three views, read as the ledger stood at an instant (RP-12 O7 task 1).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: ruling 19 has `gz handoff
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: ruling 19 has `gz handoff
 create` compose § Shift turnover from three views and `gz check` replay the ledger to
 each handoff's timestamp, in a step of its own (ruling 295). The views are the tags hung
 and not cleared with their holder (ruling 4), the findings awaiting buy-back, the open

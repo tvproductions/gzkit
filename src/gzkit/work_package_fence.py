@@ -42,7 +42,7 @@ stop's hold on a package or an order, which the hook checks before that demotion
 and so are on at every level (rulings 146 and 230), an unreadable ledger holding
 the write there too (ruling 148); the accepted and stopped arms keep the demotion.
 MEL entry:
-`docs/governance/harbor-ro14-obpi-forward-migration.md` § Act 4's reading. Self-test:
+`docs/governance/RP-0014-obpi-forward-migration.md` § Act 4's reading. Self-test:
 `tests/commands/test_wp_fence.py`.
 """
 

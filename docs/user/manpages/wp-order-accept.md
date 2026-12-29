@@ -22,7 +22,7 @@ gz wp order accept <order-id> --evidence <text> [OPTIONS]
 ## Description
 
 Books the order's `order_transitioned` from `commenced` to `accepted`
-(`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 ruling 60), after four
+(`docs/governance/RP-0012-contractor-kit.md`, RP-12 ruling 60), after four
 gates. Each is read on every order, and a refusal names every blocker it found,
 a file outside the footprint and a hung tag beside the others (ruling 88):
 

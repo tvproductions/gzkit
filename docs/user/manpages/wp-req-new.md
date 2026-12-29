@@ -80,13 +80,13 @@ $ uv run gz wp req new RP-0001-stamp --slug import-shared --statement "The gener
 Wrote REQ-0002-import-shared, a repair REQ held on RP-0001-stamp.
 $ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind SUPPORT --problem-report 7
 Repair REQ REQ-0003-stamp names problem report #7, which RP-0001-stamp does not
-carry. The rulings are in docs/governance/harbor-ro12-contractor-kit.md. Nothing
+carry. The rulings are in docs/governance/RP-0012-contractor-kit.md. Nothing
 was written; correct the call and re-run `uv run gz wp req new <WP-id> --slug
 <slug> --statement <text> --criterion '<state>|<outcome>|<evidence>' --kind
 <kind> --problem-report <issue>`.
 $ uv run gz wp req new WP-0002-resume --slug stamp --statement "S." --criterion "the hook is generated|it imports a public name|the import ratchet test" --kind BEHAVIOR --problem-report 1301
 Repair REQ REQ-0003-stamp is held on WP-0002-resume, which is a work
-package. The rulings are in docs/governance/harbor-ro12-contractor-kit.md.
+package. The rulings are in docs/governance/RP-0012-contractor-kit.md.
 Nothing was written; correct the call and re-run `uv run gz wp req new <WP-id>
 --slug <slug> --statement <text> --criterion '<state>|<outcome>|<evidence>'
 --kind <kind> --problem-report <issue>`.
@@ -106,7 +106,7 @@ $ uv run gz wp req new RP-0001-stamp --slug stamp --statement "S." --criterion "
 Repair REQ REQ-0004-stamp supersedes catalog REQ REQ-0003-resume; a remodel of a
 catalog REQ goes through the catalog's path, and a repair REQ supersedes only a
 repair REQ (RP-12 ruling 50). The rulings are in
-docs/governance/harbor-ro12-contractor-kit.md. Nothing was written; correct the
+docs/governance/RP-0012-contractor-kit.md. Nothing was written; correct the
 call and re-run `uv run gz wp req new <WP-id> --slug <slug> --statement <text>
 --criterion '<state>|<outcome>|<evidence>' --kind <kind> --problem-report
 <issue>`.

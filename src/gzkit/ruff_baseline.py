@@ -1,6 +1,6 @@
 """Every Ruff rule under a counted shrink-ratchet baseline (RO-9 tranche 4).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § Ruled for tranche 4. Ruff
+`docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4. Ruff
 selects ``ALL`` with preview, less the standing exceptions recorded in
 ``pyproject.toml``; Ruff ships no baseline of its own, so the findings the tree
 carried when the selection widened are held in ``data/ruff_baseline.json``,
@@ -64,7 +64,7 @@ __all__ = [
 BASELINE_NAME = "ruff_baseline.json"
 BASELINE_RELPATH = f"data/{BASELINE_NAME}"
 _ROWS = "rows"
-_SPEC = "docs/governance/harbor-ro9-astral-toolchain.md"
+_SPEC = "docs/governance/RP-0009-astral-toolchain.md"
 _SYNTAX_RULE = "invalid-syntax"
 
 #: Dated evidence scripts are sealed records: no fix or format pass may rewrite one

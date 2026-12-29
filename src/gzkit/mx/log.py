@@ -13,7 +13,7 @@ matching ``mx_session_closed`` event's ``ts`` (exit anchor). At exit time the
 close is not yet written, so assembly runs against the still-open window.
 
 The log is the maintenance record's view at exit (RP-12 ruling 166,
-`docs/governance/harbor-ro12-contractor-kit.md`): the session's `entry_booked`
+`docs/governance/RP-0012-contractor-kit.md`): the session's `entry_booked`
 entries, by order, each with the window commits whose subjects name it (ruling
 170) through `gzkit.mx.entries.landings`, written in the record's one entry block
 (ruling 191). Every window commit that names no entry the record holds is listed

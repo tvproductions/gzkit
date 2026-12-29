@@ -29,7 +29,7 @@ _SECTION = "#### 13.2 Identifiers"
 _HEADER = re.compile(r"^\|\s*Kind\s*\|\s*Form\s*\|\s*Minimum width\s*\|")
 _BACKTICKED = re.compile(r"`([^`]+)`")
 _NUMBER = re.compile(r"\d+")
-_SPEC = "RP-0002 (docs/governance/harbor-ro2-identity-seam.md § The identifier module's design)"
+_SPEC = "RP-0002 (docs/governance/RP-0002-identity-seam.md § The identifier module's design)"
 
 
 def _err(artifact: str, message: str) -> ValidationError:

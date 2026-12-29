@@ -1,6 +1,6 @@
 """Requirements catalog scope, structure checks (drydock RO-3 tranche 1).
 
-`docs/governance/harbor-ro3-requirements-store.md` § The witness names one scope,
+`docs/governance/RP-0003-requirements-store.md` § The witness names one scope,
 `gz validate --catalog`. Tranche 1 lands its structure checks:
 
 * each file against its committed schema, so a malformed entry fails;
@@ -98,7 +98,7 @@ if TYPE_CHECKING:
 
 _TYPE = "catalog"
 _RECOVER = (
-    "The catalog's shape is ruled in docs/governance/harbor-ro3-requirements-store.md "
+    "The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md "
     "(The store), and its families in docs/governance/ieee/requirements-model.md "
     "(decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`."
 )
@@ -206,7 +206,7 @@ def _outcome_identity_findings(catalog: Catalog) -> list[ValidationError]:
 
 
 #: Why each parentage finding is refused, by what it found (W3; RP-11 rulings 3 and 7 in
-#: docs/governance/harbor-ro11-intake.md; requirements model § 13.2).
+#: docs/governance/RP-0011-intake.md; requirements model § 13.2).
 _ORPHAN_WHY = "A capability names its family in its `family` field, held to a family record (W3)."
 _MISFILED_WHY = (
     "A capability's code is its family code and a number, `SES1` (requirements model § 13.2), "
@@ -214,7 +214,7 @@ _MISFILED_WHY = (
 )
 _HOMELESS_WHY = (
     "An outcome under a capability that has no record is refused; the capability is written "
-    "first, on the operator's word (RP-11 ruling 7, docs/governance/harbor-ro11-intake.md)."
+    "first, on the operator's word (RP-11 ruling 7, docs/governance/RP-0011-intake.md)."
 )
 _ASTRAY_WHY = (
     "An outcome's code is its capability's code and a dotted number, `SES1.4` (RP-11 ruling 3), "
@@ -284,7 +284,7 @@ def capability_breaches(catalog: Catalog) -> list[str]:
 
 _REQ_RULINGS = (
     "RP-12 rulings 31 and 45 rule the repair requirement and `supersedes` "
-    "(docs/governance/harbor-ro12-contractor-kit.md)."
+    "(docs/governance/RP-0012-contractor-kit.md)."
 )
 
 
@@ -598,7 +598,7 @@ def work_package_findings(
 ) -> list[ValidationError]:
     """Read the work-package store against RO-5's rulings.
 
-    The rulings are `docs/governance/harbor-ro5-work-packages.md`'s; ``issueless`` is the
+    The rulings are `docs/governance/RP-0005-work-packages.md`'s; ``issueless`` is the
     held packages `held_issueless` reads.
 
     Returns:
@@ -620,7 +620,7 @@ def work_package_findings(
                     "work_packages",
                     f"Work package {package.id} ({package.kind}) {'; '.join(breaches)}. "
                     "RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape "
-                    "(docs/governance/harbor-ro5-work-packages.md).",
+                    "(docs/governance/RP-0005-work-packages.md).",
                 )
             )
     return errors
@@ -704,7 +704,7 @@ def order_findings(catalog: Catalog) -> list[ValidationError]:
 
     """
     return [
-        _err("orders", f"{breach} (docs/governance/harbor-ro12-contractor-kit.md).")
+        _err("orders", f"{breach} (docs/governance/RP-0012-contractor-kit.md).")
         for breach in order_breaches(catalog)
     ]
 
@@ -1272,7 +1272,7 @@ def _forward_rule_findings(
                 f"{registry.cutover.isoformat()} name no REQ, outcome or work package and no "
                 f"OBPI or ADR ({counts}). A delivery event names its REQ, its outcome or its "
                 "work package (RO-3 ruling 4, fail-closed since RO-5 tranche 4; "
-                "docs/governance/harbor-ro5-work-packages.md). Book the work under a work "
+                "docs/governance/RP-0005-work-packages.md). Book the work under a work "
                 "package or a REQ, then re-run `uv run gz validate --catalog`."
             ),
             field="delivery_events",

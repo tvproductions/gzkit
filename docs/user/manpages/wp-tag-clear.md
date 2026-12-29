@@ -26,7 +26,7 @@ The tag-out log is ledger events, its open tags a derived view (RP-12 ruling 4).
 The coordinator issues a tag (`gz wp tag issue`), the Repair dispatch hangs it
 (`gz wp tag hang`), the coordinator authorizes its clearance (`gz wp tag
 authorize`), and the Restoration dispatch clears it, recording the position it
-found the surface in (ruling 6). `docs/governance/harbor-ro12-contractor-kit.md`
+found the surface in (ruling 6). `docs/governance/RP-0012-contractor-kit.md`
 § Rulings holds the rulings cited here.
 
 - The clear is the stamped call of the dispatch `--dispatch` names: the call must

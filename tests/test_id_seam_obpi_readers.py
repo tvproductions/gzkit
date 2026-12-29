@@ -1,6 +1,6 @@
 """OBPI brief finders and the TASK resolver follow the identity seam (drydock RO-2 tranche 3).
 
-`docs/governance/harbor-ro2-identity-seam.md` § Tranches row 3. A short OBPI id
+`docs/governance/RP-0002-identity-seam.md` § Tranches row 3. A short OBPI id
 expands only across a ``-`` separator, and an id that stays ambiguous among the
 briefs on disk names none of them: the separator-less ``{id}*.md`` glob took the
 first sorted match, so ``OBPI-0.28.0-1`` read items 10 to 19.

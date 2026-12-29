@@ -45,8 +45,8 @@ draft's § 2 where noted).
 | 28 | 2026-10-18 | `requirements-model.md:50-59`, `:133-134`; store L1598 | "you got it" (decision 1); decision 2 ruled one decision at a time (insights, scope harbor-pilotage-wp4) | **`WP-<NN>-<slug>`**, no version in any id; "a work package plans one outcome"; **a retired code is never reused**; legacy ADR/OBPI/REQ/TASK ids frozen behind aliases | row 8's `WP-<semver>-<NN>-<slug>`, explicit (`requirements-model.md:133`, `identifier-migration-program.md:17`) | `WORK_PACKAGE_ID_PATTERN` live (`models/catalog.py:46`) |
 | 29 | 2026-10-18 | `requirements-model.md:195-206`; store L1599 | "torn here, there are reasons for A and B"; "so, perhaps MIL-STD-881 had the best compromise?" | family legend, **single letters** X H C M P D R G A L Q | — | 11 single-letter families in `data/catalog/families.json` |
 | 30 | 2026-10-18 | store L1614 | 'One RO, tranches (Rec.)' | **tranche** as the sub-unit of a repair order (RO-2) | — | "tranche" in 69 files under `src/gzkit` |
-| 31 | 2026-10-25 | `harbor-ro5-work-packages.md:21` (spot-read) | "A" | RO-5 ruling 1: **"A repair order is a work package"**, `kind: delivery \| repair` | row 25 explicit in spirit ("mirrors" → "is") | `kind` field live; 1 record |
-| 32 | 2026-10-25 | `harbor-ro5-work-packages.md:29` (spot-read) | "A" | RO-5 ruling 6: **one id series** `WP-<NN>-<slug>` for both kinds; `RO-n` stay aliases through the identity seam | — | WP-01 `aliases: ['RO-9']`; seam knows 4 kinds only (draft § 2) |
+| 31 | 2026-10-25 | `RP-0005-work-packages.md:21` (spot-read) | "A" | RO-5 ruling 1: **"A repair order is a work package"**, `kind: delivery \| repair` | row 25 explicit in spirit ("mirrors" → "is") | `kind` field live; 1 record |
+| 32 | 2026-10-25 | `RP-0005-work-packages.md:29` (spot-read) | "A" | RO-5 ruling 6: **one id series** `WP-<NN>-<slug>` for both kinds; `RO-n` stay aliases through the identity seam | — | WP-01 `aliases: ['RO-9']`; seam knows 4 kinds only (draft § 2) |
 | 33 | 2026-10-25 | store L1693, L1700, L1698 | "The RO (or a sequence of ROs) are obligated to return the system to a prior, or new, stable system state."; "prd drives major, release package drives minor, ghi pressure drives patch"; "process for pool drain and work for pool drain are not the same thing" | RO = repair order (package level) owns restoration; **release package** drives minor; **pool stays as intentions, not ADRs** | row 14's "change proposal is a pool ADR", silent | — |
 | 34 | 2026-10-26 | store L1723, L1725 | "okay, A. Looking at the matrix, that appears to be the strongest?"; "B avoids collision and fits" | a **work package** = its formal work package (procedure as **task cards**) + OQE, both kinds; the **change ladder** pen and ink, change order, attachment, supplement | — | ladder closed set live (draft § 5) |
 | 35 | 2026-10-27 | `repair-work-organization.md:219` (quoting `contractor-kit.md`) | "A" | one condition with a standby level: **hangar** (one squawk) or **drydock** (under a contract) | — | — |
@@ -74,13 +74,13 @@ draft's § 2 where noted).
 | 57 | 2026-11-03 | `repair-work-organization.md:500-513`; store L1956 | "A wins because you elevate the feature pack to "epic" and keep the WP (mADR) as a story." | **epic** = feature package; **story** = work package (mADR's successor) | row 39 (feature package = mADR successor), explicit | — |
 | 58 | 2026-11-03 | `repair-work-organization.md:528-533`; `requirements-model.md:250-258`; store L1959 | "yes, it stands; use "none (new)" the table needs to kept and associated as canon - it captures the design very well." | **the level table** (Epic/Story/Order/Action × Construction/Repair, Succeeds, Decides, Who) is canon | rows 46, 47, 50 tables, explicit | canon in `requirements-model.md` § 12 |
 | 59 | 2026-11-03 | `repair-work-organization.md:552-557`; `doctrine-merge.md:125-129`; store L1962 | "Option A" | **return to service** is the operator's separate act at the return to service package's close | row 13's Release term ("Gate 5 … which is return to service"), explicit in `doctrine-merge.md` | not built |
-| 60 | 2026-11-04 | store L1981; `harbor-ro12-contractor-kit.md:8` (spot-read) | "A" (ruling 25) | RP-12's **nine repair orders** O1 to O9 | — | O1–O4 closed; Gate 5s in page prose |
+| 60 | 2026-11-04 | store L1981; `RP-0012-contractor-kit.md:8` (spot-read) | "A" (ruling 25) | RP-12's **nine repair orders** O1 to O9 | — | O1–O4 closed; Gate 5s in page prose |
 | 61 | 2026-11-05 | store L1998; `requirements-model.md:37` | "a" (ruling 43) | **`ORD-<NN>-<slug>`**, one grammar for work and repair orders, kind read from the package | — | `ORDER_ID_PATTERN` live (`models/catalog.py:49`); `data/catalog/orders.json` 0 records |
 | 62 | 2026-11-05 | store L2004 | "b" (ruling 49) | an **order alias** unique within its package | — | `ORDER_ALIAS_PATTERN` live (`:52`) |
 | 63 | 2026-11-08 | store L2110 | "each by selection" (H5) | classic ADR ids **`ADR-[0-9]{4,}`** with the seam's slug | row 8's `ADR-<n>`, silent (program's 11-08 amendment cites H4) | not landed (RP-6) |
 | 64 | 2026-11-14 | store L2198 | "Work order after RTS" (twice) | GHIs #1322, #1323 become **work orders after return to service** | — | no work order exists |
 | 65 | 2026-11-17 | store L2271 | "B: TAG-<NN>-<slug>" (ruling 111) | **`TAG-<NN>-<slug>`** | — | `TAG_ID_PATTERN` (draft § 3) |
-| 66 | 2026-11-20 | store L2353; `harbor-ro12-contractor-kit.md:749` (spot-read) | "A: Kit now, O4 later (Rec.)" (ruling 165) | O1–O9 are the page's **build orders, not ledger orders**; Gate 5 in the kit | — | Gate 5s of O1–O4 in prose |
+| 66 | 2026-11-20 | store L2353; `RP-0012-contractor-kit.md:749` (spot-read) | "A: Kit now, O4 later (Rec.)" (ruling 165) | O1–O9 are the page's **build orders, not ledger orders**; Gate 5 in the kit | — | Gate 5s of O1–O4 in prose |
 | 67 | 2026-11-20 | store L2361 | "A: ENT and DSC (Rec.)" (ruling 169) | **`ENT-<NN>-<slug>`**, **`DSC-<NN>-<slug>`** | the 2026-10-07 "maintenance record entry" term (row 10's neighbour, `renewing-vows.md:2295`), silent | patterns live (draft § 3) |
 | 68 | 2026-11-22 | store L2445 | "per wp/wo" | operator uses **wp/wo** as live short names | — | — |
 | 69 | 2026-11-22 | store L2456, L2460 | "Proceed: O4 attested"; "complete the rnd and move to RP-12/RO-5" | RP-12's **repair order O4**; repair order 5 called **RO-5** | row 53's `RO-n` = alias of `RP-n`, silent collision (RO-5 is also RP-5) | — |
@@ -181,10 +181,10 @@ Ruled and resolved explicitly (for completeness, no action owed): row 28 over ro
 - `ghi-landscape-reorganization.md`: none ("work units", line 261, is the agent's prose).
 
 **Read in part, not in full** (spot-reads to place a store ruling, cited as such above):
-- `docs/governance/harbor-ro5-work-packages.md` lines 21, 29, 32, 77, 89
+- `docs/governance/RP-0005-work-packages.md` lines 21, 29, 32, 77, 89
 - `docs/governance/harbor-pilotage-candidate-2026-10-15.md` lines 377, 394, 495, 923, 1810
 - `docs/governance/safe-mode-doctrine.md` lines 50-52, 66-67
-- `docs/governance/harbor-ro12-contractor-kit.md` lines 8, 57, 279, 292, 350-388, 749
+- `docs/governance/RP-0012-contractor-kit.md` lines 8, 57, 279, 292, 350-388, 749
 - `docs/design/adr/pool/ADR-pool.identifier-ladder-migration.md` lines 9, 20-28, 66, 83 (90 lines; its only "Superseded" note is line 83, and it carries no amendment after 2026-10-10)
 
 **Store reads.** `gz handoff rulings --search` for each name in the brief. Counts: work order 16, work package 15, repair package 9, repair order 9, return to service 8, feature package 4, engineering order 1, change proposal 0, task card 1, epic 4, story 24, block 100. Three read-only regex passes over `.gzkit/handoffs/rulings.jsonl` then covered every row naming an order, package, card, act, tranche, alias, grammar, identifier, ladder, mADR, squawk or bundle (about 450 rows printed; every naming row is entered above).

@@ -5,7 +5,7 @@
 > Named `RO-7` until 2026-11-03; `RP-7` replaces it in live text and `RO-7` stays its alias (contract § Rulings of 2026-11-03). The dated rulings below keep the name they were written with.
 
 
-**2026-10-25. Status: specified; every open question ruled the same day.** Operator: **g0**. Repair order RO-7 of the [harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders), serving the control plane. Every stage is measured by [RO-1's protocol](harbor-ro1-cut-measurement.md); each binding loss stops for the operator's ruling.
+**2026-10-25. Status: specified; every open question ruled the same day.** Operator: **g0**. Repair order RO-7 of the [harbor pilotage drydock](harbor-pilotage-history-2026-12-29.md#repair-orders), serving the control plane. Every stage is measured by [RO-1's protocol](RP-0001-cut-measurement.md); each binding loss stops for the operator's ruling.
 
 ## Already ruled in the record
 
@@ -65,7 +65,7 @@ rules it supersedes stage 1's *"no binding clause is removed or reworded"* (§ A
 binding clause may leave a rule for a named gate or chore, never into nothing. Stage 7 and ruling 3
 stand: `AGENTS.md` is cut only by the operator, and the demotion list is the operator's. The scope, the
 work already landed, fourteen held rulings and twenty graded findings are in
-[the change-order record](harbor-ro7-placement.md).
+[the change-order record](RP-0007-placement.md).
 
 ## Leads, after the drydock
 

@@ -95,7 +95,7 @@ SKIPPED_PARTS = ("proofs", "archive", "sources", "raw")
 #: The record stores: R&D runs, the ADR and OBPI records, the release notes.
 RECORD_STORES = ("docs/rnd", "docs/design/adr", "docs/releases")
 #: A path part naming a dated record: an ISO date, or a drydock `harbor-` record.
-DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-")
+DATED_RECORD = re.compile(r"\d{4}-\d{2}-\d{2}|^harbor-|^RP-\d{4}-")
 #: Dated records with no date in their name: the closed taxonomy walk and W35's amendment, and
 #: the two governance records the size-limit fence's boundary placed (GHI #1366); and three
 #: records of rulings § 13 later superseded, the closed architecture planning memo and the

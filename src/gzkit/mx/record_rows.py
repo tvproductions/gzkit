@@ -1,6 +1,6 @@
 """The records' typed row readers, a leaf below every writer (RP-12 rulings 141 and 184).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the maintenance record
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the maintenance record
 and the list of discrepancies are ledger events, rendered as views (rulings 8 and
 9). `gzkit.mx.discrepancies` imports the order ledger, and the order's acceptance
 reads the list to admit a carry (rulings 171 and 184), so the list's reader lives

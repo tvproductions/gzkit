@@ -232,7 +232,7 @@ def _minted(
             store_broken(exc.breaches, "reqs.json")
         _refuse(
             " ".join(exc.breaches),
-            "The rulings are in docs/governance/harbor-ro12-contractor-kit.md.",
+            "The rulings are in docs/governance/RP-0012-contractor-kit.md.",
         )
     why = "since the package stays open while its REQs are found (RP-12 rulings 2 and 48)"
     if refusal := open_package_refusal(reading, package, "A repair REQ", why):

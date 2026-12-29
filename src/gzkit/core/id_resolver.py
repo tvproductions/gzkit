@@ -1,6 +1,6 @@
 """The identity seam's resolver: which artifact an id names, and its parent.
 
-Drydock RO-2 tranche 1 (`docs/governance/harbor-ro2-identity-seam.md` § The seam,
+Drydock RO-2 tranche 1 (`docs/governance/RP-0002-identity-seam.md` § The seam,
 items 2 and 3). The grammar bodies live beside this module in
 :mod:`gzkit.core.models`; this module answers the two questions every reader used
 to answer for itself from an id's spelling:

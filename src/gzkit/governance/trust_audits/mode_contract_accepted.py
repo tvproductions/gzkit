@@ -1,6 +1,6 @@
 """RP-12's § Mode Contract: each row's Accepted cell is derived from its red point (ruling 275).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a control restored under a
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a control restored under a
 repair order counts as accepted only through its red-witness (I) review (ruling 18), and
 each row of § Mode Contract names the red point that accepts it,
 ``<order-id>/red/<kind>:<name>`` on the dock-trial order once that order is opened, and
@@ -47,7 +47,7 @@ _TYPE = "mode_contract_accepted"
 _PREFIX = "[mode-contract-accepted]"
 _SCOPE = "mode-contract-accepted"
 
-PAGE = "docs/governance/harbor-ro12-contractor-kit.md"
+PAGE = "docs/governance/RP-0012-contractor-kit.md"
 SECTION = "## Mode Contract"
 POINT_COLUMN = "Red point"
 ACCEPTED_COLUMN = "Accepted"

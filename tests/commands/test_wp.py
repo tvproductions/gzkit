@@ -1,6 +1,6 @@
 """``gz wp`` drives a work package end to end: RO-5 tranche 2.
 
-`docs/governance/harbor-ro5-work-packages.md` § Tranches row 2, with the verb
+`docs/governance/RP-0005-work-packages.md` § Tranches row 2, with the verb
 names the operator ruled on 2026-10-28 ("gz wp <verb> (Recommended)"): the
 record is written only through `gz wp new` and `gz wp attach` (ruling 3), the
 lifecycle and the change ladder only through the ledger writers, and a refusal

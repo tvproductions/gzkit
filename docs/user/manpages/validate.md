@@ -1589,7 +1589,7 @@ Rule home: `.gzkit/rules/skill-authoring.md`.
 ### `--mode-contract-accepted`
 
 Fails closed when an Accepted cell of RP-12's § Mode Contract
-(`docs/governance/harbor-ro12-contractor-kit.md`) is not the one its row's red
+(`docs/governance/RP-0012-contractor-kit.md`) is not the one its row's red
 point derives from the ledger (RP-12 ruling 275). Runs in the **default**
 `gz check` scope and as its own step, *Mode Contract accepted*, pinned at
 CRITICAL: a kit control is on out of service too (ruling 28), so an open
@@ -1659,7 +1659,7 @@ uv run gz validate --mode-contract-accepted --json
 ```
 
 Rule home: `.gzkit/rules/mode-contract.md`; ruling 275 in
-`docs/governance/harbor-ro12-contractor-kit.md`.
+`docs/governance/RP-0012-contractor-kit.md`.
 
 ### `--hexagon-dependencies`
 
@@ -3137,8 +3137,8 @@ Runs in the default `gz check` pipeline as **MX hardening**.
 
 ### `--astral-discipline`
 
-The witness of RO-9 ([`harbor-ro9-astral-toolchain.md`](../../governance/harbor-ro9-astral-toolchain.md),
-with uv's rules in [`harbor-ro9-uv-project-norms.md`](../../governance/harbor-ro9-uv-project-norms.md)):
+The witness of RO-9 ([`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md),
+with uv's rules in [`RP-0009-uv-project-norms.md`](../../governance/RP-0009-uv-project-norms.md)):
 each fact is declared once, in the place uv, Ruff and ty read it, and every restatement is removed rather
 than validated against its copies. The rules:
 
@@ -3197,7 +3197,7 @@ Runs in the default `gz check` pipeline as **Astral discipline**.
 ### `--complexity-ceiling`
 
 Xenon's C/C/C contract, re-derived over Lizard's native function scores when RO-9 tranche 4 retired
-xenon and Radon ([`harbor-ro9-astral-toolchain.md`](../../governance/harbor-ro9-astral-toolchain.md),
+xenon and Radon ([`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md),
 GHI #1183). Three parts, each held at the cyclomatic ceiling Ruff enforces as `C901`,
 `[tool.ruff.lint.mccabe] max-complexity`:
 
@@ -3249,12 +3249,12 @@ Validated: complexity_ceiling
 
 Runs in the default `gz check` pipeline as **Complexity ceiling**.
 
-**Related:** [`harbor-ro9-astral-toolchain.md`](../../governance/harbor-ro9-astral-toolchain.md), `data/astral_exceptions.json`.
+**Related:** [`RP-0009-astral-toolchain.md`](../../governance/RP-0009-astral-toolchain.md), `data/astral_exceptions.json`.
 
 ### `--id-seam`
 
 The witness of the identity seam (drydock RO-2,
-[`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md)). One grammar
+[`RP-0002-identity-seam.md`](../../governance/RP-0002-identity-seam.md)). One grammar
 body per kind lives in the identifier module, `gzkit.core.domain.identifiers`, which
 `gzkit.core.models` re-exports, and one resolver and parent lookup in
 `gzkit.core.id_resolver`; nothing outside them spells the grammar of a record kind of the
@@ -3298,7 +3298,7 @@ Validated: id_seam
 ### `--identifier-kinds`
 
 The witness of the one rule for every record id (`RP-0002`,
-[`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md) § The identifier
+[`RP-0002-identity-seam.md`](../../governance/RP-0002-identity-seam.md) § The identifier
 module's design). The requirements model's
 [§ 13.2](../../governance/ieee/requirements-model.md#132-identifiers) lists every record kind with
 its forms and minimum widths, and `gzkit.core.domain.identifiers` holds one class per kind and
@@ -3331,7 +3331,7 @@ Validated: identifier_kinds
 
 Runs in the default `gz check` pipeline as **Identifier kinds**.
 
-**Related:** [`harbor-ro2-identity-seam.md`](../../governance/harbor-ro2-identity-seam.md),
+**Related:** [`RP-0002-identity-seam.md`](../../governance/RP-0002-identity-seam.md),
 ADR-0.0.10 (the identity layer the seam extends).
 
 ### `--one-home-terms`
@@ -3394,19 +3394,19 @@ Runs in the default `gz check` pipeline as **One-home terms**.
 
 Validates the requirements catalog under `data/catalog/`, the store
 `docs/governance/ieee/requirements-model.md` rules and
-`docs/governance/harbor-ro3-requirements-store.md` specifies, and fails closed
+`docs/governance/RP-0003-requirements-store.md` specifies, and fails closed
 (exit 3) on any finding:
 
 | File | Holds |
 |------|-------|
 | `families.json` | The family legend, decision 8.3's eleven families in their product and common bands |
-| `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/harbor-ro11-intake.md`, rulings 5 to 7) |
+| `capabilities.json` | Capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in its `family` field (empty until the operator's word creates the first, when a real outcome needs it; `docs/governance/RP-0011-intake.md`, rulings 5 to 7) |
 | `outcomes.json` | Outcomes, each `OUT-nnnn-<slug>` beside its code, a member of one capability named in its `capability` field, naming its `source` (the door it entered by and the record behind it), its `modules` and its `specification` (empty until RP-11's intake admits one) |
 | `reqs.json` | `REQ-nnnn-<slug>` requirements, one sequence, each marked `catalog` (a member of one outcome, empty until RP-11's intake authors one) or `repair` (held on its repair package, written by `gz wp req new`; RP-12 ruling 45) |
 | `externals.json` | The roster of external boundaries an outcome may depend on as `external:<slug>` (empty until one is needed) |
 | `delivery_events.json` | The forward rule's delivery event types and its cutover timestamp |
-| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/harbor-ro5-work-packages.md`) |
-| `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/harbor-ro12-contractor-kit.md`, rulings 43 to 49) |
+| `work_packages.json` | `RP-/WP-nnnn-<slug>` work packages, work or repair, each with its formal work package and objective quality evidence (empty until RO-5's verbs author them; `docs/governance/RP-0005-work-packages.md`) |
+| `orders.json` | `RO-/WO-nnnn-<slug>` orders, each naming the work package it sits in, its aliases, its purpose and its procedure (empty until `gz wp order new` writes one; `docs/governance/RP-0012-contractor-kit.md`, rulings 43 to 49) |
 | `return_to_service.json` | `RTS-nnnn-<slug>` return to service packages, one per opening of the out-of-service flag, each naming why, its specification (a contract or the check level C or D) and the packages it carries (written by `gz mx rts`; W32) |
 
 The structure checks:
@@ -3535,7 +3535,7 @@ was advisory until RO-5 tranche 4 made it fail-closed (operator, 2026-10-28:
     1 of 3 delivery events since 2026-01-01T00:00:00+00:00 name no REQ, outcome
 or work package and no OBPI or ADR (task_started 1). A delivery event names its
 REQ, its outcome or its work package (RO-3 ruling 4, fail-closed since RO-5
-tranche 4; docs/governance/harbor-ro5-work-packages.md). Book the work under a
+tranche 4; docs/governance/RP-0005-work-packages.md). Book the work under a
 work package or a REQ, then re-run `uv run gz validate --catalog`.
     Field: delivery_events
 ```
@@ -3572,11 +3572,11 @@ issue #1183):
 ❌ Validation failed with 2 error(s):
 
    → [catalog] data/catalog/work_packages.json
-    Issues #1183 appear more than once in data/catalog/work_packages.json. Each issue belongs to exactly one repair package (RO-5 ruling 2). The catalog's shape is ruled in docs/governance/harbor-ro3-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
+    Issues #1183 appear more than once in data/catalog/work_packages.json. Each issue belongs to exactly one repair package (RO-5 ruling 2). The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
     Field: work_packages
 
    → [catalog] data/catalog/work_packages.json
-    Work package WP-0001-resume (delivery) names outcome H9, which the catalog does not hold. RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape (docs/governance/harbor-ro5-work-packages.md). The catalog's shape is ruled in docs/governance/harbor-ro3-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
+    Work package WP-0001-resume (delivery) names outcome H9, which the catalog does not hold. RO-5 rulings 1, 2, 4 and 6 and the 2026-10-28 amendment rule its shape (docs/governance/RP-0005-work-packages.md). The catalog's shape is ruled in docs/governance/RP-0003-requirements-store.md (The store), and its families in docs/governance/ieee/requirements-model.md (decision 8.3). Correct the file, then re-run `uv run gz validate --catalog`.
     Field: work_packages
 ```
 
@@ -3589,7 +3589,7 @@ issue #1183):
 
 Runs in the default `gz check` pipeline as **Requirements catalog**.
 
-**Related:** drydock RO-3 (`docs/governance/harbor-ro3-requirements-store.md`).
+**Related:** drydock RO-3 (`docs/governance/RP-0003-requirements-store.md`).
 
 ### `--router-tables`
 

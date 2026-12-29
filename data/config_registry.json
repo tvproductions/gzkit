@@ -33,49 +33,49 @@
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The requirements catalog's family legend (decision 8.3); `gz validate --catalog`.",
-      "derivation": "docs/governance/ieee/requirements-model.md (decision 8.3, operator ruling 2026-10-18); docs/governance/harbor-ro3-requirements-store.md (operator ruling 2026-10-21)"
+      "derivation": "docs/governance/ieee/requirements-model.md (decision 8.3, operator ruling 2026-10-18); docs/governance/RP-0003-requirements-store.md (operator ruling 2026-10-21)"
     },
     "catalog/outcomes.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The requirements catalog's outcomes, empty until RO-5's verbs author them; `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro3-requirements-store.md (operator ruling 2026-10-21)"
+      "derivation": "docs/governance/RP-0003-requirements-store.md (operator ruling 2026-10-21)"
     },
     "catalog/delivery_events.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The forward rule's delivery event types and cutover; `gz validate --catalog` announces post-cutover delivery events naming no REQ or outcome.",
-      "derivation": "docs/governance/harbor-ro3-requirements-store.md (operator rulings 2026-10-22, All nine (Rec.), Timestamp in registry (Rec.))"
+      "derivation": "docs/governance/RP-0003-requirements-store.md (operator rulings 2026-10-22, All nine (Rec.), Timestamp in registry (Rec.))"
     },
     "catalog/externals.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The roster of external boundaries an outcome's depends_on may name as external:<slug>; `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro3-requirements-store.md (operator ruling 2026-10-22, Declared prefixes (Rec.))"
+      "derivation": "docs/governance/RP-0003-requirements-store.md (operator ruling 2026-10-22, Declared prefixes (Rec.))"
     },
     "catalog/capabilities.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The catalog's capabilities (`SES1`), each a named grouping of outcomes with a scope that never carries work, naming its family in a field; landed empty, each written on the operator's word when its first real outcome needs it; `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro11-intake.md (RP-11 rulings 5 to 7, 2026-10-30; W3; the record shape ruled 2026-12-17)"
+      "derivation": "docs/governance/RP-0011-intake.md (RP-11 rulings 5 to 7, 2026-10-30; W3; the record shape ruled 2026-12-17)"
     },
     "catalog/reqs.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The requirements catalog's REQs (`REQ-nnnn-<slug>`), one sequence of catalog REQs (RP-11's intake) and repair REQs (`gz wp req new`, RP-12 ruling 45); `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro3-requirements-store.md (operator ruling 2026-10-21)"
+      "derivation": "docs/governance/RP-0003-requirements-store.md (operator ruling 2026-10-21)"
     },
     "catalog/work_packages.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The work packages (WP-<NN>-<slug>), delivery or repair, each with its formal work package and OQE; empty until RO-5's verbs author them; `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro5-work-packages.md (operator rulings 2026-10-25 and 2026-10-28; tranche 1 shape, Accept as drafted (Recommended))"
+      "derivation": "docs/governance/RP-0005-work-packages.md (operator rulings 2026-10-25 and 2026-10-28; tranche 1 shape, Accept as drafted (Recommended))"
     },
     "catalog/orders.json": {
       "owner": "gzkit/models/catalog.py",
       "kind": "code",
       "purpose": "The orders (ORD-<NN>-<slug>), each naming the work package it sits in, its aliases, its purpose and its procedure; empty until `gz wp order new` writes one; `gz validate --catalog`.",
-      "derivation": "docs/governance/harbor-ro12-contractor-kit.md (RP-12 rulings 43 to 47, 2026-11-05)"
+      "derivation": "docs/governance/RP-0012-contractor-kit.md (RP-12 rulings 43 to 47, 2026-11-05)"
     },
     "catalog/return_to_service.json": {
       "owner": "gzkit/models/catalog.py",
@@ -217,7 +217,7 @@
       "owner": "gzkit/governance/trust_audits/astral_discipline.py",
       "kind": "code",
       "purpose": "RO-9's curated non-Astral tools and registered restatements, each with its reason.",
-      "derivation": "docs/governance/harbor-ro9-astral-toolchain.md (operator rulings of 2026-10-19)"
+      "derivation": "docs/governance/RP-0009-astral-toolchain.md (operator rulings of 2026-10-19)"
     }
   }
 }

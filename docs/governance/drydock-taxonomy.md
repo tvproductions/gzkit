@@ -96,15 +96,15 @@ Text that disagrees on the release:
 Canon already rules all three, and each has an owner in the drydock (read 2026-11-22):
 
 - The template retires under RP-4 ruling 7: *"the package is a catalog record, not a document"*
-  (`harbor-ro4-release.md:30`).
+  (`RP-0004-release.md:30`).
 - The release-tag rule goes with RP-4 tranche 4, which retires the ADR-as-carrier text in
-  `adr-lifecycle.md:227-277` (`harbor-ro4-release.md:44`).
+  `adr-lifecycle.md:227-277` (`RP-0004-release.md:44`).
 - *Block* goes with RP-6 item 2, which corrects *"release → block"* in the ladder records
-  (`harbor-ro6-canon-retirement.md:12, 44`). RP-6 leaves the pool ADR as is, because a pool entry
+  (`RP-0006-canon-retirement.md:12, 44`). RP-6 leaves the pool ADR as is, because a pool entry
   is an intention (`:17`); that pool ADR is T14's.
 
 All three are open because the owning work has not landed: *"Nothing of RO-4 has landed"*
-(`harbor-ro4-release.md:56`).
+(`RP-0004-release.md:56`).
 
 The successions it rests on (lineage rows 56 and 57; operator, 2026-11-03: *"work package is the
 mADR successor, the WO is the OBPI successor"*; *"A wins because you elevate the feature pack to
@@ -194,7 +194,7 @@ Code, against that:
 
 **Owners, read 2026-11-22.**
 
-- RP-11 (`harbor-ro11-intake.md`, rulings 3 to 7, tranches 1 to 3) owns items 1 and 2: the
+- RP-11 (`RP-0011-intake.md`, rulings 3 to 7, tranches 1 to 3) owns items 1 and 2: the
   three-letter re-code, the exact three-level pattern
   `^[A-Z]{3}[1-9][0-9]*\.[1-9][0-9]*$`, the capability records and the outcome's `source` and
   `modules`. Its tranche 1 does not list the seed shipped to adopters,
@@ -487,7 +487,7 @@ Filed 2026-11-22 through `ghi-author` on the operator's *"file them as GHIs firs
 | X7 | **#1353 (a conflict between rulings 175 and RP-14 ruling 9, for the operator).** the SingleDriver arm of ruling 175 is unreachable | `work_package_run.py:514-515` (B 4) |
 | X8 | **#1354.** `derive_obpi_semantics` never reads `superseded`, `parked` or `blocked_on_operator` | `obpi_lifecycle.py` (D C42) |
 | X9 | **filed as evidence on #1188, its duplicate.** the charter links `config/governance_manifest.json`, which does not exist | `charter.md:119` |
-| X10 | **Withdrawn 2026-11-22; the narrower real defect filed as #1355 on the operator's *"A"*.** The draft said RP-6's status, *"Nothing of RO-6 has landed"*, is stale against 190 `TASK-ro6-` commits. The GHI drafting read showed 190 of 194 carry the free-text trailer `TASK-ro6-classic-adr` stamped on unrelated work, only 6 concern RP-6, and nothing of RP-6 has landed: the status is true (C 13 is wrong) | `harbor-ro6-canon-retirement.md` |
+| X10 | **Withdrawn 2026-11-22; the narrower real defect filed as #1355 on the operator's *"A"*.** The draft said RP-6's status, *"Nothing of RO-6 has landed"*, is stale against 190 `TASK-ro6-` commits. The GHI drafting read showed 190 of 194 carry the free-text trailer `TASK-ro6-classic-adr` stamped on unrelated work, only 6 concern RP-6, and nothing of RP-6 has landed: the status is true (C 13 is wrong) | `RP-0006-canon-retirement.md` |
 | X11 | **#1347.** requirements-model decision 1 (REQ grain) is missing; the numbering starts at 2 | `requirements-model.md` (D) |
 | X12 | **#1348.** the strict receipt regex rejects `arb-meta-receipt-bind-…` and `arb-red-…` ids the code mints | `step_reporter.py:21-25` (F C15) |
 
@@ -1006,7 +1006,7 @@ put after it.
 
   Operator: *"A"*. T19 is ruled.
 - **W43 (2026-11-23, T20, the change ladder).** Three parts are settled by canon. *Four rungs*:
-  `harbor-ro5-work-packages.md` items 3 and 4 rule pen and ink, revision (W27), attachment and
+  `RP-0005-work-packages.md` items 3 and 4 rule pen and ink, revision (W27), attachment and
   supplement as the rungs, and alteration and departure from specification as a separate pair of
   lists on the package, recorded on the same `work_package_changed` event; the code's six-valued
   `WorkPackageRung` is RP-5's defect on T10's route. *A contract row*: *"A change order never changes

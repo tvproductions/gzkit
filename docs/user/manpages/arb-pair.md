@@ -11,7 +11,7 @@ gz arb pair --commit <commit> --point <red point> [--json]
 ```
 
 A control restored in the drydock is accepted only on the QAI's review of one red-green
-pair (`docs/governance/harbor-ro12-contractor-kit.md`, RP-12 rulings 18, 267 and 274).
+pair (`docs/governance/RP-0012-contractor-kit.md`, RP-12 rulings 18, 267 and 274).
 For a code control, a `validator`, `check` or `hook`, the pair is two runs over the
 commit that restores it:
 

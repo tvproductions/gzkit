@@ -1,6 +1,6 @@
 """The surface registry `gz wp tag issue` resolves a tag's surface through: RP-12 O3 task 2.
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: a tag's surface is
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: a tag's surface is
 `<kind>:<name>`, resolved against the registry that holds that kind today (ruling
 112): `gz validate`'s scopes in their flag's spelling, `gz check`'s steps in lower
 case with spaces hyphenated, the hook scripts `.claude/settings.json` registers and

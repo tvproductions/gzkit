@@ -1,6 +1,6 @@
 """``gz validate --complexity-ceiling``: the Lizard C/C/C gate (RO-9 tranche 4, GHI #1183).
 
-`docs/governance/harbor-ro9-astral-toolchain.md` § Ruled for tranche 4. Xenon's
+`docs/governance/RP-0009-astral-toolchain.md` § Ruled for tranche 4. Xenon's
 C/C/C contract is re-derived over Lizard's native function scores: the largest
 function, each module's mean and the function-weighted overall mean are each
 held at the cyclomatic ceiling Ruff reads (``[tool.ruff.lint.mccabe]

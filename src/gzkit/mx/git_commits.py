@@ -1,6 +1,6 @@
 """Git's commits as the maintenance record's views read them (RP-12 rulings 170, 192 and 193).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the commit that lands an
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the commit that lands an
 entry's work names it in its subject (ruling 170), and both views of the record, the
 MX log at `gz mx exit` and `gz wp entry show`, join each entry to those commits
 through `gzkit.mx.entries.landings`, which takes the commits as a parameter (ruling

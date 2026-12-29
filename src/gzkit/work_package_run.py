@@ -1,6 +1,6 @@
 """The run of a work package: dispatch, block and unblock (drydock RO-14 tranche 1).
 
-`docs/governance/harbor-ro14-obpi-forward-migration.md`: one runtime, the
+`docs/governance/RP-0014-obpi-forward-migration.md`: one runtime, the
 package's `kind` selecting the procedure (ruling 4). This module is GHI #1200's
 repair: the bound the pipeline only declared is held here, on the production
 path, from `work_package_dispatched` rows.

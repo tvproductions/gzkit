@@ -1,6 +1,6 @@
 """The run's bound: GHI #1200 on the work-package surface (RO-14 tranche 1).
 
-`docs/governance/harbor-ro14-obpi-forward-migration.md`, rulings 6 to 15: the
+`docs/governance/RP-0014-obpi-forward-migration.md`, rulings 6 to 15: the
 runtime counts fix cycles against a frozen subject across packages, refuses the
 cycle past the bound whatever was ruled, and an unblock at the bound names one
 exit. The replayed sequences are the dispatch rows of

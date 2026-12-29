@@ -66,7 +66,7 @@ every order move's (RP-12 ruling 70), and points to
 [`gz wp order commence`](wp-order-commence.md) to
 [`gz wp order accept`](wp-order-accept.md), and closes through Gate 5 at the
 order with [`gz wp order close`](wp-order-close.md)
-(`docs/governance/harbor-ro12-contractor-kit.md`, rulings 30, 47 and 73 to 77).
+(`docs/governance/RP-0012-contractor-kit.md`, rulings 30, 47 and 73 to 77).
 
 ## Examples
 
@@ -79,7 +79,7 @@ Wrote RO-0001-import in RP-0001-stamp (repair).
 $ uv run gz wp order new RP-0001-stamp --slug matcher --purpose "Fix the matcher." --operator-text "open it" --alias O2
 Aliases O2 name more than one order in RP-0001-stamp; an alias is unique within
 its package (RP-12 ruling 49). The rulings are in
-docs/governance/harbor-ro12-contractor-kit.md. Nothing was written; correct the
+docs/governance/RP-0012-contractor-kit.md. Nothing was written; correct the
 call and re-run `uv run gz wp order new <WP-id> --slug <slug> --purpose <text>
 --operator-text <words>`.
 $ uv run gz wp order new RP-0001-stamp --slug matcher --purpose "Fix the matcher." --operator-text " "

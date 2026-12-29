@@ -1,6 +1,6 @@
 """The one verb that mints a QAI dispatch, against an owed (I) point (RP-12 O6 task 2).
 
-`docs/governance/harbor-ro12-contractor-kit.md` § Rulings: the coordinator dispatches
+`docs/governance/RP-0012-contractor-kit.md` § Rulings: the coordinator dispatches
 no inspector (A5, refusal 3), so `gz wp dispatch` refuses `--role QAI` (ruling 236)
 and the runtime mints a QAI dispatch only against an (I) point the order's record
 owes, its subject that point (rulings 236 and 245). The runtime composes the

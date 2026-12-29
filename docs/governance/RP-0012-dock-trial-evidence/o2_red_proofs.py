@@ -1,7 +1,7 @@
 # noqa: INP001 — a dated evidence script run by path, never imported as a package
 """RP-12 O2's dock trial: each test the trial added or changed, shown red against its mutant.
 
-A dated evidence script (`docs/governance/harbor-ro12-contractor-kit.md`, rulings 27 and
+A dated evidence script (`docs/governance/RP-0012-contractor-kit.md`, rulings 27 and
 90 to 102), the companion of ``o2_mutation_sweep.py`` beside it. The sweep shows which
 mutants the test modules kill; this script shows that each test the trial wrote or
 changed is red against the mutant it was written for, and green without it. Under
@@ -18,8 +18,8 @@ The run writes each case's outcome back into the record.
 
 Usage:
 
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o2_red_proofs.py --check
-    uv run python docs/governance/harbor-ro12-dock-trial-evidence/o2_red_proofs.py --run
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o2_red_proofs.py --check
+    uv run python docs/governance/RP-0012-dock-trial-evidence/o2_red_proofs.py --run
 """
 
 import json

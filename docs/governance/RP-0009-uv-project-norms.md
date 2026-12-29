@@ -4,7 +4,7 @@
 
 **A record, read 2026-10-18 from uv's documentation source** (`astral-sh/uv` `docs/`, end to end; the
 settings reference from the live site), describing **uv 0.13.x**. It is the reference for
-[the RO-9 specification](harbor-ro9-astral-toolchain.md). Strength is uv's own wording; where uv uses no
+[the RO-9 specification](RP-0009-astral-toolchain.md). Strength is uv's own wording; where uv uses no
 modal word it reads "default" or "descriptive". Re-read it when uv moves a minor (operator ruling
 2026-10-19: *"keep all astral tools up to date"*).
 

@@ -1,5 +1,5 @@
 {
-  "_doc": "RO-9's curated exceptions (docs/governance/harbor-ro9-astral-toolchain.md § Population, curated exceptions): every non-Astral tool gzkit keeps, with the reason Astral ships no replacement, and every registered restatement of a fact, with the home it must agree with. Read by `gz validate --astral-discipline`. Re-read at each new uv, Ruff, ty or Python release (operator ruling 2026-10-19: \"keep all astral tools up to date\").",
+  "_doc": "RO-9's curated exceptions (docs/governance/RP-0009-astral-toolchain.md § Population, curated exceptions): every non-Astral tool gzkit keeps, with the reason Astral ships no replacement, and every registered restatement of a fact, with the home it must agree with. Read by `gz validate --astral-discipline`. Re-read at each new uv, Ruff, ty or Python release (operator ruling 2026-10-19: \"keep all astral tools up to date\").",
   "tools": [
     {
       "name": "pydantic",

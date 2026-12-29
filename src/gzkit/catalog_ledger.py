@@ -1,6 +1,6 @@
 """The requirements catalog's Layer-2 writers (drydock RO-3 tranche 2; RP-11 Path 1).
 
-`docs/governance/harbor-ro3-requirements-store.md` § The events: an outcome's
+`docs/governance/RP-0003-requirements-store.md` § The events: an outcome's
 delivery status and a REQ's proof live only in the ledger (decisions 3 and 4 of
 `docs/governance/ieee/requirements-model.md`), and each is booked by one library
 function here, which the `gz catalog` verbs call (RP-11 Path 1, 2026-12-20).
