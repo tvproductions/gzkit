@@ -801,6 +801,8 @@ def refused_files(project_root: Path) -> dict[str, PydanticValidationError]:
             )
         except PydanticValidationError as exc:
             refused[kind] = exc
+        except RegistryError:
+            continue  # missing or not JSON, which the schema check names
     return refused
 
 

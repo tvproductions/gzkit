@@ -1173,6 +1173,15 @@ class TestBookedForm(_BookedTree):
             {finding.artifact for finding in audit_catalog(self.root)},
             {"data/catalog/reqs.json", "data/catalog/work_packages.json"},
         )
+        # and a third file that is not JSON, or breaks its schema, hides neither
+        for broken in ("{nope", json.dumps({"_doc": "d", "families": [{"code": "SES"}]})):
+            with self.subTest(broken=broken):
+                self.write_raw("families", broken)
+                named = {finding.artifact for finding in audit_catalog(self.root)}
+                self.assertEqual(
+                    named,
+                    {f"data/catalog/{f}.json" for f in ("families", "reqs", "work_packages")},
+                )
 
     @covers(_ON_RECORD)
     def test_a_hand_edit_to_an_unverified_record_fails_accepted_or_not(self) -> None:
