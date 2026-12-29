@@ -40,7 +40,7 @@ A replacement for the ADR-to-OBPI process, working end to end:
 
 | Step | What it delivers | Blocking lines, 2026-12-29 |
 |---|---|---|
-| 1. Tidy up | What is built is closed; old names and wording are put right. No order | 4 |
+| 1. Tidy up | What is built is closed; old names and wording are put right. No order | 2 |
 | 2. Saves | The ledger records when a save finishes | 1 |
 | 3. Four commands | Work package, work order, repair package and repair order each get their own command | 1 |
 | 4. Fix records | Each fix has a record, one GitHub issue and one way to prove it | 4 |

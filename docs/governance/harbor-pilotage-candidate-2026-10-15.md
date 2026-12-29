@@ -216,8 +216,6 @@ No order. What is built is closed on its evidence, and the names and wording are
 
 - `open` **blocks return to service** — 3077, RP-0014: Acceptance gaps on the work package: a ruling on which still matter.
 - `open` **blocks return to service** — 3079, RP-0014: Airlock gaps on the work package: a ruling on which still matter.
-- `open` **blocks return to service** — 3025, RP-0000: Page-made numbers and old package names in live text and code.
-- `open` **blocks return to service** — 3091, RP-0014: *Fix cycle* renamed *rework*.
 
 ### Step 2, record when a save finishes
 
@@ -313,6 +311,8 @@ After the eight steps, though some can be done at any time.
 - `cleared` — 3148, RP-0006: The charter's definition of Gate 5. Evidence: corrected 2026-12-29.
 - `cleared` — 3149, RP-0006: The constitution equates Gate 5 with return to service. Evidence: corrected 2026-12-29.
 - `cleared` — 3152, RP-0006: *Work order* used for a GitHub issue. Evidence: corrected 2026-12-29.
+- `cleared` — 3025, RP-0000: Page-made numbers and old package names in live text and code. Evidence: `a7c265523`.
+- `cleared` — 3091, RP-0014: *Fix cycle* renamed *rework*. Evidence: `bcd3f706b`.
 
 ### Carried into normal service
 
