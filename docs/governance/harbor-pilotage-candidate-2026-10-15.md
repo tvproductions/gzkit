@@ -195,6 +195,17 @@ Ruled 2026-12-29 (operator, verbatim: *"there's a kind of 2 tiers, right? Things
 
 Where the history's wording of a line below asks for more than this, this section governs.
 
+## Correct afterwards, never mid-song
+
+Ruled 2026-12-29 (operator, verbatim: *"We state what we want, we let you play the song, then we correct the shit later on. We'll fix it in the mix."* and *"Fingerprinting plus blame is the name of the game."*).
+
+- **Reference, never retype.** Packages and orders hold the catalog's ids; the wording is read from the catalog. Only a record's own purpose is written in it.
+- **Fingerprint.** Every `gz` save of a file under `data/catalog/` records the file's fingerprint on the ledger. A file that does not match was changed outside `gz`.
+- **Blame.** A mismatch names the commit, the package and the session that made it. Agents commit under the operator's identity, so each commit carries its session id.
+- **Repair.** The finding is one message, *changed outside gz, restore it*, and goes back to an agent as cleanup.
+- **When.** As a chore, and once before an order closes or a release ships. It never blocks an edit or stops work midway, and has no canaries or mutants.
+- **Reviews.** Three rounds at most. Then a fresh agent sizes up what is left, and then the operator rules.
+
 ## Decisions still open
 
 Asked one at a time. Each shows the recommended answer, and none is in force until the operator rules.
@@ -227,6 +238,12 @@ With `RO-0004`'s two approved requirements, which are not yet written.
 
 - `open` **blocks return to service** — 3059, RP-0005: A store write books its start and never its finish.
 
+### Step 2b, fingerprint and blame
+
+One small order, after step 2 and before the four commands.
+
+- `open` **blocks return to service** — new 2026-12-29, RP-0005: A catalog file changed outside `gz` is not noticed, nor traced to its commit, package and session.
+
 ### Step 3, the four commands
 
 <!-- gz-validate-skip: command-shape -->
@@ -246,6 +263,7 @@ Before orders, because an order lists its fixes.
 ### Step 5, orders and tasks
 
 - `open` **blocks return to service** — 3112, RP-0012: An order does not list what it binds, nor a task its order.
+- `open` **blocks return to service** — new 2026-12-29, RP-0012: Packages and orders retype what the catalog says, where they should name its id.
 - `open` **blocks return to service** — 3118, RP-0012: The maintenance record is not one entry per task.
 - `open` **blocks return to service** — 3115, RP-0012: No way to close an in-service repair order on review.
 
@@ -314,6 +332,15 @@ After the eight steps, though some can be done at any time.
 - `cleared` — 3091, RP-0014: *Fix cycle* renamed *rework*. Evidence: `bcd3f706b`.
 - `cleared` — 3024, RP-0000: Past work units made into records. Evidence: ruled unneeded 2026-12-29; the decoder names them.
 - `cleared` — 3042, RP-0002: One identifier module for every record kind. Evidence: `gz validate --identifier-kinds` and `--id-seam` pass at full strength; its tests need no fix records (2026-12-29).
+
+### To review with the operator
+
+Asked for on 2026-12-29. Nothing here blocks until it is ruled.
+
+- The FDAU model: audit that what the operator valued in it is in the catalog, and why.
+- Capabilities, their codes, and each new structured record, walked through in plain words.
+- How the PRD's functional and non-functional requirements reach the catalog. Today 35 of its 36 needs have no requirement.
+- A manifest for each package, so work cannot be filed under the wrong one. Set aside for now.
 
 ### Carried into normal service
 

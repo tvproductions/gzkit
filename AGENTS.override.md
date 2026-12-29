@@ -42,9 +42,10 @@ A replacement for the ADR-to-OBPI process, working end to end:
 |---|---|---|
 | 1. Tidy up | What is built is closed; old names and wording are put right. No order | 3 |
 | 2. Saves | The ledger records when a save finishes | 1 |
+| 2b. Fingerprint and blame | A catalog file changed outside `gz` is noticed, traced and handed back for repair. A chore, never a stop | 1 |
 | 3. Four commands | Work package, work order, repair package and repair order each get their own command | 1 |
 | 4. Fix records | Each fix has a record, one GitHub issue and one way to prove it | 4 |
-| 5. Orders and tasks | An order lists what it covers; a task names its order | 3 |
+| 5. Orders and tasks | An order lists what it covers; a task names its order; both point to the catalog and retype nothing | 4 |
 | 6. New work runs | A work order runs its own pipeline from the catalog to Gate 5 | 6 |
 | 7. Releases | A release is planned and closed without an ADR | 6 |
 | 8. Switch-over | New OBPI work is refused | 3 |
@@ -53,7 +54,7 @@ A replacement for the ADR-to-OBPI process, working end to end:
 | Acceptance preparation | The lights turned back on under supervision: alarms, chores and skills run, and what they find fixed | |
 | Handback | The operator approves it. Only then does `gz mx exit` run the full set of checks and close the drydock | |
 
-Steps 2 to 8 are one order each. **Open order:** `RO-0003` holds nothing, and waits to be the sea trial's repair.
+Each step from 2 on is one order. **Open order:** `RO-0003` holds nothing, and waits to be the sea trial's repair.
 
 Current position: `uv run gz handoff resume`. Each line: the contract's § List of discrepancies.
 
@@ -71,7 +72,7 @@ How review ends:
 
 - A later review checks the fixes and what they touched. It does not start over on the whole order.
 - A finding blocks if it can happen in normal use, or can damage the ledger or Gate 5. The reviewer reports every other finding without a requirement id, so that it does not block. Those go to the operator as one list, with a recommendation for each, before Gate 5. He rules: fix, accept or save for later.
-- Three rounds is the limit. At the limit, do not offer or recommend another round. Offer: accept, waive, redesign or stop.
+- Three rounds is the limit. Then a fresh agent sizes up what is left, once, and the operator rules: accept, waive, redesign or stop. Do not offer or recommend another round.
 
 In drydock this overrides earlier rulings on closing findings where they disagree.
 
@@ -86,6 +87,7 @@ The operator locked this on 2026-12-29 (*"lock it hard, etch it in stone"*). It 
 | On a schedule | The full suite; failures become a to-do list | Nobody waits |
 | Before a release | The full suite, and it must pass | Once |
 
+- Correct afterwards: let the work run, then fix it as a chore. Never stop work midway for a check that can wait.
 - Lint means the Astral tools: Ruff (check and format) and ty.
 - Fix it, check it quickly, fix it again. A wording change needs no test.
 - Never run the full suite for a commit or a push, and never wait for the GitHub run.
@@ -113,7 +115,8 @@ Also: no pytest, and no `--no-verify`. No control is deleted; one switched off h
 ## Working rules
 
 - Run Python as `uv run`. Tests use `unittest`. A new runtime dependency needs the operator's word.
-- Work on `main`: commit, then sync. No feature branches.
+- Work on `main`: commit, then sync. No feature branches. Name the package the work belongs to in the `Task:` trailer; drydock pages and rules are `RP-0000`.
+- Never edit `data/catalog/` by hand or by script. Use its `gz` command.
 - Edit skills and rules under `.gzkit/`, then run `uv run gz agent sync control-surfaces`.
 - File issues through the `ghi-author` skill.
 - Two tiers. **Never edit a record of an event** to match a rename: the ledger, receipts, insight logs, reported bugs, handoffs. **Do change working artifacts** to match what was settled: code, comments, tests, designs, specifications; Git keeps the old text. For an old name in a record, read `docs/governance/old-names.md`.
