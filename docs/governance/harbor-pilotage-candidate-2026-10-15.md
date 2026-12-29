@@ -177,13 +177,23 @@ One document, ratified by the operator, holding:
 
 A package whose remaining lines are all due by a later event stays open as their holder. Normal service also takes up the context budgets, the removal of `gz obpi`, most of the outdated-documents sweep, the pool's conversion (#1435), the mode contract across all controls, the ADR inventory, the 0.35.0 release and the campaign plan.
 
+## Translating the finished work
+
+Ruled 2026-12-29 (operator, verbatim: *"Any finished work that we're going to stick with, just make it conform to the new direction."* and *"Just record the fact that we did a translation and move on."*).
+
+- **Everything the drydock finished and keeps takes the new numbers, names and records** before the exit. Past work units become repair or work orders, package pages take their package's name, and live text and code use only the new names.
+- **Each translation is recorded once,** old name to new, with the commit that proves the work and the operator's words already on record. No past Gate 5 is asked for again, and none is written for the operator.
+- **A citation of a page-made number** (*ruling n*, *tranche n*, *act n* and the like) is replaced by the new id, or dropped where the text stands without it. No new record is built to hold old numbers.
+- **History is not rewritten.** The ledger, the handoffs, the contract's history and the ADR and OBPI records from before the drydock keep their words, and their old names still resolve.
+
+Where the history's wording of a line below asks for more than this, this section governs.
+
 ## Decisions still open
 
 Asked one at a time. Each shows the recommended answer, and none is in force until the operator rules.
 
 | # | Question | Recommended |
 |---|---|---|
-| 2 | Lines 3026 and 3042 wait partly on old work being given new numbers, which is due after the handback. What clears them now? | 3026 clears when `RTS-0001` carries every work package that exists at the handback; 3042 clears on the identifier module, and its tests' links move to line 3024 |
 | 3 | The contract holds the drydock open until the handback is ratified, but `gz mx exit` closes it at once. Which gives way? | Ratify first, then run the command. This needs only #1271's repair |
 | 4 | Must the sea trial run new work and a repair end to end, or is a working session enough? | Both: the end-to-end run, judged in a working session. The Operator Addendum is the new work and `RO-0003` the repair |
 | 5 | Do the tests that name no requirement get requirements before the exit? | No. Hold them all in the baseline, which shrinks as requirements are admitted |
@@ -199,20 +209,24 @@ The number on each line is its line number in [the history](harbor-pilotage-hist
 
 ### Step 1, tidy up
 
-No order. What is built is closed on its evidence, and the wording is fixed.
+No order. What is built is closed on its evidence, and the names and wording are put right.
 
 - `open` **blocks return to service** — 3145, RP-0006: Built: new decisions take sequential ids.
 - `open` **blocks return to service** — 3146, RP-0006: Built: approving an ADR edition is on the ledger.
 - `open` **blocks return to service** — 3050, RP-0005: Built: the delivery rule refuses, read at full strength 2026-12-29.
 - `open` **blocks return to service** — 3069, RP-0014: Built by `RO-0004`: the checked `reopen` exit.
 - `open` **blocks return to service** — 3105, RP-0011: Built by `RO-0004`: a hand-written record no longer passes as an admission.
-- `open` **blocks return to service** — 3042, RP-0002: Built: the identifier module. Its tests' links to fixes need a ruling (decision 2).
 - `open` **blocks return to service** — 3077, RP-0014: Acceptance gaps on the work package: a ruling on which still matter.
 - `open` **blocks return to service** — 3079, RP-0014: Airlock gaps on the work package: a ruling on which still matter.
 - `open` **blocks return to service** — 3144, RP-0006: The old ADR form left in one template, one skill and one page.
 - `open` **blocks return to service** — 3148, RP-0006: The charter's definition of Gate 5.
 - `open` **blocks return to service** — 3149, RP-0006: The constitution equates Gate 5 with return to service.
 - `open` **blocks return to service** — 3152, RP-0006: *Work order* used for a GitHub issue.
+- `open` **blocks return to service** — 3027, RP-0000: Package pages renamed to their package's id, with old paths resolving.
+- `open` **blocks return to service** — 3025, RP-0000: Page-made numbers and old package names in live text and code.
+- `open` **blocks return to service** — 3056, RP-0005: *Task card* in three places.
+- `open` **blocks return to service** — 3090, RP-0014: *Run id* used for a package id.
+- `open` **blocks return to service** — 3091, RP-0014: *Fix cycle* renamed *rework*.
 
 ### Step 2, record when a save finishes
 
@@ -238,9 +252,14 @@ Before orders, because an order lists its fixes.
 
 ### Step 5, orders and tasks
 
+It ends by translating the finished work into the new records.
+
 - `open` **blocks return to service** — 3112, RP-0012: An order does not list what it binds, nor a task its order.
 - `open` **blocks return to service** — 3118, RP-0012: The maintenance record is not one entry per task.
 - `open` **blocks return to service** — 3115, RP-0012: No way to close an in-service repair order on review.
+- `open` **blocks return to service** — 3024, RP-0000: Past work units translated into orders, fixes and tasks.
+- `open` **blocks return to service** — 3026, RP-0000: `RTS-0001` carries every work package, the translated ones included.
+- `open` **blocks return to service** — 3042, RP-0002: The identifier module is built; its tests name the translated fixes.
 
 ### Step 6, new work runs
 
@@ -276,7 +295,6 @@ Last, because it needs the new route working. It touches about 45 test modules.
 After the eight steps, though some can be done at any time.
 
 - `open` **blocks return to service** — 2999, RP-0000: The alarms switched off, run again at full strength.
-- `open` **blocks return to service** — 3026, RP-0000: `RTS-0001` does not yet carry its work packages.
 - `open` **blocks return to service** — 3100, RP-0011: Contractor-kit tests with no requirement, label or fake.
 - `open` **blocks return to service** — 3103, RP-0011: Five capability tests with no requirement.
 - `open` **blocks return to service** — 3104, RP-0011: 25 catalog command tests with no requirement.
@@ -297,9 +315,6 @@ None of these blocks the exit. Each passes to its holder at the handback.
 - `open` **due by a named event** — 3000, RP-0000: The commit witness as a per-task record. Due: #1268 is fixed.
 - `open` **due by a named event** — 3005, RP-0000: The three-level handoff picture. Due: the operator's reading of the first handoffs after handback.
 - `open` **due by a named event** — 3015, RP-0000: Session, R&D and chore edges with no ledger record. Holder: `SES`, `MNT`; R&D's when specified. Due: the three-level brief is specified.
-- `open` **due by a named event** — 3024, RP-0000: Past work units minted as records. Due: first repair package opened after handback.
-- `open` **due by a named event** — 3025, RP-0000: Page-coined numbers in live text. Due: the typed decision events land.
-- `open` **due by a named event** — 3027, RP-0000: Package pages renamed, with old paths resolving. Due: first documents-consolidation chore run after handback.
 - `open` **due by a named event** — 3028, RP-0000: `gz mx exit` holding until ratification. Due: the next return to service package opens.
 - `open` **due by a named event** — 3029, RP-0000: An outdated safe-mode sentence in `AGENTS.md`. Due: first documents-consolidation chore run after handback.
 - `open` **due by a named event** — 3031, RP-0000: Packages that carry no issue. Holder: each package. Due: its own close.
@@ -307,7 +322,6 @@ None of these blocks the exit. Each passes to its holder at the handback.
 - `open` **due by a named event** — 3036, RP-0001: Session-start text and skill descriptions over budget. Holder: `RP-0007`. Due: normal service's first context cut.
 - `open` **due by a named event** — 3048, RP-0005: Brief-lane checks confirmed. Holder: `RP-0014`. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3049, RP-0005: The retired checklist-count step. Holder: `RP-0014`. Due: before the 1.0 Release Package closes.
-- `open` **due by a named event** — 3056, RP-0005: *Task card* in three places. Due: first documents-consolidation chore run after handback.
 - `open` **due by a named event** — 3058, RP-0005: A missing forward note on Gate 5. Due: first documents-consolidation chore run after handback.
 - `open` **due by a named event** — 3065, RP-0014: `gz obpi` and its live surfaces removed. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3071, RP-0014: Two lock files that stop `gz preflight`. Due: before the 1.0 Release Package closes.
@@ -318,8 +332,6 @@ None of these blocks the exit. Each passes to its holder at the handback.
 - `open` **due by a named event** — 3087, RP-0014: OBPI lane spelling, #1319. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3088, RP-0014: The OBPI-reference baseline. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3089, RP-0014: The legacy-to-successor map. Due: before the 1.0 Release Package closes.
-- `open` **due by a named event** — 3090, RP-0014: *Run id* used for a package id. Due: before the 1.0 Release Package closes.
-- `open` **due by a named event** — 3091, RP-0014: *Fix cycle* renamed *rework*. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3092, RP-0014: `AGENTS.md` on undoing a completion. Due: before the 1.0 Release Package closes.
 - `open` **due by a named event** — 3097, RP-0011: A canary for the deciding-ADR check. Written as due at the exit (decision 7).
 - `open` **due by a named event** — 3109, RP-0012: Composing the transfer of custody. Due: the next return to service package's handback.
