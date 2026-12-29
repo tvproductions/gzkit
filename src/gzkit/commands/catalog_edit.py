@@ -13,7 +13,8 @@ lock. A locked record is refused before anything else is read of the edit (REQ-0
 catalog as it would stand is read through every check `gz validate --catalog` runs, so an edit
 the check would refuse is refused with its finding.
 
-``--resume`` finishes an edit booked whose store write failed, and never books (REQ-0023). It
+``--resume`` finishes an edit booked whose store write failed, and books its finish alone
+(REQ-0023, REQ-0028). It
 writes the booked form over the form the edit was booked on, reports completion when the store
 holds the booked form already, and overwrites no other. A value that only converts to one of the
 two is another value, and an id the store holds twice is refused.
@@ -30,6 +31,7 @@ from gzkit.catalog_ledger import (
     CatalogLedgerError,
     RecordLockedError,
     book_edit,
+    book_resume,
     booked_forms,
     edited_fields,
     form_gaps,
@@ -59,7 +61,6 @@ from gzkit.models.catalog_store import set_record_fields, stored_entries
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pydantic import BaseModel
 
 type _Record = Outcome | CatalogReq | RepairReq
 
@@ -309,14 +310,14 @@ def _refuse_other_value(root: Path, reading: Ledger, name: str, *, resumable: bo
 
 
 def _resume_edit(record: str, *, as_json: bool) -> None:
-    """Write a booked edit the store lacks, over the form it was booked on; book nothing."""
+    """Write a booked edit the store lacks, over the form it was booked on, and book its finish."""
     config = ensure_initialized()
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     named: list[str] = []
     written: list[str] = []
 
-    def compose(reading: Ledger) -> list[BaseModel]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         # The entries are read before any model reads the catalog, so one none reads is named.
         stored = stored_entries(root)
         name, form = _booked_edit(root, reading, record, stored)
@@ -325,23 +326,25 @@ def _resume_edit(record: str, *, as_json: bool) -> None:
         gap = next(iter(form_gaps(entries, reading)), None)
         _refuse_other_value(root, reading, name, resumable=gap is None or gap.edit_unwritten)
         if gap is None:
-            return []
+            return [], named
         kind = "outcomes" if gap.model is Outcome else "reqs"
         try:
             set_record_fields(root, kind, name, {f: form.record.get(f) for f in gap.fields})
         except OSError as exc:
             _refuse_unwritten(name, exc)
         written.extend(gap.fields)
-        return []
+        return named, named
 
-    ledger.book_checked_act(compose)
+    finished = book_resume(ledger, resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"record": named[0], "written": written})
+        fmt.emit({"record": named[0], "written": written, "finished": finished})
         return
     fmt.emit(
-        f"Wrote {named[0]}'s {', '.join(written)} as last booked; nothing was booked."
+        f"Wrote {named[0]}'s {', '.join(written)} as last booked; its finish is booked."
         if written
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]}'s newest edit is finished; nothing to write."
     )
 

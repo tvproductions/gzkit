@@ -41,6 +41,7 @@ from gzkit.catalog_ledger import (
     approved_req_set,
     book_approval,
     book_reopening,
+    book_resume,
     book_withdrawal,
     booked_forms,
     form_gaps,
@@ -68,8 +69,6 @@ from gzkit.work_package_ledger import open_work_naming
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from pydantic import BaseModel
 
     from gzkit.models.catalog import Catalog, Outcome
 
@@ -305,13 +304,13 @@ def _withdrawal_to_write(root: Path, reading: Ledger, name: str) -> bool:
 
 
 def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
-    """Write a booked withdrawal's `retired` over the form it was booked on; book nothing."""
+    """Write a booked withdrawal's `retired` over the form it was booked on, and book its finish."""
     config = ensure_initialized()
     root = get_project_root()
     named: list[str] = []
     written: list[str] = []
 
-    def compose(reading: Ledger) -> list[BaseModel]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         name = _withdrawn_name(root, reading, outcome)
         named.append(name)
         if _withdrawal_to_write(root, reading, name):
@@ -320,16 +319,18 @@ def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
             except OSError as exc:
                 _refuse_unretired(name, exc)
             written.append("retired")
-        return []
+        return named if written else [], named
 
-    Ledger(root / config.paths.ledger).book_checked_act(compose)
+    finished = book_resume(Ledger(root / config.paths.ledger), resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"outcome": named[0], "written": written})
+        fmt.emit({"outcome": named[0], "written": written, "finished": finished})
         return
     fmt.emit(
-        f"Wrote {named[0]} as retired; nothing was booked."
+        f"Wrote {named[0]} as retired; its finish is booked."
         if written
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]}'s withdrawal is finished; nothing to write."
     )
 
@@ -485,14 +486,14 @@ def _approve(
 
 
 def _resume_approval(outcome: str, *, as_json: bool) -> None:
-    """Write the outcome's specification field from its newest approval; book nothing."""
+    """Write the outcome's specification field from its newest approval, and book its finish."""
     config = ensure_initialized()
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     written: list[str] = []
     named: list[str] = []
 
-    def compose(reading: Ledger) -> list[BaseModel]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         held = _held_outcome(read_catalog(root), outcome)
         named.append(held.id)
         approval = newest_approval(reading, held.id, stream="evidence")
@@ -502,16 +503,18 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
         path = str(approval["specification"])
         if set_record_field(root, "outcomes", held.id, "specification", path):
             written.append(path)
-        return []
+        return named if written else [], named
 
-    ledger.book_checked_act(compose)
+    finished = book_resume(ledger, resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"outcome": named[0], "written": written})
+        fmt.emit({"outcome": named[0], "written": written, "finished": finished})
         return
     fmt.emit(
-        f"Wrote {named[0]}'s specification field, {written[0]}, from its approval; nothing was "
-        "booked."
+        f"Wrote {named[0]}'s specification field, {written[0]}, from its approval; its "
+        "finish is booked."
         if written
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]}'s specification field already holds its approval's path."
     )

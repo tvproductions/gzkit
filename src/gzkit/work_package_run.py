@@ -50,9 +50,7 @@ from gzkit.catalog_ledger import (
     catalog_forms,
     form_gaps,
     reopened_since,
-    successors_started_since,
-    unfinished_starts,
-    unwritten_successors,
+    successors_of,
 )
 from gzkit.core.domain.identifiers import DispatchId, same_package
 from gzkit.events import (
@@ -1277,8 +1275,6 @@ def _block_event(
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
     reach, resolver = stop_route(request.trigger, order)
-    # The operator's decision owed is the one stop an exit answers (`_check_exits`).
-    takes_exit = request.trigger == "operator-decision"
     return WorkPackageBlockedEvent.model_validate(
         {
             "event": "work_package_blocked",
@@ -1305,7 +1301,6 @@ def _block_event(
             "resolver": resolver,
             "surface": (request.surface or "").strip() or None if reach == "surface" else None,
             "dispatch_id": finder,
-            "unwritten": unwritten_successors(catalog, ledger, baseline) if takes_exit else (),
         }
     )
 
@@ -1403,35 +1398,48 @@ def _check_superseded(
 ) -> None:
     """Refuse a reopen exit with no requirement superseding *held* written since the block.
 
-    A start is booked before the store is written, so a successor counts once the store
-    holds it too, in its last booked form. One started before the block counts so only where
-    the block says the store did not hold it then; a block before REQ-0026 says so of none.
+    A successor counts once the store holds it as last booked and the finish of its own start
+    is later than the block (REQ-0029). Nothing about the store at the block is guessed.
     """
-    unwritten = block.extra.get("unwritten") or ()
-    started = successors_started_since(ledger, held.id, block.ts, unwritten)
-    if not started:
+    forms = {str(form["id"]): form for form in catalog_forms(catalog)}
+    started = successors_of(ledger, held.id)
+    stored = [forms[one.name] for one in started if one.name in forms]
+    differing = {gap.name for gap in form_gaps(stored, ledger)}
+    since = [
+        one
+        for one in started
+        if one.written is None
+        or one.written > block.ts
+        or one.name not in forms
+        or one.name in differing
+    ]
+    if not since:
         _refuse(
             f"No requirement superseding {held.id} is written since the block, and a repair "
             "requirement changes only so (REQ-0026). On the operator's word, write it with "
             f"`uv run gz wp req new {held.held_on} --supersedes {held.id}`, then take the exit."
         )
-    stored = [form for form in catalog_forms(catalog) if form["id"] in started]
-    differing = {gap.name for gap in form_gaps(stored, ledger)}
-    if {form["id"] for form in stored} - differing:
+    if any(
+        one.name in forms
+        and one.name not in differing
+        and one.written is not None
+        and one.written > block.ts
+        for one in since
+    ):
         return
-    successor = started[-1]
-    if successor in differing:
-        findings = booked_form_findings([f for f in stored if f["id"] == successor], ledger)
+    successor = since[-1]
+    if successor.name in differing:
+        findings = booked_form_findings([forms[successor.name]], ledger)
         _refuse(
             f"{' '.join(finding.message for finding in findings)} Until then no requirement "
             f"superseding {held.id} is written since the block (REQ-0026); once `uv run gz "
             "validate --catalog` passes, take the exit."
         )
-    held_on = unfinished_starts(catalog, ledger)[successor]
+    lacks = "no finish for its write" if successor.name in forms else "no record in the store"
     _refuse(
-        f"{successor}, superseding {held.id}, has its start on the ledger and no record in "
-        "the store, so it is not written yet (REQ-0026). Finish it with `uv run gz wp req "
-        f"new {held_on} --resume {successor}`, then take the exit."
+        f"{successor.name}, superseding {held.id}, has its start on the ledger and {lacks}, "
+        "so it is not written yet (REQ-0026). Finish it with `uv run gz wp req "
+        f"new {successor.held_on} --resume {successor.name}`, then take the exit."
     )
 
 

@@ -60,18 +60,21 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   and one `catalog_req_admitted` per REQ carrying its record; then it writes
   `data/catalog/outcomes.json` and `data/catalog/reqs.json`, record by record, each file
   staged beside itself and swapped in. Records it does not name are kept as they stand.
+- **The finish.** Once the files are in place the verb books `catalog_write_finished`, naming
+  each record written, under the same lock (REQ-0028). A failed write books none.
 - **An unfinished write.** If a store write fails after the booking, the admission stands
   on the ledger and the verb names `--resume`. Until it is finished, every writer of the
   two files refuses new work, so a re-run of the first call cannot mint a duplicate, and
   `gz validate --catalog` reports it.
 - **`--resume`.** Restores exactly the records the ledger admitted, each in its last booked
-  form when a catalog verb changed it since, never minting and never booking; it keeps every
+  form when a catalog verb changed it since, never minting and never booking an act again; it keeps every
   record it does not restore, and takes the full id or its short form `OUT-nnnn`. When it
   cannot establish what was admitted, or finds the outcome or a REQ admitted into it held in
   another form than its last booked one, it stops, names the record and each field that
   differs, and writes nothing (`REQ-0023-catalog-resume-refuses-altered`); it never finalizes
   it otherwise, as a zero-REQ admission least of all (operator, 2026-12-20). An admission is
-  finished once every id it authorized stands in the store in that form.
+  finished once every id it authorized stands in the store in that form. A resume that writes a
+  record, or finds it written and its finish never booked, books that finish and nothing else.
 
   Each record is read as its file holds it: a value that only converts to the booked one,
   `"1"` for `1` or `0` for `false`, is another value, and a record with a missing key, an extra
@@ -153,8 +156,8 @@ a directory:
 tmp'). Finish it with `uv run gz catalog admit --resume
 OUT-0003-catalog-resume`, which restores exactly what was admitted or stops.
 $ uv run gz catalog admit --resume OUT-0003-catalog-resume
-Restored REQ-0013-admit-books-before-it-writes as last booked; nothing was
-booked.
+Restored REQ-0013-admit-books-before-it-writes as last booked; its finish
+is booked.
 $ uv run gz catalog admit --resume OUT-0001-catalog-intake
 OUT-0001-catalog-intake's admission is finished; nothing to restore.
 ```

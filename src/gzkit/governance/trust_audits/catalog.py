@@ -72,6 +72,7 @@ from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
     DELIVERY_EVENTS_FILE,
+    FILE_MODELS,
     ORDER_ID_KINDS,
     ORDER_ID_PATTERN,
     PACKAGE_ID_KINDS,
@@ -924,11 +925,37 @@ def audit_catalog(project_root: Path) -> list[ValidationError]:
         one; else what `catalog_findings` finds; empty when the catalog is clean.
 
     """
+    _advise_unverified(project_root)
     errors = schema_findings(project_root)
     if errors:
         return errors + _entry_findings(project_root)
-    _advise_unverified(project_root)
-    return catalog_findings(project_root, load_catalog(project_root), advise=True)
+    try:
+        catalog = load_catalog(project_root)
+    except PydanticValidationError as exc:
+        return _refused_values(project_root, exc) + _entry_findings(project_root)
+    return catalog_findings(project_root, catalog, advise=True)
+
+
+def _refused_values(project_root: Path, refused: PydanticValidationError) -> list[ValidationError]:
+    """Name each value a file's schema passes and its record model refuses (REQ-0031)."""
+    kind = next(k for k, model in FILE_MODELS.items() if model.__name__ == refused.title)
+    held = load_registry(project_root, CATALOG_FILES[kind]).get(kind, [])
+    findings = []
+    for error in refused.errors():
+        where = [str(part) for part in error["loc"]]
+        at = next((int(part) for part in error["loc"] if isinstance(part, int)), None)
+        entry = held[at] if at is not None and at < len(held) else {}
+        name = entry.get("id") or entry.get("code") or "the file"
+        findings.append(
+            _err(
+                kind,
+                f"data/{CATALOG_FILES[kind]} holds a value its record refuses, in {name} "
+                f"({'.'.join(where)}): {error['msg']}. The file's schema passes it, and nothing "
+                "reads the catalog until it is corrected. Bring the field to the content last "
+                "booked, or to one it takes.",
+            )
+        )
+    return findings
 
 
 def _entry_findings(project_root: Path) -> list[ValidationError]:

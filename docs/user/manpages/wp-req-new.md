@@ -59,8 +59,9 @@ Inside the ledger's one lock the verb books `repair_req_started`, carrying the R
 as written, before `data/catalog/reqs.json` changes (REQ-0024). If the store write
 then fails, `gz validate --catalog` names the REQ and every writer of the catalog's
 outcome and REQ files refuses new work until `--resume` finishes it: it writes
-exactly the booked record, never minting and never booking, or refuses when the
-store holds the id in another form.
+exactly the booked record, never minting and never booking it again, or refuses when
+the store holds the id in another form. Each write that ends, a resume's too, books
+`catalog_write_finished` (REQ-0028).
 
 The verb writes repair REQs only; catalog REQs are RP-0011's intake. A written REQ's
 text is clarified only through `gz catalog edit`, which counts the edit in

@@ -1206,7 +1206,7 @@ uv run gz catalog edit <OUT-id|REQ-id> --field <field> --value "<content>" \
 uv run gz catalog edit <OUT-id|REQ-id> --resume
 ```
 
-`--resume` finishes an edit booked whose store write failed. It books nothing, and refuses a
+`--resume` finishes an edit booked whose store write failed. It books the write's finish alone, and refuses a
 record that was since written by hand in another form (REQ-0023). When several records are
 missing from the store together, run the resumes `gz validate --catalog` names, in its order.
 

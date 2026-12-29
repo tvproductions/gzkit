@@ -51,7 +51,8 @@ at least one (operator, 2026-12-20).
   model § 13.6 correction 2).
 - If the store write fails after the booking, the verb names `--resume`; until it is
   finished, every writer of the catalog's outcome and REQ files refuses new work.
-  `--resume` writes the record exactly as admitted, never minting and never booking. A REQ
+  `--resume` writes the record exactly as admitted, never minting and never booking
+  again; it books the finish of the write alone ([`gz catalog admit`](catalog-admit.md)). A REQ
   edited since and then missing from the store is written in its last booked form. A REQ the
   store holds in that form is finished, and nothing is written. One held in any other form is
   refused, naming the REQ and each field that differs, and nothing is overwritten

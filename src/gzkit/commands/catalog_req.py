@@ -23,6 +23,7 @@ from gzkit.catalog_ledger import (
     CatalogLedgerError,
     admitted_reqs,
     book_req_admission,
+    book_resume,
     booked_forms,
 )
 from gzkit.cli.formatters import OutputFormatter
@@ -178,14 +179,14 @@ def _admit(
 
 
 def _resume(req: str, *, as_json: bool) -> None:
-    """Write a booked REQ admission's record the store lacks: never minting, never booking."""
+    """Write a booked REQ admission's record the store lacks: never minting, booking its finish."""
     config = ensure_initialized()
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     restored: list[str] = []
     named: list[str] = []
 
-    def compose(reading: Ledger) -> list[CatalogReq]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         booked = resolve_booked(admitted_reqs(reading), req)
         if booked is None:
             msg = f"{req} has no admission on the ledger; only a booked admission is resumed."
@@ -203,15 +204,17 @@ def _resume(req: str, *, as_json: bool) -> None:
                 )
                 raise PolicyBreachError(msg)
             restored.extend(write_records(root, "reqs", [record]))
-        return []
+        return restored, named
 
-    ledger.book_checked_act(compose)
+    finished = book_resume(ledger, resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"req": named[0], "restored": restored})
+        fmt.emit({"req": named[0], "restored": restored, "finished": finished})
         return
     fmt.emit(
-        f"Restored {named[0]} as last booked; nothing was booked."
+        f"Restored {named[0]} as last booked; its finish is booked."
         if restored
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]}'s admission is finished; nothing to restore."
     )

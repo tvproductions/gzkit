@@ -47,7 +47,8 @@ An outcome that will not be delivered leaves by one act of the operator, with it
   `discharged` one did, and still stands.
 - **`--resume`** (`REQ-0023-catalog-resume-refuses-altered`). When the store write fails after
   the booking, `gz validate --catalog` names the outcome and this flag, and other catalog writes
-  are refused until it is finished. It books nothing. It writes `retired` when that is all the
+  are refused until it is finished. It books the finish of the write alone
+  ([`gz catalog admit`](catalog-admit.md)). It writes `retired` when that is all the
   record lacks, reports completion when the record is as booked, and refuses a record in any
   other form, naming the fields that differ.
 

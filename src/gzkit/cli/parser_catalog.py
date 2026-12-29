@@ -231,7 +231,7 @@ def _register_catalog_edit(
             "catalog_edited, with who made it and who approved it, before data/catalog/ is\n"
             "written (REQ-0024). An edit to a REQ's statement or criteria is a clarification\n"
             "and raises its counter; a changed obligation is a new REQ that supersedes it.\n"
-            "--resume finishes a booked edit whose store write failed, booking nothing.\n"
+            "--resume finishes a booked edit whose store write failed, booking its finish.\n"
             "Exit 1 for a missing record or flag; exit 3 when a rule refuses it."
         ),
         epilog=build_epilog(

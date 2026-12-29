@@ -24,7 +24,7 @@ from gzkit.catalog_ledger import admitted_reqs, intakes
 from gzkit.commands.catalog_intake import check_staged
 from gzkit.core.exceptions import PolicyBreachError
 from gzkit.enforcement import _run_single_claim, production_enforcement_registry
-from gzkit.governance.trust_audits.catalog import audit_catalog
+from gzkit.governance.trust_audits.catalog import audit_catalog, schema_findings
 from gzkit.governance.trust_audits.catalog_sources import heading_anchors
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
@@ -1008,10 +1008,12 @@ class _BookedTree(_Tree):
 class TestBookedForm(_BookedTree):
     """REQ-0024: every stored record is read against its last booked form."""
 
-    def advisories(self) -> list[str]:
+    def advisories(self, *, clean: bool = True) -> list[str]:
         stderr = io.StringIO()
         with contextlib.redirect_stderr(stderr):
-            self.assertEqual(self.audit(), [])
+            found = self.audit()
+            if clean:
+                self.assertEqual(found, [])
         return [line for line in advisory_lines(stderr.getvalue()) if "catalog-start" in line]
 
     @covers(_ON_RECORD)
@@ -1117,6 +1119,54 @@ class TestBookedForm(_BookedTree):
             operator_text="Yes.",
         )  # fmt: skip
         self.assertEqual(self.advisories(), [])
+
+    @covers("REQ-0030-malformed-catalog-still-advises")
+    def test_an_unverified_start_is_named_though_a_catalog_file_is_malformed(self) -> None:
+        """REQ-0030: a file that breaks its schema, and one that is not JSON."""
+        self.mark_unverified()
+        for broken in (json.dumps({"_doc": "d", "families": [{"code": "SES"}]}), "{nope"):
+            with self.subTest(broken=broken):
+                self.write_raw("families", broken)
+                (line,) = self.advisories(clean=False)
+                self.assertIn(_REPAIR_ID, line)
+                self.assertIn("families", self.fields())
+
+    @covers("REQ-0031-hand-value-names-record")
+    def test_a_value_the_schema_passes_and_the_model_refuses_names_the_record(self) -> None:
+        """REQ-0031 criterion 1: the schema's `$` admits a last newline and the model does not."""
+        self.by_hand("REQ-0001-stamp", member_of="OUT-0011-ses1-1\n")
+        self.assertEqual(schema_findings(self.root), [])
+        messages = [finding.message for finding in audit_catalog(self.root)]
+        self.assertTrue(
+            any("REQ-0001-stamp differs from its last booked form in member_of." in m
+                for m in messages)
+        )  # fmt: skip
+        self.assertTrue(any("refuses, in REQ-0001-stamp" in m for m in messages))
+
+    @covers("REQ-0031-hand-value-names-record")
+    def test_a_refused_value_with_no_booked_form_or_in_another_file_names_the_file(self) -> None:
+        """REQ-0031 criterion 2."""
+        # given a requirement never booked, then a package whose id is not its kind's
+        unbooked = _req("REQ-0077-unbooked", member_of="OUT-0011-ses1-1\n")
+        path = self.root / "data" / "catalog" / "reqs.json"
+        held = path.read_text(encoding="utf-8")
+        payload = json.loads(held)
+        payload["reqs"].append(unbooked)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        (finding,) = audit_catalog(self.root)
+        self.assertEqual(finding.artifact, "data/catalog/reqs.json")
+        self.assertIn("in REQ-0077-unbooked (", finding.message)
+        self.assertIn("member_of", finding.message)
+        path.write_text(held, encoding="utf-8")
+        packages = json.loads(
+            (self.root / "data" / "catalog" / "work_packages.json").read_text(encoding="utf-8")
+        )
+        packages["work_packages"][0] |= {"id": "WP-0042-import", "kind": "repair"}
+        self.write_raw("work_packages", json.dumps(packages))
+        self.assertEqual(schema_findings(self.root), [])
+        (finding,) = audit_catalog(self.root)
+        self.assertEqual(finding.artifact, "data/catalog/work_packages.json")
+        self.assertIn("WP-0042-import", finding.message)
 
     @covers(_ON_RECORD)
     def test_a_hand_edit_to_an_unverified_record_fails_accepted_or_not(self) -> None:

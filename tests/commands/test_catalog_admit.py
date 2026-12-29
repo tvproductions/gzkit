@@ -93,6 +93,14 @@ def _bytes() -> dict[str, bytes]:
     return {str(path): path.read_bytes() for path in (*files, _LEDGER)}
 
 
+def only_finishes_added(case: unittest.TestCase, before: bytes) -> None:
+    """Assert that every row booked since *before* is a save's finish (REQ-0028)."""
+    now = _LEDGER.read_bytes()
+    case.assertTrue(now.startswith(before))
+    added = [json.loads(line) for line in now[len(before) :].splitlines() if line]
+    case.assertEqual([row["event"] for row in added], ["catalog_write_finished"] * len(added))
+
+
 def _drop(*names: str) -> None:
     """Take records out of the store files by hand."""
     for kind in ("outcomes", "reqs"):

@@ -29,6 +29,7 @@ from gzkit.catalog_ledger import (
     CatalogLedgerError,
     ReqStart,
     book_req_start,
+    book_resume,
     book_start_acceptance,
     booked_forms,
     differing_fields,
@@ -49,7 +50,6 @@ from gzkit.req_store import ReqStoreError, next_req_id, stage_repair_req
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pydantic import BaseModel
 
 _FLAGS = {
     "statement": "--statement",
@@ -241,14 +241,14 @@ def _minted(
 
 
 def _resume(work_package: str, name: str, *, as_json: bool) -> None:
-    """Write a booked repair REQ the store lacks: never minting, never booking."""
+    """Write a booked repair REQ the store lacks: never minting, booking its finish."""
     config = ensure_initialized()
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     restored: list[str] = []
     named: list[str] = []
 
-    def compose(reading: Ledger) -> list[BaseModel]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         forms = {
             req: form.record
             for req, form in booked_forms(reading).items()
@@ -277,16 +277,18 @@ def _resume(work_package: str, name: str, *, as_json: bool) -> None:
                 "the booked content and the step that brings the record to it."
             )
             raise PolicyBreachError(msg)
-        return []
+        return restored, named
 
-    ledger.book_checked_act(compose)
+    finished = book_resume(ledger, resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"req": named[0], "restored": restored})
+        fmt.emit({"req": named[0], "restored": restored, "finished": finished})
         return
     fmt.emit(
-        f"Restored {named[0]} as booked; nothing was booked."
+        f"Restored {named[0]} as booked; its finish is booked."
         if restored
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]} is written as booked; nothing to restore."
     )
 

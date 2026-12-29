@@ -2393,6 +2393,17 @@
         }
       }
     },
+    "catalog_write_finished": {
+      "required": [
+        "records"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "min_items": 1
+        }
+      }
+    },
     "repair_req_started": {
       "required": [
         "req",

@@ -33,6 +33,9 @@ catalog's own verbs: an edit, a specification approval, a withdrawal (REQ-0024).
 is its admission or, for a repair requirement, its `repair_req_started`. `booked_forms`
 replays it, and `gz validate --catalog` reads every stored record against it.
 
+Every act that writes a file is followed by its finish, `catalog_write_finished`, booked under
+the same lock once the files are in place, or by the resume that finished it (REQ-0028).
+
 What is bound is locked (REQ-0025): `edit_lock` reads from the ledger's rows what refuses an
 edit, for the verb as the ledger stands and for the check as it stood at each edit's own row.
 
@@ -46,6 +49,7 @@ from gzkit.core.domain.identifiers import package_short
 from gzkit.events import (
     CatalogEditedEvent,
     CatalogReqAdmittedEvent,
+    CatalogWriteFinishedEvent,
     LifecycleState,
     OutcomeSpecificationApprovedEvent,
     OutcomeState,
@@ -60,7 +64,7 @@ from gzkit.ledger_corrections import CORRECTION_EVENT, evidence_events
 from gzkit.models.catalog import Catalog, CatalogReq, Outcome, RepairReq
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from gzkit.ledger import Ledger, LedgerEvent
 
@@ -734,6 +738,118 @@ def compose_approval(
     return [approval, move]
 
 
+def _writes_a_file(row: LedgerEvent) -> str | None:
+    """Name the record whose file a booked act writes, or None for a row that writes none.
+
+    A start read from a commit writes nothing, nor does a move other than an admission or a
+    withdrawal.
+
+    Returns:
+        The outcome's or requirement's id, or None.
+
+    """
+    if row.event not in _NAMED_IN or row.event == "repair_req_start_accepted":
+        return None
+    held = row.extra
+    if row.event == "repair_req_started" and held.get("commit") is not None:
+        return None
+    if row.event == "outcome_transitioned" and held.get("record") is None:
+        return str(held["outcome"]) if held.get("to_state") == "withdrawn" else None
+    return str(held.get(_NAMED_IN[row.event]))
+
+
+class _Write(NamedTuple):
+    """A record's file-writing act, and the first finish that answers it."""
+
+    row: LedgerEvent
+    before_finishes: bool
+    finished: str | None
+
+    @property
+    def ended(self) -> str | None:
+        """Read when the write ended, or None when its finish is owed (REQ-0028).
+
+        An act booked before the ledger's first finish row, which no finish answers, reads as
+        finished when it was booked.
+        """
+        if self.finished is not None:
+            return self.finished
+        return self.row.ts if self.before_finishes else None
+
+
+def catalog_writes(ledger: Ledger) -> dict[str, list[_Write]]:
+    """Read every record's file-writing acts and when each ended, in the order booked.
+
+    A finish answers the newest such act booked on its record before it.
+
+    Returns:
+        The acts by record id; a voided act never happened and is absent.
+
+    """
+    writes: dict[str, list[_Write]] = {}
+    none_yet = True
+    for row in ledger.query(stream="evidence"):
+        if row.event == "catalog_write_finished":
+            none_yet = False
+            for name in map(str, row.extra["records"]):
+                acts = writes.get(name, [])
+                if acts and acts[-1].finished is None:
+                    acts[-1] = acts[-1]._replace(finished=row.ts)
+        elif (name := _writes_a_file(row)) is not None:
+            writes.setdefault(name, []).append(_Write(row, none_yet, None))
+    return writes
+
+
+def write_finish(
+    ledger: Ledger, written: Iterable[str], named: Iterable[str] = ()
+) -> list[CatalogWriteFinishedEvent]:
+    """Compose the one row that says a save ended, or none when none is owed (REQ-0028).
+
+    ``written`` are the records whose act was just carried to the files. ``named`` are those a
+    resume found written as booked: each is included only where its newest act owes a finish.
+
+    Returns:
+        The event, in a list, or an empty list.
+
+    """
+    acts = catalog_writes(ledger)
+    owed = [name for name in named if name in acts and acts[name][-1].ended is None]
+    records = tuple(dict.fromkeys([*written, *owed]))
+    if not records:
+        return []
+    return [
+        CatalogWriteFinishedEvent(event="catalog_write_finished", id=records[0], records=records)
+    ]
+
+
+def book_resume(
+    ledger: Ledger, resume: Callable[[Ledger], tuple[Iterable[str], Iterable[str]]]
+) -> tuple[str, ...]:
+    """Finish a booked save under the ledger's one lock, and book its end alone (REQ-0028).
+
+    *resume* writes what the store lacks and returns the records it wrote and the records it
+    was asked for. No act is booked again.
+
+    Returns:
+        The records whose finish was booked.
+
+    """
+    done: list[tuple[Iterable[str], Iterable[str]]] = []
+    closed: list[str] = []
+
+    def compose(reading: Ledger) -> list[CatalogWriteFinishedEvent]:
+        done.append(resume(reading))
+        return []
+
+    def finish(reading: Ledger) -> list[CatalogWriteFinishedEvent]:
+        rows = write_finish(reading, *done[0])
+        closed.extend(name for row in rows for name in row.records)
+        return rows
+
+    ledger.book_checked_act(compose, finish=finish)
+    return tuple(closed)
+
+
 class Admission(NamedTuple):
     """What one admission authorizes: the outcome, its REQs (possibly none) and its warrant."""
 
@@ -779,7 +895,13 @@ def book_admission(
             reading, admission.outcome, admission.reqs, evidence=admission.evidence
         )
 
-    return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    return ledger.book_checked_act(
+        compose,
+        then=lambda _booked: then(staged[0]),
+        finish=lambda reading: write_finish(
+            reading, (staged[0].outcome.id, *(req.id for req in staged[0].reqs))
+        ),
+    )
 
 
 def book_req_admission(
@@ -801,7 +923,11 @@ def book_req_admission(
         staged.append(req)
         return compose_req_admission(reading, req)
 
-    return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    return ledger.book_checked_act(
+        compose,
+        then=lambda _booked: then(staged[0]),
+        finish=lambda reading: write_finish(reading, (staged[0].id,)),
+    )
 
 
 def book_approval(
@@ -836,7 +962,11 @@ def book_approval(
             operator_text=asked.operator_text,
         )
 
-    return ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    return ledger.book_checked_act(
+        compose,
+        then=lambda _booked: then(staged[0]),
+        finish=lambda reading: write_finish(reading, (staged[0].outcome,)),
+    )
 
 
 class CatalogEdit(NamedTuple):
@@ -1215,9 +1345,16 @@ def book_withdrawal(
         The booked event.
 
     """
+    withdrawn: list[str] = []
+
+    def write(events: list[OutcomeTransitionedEvent]) -> None:
+        withdrawn.append(events[0].outcome)
+        then(events[0].outcome)
+
     (booked,) = ledger.book_checked_act(
         lambda reading: [_compose_withdrawal(reading, prepare(reading))],
-        then=lambda events: then(events[0].outcome),
+        then=write,
+        finish=lambda reading: write_finish(reading, withdrawn),
     )
     return booked
 
@@ -1234,49 +1371,30 @@ def reopened_since(ledger: Ledger, req: str, since: str) -> bool:
     return any(req in reopening[1] for reopening in named if reopening is not None)
 
 
-def successors_started_since(
-    ledger: Ledger, req: str, since: str, unwritten: Collection[str] = ()
-) -> list[str]:
-    """Read the repair requirements superseding *req* whose writing started after *since*.
+class Successor(NamedTuple):
+    """A started repair requirement that supersedes another, and when it was first written."""
 
-    One in *unwritten* started earlier and the store did not hold it at *since*, as the stop
-    booked then says (`unwritten_successors`), so its writing was not over and it is read too.
-
-    A start `gz wp req record-start` booked names the commit it was read from: that
-    requirement was written before its start was booked, so it is not one written since.
-    A start is booked before the store is written, so one whose store write failed is here
-    too; the store tells it apart.
-
-    Returns:
-        Their ids, in the order booked.
-
-    """
-    return [
-        str(row.extra["req"])
-        for row in ledger.query(event_type="repair_req_started", stream="evidence")
-        if (row.ts > since or row.extra["req"] in unwritten)
-        and row.extra["record"].get("supersedes") == req
-        and row.extra.get("commit") is None
-    ]
+    name: str
+    held_on: str
+    written: str | None
 
 
-def unwritten_successors(catalog: Catalog, ledger: Ledger, reqs: Iterable[str]) -> list[str]:
-    """Read the started successors of *reqs* that the store holds no superseding record of.
+def successors_of(ledger: Ledger, req: str) -> list[Successor]:
+    """Read the repair requirements started to supersede *req*, each with its first write's end.
 
-    A stop books them, since no row says when a store write ended (REQ-0026). A successor
-    the store holds in another form that still supersedes the requirement is not among them:
-    it may have been written in full and changed since, so it is not read as unwritten.
+    The end is the finish that answers its start, never a later edit's (REQ-0029). A start read
+    from a commit was written before it was booked, so it is not among them.
 
     Returns:
-        Their ids, by requirement, in the order booked.
+        The successors in the order started; ``written`` is None while the finish is owed.
 
     """
-    held = {(record.id, record.supersedes) for record in catalog.reqs}
+    starts = ((name, acts[0]) for name, acts in catalog_writes(ledger).items())
     return [
-        successor
-        for req in reqs
-        for successor in successors_started_since(ledger, req, "")
-        if (successor, req) not in held
+        Successor(name, str(start.row.extra["record"]["held_on"]), start.ended)
+        for name, start in starts
+        if start.row.event == "repair_req_started"
+        and start.row.extra["record"].get("supersedes") == req
     ]
 
 
@@ -1394,7 +1512,11 @@ def book_edit(
         staged.append(edit)
         return compose_edit(reading, edit)
 
-    (booked,) = ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    (booked,) = ledger.book_checked_act(
+        compose,
+        then=lambda _booked: then(staged[0]),
+        finish=lambda reading: write_finish(reading, (staged[0].subject,)),
+    )
     return booked
 
 
@@ -1444,7 +1566,13 @@ def book_req_start(
             )
         ]
 
-    (booked,) = ledger.book_checked_act(compose, then=lambda _booked: then(staged[0]))
+    (booked,) = ledger.book_checked_act(
+        compose,
+        then=lambda _booked: then(staged[0]),
+        finish=lambda reading: write_finish(
+            reading, (staged[0].req.id,) if staged[0].commit is None else ()
+        ),
+    )
     return booked
 
 

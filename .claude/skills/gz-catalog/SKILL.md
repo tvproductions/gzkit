@@ -70,6 +70,7 @@ Each verb runs on the operator's word, never to make another call pass.
    uv run gz catalog admit --resume <OUT-id>
    ```
 
+   Each save books its finish; a failed one books none, and its resume books it.
    A resume restores exactly what the ledger admitted or stops; when it stops, put the
    incomplete admission to the operator. Never finish it by hand-writing records, and never
    finalize it with fewer REQs than were admitted. When several records are missing together,

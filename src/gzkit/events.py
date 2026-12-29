@@ -2068,6 +2068,23 @@ class RepairReqStartedEvent(_EventBase):
         return self
 
 
+class CatalogWriteFinishedEvent(_EventBase):
+    """catalog_write_finished event — a booked act's file write ended (REQ-0028).
+
+    Booked under the act's own lock, once the files are in place, or by the resume that
+    finished it. It answers, for each record it names, the newest act before it that writes
+    the record's file. ``id`` is the first record's id.
+    """
+
+    event: Literal["catalog_write_finished"]
+    records: tuple[
+        Annotated[
+            str, Field(pattern=rf"^(?:{OUTCOME_RECORD_ID_PATTERN}|{REQ_RECORD_ID_PATTERN})$")
+        ],
+        ...,
+    ] = Field(..., min_length=1, description="The outcomes and requirements written")
+
+
 class RepairReqStartAcceptedEvent(_EventBase):
     """repair_req_start_accepted event — the operator accepted an unverified start (REQ-0024).
 
@@ -2583,11 +2600,7 @@ class WorkPackageBlockedEvent(_EventBase):
         description="The performer whose stamped call booked the stop",
     )
     unwritten: tuple[str, ...] = Field(
-        (),
-        description=(
-            "On an operator's decision owed, the repair REQs superseding a baseline REQ that "
-            "were started and not in the store at the stop (REQ-0026); empty on a block before it"
-        ),
+        (), description="Read by nothing since REQ-0029; carried by blocks booked before it"
     )
 
     @model_validator(mode="after")
@@ -3472,6 +3485,7 @@ TypedLedgerEvent = Annotated[
     | OutcomeTransitionedEvent
     | CatalogReqAdmittedEvent
     | CatalogEditedEvent
+    | CatalogWriteFinishedEvent
     | RepairReqStartedEvent
     | RepairReqStartAcceptedEvent
     | OutcomeSpecificationApprovedEvent

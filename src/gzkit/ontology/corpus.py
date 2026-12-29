@@ -96,6 +96,8 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         "catalog_req_admitted",
         # An edit to an admitted record (REQ-0024), dispositioned with its admission.
         "catalog_edited",
+        # A catalog save's end (REQ-0028), dispositioned with the acts it answers.
+        "catalog_write_finished",
         "chore_decommission_processed",
         "composition_candidate_emitted",
         "composition_drift_detected",

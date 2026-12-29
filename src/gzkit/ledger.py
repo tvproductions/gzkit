@@ -675,6 +675,7 @@ class Ledger:
         self,
         compose: Callable[[Ledger], Sequence[E]],
         then: Callable[[list[E]], None] | None = None,
+        finish: Callable[[Ledger], Sequence[BaseModel]] | None = None,
     ) -> list[E]:
         """Compose an act's events, book them as one write, then run *then*, all under ONE lock.
 
@@ -686,11 +687,15 @@ class Ledger:
         booked events; if it raises, the rows stay booked, the durable record a recovery
         finishes from, and the exception propagates.
 
-        Neither *compose* nor *then* may write to this ledger: the lock is not re-entrant.
+        *finish* composes the rows that say *then* ended, booked after it under the same lock;
+        a *then* that raises books none (REQ-0028).
+
+        Neither *compose*, *then* nor *finish* may write to this ledger: the lock is not re-entrant.
 
         Args:
             compose: Reads the ledger and returns the act's typed events, possibly none.
             then: Runs after the rows are durable, still under the lock.
+            finish: Reads the ledger after *then* and returns its closing rows, possibly none.
 
         Returns:
             The booked events, each carrying the ``ts`` the ledger committed.
@@ -710,6 +715,8 @@ class Ledger:
                 booked = list(map(_booked, events, rows, strict=True))
             if then is not None:
                 then(booked)
+            if finish is not None and (closing := [ledger_row(e) for e in finish(self)]):
+                self._write_locked(*_payloads(closing))
         self._invalidate_cache()
         return booked
 

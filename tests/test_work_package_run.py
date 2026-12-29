@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, ClassVar, override
 from unittest.mock import patch
 
 from gzkit import ledger as ledger_module
-from gzkit.catalog_ledger import successors_started_since
+from gzkit.catalog_ledger import successors_of
 from gzkit.events import (
     BaselinedReq,
     OutcomeTransitionedEvent,
@@ -76,6 +76,7 @@ _REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH = "IISQSISQQSISQ"
 
 _COUNTER_REQ = "REQ-0024-catalog-edit-on-record"
 _REOPEN_REQ = "REQ-0026-catalog-reopen-named"
+_FINISH_REQ = "REQ-0029-reopen-reads-finish"
 _FIRST = "WP-0001-resume"
 _REPAIR = "RP-0002-astral"
 _SECOND = "WP-0003-again"
@@ -1331,9 +1332,6 @@ class _RepairExit(_CommencedOrder):
         payload["reqs"].append(self.rows("repair_req_started")[-1]["record"] | changed)
         path.write_text(json.dumps(payload), encoding="utf-8")
 
-    def unwritten(self) -> list[str]:
-        return self.rows("work_package_blocked")[-1]["unwritten"]
-
 
 class RepairReopenExit(_RepairExit):
     """REQ-0026: a repair requirement has no outcome, so the exit reports its successor."""
@@ -1384,8 +1382,8 @@ class RepairReopenExit(_RepairExit):
     def test_a_start_booked_for_a_requirement_already_written_is_none_written_since(self) -> None:
         """Criterion 8: `gz wp req record-start` books what a commit held before."""
         ledger = Ledger(Path(".gzkit") / "ledger.jsonl")
-        since = self.rows("repair_req_started")[-1]["ts"]
         record = {"id": "REQ-0002-old", "specialization": "repair", "supersedes": self._REPAIR_REQ}
+        record["held_on"] = "RP-0001-stamp"
         for commit, written in (("0" * 40, False), (None, True)):
             with self.subTest(commit=commit):
                 ledger.book(
@@ -1395,7 +1393,7 @@ class RepairReopenExit(_RepairExit):
                     )
                 )  # fmt: skip
                 self.assertEqual(
-                    successors_started_since(ledger, self._REPAIR_REQ, since),
+                    [one.name for one in successors_of(ledger, self._REPAIR_REQ)],
                     ["REQ-0002-old"] if written else [],
                 )
 
@@ -1434,7 +1432,6 @@ class RepairSuccessorWritten(_RepairExit):
         # given a start whose store write failed before the stop, which says so
         self.fail_to_write()
         self.stop_at_the_limit()
-        self.assertEqual(self.unwritten(), ["REQ-0002-again"])
         # when the exit is taken before its resume, then it is refused, naming the resume
         self.assertIn("--resume REQ-0002-again", self.take_the_exit(code=3))
         # and once the resume wrote it, the exit is accepted
@@ -1448,7 +1445,6 @@ class RepairSuccessorWritten(_RepairExit):
         self.fail_to_write()
         self.wp(*self._RESUME_IT)
         self.stop_at_the_limit()
-        self.assertEqual(self.unwritten(), [])
         self.assert_exit_refused()
 
     @covers(_REOPEN_REQ)
@@ -1460,8 +1456,10 @@ class RepairSuccessorWritten(_RepairExit):
             self.wp("dispatch", *self._RUN, *words)
         with _landing_first(self.hold_by_hand) as landed:
             self.wp("block", *self._RUN, *_ESCALATE)
-        self.assertEqual((landed, self.unwritten()), ([True], []))
-        self.assert_exit_refused()
+        # then the exit is refused until the resume says the write ended
+        self.assertEqual(landed, [True])
+        self.assertIn("--resume REQ-0002-again", self.take_the_exit(code=3))
+        self.assertEqual(self.rows("work_package_unblocked"), [])
 
     @covers(_REOPEN_REQ)
     def test_a_successor_written_before_the_stop_and_changed_by_hand_is_none_written_since(
@@ -1501,7 +1499,6 @@ class RepairSuccessorWritten(_RepairExit):
         self.fail_to_write()
         self.hold_by_hand(supersedes=None)
         self.stop_at_the_limit()
-        self.assertEqual(self.unwritten(), ["REQ-0002-again"])
         self.assert_the_other_form_is_refused_until_it_is_as_booked()
 
     @covers(_REOPEN_REQ)
@@ -1542,21 +1539,113 @@ class RepairSuccessorWritten(_RepairExit):
         self.wp(*self._RESUME_IT)
         self.wp("block", *self._RUN, *_ESCALATE)
         # when the exit is taken on the second, then it was not written since
-        self.assertEqual(self.unwritten(), [])
         output = self.take_the_exit(code=3)
         self.assertIn(f"No requirement superseding {self._REPAIR_REQ}", output)
 
-    @covers(_REOPEN_REQ)
-    def test_a_block_booked_before_the_field_reads_as_naming_none(self) -> None:
-        """Criterion 8: a row without the field still reads, and its exit is still checked."""
-        self.fail_to_write()
+    @covers(_FINISH_REQ)
+    def test_a_stop_lists_no_successor_and_an_old_stops_list_is_not_used(self) -> None:
+        """REQ-0029 criterion 7."""
+        # given an old successor, and a stop
+        self.write("again", "--supersedes", self._REPAIR_REQ)
         self.stop_at_the_limit()
+        self.assertEqual(self.rows("work_package_blocked")[-1]["unwritten"], [])
+        # when the stop's row lists it as unwritten, as one booked before this change might
         path = Path(".gzkit") / "ledger.jsonl"
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         for row in rows:
-            row.pop("unwritten", None)
+            if row["event"] == "work_package_blocked":
+                row["unwritten"] = ["REQ-0002-again"]
         path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        # then the row reads, and the exit is refused all the same
+        self.assert_exit_refused()
+
+    def reopened(self) -> None:
+        self.take_the_exit()
+        self.assertEqual(self.rows("work_package_unblocked")[-1]["exit_taken"], "reopen")
+
+    @covers(_FINISH_REQ)
+    def test_one_written_removed_and_restored_around_the_stop_is_refused(self) -> None:
+        """REQ-0029 criterion 1 (DSC-0017)."""
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        _drop("REQ-0002-again")
+        self.stop_at_the_limit()
         self.wp(*self._RESUME_IT)
         self.assert_exit_refused()
-        self.write("later", "--supersedes", self._REPAIR_REQ)
-        self.take_the_exit()
+
+    @covers(_FINISH_REQ)
+    def test_one_whose_write_a_resume_finished_after_the_stop_is_taken(self) -> None:
+        """REQ-0029 criterion 2, on a ledger with no earlier finish."""
+        path = Path(".gzkit") / "ledger.jsonl"
+        rows = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [row for row in rows if "catalog_write_finished" not in row]
+        path.write_text("".join(kept), encoding="utf-8")
+        self.fail_to_write()
+        self.assertEqual(self.rows("catalog_write_finished"), [])
+        self.stop_at_the_limit()
+        self.wp(*self._RESUME_IT)
+        self.reopened()
+
+    @covers(_FINISH_REQ)
+    def test_one_voided_before_the_stop_and_reinstated_after_it_is_taken(self) -> None:
+        """REQ-0029 criterion 3 (DSC-0020)."""
+        self.fail_to_write()
+        _correct("repair_req_started", "REQ-0002-again", "void")
+        self.stop_at_the_limit()
+        _correct("repair_req_started", "REQ-0002-again", "reinstated")
+        self.wp(*self._RESUME_IT)
+        self.reopened()
+
+    @covers(_FINISH_REQ)
+    def test_one_held_by_hand_in_another_form_at_the_stop_is_taken_once_corrected(self) -> None:
+        """REQ-0029 criterion 4 (DSC-0017), once the ledger holds a finish."""
+        self.write("beside")
+        blocker = _CATALOG / "reqs.json.tmp"
+        blocker.mkdir()
+        self.write("late", "--supersedes", self._REPAIR_REQ, code=3)
+        blocker.rmdir()
+        path = _CATALOG / "reqs.json"
+
+        def by_hand(**changed: object) -> None:
+            _drop("REQ-0003-late")
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload["reqs"].append(self.rows("repair_req_started")[-1]["record"] | changed)
+            path.write_text(json.dumps(payload), encoding="utf-8")
+
+        by_hand(statement="Something else.")
+        self.stop_at_the_limit()
+        by_hand()
+        # held as booked, its finish is still owed, and the refusal names the resume
+        resume = "gz wp req new RP-0001-stamp --resume REQ-0003-late"
+        self.assertIn(resume, self.take_the_exit(code=3))
+        self.wp("req", "new", "RP-0001-stamp", "--resume", "REQ-0003-late")
+        self.reopened()
+
+    @covers(_FINISH_REQ)
+    def test_an_old_one_edited_after_the_stop_is_refused(self) -> None:
+        """REQ-0029 criterion 5: an edit's finish is not its start's."""
+        self.write("again", "--supersedes", self._REPAIR_REQ)
+        self.stop_at_the_limit()
+        _book(
+            "catalog_edited", "REQ-0002-again", subject="REQ-0002-again", field="statement",
+            before="It imports.", after="It imports twice.", editor="c", approver="g0",
+        )  # fmt: skip
+        self.hold_by_hand(statement="It imports twice.", revision=2)
+        late = "2099-01-01T00:00:00+00:00"
+        _book("catalog_write_finished", "REQ-0002-again", records=["REQ-0002-again"], ts=late)
+        self.assert_exit_refused()
+
+    @covers(_FINISH_REQ)
+    def test_one_held_as_booked_whose_finish_is_owed_is_refused_naming_the_resume(self) -> None:
+        """REQ-0029 criterion 6: the file was written and the finish was not."""
+        self.write("beside")
+        self.stop_at_the_limit()
+        self.write("late", "--supersedes", self._REPAIR_REQ)
+        path = Path(".gzkit") / "ledger.jsonl"
+        *kept, last = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.assertIn("catalog_write_finished", last)
+        path.write_text("".join(kept), encoding="utf-8")
+        output = self.take_the_exit(code=3)
+        self.assertIn("no finish for its write", output)
+        self.assertIn("gz wp req new RP-0001-stamp --resume REQ-0003-late", output)
+        self.wp("req", "new", "RP-0001-stamp", "--resume", "REQ-0003-late")
+        self.reopened()

@@ -28,6 +28,7 @@ from tests.commands.test_catalog_admit import (
     _seed,
     _store,
     _UnwrittenCase,
+    only_finishes_added,
 )
 from tests.commands.test_catalog_edit import _correct
 
@@ -178,7 +179,7 @@ class MissingRecordTests(_UnwrittenCase):
         for verb, name in resumes:
             self.assertIn("Restored", self.gz("catalog", verb, "--resume", name))
         self.assertEqual(self.held(), stood)
-        self.assertEqual(_LEDGER.read_bytes(), ledger)
+        only_finishes_added(self, ledger)
         self.assertEqual(audit_catalog(Path.cwd()), [])
 
     @covers(_RESUME)

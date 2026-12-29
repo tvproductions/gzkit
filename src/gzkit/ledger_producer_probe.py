@@ -23,6 +23,7 @@ from gzkit.events import (
     BaselinedReq,
     CatalogEditedEvent,
     CatalogReqAdmittedEvent,
+    CatalogWriteFinishedEvent,
     DiscrepancyClearedEvent,
     DiscrepancyRecordedEvent,
     EntryBookedEvent,
@@ -715,6 +716,27 @@ def _probe_catalog_edit(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="catalog_edited",
         producer="gzkit.catalog_ledger.book_edit",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_write_finish(root: Path) -> ProducerObservation:
+    """Drive an admission through its write; the finish names each record written (REQ-0028)."""
+    catalog, ledger_path = _seat_admission(root, with_req=True)
+    persisted, rows = _rows_of(ledger_path, "catalog_write_finished")
+    if len(rows) != 1:
+        raise WriterRecordCountError
+    event = parse_typed_event(rows[0])
+    if not isinstance(event, CatalogWriteFinishedEvent):
+        raise WriterEventTypeError
+    if event.records != (catalog.outcomes[0].id, *(req.id for req in catalog.catalog_reqs())):
+        raise AdmissionMismatchError
+    return ProducerObservation(
+        event_type="catalog_write_finished",
+        producer="gzkit.catalog_ledger.write_finish",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -2187,6 +2209,7 @@ _PRODUCERS = {
     "outcome_transitioned": "gzkit.catalog_ledger.record_outcome_transition",
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
     "catalog_edited": "gzkit.catalog_ledger.book_edit",
+    "catalog_write_finished": "gzkit.catalog_ledger.write_finish",
     "repair_req_started": "gzkit.catalog_ledger.book_req_start",
     "repair_req_start_accepted": "gzkit.catalog_ledger.book_start_acceptance",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
@@ -2223,6 +2246,7 @@ _ROOT_PROBES = {
     "outcome_transitioned": _probe_outcome_transition,
     "catalog_req_admitted": _probe_req_admission,
     "catalog_edited": _probe_catalog_edit,
+    "catalog_write_finished": _probe_write_finish,
     "repair_req_started": _probe_req_start,
     "repair_req_start_accepted": lambda root: _probe_req_start(root, "repair_req_start_accepted"),
     "outcome_specification_approved": _probe_specification_approval,

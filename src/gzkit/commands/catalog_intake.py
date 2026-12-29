@@ -34,6 +34,7 @@ from gzkit.catalog_ledger import (
     admission_gaps,
     admitted_reqs,
     book_admission,
+    book_resume,
     booked_forms,
     booked_outcome_ids,
     catalog_forms,
@@ -601,7 +602,7 @@ def new_breaches(root: Path, ledger: Ledger, catalog: Catalog, names: Iterable[s
 
 
 def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
-    """Finish an unfinished admission from the ledger: restore, never mint, never book.
+    """Finish an unfinished admission from the ledger: never mint, and book the finish alone.
 
     A recovery that cannot restore as authorized, or would leave the catalog breaking its
     rules, exits 3 and writes nothing.
@@ -612,7 +613,7 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
     restored: list[str] = []
     named: list[str] = []
 
-    def compose(reading: Ledger) -> list[BaseModel]:
+    def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         booked = resolve_booked(intakes(reading), outcome)
         if booked is None:
             read_catalog(root)
@@ -633,15 +634,20 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
             raise PolicyBreachError(msg)
         restored.extend(write_records(root, "outcomes", outcomes))
         restored.extend(write_records(root, "reqs", reqs))
-        return []
+        admitted = [
+            req for req, record in admitted_reqs(reading).items() if record["member_of"] == booked
+        ]
+        return restored, [booked, *admitted]
 
-    ledger.book_checked_act(compose)
+    finished = book_resume(ledger, resume)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
-        fmt.emit({"outcome": named[0], "restored": restored})
+        fmt.emit({"outcome": named[0], "restored": restored, "finished": finished})
         return
     fmt.emit(
-        f"Restored {', '.join(restored)} as last booked; nothing was booked."
+        f"Restored {', '.join(restored)} as last booked; its finish is booked."
         if restored
+        else f"{named[0]} was written as booked already; its finish is booked now."
+        if finished
         else f"{named[0]}'s admission is finished; nothing to restore."
     )

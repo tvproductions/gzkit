@@ -52,6 +52,7 @@ from tests.commands.test_catalog_admit import (
     _seed,
     _store,
     _UnwrittenCase,
+    only_finishes_added,
 )
 from tests.commands.test_wp_order import _package
 from tests.mx.inspected import inspection_receipt
@@ -1760,10 +1761,10 @@ class EditedAfterAdmissionTests(_UnwrittenCase):
 
 class _ResumeCase(_EditCase):
     def resume(self, record: str, *flags: str, code: int = 0) -> str:
-        """Resume an edit, and assert that nothing was booked."""
+        """Resume an edit, and assert that no act was booked."""
         ledger = _LEDGER.read_bytes()
         output = self.gz("catalog", "edit", record, "--resume", *flags, code=code)
-        self.assertEqual(_LEDGER.read_bytes(), ledger)
+        only_finishes_added(self, ledger)
         return output
 
     def resume_writes_nothing(self, record: str, *flags: str, code: int = 0) -> str:
@@ -1814,6 +1815,9 @@ class ResumedEditTests(_ResumeCase):
     def test_a_booked_form_written_by_hand_is_reported_finished(self) -> None:
         self.failed_edit(_FIRST, "statement", "Clearer.")
         self.by_hand(_FIRST, statement="Clearer.", revision=2)
+        stored = (_CATALOG / "reqs.json").read_bytes()
+        self.assertIn("its finish is booked now", self.resume(_FIRST))
+        self.assertEqual((_CATALOG / "reqs.json").read_bytes(), stored)
         self.assertIn("finished", self.resume_writes_nothing(_FIRST))
 
     @covers(_RESUME)
@@ -2008,14 +2012,16 @@ class ResumedEditTests(_ResumeCase):
         self.failed_edit(_FIRST, "statement", "Clearer.")
         self.assertEqual(
             self.resume(_FIRST),
-            f"Wrote {_FIRST}'s revision, statement as last booked; nothing was booked.",
+            f"Wrote {_FIRST}'s revision, statement as last booked; its finish is booked.",
         )
         self.assertEqual(
             self.resume(_FIRST), f"{_FIRST}'s newest edit is finished; nothing to write."
         )
         self.failed_edit(_FIRST, "statement", "Clearest.")
         printed = json.loads(self.resume(_FIRST, "--json"))
-        self.assertEqual(printed, {"record": _FIRST, "written": ["revision", "statement"]})
+        self.assertEqual(
+            printed, {"record": _FIRST, "written": ["revision", "statement"], "finished": [_FIRST]}
+        )
 
 
 class ResumedWithdrawalTests(_ResumeCase):
@@ -2025,10 +2031,10 @@ class ResumedWithdrawalTests(_ResumeCase):
         return self.gz("catalog", "withdraw", _OUT, *flags, code=code)
 
     def finish(self, code: int = 0) -> str:
-        """Resume the withdrawal, and assert that nothing was booked."""
+        """Resume the withdrawal, and assert that no act was booked."""
         ledger = _LEDGER.read_bytes()
         output = self.withdraw("--resume", code=code)
-        self.assertEqual(_LEDGER.read_bytes(), ledger)
+        only_finishes_added(self, ledger)
         return output
 
     def finish_writes_nothing(self, code: int = 0) -> str:
