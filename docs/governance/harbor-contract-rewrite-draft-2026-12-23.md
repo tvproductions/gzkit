@@ -182,6 +182,8 @@ Done after the paths. Some can be repaired at any time.
 | 3201 | Every open package | Ten test findings in the catalog's package tests |
 | 3202 | Every open package | 185 test findings no line had carried |
 
+**The instructions at the exit** (operator, 2026-12-29, verbatim: *"I am already SOLD, we'll reconstruct/readd these as needed."*)**.** The old instruction files do not all return. The drydock page is replaced by one for normal service, and an old file, or a part of one, comes back only when it is needed. `DSC-0021-normal-service-instructions` holds it, in `RP-0005`, and blocks return to service.
+
 ### Work already authorized or decided
 
 - `RO-0004-catalog-verbs-after-entry` is open in `RP-0005`: editing, reopening and withdrawing catalog records, and the lock an order's freeze sets. It clears three lines of the work path. Its freeze, reviews and implementation each wait for the operator.

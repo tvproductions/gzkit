@@ -45,7 +45,7 @@ A replacement for the ADR-to-OBPI process, working end to end:
 | Path 3, the work path | New work runs from the catalog to a closed package | RP-0005, RP-0014, RP-0011, RP-0012, RP-0006 | 14 |
 | Path 4, the repair path | A repair runs from an issue to a closed package | RP-0012 | 6 |
 | Path 5, the release path | A release is planned and closed without an ADR | RP-0004, RP-0011 | 6 |
-| Exit work | Alarms back on, known test debt recorded, `gz check --full` green | several | 15 |
+| Exit work | Alarms back on, known test debt recorded, `gz check --full` green, this page replaced for normal service. The old instruction files do not all return: each comes back only as needed | several | 15 |
 | Sea trial | One new piece of work and one repair, judged by the operator | | |
 | Handback | The operator ratifies it, and `gz mx exit` closes the drydock | RP-0000 | |
 
@@ -57,9 +57,11 @@ Current position: `uv run gz handoff resume`. Each line's detail: `docs/governan
 
 1. Before the freeze, one nine-criteria review of its requirements.
 2. Build one requirement at a time: one commit per task, with its `Task:` trailer and the tests it needs. Run those tests, and leave the files you touched lint-clean.
-3. At the end, one independent reviewer covers the whole order in one pass. Then come the required inspections and the operator's Gate 5.
+3. At the end, one independent reviewer covers the whole order in one pass. Then come the final inspection and the operator's Gate 5.
 
 Between those points there are no per-task reviews, no failing test first, no `gz check` and no guard canaries.
+
+A check that breaks or undoes code to see if a test fails is a chore, under any name. If a tool demands one, stop and tell the operator.
 
 How review ends:
 

@@ -17,7 +17,9 @@ Nothing is renamed. Both tools can be told to read a different file, so the norm
 | Add `claudeMdExcludes` to `.claude/settings.json`, naming root `CLAUDE.md`, root `AGENTS.md` and `.claude/rules/` | Claude Code skips the normal contract and all 27 rule files |
 | `scripts/session_orientation.py` checks for the page | Session start names the page instead of `AGENTS.md` § Behavior Rules while the page exists |
 
-**To undo it,** before `gz mx exit` runs its full check: delete `AGENTS.override.md` and `.claude/CLAUDE.md`, and remove `claudeMdExcludes` from `.claude/settings.json`. Session start then returns to the normal line by itself. `gz mx exit` does not do this, so a blocking line on the list of discrepancies holds it.
+**At the exit** (amended 2026-12-29; operator, verbatim: *"I am already SOLD, we'll reconstruct/readd these as needed."*)**.** The old instruction files do not all return. Before `gz mx exit` runs its full check, `AGENTS.override.md` is replaced by a page for normal service, since this one says gzkit is out of service. An old file, or a part of one, comes back only when it is needed. `gz mx exit` does none of this, so a blocking line on the list of discrepancies holds it: `DSC-0021-normal-service-instructions`, in place of `DSC-0014`.
+
+**The plan before that,** kept for the record: delete `AGENTS.override.md` and `.claude/CLAUDE.md`, and remove `claudeMdExcludes` from `.claude/settings.json`, which brought every old file back.
 
 ## Why not rename to `.back`
 
