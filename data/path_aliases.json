@@ -1,5 +1,5 @@
 {
-  "_doc": "Old path to new for pages renamed in the drydock (operator, 2026-12-29). Dated records and catalog records cite the old paths; read them here. tests/governance/test_path_aliases.py holds every new path to exist.",
+  "_doc": "Old path to new for pages renamed in the drydock (operator, 2026-12-29). Records cite the old paths; read them here. tests/governance/test_path_aliases.py holds every new path to exist.",
   "aliases": {
     "docs/governance/harbor-ro1-cut-measurement.md": "docs/governance/RP-0001-cut-measurement.md",
     "docs/governance/harbor-ro2-identity-seam.md": "docs/governance/RP-0002-identity-seam.md",
