@@ -1,31 +1,27 @@
-"""Execute acceptance proof against canonical obligations and exact inputs (GHI #985).
+"""Record acceptance proof against canonical obligations (GHI #985).
 
-The conservative input roster deliberately invalidates proof on any source, test,
-fixture, rule or configuration change. Evidence/history prose is not a dependency.
-These executions establish observations; independent review still judges whether
-an oracle and its negative control express the requirement.
+A BEHAVIOR proof records a test run the developer already made, from its ARB
+receipt: which tests ran, that they passed and on which commit. Nothing here runs a
+test or changes a file, and a proof ages only when its requirement does (operator
+ruling 2026-12-29). Independent review still judges whether a test expresses the
+requirement.
 """
 
 import hashlib
 import json
 import os
 import re
-import subprocess
-import tempfile
 import uuid
 from pathlib import Path
 from typing import Any
 
 import yaml
-from gz_mutation_witness import Mutation, run_mutation_sweep
 
 from gzkit.acceptance import Obligation, Proof
-from gzkit.acceptance_package import STORE_PATH, PackageContract, binds_by_mutation
+from gzkit.acceptance_package import PackageContract, binds_by_mutation
 from gzkit.config import GzkitConfig
-from gzkit.executables import resolve_argv
 from gzkit.frontmatter import read_frontmatter
 from gzkit.governance.req_coverage import discover_covers
-from gzkit.red_witness import witnessing
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import ScopeDispatcher, resolve_support_proof
 from gzkit.triangle import extract_reqs_from_brief
@@ -90,29 +86,39 @@ class ParentAdrResolutionError(ValueError):
         super().__init__("Acceptance requires exactly one canonical parent ADR")
 
 
-class DependencySymlinkError(ValueError):
-    """An audited acceptance dependency is a symlink."""
-
-    def __init__(self, member: Path) -> None:
-        """Build the refusal message from ``member``."""
-        self.member = member
-        super().__init__(f"Acceptance dependency symlinks are unsupported: {member}")
-
-
-class MutationSourceError(ValueError):
-    """A semantic mutation targets a file outside the project's production source."""
+class TestReceiptRequiredError(ValueError):
+    """A BEHAVIOR proof names no receipt of a test run."""
 
     def __init__(self) -> None:
         """Build the fixed refusal message."""
-        super().__init__("Semantic mutations must target a project production source file")
+        super().__init__(
+            "No proof: name the receipt of a run of this requirement's tests. Run them with "
+            "`uv run gz arb step --name unittest --max-output-chars -1 -- uv run -m unittest "
+            "<test ids> -v`, then pass the run ID it prints as --receipt"
+        )
 
 
-class BehaviorProofInputsError(ValueError):
-    """A BEHAVIOR proof lacks a source, mutations or unique test selectors."""
+class NotATestReceiptError(ValueError):
+    """The receipt a proof names records no unittest run that lists its tests."""
 
     def __init__(self) -> None:
         """Build the fixed refusal message."""
-        super().__init__("BEHAVIOR proof requires source, mutations and unique full test selectors")
+        super().__init__(
+            "No proof: the receipt records no unittest run that names its tests. Run unittest "
+            "with -v, under `gz arb step --max-output-chars -1`"
+        )
+
+
+class TestsNotPassedError(ValueError):
+    """The recorded test run failed, or did not run a test the proof names."""
+
+    def __init__(self, failed: list[str], missing: list[str]) -> None:
+        """Build the refusal message from the tests that failed and those not run."""
+        self.failed, self.missing = failed, missing
+        parts = [f"these tests failed: {', '.join(failed)}"] if failed else []
+        if missing:
+            parts.append(f"these tests did not run: {', '.join(missing)}")
+        super().__init__(f"No proof: {'; '.join(parts) or 'the test run did not succeed'}")
 
 
 class UncoveringSelectorError(ValueError):
@@ -121,14 +127,6 @@ class UncoveringSelectorError(ValueError):
     def __init__(self) -> None:
         """Build the fixed refusal message."""
         super().__init__("Every full test selector must cover the nominated requirement")
-
-
-class MutationTestNominationError(ValueError):
-    """A mutation nominates no tests, or tests outside the selected covering set."""
-
-    def __init__(self) -> None:
-        """Build the fixed refusal message."""
-        super().__init__("Each mutation must nominate full selected covering test IDs")
 
 
 class NonCanonicalObligationError(ValueError):
@@ -148,7 +146,7 @@ class ExecutionConditionKeyError(ValueError):
 
 
 class NonBehaviorControlError(ValueError):
-    """A non-BEHAVIOR obligation is given mutation controls or test selectors."""
+    """A non-BEHAVIOR obligation is given a test receipt or test selectors."""
 
     def __init__(self) -> None:
         """Build the fixed refusal message."""
@@ -170,25 +168,6 @@ _NARRATIVE = (
     "historical",
     "step 4",
     "stage 4",
-)
-_IGNORED_PARTS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".git", ".venv"}
-# CI definitions are part of the conservative input audit population, not a
-# configured resource being loaded. Keep this declaration local (GHI #938).
-_AUDIT_SUBJECT_LITERALS: tuple[str, ...] = (".github/workflows",)
-_CONFIG_FILES = (
-    ".gzkit.json",
-    ".gzkit/manifest.json",
-    "pyproject.toml",
-    "uv.lock",
-    "setup.cfg",
-    "setup.py",
-    "tox.ini",
-    "ruff.toml",
-    ".ruff.toml",
-    "mypy.ini",
-    "Makefile",
-    "requirements.txt",
-    ".python-version",
 )
 
 
@@ -343,221 +322,81 @@ def canonical_obligations(root: Path, brief_path: AcceptanceSource) -> list[Obli
     ]
 
 
-def _input_paths(root: Path) -> tuple[set[Path], Path, Path]:
-    config = GzkitConfig.load(root / ".gzkit.json")
-    source = _inside(root, Path(config.paths.source_root))
-    tests = _inside(root, Path(config.paths.tests_root))
-    paths = {source, tests}
-    paths.update(
-        _inside(root, Path(name))
-        for name in (
-            "features",
-            "data",
-            "scripts",
-            config.paths.canonical_rules,
-            config.paths.canonical_schemas,
-            ".github/workflows",
-            *_CONFIG_FILES,
-        )
-    )
-    return paths, source, tests
-
-
-def _is_audited(relative: Path) -> bool:
-    """Say whether a roster member counts; a package's evidence is appended to the store.
-
-    Returns:
-        True for a member the digest reads.
-
-    """
-    ignored = any(part in _IGNORED_PARTS for part in relative.parts)
-    return not ignored and relative.as_posix() != STORE_PATH
-
-
-def _file_roster(root: Path) -> dict[str, str]:
-    """Hash every file in the audited input population, by content.
-
-    Added and deleted files change the roster because absent members are
-    recorded as ``missing`` and present ones by content digest -- git is never
-    consulted.
-
-    Returns:
-        Mapping of each POSIX relative path to its content digest, with each input root itself
-        marked "directory" or "missing".
-
-    Raises:
-        DependencySymlinkError: when an audited member is a symlink.
-
-    """
-    paths, _, _ = _input_paths(root)
-    roster: dict[str, str] = {}
-    for path in sorted(paths):
-        members = sorted(path.rglob("*")) if path.is_dir() else [path]
-        roster[path.relative_to(root).as_posix()] = "directory" if path.is_dir() else "missing"
-        for member in members:
-            if not _is_audited(member.relative_to(root)):
-                continue
-            if member.is_symlink():
-                raise DependencySymlinkError(member)
-            if member.is_file():
-                _inside(root, member)
-                roster[member.relative_to(root).as_posix()] = _sha(member.read_bytes())
-    return roster
-
-
 def digest_components(root: Path, brief_path: AcceptanceSource) -> dict[str, str]:
-    """Return the two terms :func:`input_digest` composes, separately digested.
-
-    Callers refusing a stale record use this to name WHICH term moved. The
-    previous single opaque digest forced every refusal to say "stale file
-    contents", which sent a reader looking for a file change that need not
-    exist (GHI #989).
+    """Return the term :func:`input_digest` composes: the requirement's contract.
 
     Returns:
-        Mapping with a "files" digest of the audited file roster and a "contract" digest of the
-        brief contract.
+        Mapping with a "contract" digest of the approved contract.
 
     """
-    root = root.resolve()
-    contract = _brief_contract(root, brief_path)
-    return {
-        "files": _sha(_json(_file_roster(root)).encode()),
-        "contract": _sha(_json(contract).encode()),
-    }
+    contract = _brief_contract(root.resolve(), brief_path)
+    return {"contract": _sha(_json(contract).encode())}
 
 
 def input_digest(root: Path, brief_path: AcceptanceSource) -> str:
-    """Hash the reviewed INPUTS: the audited file population and the contract.
+    """Hash what a proof and a review are of: the approved contract, and nothing else.
 
-    Ledger/receipts are excluded because proof execution appends to them. SUPPORT
-    resolvers must be re-run when readiness is evaluated.
-
-    The executing process's environment is deliberately NOT hashed (GHI #989).
-    This digest answers "were these the reviewed inputs", and a reviewer's own
-    ``os.environ``, interpreter build, and platform string are provenance of its
-    execution, never identity of what it read. Hashing them made an
-    independently-executed review structurally unimportable: the mandated tier-1
-    cross-vendor adversary, a CI runner, and a second terminal each recompute a
-    different digest from a byte-identical tree, so the record they produce is
-    refused for a reason unrelated to whether anything changed. Execution
-    context stays recorded in each proof's own evidence payload, where it is
-    provenance rather than a gate.
+    A change to code or tests ages no proof (operator ruling 2026-12-29): the proof says
+    which commit its tests passed on, and the scheduled full suite catches what breaks
+    later. The process's environment is not hashed either (GHI #989).
 
     Returns:
-        SHA-256 hex digest of the canonical JSON of both digest components.
+        SHA-256 hex digest of the canonical JSON of the digest components.
 
     """
     return _sha(_json(digest_components(root, brief_path)).encode())
 
 
-def _covering_selectors(root: Path, req_id: str, tests: Path) -> set[str]:
+def _covering_selectors(root: Path, req_id: str) -> set[str]:
+    config = GzkitConfig.load(root / ".gzkit.json")
     result: set[str] = set()
-    for ref in discover_covers(req_id, tests):
+    for ref in discover_covers(req_id, _inside(root, Path(config.paths.tests_root))):
         path = _inside(root, Path(ref.file_path))
         module = ".".join(path.relative_to(root).with_suffix("").parts)
         result.add(f"{module}.{ref.qualified_name}")
     return result
 
 
-def _restored_run(root: Path, command: list[str], selectors: list[str]) -> dict[str, Any]:
-    with tempfile.TemporaryDirectory() as cache:
-        env = dict(os.environ, PYTHONPYCACHEPREFIX=cache)
-        run = subprocess.run(  # noqa: S603 — the unittest argv this module builds; executable resolved
-            resolve_argv(command),
-            cwd=root,
-            env=env,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            check=False,
-            timeout=600,
-        )
-    output = (run.stdout or "") + (run.stderr or "")
-    executed, failures, count = read_test_observations(output)
-    return {
-        "exit_status": run.returncode,
-        "output": output,
-        "executed_tests": sorted(executed),
-        "tests_run": count,
-        "green": run.returncode == 0
-        and count > 0
-        and not failures
-        and set(selectors).issubset(executed),
-    }
-
-
-def _production_control_source(root: Path, source: Path, production: Path, tests: Path) -> Path:
-    """Refuse controls that would mutate tests, canon, or files outside production."""
-    source = _inside(root, source)
-    if (
-        not source.is_file()
-        or not source.is_relative_to(production)
-        or source.is_relative_to(tests)
-        or source.suffix != ".py"
-        or any(
-            part in {".gzkit", "features", "data", "docs", ".github"}
-            for part in source.relative_to(root).parts
-        )
-    ):
-        raise MutationSourceError
-    return source
-
-
-def _validate_behavior_inputs(
-    root: Path, req_id: str, source: Path | None, mutations: list[Mutation], selectors: list[str]
-) -> Path:
-    """Bind each requested control to a full covering test before executing it."""
-    _, production, tests = _input_paths(root)
-    if not source or not mutations or not selectors or len(set(selectors)) != len(selectors):
-        raise BehaviorProofInputsError
-    source = _production_control_source(root, source, production, tests)
-    # A catalog REQ has no `@covers` scan; its selectors bind by killing mutants.
-    if not binds_by_mutation(req_id):
-        covering = _covering_selectors(root, req_id, tests)
-        if not set(selectors).issubset(covering):
-            raise UncoveringSelectorError
-    for mutation in mutations:
-        if not mutation.expected_tests or not set(mutation.expected_tests).issubset(selectors):
-            raise MutationTestNominationError
-    return source
-
-
 def _behavior_evidence(
-    root: Path, req_id: str, source: Path | None, mutations: list[Mutation], selectors: list[str]
-) -> tuple[dict[str, Any], bool]:
-    """Execute validated controls, repeat the restored baseline, and retain observations.
-
-    The sweep mutates and tests *root* itself, so it is a witness of *root*: refused when
-    a witness above this run already witnesses that repository or tree, and marked for the
-    test runs it starts (GHI #1422).
+    root: Path, req_id: str, receipt: dict[str, Any] | None, selectors: list[str]
+) -> tuple[dict[str, Any], list[str]]:
+    """Read a passing test run from its receipt; nothing is run here.
 
     Returns:
-        The evidence payload (command, source, mutations, sweep, restored run) and whether
-        the controls prove the REQ.
+        The evidence payload (command, receipt, commit, tests) and the tests the proof
+        names: those given, or every test the run executed.
+
+    Raises:
+        TestReceiptRequiredError: No receipt was given.
+        NotATestReceiptError: The receipt is not of a unittest run that names its tests.
+        TestsNotPassedError: The run failed, or a named test did not run.
+        UncoveringSelectorError: A brief's requirement names a test that does not cover it.
 
     """
-    source = _validate_behavior_inputs(root, req_id, source, mutations, selectors)
-    command = ["uv", "run", "-m", "unittest", *selectors, "-v"]
-    with witnessing(root):
-        sweep = run_mutation_sweep(
-            source=source, mutations=mutations, command=command, project_root=root
-        )
-        restored = _restored_run(root, command, selectors)
-    valid = (
-        sweep.baseline_green
-        and sweep.is_conclusive
-        and sweep.killed == len(mutations)
-        and sweep.source_sha256 == sweep.restored_source_sha256
-        and set(selectors).issubset(sweep.baseline_executed_tests)
-        and restored["green"]
-    )
+    if receipt is None:
+        raise TestReceiptRequiredError
+    step = receipt.get("step")
+    command = step.get("command") if isinstance(step, dict) else None
+    if not isinstance(command, list) or not any("unittest" in str(part) for part in command):
+        raise NotATestReceiptError
+    output = f"{receipt.get('stdout_tail', '')}\n{receipt.get('stderr_tail', '')}"
+    executed, failures, count = read_test_observations(output)
+    missing = sorted(set(selectors) - executed)
+    if receipt.get("exit_status") != 0 or failures or (executed and missing):
+        raise TestsNotPassedError(failures, missing)
+    if not executed or not count:
+        raise NotATestReceiptError
+    named = sorted(set(selectors)) or sorted(executed)
+    # A catalog REQ has no `@covers` scan; the reviewer judges that its tests express it.
+    if not binds_by_mutation(req_id) and not set(named).issubset(_covering_selectors(root, req_id)):
+        raise UncoveringSelectorError
     return {
         "command": command,
-        "source": source.relative_to(root).as_posix(),
-        "mutations": [mutation.model_dump(mode="json") for mutation in mutations],
-        "sweep": sweep.model_dump(mode="json"),
-        "restored": restored,
-    }, bool(valid)
+        "receipt": receipt.get("run_id"),
+        "git": receipt.get("git"),
+        "tests": named,
+        "tests_run": count,
+    }, named
 
 
 def prove(
@@ -565,25 +404,24 @@ def prove(
     brief_path: AcceptanceSource,
     req_id: str,
     *,
-    source: Path | None = None,
-    mutations: list[Mutation] | None = None,
+    receipt: dict[str, Any] | None = None,
     selectors: list[str] | None = None,
     environment_keys: tuple[str, ...] = (),
     dispatch_scope: ScopeDispatcher,
 ) -> Proof:
-    """Execute the required proof channel, returning observed valid or invalid evidence.
+    """Record a requirement's proof from its channel, running no test.
 
-    A SUPPORT obligation's cited validator scope runs through *dispatch_scope*, which
-    the command layer supplies (GHI #1267, item (c)).
+    A BEHAVIOR obligation's *receipt* is the captured run of its tests. A SUPPORT obligation's
+    cited validator scope runs through *dispatch_scope*, which the command layer supplies
+    (GHI #1267, item (c)).
 
     Returns:
-        The proof record: valid only when the channel passed and neither the input nor
-        the declared execution conditions changed while it ran.
+        The proof record: valid only when the channel passed.
 
     Raises:
         NonCanonicalObligationError: *req_id* is not one of the brief's obligations.
         ExecutionConditionKeyError: an environment key is empty or holds ``=``.
-        NonBehaviorControlError: controls were given for a non-BEHAVIOR obligation.
+        NonBehaviorControlError: a test receipt was given for a non-BEHAVIOR obligation.
 
     """
     root = root.resolve()
@@ -595,14 +433,13 @@ def prove(
         raise ExecutionConditionKeyError
     environment_keys = tuple(sorted(set(environment_keys)))
     conditions = execution_conditions_digest(environment_keys)
-    before = input_digest(root, brief_path)
     selectors = selectors or []
-    mutations = mutations or []
     payload: dict[str, object]
     if obligation.kind == "BEHAVIOR":
-        payload, valid = _behavior_evidence(root, req_id, source, mutations, selectors)
+        payload, selectors = _behavior_evidence(root, req_id, receipt, selectors)
+        valid = True
     else:
-        if source or mutations or selectors:
+        if receipt is not None or selectors:
             raise NonBehaviorControlError
         if obligation.kind == "SUPPORT":
             result = resolve_support_proof(
@@ -614,27 +451,16 @@ def prove(
             resolver = "gzkit.req_kind_fence.resolve_fence_proof"
         payload = {"resolver": resolver, "result": result}
         valid = result == "pass"
-    after = input_digest(root, brief_path)
-    valid = (
-        valid and before == after and conditions == execution_conditions_digest(environment_keys)
-    )
-    payload.update(
-        {
-            "input_before": before,
-            "input_after": after,
-            "environment_keys": environment_keys,
-            "conditions_digest": conditions,
-        }
-    )
+    payload.update({"environment_keys": environment_keys, "conditions_digest": conditions})
     return Proof(
         id=f"proof-{uuid.uuid4().hex}",
         obligation_id=req_id,
         contract_digest=obligation.contract_digest,
-        input_digest=before,
+        input_digest=input_digest(root, brief_path),
         selectors=tuple(selectors),
         evidence=_json(payload),
-        valid=valid and before == after,
-        claim_digest=proof_claim_digest(root, payload) if valid and before == after else None,
+        valid=valid,
+        claim_digest=proof_claim_digest(root, payload) if valid else None,
         environment_keys=environment_keys,
         conditions_digest=conditions,
     )

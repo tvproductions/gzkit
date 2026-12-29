@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from gzkit.acceptance_execution import _file_roster
+from gzkit.acceptance_execution import _file_roster  # ty: ignore[missing-module-member]
 from gzkit.content.corpus_store import append_entry
 from gzkit.content.models.corpus import CorpusEntry
 from gzkit.content.ownership import declaration_path, sections_digest

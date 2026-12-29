@@ -116,7 +116,7 @@ class TestAcceptanceAdvancement(ExecutionFixture):
         self.assertIn("Human attestation required.", self.output.getvalue())
         self.assertNotIn("Record the independent review before requesting", self.output.getvalue())
 
-        self.write("src/engine.py", "def double(value):\n    return value * 3\n")
+        self.write("design/adr/ADR-0.1.0-engine.md", "## Decision\nMultiply by three.\n")
         check = _check_acceptance_records(self.root, OBPI)
         self.assertFalse(check.ok)
         self.assertIn("stale inputs", check.message)

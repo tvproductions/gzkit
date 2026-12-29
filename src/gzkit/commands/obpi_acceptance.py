@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from typing import Any, Literal
 
-from gz_mutation_witness import Mutation
 from pydantic import BaseModel, ConfigDict, Field
 
 from gzkit.acceptance_context import build_review_context
@@ -56,19 +55,19 @@ class UnknownAcceptanceActionError(ValueError):
 
 
 class ProveRequiresSpecError(ValueError):
-    """``acceptance prove`` was run without ``--spec``."""
+    """``acceptance prove`` was run with neither one ``--req`` nor a ``--spec``."""
 
     def __init__(self) -> None:
         """Build the fixed message."""
-        super().__init__("prove requires --spec with the requirement and controls")
+        super().__init__("prove requires --req naming one requirement, with --receipt, or a --spec")
 
 
 class AcceptanceNotInitializedError(ValueError):
-    """Proof controls were executed before ``acceptance init`` recorded a contract."""
+    """A proof was recorded before ``acceptance init`` recorded a contract."""
 
     def __init__(self) -> None:
         """Build the fixed message."""
-        super().__init__("Run acceptance init before executing proof controls")
+        super().__init__("Run acceptance init before recording a proof")
 
 
 class ReviewRequiresReceiptError(ValueError):
@@ -96,14 +95,13 @@ class HumanReviewRequiresRulingError(ValueError):
 
 
 class ProofRequest(BaseModel):
-    """Instructions to execute a control; contains no caller-supplied results."""
+    """What a proof records; contains no caller-supplied results."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     req_id: str = Field(..., min_length=1, description="Canonical acceptance requirement")
-    source: str | None = Field(None, description="Production source to mutate")
-    selectors: list[str] = Field(default_factory=list, description="Full covering unittest IDs")
-    mutations: list[Mutation] = Field(default_factory=list, description="Exact behavioral controls")
+    receipt: str | None = Field(None, description="ARB run ID of the requirement's test run")
+    selectors: list[str] = Field(default_factory=list, description="Its tests; default all run")
     environment_keys: list[str] = Field(
         default_factory=list, description="Environment dependencies necessary to this proof claim"
     )
@@ -254,27 +252,52 @@ def _execute(
         contract = initialize(root, obpi_id, author)
         return contract.model_dump(mode="json"), True
     if action == "prove":
-        return _execute_proof(root, obpi_id, specification)
+        return _execute_proof(root, obpi_id, _proof_request(specification, receipt, req_ids))
     if action != "status" or stage not in ("stage2", "stage4"):
         raise UnknownAcceptanceActionError
     return _status_report(root, obpi_id, stage, req_ids)
 
 
-def _execute_proof(
-    root: Path, obpi_id: str, specification: str | None
-) -> tuple[dict[str, Any], bool]:
-    """Execute a proof request and persist its observed result."""
-    if specification in {None, ""}:
+def _captured_receipt(root: Path, receipt: str) -> dict[str, Any]:
+    """Read one ARB receipt by its bare run ID.
+
+    Returns:
+        The captured receipt.
+
+    Raises:
+        ReceiptIdentityMismatchError: The receipt's run ID disagrees with its filename.
+
+    """
+    config = GzkitConfig.load(root / ".gzkit.json")
+    path = receipts_root(config=config, project_root=root) / f"{receipt}.json"
+    captured = json.loads(path.read_text(encoding="utf-8"))
+    if captured.get("run_id") != receipt:
+        raise ReceiptIdentityMismatchError
+    return captured
+
+
+def _proof_request(
+    specification: str | None, receipt: str | None, req_ids: list[str] | None
+) -> ProofRequest:
+    """Read a proof request from `--req` and `--receipt`, or from a `--spec` file."""
+    if specification not in {None, ""}:
+        return ProofRequest.model_validate_json(Path(specification).read_text(encoding="utf-8"))
+    if req_ids is None or len(req_ids) != 1:
         raise ProveRequiresSpecError
-    request = ProofRequest.model_validate_json(Path(specification).read_text(encoding="utf-8"))
+    return ProofRequest(req_id=req_ids[0], receipt=receipt)
+
+
+def _execute_proof(root: Path, obpi_id: str, request: ProofRequest) -> tuple[dict[str, Any], bool]:
+    """Record a requirement's proof from its test receipt; a failed run records nothing."""
+    if request.receipt is not None and Path(request.receipt).name != request.receipt:
+        raise ReviewRequiresReceiptError
     if load_history(root, obpi_id).contract is None:
         raise AcceptanceNotInitializedError
     proof = prove(
         root,
         resolve_brief(root, obpi_id),
         request.req_id,
-        source=Path(request.source) if request.source not in {None, ""} else None,
-        mutations=request.mutations,
+        receipt=None if request.receipt is None else _captured_receipt(root, request.receipt),
         selectors=request.selectors,
         environment_keys=tuple(request.environment_keys),
         dispatch_scope=dispatch_validator_scope,
@@ -318,20 +341,14 @@ def _execute_review(
 
     Raises:
         ReviewRequiresReceiptError: When ``receipt`` is not a bare ARB run ID.
-        ReceiptIdentityMismatchError: When the receipt's run ID disagrees with its filename.
 
     """
     if receipt in {None, ""} or Path(receipt).name != receipt:
         raise ReviewRequiresReceiptError
-    config = GzkitConfig.load(root / ".gzkit.json")
-    path = receipts_root(config=config, project_root=root) / f"{receipt}.json"
-    captured = json.loads(path.read_text(encoding="utf-8"))
-    if captured.get("run_id") != receipt:
-        raise ReceiptIdentityMismatchError
     review = record_review(
         root,
         obpi_id,
-        captured,
+        _captured_receipt(root, receipt),
         read_session=lambda: open_session_id(
             root,
             acceptance_ledger(root).path,

@@ -15,9 +15,9 @@ def configure_acceptance_parser(parser: argparse.ArgumentParser) -> None:
         help="Acceptance operation to execute",
     )
     parser.add_argument("--author", help="Implementing session identity (init)")
-    parser.add_argument("--spec", help="JSON proof instructions, never execution results (prove)")
+    parser.add_argument("--spec", help="JSON naming a requirement, its receipt and tests (prove)")
     parser.add_argument(
-        "--receipt", help="ARB execution run ID containing the review JSON (review)"
+        "--receipt", help="ARB run ID of the test run (prove) or the review (review)"
     )
     parser.add_argument(
         "--stage",
@@ -26,7 +26,10 @@ def configure_acceptance_parser(parser: argparse.ArgumentParser) -> None:
         help="Readiness boundary to inspect (default: stage4)",
     )
     parser.add_argument(
-        "--req", action="append", dest="req_ids", help="Intermediate Stage-2 requirement scope"
+        "--req",
+        action="append",
+        dest="req_ids",
+        help="The requirement (prove), or a Stage-2 scope (status)",
     )
     parser.add_argument(
         "--attestor", help="Operator identity for explicitly authorized human-review"

@@ -79,7 +79,9 @@ def is_run_id(identifier: str) -> bool:
 
 
 def binds_by_mutation(obligation_id: str) -> bool:
-    """Say whether a proof binds by killing mutants, in place of the `@covers` scan.
+    """Say whether an obligation is a catalog REQ, which no `@covers` scan binds to a test.
+
+    The name predates the operator's ruling of 2026-12-29: no mutant is run for a proof.
 
     Returns:
         True for a catalog REQ, `REQ-nnnn-<slug>`.

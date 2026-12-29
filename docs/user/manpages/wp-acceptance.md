@@ -16,10 +16,10 @@ gz wp acceptance (<WP-id> | <order-id>) {init,prove,review,human-review,status} 
 | `WP-id` or `order-id` | The work package's or the order's id. Required |
 | `action` | `init`, `prove`, `review`, `human-review` or `status`. Required |
 | `--author` | The implementing session's identity (`init`) |
-| `--spec` | JSON proof instructions, never execution results (`prove`) |
-| `--receipt` | The ARB run id holding the review JSON (`review`) |
+| `--spec` | JSON naming a requirement, its receipt and tests (`prove`), in place of `--req` and `--receipt` |
+| `--receipt` | The ARB run id of the test run (`prove`) or of the review (`review`) |
 | `--stage` | `stage2` or `stage4`, default `stage4` (`status`) |
-| `--req` | Narrow `status` to these obligations, at `stage2` only. Repeatable |
+| `--req` | The requirement to prove (`prove`). Narrow `status` to these obligations, at `stage2` only. Repeatable |
 | `--attestor` | Who ruled (`human-review`) |
 | `--ruling` | The operator's verbatim ruling (`human-review`) |
 | `--json` | Output as JSON |

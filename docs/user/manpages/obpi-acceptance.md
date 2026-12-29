@@ -9,7 +9,7 @@ readiness from retained obligations and findings.
 
 ```bash
 gz obpi acceptance <OBPI-ID> init --author <implementing-session-id>
-gz obpi acceptance <OBPI-ID> prove --spec <controls.json>
+gz obpi acceptance <OBPI-ID> prove --req <REQ-ID> --receipt <ARB-RUN-ID>
 gz obpi acceptance <OBPI-ID> review --receipt <arb-run-id>
 gz obpi acceptance <OBPI-ID> human-review --attestor g0 --ruling '<operator verbatim review>'
 gz obpi acceptance <OBPI-ID> status --stage stage2 --json
@@ -26,14 +26,12 @@ authorize starting an OBPI or completing it without human attestation.
 the configured ledger. Repeating the same initialization is idempotent; a changed
 author or roster cannot replace the existing contract and erase its findings.
 
-`prove` executes a requirement's proof channel and records its observed result,
-including unsuccessful controls. The specification supplies instructions, never
-an authored test outcome. For BEHAVIOR requirements it runs the selected covering
-tests, applies each exact production substitution, observes nominated assertion
-failures, restores the source, and runs the restored baseline. Runtime errors,
-skipped selectors, absent substitutions, and unchanged source do not demonstrate
-behavioral sensitivity. SUPPORT and STRUCTURAL-FENCE use their existing canonical
-resolvers and require no mutation specification.
+`prove` records a requirement's proof. For a BEHAVIOR requirement it reads the receipt
+of a test run you already made, and records the tests that ran, that they passed and on
+which commit. It runs no test and changes no file (operator ruling, 2026-12-29). If a
+test failed, or one you named did not run, it names that test, records nothing and exits
+3. SUPPORT and STRUCTURAL-FENCE use their existing canonical resolvers and take no
+receipt.
 
 `review` reads the identified ARB receipt and imports exactly one
 `gzkit.acceptance.review.v1` object from its actual execution output. The receipt
@@ -68,30 +66,27 @@ position is reconstructed on replay; reviewer receipts remain unchanged.
 
 ## Proof Specification
 
-This illustrative specification describes a threshold boundary control. Replace
-its identifiers and exact source text with the canonical requirement and inspected
-production source for the work being reviewed:
+Run the requirement's tests once, then record the run by the ID it prints:
+
+```bash
+uv run gz arb step --name unittest --max-output-chars -1 -- uv run -m unittest <test ids> -v
+uv run gz obpi acceptance <OBPI-ID> prove --req <REQ-ID> --receipt <ARB-RUN-ID>
+```
+
+`-v` makes unittest name each test, and `--max-output-chars -1` keeps the whole output.
+For a brief's requirement, every test recorded must cover it.
+
+`--spec <file>` takes the same request as JSON. `selectors` limits the proof to some of the
+tests in the run; without it, the proof names them all. A non-BEHAVIOR request requires
+only its `req_id`:
 
 ```json
 {
   "req_id": "REQ-X.Y.Z-NN-01",
-  "source": "src/example/limits.py",
-  "selectors": ["tests.test_limits.TestLimit.test_exact_limit_is_rejected"],
-  "mutations": [
-    {
-      "label": "allow-exact-limit",
-      "find": "return total >= limit",
-      "replace": "return total > limit",
-      "expected_tests": ["tests.test_limits.TestLimit.test_exact_limit_is_rejected"]
-    }
-  ]
+  "receipt": "arb-step-unittest-<id>",
+  "selectors": ["tests.test_limits.TestLimit.test_exact_limit_is_rejected"]
 }
 ```
-
-All selectors must be fully qualified covering unittest IDs for the nominated
-requirement. Each mutation must nominate selected test IDs. Its source must be a
-Python production file inside the configured source root. A non-BEHAVIOR request
-requires only its `req_id`.
 
 An optional `environment_keys` array names environment variables necessary to a
 particular proof claim. Their values are hashed, never printed or persisted.
@@ -219,22 +214,21 @@ remain mandatory. A pipeline marker or an unrecorded claim cannot grant this mod
 
 ## Freshness and Limits
 
-The input digest conservatively covers the canonical contract, configured source
-and tests, features, data, scripts, rules, schemas, workflow configuration, selected
-project configuration files. It excludes process environment, interpreter, and
-platform provenance. Explicitly declared execution dependencies belong to the
-proof claim and are checked separately.
-An unrelated change within this broad population can require fresh proof and
-review. This is not dependency-minimal invalidation.
+The input digest covers the approved contract alone. A proof or a review goes out of date
+when its requirement changes, not when code or tests do (operator ruling, 2026-12-29). The
+proof says which commit its tests passed on, and the scheduled full suite catches what
+breaks later. The digest excludes the process environment, interpreter and platform.
+Explicitly declared execution dependencies belong to the proof claim and are checked
+separately.
 
 Explicit evidence/history sections are excluded from the normative contract
 digest; unknown sections remain included conservatively. Ledger and receipts are
 excluded to permit appending execution history. Non-BEHAVIOR proof resolvers run
 again during readiness evaluation.
 
-Mechanical validity does not establish that a test oracle or mutation expresses
+A passing test does not establish that it expresses
 the requirement. Independent reviewers must assess that meaning and legitimate
-positive behavior against the observed records. No mutation count or receipt
+positive behavior against the observed records. No receipt
 presence check supplies that judgment.
 
 Completion retains the necessary scoped approvals and explicit closure reviews

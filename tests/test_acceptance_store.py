@@ -319,55 +319,29 @@ class AcceptanceStoreTests(ExecutionFixture):
         for event in acceptance_ledger(self.root).read_all():
             parse_typed_event(event.model_dump())
 
-    def test_history_edits_preserve_closure_but_changed_production_invalidates(self):
+    def test_history_and_code_edits_keep_readiness_but_a_changed_requirement_does_not(self):
         proof = self.prove_and_record()
         self.accept(proof)
         self.brief.write_text(
             BRIEF.replace("Historical round one was wrong.", "Refuted round 14."), encoding="utf-8"
         )
+        self.write("src/engine.py", "def double(value):\n    return value + value\n")
         self.assertTrue(
             acceptance_status(self.root, OBPI, dispatch_scope=dispatch_validator_scope).ready
         )
-        self.write("src/engine.py", "def double(value):\n    return value * 3\n")
+        self.write("design/adr/ADR-0.1.0-engine.md", "## Decision\nMultiply by three.\n")
         status = acceptance_status(self.root, OBPI, dispatch_scope=dispatch_validator_scope)
         self.assertFalse(status.ready)
         self.assertTrue(any("stale inputs" in blocker for blocker in status.blockers))
 
-    def test_stale_review_refusal_stops_blaming_file_contents(self):
-        """The refusal names what it can establish, and nothing more (GHI #989).
-
-        A review record carries only the composite digest, so WHICH term moved is
-        not derivable at the refusal site. The message must therefore stop
-        asserting "stale file contents" -- it was said whichever term differed,
-        and sent readers hunting a file change that need not exist. It names both
-        composing terms and prints the digests instead. Both branches below are
-        genuinely stale for different reasons and get the same honest message.
-        """
+    def test_a_review_of_a_changed_requirement_is_refused_with_both_digests(self):
         proof = self.prove_and_record()
         receipt = self.receipt(proof)
         payload = json.loads(receipt["stdout_tail"].removeprefix("```json\n").removesuffix("\n```"))
         payload["input_digest"] = "unrecognized-subject"
         receipt["stdout_tail"] = json.dumps(payload)
-
-        self.write("src/engine.py", "def double(value):\n    return value * 7\n")
-        with self.assertRaises(ValueError) as ctx:
+        with self.assertRaisesRegex(ValueError, "superseded acceptance inputs.*unrecognized"):
             record_review(self.root, OBPI, receipt)
-        roster_message = str(ctx.exception)
-
-        self.write("src/engine.py", "def double(value):\n    return value * 2\n")
-        self.brief.write_text(
-            BRIEF.replace("Double two to four.", "Triple two to six."), encoding="utf-8"
-        )
-        with self.assertRaises(ValueError) as ctx:
-            record_review(self.root, OBPI, receipt)
-        contract_message = str(ctx.exception)
-
-        for message in (roster_message, contract_message):
-            self.assertNotIn("stale file contents", message)
-            self.assertIn("superseded acceptance inputs", message)
-            self.assertIn("files roster", message)
-            self.assertIn("contract", message)
-            self.assertIn("unrecognized", message)
 
     def test_findings_survive_auxiliary_deletion_and_require_explicit_closure(self):
         proof = self.prove_and_record()

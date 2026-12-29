@@ -1,24 +1,18 @@
-"""Executable acceptance proof checks use contract literals and real subprocess controls."""
+"""Acceptance proof checks use contract literals and the receipts of test runs."""
 
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
 from typing import override
 from unittest.mock import patch
 
-from gz_mutation_witness import Mutation
-
 from gzkit.acceptance_execution import (
     canonical_obligations,
-    digest_components,
     input_digest,
     prove,
 )
 from gzkit.commands.validate_cmd import dispatch_validator_scope
-from gzkit.red_witness import WITNESS_TREES_ENV, NestedWitnessError
-from tests.witness_marker import marker_above
 
 REQ = "REQ-0.1.0-01-01"
 SELECTOR = "tests.test_engine.EngineTests.test_double"
@@ -51,6 +45,25 @@ class EngineTests(unittest.TestCase):
 """
 
 
+def unittest_run(selector=SELECTOR, *, passed=True, **fields):
+    """Build the ARB receipt of a verbose unittest run, as `gz arb step` writes it."""
+    method = selector.rpartition(".")[2]
+    tail = f"{method} ({selector}) ... {'ok' if passed else 'FAIL'}\n\n"
+    if not passed:
+        tail += f"FAIL: {method} ({selector})\nAssertionError: 6 != 4\n\n"
+    tail += "Ran 1 test in 0.001s\n\n" + ("OK\n" if passed else "FAILED (failures=1)\n")
+    return {
+        "schema": "gzkit.arb.step_receipt.v1",
+        "run_id": "arb-step-unittest-fixture",
+        "exit_status": 0 if passed else 1,
+        "step": {"name": "unittest", "command": ["uv", "run", "-m", "unittest", selector, "-v"]},
+        "git": {"branch": "main", "commit": "c" * 40, "dirty": False},
+        "stdout_tail": "",
+        "stderr_tail": tail,
+        **fields,
+    }
+
+
 class ExecutionFixture(unittest.TestCase):
     @override
     def setUp(self):
@@ -69,30 +82,18 @@ class ExecutionFixture(unittest.TestCase):
         self.write("tests/test_engine.py", TEST)
 
     def write(self, name, content):
-        # newline="\n": these files are mutation targets whose EXACT bytes are
-        # digested and searched. Default text-mode translation would write CRLF
-        # on Windows, so a multi-line `Mutation.find` built from an LF literal
-        # would miss and the witness would read "invalid" instead of "killed".
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8", newline="\n")
         return path
 
     def run_proof(self):
+        """Record a passing run of the requirement's test."""
         return prove(
             self.root,
             self.brief,
             REQ,
-            source=Path("src/engine.py"),
-            selectors=[SELECTOR],
-            mutations=[
-                Mutation(
-                    find="return value * 2",
-                    replace="return value * 3",
-                    label="triples instead of doubles",
-                    expected_tests=[SELECTOR],
-                )
-            ],
+            receipt=unittest_run(),
             dispatch_scope=dispatch_validator_scope,
         )
 
@@ -102,7 +103,7 @@ class AcceptanceInputTests(ExecutionFixture):
         """AS-5: only explicitly nominated conditions affect this proof claim."""
         with patch(
             "gzkit.acceptance_execution._behavior_evidence",
-            return_value=({"control": "killed"}, True),
+            return_value=({"tests": [SELECTOR]}, [SELECTOR]),
         ):
             with patch.dict("os.environ", {"ENGINE_MODE": "one"}):
                 first = prove(
@@ -166,22 +167,13 @@ class AcceptanceInputTests(ExecutionFixture):
         )
         self.assertNotEqual(input_digest(self.root, self.brief), before)
 
-    def test_source_addition_change_and_removal_invalidate_without_git(self):
-        original = input_digest(self.root, self.brief)
-        added = self.write("src/new_dependency.py", "VALUE = 1\n")
-        addition = input_digest(self.root, self.brief)
-        self.assertNotEqual(addition, original)
-        added.write_text("VALUE = 2\n", encoding="utf-8")
-        self.assertNotEqual(input_digest(self.root, self.brief), addition)
-        added.unlink()
-        self.assertEqual(input_digest(self.root, self.brief), original)
-
-    def test_configured_source_root_is_included(self):
-        self.write(".gzkit.json", json.dumps({"paths": {"source_root": "application"}}))
-        self.write("application/engine.py", "VALUE = 1\n")
+    def test_a_change_to_code_or_tests_ages_no_proof(self):
+        """Operator ruling 2026-12-29: a check is owed again only when what it is of changes."""
         before = input_digest(self.root, self.brief)
-        self.write("application/engine.py", "VALUE = 2\n")
-        self.assertNotEqual(input_digest(self.root, self.brief), before)
+        self.write("src/engine.py", "def double(value):\n    return value + value\n")
+        self.write("src/another.py", "VALUE = 1\n")
+        self.write("tests/test_engine.py", TEST + "\n")
+        self.assertEqual(input_digest(self.root, self.brief), before)
 
     def test_unrelated_environment_does_not_invalidate_the_reviewed_inputs(self):
         """An ambient variable is not a reviewed input (GHI #989).
@@ -201,32 +193,6 @@ class AcceptanceInputTests(ExecutionFixture):
         with patch.dict("os.environ", {"CI": "true"}):
             self.assertEqual(input_digest(self.root, self.brief), before)
 
-    def test_a_reviewed_input_still_invalidates_under_a_changed_environment(self):
-        """Negative control: the guard still bites when an actual input changes.
-
-        Stability under ambient variables must not be bought by making the digest
-        insensitive. A real edit inside the audited population still moves it,
-        even while an unrelated variable is also changing.
-        """
-        with patch.dict("os.environ", {"ACCEPTANCE_TEST_FEATURE": "one"}):
-            before = input_digest(self.root, self.brief)
-        self.write("src/engine.py", "def double(value):\n    return value * 4\n")
-        with patch.dict("os.environ", {"ACCEPTANCE_TEST_FEATURE": "two"}):
-            self.assertNotEqual(input_digest(self.root, self.brief), before)
-
-    def test_digest_components_name_the_two_reviewed_terms(self):
-        """`digest_components` exposes which term moved, so a refusal can say so.
-
-        The refusal previously read "stale file contents" whichever term differed,
-        sending a reader to look for a file change that need not exist (GHI #989).
-        """
-        components = digest_components(self.root, self.brief)
-        self.assertEqual(set(components), {"files", "contract"})
-        self.write("src/engine.py", "def double(value):\n    return value * 5\n")
-        moved = digest_components(self.root, self.brief)
-        self.assertNotEqual(moved["files"], components["files"])
-        self.assertEqual(moved["contract"], components["contract"])
-
     def test_missing_requirement_declaration_cannot_shrink_obligations(self):
         self.brief.write_text(
             BRIEF.replace("- [ ] REQ-0.1.0-01-01", "- REQ-0.1.0-01-01"), encoding="utf-8"
@@ -241,35 +207,14 @@ class AcceptanceInputTests(ExecutionFixture):
         with self.assertRaisesRegex(ValueError, "roster disagrees"):
             canonical_obligations(self.root, self.brief)
 
-    def test_wrong_covering_selector_is_rejected_before_execution(self):
-        with patch("gzkit.acceptance_execution.run_mutation_sweep") as run:
-            with self.assertRaisesRegex(ValueError, "must cover"):
-                prove(
-                    self.root,
-                    self.brief,
-                    REQ,
-                    source=Path("src/engine.py"),
-                    selectors=["tests.test_engine.EngineTests.test_unrelated"],
-                    mutations=[
-                        Mutation(find="2", replace="3", label="wrong", expected_tests=[SELECTOR])
-                    ],
-                    dispatch_scope=dispatch_validator_scope,
-                )
-            run.assert_not_called()
-
-    def test_test_file_cannot_be_used_as_semantic_production_control(self):
-        with self.assertRaisesRegex(ValueError, "production source"):
+    def test_a_test_that_does_not_cover_the_requirement_is_refused(self):
+        other = "tests.test_engine.EngineTests.test_unrelated"
+        with self.assertRaisesRegex(ValueError, "must cover"):
             prove(
                 self.root,
                 self.brief,
                 REQ,
-                source=Path("tests/test_engine.py"),
-                selectors=[SELECTOR],
-                mutations=[
-                    Mutation(
-                        find="4", replace="6", label="changed oracle", expected_tests=[SELECTOR]
-                    )
-                ],
+                receipt=unittest_run(other),
                 dispatch_scope=dispatch_validator_scope,
             )
 
@@ -284,117 +229,53 @@ class AcceptanceInputTests(ExecutionFixture):
         self.assertNotEqual(input_digest(self.root, self.brief), before)
 
 
-class ExecutedBehaviorTests(ExecutionFixture):
-    def test_real_semantic_counterexample_is_killed_and_original_behavior_restored(self):
-        proof = self.run_proof()
+class RecordedTestRunTests(ExecutionFixture):
+    """Operator ruling 2026-12-29: gz records a test run; it runs no test and breaks no code."""
+
+    def prove(self, receipt, selectors=None):
+        return prove(
+            self.root,
+            self.brief,
+            REQ,
+            receipt=receipt,
+            selectors=selectors,
+            dispatch_scope=dispatch_validator_scope,
+        )
+
+    def test_a_passing_run_is_recorded_with_its_tests_and_commit(self):
+        proof = self.prove(unittest_run())
         payload = json.loads(proof.evidence)
-        self.assertTrue(proof.valid, proof.evidence)
-        self.assertEqual(payload["sweep"]["witnesses"][0]["outcome"], "killed")
-        self.assertIn("6 != 4", payload["sweep"]["witnesses"][0]["output_tail"])
-        self.assertEqual(payload["restored"]["executed_tests"], [SELECTOR])
-        self.assertEqual(
-            (self.root / "src/engine.py").read_text(encoding="utf-8"),
-            "def double(value):\n    return value * 2\n",
-        )
+        self.assertTrue(proof.valid)
+        self.assertEqual(proof.selectors, (SELECTOR,))
+        self.assertEqual(payload["receipt"], "arb-step-unittest-fixture")
+        self.assertEqual(payload["git"]["commit"], "c" * 40)
 
-    def test_hollow_test_passing_broken_production_is_invalid_proof(self):
-        self.write(
-            "tests/test_engine.py",
-            TEST.replace("self.assertEqual(double(2), 4)", "self.assertEqual(4, 4)"),
-        )
-        proof = self.run_proof()
-        self.assertFalse(proof.valid)
-        self.assertEqual(json.loads(proof.evidence)["sweep"]["witnesses"][0]["outcome"], "survived")
+    def test_recording_runs_nothing(self):
+        with patch("subprocess.run") as run, patch("subprocess.Popen") as opened:
+            self.assertTrue(self.prove(unittest_run()).valid)
+        run.assert_not_called()
+        opened.assert_not_called()
 
-    def test_always_refusing_implementation_cannot_satisfy_positive_baseline(self):
-        self.write("src/engine.py", "def double(value):\n    raise ValueError('refused')\n")
-        proof = self.run_proof()
-        self.assertFalse(proof.valid)
-        self.assertFalse(json.loads(proof.evidence)["sweep"]["baseline_green"])
+    def test_a_failed_run_is_no_proof_and_names_the_failure(self):
+        with self.assertRaisesRegex(ValueError, f"these tests failed: {SELECTOR}"):
+            self.prove(unittest_run(passed=False))
 
-    def test_runtime_error_in_nominated_test_is_not_semantic_proof(self):
-        proof = prove(
-            self.root,
-            self.brief,
-            REQ,
-            source=Path("src/engine.py"),
-            selectors=[SELECTOR],
-            mutations=[
-                Mutation(
-                    find="return value * 2",
-                    replace="return value + None",
-                    label="unusable runtime",
-                    expected_tests=[SELECTOR],
-                )
-            ],
-            dispatch_scope=dispatch_validator_scope,
-        )
-        self.assertFalse(proof.valid)
-        self.assertEqual(
-            json.loads(proof.evidence)["sweep"]["witnesses"][0]["outcome"], "inconclusive"
-        )
+    def test_a_named_test_that_did_not_run_is_no_proof(self):
+        other = "tests.test_engine.EngineTests.test_other"
+        with self.assertRaisesRegex(ValueError, f"did not run: {other}"):
+            self.prove(unittest_run(), [other])
 
-    def test_mutant_side_effect_invalidates_even_when_required_assertion_kills_it(self):
-        proof = prove(
-            self.root,
-            self.brief,
-            REQ,
-            source=Path("src/engine.py"),
-            selectors=[SELECTOR],
-            mutations=[
-                Mutation(
-                    find="return value * 2",
-                    replace="from pathlib import Path\n"
-                    "    Path('src/residue.py').write_text('x=1')\n"
-                    "    return value * 3",
-                    label="triples and leaves residue",
-                    expected_tests=[SELECTOR],
-                )
-            ],
-            dispatch_scope=dispatch_validator_scope,
-        )
-        evidence = json.loads(proof.evidence)
-        self.assertEqual(evidence["sweep"]["witnesses"][0]["outcome"], "killed")
-        self.assertNotEqual(evidence["input_before"], evidence["input_after"])
-        self.assertFalse(proof.valid)
+    def test_no_receipt_is_no_proof_and_says_how_to_get_one(self):
+        with self.assertRaisesRegex(ValueError, "gz arb step --name unittest"):
+            self.prove(None)
 
-
-class _SweepStoppedError(Exception):
-    """Raised by a fake sweep once it has recorded what it saw."""
-
-
-class ProofWitnessBoundTests(ExecutionFixture):
-    """GHI #1422: a BEHAVIOR proof mutates and tests its root, so it is a witness of it."""
-
-    def test_a_proof_of_a_tree_witnessed_above_is_refused_before_any_sweep(self):
-        # given a run inside a witness of this proof's root
-        with (
-            patch.dict(os.environ, marker_above((self.root,))),
-            patch("gzkit.acceptance_execution.run_mutation_sweep") as run,
+    def test_a_receipt_of_something_else_is_no_proof(self):
+        for fields in (
+            {"step": {"name": "echo", "command": ["echo", "OK"]}},
+            {"stderr_tail": "Ran 1 test in 0.001s\n\nOK\n"},
         ):
-            # when the proof is asked for
-            # then it is refused and no mutant runs
-            with self.assertRaises(NestedWitnessError):
-                self.run_proof()
-            run.assert_not_called()
-
-    def test_the_sweeps_test_runs_inherit_a_witness_of_the_root(self):
-        # given no witness above this run
-        seen: list[str] = []
-
-        def sweep(**_kwargs: object) -> None:
-            seen.append(os.environ.get(WITNESS_TREES_ENV, "[]"))
-            raise _SweepStoppedError
-
-        with patch.dict(os.environ), patch("gzkit.acceptance_execution.run_mutation_sweep", sweep):
-            os.environ.pop(WITNESS_TREES_ENV, None)
-            # when the proof's sweep runs
-            with self.assertRaises(_SweepStoppedError):
-                self.run_proof()
-            after = os.environ.get(WITNESS_TREES_ENV)
-        # then its test runs saw one witness, of this root, and the mark is gone after
-        self.assertEqual(json.loads(seen[0]), [[str(self.root.resolve())]])
-        self.assertIsNone(after)
+            with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, "names its tests"):
+                self.prove(unittest_run(**fields))
 
 
 class ExistingProofChannelTests(ExecutionFixture):

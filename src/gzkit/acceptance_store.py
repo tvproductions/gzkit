@@ -57,7 +57,6 @@ from gzkit.acceptance_errors import (
 from gzkit.acceptance_execution import (
     AcceptanceSource,
     canonical_obligations,
-    digest_components,
     execution_conditions_digest,
     input_digest,
 )
@@ -595,29 +594,16 @@ def bind_review(root: Path, obpi_id: str, receipt: dict[str, Any]) -> ReviewBind
 
 
 def _stale_review_message(root: Path, brief: AcceptanceSource, reviewed: str) -> str:
-    """Refuse without claiming a cause this function cannot establish (GHI #989).
-
-    The digest composes two terms -- the audited file roster and the contract --
-    and a review record carries only their composite. Which term moved is
-    therefore NOT derivable here, so the message does not guess: it says the
-    inputs are superseded, names the two terms that compose them, and prints
-    both digests so the reader can compare. The prior wording asserted "stale
-    file contents" whichever term differed, sending readers hunting for a file
-    change that need not exist -- twice in one session, against a tree that
-    `git status` reported clean.
+    """Refuse a review of a contract that has since changed, naming both digests.
 
     Returns:
-        The refusal message, naming both composing terms and printing the reviewed, current, files
-        and contract digest prefixes.
+        The refusal message, printing the reviewed and current digest prefixes.
 
     """
-    components = digest_components(root, brief)
     return (
-        "Review describes superseded acceptance inputs; re-review the current proof. "
-        f"Reviewed digest {reviewed[:12]}..., current {input_digest(root, brief)[:12]}.... "
-        f"The digest composes the audited files roster ({components['files'][:12]}...) "
-        f"and the contract ({components['contract'][:12]}...); compare both to see "
-        "which moved."
+        "Review describes superseded acceptance inputs: a requirement it judged has changed "
+        "since. Review the current one. "
+        f"Reviewed digest {reviewed[:12]}..., current {input_digest(root, brief)[:12]}..."
     )
 
 

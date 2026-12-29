@@ -14,8 +14,6 @@ from pathlib import Path
 from typing import Any, override
 from unittest import mock
 
-from gz_mutation_witness import Mutation
-
 from gzkit.acceptance import Proof, Review
 from gzkit.acceptance_errors import AcceptanceUninitializedError
 from gzkit.acceptance_execution import canonical_obligations, input_digest, prove
@@ -43,7 +41,7 @@ from gzkit.ledger import ledger_row
 from gzkit.work_package_fence import fenced_packages
 from tests.commands.common import CliRunner, _quick_init
 from tests.governance.test_catalog import seat_starts
-from tests.test_acceptance_execution import SELECTOR, ExecutionFixture
+from tests.test_acceptance_execution import ExecutionFixture, unittest_run
 from tests.test_order_ledger import _raised
 
 _PACKAGE = "WP-0001-loop"
@@ -323,12 +321,12 @@ class TestTheContract(_PackageCase):
         self._wp("evidence", _PACKAGE, "--oqe", "a commit")
         self.assertEqual(input_digest(self.root, resolve_brief(self.root, _PACKAGE)), before)
 
-    def test_a_source_change_makes_the_input_stale(self) -> None:
+    def test_a_source_change_ages_no_proof(self) -> None:
         self._init()
         before = input_digest(self.root, resolve_brief(self.root, _PACKAGE))
         Path("tests/changed.py").parent.mkdir(exist_ok=True)
         Path("tests/changed.py").write_text("x = 1\n", encoding="utf-8")
-        self.assertNotEqual(input_digest(self.root, resolve_brief(self.root, _PACKAGE)), before)
+        self.assertEqual(input_digest(self.root, resolve_brief(self.root, _PACKAGE)), before)
 
 
 class TestTheGate(_PackageCase):
@@ -1040,8 +1038,8 @@ class TestWhatBindsByMutation(unittest.TestCase):
                 self.assertEqual(binds_by_mutation(obligation), binds)
 
 
-class TestAMutationProof(ExecutionFixture):
-    """A real mutation sweep binds a catalog REQ's tests, in place of `@covers`."""
+class TestACatalogProof(ExecutionFixture):
+    """A passing test run proves a catalog REQ, with no `@covers` and no mutant."""
 
     def _contract(self) -> PackageContract:
         return PackageContract(
@@ -1053,40 +1051,21 @@ class TestAMutationProof(ExecutionFixture):
             }
         )
 
-    def _prove(self, replace: str) -> Proof:
-        return prove(
+    def test_a_passing_run_proves_a_catalog_req(self) -> None:
+        other = "tests.test_engine.EngineTests.test_uncovered"
+        proof = prove(
             self.root,
             self._contract(),
             _REQ,
-            source=Path("src/engine.py"),
-            selectors=[SELECTOR],
-            mutations=[
-                Mutation(
-                    find="return value * 2",
-                    replace=replace,
-                    label="mutant",
-                    expected_tests=[SELECTOR],
-                )
-            ],
+            receipt=unittest_run(other),
             dispatch_scope=dispatch_validator_scope,
         )
-
-    def test_killing_the_mutant_proves_a_catalog_req(self) -> None:
-        proof = self._prove("return value * 3")
         self.assertTrue(proof.valid, proof.evidence)
+        self.assertEqual(proof.selectors, (other,))
 
-    def test_a_surviving_mutant_proves_nothing(self) -> None:
-        self.assertFalse(self._prove("return 2 * value").valid)
-
-    def test_a_catalog_req_proof_still_needs_selectors(self) -> None:
-        with self.assertRaisesRegex(ValueError, "BEHAVIOR proof requires"):
-            prove(
-                self.root,
-                self._contract(),
-                _REQ,
-                source=Path("src/engine.py"),
-                dispatch_scope=dispatch_validator_scope,
-            )
+    def test_a_catalog_req_proof_needs_a_test_run(self) -> None:
+        with self.assertRaisesRegex(ValueError, "No proof"):
+            prove(self.root, self._contract(), _REQ, dispatch_scope=dispatch_validator_scope)
 
 
 if __name__ == "__main__":

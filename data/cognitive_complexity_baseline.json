@@ -2,16 +2,6 @@
   "_doc": "Drydock RO-9 tranche 4 witness (docs/governance/harbor-ro9-astral-toolchain.md § Ruled for tranche 4): every function the wheel ships whose cognitive complexity, scored by gzkit.complexity.cognitive over CPython's ast, exceeds the ceiling `.gzkit.json` declares (complexity.cognitive_ceiling, ruled 15), seeded 2026-10-22 when complexipy was retired (operator, verbatim: \"so, this is a poor replacement: \\\"complexipy\\\"\"; ruled by selection \"gzkit-owned, stdlib ast (Rec.)\"). Keyed by POSIX path and qualified name, never line. A shrink-ratchet that stays exact: `gz validate --complexity-ceiling` fails a new function over the ceiling, a held function above its row, a row above its function's score, a row whose function is gone and a row at or under the ceiling. Lower or delete a row with the refactor that earns it, and keep baseline_count in data/waiver_ratchet_registry.json equal to the rows.",
   "functions": [
     {
-      "file": "src/gzkit/acceptance_execution.py",
-      "function": "_file_roster",
-      "score": 16
-    },
-    {
-      "file": "src/gzkit/acceptance_execution.py",
-      "function": "prove",
-      "score": 17
-    },
-    {
       "file": "src/gzkit/acceptance_store.py",
       "function": "_live_proof_blockers",
       "score": 17

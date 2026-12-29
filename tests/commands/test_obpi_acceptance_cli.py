@@ -1,7 +1,6 @@
 """Acceptance exit codes cross the real process boundary (GHI #988).
 
-Proof controls execute temporary production code and documented unittest tests.
-Review receipts are explicitly synthetic transport fixtures; no agent judgment
+Test-run and review receipts are explicitly synthetic transport fixtures; no agent judgment
 is claimed by these process/ledger integration checks.
 """
 
@@ -14,7 +13,7 @@ from pathlib import Path
 from typing import override
 
 from gzkit.acceptance import Proof
-from tests.test_acceptance_execution import REQ, SELECTOR, TEST, ExecutionFixture
+from tests.test_acceptance_execution import REQ, TEST, ExecutionFixture, unittest_run
 from tests.test_acceptance_store import OBPI, captured_receipt
 
 
@@ -37,24 +36,6 @@ class TestAcceptanceProcessExit(ExecutionFixture):
             **os.environ,
             "GZKIT_ARB_RECEIPTS_ROOT": str(self.root / "artifacts/receipts"),
         }
-        self.controls = self.write(
-            "controls.json",
-            json.dumps(
-                {
-                    "req_id": REQ,
-                    "source": "src/engine.py",
-                    "selectors": [SELECTOR],
-                    "mutations": [
-                        {
-                            "find": "return value * 2",
-                            "replace": "return value * 3",
-                            "label": "tripling violates doubling",
-                            "expected_tests": [SELECTOR],
-                        }
-                    ],
-                }
-            ),
-        )
 
     def cli(self, *arguments, console_script=False):
         """Invoke the installed entrypoint without replacing parser or handlers."""
@@ -92,16 +73,17 @@ class TestAcceptanceProcessExit(ExecutionFixture):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(json.loads(result.stdout)["author_id"], "implementer-session")
 
+    def record(self, receipt):
+        """Ask the command to record a requirement's proof from one test-run receipt."""
+        self.write(f"artifacts/receipts/{receipt['run_id']}.json", json.dumps(receipt))
+        return self.cli("prove", "--req", REQ, "--receipt", receipt["run_id"])
+
     def prove(self):
         self.initialize()
-        result = self.cli("prove", "--spec", str(self.controls))
+        result = self.record(unittest_run())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         payload = json.loads(result.stdout)
         self.assertTrue(payload["valid"], result.stdout)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(
-            (self.root / "src/engine.py").read_text(encoding="utf-8"),
-            "def double(value):\n    return value * 2\n",
-        )
         return Proof.model_validate(payload)
 
     def import_review(self, proof, stage, **kwargs):
@@ -136,20 +118,16 @@ class TestAcceptanceProcessExit(ExecutionFixture):
                 self.assertEqual(result.returncode, 3, result.stdout)
                 self.assertEqual((self.root / ".gzkit/ledger.jsonl").read_bytes(), before)
 
-    def test_documented_semantic_proof_exits_zero_and_surviving_control_exits_three(self):
+    def test_a_passing_run_exits_zero_and_a_failed_one_exits_three_recording_nothing(self):
         self.prove()
-        spec = json.loads(self.controls.read_text(encoding="utf-8"))
-        spec["mutations"][0]["replace"] = "return 2 * value"
-        self.controls.write_text(json.dumps(spec), encoding="utf-8")
-        result = self.cli("prove", "--spec", str(self.controls))
-        payload = json.loads(result.stdout)
-        self.assertFalse(payload["valid"])
+        before = (self.root / ".gzkit/ledger.jsonl").read_bytes()
+        result = self.record(unittest_run(passed=False))
         self.assertEqual(result.returncode, 3, result.stdout)
-        witness = json.loads(payload["evidence"])["sweep"]["witnesses"][0]
-        self.assertEqual(witness["outcome"], "survived")
+        self.assertIn("these tests failed", result.stdout)
+        self.assertEqual((self.root / ".gzkit/ledger.jsonl").read_bytes(), before)
 
     def test_rejected_proof_request_exits_three(self):
-        result = self.cli("prove", "--spec", str(self.controls), "--json")
+        result = self.cli("prove", "--req", REQ, "--json")
         self.assertIn("error", json.loads(result.stdout))
         self.assertEqual(result.returncode, 3, result.stdout)
 
