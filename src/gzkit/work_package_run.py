@@ -12,7 +12,7 @@ requirement across packages and at every counter: a raised `revision` is an edit
 clarification and resets no count (REQ-0024), so a new package starts where the last one
 stopped. Past the bound new work is a REQ that supersedes it, whose count starts clean.
 A subject's first dispatch is free, a review anywhere in its package arms it, and each
-later implementing dispatch is a fix cycle. The cycle past `MAX_REVIEW_FIX_CYCLES` is
+later implementing dispatch is a rework. The cycle past `MAX_REVIEW_REWORKS` is
 refused whatever was ruled.
 
 An unblock must name an exit when its block found a subject newly at the bound. A hold
@@ -86,7 +86,7 @@ from gzkit.order_ledger import (
     order_rows,
     order_state,
 )
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.work_package_ledger import (
     OPERATOR_WORDS_FLAGS,
     Hold,
@@ -442,8 +442,8 @@ def run_positions(catalog: Catalog, ledger: Ledger) -> list[RunPosition]:
     return [position for position in (*packages, *orders) if position is not None]
 
 
-def count_fix_cycles(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
-    """Count each requirement's fix cycles from `(package, subject, role)` rows, oldest first.
+def count_reworks(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
+    """Count each requirement's reworks from `(package, subject, role)` rows, oldest first.
 
     A subject `REQ-id@revision` is counted as its requirement, since a raised counter resets
     no count (REQ-0024); an order, which carries no counter, is its own subject.
@@ -456,7 +456,7 @@ def count_fix_cycles(rows: Iterable[tuple[str, str, str]]) -> dict[str, int]:
     dispatch is not a review and arms nothing.
 
     Returns:
-        Each requirement's fix cycles, keyed by its id without a revision.
+        Each requirement's reworks, keyed by its id without a revision.
 
     """
     cycles: dict[str, int] = {}
@@ -783,9 +783,9 @@ def record_work_package_dispatch(
         if request.order is not None:
             _check_not_stopped(ledger, package.id, request.order)
         rows = [*_dispatch_rows(ledger), (package.id, subject, request.role)]
-        if count_fix_cycles(rows)[_requirement(subject)] > MAX_REVIEW_FIX_CYCLES:
+        if count_reworks(rows)[_requirement(subject)] > MAX_REVIEW_REWORKS:
             _refuse(
-                f"{subject} has used the bound of {MAX_REVIEW_FIX_CYCLES} fix cycles; no "
+                f"{subject} has used the bound of {MAX_REVIEW_REWORKS} reworks; no "
                 f"further repair cycle runs. Block and take an exit: {', '.join(EXITS)}."
             )
     event = WorkPackageDispatchedEvent.model_validate(
@@ -1272,7 +1272,7 @@ def _block_event(
         else frozen_baseline(ledger, package.id)
     )
     subjects = list(starmap(_req_subject, sorted(baseline.items())))
-    counted = count_fix_cycles(_dispatch_rows(ledger))
+    counted = count_reworks(_dispatch_rows(ledger))
     cycles = {subject: counted.get(_requirement(subject), 0) for subject in subjects}
     unblocks = _run_rows(ledger, "work_package_unblocked", package.id, order)
     covered, held = _settled(unblocks)
@@ -1287,13 +1287,13 @@ def _block_event(
             "order": order,
             "reason": request.reason.strip(),
             "next_operator_action": request.next_action.strip(),
-            "fix_cycles": cycles,
+            "reworks": cycles,
             "refutations": {
                 subject: refutations.get(_requirement(subject), 0) for subject in cycles
             },
-            "bound": MAX_REVIEW_FIX_CYCLES,
+            "bound": MAX_REVIEW_REWORKS,
             "at_bound": [
-                s for s, n in cycles.items() if n >= MAX_REVIEW_FIX_CYCLES and s not in covered
+                s for s, n in cycles.items() if n >= MAX_REVIEW_REWORKS and s not in covered
             ],
             "held": sorted(held),
             "exits_used": [
@@ -1459,7 +1459,7 @@ def _check_exit_applies(package: WorkPackage, exit_taken: str, subjects: list[st
     """Refuse an exit with nothing at the bound, `terminate` excepted.
 
     `terminate` is the full stop, so the operator holds it on any block:
-    the review-round limit stops a package with no subject at the fix-cycle bound.
+    the review-round limit stops a package with no subject at the rework bound.
     """
     if not subjects and exit_taken != "terminate":
         _refuse(f"Nothing is at the bound on {package.id}; exit {exit_taken!r} does not apply.")
@@ -1676,7 +1676,7 @@ def _check_exits(
     *,
     catalog: Catalog,
 ) -> list[str]:
-    """Check the exit, the operator's ruling at the fix-cycle bound alone.
+    """Check the exit, the operator's ruling at the rework bound alone.
 
     Returns:
         The at-bound subjects the exit settles; none on any other answer.
@@ -1686,7 +1686,7 @@ def _check_exits(
         if request.exit_taken is not None or request.req is not None:
             _refuse(
                 "An exit is the operator's ruling on the operator's decision owed, the "
-                f"fix-cycle bound escalated; a {answer} "
+                f"rework bound escalated; a {answer} "
                 f"answer on a {hold.trigger} stop takes none. Run it again without --exit and "
                 f"--req: {hold.lift()}."
             )

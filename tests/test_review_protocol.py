@@ -12,7 +12,7 @@ from typing import Any
 
 from gzkit.acceptance import Obligation, Readiness, assess_readiness
 from gzkit.pipeline_runtime import (
-    MAX_REVIEW_FIX_CYCLES,
+    MAX_REVIEW_REWORKS,
     REVIEW_MODEL_MAP,
     DispatchRecord,
     DispatchState,
@@ -672,7 +672,7 @@ class TestHandleReviewCycle(unittest.TestCase):
             stage="stage2",
         )
         state = _make_dispatch_state(num_tasks=1)
-        for _ in range(MAX_REVIEW_FIX_CYCLES):
+        for _ in range(MAX_REVIEW_REWORKS):
             action = handle_review_cycle(
                 state, 0, self._passing_spec(), self._passing_quality(), acceptance=readiness
             )
@@ -746,19 +746,19 @@ class TestHandleReviewCycle(unittest.TestCase):
         self.assertEqual(action, "fix")
 
     # -----------------------------------------------------------------------
-    # Blocked paths (MAX_REVIEW_FIX_CYCLES exceeded)
+    # Blocked paths (MAX_REVIEW_REWORKS exceeded)
     # -----------------------------------------------------------------------
 
     def test_spec_fails_after_max_cycles_returns_blocked(self):
         state = _make_dispatch_state(num_tasks=1)
         # Pre-fill review_fix_count to the maximum
-        state.records[0].review_fix_count = MAX_REVIEW_FIX_CYCLES
+        state.records[0].review_fix_count = MAX_REVIEW_REWORKS
         action = handle_review_cycle(state, 0, self._blocking_spec(), None, acceptance=_READY)
         self.assertEqual(action, "blocked")
 
     def test_quality_fails_after_max_cycles_returns_blocked(self):
         state = _make_dispatch_state(num_tasks=1)
-        state.records[0].review_fix_count = MAX_REVIEW_FIX_CYCLES
+        state.records[0].review_fix_count = MAX_REVIEW_REWORKS
         action = handle_review_cycle(
             state, 0, self._passing_spec(), self._blocking_quality(), acceptance=_READY
         )
@@ -825,12 +825,12 @@ class TestHandleReviewCycle(unittest.TestCase):
         self.assertEqual(state.records[2].review_fix_count, 0)
 
     # -----------------------------------------------------------------------
-    # MAX_REVIEW_FIX_CYCLES constant sanity check
+    # MAX_REVIEW_REWORKS constant sanity check
     # -----------------------------------------------------------------------
 
-    def test_max_review_fix_cycles_is_positive_int(self):
-        self.assertIsInstance(MAX_REVIEW_FIX_CYCLES, int)
-        self.assertGreater(MAX_REVIEW_FIX_CYCLES, 0)
+    def test_max_review_reworks_is_positive_int(self):
+        self.assertIsInstance(MAX_REVIEW_REWORKS, int)
+        self.assertGreater(MAX_REVIEW_REWORKS, 0)
 
 
 class TestAcceptancePromptOutputContract(unittest.TestCase):

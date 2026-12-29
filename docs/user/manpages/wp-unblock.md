@@ -93,14 +93,14 @@ reads as not after it. A change order is read from the package's `work_package_c
 rows since the stop, never typed. Evidence flags an answer does not cite are refused.
 
 The exits belong to the operator's ruling on the operator's decision owed, the
-fix-cycle bound escalated; every other answer refuses `--exit` and
+rework bound escalated; every other answer refuses `--exit` and
 `--req`. There, a block with no subject newly at the bound clears on the ruling
 alone, and an exit is refused unless a held subject is open to one. A block with one
 names one exit, and no exit opens a further repair cycle:
 
 | Exit | Meaning |
 |------|---------|
-| `reopen` | The REQ at the bound changes through a reopening, which takes a new package. Usable once per requirement, across packages. The package takes no further repair. The exit reports an act on record since the block and performs none (REQ-0026): for a catalog REQ, a [`gz catalog reopen`](catalog-reopen.md) naming it; for a repair REQ, which has no outcome to reopen, a REQ written with [`gz wp req new --supersedes`](wp-req-new.md) that supersedes it, once the store holds it in its last booked form. One started before the block counts where its store write had failed and `--resume` finished it since: the block records which were unwritten. Without one the exit is refused, naming the verb. The new work is a REQ that supersedes this one: [`gz catalog edit`](catalog-edit.md) only clarifies a REQ, and the revision it raises gives no clean count of fix cycles (REQ-0024) |
+| `reopen` | The REQ at the bound changes through a reopening, which takes a new package. Usable once per requirement, across packages. The package takes no further repair. The exit reports an act on record since the block and performs none (REQ-0026): for a catalog REQ, a [`gz catalog reopen`](catalog-reopen.md) naming it; for a repair REQ, which has no outcome to reopen, a REQ written with [`gz wp req new --supersedes`](wp-req-new.md) that supersedes it, once the store holds it in its last booked form. One started before the block counts where its store write had failed and `--resume` finished it since: the block records which were unwritten. Without one the exit is refused, naming the verb. The new work is a REQ that supersedes this one: [`gz catalog edit`](catalog-edit.md) only clarifies a REQ, and the revision it raises gives no clean count of reworks (REQ-0024) |
 | `departure` | A bounded claim on the REQ at the bound, a waiver recorded through `gz wp change --rung departure` since the block. The package carries on; the REQ takes no further repair |
 | `hold` | The block clears; the subjects at the bound take no further repair, other subjects continue, and a held subject stays open to a later exit |
 | `terminate` | The package takes no further repair and closes through Gate 5: a work package by `gz wp close --decision terminate`; with `--order`, the order stops and closes by `gz wp order close --decision terminate`, its repair package closing with no decision of its own once its orders have |
@@ -231,7 +231,7 @@ REQ-0007-resume@2 at the bound; name an exit: reopen, departure, hold, terminate
 $ uv run gz wp unblock WP-0001-loop --operator-text "hold it" --attestor g0 --exit hold
 Unblocked WP-0001-loop: operator-ruling by exit hold.
 $ uv run gz wp dispatch WP-0001-loop --role Implementer --model sonnet --req REQ-0007-resume
-REQ-0007-resume@2 has used the bound of 2 fix cycles; no further repair cycle runs. Block
+REQ-0007-resume@2 has used the bound of 2 reworks; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```
 

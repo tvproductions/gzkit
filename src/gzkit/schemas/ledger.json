@@ -2960,7 +2960,6 @@
         "work_package",
         "reason",
         "next_operator_action",
-        "fix_cycles",
         "refutations",
         "bound",
         "at_bound",
@@ -2984,7 +2983,7 @@
         "refutations": {
           "type": "object"
         },
-        "fix_cycles": {
+        "reworks": {
           "type": "object"
         },
         "bound": {

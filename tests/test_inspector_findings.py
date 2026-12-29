@@ -1244,7 +1244,7 @@ class _OperatorClearCase(_FindingsCase):
         )  # fmt: skip
         block = WorkPackageBlockedEvent.model_validate(
             {"event": "work_package_blocked", "id": _ORDER, "work_package": _PACKAGE,
-             "order": _ORDER, "reason": "The tag was found advisory.", "fix_cycles": {},
+             "order": _ORDER, "reason": "The tag was found advisory.", "reworks": {},
              "next_operator_action": "Authorize the remedy.", "refutations": {}, "bound": 0,
              "at_bound": (), "held": (), "exits_used": (), "reopened": (),
              "trigger": "tag-discrepancy", "reach": "surface", "resolver": "coordinator",

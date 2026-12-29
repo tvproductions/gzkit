@@ -47,7 +47,7 @@ An edit to any other field is refused, naming the route that changes it or that 
 
 - **A clarification.** An edit to a requirement's `statement` or `criteria` clarifies the text
   with the obligation unchanged. It raises the counter, the field stored as `revision`, by one,
-  and resets neither proof, nor the approval in force, nor the fix-cycle count. A changed
+  and resets neither proof, nor the approval in force, nor the rework count. A changed
   obligation is a new requirement that supersedes the old: `gz catalog req --supersedes`, or
   `gz wp req new --supersedes` for a repair requirement.
 - **A renewal.** An edit to an approved outcome's `statement`, or one of `member_of` that takes

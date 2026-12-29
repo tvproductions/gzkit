@@ -740,9 +740,9 @@ class TestStage2ReviewDispatchContract(unittest.TestCase):
         self.assertEqual(action, "fix")
         self.assertEqual(state.records[0].review_fix_count, 1)
 
-    def test_review_cycle_blocked_after_max_fix_cycles(self):
-        """handle_review_cycle returns 'blocked' after MAX_REVIEW_FIX_CYCLES."""
-        from gzkit.pipeline_runtime import MAX_REVIEW_FIX_CYCLES, handle_review_cycle
+    def test_review_cycle_blocked_after_max_reworks(self):
+        """handle_review_cycle returns 'blocked' after MAX_REVIEW_REWORKS."""
+        from gzkit.pipeline_runtime import MAX_REVIEW_REWORKS, handle_review_cycle
         from gzkit.roles import (
             ReviewFinding,
             ReviewFindingSeverity,
@@ -766,8 +766,8 @@ class TestStage2ReviewDispatchContract(unittest.TestCase):
             summary="Fails spec",
         )
 
-        # Exhaust fix cycles
-        for _ in range(MAX_REVIEW_FIX_CYCLES):
+        # Exhaust reworks
+        for _ in range(MAX_REVIEW_REWORKS):
             action = handle_review_cycle(state, 0, spec_fail, None, acceptance=_READY)
             self.assertEqual(action, "fix")
 
@@ -836,7 +836,7 @@ class TestStage2ReviewDispatchContract(unittest.TestCase):
         self.assertTrue(state.is_finished)
         self.assertEqual(state.completed_count, 2)
 
-    def test_fix_cycle_redispatches_implementer_with_findings(self):
+    def test_rework_redispatches_implementer_with_findings(self):
         """After review returns 'fix', implementer is redispatched; review runs again."""
         from gzkit.pipeline_runtime import handle_review_cycle, should_dispatch_review
         from gzkit.roles import (

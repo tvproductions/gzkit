@@ -10,7 +10,7 @@ import json
 import unittest
 
 from gzkit.pipeline_runtime import (
-    MAX_VERIFICATION_FIX_CYCLES,
+    MAX_VERIFICATION_REWORKS,
     VerificationOutcome,
     VerificationPlan,
     VerificationResult,
@@ -588,8 +588,8 @@ class TestVerificationModels(unittest.TestCase):
 class TestConstants(unittest.TestCase):
     """Test verification dispatch constants."""
 
-    def test_max_fix_cycles(self) -> None:
-        self.assertEqual(MAX_VERIFICATION_FIX_CYCLES, 1)
+    def test_max_reworks(self) -> None:
+        self.assertEqual(MAX_VERIFICATION_REWORKS, 1)
 
 
 # ---------------------------------------------------------------------------

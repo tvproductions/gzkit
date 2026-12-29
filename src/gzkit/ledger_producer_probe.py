@@ -77,7 +77,7 @@ from gzkit.ledger_producer_probe_errors import (
     WriterRecordCountError,
 )
 from gzkit.models.catalog import CATALOG_FILES, Catalog, load_catalog
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.registries import registry_path
 
 if TYPE_CHECKING:
@@ -1513,7 +1513,7 @@ def _observe_tag_clear(
 
     _seat_hung_and_ended(catalog, ledger, tag_id, hanging)
     tag_out.record_tag_clearance(ledger, tag_id, mx_session_id=_AUTHOR)
-    restorer = str(
+    restoration = str(
         run.record_work_package_dispatch(
             catalog,
             ledger,
@@ -1533,9 +1533,9 @@ def _observe_tag_clear(
             catalog,
             ledger,
             tag_id,
-            restorer,
+            restoration,
             "off",
-            stamped_id=restorer,
+            stamped_id=restoration,
             mx_session_id=_AUTHOR,
             read_refutations=lambda _order: {},
         )
@@ -1551,7 +1551,7 @@ def _observe_tag_clear(
     if not isinstance(event, TagClearedEvent):
         msg = "Writer persisted the wrong event type"
         raise TypeError(msg)
-    if (event.id, event.dispatch_id, event.hanging_dispatch_id) != (tag_id, restorer, hanging):
+    if (event.id, event.dispatch_id, event.hanging_dispatch_id) != (tag_id, restoration, hanging):
         msg = "Clear record disagrees with the tag and its two dispatches"
         raise ValueError(msg)
     return ProducerObservation(
@@ -1662,7 +1662,7 @@ def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
     ledger = Ledger(ledger_path)
     _commence_delivery(catalog, ledger)
     seated = ledger_path.read_bytes()
-    roles = (run.IMPLEMENTER, "SpecReviewer") * (MAX_REVIEW_FIX_CYCLES + 1)
+    roles = (run.IMPLEMENTER, "SpecReviewer") * (MAX_REVIEW_REWORKS + 1)
     for role in roles:
         run.record_work_package_dispatch(
             catalog,
@@ -1684,9 +1684,9 @@ def _probe_work_package_run(root: Path, event_type: str) -> ProducerObservation:
     )
     _expect_refusal(
         lambda: run.record_work_package_dispatch(catalog, ledger, past_the_bound),
-        "the fix cycle past the bound",
+        "the rework past the bound",
         wpl.WorkPackageLedgerError,
-        reason="fix cycles",
+        reason="reworks",
     )
     block = run.BlockRequest(
         trigger="operator-decision", work_package=_WORK_PACKAGE, reason=_AUTHOR, next_action=_AUTHOR

@@ -174,7 +174,7 @@ Feature: Subagent pipeline dispatch lifecycle
     Then review should not be dispatched for task 1
 
   @dispatch @review
-  Scenario: Critical spec finding triggers fix cycle
+  Scenario: Critical spec finding triggers rework
     Given a dispatch state with 1 task and 2 allowed paths
     And task 1 is dispatched
     When task 1 returns DONE
@@ -183,7 +183,7 @@ Feature: Subagent pipeline dispatch lifecycle
     And task 1 review fix count is 1
 
   @dispatch @review
-  Scenario: Review blocked after max fix cycles
+  Scenario: Review blocked after max reworks
     Given a dispatch state with 1 task and 2 allowed paths
     And task 1 is dispatched
     When task 1 returns DONE

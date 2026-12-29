@@ -49,7 +49,7 @@ evidence, and the one field the decision names:
 - `redirect` carries `--superseded-by`, an order of the same package already opened
   with [`gz wp order new`](wp-order-new.md) and not yet frozen. Rework
   freezes this order's REQ again in that order; a remodel freezes a new REQ carrying
-  `supersedes`. The REQ's fix-cycle count follows it.
+  `supersedes`. The REQ's rework count follows it.
 - `pause` carries `--revisit-condition`: the order is deferred until it holds.
 - `terminate` carries nothing more: the order is withdrawn, never delivered, and its
   REQs return to the package unbound.

@@ -234,7 +234,7 @@ class _TurnoverCase(unittest.TestCase):
                 "order": order,
                 "reason": "r",
                 "next_operator_action": "n",
-                "fix_cycles": {},
+                "reworks": {},
                 "refutations": {},
                 "bound": 2,
                 "at_bound": [],

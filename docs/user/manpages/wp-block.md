@@ -36,7 +36,7 @@ never from the caller (after the ruling and the contractor-kit record's C4):
 | `out-of-specification` | the order | the operator | a performer or the coordinator |
 | `destructive` (a deletion, history-rewrite or force-push) | the order | the operator | a performer or the coordinator |
 | `scope-change` | the package | the operator | a performer or the coordinator |
-| `operator-decision` (the fix-cycle bound escalated) | the order, or the package with no order | the operator | the coordinator |
+| `operator-decision` (the rework bound escalated) | the order, or the package with no order | the operator | the coordinator |
 | `tag-discrepancy` | the tag's surface | the coordinator | the tag clear that finds it out of position |
 | `surveillance-hold` | the surface | the coordinator | refused until O8 builds the surveillant |
 | `inspector-deficiency` | the order | the inspector | booked by the import of a refuted (I) review alone, from its bound QAI dispatch, and refused here from every caller; it admits its order's rework, the performer's dispatch, its entries and the writes inside the sealed footprint |
@@ -84,7 +84,7 @@ answer this stop alone, and `--json`'s `ts` is the same
 booking, the row the ledger committed (GHI #1420).
 
 The verb books one `work_package_blocked` event. The runtime writes the facts into
-it from the ledger: each subject's fix cycles, the bound, the subjects newly at the
+it from the ledger: each subject's reworks, the bound, the subjects newly at the
 bound, the subjects a hold left open, the exits the package has used, and any baseline REQ already reopened in
 any package. An escalation may carry the agent's recommendation, and these
 facts sit beside it. A blocked package takes no dispatch until `gz wp unblock`
@@ -104,7 +104,7 @@ are still dispatched and moved, and under a package or surface stop those it
 reaches are held too. A repair package's run is its orders', so its block names
 the order, and one that does not is refused with exit 3.
 
-While a package is blocked, the production-write fence applies across the whole tree, because a package names no paths (GHI #1206). The pre-commit guard refuses a commit that adds or changes a file under `src/`, and it is on in the hangar and in safe mode. The write hook refuses an edit tool's write there, and is advisory in those two modes. Deletions and `tests/**` stay open. A package stopped by an exit holds the same fence. A subject at the fix-cycle bound does not, because the last admitted cycle must still land, and neither does a hold, which stops only the held subjects; `gz wp dispatch` still refuses both. The state is read from the ledger, and a ledger that cannot be read fences the tree; where the row the holding read cannot parse is a tag-out log row, or the acceptance row that books an order's carried tags, the refusal carries that read's own words, naming the `gz ledger correct` void that recovers it.
+While a package is blocked, the production-write fence applies across the whole tree, because a package names no paths (GHI #1206). The pre-commit guard refuses a commit that adds or changes a file under `src/`, and it is on in the hangar and in safe mode. The write hook refuses an edit tool's write there, and is advisory in those two modes. Deletions and `tests/**` stay open. A package stopped by an exit holds the same fence. A subject at the rework bound does not, because the last admitted cycle must still land, and neither does a hold, which stops only the held subjects; `gz wp dispatch` still refuses both. The state is read from the ledger, and a ledger that cannot be read fences the tree; where the row the holding read cannot parse is a tag-out log row, or the acceptance row that books an order's carried tags, the refusal carries that read's own words, naming the `gz ledger correct` void that recovers it.
 
 An order holds the same fence: one commenced or accepted that is
 held, accepted, or stopped by an exit on it fences the whole tree, and the
@@ -126,7 +126,7 @@ $ uv run gz wp block WP-0001-loop --trigger operator-decision --reason "REQ refu
 Blocked WP-0001-loop on the operator: rule on the exit
   trigger: operator-decision, holding the package
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-0007-resume@2: 2
+  reworks (bound 2): REQ-0007-resume@2: 2
   refutations: REQ-0007-resume@2: 0
   at the bound: REQ-0007-resume@2
   held: none
@@ -142,7 +142,7 @@ $ uv run gz wp block RP-0001-stamp --order RO-0001-import --trigger operator-dec
 Blocked order RO-0001-import of RP-0001-stamp on the operator: rule on REQ-0001-import
   trigger: operator-decision, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-0001-import@1: 0
+  reworks (bound 2): REQ-0001-import@1: 0
   refutations: REQ-0001-import@1: 0
   at the bound: none
   held: none
@@ -165,7 +165,7 @@ Blocked order RO-0001-import of RP-0001-stamp on the coordinator: amend the
 procedure
   trigger: unclear-procedure, holding the order
   stop booked at: 2026-11-29T09:37:44.438302+00:00
-  fix cycles (bound 2): REQ-0001-import@1: 0
+  reworks (bound 2): REQ-0001-import@1: 0
   refutations: REQ-0001-import@1: 0
   at the bound: none
   held: none

@@ -156,10 +156,10 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
     """Register ``gz wp dispatch``, ``block`` and ``unblock``."""
     p_dispatch = wp_commands.add_parser(
         "dispatch",
-        help="Record a dispatch on a package or order, holding the fix-cycle bound",
+        help="Record a dispatch on a package or order, holding the rework bound",
         description=(
             "Record one dispatch on a work package's or an order's run. The cycle past\n"
-            "the fix-cycle bound is refused whatever was ruled (GHI #1200). The dispatch\n"
+            "the rework bound is refused whatever was ruled (GHI #1200). The dispatch\n"
             "is bound to a minted id and its intended root; put the printed line in\n"
             "the dispatched agent's prompt. --void abandons\n"
             "a booked dispatch, refused from a subagent's call. --order\n"
@@ -283,7 +283,7 @@ def _register_wp_run(wp_commands: argparse._SubParsersAction[StableArgumentParse
         help="Book a stop: a package or order awaits its resolver",
         description=(
             "Book a stop on its trigger. The runtime writes\n"
-            "the fix-cycle count, the exits used, and the stop's reach and resolver,\n"
+            "the rework count, the exits used, and the stop's reach and resolver,\n"
             "read from its trigger, so the facts are not the agent's. --order holds\n"
             "that order alone; a repair package's stop names its order\n"
             ". The coordinator's unstamped call names --order; a\n"

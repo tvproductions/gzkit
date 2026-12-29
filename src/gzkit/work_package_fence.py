@@ -28,7 +28,7 @@ took a stopping exit is held whole whatever remedy stands.
 
 Three refusals of `gz wp dispatch` are not fenced. A package not yet commenced has
 not been worked, so nothing re-enters; it is fenced only while blocked or stopped.
-The other two cannot be told from admitted work. A subject at the fix-cycle bound:
+The other two cannot be told from admitted work. A subject at the rework bound:
 the ledger shows the same rows while the last admitted cycle runs and after it
 ends. A held subject: the ruling stops only that subject, and a write names none.
 

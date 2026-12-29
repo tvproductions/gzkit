@@ -189,7 +189,7 @@ class TestRunVerbs(_RunCase):
     def test_a_block_records_the_count_and_an_unblock_clears_it(self) -> None:
         self.assertEqual(self._dispatch("Implementer"), 0)
         self.assertEqual(self._block(), 0)
-        self.assertEqual(_rows("work_package_blocked")[0]["fix_cycles"], {"REQ-0001-stamp@1": 0})
+        self.assertEqual(_rows("work_package_blocked")[0]["reworks"], {"REQ-0001-stamp@1": 0})
         self.assertEqual(self._dispatch("SpecReviewer"), 3)
         args = [
             "wp",

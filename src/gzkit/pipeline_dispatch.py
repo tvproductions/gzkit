@@ -152,7 +152,7 @@ class DispatchRecord(BaseModel):
     dispatch_count: int = Field(0, description="Number of dispatch attempts")
     result: HandoffResult | None = Field(None, description="Subagent result if completed")
     concerns: list[str] = Field(default_factory=list, description="Accumulated concerns")
-    review_fix_count: int = Field(0, description="Number of review fix cycles")
+    review_fix_count: int = Field(0, description="Number of review reworks")
 
 
 class DispatchState(BaseModel):
@@ -433,7 +433,7 @@ def advance_dispatch(state: DispatchState, task_index: int) -> int | None:
 # Two-stage review protocol (OBPI-0.18.0-03)
 # ---------------------------------------------------------------------------
 
-MAX_REVIEW_FIX_CYCLES = 2
+MAX_REVIEW_REWORKS = 2
 
 REVIEW_MODEL_MAP: dict[TaskComplexity, str] = {
     TaskComplexity.SIMPLE: "sonnet",
@@ -854,13 +854,13 @@ def handle_review_cycle(
 
     if review_blocks_advancement(spec_result):
         record.review_fix_count += 1
-        if record.review_fix_count > MAX_REVIEW_FIX_CYCLES:
+        if record.review_fix_count > MAX_REVIEW_REWORKS:
             return "blocked"
         return "fix"
 
     if quality_result is not None and review_blocks_advancement(quality_result):
         record.review_fix_count += 1
-        if record.review_fix_count > MAX_REVIEW_FIX_CYCLES:
+        if record.review_fix_count > MAX_REVIEW_REWORKS:
             return "blocked"
         return "fix"
 
@@ -871,7 +871,7 @@ def handle_review_cycle(
         or acceptance.open_findings
     ):
         record.review_fix_count += 1
-        if record.review_fix_count > MAX_REVIEW_FIX_CYCLES:
+        if record.review_fix_count > MAX_REVIEW_REWORKS:
             return "blocked"
         return "fix"
 

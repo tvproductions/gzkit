@@ -20,7 +20,7 @@ from gzkit.order_ledger import (
     order_state,
     order_took_stopping_exit,
 )
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.pipeline_stage_fence import frozen_order_write_refusal, work_package_write_refusal
 from gzkit.work_package_fence import (
     FencedPackage,
@@ -133,7 +133,7 @@ class _OrderRun(_OrderCase):
         return str(raised)
 
     def reach_the_bound(self) -> None:
-        for _ in range(MAX_REVIEW_FIX_CYCLES):
+        for _ in range(MAX_REVIEW_REWORKS):
             self.dispatch()
             self.dispatch("SpecReviewer")
         self.dispatch()
@@ -208,7 +208,7 @@ class DispatchOnAnOrder(_OrderRun):
             lambda: self.dispatch(order="RO-0003-other", req="REQ-0003-other"),
         )
 
-    def test_the_fix_cycle_bound_counts_against_the_orders_subject(self) -> None:
+    def test_the_rework_bound_counts_against_the_orders_subject(self) -> None:
         self.reach_the_bound()
         self.refused("bound", self.dispatch)
 
@@ -342,7 +342,7 @@ class BlockOnAnOrder(_OrderRun):
     def test_the_facts_are_the_orders_own(self) -> None:
         self.dispatch()
         event = self.block()
-        self.assertEqual(event.fix_cycles, {"REQ-0001-stamp@1": 0})
+        self.assertEqual(event.reworks, {"REQ-0001-stamp@1": 0})
         self.assertEqual((event.at_bound, event.held, event.exits_used), ((), (), ()))
 
     def test_a_later_block_carries_the_orders_exits_and_reopenings(self) -> None:

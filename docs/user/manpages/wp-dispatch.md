@@ -1,6 +1,6 @@
 # gz wp dispatch
 
-Record one dispatch on a commenced work package or order, holding the fix-cycle
+Record one dispatch on a commenced work package or order, holding the rework
 bound, or a craftsman's on a repair package's frozen or commenced order, or void
 one the coordinator abandoned.
 
@@ -32,7 +32,7 @@ gz wp dispatch <WP-id> --void <D-id> --reason <why> [OPTIONS]
 
 ## Description
 
-The verb books one `work_package_dispatched` event, and fix cycles are counted from
+The verb books one `work_package_dispatched` event, and reworks are counted from
 those rows (GHI #1200, `docs/governance/RP-0014-obpi-forward-migration.md`).
 
 The bound counts against a frozen subject: a REQ of the package's or the order's
@@ -47,7 +47,7 @@ it, and only that starts a clean count.
 A subject's first implementing dispatch is free. After it, any review (`SpecReviewer` or `QualityReviewer`) in the
 package arms every subject the package has started, a review of a subject arms it
 in any package, and each later implementing
-dispatch on an armed subject is a fix cycle, a relaunch after a crash included.
+dispatch on an armed subject is a rework, a relaunch after a crash included.
 The cycle past the bound is refused whatever was ruled, so no unblock opens a further
 repair cycle. A reviewer may still look at a subject at the bound. After a
 `reopen` or `terminate` exit the package takes no implementing dispatch on any
@@ -60,7 +60,7 @@ when the REQ is in the order's frozen baseline, at the revision frozen, and only
 while the order is commenced and its package initiated. A REQ
 held on the package but not frozen by this order, and an order of another package,
 are refused, so a REQ found mid-repair waits for a new order or a re-freeze. The
-fix-cycle bound counts against that subject as it does on a package. An order
+rework bound counts against that subject as it does on a package. An order
 held by a stop takes no dispatch until `gz wp unblock` records the answer that clears
 it on the run the stop stands on, which the refusal names with the stop's resolver:
 the order's own, or the order whose surface stop or scope change reaches it. A remedy authorized on its own stop admits two dispatches alone: a
@@ -76,7 +76,7 @@ and refused anywhere else. Each names no REQ, and its subject is
 the order, so it is bound to the order and not to a requirement. A
 `Repair` dispatch, the one that hangs the order's tags, takes a frozen order alone,
 not blocked, and is refused once the order is commenced. A
-`Restoration` dispatch, the one that clears them, takes a commenced order, or a paused one whose acceptance carried a tag that still hangs. Neither is a review, so neither arms a fix cycle, and neither is
+`Restoration` dispatch, the one that clears them, takes a commenced order, or a paused one whose acceptance carried a tag that still hangs. Neither is a review, so neither arms a rework, and neither is
 held to the bound. A dispatch on a frozen order is open to the guard as one on a
 commenced order is. A stopping exit on the order holds neither role,
 since restoring what the order isolated must still happen.
@@ -203,7 +203,7 @@ With `REQ-0007-resume@1` at the bound:
 
 ```console
 $ uv run gz wp dispatch WP-0002-loop --role Implementer --model sonnet --req REQ-0007-resume
-REQ-0007-resume@1 has used the bound of 2 fix cycles; no further repair cycle runs. Block
+REQ-0007-resume@1 has used the bound of 2 reworks; no further repair cycle runs. Block
 and take an exit: reopen, departure, hold, terminate.
 ```
 

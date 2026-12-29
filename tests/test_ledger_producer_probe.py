@@ -11,7 +11,7 @@ from gzkit.acceptance_store import initialize
 from gzkit.events import parse_typed_event
 from gzkit.ledger_events import legacy_unit_withdrawn_event, obpi_withdrawn_event
 from gzkit.ledger_producer_probe import probe_producer
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.reports import publish_report
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ class ProducerProbeTests(unittest.TestCase):
         """Only the bound's own refusal proves the bound; any other proves nothing."""
         real = work_package_run._check_role
         calls: list[int] = []
-        booked = 2 * (MAX_REVIEW_FIX_CYCLES + 1)
+        booked = 2 * (MAX_REVIEW_REWORKS + 1)
 
         def refuse_past_the_bound(
             package: WorkPackage, request: work_package_run.DispatchRequest

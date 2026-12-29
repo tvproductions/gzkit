@@ -5,7 +5,7 @@ the field, the content before and after, who made the edit and who approved it. 
 fields are a closed list; every other field is refused, naming the route that changes it. An
 edit to a requirement's statement or criteria is a clarification with the obligation
 unchanged: it raises the counter, the field stored as `revision`, by one and resets neither
-proof nor the fix-cycle count. A changed obligation is a new requirement that supersedes the
+proof nor the rework count. A changed obligation is a new requirement that supersedes the
 old.
 
 As admission does, the verb books first and then writes the record, inside the ledger's one

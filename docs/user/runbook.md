@@ -278,9 +278,9 @@ uv run gz roles --pipeline OBPI-<X.Y.Z-NN-slug>
 #      - Quality reviewer: evaluates SOLID, size limits, test coverage
 #
 #    Reviews use sonnet (simple/standard tasks) or opus (complex tasks).
-#    Critical review findings trigger a fix cycle — the implementer is
+#    Critical review findings trigger a rework — the implementer is
 #    redispatched with the finding as context, then re-reviewed.
-#    Maximum 2 fix cycles per task before escalating to the user.
+#    Maximum 2 reworks per task before escalating to the user.
 #
 #    A declared single-driver run has no review dispatch (inline mode has no
 #    independent review).
@@ -1344,7 +1344,7 @@ yours. Any refusal exits 3 and writes nothing. Attaching an issue also labels
 it `repair` and comments the package id on it; `ghi-close` records each fixed
 issue with `gz wp resolve`, and the last one's close never closes the package,
 which closes once its orders have closed through your Gate 5 at each order. A
-REQ may use two fix cycles; the next is refused whatever you rule, and a block
+REQ may use two reworks; the next is refused whatever you rule, and a block
 at that bound clears only by naming an exit: `reopen`, `departure`, `hold` or
 `terminate`. A `reopen` waits on its act, booked since the block: `gz catalog reopen` for a
 catalog REQ, `gz wp req new --supersedes` for a repair REQ.

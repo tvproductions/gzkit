@@ -66,7 +66,7 @@ class TestDispatchAggregation(unittest.TestCase):
         self.assertEqual(agg.total_tasks, 0)
         self.assertEqual(agg.completed, 0)
         self.assertEqual(agg.blocked, 0)
-        self.assertEqual(agg.fix_cycles, 0)
+        self.assertEqual(agg.reworks, 0)
 
     def test_all_done(self) -> None:
         records = [
@@ -88,14 +88,14 @@ class TestDispatchAggregation(unittest.TestCase):
         self.assertEqual(agg.completed, 2)
         self.assertEqual(agg.blocked, 1)
 
-    def test_fix_cycles_from_duplicate_task_ids(self) -> None:
+    def test_reworks_from_duplicate_task_ids(self) -> None:
         records = [
             _make_completed_record(1, "Implementer", "done"),
             _make_completed_record(1, "Implementer", "done"),  # re-dispatch
             _make_completed_record(2, "Implementer", "done"),
         ]
         agg = aggregate_dispatch_results(records)
-        self.assertEqual(agg.fix_cycles, 1)
+        self.assertEqual(agg.reworks, 1)
 
     def test_severity_counts_from_findings(self) -> None:
         records = [

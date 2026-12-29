@@ -85,7 +85,7 @@ from gzkit.mx.inspection_points import unsigned_points
 from gzkit.mx.record_rows import open_inspector_lines
 from gzkit.mx.reinspection import ReinspectionBarredError, reinspection_terms
 from gzkit.order_ledger import order_work_package
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.registries import RegistryError
 from gzkit.req_kind_fence import resolve_fence_proof
 from gzkit.req_kind_support import resolve_support_proof
@@ -639,14 +639,14 @@ def _validate_new_review(root: Path, obpi_id: str, review: Review) -> bool:
 def review_round_limit() -> int:
     """Give the adversarial rounds a package may run (GHI #1028, the ruled N=2).
 
-    Each follow-up round reviews one fix cycle, so the limit is the first round
-    plus the fix-cycle bound, and the number lives in one place.
+    Each follow-up round reviews one rework, so the limit is the first round
+    plus the rework bound, and the number lives in one place.
 
     Returns:
         The first round and its follow-ups.
 
     """
-    return 1 + MAX_REVIEW_FIX_CYCLES
+    return 1 + MAX_REVIEW_REWORKS
 
 
 def _review_rows(root: Path, work_package: str) -> Iterator[LedgerEvent]:
@@ -668,7 +668,7 @@ def refuted_rounds(root: Path, work_package: str) -> int:
     A mapped finding is what blocks readiness, so it counts and the verdict token does
     not. An unblock carrying the operator's words is the operator's ruling and restarts
     the count, once the block has shown the facts; a repair still needs a dispatch,
-    which the fix-cycle bound holds. The coordinator's answer to a stop carries no such
+    which the rework bound holds. The coordinator's answer to a stop carries no such
     words, so it restarts nothing, and the round limit stays the operator's (GHI #1028).
     The operator's lift carries their words too, so it restarts the count as their
     ruling does.

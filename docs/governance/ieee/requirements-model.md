@@ -744,7 +744,7 @@ and lease renewal happen only on the operator's word, the agent performing each 
   line.
 - The repair requirement is `RepairReq` with `specialization: "repair"` in `reqs.json`, not a FIX
   in `fixes.json`; RP-12's, a blocking line.
-- `WorkPackageExit`'s docstring names *"the fix-cycle bound"* (`events.py:1857`); RP-14's, a blocking line.
+- `WorkPackageExit`'s docstring names *"the rework bound"* (`events.py:1857`); RP-14's, a blocking line.
 - `pipeline_dispatch.py:31` keys a bare `"Reviewer"`; no positions record exists, and
   `ROLE_PERSONA_MAP` keys dispatch roles straight to persona files; RP-12's, a blocking line.
 - The marker and `gz mx enter` keep two levels, `hangar | drydock`; RP-13's, a blocking line (#1304).
@@ -767,7 +767,7 @@ not its ordinary English use.
 | *block*, the noun | Never bare: *token block*, *rework block*. The release ladder's block is retired | W55, W81; W38 |
 | *package* | Never bare: feature package, work package, repair package, return to service package, Release Package; and *Python package*, whose word stays. *Package map* is a compound term. *Delivery package* reads work package | W46, W56 |
 | *repair* | One concept, the kind of work that restores declared intent, qualified by the thing repaired or the kind of repair action: *chore repair*, *line repair*, *drydock repair*. The repair requirement is the FIX. A chore is scheduled, repeating maintenance, its own kind beside drydock, safe mode and line GHI work; its repair rung writes under the chore's own records, outside W10's package, order, FIX and task discipline | W57 |
-| *fix* | The FIX record, and the ordinary `fix(…):` commit type. *Fix cycle* reads *rework*: the rework bound, the rework exit, the `reworks` field | W19, W81 |
+| *fix* | The FIX record, and the ordinary `fix(…):` commit type. *Rework* reads *rework*: the rework bound, the rework exit, the `reworks` field | W19, W81 |
 | *freeze* | Always qualified, and lock-down only: *order freeze*, *package freeze*, *induction freeze*. The set-aside sense is written *kept as legacy*. Pydantic's `frozen=True` is untouched | W58 |
 | *revision* | The change ladder's rung only. A REQ's or FIX's editorial counter is `edits`; an ADR is counted by edition | W27, W28, W82 |
 | *amendment* | Not a record kind: a change to an obligation is a new REQ that `supersedes` the prior. The contract amendment and the handback amendment keep the word | W42, W43 |

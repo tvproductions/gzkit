@@ -1,6 +1,6 @@
 """The run's bound: GHI #1200 on the work-package surface.
 
-`docs/governance/RP-0014-obpi-forward-migration.md`, the runtime counts fix cycles
+`docs/governance/RP-0014-obpi-forward-migration.md`, the runtime counts reworks
 against a frozen subject across packages, refuses the cycle past the bound whatever was
 ruled, and an unblock at the bound names one exit. The replayed sequences are the
 dispatch rows of `OBPI-0.35.0-15-pipeline-run-position`, the run #1200 measured.
@@ -20,6 +20,7 @@ from gzkit.events import (
     BaselinedReq,
     OutcomeTransitionedEvent,
     RepairReqStartedEvent,
+    WorkPackageBlockedEvent,
     WorkPackageDispatchedEvent,
 )
 from gzkit.ledger import Ledger
@@ -32,7 +33,7 @@ from gzkit.models.catalog import (
     OutcomeSource,
     WorkPackage,
 )
-from gzkit.pipeline_dispatch import MAX_REVIEW_FIX_CYCLES
+from gzkit.pipeline_dispatch import MAX_REVIEW_REWORKS
 from gzkit.traceability import covers
 from gzkit.work_package_ledger import (
     ChangeRequest,
@@ -46,7 +47,7 @@ from gzkit.work_package_run import (
     BlockRequest,
     DispatchRequest,
     UnblockRequest,
-    count_fix_cycles,
+    count_reworks,
     dispatch_line,
     find_dispatch,
     open_unclaimed_dispatches,
@@ -165,7 +166,7 @@ def _catalog(revision: int = 2) -> Catalog:
 
 def _count(sequence: str) -> int:
     rows = [("P", "S", role) for role in _roles(sequence)]
-    return count_fix_cycles(rows).get("S", 0)
+    return count_reworks(rows).get("S", 0)
 
 
 class CountFixCycles(unittest.TestCase):
@@ -178,8 +179,8 @@ class CountFixCycles(unittest.TestCase):
             ("SI", 0),  # a review before the first dispatch arms nothing
             ("ISI", 1),
             (_REPLAY_TASK_1, 1),
-            (_REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH, MAX_REVIEW_FIX_CYCLES),
-            (_REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH + "I", MAX_REVIEW_FIX_CYCLES + 1),
+            (_REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH, MAX_REVIEW_REWORKS),
+            (_REPLAY_TASK_2_BEFORE_THE_REFUSED_DISPATCH + "I", MAX_REVIEW_REWORKS + 1),
             ("ISIII", 3),  # the real run's Task 2 at 07:48, 08:05 and 08:43
             ("DDD", 2),
             ("DDDI", 3),  # a declared run keeps its count when it changes role
@@ -194,7 +195,7 @@ class CountFixCycles(unittest.TestCase):
             ("P", "A", "SpecReviewer"),
             ("P", "B", "Implementer"),
         ]
-        self.assertEqual(count_fix_cycles(rows)["B"], 1)
+        self.assertEqual(count_reworks(rows)["B"], 1)
 
     def test_it_does_not_arm_a_subject_not_yet_started(self) -> None:
         rows = [
@@ -204,7 +205,7 @@ class CountFixCycles(unittest.TestCase):
             ("P", "A", "SpecReviewer"),
             ("P", "A", "Implementer"),
         ]
-        self.assertEqual(count_fix_cycles(rows), {"A": 1, "B": 0})
+        self.assertEqual(count_reworks(rows), {"A": 1, "B": 0})
 
     def test_it_does_not_arm_another_packages_subject(self) -> None:
         rows = [
@@ -212,7 +213,7 @@ class CountFixCycles(unittest.TestCase):
             ("Q", "A", "SpecReviewer"),
             ("P", "B", "Implementer"),
         ]
-        self.assertEqual(count_fix_cycles(rows)["B"], 0)
+        self.assertEqual(count_reworks(rows)["B"], 0)
 
     def test_a_review_of_the_same_subject_in_another_package_arms_it(self) -> None:
         rows = [
@@ -220,7 +221,7 @@ class CountFixCycles(unittest.TestCase):
             ("Q", "A", "SpecReviewer"),
             ("P", "A", "Implementer"),
         ]
-        self.assertEqual(count_fix_cycles(rows)["A"], 1)
+        self.assertEqual(count_reworks(rows)["A"], 1)
 
     def test_a_craftsman_dispatch_arms_no_cycle(self) -> None:
         """A restoration is not a review; nor is a repair dispatch."""
@@ -231,10 +232,10 @@ class CountFixCycles(unittest.TestCase):
                     ("P", "RO-0001-x", role),
                     ("P", "REQ-0001-stamp@1", "Implementer"),
                 ]
-                self.assertEqual(count_fix_cycles(rows)["REQ-0001-stamp"], 0)
+                self.assertEqual(count_reworks(rows)["REQ-0001-stamp"], 0)
 
     def test_a_craftsman_dispatch_is_never_counted_as_a_cycle(self) -> None:
-        """A repeated craftsman dispatch after a review is no fix cycle."""
+        """A repeated craftsman dispatch after a review is no rework."""
         for role in ("Restoration", "Repair"):
             with self.subTest(role=role):
                 rows = [
@@ -242,7 +243,7 @@ class CountFixCycles(unittest.TestCase):
                     ("P", "REQ-0001-stamp@1", "SpecReviewer"),
                     ("P", "RO-0001-x", role),
                 ]
-                self.assertEqual(count_fix_cycles(rows)["RO-0001-x"], 0)
+                self.assertEqual(count_reworks(rows)["RO-0001-x"], 0)
 
     def test_the_count_follows_a_subject_into_a_new_package(self) -> None:
         rows = [
@@ -250,7 +251,7 @@ class CountFixCycles(unittest.TestCase):
             ("P", "A", "SpecReviewer"),
             ("Q", "A", "Implementer"),
         ]
-        self.assertEqual(count_fix_cycles(rows)["A"], 1)
+        self.assertEqual(count_reworks(rows)["A"], 1)
 
 
 class _Run(unittest.TestCase):
@@ -465,7 +466,7 @@ class Dispatch(_Run):
         self._dispatch("Implementer", req="REQ-0002-import")
 
     def test_separating_reviews_from_fixes_is_bounded(self) -> None:
-        for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
+        for _ in range(MAX_REVIEW_REWORKS + 1):
             self._dispatch("Implementer", req="REQ-0002-import")
             self._dispatch("SpecReviewer", req="REQ-0001-stamp")
         self._refused(
@@ -571,7 +572,7 @@ class AcrossPackages(_Run):
 
     def test_reviews_booked_in_a_second_package_do_not_escape_the_bound(self) -> None:
         self._commence(_SECOND, ("REQ-0001-stamp",))
-        for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
+        for _ in range(MAX_REVIEW_REWORKS + 1):
             self._dispatch("Implementer")
             self._dispatch("SpecReviewer", _SECOND)
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
@@ -634,7 +635,7 @@ class AcrossPackages(_Run):
 
 class SingleDriver(_Run):
     def test_delivery_declares_it_and_the_same_bound_applies(self) -> None:
-        for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
+        for _ in range(MAX_REVIEW_REWORKS + 1):
             self._dispatch("SingleDriver", reason="cron, no subagents")
         self._refused(
             "bound",
@@ -643,7 +644,7 @@ class SingleDriver(_Run):
         )
 
     def test_a_role_switch_does_not_escape_the_bound(self) -> None:
-        for _ in range(MAX_REVIEW_FIX_CYCLES + 1):
+        for _ in range(MAX_REVIEW_REWORKS + 1):
             self._dispatch("SingleDriver", reason="cron, no subagents")
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
@@ -685,9 +686,9 @@ class Block(_Run):
         self._block()
         row = self._rows("work_package_blocked")[0]
         self.assertEqual(
-            row["fix_cycles"], {"REQ-0001-stamp@2": MAX_REVIEW_FIX_CYCLES, "REQ-0002-import@2": 0}
+            row["reworks"], {"REQ-0001-stamp@2": MAX_REVIEW_REWORKS, "REQ-0002-import@2": 0}
         )
-        self.assertEqual(row["bound"], MAX_REVIEW_FIX_CYCLES)
+        self.assertEqual(row["bound"], MAX_REVIEW_REWORKS)
         self.assertEqual(row["at_bound"], ["REQ-0001-stamp@2"])
         self.assertEqual(row["exits_used"], [])
         self.assertEqual(row["reopened"], [])
@@ -935,7 +936,7 @@ class Unblock(_Run):
 
 
 class LiftAtTheBound(_Run):
-    """The rulings at the fix-cycle bound: the lift books no exit."""
+    """The rulings at the rework bound: the lift books no exit."""
 
     def test_a_lift_at_the_bound_books_no_exit_and_the_bound_still_holds(self) -> None:
         """The lift ends the stop alone; the subject stays at the
@@ -955,7 +956,7 @@ class LiftAtTheBound(_Run):
         self.assertEqual((lifted.exit_taken, lifted.req, lifted.covered), (None, None, ()))
         assert_returns_the_committed_ts(self, self.ledger, lifted)
         self.assertFalse(is_held(self.ledger, _FIRST))
-        # and the fix-cycle bound still refuses the subject's next cycle
+        # and the rework bound still refuses the subject's next cycle
         self._refused("bound", "work_package_dispatched", lambda: self._dispatch("Implementer"))
 
 
@@ -1084,6 +1085,19 @@ class DispatchRecord(_Run):
         self.assertEqual(read_dispatch_id(f"{dispatch_line(one)}\n{dispatch_line(one)}"), one)
 
 
+class OldBlockRows(unittest.TestCase):
+    """A row booked before the count was renamed still reads."""
+
+    def test_a_row_naming_fix_cycles_reads_as_reworks(self) -> None:
+        row = {
+            "event": "work_package_blocked", "id": "WP-0001-x", "work_package": "WP-0001-x",
+            "reason": "r", "next_operator_action": "n", "fix_cycles": {"REQ-0001-x@1": 2},
+            "refutations": {}, "bound": 2, "at_bound": (), "held": (), "exits_used": (),
+            "reopened": (),
+        }  # fmt: skip
+        self.assertEqual(WorkPackageBlockedEvent.model_validate(row).reworks, {"REQ-0001-x@1": 2})
+
+
 class DispatchVoid(_Run):
     """A dispatch the coordinator abandons is voided, never open."""
 
@@ -1144,8 +1158,8 @@ if __name__ == "__main__":
     unittest.main()
 
 
-#: The roles that take a requirement to its limit: a free dispatch and every fix cycle.
-_TO_THE_LIMIT = (*("Implementer", "SpecReviewer") * MAX_REVIEW_FIX_CYCLES, "Implementer")
+#: The roles that take a requirement to its limit: a free dispatch and every rework.
+_TO_THE_LIMIT = (*("Implementer", "SpecReviewer") * MAX_REVIEW_REWORKS, "Implementer")
 _MARK = ("--attestor", "g0", "--operator-text", "The operator's words.")
 _ESCALATE = ("--trigger", "operator-decision", "--reason", "R.", "--next-action", "Rule on it.")
 
@@ -1396,8 +1410,8 @@ class RepairReopenExit(_RepairExit):
         self.take_the_exit()
         # when the order is blocked again, then the count of the first still stands at its limit
         self.wp("block", *self._RUN, *_ESCALATE)
-        counted = self.rows("work_package_blocked")[-1]["fix_cycles"]
-        self.assertEqual(counted, {f"{self._REPAIR_REQ}@1": MAX_REVIEW_FIX_CYCLES})
+        counted = self.rows("work_package_blocked")[-1]["reworks"]
+        self.assertEqual(counted, {f"{self._REPAIR_REQ}@1": MAX_REVIEW_REWORKS})
         # and no order may take it up, while the one that supersedes it takes the whole bound
         order = "RO-0002-again"
         self.new("again")

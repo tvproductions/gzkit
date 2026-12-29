@@ -669,7 +669,7 @@ class TestLoadDeclarationChainValidation(_DeclarationFixtureMixin, unittest.Test
     raise-path. `gz content unown` is only the SUPPLIED raise path; nothing
     stopped a direct hand-edit of the declaration file from raising the
     floor with no attestation until `load_declaration` itself refuses to
-    trust an unproven number. This is the Stage-2 fix cycle's regression
+    trust an unproven number. This is the Stage-2 rework's regression
     coverage for that adversary finding.
     """
 

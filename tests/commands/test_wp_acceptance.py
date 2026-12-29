@@ -689,7 +689,7 @@ class TestTheReviewChannels(_PackageCase):
 
 
 class TestTheRoundLimitExit(_PackageCase):
-    """#1028: the exit must stop a package with no subject at the fix-cycle bound."""
+    """#1028: the exit must stop a package with no subject at the rework bound."""
 
     def test_terminate_is_open_at_the_round_limit(self) -> None:
         self._init()

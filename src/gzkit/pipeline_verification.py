@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # REQ-level parallel verification dispatch (OBPI-0.18.0-04)
 # ---------------------------------------------------------------------------
 
-MAX_VERIFICATION_FIX_CYCLES = 1
+MAX_VERIFICATION_REWORKS = 1
 
 _BRIEF_REQ_RE = re.compile(r"^\d+\.\s+REQUIREMENT:\s*(.*)", re.IGNORECASE)
 

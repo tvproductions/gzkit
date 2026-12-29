@@ -46,7 +46,7 @@ What an order's freeze, a work package's own freeze or a landed close binds is l
 - **The approval.** The outcome owes a new one, taken by
   [`gz catalog approve`](catalog-approve.md) even when the specification, its commit and the
   requirement set are unchanged.
-- **The `reopen` exit.** At the fix-cycle limit,
+- **The `reopen` exit.** At the rework limit,
   [`gz wp unblock --exit reopen`](wp-unblock.md) on a catalog requirement is accepted only once
   a reopening booked since the block names it. The requirement stays at its limit; one that
   supersedes it starts clean.

@@ -29,7 +29,7 @@ from gzkit.pipeline_dispatch import (
     DISPATCH_MODEL_MAP,
     MAX_BLOCKED_FIX_ATTEMPTS,
     MAX_NEEDS_CONTEXT_RETRIES,
-    MAX_REVIEW_FIX_CYCLES,
+    MAX_REVIEW_REWORKS,
     REVIEW_MODEL_MAP,
     ROLE_PERSONA_MAP,
     DispatchRecord,
@@ -126,7 +126,7 @@ from gzkit.pipeline_position import (
 # Re-exports: pipeline_verification (verification models, orchestration)
 # ---------------------------------------------------------------------------
 from gzkit.pipeline_verification import (
-    MAX_VERIFICATION_FIX_CYCLES,
+    MAX_VERIFICATION_REWORKS,
     VerificationOutcome,
     VerificationPlan,
     VerificationResult,
@@ -206,7 +206,7 @@ class DispatchAggregation(BaseModel):
     total_tasks: int = Field(..., description="Total dispatch records")
     completed: int = Field(..., description="Records with done status")
     blocked: int = Field(..., description="Records with blocked status")
-    fix_cycles: int = Field(..., description="Total re-dispatch attempts")
+    reworks: int = Field(..., description="Total re-dispatch attempts")
     review_findings_by_severity: dict[str, int] = Field(
         default_factory=dict, description="Finding counts keyed by severity"
     )
@@ -376,7 +376,7 @@ def aggregate_dispatch_results(
     task_dispatch_counts: dict[int, int] = {}
     for r in records:
         task_dispatch_counts[r.task_id] = task_dispatch_counts.get(r.task_id, 0) + 1
-    fix_cycles = sum(max(0, c - 1) for c in task_dispatch_counts.values())
+    reworks = sum(max(0, c - 1) for c in task_dispatch_counts.values())
 
     # Aggregate review findings by severity from result payloads
     severity_counts: dict[str, int] = {}
@@ -396,7 +396,7 @@ def aggregate_dispatch_results(
         total_tasks=len(records),
         completed=completed,
         blocked=blocked,
-        fix_cycles=fix_cycles,
+        reworks=reworks,
         review_findings_by_severity=severity_counts,
         model_usage_per_role=model_usage,
     )
@@ -916,7 +916,7 @@ __all__ = [
     "DISPATCH_MODEL_MAP",
     "MAX_BLOCKED_FIX_ATTEMPTS",
     "MAX_NEEDS_CONTEXT_RETRIES",
-    "MAX_REVIEW_FIX_CYCLES",
+    "MAX_REVIEW_REWORKS",
     "REVIEW_MODEL_MAP",
     "DispatchRecord",
     "DispatchState",
@@ -940,7 +940,7 @@ __all__ = [
     "select_review_model",
     "should_dispatch_review",
     # pipeline_verification
-    "MAX_VERIFICATION_FIX_CYCLES",
+    "MAX_VERIFICATION_REWORKS",
     "VerificationOutcome",
     "VerificationPlan",
     "VerificationResult",

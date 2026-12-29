@@ -542,7 +542,7 @@ class Stage2DispatchRecordedEvent(_EventBase):
 
     Measured on ``OBPI-0.35.0-02``, 2026-08-26: implementer + spec-reviewer +
     quality-reviewer were dispatched and recorded 3/3 across two tasks, their
-    findings drove two fix cycles, and the records were destroyed by
+    findings drove two reworks, and the records were destroyed by
     ``gz obpi pipeline --clear-stale`` — the SANCTIONED recovery path. The gate
     then reported 0 of 3 against a run that had complied, and the loss was
     indistinguishable from the dispatch never having happened.
@@ -2237,7 +2237,7 @@ WorkPackageRung = Literal[
 ]
 #: The Gate 5 decisions a close records (requirements model § 11).
 WorkPackageDecision = Literal["proceed", "redirect", "pause", "terminate"]
-#: The exits from the fix-cycle bound.
+#: The exits from the rework bound.
 WorkPackageExit = Literal["reopen", "departure", "hold", "terminate"]
 
 
@@ -2391,7 +2391,7 @@ class WorkPackageDispatchedEvent(_EventBase):
     """work_package_dispatched event — one role dispatched on a package's or order's run.
 
     Written only by ``gzkit.work_package_run.record_work_package_dispatch``, which
-    counts fix cycles from these rows and refuses the cycle past the bound (GHI #1200).
+    counts reworks from these rows and refuses the cycle past the bound (GHI #1200).
     ``id`` is the work package id. Since the ruling every new row carries the minted
     ``dispatch_id`` and the ``intended_root``; rows booked before it carry neither, so
     both are optional on replay. A dispatch on an order names it in ``order``; a
@@ -2479,7 +2479,7 @@ class DispatchVoidedEvent(_EventBase):
 
 
 #: A stop's trigger, a closed set of nine: the ruling's eight and the
-#: operator's decision owed, which is the fix-cycle bound escalated, today's block.
+#: operator's decision owed, which is the rework bound escalated, today's block.
 StopTrigger = Literal[
     "unclear-procedure",
     "rework",
@@ -2536,17 +2536,30 @@ class WorkPackageBlockedEvent(_EventBase):
     carries none of them and reads as the operator's decision owed (`stop_trigger`).
     """
 
+    @model_validator(mode="before")
+    @classmethod
+    def _read_the_old_count(cls, data: Any) -> Any:  # noqa: ANN401 — a before-validator's raw input
+        """Read a row booked before 2026-12-29, which named its rework count ``fix_cycles``.
+
+        Returns:
+            The row under its present field name; anything else unchanged.
+
+        """
+        if isinstance(data, dict) and "fix_cycles" in data and "reworks" not in data:
+            return {("reworks" if key == "fix_cycles" else key): v for key, v in data.items()}
+        return data
+
     event: Literal["work_package_blocked"]
     work_package: str = Field(..., min_length=1, description="The work package's id")
     reason: str = Field(..., min_length=1, description="Why the package cannot proceed")
     next_operator_action: str = Field(
         ..., min_length=1, description="The concrete decision the stop's resolver owes"
     )
-    fix_cycles: dict[str, int] = Field(..., description="Fix cycles used, per subject")
+    reworks: dict[str, int] = Field(..., description="Reworks used, per subject")
     refutations: dict[str, int] = Field(
         ..., description="Reviews with a mapped finding on the subject, per subject"
     )
-    bound: int = Field(..., ge=0, description="The fix cycles a subject may use")
+    bound: int = Field(..., ge=0, description="The reworks a subject may use")
     at_bound: tuple[str, ...] = Field(..., description="Subjects at the bound with no exit yet")
     held: tuple[str, ...] = Field(..., description="Subjects a hold left open to a later exit")
     exits_used: tuple[str, ...] = Field(..., description="The package's exits taken so far")
@@ -2874,7 +2887,7 @@ class WorkPackageUnblockedEvent(_EventBase):
             self._a_lift_carries_the_words_alone()
         exits = self.exit_taken is not None or self.req is not None or self.covered
         if exits and self.answer not in {None, "operator-ruling"}:
-            msg = "An exit is the operator's ruling at the fix-cycle bound."
+            msg = "An exit is the operator's ruling at the rework bound."
             raise ValueError(msg)
         self._the_answers_evidence_alone()
         return self

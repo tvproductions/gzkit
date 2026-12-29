@@ -84,13 +84,13 @@ does; the attestor is human and never defaulted, and `--dry-run` shows the event
 
 ## The run
 
-Once commenced, each dispatch is booked, and the runtime holds the fix-cycle bound:
+Once commenced, each dispatch is booked, and the runtime holds the rework bound:
 
 1. `uv run gz wp dispatch <WP-id> --role Implementer --model <tier> --req REQ-nnnn-<slug>`,
    and the same for `SpecReviewer` and `QualityReviewer`; a repair package's run
    verbs name `--order <order-id>`, and an issue is never a subject. The
    bound counts against that frozen subject, across packages: its first dispatch
-   is free, any review in the package arms it, and each later one is a fix cycle. A work package that
+   is free, any review in the package arms it, and each later one is a rework. A work package that
    cannot dispatch declares `--role SingleDriver --reason "<why>"`; a repair package
    cannot. The verb mints the dispatch's id and prints its `GZKIT-DISPATCH:` line:
    put that line in the dispatched agent's prompt, and name another project's root
@@ -241,7 +241,7 @@ uv run gz wp discrepancy show [--all] [--json]
 
 The order's run is the package's run with `--order`: dispatch only against a REQ the
 order's freeze holds, while it is commenced; `Repair` and `Restoration` name no
-REQ, arm no fix cycle, and no stopping exit holds them. A block is a
+REQ, arm no rework, and no stopping exit holds them. A block is a
 stop on one of nine triggers (the `gz wp block` manpage), its reach and resolver read from
 it; a performer names its stamped `--dispatch <D-id>` in place of `--order`. It holds its trigger's reach, the order, a `scope-change` the package, a tag discrepancy or surveillance hold the surface, until its resolver's answer clears it or the operator's
 `--lift` ends it, on their words alone, an authorized remedy admitting its

@@ -13,7 +13,7 @@ GitHub, then write, so a failed `gh` call exits 2 and writes nothing; `resolve`
 books `work_package_issue_closed` and never closes the package.
 
 RP-0014: `dispatch`, `block` and `unblock` book the run's events through
-`gzkit.work_package_run`, which holds the fix-cycle bound (GHI #1200). `runs`
+`gzkit.work_package_run`, which holds the rework bound (GHI #1200). `runs`
 reads every run in flight from the ledger (GHI #1203).
 
 RP-0014: `commence` and `accept` cross the airlock through `gzkit.work_package_transit`,
@@ -1043,8 +1043,8 @@ def wp_block_cmd(
     hold = standing_stop(ledger, work_package, order)
     if hold is not None:
         fmt.emit(f"  stop booked at: {hold.booked_at}")
-    cycles = ", ".join(f"{subject}: {n}" for subject, n in event.fix_cycles.items())
-    fmt.emit(f"  fix cycles (bound {event.bound}): {cycles or 'none'}")
+    cycles = ", ".join(f"{subject}: {n}" for subject, n in event.reworks.items())
+    fmt.emit(f"  reworks (bound {event.bound}): {cycles or 'none'}")
     refuted = ", ".join(f"{subject}: {n}" for subject, n in event.refutations.items())
     fmt.emit(f"  refutations: {refuted or 'none'}")
     fmt.emit(f"  at the bound: {', '.join(event.at_bound) or 'none'}")
