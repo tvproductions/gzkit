@@ -200,8 +200,8 @@ Where the history's wording of a line below asks for more than this, this sectio
 Ruled 2026-12-29 (operator, verbatim: *"We state what we want, we let you play the song, then we correct the shit later on. We'll fix it in the mix."* and *"Fingerprinting plus blame is the name of the game."*).
 
 - **Reference, never retype.** Packages and orders hold the catalog's ids; the wording is read from the catalog. Only a record's own purpose is written in it.
-- **Fingerprint.** Every `gz` save of a file under `data/catalog/` records the file's fingerprint on the ledger. A file that does not match was changed outside `gz`.
-- **Blame.** A mismatch names the commit, the package and the session that made it. Agents commit under the operator's identity, so each commit carries its session id.
+- **Fingerprint.** The ledger holds what `gz` last wrote to each of the six catalog files it writes, field by field. A field that does not match was changed outside `gz`. Families, externals and delivery events have no `gz` command and are left out (operator, 2026-12-29: *"A"*).
+- **Blame.** A mismatch names the commit, the package and the session that made it. Agents commit under the operator's identity, so the ledger records the session of each commit that changes one of these files. Commit messages gain no session line (operator, 2026-12-29: *"A"*; 2026-09-01: *"Never"*).
 - **Repair.** The finding is one message, *changed outside gz, restore it*, and goes back to an agent as cleanup.
 - **When.** As a chore, and once before an order closes or a release ships. It never blocks an edit or stops work midway, and has no canaries or mutants.
 - **Reviews.** Three rounds at most. Then a fresh agent sizes up what is left, and then the operator rules.
