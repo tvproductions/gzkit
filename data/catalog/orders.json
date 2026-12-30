@@ -42,6 +42,13 @@
       "aliases": [],
       "purpose": "A catalog record changed outside gz is noticed, traced to the commit, package and session that made it, and handed back for repair. It covers the six files gz writes; families, externals and delivery events stay out. A chore, never a stop.",
       "procedure": "One requirement at a time, one commit per task with its Task trailer. The check reads the ledger and Git and writes nothing. It blocks no edit, commit, order or release."
+    },
+    {
+      "id": "RO-0007-fingerprints-one-way",
+      "work_package": "RP-0005-work-packages",
+      "aliases": [],
+      "purpose": "Replaces RO-0006. All six catalog files are fingerprinted at every save and read one way, so an unfinished save needs no guess; and a change is traced by what each commit holds, so clocks decide only what content cannot, and what neither settles is said to be unknown.",
+      "procedure": "One requirement at a time, one commit per task with its Task trailer. The check reads the ledger and Git and writes nothing. It blocks no edit, commit, order or release."
     }
   ]
 }
