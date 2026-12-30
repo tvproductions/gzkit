@@ -1191,20 +1191,22 @@ class StepTests(TracedCase):
 
     @covers(_TRACED)
     def test_a_hook_names_the_git_process_that_runs_it(self) -> None:
-        """Criterion 1: on this system, and the same name twice in one process."""
+        """Criterion 1: on this system, however its shell is started, and the same name twice."""
         said = Path("said").resolve()
-        body = f"""#!/bin/sh
+        hook = Path(".git/hooks") / commit_ledger.MAKING_HOOK_NAME
+        for shell in ("/bin/sh", "/usr/bin/env sh"):
+            with self.subTest(shell):
+                body = f"""#!{shell}
 {{
 {commit_ledger._MAKER}
 echo "one $(maker)"; echo "two $(maker)"
 cat "/proc/$$/winpid"; ps
 }} > '{said.as_posix()}' 2>&1
 """
-        hook = Path(".git/hooks") / commit_ledger.MAKING_HOOK_NAME
-        hook.write_text(body, encoding="utf-8", newline="\n")
-        self.git(_S1, "commit", "-q", "--allow-empty", "-m", "x")
-        text = said.read_text(encoding="utf-8", errors="replace")
-        self.assertRegex(text, r"\Aone (\d+\.\w[\w.]+)\r?\ntwo \1\r?\n", text)
+                hook.write_text(body, encoding="utf-8", newline="\n")
+                self.git(_S1, "commit", "-q", "--allow-empty", "-m", "x")
+                text = said.read_text(encoding="utf-8", errors="replace")
+                self.assertRegex(text, r"\Aone (\d+\.\w[\w.]+)\r?\ntwo \1\r?\n", text)
 
     @covers(_TRACED)
     def test_a_commit_object_made_apart_gives_its_mover_no_credit(self) -> None:

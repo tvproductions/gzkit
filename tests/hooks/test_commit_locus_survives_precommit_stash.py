@@ -119,12 +119,13 @@ class _Repo:
         (self.root / ".pre-commit-config.yaml").write_text(config, encoding="utf-8")
         self.git("add", "-A")
         self.git("commit", "-qm", "base")
+        self.pre_commit_install("post-commit", *hook_types)
+
+    def pre_commit_install(self, *hook_types: str) -> None:
+        """Run `pre-commit install` for each hook type, as a user does."""
         assert _PRE_COMMIT is not None
         subprocess.run(  # noqa: S603 — argv this test builds, list form
-            [
-                *(*_PRE_COMMIT, "install", "--hook-type", "post-commit"),
-                *(part for kind in hook_types for part in ("--hook-type", kind)),
-            ],
+            [*_PRE_COMMIT, "install", *(p for kind in hook_types for p in ("--hook-type", kind))],
             cwd=self.root,
             env=_isolated_git_env(self.base_env),
             check=True,
@@ -222,6 +223,17 @@ class SessionThroughPreCommit(unittest.TestCase):
         install_recorder_hook(repo.hooks_dir, command=_RECORDER)
         self.assertTrue((repo.hooks_dir / f"{MAKING_HOOK_NAME}.legacy").exists())
         self.assertIsNone(recorder_undelivered_reason(repo.hooks_dir))
+        sha = repo.partial_stage_commit_of_brief()
+        self.assertEqual([r.get("session") for r in repo.commit_locus_rows(sha)], ["s-7"])
+
+    @covers("REQ-0038-outside-change-session-from-git")
+    def test_pre_commit_installed_afterwards_still_runs_gzkits_hook(self) -> None:
+        """pre-commit moves the hook it finds aside and runs it; it must be able to start it."""
+        repo = _Repo("repos: []\n")
+        repo.base_env["CLAUDE_CODE_SESSION_ID"] = "s-7"
+        install_recorder_hook(repo.hooks_dir, command=_RECORDER)
+        repo.pre_commit_install(MAKING_HOOK_NAME)
+        self.assertTrue((repo.hooks_dir / f"{MAKING_HOOK_NAME}.legacy").exists())
         sha = repo.partial_stage_commit_of_brief()
         self.assertEqual([r.get("session") for r in repo.commit_locus_rows(sha)], ["s-7"])
 

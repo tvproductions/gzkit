@@ -112,20 +112,33 @@ _FIRST_GIT = (2, 28)
 
 #: Shell that names the Git process a hook runs in, through whatever runs the hook for it.
 #: Git's own shell on Windows cannot see the program that started it, so Windows is asked, by
-#: `[wmi]`, which loads no module: PowerShell 7 hands on a module path the older one cannot use.
+#: `[wmi]`, which loads no module. A parent is followed only where it started before its child,
+#: for Windows gives a dead one's id to another. `env` starts the shell through a process that
+#: ends at once and breaks the chain; the `env` Git itself started still waits, so it is
+#: followed where it is the only one. Two commits at once leave two, and no maker is named.
 _MAKER = f"""maker() {{
   if [ -r "/proc/$$/winpid" ]; then
     found=$(powershell.exe -NoProfile -NonInteractive -Command "
-      \\$at = $(cat "/proc/$$/winpid")
-      while (\\$at) {{
-        \\$ran = [wmi]('Win32_Process.Handle=' + \\$at)
-        if (-not \\$ran.Name) {{ exit 1 }}
-        if (\\$ran.Name -eq 'git.exe') {{
-          '' + \\$at + '.' + \\$ran.CreationDate.Substring(0, 21)
-          exit 0
+      \\$ErrorActionPreference = 'Stop'
+      function Find-Git(\\$at) {{
+        \\$born = '9'
+        foreach (\\$step in 1..30) {{
+          try {{ \\$ran = [wmi]('Win32_Process.Handle=' + \\$at); \\$made = \\$ran.CreationDate }}
+          catch {{ return }}
+          if (-not \\$made -or \\$made -gt \\$born) {{ return }}
+          \\$born = \\$made
+          if (\\$ran.Name -eq 'git.exe') {{ return '' + \\$at + '.' + \\$made.Substring(0, 21) }}
+          \\$at = \\$ran.ParentProcessId
         }}
-        \\$at = \\$ran.ParentProcessId
-      }}" < /dev/null | tr -d '\\r\\n')
+      }}
+      \\$git = @(Find-Git $(cat "/proc/$$/winpid"))
+      if (-not \\$git) {{
+        foreach (\\$stub in ([wmiclass]'Win32_Process').GetInstances()) {{
+          \\$ours = \\$stub.Name -eq 'env.exe' -and \\$stub.CommandLine -like '*${{0##*/}}*'
+          if (\\$ours) {{ \\$git += @(Find-Git \\$stub.ProcessId) }}
+        }}
+      }}
+      if (\\$git.Count -eq 1) {{ \\$git[0] }}" < /dev/null | tr -d '\\r\\n')
     [ -n "$found" ] && echo "$found"
     return
   fi

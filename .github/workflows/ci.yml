@@ -114,43 +114,11 @@ jobs:
       # (`cross-platform`): every step that reads paths, spawns a subprocess,
       # decodes output or compares bytes stays, because that is the class this
       # platform is in the matrix to catch.
-      # Temporary: prints how Windows starts a hook, for RO-0008, and stops the job there.
-      - name: Probe hook processes
-        if: runner.os == 'Windows'
-        shell: bash
-        timeout-minutes: 6
-        run: |
-          root=$PWD; probe=$(mktemp -d); cd "$probe"; git init -q .
-          cat > body <<'END'
-          {
-          echo "=== $0"; echo "shell pid $$ ppid $PPID winpid $(cat /proc/$$/winpid)"
-          env | grep -i '^GIT' ; ps
-          powershell.exe -NoProfile -NonInteractive -Command "
-            \$all = @{}; foreach (\$p in (New-Object System.Management.ManagementObjectSearcher 'select * from Win32_Process').Get()) { \$all[[int]\$p.ProcessId] = \$p }
-            \$at = $(cat /proc/$$/winpid)
-            foreach (\$n in 1..15) { \$p = \$all[[int]\$at]; if (-not \$p) { 'GONE ' + \$at; break }; '' + \$at + ' ' + \$p.Name + ' ' + \$p.CreationDate + ' <- ' + \$p.ParentProcessId + ' | ' + \$p.CommandLine; \$at = \$p.ParentProcessId }
-            '--- every git, sh, bash, env, python'
-            foreach (\$p in \$all.Values) { if (\$p.Name -match '^(git|sh|bash|env|python|pre-commit|uv|uvx)') { '' + \$p.ProcessId + ' ' + \$p.Name + ' <- ' + \$p.ParentProcessId + ' | ' + \$p.CommandLine } }
-          " < /dev/null
-          } >> "PROBE/out" 2>&1
-          END
-          sed -i "s,PROBE,$probe," body
-          put() { { echo "$2"; cat body; } > ".git/hooks/$1"; chmod +x ".git/hooks/$1"; }
-          go() { echo "##### $1" >> out; timeout 60 git commit -q --allow-empty -m x 2>&1 | tail -5; echo "commit ended $?" >> out; }
-          put prepare-commit-msg '#!/bin/sh'; go 'git, /bin/sh'
-          put prepare-commit-msg '#!/usr/bin/env sh'; go 'git, env sh'
-          rm .git/hooks/prepare-commit-msg
-          echo 'repos: []' > .pre-commit-config.yaml
-          uvx pre-commit install --hook-type prepare-commit-msg
-          put prepare-commit-msg.legacy '#!/usr/bin/env sh'; go 'git, pre-commit, env sh'
-          cat .git/hooks/prepare-commit-msg
-          cat out
-          exit 1
-
       # Temporary while RO-0008's Windows hooks are proved; the sweep below runs these too.
       - name: Commit hooks on Windows
         if: runner.os == 'Windows'
-        run: uv run -m unittest tests.commands.test_catalog_fingerprint.StepTests tests.commands.test_catalog_fingerprint.NoteTests tests.commands.test_catalog_fingerprint.MergedTests tests.hooks.test_commit_locus_survives_precommit_stash
+        timeout-minutes: 12
+        run: uv run -m unittest -v tests.commands.test_catalog_fingerprint.StepTests tests.commands.test_catalog_fingerprint.NoteTests tests.commands.test_catalog_fingerprint.MergedTests tests.hooks.test_commit_locus_survives_precommit_stash
 
       - name: Time a commit on Windows (temporary, as above)
         if: runner.os == 'Windows'
