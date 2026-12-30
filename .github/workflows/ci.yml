@@ -185,3 +185,9 @@ jobs:
 
       - name: Run gz check --full at full strength
         run: uv run gz check --full
+
+      # The catalog-fingerprints chore's automatic caller (REQ-0034): it reports what was
+      # changed outside gz and never blocks, as this job does not.
+      - name: Report catalog changes made outside gz
+        if: always()
+        run: uv run python .gzkit/chores/catalog-fingerprints/check_fingerprints.py

@@ -18,7 +18,6 @@ from unittest.mock import patch
 
 from gzkit.commands.patch_release import patch_release_cmd
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
-from gzkit.file_swap import swap_files
 from gzkit.governance.trust_audits.catalog import (
     GitUnreadableError,
     Maker,
@@ -32,7 +31,7 @@ from gzkit.governance.trust_audits.catalog import (
 from gzkit.hooks import commit_ledger
 from gzkit.hooks.commit_ledger import main as after_commit
 from gzkit.models import catalog_store
-from gzkit.models.catalog_store import field_digests
+from gzkit.models.catalog_store import field_digests, swap_files
 from gzkit.traceability import covers
 from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.adr.test_patch_release import _build_mock_git_cmd, _build_mock_run_exec
@@ -104,7 +103,7 @@ class FingerprintCase(_EditCase):
         path = _CATALOG / f"{kind}.json"
         payload = json.loads(path.read_text(encoding="utf-8"))
         change(payload[kind])
-        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     def set(self, kind: str, field: str, value: object, index: int = 0) -> object:
         """Set one field by hand.

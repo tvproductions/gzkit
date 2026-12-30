@@ -19,9 +19,12 @@ ledger's one write lock (`Ledger.book_checked_act`), whose instance they pass, s
 writers interleave.
 """
 
+import ctypes
+import errno
 import hashlib
 import json
 import os
+import sys
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -30,7 +33,6 @@ from gzkit.core.exceptions import TransientError
 from gzkit.durability import commit_directory_entry
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.file_lock import exclusive_file_lock
-from gzkit.file_swap import swap_files
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CATALOG_FILES, GZ_WRITTEN_KINDS, Catalog
 from gzkit.registries import RegistryError, load_registry, registry_path
@@ -443,6 +445,60 @@ def _refuse_conflicts(
         before, after = field_digests(read.get(name)), field_digests(held.get(name))
         if moved := [f for f in fields if before.get(f) != after.get(f)]:
             raise StoreConflictError(catalog_path(kind), name, moved)
+
+
+_RENAME_SWAP = 2  # macOS <stdio.h>
+_RENAME_EXCHANGE = 2  # Linux <linux/fs.h>
+_AT_FDCWD = -100  # Linux <fcntl.h>
+
+
+def swap_files(one: Path, other: Path) -> None:
+    """Give each of two files in one directory the other's name, so neither is overwritten.
+
+    A rename over a file destroys whatever it holds at that instant, an editor's save made a
+    moment before included. A swap keeps both, so what came out can be read and put back.
+
+    macOS and Linux do it in one system call. Windows replaces *other* with *one* and keeps
+    what *other* held under a third name, which then takes the name of *one*.
+
+    Raises:
+        OSError: The files were not swapped: a file is missing or held open, or this system or
+            disk has no such swap. Both hold what they held.
+
+    """
+    if os.name == "nt":
+        _replace_keeping(one, other)
+        return
+    libc: Any = ctypes.CDLL(None, use_errno=True)
+    first, second = os.fsencode(one), os.fsencode(other)
+    try:
+        if sys.platform == "darwin":
+            failed = libc.renamex_np(first, second, _RENAME_SWAP)
+        else:
+            failed = libc.renameat2(_AT_FDCWD, first, _AT_FDCWD, second, _RENAME_EXCHANGE)
+    except AttributeError as exc:
+        msg = "this system cannot swap two files"
+        raise OSError(errno.ENOSYS, msg, str(other)) from exc
+    if failed:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code), str(other))
+
+
+def _replace_keeping(one: Path, other: Path) -> None:
+    """Swap through ReplaceFileW, which keeps the replaced file as a backup."""
+    kept = other.with_name(f"{other.name}.gz.out")
+    # The API exists only on Windows; POSIX ctypes type stubs omit it.
+    kernel32 = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009 - platform-conditional ctypes API
+    kernel32.ReplaceFileW.argtypes = (
+        [ctypes.c_wchar_p] * 3 + [ctypes.c_uint32] + [ctypes.c_void_p] * 2
+    )
+    kernel32.ReplaceFileW.restype = ctypes.c_int32
+    if not kernel32.ReplaceFileW(str(other), str(one), str(kept), 0, None, None):
+        code = getattr(ctypes, "get_last_error")()  # noqa: B009 - platform-conditional ctypes API
+        if kept.exists() and not other.exists():
+            kept.rename(other)
+        raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
+    kept.rename(one)
 
 
 def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes) -> bool:
