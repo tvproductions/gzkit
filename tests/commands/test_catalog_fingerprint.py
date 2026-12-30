@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -18,6 +19,7 @@ from unittest.mock import patch
 
 from gzkit.commands.patch_release import patch_release_cmd
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
+from gzkit.executables import resolve_executable
 from gzkit.governance.trust_audits.catalog import (
     GitUnreadableError,
     Maker,
@@ -845,6 +847,35 @@ class GivenUpTests(SwapCase):
         self.assertEqual(self.set("reqs", "revision", 2), "2")
 
     @covers(_NOTICED)
+    def test_a_save_that_would_lose_what_an_editor_made_of_the_file_is_refused(self) -> None:
+        """Criterion 7: the record twice, no list, an entry that is no record, a field twice."""
+        self.edit(_FIRST, "statement", "Clear.")
+        path = _CATALOG / "reqs.json"
+
+        def written(name: str) -> str:
+            held = path.read_text("utf-8")
+            payload = json.loads(held)
+            first, entries = payload["reqs"][0], payload["reqs"]
+            if name == "a field twice":
+                return held.replace('"statement":', '"statement": "Mine.", "statement":', 1)
+            payload["reqs"] = {
+                "the record twice": [{**first, "statement": "Mine."}, *entries],
+                "no list": {"mine": first},
+                "no record": [*entries, "mine"],
+            }[name]
+            return json.dumps(payload, indent=2)
+
+        for name in ("the record twice", "no list", "no record", "a field twice"):
+            for when in (self.before_swap, self.at_swap):
+                with self.subTest(name, when=when.__name__):
+                    held, mine = path.read_text("utf-8"), written(name)
+                    with when(lambda text=mine: path.write_text(text, "utf-8")):
+                        self.edit(_FIRST, "statement", f"{name}, {when.__name__}.", code=3)
+                    self.assertEqual((path.read_text("utf-8"), self.beside()), (mine, []))
+                    path.write_text(held, "utf-8")
+                    self.gz("catalog", "edit", _FIRST, "--resume")
+
+    @covers(_NOTICED)
     def test_a_file_an_editor_is_halfway_through_writing_is_left_alone(self) -> None:
         """Criterion 7: the command is refused and says what finishes it."""
         self.edit(_FIRST, "statement", "Clear.")
@@ -929,7 +960,7 @@ class TracedCase(FingerprintCase):
         amend = ("commit", "-q", "--amend", "--no-edit", "--date", long_ago)
         _git(Path.cwd(), *amend, date=long_ago)
         hooks = Path(".git/hooks")
-        self.assertIn("Installed", commit_ledger.install_recorder_hook(hooks))
+        self.assertIn("Installed", commit_ledger.install_recorder_hook(hooks, command="true"))
         (hooks / commit_ledger.RECORDER_HOOK_NAME).unlink()  # these tests run the step themselves
 
     def commit(
@@ -1267,10 +1298,11 @@ cat "/proc/$$/winpid"; ps
                 self.assertEqual(self.booked(made), [f"s-am-{number}"])
 
     @covers(_TRACED)
-    def test_a_rebase_with_the_step_installed_ends_and_is_then_booked(self) -> None:
-        """Criteria 1 and 6: a row written midway would stop the next commit replayed."""
-        root = Path.cwd()
+    def test_a_series_is_booked_once_git_has_ended_it(self) -> None:
+        """Criterion 1: no step runs after a rebase or picks, and a row midway would stop them."""
+        root, hooks = Path.cwd(), Path(".git/hooks")
         self.commit()
+        _git(root, "branch", "picked")
         _git(root, "checkout", "-q", "-b", "up")
         Path("other.txt").write_text("x", encoding="utf-8")
         _git(root, "add", "other.txt")
@@ -1281,17 +1313,66 @@ cat "/proc/$$/winpid"; ps
             self.commit(value, step=False)
         self.after()
         self.commit("rows")
-        step = Path(".git/hooks/post-commit")
-        call = "from gzkit.hooks.commit_ledger import main; main([])"
-        body = f"#!/bin/sh\nexec '{Path(sys.executable).as_posix()}' -c '{call}'\n"
-        step.write_text(body, encoding="utf-8", newline="\n")
-        step.chmod(0o755)
-        self.git("s-pull", "pull", "-q", "--rebase", ".", "up")
-        self.assertEqual(_git(root, "status", "--short"), "")
-        replayed = _git(root, "rev-list", "HEAD~4..HEAD~1").split()
-        self.assertEqual([self.booked(sha) for sha in replayed], [[], [], []])
-        self.after()
-        self.assertEqual([self.booked(sha) for sha in replayed], [["s-pull"]] * 3)
+        made = _git(root, "rev-list", "HEAD~4..HEAD~1").split()
+        command = f"'{Path(sys.executable).as_posix()}' -m gzkit.hooks.commit_ledger"
+        commit_ledger.install_recorder_hook(hooks, command=command)
+        (hooks / commit_ledger.RECORDER_HOOK_NAME).replace(hooks / "post-commit")
+        for session, series in (
+            ("s-pull", ("pull", "-q", "--rebase", ".", "up")),
+            ("s-pick", ("cherry-pick", *reversed(made))),
+        ):
+            with self.subTest(session):
+                if session == "s-pick":
+                    _git(root, "stash", "-q")
+                    _git(root, "checkout", "-q", "picked")
+                self.git(session, *series)
+                skip = 1 if session == "s-pull" else 0
+                span = f"HEAD~{skip + 3}..HEAD~{skip}"
+                replayed = _git(root, "rev-list", span).split()
+                self.assertTrue(set(replayed).isdisjoint(made))
+                until = time.monotonic() + 60
+                while any(Path(".git/gzkit-commits").iterdir()) and time.monotonic() < until:
+                    time.sleep(0.1)
+                self.assertEqual([self.booked(sha) for sha in replayed], [[session]] * 3)
+
+    @covers(_TRACED)
+    def test_commits_made_at_once_are_each_booked_with_their_own_session(self) -> None:
+        """Criterion 3: in worktrees of one repository, each held in the hook with the others."""
+        self.commit()
+        main = Path.cwd()
+        sides = [Path(f"../at-once-{number}").resolve() for number in range(3)]
+        for number, side in enumerate(sides):
+            _git(main, "worktree", "add", "-q", "-b", side.name, str(side))
+            self.addCleanup(shutil.rmtree, side, ignore_errors=True)
+            path = side / _CATALOG / "reqs.json"
+            path.write_text(path.read_text("utf-8").replace("holds.", f"{number}.", 1), "utf-8")
+        hook = Path(".git/hooks") / commit_ledger.MAKING_HOOK_NAME
+        meet = main.as_posix()
+        waits = f"""exec 2> /dev/null
+: > '{meet}/here.'$$
+tries=0
+while [ $(ls '{meet}' | grep -c '^here') -lt 3 ] && [ $tries -lt 100 ]; do
+  sleep 0.1; tries=$((tries + 1))
+done
+"""
+        body = hook.read_text("utf-8")
+        self.assertIn("exec 2> /dev/null\n", body)
+        self.assertTrue(body.endswith("\nexit 0\n"))
+        body = body.replace("exec 2> /dev/null\n", waits, 1).removesuffix("exit 0\n")
+        hook.write_text(f"{body}sleep 2\nexit 0\n", encoding="utf-8", newline="\n")
+        running = []
+        for side in sides:
+            with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": f"s-{side.name}"}):
+                running.append(
+                    subprocess.Popen(  # noqa: S603 — a fixed git argv in the test's own repository
+                        [resolve_executable("git"), "commit", "-q", "-a", "-m", "x"], cwd=side
+                    )
+                )
+        self.assertEqual([process.wait(timeout=90) for process in running], [0, 0, 0])
+        for side in sides:
+            with contextlib.chdir(side):
+                self.after()
+                self.assertEqual(self.booked(self.head()), [f"s-{side.name}"])
 
     @covers(_TRACED)
     def test_a_commit_the_hook_missed_keeps_its_edits_recorded(self) -> None:
@@ -1899,6 +1980,28 @@ class MergedTests(TracedCase):
         self.assertFalse(found["procedure",].in_doubt)
 
     @covers(_TRACED)
+    def test_a_change_two_lines_each_made_is_traced_to_both(self) -> None:
+        """Criterion 8: neither came before the other, so neither is chosen."""
+        self.fork()
+        self.after()
+        row = self.commit("rows", step=False)
+        _git(Path.cwd(), "branch", "-f", "side", row)
+        self.value("procedure", "Both.")
+        mine = self.commit(session="s-main", step=False)
+        _git(Path.cwd(), "checkout", "-q", "side")
+        self.value("procedure", "Both.")
+        Path("other.txt").write_text("x", encoding="utf-8")
+        theirs = self.commit("theirs", session="s-side", step=False)
+        _git(Path.cwd(), "checkout", "-q", "main")
+        self.git("s-merge", "merge", "-q", "--no-edit", "side")
+        self.after()
+        (found,) = self.traced()
+        self.assertEqual({maker.commit for maker in found.makers}, {mine, theirs})
+        self.assertEqual({maker.session for maker in found.makers}, {"s-main", "s-side"})
+        self.assertFalse(found.in_doubt)
+        self.assertIn("Made in each of these, on lines merged since", found.message)
+
+    @covers(_TRACED)
     def test_a_merge_is_named_for_what_it_settled(self) -> None:
         """Criterion 8: no parent after the save holds the change."""
         self.fork()
@@ -2003,6 +2106,22 @@ class ReportTests(FingerprintCase):
             report_outside_changes(Path.cwd())
         self.assertIn("did not run: git could not run (x)", err.getvalue())
         self.assertEqual(err.getvalue().count("\n"), 1)
+
+    @covers(_RUNS)
+    def test_a_git_that_cannot_be_read_is_said_with_nothing_changed(self) -> None:
+        """Criterion 4: a clean catalog reads the same whether or not the check could run."""
+        for said in ("", "did not run: git could not run (x)"):
+            err = io.StringIO()
+            broken = patch(
+                "gzkit.governance.trust_audits.catalog.subprocess.run", side_effect=OSError("x")
+            )
+            with (
+                broken if said else contextlib.nullcontext(),
+                contextlib.redirect_stderr(err),
+            ):
+                report_outside_changes(Path.cwd())
+            self.assertIn(said, err.getvalue())
+            self.assertEqual(err.getvalue().count("\n"), 1 if said else 0)
 
     @covers(_RUNS)
     def test_a_commit_git_cannot_read_is_a_check_that_did_not_run(self) -> None:

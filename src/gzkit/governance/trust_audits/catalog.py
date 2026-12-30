@@ -1553,6 +1553,8 @@ class Traced(NamedTuple):
             also = " It may also not be committed." if self.uncommitted else ""
             made = f"One of these made it, their order against gz's last save unknown: {named}."
             return f"{self.change.message} {made}{also}"
+        if len(self.makers) > 1:
+            return f"{self.change.message} Made in each of these, on lines merged since: {named}."
         made = f"Made in {named}." if named else "No commit shows it."
         return f"{self.change.message} {made}"
 
@@ -1680,8 +1682,8 @@ class _Standing(NamedTuple):
         """Follow the change back to where it arrived, along the parents that hold it.
 
         Returns:
-            The oldest commit after the save it arrived in, if any, and the commits in doubt that
-            may have brought it.
+            The oldest commit after the save it arrived in, one for each line of a merge that
+            brought it, and the commits in doubt that may have.
 
         """
         found: set[int] = set()
@@ -1695,8 +1697,7 @@ class _Standing(NamedTuple):
             if own:
                 found.add(index)
             waiting |= (parents & may_hold) - seen
-        makers = found & self.placed.after
-        return {max(makers)} if makers else set(), found & self.placed.doubtful
+        return found & self.placed.after, found & self.placed.doubtful
 
 
 #: How many commits one `git grep` is asked, so its command line stays short.
@@ -1778,12 +1779,7 @@ class _Tracer:
             GitUnreadableError: Git could not read the history.
 
         """
-        if self._head is None:
-            # A head read now may be later than the reading, so it is asked only for the cause.
-            cause = _git(self._root, "rev-parse", "HEAD").stderr.strip() or "run the check again"
-            msg = f"Git named no commit when the catalog was read: {cause}"
-            raise GitUnreadableError(msg)
-        if not self._head:
+        if self._head in {None, ""}:
             return []
         if path not in self._history:
             fields = ("%H", "%P", "%aI", "%cI", "%(trailers:key=Task,valueonly,separator=%x2C)")
@@ -1930,10 +1926,18 @@ def trace(root: Path, reading: Reading) -> list[Traced]:
     """Trace each change of a reading to the commit it arrived in (REQ-0038).
 
     Returns:
-        The traced changes, in the order read. Git that cannot be read raises
-        `GitUnreadableError`; it is never read as an uncommitted change.
+        The traced changes, in the order read.
+
+    Raises:
+        GitUnreadableError: Git could not be read, which is never read as an uncommitted change
+            and, with no change found, never as a check that ran.
 
     """
+    if reading.head is None:
+        # A head read now may be later than the reading, so it is asked only for the cause.
+        cause = _git(root, "rev-parse", "HEAD").stderr.strip() or "run the check again"
+        msg = f"Git named no commit when the catalog was read: {cause}"
+        raise GitUnreadableError(msg)
     if not reading.changes:
         return []
     tracer = _Tracer(root, reading)

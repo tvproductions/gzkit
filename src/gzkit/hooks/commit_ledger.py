@@ -54,7 +54,8 @@ mark, the commit is that process's own, and a note is left in the git directory,
 id with the session. ``git am`` runs ``post-applypatch`` in place of the first. A process that
 only moves a branch is never marked, whatever its caller labels the work. The recorder books
 the notes and drops each once the ledger holds its rows. It waits while Git replays a series
-of commits, for a row written then would dirty the ledger the next one writes. Where the
+of commits, for a row written then would dirty the ledger the next one writes; a watcher the
+second hook leaves runs it once that Git has ended. Where the
 hooks are missing, or cannot name the process, no session is recorded.
 """
 
@@ -114,8 +115,9 @@ _FIRST_GIT = (2, 28)
 #: Git's own shell on Windows cannot see the program that started it, so Windows is asked, by
 #: `[wmi]`, which loads no module. A parent is followed only where it started before its child,
 #: for Windows gives a dead one's id to another. `env` starts the shell through a process that
-#: ends at once and breaks the chain; the `env` Git itself started still waits, so it is
-#: followed where it is the only one. Two commits at once leave two, and no maker is named.
+#: ends at once and breaks the chain; the `env` Git itself started still waits, so each one
+#: waiting on this hook is followed. Two commits at once name both their Gits, each of which is
+#: in the hook too.
 _MAKER = f"""maker() {{
   if [ -r "/proc/$$/winpid" ]; then
     found=$(powershell.exe -NoProfile -NonInteractive -Command "
@@ -138,7 +140,7 @@ _MAKER = f"""maker() {{
           if (\\$ours) {{ \\$git += @(Find-Git \\$stub.ProcessId) }}
         }}
       }}
-      if (\\$git.Count -eq 1) {{ \\$git[0] }}" < /dev/null | tr -d '\\r\\n')
+      \\$git -join ' '" < /dev/null | tr -d '\\r\\n')
     [ -n "$found" ] && echo "$found"
     return
   fi
@@ -187,21 +189,25 @@ def render_making_hook() -> str:
     return f"""#!/usr/bin/env sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Marks the Git process that is about to make a commit.
-{{
+exec 2> /dev/null
 {_MAKER}
-who=$(maker) && mkdir -p "$notes" && : > "$notes/.making.$who"
+mkdir -p "$notes"
+for who in $(maker); do : > "$notes/.making.$who"; done
 find "$notes" -name '.*.*' -type f -mtime +2 -delete
-}} 2> /dev/null
 exit 0
 """
 
 
-def render_notes_hook() -> str:
+def render_notes_hook(command: str = _RECORDER_COMMAND) -> str:
     """Return the ``reference-transaction`` body: it notes a commit its own process made.
 
     Only the branch checked out is asked, for a commit is made on no other. While patches are
-    applied the commit is set down for ``post-applypatch`` to claim. It always exits 0: Git
-    gives up the change of a ref whose hook fails.
+    applied the commit is set down for ``post-applypatch`` to claim. Git runs no hook once a
+    rebase or a series of picks is over, so one watcher waits for each Git process that works on
+    one, and books the notes when that has ended and the series with it. The watcher holds none
+    of Git's open files, or a program reading Git's output would wait for it, and it for Git.
+
+    It always exits 0: Git gives up the change of a ref whose hook fails.
 
     Returns:
         The hook's text.
@@ -211,25 +217,42 @@ def render_notes_hook() -> str:
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit, for the step after it to book.
 [ "$1" = committed ] || exit 0
-{{
+exec 2> /dev/null
 branch=$(git symbolic-ref -q HEAD)
 made=
 while read -r old new ref; do
   [ "$ref" = HEAD ] || [ "$ref" = "$branch" ] || continue
   case $new in "$old" | ref:*) ;; *[!0]*) made=$new ;; esac
 done
-[ -n "$made" ] || exit 0
+series() {{
+  git rev-parse --git-path rebase-merge --git-path rebase-apply --git-path sequencer |
+    while read -r at; do [ -d "$at" ] && echo "${{at##*/}}"; done
+}}
+open=$(series)
+[ -n "$made$open" ] || exit 0
 {_MAKER}
-applying=$(git rev-parse --git-path rebase-apply)
-[ -d "$notes" ] || [ -d "$applying" ] || exit 0
+[ -d "$notes" ] || [ -n "$open" ] || exit 0
 who=$(maker) || exit 0
-if [ -e "$notes/.making.$who" ]; then
+mkdir -p "$notes"
+if [ -n "$made" ] && [ -e "$notes/.making.$who" ]; then
   {_NOTE}
   rm -f "$notes/.making.$who"
-elif [ -d "$applying" ]; then
-  mkdir -p "$notes" && echo "$made" > "$notes/.moved.$who"
+elif [ -n "$made" ]; then
+  case $open in *rebase-apply*) echo "$made" > "$notes/.moved.$who" ;; esac
 fi
-}} 2> /dev/null
+if [ -n "$open" ] && (set -C; : > "$notes/.waiting.$who"); then
+  (
+    if [ -r "/proc/$$/winpid" ]; then
+      powershell.exe -NoProfile -NonInteractive -Command "
+        try {{ [Diagnostics.Process]::GetProcessById(${{who%%.*}}).WaitForExit() }} catch {{ }}"
+    else
+      while ps -o stat= -p "${{who%%.*}}" | grep -qv '^Z'; do sleep 0.2; done
+    fi
+    rm -f "$notes/.waiting.$who"
+    set -- "$notes"/[0-9a-f]*
+    [ -z "$(series)" ] && [ -e "$1" ] && {command} --noted
+  ) < /dev/null > /dev/null 2>&1 &
+fi
 exit 0
 """
 
@@ -244,12 +267,11 @@ def render_applied_hook() -> str:
     return f"""#!/bin/sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit from a patch.
-{{
+exec 2> /dev/null
 {_MAKER}
 who=$(maker) && read -r made < "$notes/.moved.$who" &&
   {_NOTE}
 rm -f "$notes/.moved.$who"
-}} 2> /dev/null
 exit 0
 """
 
@@ -263,7 +285,7 @@ class _Hook(NamedTuple):
     body: str
 
 
-def _note_hooks(hooks_dir: Path) -> tuple[_Hook, ...]:
+def _note_hooks(hooks_dir: Path, command: str = _RECORDER_COMMAND) -> tuple[_Hook, ...]:
     """Name the hooks that note a commit's session, each where Git or pre-commit runs it.
 
     Returns:
@@ -275,7 +297,7 @@ def _note_hooks(hooks_dir: Path) -> tuple[_Hook, ...]:
     return tuple(
         _Hook(name, NOTES_HOOK_MARKER, "commit-notes hook", body)
         for name, body in (
-            (NOTES_HOOK_NAME, render_notes_hook()),
+            (NOTES_HOOK_NAME, render_notes_hook(command)),
             (making, render_making_hook()),
             (APPLIED_HOOK_NAME, render_applied_hook()),
         )
@@ -285,7 +307,7 @@ def _note_hooks(hooks_dir: Path) -> tuple[_Hook, ...]:
 def _hooks(hooks_dir: Path, command: str = _RECORDER_COMMAND) -> tuple[_Hook, ...]:
     body = render_recorder_hook(command)
     recorder = _Hook(RECORDER_HOOK_NAME, RECORDER_HOOK_MARKER, "commit-locus recorder", body)
-    return (recorder, *_note_hooks(hooks_dir))
+    return (recorder, *_note_hooks(hooks_dir, command))
 
 
 def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) -> str:
@@ -634,7 +656,9 @@ def main(argv: list[str] | None = None) -> int:
     Git ignores a post-commit hook's exit status, so a non-zero return would
     be theatre. Failure is reported on stderr and the commit stands.
 
-    ``--install`` installs the hooks instead of recording, for a clone that ran
+    ``--noted`` books the notes alone, once a rebase or a series of picks is over: its head may be
+    a commit made elsewhere. ``--install`` installs the hooks instead of recording, for a clone
+    that ran
     ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
     Each noted commit is booked with its own session, whichever session's commit ran this, and
@@ -652,14 +676,14 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["--install"]:
         return _install_from_cli(root)
     try:
-        _record_waiting(root)
+        _record_waiting(root, noted_only=args == ["--noted"])
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] commit-locus recorder stopped: {exc}", file=sys.stderr)  # noqa: T201
     return 0
 
 
-def _record_waiting(root: Path) -> None:
-    """Book each noted commit, then the head's edits where it has no note."""
+def _record_waiting(root: Path, *, noted_only: bool) -> None:
+    """Book each noted commit, then, unless told not to, the head's edits where it has no note."""
     if not _ledger_path(root).exists():
         return  # the notes wait for it
     if _replaying(root):
@@ -671,6 +695,8 @@ def _record_waiting(root: Path) -> None:
         if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
             note.path.unlink(missing_ok=True)
     held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
+    if noted_only:
+        return
     waiting = (root / held / head).exists()
     if not head or not held or waiting or head in {note.commit for note in notes}:
         return

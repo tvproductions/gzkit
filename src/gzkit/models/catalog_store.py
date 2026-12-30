@@ -264,7 +264,7 @@ def _read_once(path: Path, kind: str) -> tuple[bytes, dict[str, Any]]:
     """
     try:
         held = path.read_bytes()
-        payload = json.loads(held)
+        payload = json.loads(held, object_pairs_hook=_once)
         _records(payload, kind)
     except (FileNotFoundError, ValueError, TypeError, KeyError) as exc:
         raise StoreConflictError(catalog_path(kind), "the file") from exc
@@ -280,7 +280,21 @@ class _Change(NamedTuple):
 
 
 def _records(payload: dict[str, Any], kind: str) -> list[Entry]:
-    return [entry if isinstance(entry, dict) else {} for entry in payload[kind]]
+    """Take a file's records; one holding anything else would lose it when written back."""
+    held = payload[kind]
+    if not isinstance(held, list) or not all(isinstance(entry, dict) for entry in held):
+        msg = f"{catalog_path(kind)} holds something other than a list of records"
+        raise TypeError(msg)
+    return held
+
+
+def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Read an object, refusing a name it gives twice: only one of the two would be written."""
+    held = dict(pairs)
+    if len(held) != len(pairs):
+        msg = "an object names a field twice"
+        raise ValueError(msg)
+    return held
 
 
 def _attempt(root: Path, kind: str, change: _Change, ledger: Ledger) -> bool:
@@ -439,8 +453,9 @@ def _refuse_conflicts(
 
     """
     held = {record_name(entry): entry for entry in now}
+    names = [record_name(entry) for entry in now]
     for name, fields in changes.items():
-        if (name in read) != (name in held):
+        if (name in read) != (name in held) or names.count(name) > 1:
             raise StoreConflictError(catalog_path(kind), name)
         before, after = field_digests(read.get(name)), field_digests(held.get(name))
         if moved := [f for f in fields if before.get(f) != after.get(f)]:
