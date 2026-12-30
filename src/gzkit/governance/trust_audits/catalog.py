@@ -1364,7 +1364,8 @@ class Reading(NamedTuple):
     """The outside changes, the saves unfinished, and the files with no fingerprint yet.
 
     ``saved``, ``entries`` and ``head`` are the saves, the records and the commit they were read
-    at, one state of all three, which the trace reads too. ``head`` is None where Git names none.
+    at, one state of all three, which the trace reads too. ``head`` is empty
+    before a repository's first commit, and None where Git could not be read.
     """
 
     changes: tuple[OutsideChange, ...]
@@ -1441,7 +1442,8 @@ def _one_state(root: Path) -> _State:
         except GitUnreadableError:
             head = None
         else:
-            head = named.stdout.strip() or None
+            # Git exits 1, and says nothing, where the branch has no commit yet.
+            head = named.stdout.strip() if named.returncode in {0, 1} else None
         saved = saved_files(project_ledger(root))
         entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
         return head, saved, entries
@@ -1619,7 +1621,7 @@ class _Tracer:
         self._root = root
         self._ledger = ledger.path.relative_to(root).as_posix()
         self._files = reading.saved
-        self._head = reading.head or "HEAD"
+        self._head = reading.head
         self._sessions = {
             (row.extra["path"], row.extra["commit"]): row.extra.get("session")
             for row in ledger.query(event_type="artifact_edited")
@@ -1658,6 +1660,13 @@ class _Tracer:
             GitUnreadableError: Git could not read the history.
 
         """
+        if self._head is None:
+            # A head read now may be later than the reading, so it is asked only for the cause.
+            cause = _git(self._root, "rev-parse", "HEAD").stderr.strip() or "run the check again"
+            msg = f"Git named no commit when the catalog was read: {cause}"
+            raise GitUnreadableError(msg)
+        if not self._head:
+            return []
         if path not in self._history:
             form = "--format=%H%x1f%aI%x1f%cI%x1f%(trailers:key=Task,valueonly,separator=%x2C)"
             log = _git(self._root, "log", form, self._head, "--", path)

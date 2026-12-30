@@ -2423,6 +2423,12 @@
     "catalog_file_saved": {
       "required": [],
       "properties": {
+        "saving": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "records": {
           "type": "object"
         }

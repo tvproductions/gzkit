@@ -233,6 +233,8 @@ def save_file(
 
     Raises:
         StoreConflictError: The file kept changing, and was not written.
+        RecordConflictError: *wanted* refused a record the file holds in another form.
+        KeyError: *wanted* found the record it changes gone.
 
     """
     path = registry_path(root, CATALOG_FILES[kind])
@@ -241,7 +243,7 @@ def save_file(
         found = catalog_entries(root, kind)
         try:
             records = wanted(found)
-        except StoreConflictError:
+        except StoreConflictError, RecordConflictError, KeyError:
             _end_attempts(root, kind, ledger)
             raise
         if path.read_bytes() == held and _attempt(root, kind, (held, found, records), ledger):

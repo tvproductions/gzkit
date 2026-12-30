@@ -15,7 +15,9 @@ from typing import TYPE_CHECKING, Any, override
 from unittest.mock import patch
 
 from gzkit.commands.patch_release import patch_release_cmd
+from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.governance.trust_audits.catalog import (
+    GitUnreadableError,
     Maker,
     OutsideChange,
     Reading,
@@ -24,11 +26,14 @@ from gzkit.governance.trust_audits.catalog import (
     report_outside_changes,
     trace,
 )
+from gzkit.hooks import commit_ledger
 from gzkit.hooks.commit_ledger import main as after_commit
 from gzkit.models import catalog_store
 from gzkit.models.catalog_store import field_digests
 from gzkit.traceability import covers
+from gzkit.validate_pkg.ledger_check import validate_ledger
 from tests.adr.test_patch_release import _build_mock_git_cmd, _build_mock_run_exec
+from tests.commands.common import _isolated_git_env
 from tests.commands.test_catalog_admit import _CATALOG, _LEDGER, _admission, _rows
 from tests.commands.test_catalog_edit import _FIRST, _OUT, _PACKAGE, _EditCase
 from tests.commands.test_wp_order_acceptance import _OrderAcceptance
@@ -139,7 +144,9 @@ class NoticedTests(NoticedCase):
             ("orders", lambda: self.order("two")),
             ("return_to_service", lambda: self.rts("one")),
             ("return_to_service", lambda: self.rts("two")),
+            ("return_to_service", lambda: self.gz("mx", "rts", "carry", "RTS-0001-one", _PACKAGE)),
             ("work_packages", lambda: self.evidence("a")),
+            ("work_packages", lambda: self.gz("wp", "attach", _PACKAGE, "--issue", "1302")),
             ("work_packages", lambda: self.gz(
                 "wp", "change", _PACKAGE, *change, *named, "--module", "reqs.json")),
             ("work_packages", lambda: self.gz("wp", "new", *draft)),
@@ -156,6 +163,7 @@ class NoticedTests(NoticedCase):
     def test_every_verb_books_its_save_before_and_after_the_file(self) -> None:
         """Criterion 1: each verb that writes one of the six files."""
         self.repair()
+        self.enterContext(patch("gzkit.commands.wp.tag_issues"))  # GitHub's part of an attach
         self.gz("catalog", "transition", _OUT, "--to", "designing", "--operator-text", "Go.")
         for number, (store, verb) in enumerate(self.verbs()):
             with self.subTest(verb=number, store=store):
@@ -167,17 +175,20 @@ class NoticedTests(NoticedCase):
                 row = self.saves(store)[-1]
                 self.assertEqual(_rows(_SAVED)[count]["saving"], row["ts"])
                 self.assertEqual(len(_rows(_SAVED)), count + 1)
-                changed = {
-                    name: {
-                        field
-                        for field in {*before.get(name, {}), *after[name]}
-                        if first
-                        or before.get(name, {}).get(field, ...) != after[name].get(field, ...)
+                changed = {}
+                for name, entry in after.items():
+                    old, new = field_digests(before.get(name)), field_digests(entry)
+                    changed[name] = {
+                        field: [old.get(field), new.get(field)]
+                        for field in {*old, *new}
+                        if first or old.get(field) != new.get(field)
                     }
-                    for name in after
-                }
                 want = {name: fields for name, fields in changed.items() if fields}
-                self.assertEqual({n: set(f) for n, f in row["records"].items()}, want)
+                self.assertEqual(row["records"], want)
+                self.assertEqual(set(row["created"]), {*after} - {*before})
+        self.assertEqual(
+            [e.message for e in validate_ledger(_LEDGER) if "catalog_" in e.message], []
+        )
         self.assertEqual(self.reading().changes, ())
         self.assertEqual(self.reading().unfinished, ())
         # an admission writes both files, each between its own rows
@@ -373,6 +384,65 @@ class SavedTests(NoticedCase):
         self.assertIn("(oqe) was changed while the command ran", output)
         fields = [c.fields for c in self.changes()]
         self.assertEqual(fields, [("oqe", "procedure")])
+
+    def before_swap(self, act: Callable[[], object]) -> Any:
+        """Run *act* once, after a save's first row is booked and before its file is replaced."""
+        swap = catalog_store._swap_in
+        waiting = [act]
+
+        def interrupted(*args: Any) -> bool:
+            if waiting:
+                waiting.pop()()
+            return swap(*args)
+
+        return patch(_SWAP, interrupted)
+
+    @covers(_NOTICED)
+    def test_an_editors_save_just_before_the_file_is_replaced_is_kept(self) -> None:
+        """Criterion 6: the write starts over from what the file holds, and ends its first try."""
+        self.repair()
+        self.evidence("a")
+        opened = len(self.saves("work_packages"))
+        with self.before_swap(lambda: self.set("work_packages", "procedure", "By hand.")):
+            self.evidence("b")
+        held = json.loads((_CATALOG / "work_packages.json").read_text("utf-8"))["work_packages"][0]
+        self.assertEqual((held["procedure"], held["oqe"]), ("By hand.", ["a", "b"]))
+        self.assertEqual([c.fields for c in self.changes()], [("procedure",)])
+        self.assertEqual(self.reading().unfinished, ())
+        self.assertEqual(len(self.saves("work_packages")), opened + 2)
+
+    @covers(_NOTICED)
+    def test_a_write_refused_after_its_first_try_leaves_no_unfinished_save(self) -> None:
+        """Criterion 9: the field the command sets, or its record, is changed at that instant."""
+        self.repair()
+        self.evidence("a")
+        with self.before_swap(lambda: self.set("work_packages", "oqe", ["by hand"])):
+            self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2)
+        self.assertEqual([c.fields for c in self.changes()], [("oqe",)])
+        self.assertEqual(self.reading().unfinished, ())
+        with self.before_swap(lambda: self.hand("reqs", lambda held: held.__delitem__(0))):
+            self.edit(_FIRST, "statement", "Clearer.", code=3)
+        self.assertIn((_FIRST, "removed"), [(c.record, c.how) for c in self.changes()])
+        self.assertEqual(self.reading().unfinished, ())
+
+    @covers(_NOTICED)
+    def test_the_ledgers_schema_holds_every_field_of_a_saves_rows(self) -> None:
+        """Criterion 1: each field the two rows carry is declared, and one of a wrong kind fails."""
+        source = Path(catalog_store.__file__).parents[1] / "schemas" / "ledger.json"
+        declared = json.loads(source.read_text(encoding="utf-8"))["events"]
+        base = {"schema_", "event", "id", "ts", "parent"}
+        for model, name in ((CatalogFileSavingEvent, _SAVING), (CatalogFileSavedEvent, _SAVED)):
+            with self.subTest(name):
+                self.assertEqual({*model.model_fields} - base, {*declared[name]["properties"]})
+        self.edit(_FIRST, "statement", "Clear.")
+        good = _LEDGER.read_text(encoding="utf-8")
+        for event, field in ((_SAVING, "created"), (_SAVED, "saving")):
+            with self.subTest(event):
+                row = _rows(event)[-1]
+                bad = json.dumps({**row, field: 7}, separators=(",", ":"))
+                _LEDGER.write_text(f"{good}{bad}\n", encoding="utf-8")
+                found = [e.message for e in validate_ledger(_LEDGER) if field in e.message]
+                self.assertEqual(len(found), 1, found)
 
     @covers(_NOTICED)
     def test_two_commands_on_one_file_both_land(self) -> None:
@@ -618,6 +688,56 @@ class PlacedTests(TracedCase):
         paths = [r["path"] for r in _rows("artifact_edited") if r.get("commit") == sha]
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn(_path("reqs"), paths)
+
+    def booked(self, sha: str) -> list[tuple[str, str]]:
+        rows = [r for r in _rows("artifact_edited") if r.get("commit") == sha]
+        return [(r["path"], r["session"]) for r in rows]
+
+    @covers(_TRACED)
+    def test_a_commit_that_follows_is_never_booked_as_the_one_before_it(self) -> None:
+        """Criterion 1: the head moves before the step starts, and while it runs."""
+        self.commit()
+        self.statement("By hand.")
+        first = self.commit(step=False)
+        self.statement("By hand again.")
+        second = self.commit(step=False)
+        named = {"CLAUDE_CODE_SESSION_ID": "s-1", "CLAUDE_SESSION_ID": ""}
+        with patch.dict(os.environ, named):
+            self.assertEqual(after_commit([first]), 0)
+        self.assertEqual(self.booked(first), [(_path("reqs"), "s-1")])
+        self.assertEqual(self.booked(second), [])
+
+        later: list[str] = []
+
+        def moved(*_args: object) -> list[str]:
+            self.statement("By hand once more.")
+            later.append(self.commit(step=False))
+            return []
+
+        with patch.object(commit_ledger, "record_committed_artifact_edits", moved):
+            self.after("s-2")
+        self.assertEqual(self.booked(second), [(_path("reqs"), "s-2")])
+        self.assertEqual(self.booked(later[0]), [])
+
+    @unittest.skipIf(os.name == "nt", "the stand-in uv is a POSIX script")
+    @covers(_TRACED)
+    def test_the_hooks_shell_names_the_commit_before_python_starts(self) -> None:
+        """Criterion 1: the installed hook hands uv the head as it starts."""
+        sha = self.commit(step=False)
+        stand_in = Path("bin/uv").resolve()
+        stand_in.parent.mkdir()
+        stand_in.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8")
+        stand_in.chmod(0o755)
+        path = f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}"
+        ran = subprocess.run(  # noqa: S603 — the hook body gzkit installs
+            ["sh", "-c", commit_ledger.render_recorder_hook()],
+            env=_isolated_git_env({**os.environ, "PATH": path}),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        self.assertEqual(ran.stdout.split(), ["run", "-m", "gzkit.hooks.commit_ledger", sha])
 
     @covers(_TRACED)
     def test_a_missing_session_changes_no_commit_named(self) -> None:
@@ -896,6 +1016,35 @@ class TracedTests(TracedCase):
         self.assertIn("package unknown (TASK-gz-git-sync), session s-1", self.traced()[0].message)
 
     @covers(_TRACED)
+    def test_a_commit_landing_after_the_reading_changes_nothing_it_names(self) -> None:
+        """Criteria 5 and 12: put back, then made again, between the reading and the trace."""
+        self.commit()
+        old = self.statement("By hand.")
+        hand = self.commit()
+        reading = read_outside_changes(Path.cwd())
+        self.statement(old)
+        self.commit()
+        self.statement("By hand again.")
+        again = self.commit()
+        (found,) = trace(Path.cwd(), reading)
+        self.assertEqual([maker.commit for maker in found.makers], [hand])
+        self.assertEqual(self.named(), [again])
+
+    @covers(_TRACED)
+    def test_a_reading_with_no_commit_is_never_traced_to_a_later_one(self) -> None:
+        """Criterion 7: no commit yet, and Git unreadable while the catalog was read."""
+        self.commit()
+        self.statement("By hand.")
+        _git(Path.cwd(), "update-ref", "-d", "HEAD")
+        reading = read_outside_changes(Path.cwd())
+        self.commit()
+        (found,) = trace(Path.cwd(), reading)
+        self.assertEqual(found.makers, ())
+        self.assertIn("No commit shows it.", found.message)
+        with self.assertRaisesRegex(GitUnreadableError, "named no commit"):
+            trace(Path.cwd(), reading._replace(head=None))
+
+    @covers(_TRACED)
     def test_a_change_made_again_names_the_commit_that_made_it_again(self) -> None:
         """Criterion 12."""
         self.commit()
@@ -917,6 +1066,11 @@ def _hand_order(field: str) -> None:
 
 
 class ReportTests(FingerprintCase):
+    def project(self) -> dict[Path, bytes]:
+        """Read every file of the project, so one the check adds is seen too."""
+        files = (p for p in Path().rglob("*") if p.is_file() and p.parts[0] != ".git")
+        return {p: p.read_bytes() for p in files}
+
     @covers(_RUNS)
     def test_the_chore_names_an_outside_change_and_writes_nothing(self) -> None:
         """Criteria 1 and 5."""
@@ -935,12 +1089,13 @@ class ReportTests(FingerprintCase):
             with self.subTest(code=code):
                 if change is not None:
                     self.set("reqs", "statement", change)
-                before = {p: p.read_bytes() for p in (*_CATALOG.iterdir(), _LEDGER)}
+                Path(".gzkit/ledger.jsonl.lock").unlink(missing_ok=True)
+                before = self.project()
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
                     self.assertEqual(module.main(), code)
                 self.assertIn(said, out.getvalue())
-                self.assertEqual({p: p.read_bytes() for p in before}, before)
+                self.assertEqual(self.project(), before)
 
     @covers(_RUNS)
     def test_a_close_from_opened_reports_and_goes_on(self) -> None:

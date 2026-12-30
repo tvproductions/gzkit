@@ -57,7 +57,7 @@ from gzkit.config import GzkitConfig
 from gzkit.events import ArtifactEditedEvent
 from gzkit.executables import resolve_executable
 from gzkit.hooks.core import is_governance_artifact
-from gzkit.ledger import Ledger, artifact_edited_event
+from gzkit.ledger import Ledger, LedgerEvent, artifact_edited_event
 from gzkit.lock_manager import harness_session_id
 from gzkit.models.catalog import GZ_WRITTEN
 
@@ -67,7 +67,10 @@ _ARTIFACT_EDITED = "artifact_edited"
 RECORDER_HOOK_NAME = "post-commit.legacy"
 #: Identifies the hook as gzkit's; a legacy hook without it is someone else's.
 RECORDER_HOOK_MARKER = "# gzkit commit-locus recorder (GHI #847, GHI #1092)"
-_RECORDER_COMMAND = "uv run -m gzkit.hooks.commit_ledger"
+#: The hook's shell names the commit as it starts, before uv and Python load. A commit that
+#: follows reads its parent after this one landed and runs its own pre-commit hooks first, so
+#: the head has not moved yet (REQ-0036).
+_RECORDER_COMMAND = 'uv run -m gzkit.hooks.commit_ledger "$(git rev-parse HEAD)"'
 
 
 def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
@@ -234,22 +237,26 @@ def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
         already recorded, or the project has no ledger.
 
     """
-    changed = governance_paths_in_commit(root, rev)
+    # The head may move while this runs, so one id names the paths, the window and the rows.
+    commit = _git(["rev-parse", rev], root).strip()
+    changed = governance_paths_in_commit(root, commit) if commit else []
     if not changed:
         return []
     ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
     if not ledger_path.exists():
         return []
-    already = paths_recorded_since(ledger_path, _window_start(root, rev))
-    pending = [path for path in changed if path not in already]
-    if not pending:
-        return []
-    commit = _git(["rev-parse", rev], root).strip() or None
-    session = harness_session_id()
-    ledger = Ledger(ledger_path)
-    for path in pending:
-        ledger.append(artifact_edited_event(path, session, commit=commit))
-    return pending
+    since, session = _window_start(root, commit), harness_session_id()
+
+    def unrecorded(_reading: Ledger) -> list[LedgerEvent]:
+        """Read under the lock what is recorded, so two runs of the step record it once."""
+        already = paths_recorded_since(ledger_path, since)
+        return [
+            artifact_edited_event(path, session, commit=commit)
+            for path in changed
+            if path not in already
+        ]
+
+    return [event.id for event in Ledger(ledger_path).book_checked_act(unrecorded)]
 
 
 def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
@@ -309,6 +316,10 @@ def main(argv: list[str] | None = None) -> int:
     ``--install`` installs the recorder hook instead of recording, for a clone
     that ran ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
+    Any other argument is the commit to record, which the hook's shell names as it starts;
+    with none, or an empty one, it is the head as this starts. Every recorder below gets that
+    one id, so a commit landing meanwhile is never recorded as this one.
+
     Returns:
         0 for a recording run, whatever happened. With ``--install``: 0 when the recorder was
         installed, 1 when it was not (no git worktree, or a foreign legacy hook is in place).
@@ -317,8 +328,10 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if args == ["--install"]:
         return _install_from_cli(Path.cwd())
+    named = args[0] if args else ""
+    commit = named or _git(["rev-parse", "HEAD"], Path.cwd()).strip() or "HEAD"
     try:
-        recorded = record_committed_artifact_edits(Path.cwd())
+        recorded = record_committed_artifact_edits(Path.cwd(), commit)
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] commit-locus recorder skipped: {exc}", file=sys.stderr)  # noqa: T201
         return 0
@@ -328,15 +341,15 @@ def main(argv: list[str] | None = None) -> int:
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
     try:
-        record_catalog_commit(Path.cwd())
+        record_catalog_commit(Path.cwd(), commit)
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] catalog commit's session not recorded: {exc}", file=sys.stderr)  # noqa: T201
-    _book_contract_amendment(Path.cwd())
+    _book_contract_amendment(Path.cwd(), commit)
     return 0
 
 
-def _book_contract_amendment(root: Path) -> None:
-    """Book an open safe-mode session's contract when this commit changed it.
+def _book_contract_amendment(root: Path, commit: str) -> None:
+    """Book an open safe-mode session's contract when *commit* changed it.
 
     Operator ruling 2026-10-18 ("Hash at entry + amend event"): the commit is the
     locus at which a contract edit has state, as it is for the backstop above.
@@ -344,7 +357,7 @@ def _book_contract_amendment(root: Path) -> None:
     from gzkit.mx import contract  # noqa: PLC0415
 
     try:
-        booked = contract.book_committed_contract_amendment(root)
+        booked = contract.book_committed_contract_amendment(root, commit)
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] safe-mode contract booking skipped: {exc}", file=sys.stderr)  # noqa: T201
         return
