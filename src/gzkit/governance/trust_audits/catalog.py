@@ -1342,7 +1342,9 @@ class OutsideChange(NamedTuple):
     @property
     def message(self) -> str:
         """Say what was changed, and to restore it."""
-        fields = f" ({', '.join(self.fields)})" if self.fields else ""
+        # A name that is no plain word is shown as the file writes it, an empty one included.
+        named = (f if f.isidentifier() else json.dumps(f, ensure_ascii=False) for f in self.fields)
+        fields = f" ({', '.join(named)})" if self.fields else ""
         said = f"{self.path}: {self.record}{fields} was {self.how} outside gz; restore it."
         # A name may hold half a character, which no stream writes.
         return said.encode("utf-8", "backslashreplace").decode("utf-8")
@@ -1864,7 +1866,7 @@ class _Tracer:
         before -= after
         return _Placed(frozenset(after), frozenset({*every} - after - before))
 
-    def _question(self, change: OutsideChange, field: str) -> _Question:
+    def _question(self, change: OutsideChange, field: str | None) -> _Question:
         """Ask for one field, or for how often the record is held."""
         saved = self._files[change.path]
         marks = saved.records.get(change.record, {})
@@ -1872,7 +1874,7 @@ class _Tracer:
         def held(entries: list[Entry]) -> list[Entry]:
             return [entry for entry in entries if record_name(entry) == change.record]
 
-        if field:
+        if field is not None:
 
             def digest(entries: list[Entry]) -> object:
                 named = held(entries)
@@ -1897,7 +1899,7 @@ class _Tracer:
             (0, 1) if absent else (1,),
         )
 
-    def _found(self, change: OutsideChange, field: str) -> Traced:
+    def _found(self, change: OutsideChange, field: str | None) -> Traced:
         """Find the commit one field, or the whole record, changed in."""
         asked, steps = self._question(change, field), self._steps(change.path)
         placed = self._placed(change.path, asked)
@@ -1920,11 +1922,11 @@ class _Tracer:
             One for each commit, or set of commits, a part of the change is traced to.
 
         """
-        parts: dict[Traced, list[str]] = {}
-        for field in change.fields or ("",):
+        parts: dict[Traced, list[str | None]] = {}
+        for field in change.fields or (None,):
             parts.setdefault(self._found(change, field), []).append(field)
         return [
-            part._replace(change=change._replace(fields=tuple(filter(None, fields))))
+            part._replace(change=change._replace(fields=tuple(f for f in fields if f is not None)))
             for part, fields in parts.items()
         ]
 

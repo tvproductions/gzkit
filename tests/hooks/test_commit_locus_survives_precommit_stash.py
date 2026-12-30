@@ -362,6 +362,8 @@ class InitDeliversWhatTheAuditChecks(unittest.TestCase):
         self.assertIn("commit-locus recorder is not installed", " ".join(self._advisories(linked)))
         install_recorder_hook(hooks)
         self.assertEqual(self._advisories(linked), [])
+        (hooks / "post-commit").unlink()
+        self.assertIn("gzkit.hooks.commit_ledger --install", " ".join(self._advisories(linked)))
 
     def test_init_installs_the_recorder_the_audit_then_accepts(self) -> None:
         from gzkit.commands.init_cmd import _install_commit_locus_recorder

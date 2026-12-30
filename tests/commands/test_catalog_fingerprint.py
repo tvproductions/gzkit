@@ -622,24 +622,28 @@ class SwapCase(NoticedCase):
         """Run each act in turn in the instant before a swap, after gz's last reading."""
         waiting = list(acts)
 
-        def interrupted(one: Path, other: Path) -> None:
+        def interrupted(one: Path, other: Path) -> Path:
             if waiting:
                 waiting.pop(0)()
-            swap_files(one, other)
+            return swap_files(one, other)
 
         return patch(_SWAP_CALL, interrupted)
 
-    def around(self, editors: dict[tuple[int, str], str]) -> Callable[[Path, Path], None]:
+    def saved(self, text: str | None) -> None:
+        """Save the package's procedure as an editor would, if there is a text to save."""
+        if text is not None:
+            self.set("work_packages", "procedure", text)
+
+    def around(self, editors: dict[tuple[int, str], str]) -> Callable[[Path, Path], Path]:
         """Swap, an editor saving before or after the swaps named by their number."""
         swapped: list[int] = []
 
-        def swap(one: Path, other: Path) -> None:
+        def swap(one: Path, other: Path) -> Path:
             swapped.append(1)
-            for when in ("in", "out"):
-                if (text := editors.get((len(swapped), when))) is not None:
-                    self.set("work_packages", "procedure", text)
-                if when == "in":
-                    swap_files(one, other)
+            self.saved(editors.get((len(swapped), "in")))
+            came_out = swap_files(one, other)
+            self.saved(editors.get((len(swapped), "out")))
+            return came_out
 
         return swap
 
@@ -755,11 +759,12 @@ class SwapTests(SwapCase):
         swap = self.around({(1, "in"): "By hand."})
         swapped: list[int] = []
 
-        def stops(one: Path, other: Path) -> None:
-            swap(one, other)
+        def stops(one: Path, other: Path) -> Path:
+            came_out = swap(one, other)
             swapped.append(1)
             if len(swapped) == len(("in", "back")):
                 raise KeyboardInterrupt
+            return came_out
 
         with patch(_SWAP_CALL, stops):
             self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=130)
@@ -1047,11 +1052,11 @@ class GivenUpTests(SwapCase):
         refused: list[int] = []
         denied = PermissionError(errno.EACCES, "Held open")
 
-        def briefly(one: Path, other: Path) -> None:
+        def briefly(one: Path, other: Path) -> Path:
             refused.append(1)
             if len(refused) % 3:
                 raise denied
-            swap_files(one, other)
+            return swap_files(one, other)
 
         with patch(_SWAP_CALL, briefly), patch.object(catalog_store, "_PAUSES", (0,) * 6):
             self.evidence("b")
@@ -1059,11 +1064,11 @@ class GivenUpTests(SwapCase):
         swap = self.around({(1, "in"): "By hand."})
         swapped: list[int] = []
 
-        def for_good(one: Path, other: Path) -> None:
+        def for_good(one: Path, other: Path) -> Path:
             if swapped:
                 raise denied
-            swap(one, other)
             swapped.append(1)
+            return swap(one, other)
 
         with patch(_SWAP_CALL, for_good), patch.object(catalog_store, "_PAUSES", (0,) * 6):
             output = self.gz("wp", "evidence", _PACKAGE, "--oqe", "c", code=2)
@@ -1077,16 +1082,18 @@ class GivenUpTests(SwapCase):
         self.assertIn(named[0], " ".join(copy.message for copy in self.reading().kept))
 
     @covers(_NOTICED)
-    def test_a_swap_gives_each_file_the_others_content(self) -> None:
+    def test_a_swap_puts_one_in_place_and_keeps_the_other(self) -> None:
         """Criterion 7: this system's own swap; one it cannot make leaves both as they were."""
-        one, other = Path("one"), Path("other")
+        one, other = Path("other.gz.tmp"), Path("other")
         one.write_text("1", encoding="utf-8")
         other.write_text("2", encoding="utf-8")
-        swap_files(one, other)
-        self.assertEqual((one.read_text("utf-8"), other.read_text("utf-8")), ("2", "1"))
+        came_out = swap_files(one, other)
+        self.assertEqual((came_out.read_text("utf-8"), other.read_text("utf-8")), ("2", "1"))
+        back = swap_files(came_out, other)
+        self.assertEqual((back.read_text("utf-8"), other.read_text("utf-8")), ("1", "2"))
         with self.assertRaises(OSError):
             swap_files(Path("missing"), other)
-        self.assertEqual(other.read_text("utf-8"), "1")
+        self.assertEqual(other.read_text("utf-8"), "2")
 
 
 class TracedCase(FingerprintCase):
@@ -1670,8 +1677,8 @@ class NoteTests(TracedCase):
                 self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
-    def test_a_booking_lost_before_the_ledger_is_committed_is_made_again(self) -> None:
-        """Criterion 6: the ledger is put back after the step; once committed, no note is left."""
+    def test_a_booking_lost_from_the_ledger_is_made_again(self) -> None:
+        """Criterion 6: the ledger is put back after the step, its rows committed or not."""
         self.commit()
         self.statement("By hand.")
         sha = self.commit(step=False)
@@ -1684,10 +1691,18 @@ class NoteTests(TracedCase):
             self.assertEqual(_LEDGER.read_bytes(), rows)
             _LEDGER.write_bytes(held)
         self.after()
-        self.assertTrue(list(Path(".git/gzkit-commits").glob(f"*{sha}")))
         self.commit("the ledger")
+        _git(Path.cwd(), "reset", "-q", "--hard", "HEAD~1")
+        self.assertEqual(self.booked(sha), [])
+        self.after()
         self.assertEqual(self.booked(sha), [_S1])
-        self.assertEqual(list(Path(".git/gzkit-commits").glob(f"*{sha}")), [])
+        _git(Path.cwd(), "checkout", "-q", "-f", "-b", "before", "HEAD~1")
+        self.after()
+        self.assertEqual(self.booked(sha), [])
+        (kept,) = Path(".git/gzkit-commits").glob(f"*{sha}")
+        os.utime(kept, (0, 0))
+        self.after()
+        self.assertFalse(kept.exists())
 
     @covers(_TRACED)
     def test_a_ledger_staged_for_removal_drops_no_note(self) -> None:
@@ -2129,6 +2144,16 @@ class TracedTests(TracedCase):
         self.assertIn("No commit shows it.", found.message)
         with self.assertRaisesRegex(GitUnreadableError, "named no commit"):
             trace(Path.cwd(), reading._replace(head=None))
+
+    @covers(_TRACED)
+    def test_a_field_with_no_name_is_shown_and_traced(self) -> None:
+        """Criteria 8 and 11: it is a field, and not the record."""
+        self.save("Clearer.")
+        self.commit()
+        self.hand("reqs", lambda held: held[0].update({"": 1}))
+        made = self.commit()
+        self.assertEqual(self.named(), [made])
+        self.assertIn(f'{_FIRST} ("") was changed', self.traced()[0].message)
 
     @covers(_TRACED)
     def test_a_change_of_type_alone_is_traced_to_its_commit(self) -> None:

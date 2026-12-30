@@ -596,14 +596,18 @@ _RENAME_EXCHANGE = 2  # Linux <linux/fs.h>
 _AT_FDCWD = -100  # Linux <fcntl.h>
 
 
-def swap_files(one: Path, other: Path) -> None:
-    """Give each of two files in one directory the other's name, so neither is overwritten.
+def swap_files(one: Path, other: Path) -> Path:
+    """Put *one* in the place of *other* and keep what *other* held, so neither is overwritten.
 
     A rename over a file destroys whatever it holds at that instant, an editor's save made a
     moment before included. A swap keeps both, so what came out can be read and put back.
 
-    macOS and Linux do it in one system call. Windows replaces *other* with *one* and keeps
-    what *other* held under a third name, which then takes the name of *one*.
+    macOS and Linux give each the other's name in one system call. Windows replaces *other* with
+    *one* and keeps what *other* held under a third name, where it stays: a second step to move
+    it could fail with the first one done.
+
+    Returns:
+        The file that now holds what *other* held.
 
     Raises:
         OSError: The files were not swapped: a file is missing or held open, or this system or
@@ -611,8 +615,7 @@ def swap_files(one: Path, other: Path) -> None:
 
     """
     if os.name == "nt":
-        _replace_keeping(one, other)
-        return
+        return _replace_keeping(one, other)
     libc: Any = ctypes.CDLL(None, use_errno=True)
     first, second = os.fsencode(one), os.fsencode(other)
     try:
@@ -626,43 +629,41 @@ def swap_files(one: Path, other: Path) -> None:
     if failed:
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code), str(other))
+    return one
 
 
-def _replace_keeping(one: Path, other: Path) -> None:
+def _replace_keeping(one: Path, other: Path) -> Path:
     """Swap through ReplaceFileW, which keeps the replaced file as a backup."""
-    kept = other.with_name(f"{other.name}.gz.out")
+    names = (f"{other.name}{ending}" for ending in _LEFT)
+    kept = other.with_name(next(name for name in names if name != one.name))
     # The API exists only on Windows; POSIX ctypes type stubs omit it.
     kernel32 = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009 - platform-conditional ctypes API
     kernel32.ReplaceFileW.argtypes = (
         [ctypes.c_wchar_p] * 3 + [ctypes.c_uint32] + [ctypes.c_void_p] * 2
     )
     kernel32.ReplaceFileW.restype = ctypes.c_int32
-    if not kernel32.ReplaceFileW(str(other), str(one), str(kept), 0, None, None):
-        code = getattr(ctypes, "get_last_error")()  # noqa: B009 - platform-conditional ctypes API
-        if kept.exists() and not other.exists():
-            kept.rename(other)
-        raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
+    if kernel32.ReplaceFileW(str(other), str(one), str(kept), 0, None, None):
+        return kept
+    code = getattr(ctypes, "get_last_error")()  # noqa: B009 - platform-conditional ctypes API
     for pause in _PAUSES:
+        # It may fail between its two renames, with the old file under the backup's name alone.
+        if other.exists() or not kept.exists():
+            break
         try:
-            kept.rename(one)
+            kept.rename(other)
         except PermissionError:
             time.sleep(pause)
-        else:
-            return
-    # Held open for good, it is read instead: the swap is made, and the next save keeps it.
-    one.write_bytes(kept.read_bytes())
+    raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
 
 
-def _patiently(one: Path, other: Path) -> None:
+def _patiently(one: Path, other: Path) -> Path:
     """Swap two files, waiting where a program holds one open, as Windows refuses it then."""
     for pause in _PAUSES:
         try:
-            swap_files(one, other)
+            return swap_files(one, other)
         except PermissionError:
             time.sleep(pause)
-        else:
-            return
-    swap_files(one, other)
+    return swap_files(one, other)
 
 
 #: How long a refused swap waits before each further try, in seconds.
@@ -703,7 +704,7 @@ def _swap_in(
         if path.read_bytes() != held:
             staging.unlink()
             return False
-        _patiently(staging, path)
+        came_out = _patiently(staging, path)
     except FileNotFoundError:
         staging.unlink(missing_ok=True)
         return False
@@ -712,19 +713,19 @@ def _swap_in(
         raise StoreSwapError(catalog_path(kind), exc) from exc
     replaced, placed = held, ours
     kept = False
-    while (out := staging.read_bytes()) != replaced:
+    while (out := came_out.read_bytes()) != replaced:
         # Kept before it goes back, where another editor may save over it at once.
         if _keep(path, out):
             mine.add(_copy(path, out))
         kept = True
         try:
-            _patiently(staging, path)
+            came_out = _patiently(came_out, path)
         except FileNotFoundError:
             break  # an editor took the file away; what it had saved is kept
         except OSError as exc:
             raise StoreRestoreError(catalog_path(kind), _copy(path, out).name, exc) from exc
         replaced, placed = placed, out
-    staging.unlink()
+    came_out.unlink()
     if not kept:
         # The new file was made from what this copy holds, so nothing is in the copy alone.
         copy = _copy(path, held)

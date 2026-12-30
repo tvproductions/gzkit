@@ -53,11 +53,11 @@ at no other time, marks that Git process, by its id and the second it started.
 mark, the commit is that process's own, and a note is left in the git directory, the commit's
 id with the session. ``git am`` runs ``post-applypatch`` in place of the first. A process that
 only moves a branch is never marked, whatever its caller labels the work. The recorder books
-the notes and drops each once a commit of the ledger holds its rows, for until then a reset or
-a checkout may put the ledger back as it was. It waits while Git replays a series of commits,
-for a row written then would dirty the ledger the next one writes; a watcher the second hook
-leaves runs it once that Git has ended. Where the hooks are missing, or cannot name the process,
-no session is recorded.
+the notes. It keeps each for ninety days and books it again where its rows are gone, for a
+reset or a checkout may put the ledger back as it was. It waits while Git replays a series of
+commits, for a row written then would dirty the ledger the next one writes; a watcher the
+second hook leaves runs it once that Git has ended. Where the hooks are missing, or cannot name
+the process, no session is recorded.
 """
 
 import json
@@ -67,6 +67,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import time
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -101,8 +102,10 @@ APPLIED_HOOK_NAME = "post-applypatch"
 NOTES_HOOK_MARKER = "# gzkit commit notes (REQ-0038)"
 #: Where, in the git directory, a commit's note waits until it is booked.
 _NOTES = "gzkit-commits"
-#: What the name of a note begins with once its rows are booked and not yet committed.
+#: What the name of a note begins with once its rows are booked, and how long it is kept: as
+#: long as Git keeps its own log of where a branch was.
 _BOOKED = "kept-"
+_KEPT_SECONDS = 90 * 24 * 60 * 60
 _COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 _INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
@@ -698,7 +701,7 @@ def _ledger_path(root: Path) -> Path:
 
 
 def _noted_commits(root: Path) -> list[_Note]:
-    """Read the commits whose rows no commit of the ledger holds yet, in the order made.
+    """Read the commits made here, those booked in the last ninety days too, in the order made.
 
     Returns:
         The notes; none where Git does not say where they are, for a note is deleted in the end.
@@ -734,7 +737,7 @@ def main(argv: list[str] | None = None) -> int:
     that ran ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
     Each noted commit is booked with its own session, whichever session's commit ran this, and
-    its note dropped once the ledger that holds its rows is committed. Where the head has no
+    its note kept ninety days. Where the head has no
     note, as when the hook that writes them is not installed, its edits are recorded with no
     session, and its catalog files not at all (REQ-0038).
 
@@ -779,26 +782,37 @@ def _record_waiting(root: Path, *, noted_only: bool) -> None:
 
 
 def _book_notes(root: Path, notes: list[_Note]) -> None:
-    """Book each note's commit, and drop the note once a commit holds the rows.
+    """Book each note's commit, and again where its rows are gone from the ledger since.
 
-    Until then the ledger may be put back as it was, by a reset, a stash or a checkout, so a
-    booked note stays under another name and is booked again where its rows are gone.
+    A reset, a stash or a checkout may put the ledger back as it was, committed rows included,
+    so a booked note stays under another name for as long as Git's own log of a branch does. It
+    is booked again only where the head's history holds the commit: another branch's ledger
+    says nothing of it.
     """
     here = _rows_by_commit(root)
-    booked: list[_Note] = []
+    lost = [note for note in notes if note.rows > here[note.commit]]
+    history = set(_git(["rev-list", "HEAD"], root).split()) if lost else set()
     for note in notes:
-        if _gone(root, note.commit):
+        if _is_done_with(root, note):
             note.path.unlink(missing_ok=True)
-        elif 0 < note.rows <= here[note.commit]:
-            booked.append(note)
-        elif _record(root, note.commit, note.session, catalog=True):
-            booked += _booked_note(root, note)
-    if booked:
-        _drop_committed(root, booked)
+        elif (note.rows == 0 or (note in lost and note.commit in history)) and _record(
+            root, note.commit, note.session, catalog=True
+        ):
+            _keep_note(root, note)
 
 
-def _booked_note(root: Path, note: _Note) -> list[_Note]:
-    """Put a note under its booked name, with the rows it has; none where it needed none."""
+def _is_done_with(root: Path, note: _Note) -> bool:
+    """Say whether a note is of no more use: booked long ago, or its commit is gone unbooked."""
+    if note.rows == 0:
+        return _gone(root, note.commit)
+    try:
+        return time.time() - note.path.stat().st_mtime > _KEPT_SECONDS
+    except FileNotFoundError:
+        return True  # another run of the step dropped it
+
+
+def _keep_note(root: Path, note: _Note) -> None:
+    """Put a booked note under its other name, with the rows it has; drop one that needed none."""
     rows = _rows_by_commit(root)[note.commit]
     kept = note.path.with_name(f"{_BOOKED}{note.commit}")
     if rows > 0:
@@ -807,21 +821,6 @@ def _booked_note(root: Path, note: _Note) -> list[_Note]:
         staged.replace(kept)
     if rows == 0 or note.path != kept:
         note.path.unlink(missing_ok=True)
-    return [note._replace(path=kept, rows=rows)] if rows > 0 else []
-
-
-def _drop_committed(root: Path, booked: list[_Note]) -> None:
-    """Drop each note whose rows the head's own ledger holds, or whose ledger Git never holds."""
-    ledger = _ledger_path(root).relative_to(root).as_posix()
-    tracked = _run(["ls-files", "--error-unmatch", "--", ledger], root)
-    unlisted = tracked is not None and tracked.returncode == 1
-    # One staged for removal is still in the head's commit, and comes back with it.
-    untracked = unlisted and not _git(["ls-tree", "--name-only", "HEAD", "--", ledger], root)
-    ask = ("grep", "-h", "-F", "-e", _ARTIFACT_EDITED, "--and", "-e", '"commit":"')
-    committed = _count_commits(_git([*ask, "HEAD", "--", ledger], root))
-    for note in booked:
-        if untracked or committed[note.commit] >= note.rows:
-            note.path.unlink(missing_ok=True)
 
 
 def _rows_by_commit(root: Path) -> Counter[str]:

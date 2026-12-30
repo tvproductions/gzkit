@@ -172,6 +172,10 @@ def configured_hooks_path(project_root: Path) -> Path | None:
     return None
 
 
+#: Installs the hooks that record commits, which `pre-commit install` does not.
+_INSTALL_RECORDER = "`uv run -m gzkit.hooks.commit_ledger --install`"
+
+
 def _effective_hooks_dir(project_root: Path) -> Path | None:
     """Resolve the directory git actually reads hooks from, or None outside a worktree.
 
@@ -237,7 +241,10 @@ def _delivery_errors(project_root: Path, hook_types: list[str]) -> list[Validati
             # The shim alone records nothing: the recorder runs as its legacy
             # hook, outside pre-commit's stash (GHI #1092).
             reason = recorder_undelivered_reason(hooks_dir)
-            recovery = "Recovery: `uv run -m gzkit.hooks.commit_ledger --install`."
+            recovery = f"Recovery: {_INSTALL_RECORDER}."
+        elif hook_type in _RECORDING_HOOK_TYPES:
+            # pre-commit's own install makes its shim, and none of the hooks gzkit adds to it.
+            recovery = f"{recovery} Then run {_INSTALL_RECORDER}."
         if reason is None:
             continue
         artifact = f"{hooks_dir.as_posix()}/{hook_type}"
