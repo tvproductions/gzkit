@@ -37,6 +37,9 @@ made the change. A part no record holds reads `unknown`. The session is the comm
    - not committed yet: `git show HEAD:<file>` prints the file before it;
    - `gz` also saved that field after the content either prints: put that content back, then run
      that `gz` command again. Its result reads as `gz` last wrote it.
+   - Git holds no earlier copy, because neither the record's first save nor the hand change was
+     committed: take the hand change out and run the original `gz` command again, or use a saved
+     copy.
 2. If the change was wanted, make it again with its `gz` command. If a `gz` command wrote over
    the same field after the change, run that command again too.
 3. Run step 1 again. It names nothing once each field is back.
