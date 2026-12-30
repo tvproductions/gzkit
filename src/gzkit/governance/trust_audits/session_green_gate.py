@@ -153,30 +153,26 @@ def configured_hooks_path(project_root: Path) -> Path | None:
     Public because two surfaces must agree on the answer: this module's delivery
     arm (which reads hooks from wherever git actually reads them) and
     ``gz init``'s activation step (which must not spend a subprocess on a
-    ``pre-commit install`` that git's own refusal will reject). Git is asked, for a
-    path may come from a file its config includes; the file is read here only where
-    Git takes the folder for no repository.
+    ``pre-commit install`` that git's own refusal will reject). Where the
+    repository's own config names none, Git is asked, for one may come from a file it
+    includes or from the user's.
 
     Returns:
         The ``core.hooksPath`` value, resolved against *project_root* when relative; None when
         neither Git nor a readable ``.git/config`` names one.
 
     """
-    if (named := hooks_path_git_names(project_root)) is not None:
-        return named
     config_path = project_root / ".git" / "config"
-    if not config_path.is_file():
-        return None
     try:
         lines = config_path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return None
+        lines = []
     for raw in lines:
         key, sep, value = raw.partition("=")
         if sep and key.strip().lower() == "hookspath":
             candidate = Path(value.strip())
             return candidate if candidate.is_absolute() else project_root / candidate
-    return None
+    return hooks_path_git_names(project_root)
 
 
 #: Installs the hooks that record commits, which `pre-commit install` does not.
@@ -200,7 +196,9 @@ def _effective_hooks_dir(project_root: Path) -> Path | None:
         return shared_hooks_dir(project_root)
     if not git_dir.is_dir():
         return None
-    return configured_hooks_path(project_root) or git_dir / "hooks"
+    # Git's answer first: a later file may override the path the repository's own config names.
+    named = hooks_path_git_names(project_root) or configured_hooks_path(project_root)
+    return named or git_dir / "hooks"
 
 
 def _undelivered_reason(hook: Path) -> str | None:
