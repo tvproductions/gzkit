@@ -87,6 +87,11 @@ class _OrderAcceptance(_CommencedOrder):
     def setUp(self) -> None:
         super().setUp()
         self.root = Path.cwd()
+        # The catalog here is written by hand, which the report names on stderr, and this
+        # runner reads stderr with stdout. test_catalog_fingerprint holds the report.
+        silent = mock.patch("gzkit.commands.wp_order.report_outside_changes")
+        self.report = silent.start()
+        self.addCleanup(silent.stop)
 
     def init(self) -> None:
         self.wp("acceptance", _ORDER, "init", "--author", "implementing-session")
