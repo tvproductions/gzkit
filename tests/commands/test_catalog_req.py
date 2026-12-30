@@ -91,7 +91,7 @@ class CatalogReqRecoveryTests(_Case):
         # given an admitted outcome and a REQ whose store write fails
         _seed()
         self.gz("admit", *_admission())
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         blocker.mkdir()
         output = self.gz("req", "--outcome", "OUT-0001", *_REQ, code=3)
         # then it is booked, not written, and resume is named
@@ -114,7 +114,7 @@ class CatalogReqRecoveryTests(_Case):
         # given a REQ whose write failed and whose id was then written by hand
         _seed()
         self.gz("admit", *_admission())
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         blocker.mkdir()
         self.gz("req", "--outcome", "OUT-0001", *_REQ, code=3)
         blocker.rmdir()

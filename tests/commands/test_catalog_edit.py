@@ -127,7 +127,7 @@ class _EditCase(unittest.TestCase):
 
     def failed_edit(self, record: str, field: str, value: str, store: str = "reqs") -> str:
         """Edit through the verb with the store file unwritable, so the edit is booked alone."""
-        blocker = _CATALOG / f"{store}.json.tmp"
+        blocker = _CATALOG / f"{store}.json.gz.tmp"
         blocker.mkdir()
         try:
             output = self.edit(record, field, value, code=3)
@@ -240,7 +240,7 @@ class RecordedEditTests(_EditCase):
     def test_the_event_is_booked_before_the_store_changes(self) -> None:
         """Statement and criterion 1: a failed store write leaves the edit on the ledger."""
         # given a store whose outcome file cannot be written
-        (_CATALOG / "outcomes.json.tmp").mkdir()
+        (_CATALOG / "outcomes.json.gz.tmp").mkdir()
         # when an edit is made
         output = self.edit(_OUT, "owner", "the crew", code=3)
         # then the edit is booked, the store is as it was, and the check names the record
@@ -979,7 +979,7 @@ class BookedFormTests(_EditCase):
         self.work_package()
         self.open_order("WP-0002-build", "build")
         _stand(_OUT, "designing")
-        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker = _CATALOG / "outcomes.json.gz.tmp"
         blocker.mkdir()
         self.approve(code=3)
         blocker.rmdir()
@@ -1941,7 +1941,7 @@ class ResumedEditTests(_ResumeCase):
     def test_an_unwritten_approval_after_an_edit_names_its_own_resume(self) -> None:
         self.edit(_OUT, "owner", "the crew")
         _stand(_OUT, "designing")
-        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker = _CATALOG / "outcomes.json.gz.tmp"
         blocker.mkdir()
         self.approve(code=3)
         blocker.rmdir()
@@ -1953,7 +1953,7 @@ class ResumedEditTests(_ResumeCase):
     @covers(_RESUME)
     def test_a_resume_whose_own_write_fails_names_itself_again(self) -> None:
         self.failed_edit(_OUT, "owner", "the crew", "outcomes")
-        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker = _CATALOG / "outcomes.json.gz.tmp"
         blocker.mkdir()
         held = (_CATALOG / "outcomes.json").read_bytes()
         output = self.resume(_OUT, code=3)
@@ -2047,7 +2047,7 @@ class ResumedWithdrawalTests(_ResumeCase):
 
     def failed_withdrawal(self) -> str:
         """Withdraw through the verb with the outcome file unwritable."""
-        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker = _CATALOG / "outcomes.json.gz.tmp"
         blocker.mkdir()
         output = self.withdraw("--attestor", "g0", "--operator-text", "Withdraw it.", code=3)
         blocker.rmdir()

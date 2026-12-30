@@ -351,7 +351,7 @@ class ReqStartTests(_ReqCase):
     @covers(_ON_RECORD)
     def test_a_failed_store_write_is_named_and_finished_by_a_resume(self) -> None:
         # given a REQ whose store write fails
-        blocker = _STORE.with_name("reqs.json.tmp")
+        blocker = _STORE.with_name("reqs.json.gz.tmp")
         blocker.mkdir()
         output = self.new(code=3)
         # then its start is booked, the store is as it was, and the resume is named by both
@@ -376,7 +376,7 @@ class ReqStartTests(_ReqCase):
     @covers(_ON_RECORD)
     def test_a_resume_refuses_another_value_stored_and_overwrites_nothing(self) -> None:
         # given a failed write whose id was then written by hand in another form
-        blocker = _STORE.with_name("reqs.json.tmp")
+        blocker = _STORE.with_name("reqs.json.gz.tmp")
         blocker.mkdir()
         self.new(code=3)
         blocker.rmdir()

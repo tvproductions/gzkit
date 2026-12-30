@@ -6,7 +6,7 @@ default_stages: [pre-commit]
 # changes around every hook, and restoring them rolled back its ledger row
 # whenever the ledger carried unstaged rows (GHI #1092). `gz init` installs it
 # as `post-commit.legacy`, which the shim runs before stashing, with the
-# `reference-transaction` hook that notes each commit's session. Changing this
+# hooks that note each commit's session. Changing this
 # list requires a re-run of `pre-commit install` -- an existing clone does not
 # pick it up.
 default_install_hook_types: [pre-commit, pre-push, prepare-commit-msg, post-commit]

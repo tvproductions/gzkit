@@ -137,7 +137,7 @@ class _Case(unittest.TestCase):
 
     def fail_the_req_write(self) -> Path:
         """Hold a directory where the REQ file is staged, so that write alone fails."""
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         blocker.mkdir()
         return blocker
 
@@ -343,7 +343,7 @@ class _UnwrittenCase(unittest.TestCase):
 
     def unwritten(self, store: str, *args: str) -> None:
         """Run a catalog verb with *store*'s staging file blocked, so it books and writes none."""
-        blocker = _CATALOG / f"{store}.json.tmp"
+        blocker = _CATALOG / f"{store}.json.gz.tmp"
         blocker.mkdir()
         self.assertIn("booked", self.gz("catalog", *args, code=3))
         blocker.rmdir()

@@ -73,6 +73,7 @@ from gzkit.governance.trust_audits.catalog_edges import (
 )
 from gzkit.governance.trust_audits.catalog_forward import forward_rule_reading
 from gzkit.governance.trust_audits.catalog_sources import outcome_record_breaches
+from gzkit.hooks.commit_ledger import PLAIN_GIT
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
     CATALOG_FILES,
@@ -1508,16 +1509,26 @@ class GitUnreadableError(RuntimeError):
 
 
 class Maker(NamedTuple):
-    """The commit an outside change arrived in, with its Task trailer, package and session."""
+    """The commit an outside change arrived in, with its Task trailer, package and session.
+
+    ``first_held`` is a shallow clone's oldest commit: it holds all that came before it, so it
+    does not show that the change was made there.
+    """
 
     commit: str
     task: str | None
     package: str | None
     session: str | None
+    first_held: bool = False
 
     @override
     def __str__(self) -> str:
         """Say who made it, each part unknown where no record holds it."""
+        if self.first_held:
+            return (
+                f"commit {self.commit[:12]} or one before it, which this shallow clone does not "
+                "hold (run `git fetch --unshallow`, then the check again)"
+            )
         package = self.package or (f"unknown ({self.task})" if self.task is not None else "unknown")
         return f"commit {self.commit[:12]}, package {package}, session {self.session or 'unknown'}"
 
@@ -1590,7 +1601,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """
     try:
         return subprocess.run(  # noqa: S603 — the read-only git argv this module builds
-            resolve_argv(["git", *args]),
+            resolve_argv(["git", *PLAIN_GIT, *args]),
             cwd=root,
             capture_output=True,
             text=True,
@@ -1719,6 +1730,7 @@ class _Tracer:
             *booked_work_package_ids(ledger, stream="history"),
         }
         self._history: dict[str, list[_Step]] = {}
+        self._shallow: frozenset[str] | None = None
         self._later: dict[tuple[str, str], frozenset[int]] = {}
 
     def _package(self, task: str | None) -> str | None:
@@ -1733,7 +1745,28 @@ class _Tracer:
 
     def _maker(self, path: str, step: _Step) -> Maker:
         session = self._sessions.get((path, step.commit))
-        return Maker(step.commit, step.task, self._package(step.task), session)
+        first = step.commit in self._first_held()
+        return Maker(step.commit, step.task, self._package(step.task), session, first)
+
+    def _first_held(self) -> frozenset[str]:
+        """Read the commits whose parents a shallow clone lacks; none in a whole one.
+
+        Returns:
+            Their ids.
+
+        Raises:
+            GitUnreadableError: Git did not say where it lists them.
+
+        """
+        if self._shallow is None:
+            named = _git(self._root, "rev-parse", "--git-path", "shallow")
+            if named.returncode != 0:
+                msg = f"`git rev-parse` exited {named.returncode}: {named.stderr.strip()}"
+                raise GitUnreadableError(msg)
+            listed = self._root / named.stdout.strip()
+            held = listed.read_text(encoding="utf-8").split() if listed.exists() else []
+            self._shallow = frozenset(held)
+        return self._shallow
 
     def _steps(self, path: str) -> list[_Step]:
         """Read the commits that touched a file, each before its parents, a merge with them all.

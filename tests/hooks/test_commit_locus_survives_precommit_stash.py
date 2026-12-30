@@ -26,12 +26,14 @@ from pathlib import Path
 from typing import Any, override
 
 from gzkit.hooks.commit_ledger import (
+    MAKING_HOOK_NAME,
     NOTES_HOOK_NAME,
     RECORDER_HOOK_MARKER,
     RECORDER_HOOK_NAME,
     install_recorder_hook,
     recorder_undelivered_reason,
 )
+from gzkit.traceability import covers
 from tests.commands.common import _isolated_git_env
 
 _BRIEF = "docs/design/adr/pre-release/ADR-0.35.0-x/obpis/OBPI-0.35.0-14-landing.md"
@@ -102,7 +104,7 @@ _PRE_COMMIT = _pre_commit_command()
 class _Repo:
     """A throwaway repository with pre-commit installed for post-commit."""
 
-    def __init__(self, config: str) -> None:
+    def __init__(self, config: str, *hook_types: str) -> None:
         self.root = Path(tempfile.mkdtemp(prefix="gzkit-1092-"))
         # pre-commit's store stays out of the operator's cache.
         self.base_env = {
@@ -119,7 +121,10 @@ class _Repo:
         self.git("commit", "-qm", "base")
         assert _PRE_COMMIT is not None
         subprocess.run(  # noqa: S603 — argv this test builds, list form
-            [*_PRE_COMMIT, "install", "--hook-type", "post-commit"],
+            [
+                *(*_PRE_COMMIT, "install", "--hook-type", "post-commit"),
+                *(part for kind in hook_types for part in ("--hook-type", kind)),
+            ],
             cwd=self.root,
             env=_isolated_git_env(self.base_env),
             check=True,
@@ -204,6 +209,21 @@ class RecorderSurvivesPreCommitStash(unittest.TestCase):
 
         self.assertEqual(repo.commit_locus_rows(sha), [], repo.rows())
         self.assertIn(_SESSION_ROW, repo.rows())
+
+
+@unittest.skipIf(_PRE_COMMIT is None, "pre-commit is not runnable here (not a gzkit dependency)")
+class SessionThroughPreCommit(unittest.TestCase):
+    """REQ-0038 criterion 1, where pre-commit holds the hook that marks the maker."""
+
+    @covers("REQ-0038-outside-change-session-from-git")
+    def test_a_commit_through_pre_commit_is_booked_with_its_session(self) -> None:
+        repo = _Repo("repos: []\n", MAKING_HOOK_NAME)
+        repo.base_env["CLAUDE_CODE_SESSION_ID"] = "s-7"
+        install_recorder_hook(repo.hooks_dir, command=_RECORDER)
+        self.assertTrue((repo.hooks_dir / f"{MAKING_HOOK_NAME}.legacy").exists())
+        self.assertIsNone(recorder_undelivered_reason(repo.hooks_dir))
+        sha = repo.partial_stage_commit_of_brief()
+        self.assertEqual([r.get("session") for r in repo.commit_locus_rows(sha)], ["s-7"])
 
 
 class RecorderHookInstallation(unittest.TestCase):

@@ -44,24 +44,30 @@ module has printed ``recorded 1``. pre-commit runs ``post-commit.legacy``
 before it stashes, so ``gz init`` installs the recorder there
 (:func:`install_recorder_hook`), and the delivery audit checks it is on disk.
 
-**Which session made a commit is asked of Git (REQ-0038).** By the time a step
-after the commit reads HEAD, another session may have moved it. So a second hook,
-``reference-transaction``, runs inside the act that makes a commit and leaves a
-note, the commit's id with its session, in the git directory. It knows a commit
-just made by the repository, where nothing held it before. The recorder books
-the notes and drops each once it is booked. A branch moved to a commit already
-made leaves none. Without that hook no session is recorded.
+**Which session made a commit is asked of the Git process that makes it (REQ-0038).** By the
+time a step after the commit reads HEAD, another session may have moved it, and nothing in
+the repository tells a commit just made from one a branch only moved to. So three hooks run
+inside the act. ``prepare-commit-msg``, which Git runs when it is about to make a commit and
+at no other time, marks that Git process, by its id and the second it started.
+``reference-transaction`` runs as a branch moves: where the process moving it carries the
+mark, the commit is that process's own, and a note is left in the git directory, the commit's
+id with the session. ``git am`` runs ``post-applypatch`` in place of the first. A process that
+only moves a branch is never marked, whatever its caller labels the work. The recorder books
+the notes and drops each once the ledger holds its rows. It waits while Git replays a series
+of commits, for a row written then would dirty the ledger the next one writes. Where the
+hooks are missing, or cannot name the process, no session is recorded.
 """
 
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from gzkit.config import GzkitConfig
 from gzkit.events import ArtifactEditedEvent
@@ -70,6 +76,9 @@ from gzkit.hooks.core import is_governance_artifact
 from gzkit.ledger import Ledger, LedgerEvent, artifact_edited_event
 from gzkit.lock_manager import harness_session_shell
 from gzkit.models.catalog import GZ_WRITTEN
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 _ARTIFACT_EDITED = "artifact_edited"
 
@@ -81,6 +90,9 @@ _RECORDER_COMMAND = "uv run -m gzkit.hooks.commit_ledger"
 
 #: The hook Git runs at each change of a ref.
 NOTES_HOOK_NAME = "reference-transaction"
+#: The hook Git runs when it is about to make a commit, and what `git am` runs once it has.
+MAKING_HOOK_NAME = "prepare-commit-msg"
+APPLIED_HOOK_NAME = "post-applypatch"
 #: Identifies the hook as gzkit's; one without it is someone else's.
 NOTES_HOOK_MARKER = "# gzkit commit notes (REQ-0038)"
 #: Where, in the git directory, a commit's note waits until it is booked.
@@ -88,6 +100,51 @@ _NOTES = "gzkit-commits"
 _COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 _INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
+
+#: Git's output as this module and the tracer read it, whatever the user's settings color it,
+#: add to it or encode it in.
+PLAIN_GIT = (
+    *("-c", "color.ui=false", "-c", "color.grep=false"),
+    *("-c", "log.showSignature=false", "-c", "i18n.logOutputEncoding=UTF-8"),
+)
+#: The first Git that runs `reference-transaction`.
+_FIRST_GIT = (2, 28)
+
+#: Shell that names the Git process a hook runs in, through whatever runs the hook for it.
+#: Git's own shell on Windows cannot see the program that started it, so Windows is asked.
+_MAKER = f"""maker() {{
+  if [ -r "/proc/$$/winpid" ]; then
+    found=$(powershell.exe -NoProfile -NonInteractive -Command "
+      \\$at = $(cat "/proc/$$/winpid")
+      while (\\$at) {{
+        \\$ran = Get-CimInstance Win32_Process -Filter ('ProcessId=' + \\$at)
+        if (-not \\$ran) {{ exit 1 }}
+        if (\\$ran.Name -eq 'git.exe') {{
+          '' + \\$at + '.' + \\$ran.CreationDate.Ticks
+          exit 0
+        }}
+        \\$at = \\$ran.ParentProcessId
+      }}" | tr -d '\\r\\n')
+    [ -n "$found" ] && echo "$found"
+    return
+  fi
+  at=$PPID
+  while [ "${{at:-0}}" -gt 1 ]; do
+    set -- $(LC_ALL=C TZ=UTC0 ps -ww -o ppid= -o lstart= -o comm= -p "$at")
+    [ $# -gt 6 ] || return 1
+    up=$1 began=$3$4$5$6
+    shift 6
+    ran=$*
+    case ${{ran##*/}} in git | git-*) echo "$at.$began" | tr -d ':'; return ;; esac
+    at=$up
+  done
+  return 1
+}}
+notes=$(git rev-parse --git-path {_NOTES})"""
+
+#: Shell that notes the commit `$made` with the session, whole or not at all.
+_NOTE = f"""printf '%s' "{harness_session_shell()}" > "$notes/.new.$who" &&
+  mv -f "$notes/.new.$who" "$notes/$made\""""
 
 
 def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
@@ -101,16 +158,33 @@ def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
     )
 
 
+def render_making_hook() -> str:
+    """Return the ``prepare-commit-msg`` body: it marks the Git process about to make a commit.
+
+    A commit given up leaves its mark, which no other process can carry; old ones are cleared.
+
+    Returns:
+        The hook's text.
+
+    """
+    return f"""#!/usr/bin/env sh
+{NOTES_HOOK_MARKER}
+# Installed by `gz init`. Marks the Git process that is about to make a commit.
+{{
+{_MAKER}
+who=$(maker) && mkdir -p "$notes" && : > "$notes/.making.$who"
+find "$notes" -name '.*.*' -type f -mtime +2 -delete
+}} 2> /dev/null
+exit 0
+"""
+
+
 def render_notes_hook() -> str:
-    """Return the body of the ``reference-transaction`` hook that notes each commit made here.
+    """Return the ``reference-transaction`` body: it notes a commit its own process made.
 
-    Git runs it before a branch changes and after. Before, a commit just made is one that no
-    branch, tag, log or fetch holds and whose object is new on disk: that is read from the
-    repository, so it holds whatever a caller labels its work and where the logs are off. The
-    session is written down then. After, where the branch has a log that says it only moved, the
-    note is dropped. Only the branch checked out is asked, for a commit is made on no other.
-
-    It always exits 0: Git gives up the change of a ref whose hook fails.
+    Only the branch checked out is asked, for a commit is made on no other. While patches are
+    applied the commit is set down for ``post-applypatch`` to claim. It always exits 0: Git
+    gives up the change of a ref whose hook fails.
 
     Returns:
         The hook's text.
@@ -119,54 +193,86 @@ def render_notes_hook() -> str:
     return f"""#!/usr/bin/env sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit, for the step after it to book.
-case $1 in prepared | committed) ;; *) exit 0 ;; esac
+[ "$1" = committed ] || exit 0
 {{
-  git() {{ command git -c log.showSignature=false "$@"; }}
-  branch=$(git symbolic-ref -q HEAD)
-  while read -r old new ref; do
-    [ "$ref" = HEAD ] || [ "$ref" = "$branch" ] || continue
-    case $new in "$old" | ref:*) continue ;; *[!0]*) ;; *) continue ;; esac
-    notes=$(git rev-parse --git-path {_NOTES})
-    if [ "$1" = prepared ]; then
-      [ ! -e "$notes/.$new" ] && [ ! -e "$notes/$new" ] || continue
-      object=$(git rev-parse --git-path objects)/$(echo "$new" | sed 's,^..,&/,')
-      [ -n "$(find "$object" -mmin -2)" ] || continue
-      fetched=$(git rev-parse --git-path FETCH_HEAD)
-      ! grep -q "^$new" "$fetched" || continue
-      [ -n "$(git rev-list -n 1 "$new" --not --all --reflog)" ] || continue
-      mkdir -p "$notes" &&
-        printf '%s' "{harness_session_shell()}" > "$notes/.$new.$$" &&
-        mv -f "$notes/.$new.$$" "$notes/.$new"
-      continue
-    fi
-    [ -e "$notes/.$new" ] || continue
-    title=$(git log -1 --format=%B "$new" -- | head -n 1)
-    how=$(git log -g -n 50 --format='%H %gs' "$ref" -- |
-      awk -v new="$new" -v old="$old" '
-        found {{ if ($1 == old) print "log " how; done = 1; exit }}
-        $1 == new {{ found = 1; how = substr($0, length(new) + 2) }}
-        END {{ if (found && !done && old ~ /^0+$/) print "log " how }}')
-    case $how in
-      "log " | "log reset: "* | "log checkout: "*) rm -f "$notes/.$new" ;;
-      *": $title") mv -f "$notes/.$new" "$notes/$new" ;;
-      *": updating HEAD" | *": Fast-forward" | *": fast-forward") rm -f "$notes/.$new" ;;
-      *) mv -f "$notes/.$new" "$notes/$new" ;;
-    esac
-  done
+branch=$(git symbolic-ref -q HEAD)
+made=
+while read -r old new ref; do
+  [ "$ref" = HEAD ] || [ "$ref" = "$branch" ] || continue
+  case $new in "$old" | ref:*) ;; *[!0]*) made=$new ;; esac
+done
+[ -n "$made" ] || exit 0
+{_MAKER}
+applying=$(git rev-parse --git-path rebase-apply)
+[ -d "$notes" ] || [ -d "$applying" ] || exit 0
+who=$(maker) || exit 0
+if [ -e "$notes/.making.$who" ]; then
+  {_NOTE}
+  rm -f "$notes/.making.$who"
+elif [ -d "$applying" ]; then
+  mkdir -p "$notes" && echo "$made" > "$notes/.moved.$who"
+fi
 }} 2> /dev/null
 exit 0
 """
 
 
-#: Each hook gzkit installs: its file, the line that marks it, and what it does.
-_HOOKS = (
-    (RECORDER_HOOK_NAME, RECORDER_HOOK_MARKER, "commit-locus recorder"),
-    (NOTES_HOOK_NAME, NOTES_HOOK_MARKER, "commit-notes hook"),
-)
+def render_applied_hook() -> str:
+    """Return the ``post-applypatch`` body: the commit its Git process moved to is its own.
+
+    Returns:
+        The hook's text.
+
+    """
+    return f"""#!/usr/bin/env sh
+{NOTES_HOOK_MARKER}
+# Installed by `gz init`. Notes which session made a commit from a patch.
+{{
+{_MAKER}
+who=$(maker) && read -r made < "$notes/.moved.$who" &&
+  {_NOTE}
+rm -f "$notes/.moved.$who"
+}} 2> /dev/null
+exit 0
+"""
+
+
+class _Hook(NamedTuple):
+    """One hook gzkit installs: its file, the line that marks it, what it does and its text."""
+
+    name: str
+    marker: str
+    what: str
+    body: str
+
+
+def _note_hooks(hooks_dir: Path) -> tuple[_Hook, ...]:
+    """Name the hooks that note a commit's session, each where Git or pre-commit runs it.
+
+    Returns:
+        The hooks. Where pre-commit has ``prepare-commit-msg``, gzkit's is the one it runs first.
+
+    """
+    shim = "hook-impl" in _hook_text(hooks_dir / MAKING_HOOK_NAME)
+    making = f"{MAKING_HOOK_NAME}.legacy" if shim else MAKING_HOOK_NAME
+    return tuple(
+        _Hook(name, NOTES_HOOK_MARKER, "commit-notes hook", body)
+        for name, body in (
+            (NOTES_HOOK_NAME, render_notes_hook()),
+            (making, render_making_hook()),
+            (APPLIED_HOOK_NAME, render_applied_hook()),
+        )
+    )
+
+
+def _hooks(hooks_dir: Path, command: str = _RECORDER_COMMAND) -> tuple[_Hook, ...]:
+    body = render_recorder_hook(command)
+    recorder = _Hook(RECORDER_HOOK_NAME, RECORDER_HOOK_MARKER, "commit-locus recorder", body)
+    return (recorder, *_note_hooks(hooks_dir))
 
 
 def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) -> str:
-    """Install the recorder and the hook that notes commits for it; return a status line.
+    """Install the recorder and the hooks that note commits for it; return a status line.
 
     Idempotent. A hook that is not gzkit's is never overwritten: it is the project's own.
 
@@ -175,9 +281,9 @@ def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) 
 
     """
     hooks_dir.mkdir(parents=True, exist_ok=True)
-    bodies = (render_recorder_hook(command), render_notes_hook())
+    hooks = _hooks(hooks_dir, command)
     refused = []
-    for (name, marker, what), body in zip(_HOOKS, bodies, strict=True):
+    for name, marker, what, body in hooks:
         target = hooks_dir / name
         if target.exists() and marker not in _hook_text(target):
             refused.append(
@@ -189,7 +295,10 @@ def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) 
         target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     if refused:
         return " ".join(refused)
-    return f"Installed commit-locus recorder ({RECORDER_HOOK_NAME}, {NOTES_HOOK_NAME})"
+    named = ", ".join(hook.name for hook in hooks)
+    status = f"Installed commit-locus recorder ({named})"
+    reason = _unnamed_maker()
+    return status if reason is None else f"{status}. No session is recorded: {reason}"
 
 
 def _hook_text(target: Path) -> str:
@@ -199,7 +308,8 @@ def _hook_text(target: Path) -> str:
         return ""
 
 
-def _undelivered(hooks_dir: Path, name: str, marker: str, what: str) -> str | None:
+def _undelivered(hooks_dir: Path, hook: _Hook) -> str | None:
+    name, marker, what, _body = hook
     target = hooks_dir / name
     if not target.is_file():
         return f"the {what} is not installed at {target.as_posix()}"
@@ -212,14 +322,36 @@ def _undelivered(hooks_dir: Path, name: str, marker: str, what: str) -> str | No
 
 def recorder_undelivered_reason(hooks_dir: Path) -> str | None:
     """Return why the next commit would not be recorded with its session, or None."""
-    return next(filter(None, (_undelivered(hooks_dir, *hook) for hook in _HOOKS)), None)
+    missing = (_undelivered(hooks_dir, hook) for hook in _hooks(hooks_dir))
+    return next(filter(None, missing), None) or _unnamed_maker()
+
+
+def _unnamed_maker() -> str | None:
+    """Return why the hooks, though installed, cannot say who makes a commit here, or None."""
+    here = Path.cwd()
+    version = re.search(r"(\d+)\.(\d+)", _git(["--version"], here))
+    if version is not None and tuple(map(int, version.groups())) < _FIRST_GIT:
+        return f"Git {version.group()} does not run {NOTES_HOOK_NAME}; 2.28 is the first that does"
+    if os.name == "nt":
+        found = shutil.which("powershell")
+        return None if found else "PowerShell, which says which process runs a hook, is missing"
+    asked = ["ps", "-ww", "-o", "ppid=", "-o", "lstart=", "-o", "comm=", "-p", str(os.getpid())]
+    try:
+        ran = subprocess.run(  # noqa: S603 — a fixed argv; executable resolved
+            [resolve_executable(asked[0]), *asked[1:]], check=False, capture_output=True, text=True
+        )
+    except OSError:
+        ran = None
+    if ran is None or ran.returncode != 0 or not ran.stdout.strip():
+        return "this system's `ps` does not say which process runs a hook"
+    return None
 
 
 def _run(args: list[str], root: Path) -> subprocess.CompletedProcess[str] | None:
     """Run ``git <args>`` from ``root``; None where git could not run at all."""
     try:
         return subprocess.run(  # noqa: S603 — git argv this module builds, never user text; executable resolved
-            [resolve_executable("git"), *args],
+            [resolve_executable("git"), *PLAIN_GIT, *args],
             cwd=root,
             check=False,
             capture_output=True,
@@ -326,21 +458,7 @@ def paths_recorded_since(ledger_path: Path, since: datetime | None) -> set[str]:
 
     """
     recorded: set[str] = set()
-    try:
-        text = ledger_path.read_text(encoding="utf-8")
-    except OSError:
-        return recorded
-    for line in text.splitlines():
-        stripped = line.strip()
-        # Cheap prefilter: the ledger is ~15k lines and most are other types.
-        if not stripped or _ARTIFACT_EDITED not in stripped:
-            continue
-        try:
-            row = json.loads(stripped)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(row, dict) or row.get("event") != _ARTIFACT_EDITED:
-            continue
+    for row in _edit_rows(ledger_path):
         path = row.get("path") or row.get("id")
         if not isinstance(path, str):
             continue
@@ -348,6 +466,24 @@ def paths_recorded_since(ledger_path: Path, since: datetime | None) -> set[str]:
         if since is None or (ts is not None and ts >= since):
             recorded.add(path)
     return recorded
+
+
+def _edit_rows(ledger_path: Path) -> Iterator[dict[str, Any]]:
+    """Read the ``artifact_edited`` rows the file holds now; none when it cannot be read."""
+    try:
+        text = ledger_path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for line in text.splitlines():
+        # Cheap prefilter: the ledger is long and most rows are other types.
+        if _ARTIFACT_EDITED not in line:
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict) and row.get("event") == _ARTIFACT_EDITED:
+            yield row
 
 
 def record_committed_artifact_edits(
@@ -386,6 +522,12 @@ def record_committed_artifact_edits(
     return [event.id for event in Ledger(ledger_path).book_checked_act(unrecorded)]
 
 
+def _catalog_files(root: Path, commit: str) -> set[str]:
+    """Read which of the catalog files gz writes a commit changed."""
+    ask = ("diff-tree", "--no-commit-id", "-c", "-r", "--root", "--relative", "--name-only")
+    return {line.strip() for line in _read([*ask, commit], root).splitlines()} & GZ_WRITTEN
+
+
 def record_catalog_commit(root: Path, commit: str, session: str | None) -> list[str]:
     """Book a commit and its session for each catalog file gz writes that it changed (REQ-0038).
 
@@ -397,17 +539,7 @@ def record_catalog_commit(root: Path, commit: str, session: str | None) -> list[
         The paths booked; empty when the commit changed none of the files, or is booked already.
 
     """
-    listed = [
-        "diff-tree",
-        "--no-commit-id",
-        "-c",
-        "-r",
-        "--root",
-        "--relative",
-        "--name-only",
-        commit,
-    ]
-    changed = {line.strip() for line in _read(listed, root).splitlines()} & GZ_WRITTEN
+    changed = _catalog_files(root, commit)
     ledger_path = _ledger_path(root)
     if not changed or not ledger_path.exists():
         return []
@@ -508,6 +640,8 @@ def _record_waiting(root: Path) -> None:
     """Book each noted commit, then the head's edits where it has no note."""
     if not _ledger_path(root).exists():
         return  # the notes wait for it
+    if _replaying(root):
+        return  # a row now would dirty the ledger that the next commit replayed writes
     # Read before the notes: a commit is noted before the head moves to it.
     head = _git(["rev-parse", "HEAD"], root).strip()
     notes = _noted_commits(root)
@@ -515,14 +649,23 @@ def _record_waiting(root: Path) -> None:
         if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
             note.path.unlink(missing_ok=True)
     held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
-    waiting = any((root / held / name).exists() for name in (head, f".{head}"))
+    waiting = (root / held / head).exists()
     if not head or not held or waiting or head in {note.commit for note in notes}:
         return
     hooks = root / _git(["rev-parse", "--git-path", "hooks"], root).strip()
-    if (reason := _undelivered(hooks, *_HOOKS[1])) is not None:
+    missing_hook = filter(None, (_undelivered(hooks, hook) for hook in _note_hooks(hooks)))
+    if (reason := next(missing_hook, None) or _unnamed_maker()) is not None:
         missing = f"[ledger] this commit's session is not recorded: {reason}. Run `{_INSTALL}`."
         print(missing, file=sys.stderr)  # noqa: T201
     _record(root, head, None, catalog=False)
+
+
+def _replaying(root: Path) -> bool:
+    """Say whether Git is partway through a rebase or a series of picks, patches or reverts."""
+    return any(
+        (root / _read(["rev-parse", "--git-path", name], root).strip()).exists()
+        for name in ("rebase-merge", "rebase-apply", "sequencer")
+    )
 
 
 def _gone(root: Path, commit: str) -> bool:
@@ -546,8 +689,21 @@ def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> b
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
     _book_contract_amendment(root, commit)
-    # One gone meanwhile was not written to, and reads to the recorders as nothing to book.
-    return _ledger_path(root).exists()
+    return _is_booked(root, commit, catalog=catalog)
+
+
+def _is_booked(root: Path, commit: str, *, catalog: bool) -> bool:
+    """Read back whether the ledger holds a commit's rows, for it may be replaced while written."""
+    ledger_path = _ledger_path(root)
+    try:
+        edits = set(governance_paths_in_commit(root, commit))
+        edits -= paths_recorded_since(ledger_path, _window_start(root, commit))
+        files = _catalog_files(root, commit) if catalog else set()
+    except GitReadError:
+        return False
+    if files:
+        files -= {row.get("path") for row in _edit_rows(ledger_path) if row.get("commit") == commit}
+    return not edits and not files
 
 
 def _book_contract_amendment(root: Path, commit: str) -> None:

@@ -907,11 +907,6 @@
       "score": 16
     },
     {
-      "file": "src/gzkit/hooks/commit_ledger.py",
-      "function": "paths_recorded_since",
-      "score": 18
-    },
-    {
       "file": "src/gzkit/hooks/core.py",
       "function": "_record_obpi_completion_if_ready",
       "score": 21

@@ -102,7 +102,7 @@ class FinishTests(_EditCase):
                 # given the verb's file write failing
                 args = call()
                 before = _all_rows()
-                blocker = _CATALOG / f"{store}.json.tmp"
+                blocker = _CATALOG / f"{store}.json.gz.tmp"
                 blocker.mkdir()
                 output = self.gz(*args, code=3)
                 blocker.rmdir()

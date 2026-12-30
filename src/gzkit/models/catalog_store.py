@@ -461,18 +461,21 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
 
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
-    staging = path.with_name(f"{path.name}.tmp")
+    staging = path.with_name(f"{path.name}.gz.tmp")
     for left in _beside(path, _LEFT):
         _keep(path, left.read_bytes())
         commit_directory_entry(path.parent)
         left.unlink()
     ours = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     _write_through(staging, ours)
-    if not path.exists() or path.read_bytes() != held:
-        staging.unlink()
-        return False
     try:
+        if path.read_bytes() != held:
+            staging.unlink()
+            return False
         swap_files(staging, path)
+    except FileNotFoundError:
+        staging.unlink(missing_ok=True)
+        return False
     except OSError as exc:
         staging.unlink()
         raise StoreSwapError(catalog_path(kind), exc) from exc
@@ -481,8 +484,11 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
     while (out := staging.read_bytes()) != replaced:
         # Kept before it goes back, where another editor may save over it at once.
         kept[out] = _keep(path, out)
+        try:
+            swap_files(staging, path)
+        except FileNotFoundError:
+            break  # an editor took the file away; what it had saved is kept
         replaced, placed = placed, out
-        swap_files(staging, path)
     staging.unlink()
     if (copy := kept.get(placed)) is not None:
         copy.unlink()  # the file holds it
@@ -490,8 +496,9 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
     return not kept
 
 
-#: What a stopped save may leave: its staged file, and on Windows the one it replaced.
-_LEFT = (".tmp", ".out")
+#: What a stopped save may leave: its staged file, and on Windows the one it replaced. No
+#: editor names a file so, where many stage their own save as `<file>.tmp`.
+_LEFT = (".gz.tmp", ".gz.out")
 _KEPT = ".kept"
 
 

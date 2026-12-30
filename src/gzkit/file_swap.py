@@ -49,7 +49,7 @@ def swap_files(one: Path, other: Path) -> None:
 
 def _replace_keeping(one: Path, other: Path) -> None:
     """Swap through ReplaceFileW, which keeps the replaced file as a backup."""
-    kept = other.with_name(f"{other.name}.out")
+    kept = other.with_name(f"{other.name}.gz.out")
     # The API exists only on Windows; POSIX ctypes type stubs omit it.
     kernel32 = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009 - platform-conditional ctypes API
     kernel32.ReplaceFileW.argtypes = (

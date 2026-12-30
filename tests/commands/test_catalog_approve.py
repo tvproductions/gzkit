@@ -135,7 +135,7 @@ class ApproveRecoveryTests(_Case):
     def test_a_failed_field_write_is_finished_by_resume_booking_nothing(self) -> None:
         # given a designing outcome whose specification field write fails after the booking
         self.designing()
-        blocker = _CATALOG / "outcomes.json.tmp"
+        blocker = _CATALOG / "outcomes.json.gz.tmp"
         blocker.mkdir()
         output = self.approve(code=3)
         # then the approval and the move are booked, the field is not, and resume is named

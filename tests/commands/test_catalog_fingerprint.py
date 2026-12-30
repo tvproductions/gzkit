@@ -366,7 +366,7 @@ class SavedTests(NoticedCase):
     def test_each_attempt_at_a_save_books_its_own_rows(self) -> None:
         """Criteria 1 and 13: a failed edit, a resume that fails, and the one that ends it."""
         self.failed_edit(_FIRST, "statement", "Clearer.")
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         for code in (3, 0):
             if code:
                 blocker.mkdir()
@@ -531,7 +531,7 @@ class SavedTests(NoticedCase):
                 rows = _LEDGER.read_text(encoding="utf-8").splitlines(keepends=True)
                 others = [r for r in rows if not re.search(r'"event":"(catalog|outcome)_', r)]
                 _LEDGER.write_text("".join(others), encoding="utf-8")
-                blocker = _CATALOG / f"{stopped}.json.tmp"
+                blocker = _CATALOG / f"{stopped}.json.gz.tmp"
                 blocker.mkdir()
                 self.gz("catalog", "admit", *_admission("late", reqs=self.drafts("late")), code=3)
                 blocker.rmdir()
@@ -557,8 +557,8 @@ def _at(ts: str, seconds: int = 0) -> str:
     return (datetime.fromisoformat(ts) + timedelta(seconds=seconds)).isoformat()
 
 
-class SwapTests(NoticedCase):
-    """What a save does where an editor, or a stop, comes between its reading and its end."""
+class SwapCase(NoticedCase):
+    """Puts an editor, or a stop, between a save's reading of its file and its end."""
 
     def before_swap(self, act: Callable[[], object]) -> Any:
         """Run *act* once, after a save's first row is booked and before its file is replaced."""
@@ -590,6 +590,10 @@ class SwapTests(NoticedCase):
     def beside(self) -> list[str]:
         """Name what stands beside the catalog files."""
         return sorted(p.name for p in _CATALOG.iterdir() if p.suffix != ".json" and p.is_file())
+
+
+class SwapTests(SwapCase):
+    """What becomes of an editor's save made while gz saves."""
 
     @covers(_NOTICED)
     def test_an_editors_save_before_the_swap_is_kept(self) -> None:
@@ -753,7 +757,7 @@ class SwapTests(NoticedCase):
         """Criterion 7: a part of a copy never stands for the whole."""
         self.repair()
         self.evidence("a")
-        left = _CATALOG / "work_packages.json.tmp"
+        left = _CATALOG / "work_packages.json.gz.tmp"
         mine = (_CATALOG / "work_packages.json").read_text("utf-8").replace('"a"', '"by hand"')
         left.write_text(mine, "utf-8")
         write = catalog_store._write_through
@@ -770,6 +774,10 @@ class SwapTests(NoticedCase):
         copies = [(_CATALOG / copy).read_text("utf-8") for copy in self.beside()]
         self.assertEqual(copies, [mine])
 
+
+class GivenUpTests(SwapCase):
+    """What a save that could not be made leaves in the file, beside it and on the ledger."""
+
     @covers(_NOTICED)
     def test_a_file_an_editor_took_away_is_not_written(self) -> None:
         """Criteria 7 and 8: gone before the last reading, and in the instant before the swap."""
@@ -784,6 +792,50 @@ class SwapTests(NoticedCase):
                 self.assertFalse(path.exists())
                 path.write_bytes(held)
                 self.assertEqual((self.reading()[:2], self.beside()), (((), ()), []))
+
+    @covers(_NOTICED)
+    def test_a_file_taken_away_and_put_back_leaves_no_save_open(self) -> None:
+        """Criteria 7 and 8: gone as gz opens it, and as gz puts an editor's save back."""
+        self.repair()
+        self.evidence("a")
+        path, aside = _CATALOG / "work_packages.json", Path("aside.json")
+        held, read = path.read_bytes(), Path.read_bytes
+        away = [path]
+
+        def opened(this: Path) -> bytes:
+            beside = path.with_name(f"{path.name}.gz.tmp").exists()
+            if away and beside and this.name == path.name:
+                away.pop().rename(aside)
+            return read(this)
+
+        with patch.object(Path, "read_bytes", opened):
+            self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2)
+        self.assertEqual(away, [])
+        aside.rename(path)
+        self.assertEqual((self.reading()[:2], self.beside()), (((), ()), []))
+        hand = self.at_swap(lambda: self.set("work_packages", "procedure", "By hand."), path.unlink)
+        with hand:
+            self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2)
+        self.assertFalse(path.exists())
+        (kept,) = self.beside()
+        self.assertIn("By hand.", (_CATALOG / kept).read_text("utf-8"))
+        path.write_bytes(held)
+        self.assertEqual(self.reading()[:2], ((), ()))
+        self.assertIn(kept, self.reading().kept[0].message)
+
+    @covers(_NOTICED)
+    def test_an_editors_own_staged_file_is_not_gzs(self) -> None:
+        """Criterion 7: many save by writing `<file>.tmp` and renaming it over the file."""
+        self.repair()
+        self.evidence("a")
+        path = _CATALOG / "work_packages.json"
+        theirs = path.with_name(f"{path.name}.tmp")
+        mine = path.read_text("utf-8").replace('"procedure": "', '"procedure": "By hand. ')
+        with self.at_swap(lambda: theirs.write_text(mine, "utf-8")):
+            self.evidence("b")
+        self.assertEqual(theirs.read_text("utf-8"), mine)
+        self.assertEqual(self.package()["oqe"], ["a", "b"])
+        self.assertEqual(self.reading().kept, ())
 
     @covers(_NOTICED)
     def test_a_value_its_model_reads_the_same_is_still_the_editors(self) -> None:
@@ -877,10 +929,9 @@ class TracedCase(FingerprintCase):
         long_ago = _at(datetime.now(UTC).isoformat(), -7200)
         amend = ("commit", "-q", "--amend", "--no-edit", "--date", long_ago)
         _git(Path.cwd(), *amend, date=long_ago)
-        notes = Path(".git/hooks") / commit_ledger.NOTES_HOOK_NAME
-        notes.parent.mkdir(exist_ok=True)
-        notes.write_text(commit_ledger.render_notes_hook(), encoding="utf-8", newline="\n")
-        notes.chmod(0o755)
+        hooks = Path(".git/hooks")
+        self.assertIn("Installed", commit_ledger.install_recorder_hook(hooks))
+        (hooks / commit_ledger.RECORDER_HOOK_NAME).unlink()  # these tests run the step themselves
 
     def commit(
         self,
@@ -916,6 +967,14 @@ class TracedCase(FingerprintCase):
         """Run the step after a commit, as a session of its own that made none of them."""
         with patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "s-running"}):
             self.assertEqual(after_commit([]), 0)
+
+    def booked(self, sha: str) -> list[str | None]:
+        """Return the session each row of the requirements file gives a commit."""
+        rows = [r for r in _rows("artifact_edited") if r.get("commit") == sha]
+        return [r["session"] for r in rows if r["path"] == _path("reqs")]
+
+    def head(self) -> str:
+        return _git(Path.cwd(), "rev-parse", "HEAD")
 
     def statement(self, value: str, index: int = 0) -> str:
         """Set a requirement's statement by hand; return what it held."""
@@ -987,14 +1046,6 @@ class StepTests(TracedCase):
         paths = [r["path"] for r in _rows("artifact_edited") if r.get("commit") == sha]
         self.assertEqual(len(paths), len(set(paths)))
         self.assertIn(_path("reqs"), paths)
-
-    def booked(self, sha: str) -> list[str | None]:
-        """Return the session each row of the requirements file gives a commit."""
-        rows = [r for r in _rows("artifact_edited") if r.get("commit") == sha]
-        return [r["session"] for r in rows if r["path"] == _path("reqs")]
-
-    def head(self) -> str:
-        return _git(Path.cwd(), "rev-parse", "HEAD")
 
     @covers(_TRACED)
     def test_each_commit_is_booked_with_its_own_session(self) -> None:
@@ -1120,8 +1171,8 @@ class StepTests(TracedCase):
         """Criteria 1 and 4: a caller's label, a title that reads as a move, and no log at all."""
         self.commit()
         titles = ("a title: of its own *", "fast-forward", "Fast-forward", "updating HEAD")
-        label = {"GIT_REFLOG_ACTION": "my-workflow"}
         for number, title in enumerate((*titles, "no log")):
+            label = {"GIT_REFLOG_ACTION": ("reset: my-workflow", "checkout: x", "mine")[number % 3]}
             with self.subTest(title):
                 if title == "no log":
                     _git(Path.cwd(), "config", "core.logAllRefUpdates", "false")
@@ -1138,6 +1189,84 @@ class StepTests(TracedCase):
                 self.assertEqual(self.booked(made), [_S1])
                 self.statement(f"By hand {number}, twice.")
                 self.assertEqual(self.booked(self.commit(session=_S2)), [_S2])
+
+    @covers(_TRACED)
+    def test_a_commit_object_made_apart_gives_its_mover_no_credit(self) -> None:
+        """Criteria 1 and 4: made with `commit-tree` a moment before, and no log to tell it by."""
+        self.commit()
+        _git(Path.cwd(), "config", "core.logAllRefUpdates", "false")
+        shutil.rmtree(".git/logs")
+        for number, move in enumerate((("merge", "-q", "--ff-only"), ("reset", "-q", "--hard"))):
+            with self.subTest(move[0]):
+                self.statement(f"By hand {number}.")
+                _git(Path.cwd(), "add", "data/catalog")
+                tree = _git(Path.cwd(), "write-tree")
+                made = self.git("s-maker", "commit-tree", tree, "-p", "HEAD", "-m", "apart")
+                _git(Path.cwd(), "reset", "-q", "--hard")
+                self.git("s-mover", *move, made)
+                self.after()
+                self.assertEqual((self.head(), self.booked(made)), (made, []))
+
+    @covers(_TRACED)
+    def test_a_commit_given_up_credits_no_later_move(self) -> None:
+        """Criterion 4: the mark a stopped commit leaves is its own process's alone."""
+        self.commit()
+        self.statement("By hand.")
+        made = self.commit(session=_S1, step=False)
+        (Path(".git/gzkit-commits") / made).unlink()
+        self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
+        self.statement("Never made.")
+        _git(Path.cwd(), "add", "data/catalog")
+        stopped = patch.dict(os.environ, {"GIT_EDITOR": "false"})
+        with stopped, self.assertRaises(subprocess.CalledProcessError):
+            self.git(_S2, "commit", "-e", "-m", "x")
+        self.assertEqual(len(list(Path(".git/gzkit-commits").glob(".making.*"))), 1)
+        self.git(_S2, "reset", "-q", "--hard", made)
+        self.after()
+        self.assertEqual(self.booked(made), [])
+
+    @covers(_TRACED)
+    def test_a_commit_from_a_patch_is_booked(self) -> None:
+        """Criterion 1: `git am`, its checks skipped or not."""
+        self.commit()
+        root, patches = Path.cwd(), Path(".git/patches")
+        self.statement("Patched.")
+        self.commit()
+        _git(root, "format-patch", "-q", "-1", "-o", str(patches))
+        for number, skipped in enumerate(((), ("--no-verify",))):
+            with self.subTest(skipped):
+                _git(root, "checkout", "-q", "-f", "-b", f"am-{number}", "main~1")
+                self.git(f"s-am-{number}", "am", "-q", *skipped, *map(str, patches.iterdir()))
+                made = self.head()
+                self.after()
+                self.assertEqual(self.booked(made), [f"s-am-{number}"])
+
+    @covers(_TRACED)
+    def test_a_rebase_with_the_step_installed_ends_and_is_then_booked(self) -> None:
+        """Criteria 1 and 6: a row written midway would stop the next commit replayed."""
+        root = Path.cwd()
+        self.commit()
+        _git(root, "checkout", "-q", "-b", "up")
+        Path("other.txt").write_text("x", encoding="utf-8")
+        _git(root, "add", "other.txt")
+        self.git(_S1, "commit", "-q", "-m", "up")
+        _git(root, "checkout", "-q", "main")
+        for value in ("One.", "Two.", "Three."):
+            self.save(value)
+            self.commit(value, step=False)
+        self.after()
+        self.commit("rows")
+        step = Path(".git/hooks/post-commit")
+        call = "from gzkit.hooks.commit_ledger import main; main([])"
+        body = f"#!/bin/sh\nexec '{Path(sys.executable).as_posix()}' -c '{call}'\n"
+        step.write_text(body, encoding="utf-8", newline="\n")
+        step.chmod(0o755)
+        self.git("s-pull", "pull", "-q", "--rebase", ".", "up")
+        self.assertEqual(_git(root, "status", "--short"), "")
+        replayed = _git(root, "rev-list", "HEAD~4..HEAD~1").split()
+        self.assertEqual([self.booked(sha) for sha in replayed], [[], [], []])
+        self.after()
+        self.assertEqual([self.booked(sha) for sha in replayed], [["s-pull"]] * 3)
 
     @covers(_TRACED)
     def test_a_commit_the_hook_missed_keeps_its_edits_recorded(self) -> None:
@@ -1158,6 +1287,10 @@ class StepTests(TracedCase):
         ):
             self.assertEqual(after_commit([]), 0)
         self.assertIn("recorder stopped: no", said.getvalue())
+
+
+class NoteTests(TracedCase):
+    """What becomes of a commit's note until the ledger holds its rows."""
 
     @covers(_TRACED)
     def test_a_note_waits_for_a_ledger_that_is_not_there(self) -> None:
@@ -1183,6 +1316,52 @@ class StepTests(TracedCase):
                 aside.rename(_LEDGER)
                 self.after()
                 self.assertEqual(self.booked(sha), [_S1])
+
+    @covers(_TRACED)
+    def test_a_note_outlives_a_ledger_replaced_while_it_is_booked(self) -> None:
+        """Criterion 6: away and back between two looks, and put back as it was mid-write."""
+        self.commit()
+        record, held = commit_ledger.record_catalog_commit, _LEDGER.read_bytes()
+
+        def away(*args: Any) -> list[str]:
+            aside = _LEDGER.rename("ledger-aside")
+            booked = record(*args)
+            aside.rename(_LEDGER)
+            return booked
+
+        def replaced(*args: Any) -> list[str]:
+            booked = record(*args)
+            _LEDGER.unlink()
+            _LEDGER.write_bytes(held)
+            return booked
+
+        for number, meanwhile in enumerate((away, replaced)):
+            with self.subTest(meanwhile.__name__):
+                self.statement(f"By hand {number}.")
+                sha = self.commit(step=False)
+                held = _LEDGER.read_bytes()
+                with patch.object(commit_ledger, "record_catalog_commit", meanwhile):
+                    self.after()
+                self.assertEqual(self.booked(sha), [])
+                self.after()
+                self.assertEqual(self.booked(sha), [_S1])
+
+    @covers(_TRACED)
+    def test_a_system_that_cannot_note_a_commit_says_so(self) -> None:
+        """Criterion 5: a Git too old to run the hook, and no program to name a process."""
+        hooks = Path(".git/hooks")
+        commit_ledger.install_recorder_hook(hooks)
+        self.assertIsNone(commit_ledger.recorder_undelivered_reason(hooks))
+        with patch.object(commit_ledger, "_git", return_value="git version 2.27.4"):
+            reason = commit_ledger.recorder_undelivered_reason(hooks)
+            self.assertIn("No session is recorded", commit_ledger.install_recorder_hook(hooks))
+        self.assertIn("Git 2.27 does not run", reason or "")
+        with (
+            patch("gzkit.hooks.commit_ledger.subprocess.run", side_effect=OSError("no")),
+            patch("gzkit.hooks.commit_ledger.shutil.which", return_value=None),
+        ):
+            reason = commit_ledger.recorder_undelivered_reason(hooks)
+        self.assertIn("which process runs a hook", reason or "")
 
     @covers(_TRACED)
     def test_a_note_outlives_a_git_that_could_not_read_its_commit(self) -> None:
@@ -1595,6 +1774,25 @@ class TracedTests(TracedCase):
             trace(Path.cwd(), reading._replace(head=None))
 
     @covers(_TRACED)
+    def test_a_shallow_clone_blames_no_commit_for_what_came_before_it(self) -> None:
+        """Criterion 8: its oldest commit holds the change, and did not make it."""
+        self.save("Clearer.")
+        self.commit()
+        self.statement("By hand.")
+        made = self.commit(session=_S1)
+        Path("other.txt").write_text("x", encoding="utf-8")
+        tip = self.commit(session=_S2)
+        whole, clone = Path.cwd(), Path("../shallow").resolve()
+        _git(whole, "clone", "-q", "--depth", "1", whole.as_uri(), str(clone))
+        self.addCleanup(shutil.rmtree, clone, ignore_errors=True)
+        with contextlib.chdir(clone):
+            message = self.traced()[0].message
+            self.assertIn(f"Made in commit {tip[:12]} or one before it", message)
+            self.assertNotIn("session", message)
+            _git(clone, "fetch", "-q", "--unshallow")
+            self.assertEqual(self.named(), [made])
+
+    @covers(_TRACED)
     def test_a_change_made_again_names_the_commit_that_made_it_again(self) -> None:
         """Criterion 15."""
         self.commit()
@@ -1728,6 +1926,30 @@ class ReportTests(FingerprintCase):
                     self.assertEqual(module.main(), code)
                 self.assertIn(said, out.getvalue())
                 self.assertEqual(self.project(), before)
+
+    @covers(_RUNS)
+    def test_the_chore_names_a_change_whatever_git_is_set_to_print(self) -> None:
+        """Criterion 1: colors, signatures and encodings a user may turn on for themselves."""
+        root = Path.cwd()
+        self.edit(_FIRST, "statement", "Clearer.")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "saved")
+        self.set("reqs", "statement", "By hand.")
+        _git(root, "commit", "-q", "-a", "-m", "by hand")
+        made = _git(root, "rev-parse", "HEAD")
+        for name, value in (
+            ("color.grep", "always"),
+            ("color.ui", "always"),
+            ("i18n.logOutputEncoding", "UTF-16"),
+            ("log.showSignature", "true"),
+        ):
+            with self.subTest(name):
+                _git(root, "config", name, value)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(_chore().main(), 3)
+                self.assertIn(made[:12], out.getvalue())
+                _git(root, "config", "--unset", name)
 
     @covers(_RUNS)
     def test_a_close_from_opened_reports_and_goes_on(self) -> None:

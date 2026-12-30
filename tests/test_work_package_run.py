@@ -1318,7 +1318,7 @@ class _RepairExit(_CommencedOrder):
 
     def fail_to_write(self) -> None:
         """Book REQ-0002-again's start, superseding the requirement, its store write failing."""
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         blocker.mkdir()
         self.write("again", "--supersedes", self._REPAIR_REQ, code=3)
         blocker.rmdir()
@@ -1617,7 +1617,7 @@ class RepairSuccessorWritten(_RepairExit):
     def test_one_held_by_hand_in_another_form_at_the_stop_is_taken_once_corrected(self) -> None:
         """REQ-0029 criterion 4 (DSC-0017), once the ledger holds a finish."""
         self.write("beside")
-        blocker = _CATALOG / "reqs.json.tmp"
+        blocker = _CATALOG / "reqs.json.gz.tmp"
         blocker.mkdir()
         self.write("late", "--supersedes", self._REPAIR_REQ, code=3)
         blocker.rmdir()

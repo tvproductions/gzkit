@@ -59,7 +59,13 @@ from gzkit.governance.trust_audits.session_green_gate import (
     install_recovery,
 )
 from gzkit.hooks.claude import setup_claude_hooks
-from gzkit.hooks.commit_ledger import NOTES_HOOK_NAME, RECORDER_HOOK_NAME, install_recorder_hook
+from gzkit.hooks.commit_ledger import (
+    APPLIED_HOOK_NAME,
+    MAKING_HOOK_NAME,
+    NOTES_HOOK_NAME,
+    RECORDER_HOOK_NAME,
+    install_recorder_hook,
+)
 from gzkit.ledger import (
     Ledger,
     adr_created_event,
@@ -799,7 +805,8 @@ def _install_commit_locus_recorder(project_root: Path, *, dry_run: bool = False)
         # pre-commit refused to install; the install step already reported it.
         return None
     if dry_run:
-        return f"Would install commit-locus recorder ({RECORDER_HOOK_NAME}, {NOTES_HOOK_NAME})"
+        named = (RECORDER_HOOK_NAME, NOTES_HOOK_NAME, MAKING_HOOK_NAME, APPLIED_HOOK_NAME)
+        return f"Would install commit-locus recorder ({', '.join(named)})"
     return install_recorder_hook(project_root / ".git" / "hooks")
 
 

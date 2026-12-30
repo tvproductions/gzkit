@@ -145,7 +145,7 @@ file is staged, then removed, and the edit finished:
 $ uv run gz catalog edit REQ-0001 --field statement --value "The first obligation, more clearly." --editor claude-code --approver g0
 The edit is booked on the ledger, and the store write failed ([Errno 21] Is a
 directory:
-'<copy>/data/catalog/reqs.json.tmp'). Never edit again to finish it: `uv run gz
+'<copy>/data/catalog/reqs.json.gz.tmp'). Never edit again to finish it: `uv run gz
 catalog edit REQ-0001-first --resume` writes the booked form or stops.
 $ uv run gz catalog edit REQ-0001 --resume
 Wrote REQ-0001-first's revision, statement as last booked; its finish is booked.
