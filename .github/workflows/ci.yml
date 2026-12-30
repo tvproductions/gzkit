@@ -114,22 +114,6 @@ jobs:
       # (`cross-platform`): every step that reads paths, spawns a subprocess,
       # decodes output or compares bytes stays, because that is the class this
       # platform is in the matrix to catch.
-      # Temporary while RO-0008's Windows hooks are proved; the sweep below runs these too.
-      - name: Commit hooks on Windows
-        if: runner.os == 'Windows'
-        timeout-minutes: 12
-        run: uv run -m unittest -v tests.commands.test_catalog_fingerprint.StepTests tests.commands.test_catalog_fingerprint.NoteTests tests.commands.test_catalog_fingerprint.MergedTests tests.hooks.test_commit_locus_survives_precommit_stash
-
-      - name: Time a commit on Windows (temporary, as above)
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          root=$PWD; cd "$(mktemp -d)"; git init -q .
-          many() { for i in 1 2 3 4 5 6 7 8 9 10; do git commit -q --allow-empty -m "$i"; done; }
-          many; echo without; time many
-          uv run --project "$root" python -c "from pathlib import Path; from gzkit.hooks.commit_ledger import install_recorder_hook as i; print(i(Path('.git/hooks')))"
-          rm .git/hooks/post-commit.legacy; echo with; time many; ls -A .git/gzkit-commits | wc -l
-
       - name: Run gz check --cross-platform (the full sweep minus platform-independent steps)
         if: runner.os == 'Windows'
         run: uv run gz check --cross-platform
