@@ -34,7 +34,7 @@ from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.file_lock import exclusive_file_lock
 from gzkit.file_swap import swap_files
 from gzkit.ledger import Ledger
-from gzkit.models.catalog import CATALOG_FILES, Catalog, load_catalog
+from gzkit.models.catalog import CATALOG_FILES, GZ_WRITTEN_KINDS, Catalog
 from gzkit.registries import RegistryError, load_registry, registry_path
 
 if TYPE_CHECKING:
@@ -375,7 +375,7 @@ def save_store(
 
     def merged(entries: list[Entry]) -> list[Entry]:
         """Put the command's fields on the records as the file holds them now."""
-        _refuse_conflicts(kind, read, _dumped(load_catalog(root), kind), changes)
+        _refuse_conflicts(kind, {n: base.held_entry(kind, n) for n in read}, entries, changes)
         held: dict[str, list[Entry]] = {}
         for entry in entries:
             held.setdefault(record_name(entry), []).append(entry)
@@ -409,14 +409,22 @@ def _command_changes(
 
 
 def _refuse_conflicts(
-    kind: str, base: Mapping[str, Entry], now: Mapping[str, Entry], changes: Mapping[str, Entry]
+    kind: str, read: Mapping[str, Entry], now: list[Entry], changes: Mapping[str, Entry]
 ) -> None:
-    """Refuse a write over a field or record that is not as the command read it."""
+    """Refuse a write over a field or record that is not as the command read it.
+
+    Both sides are as the file held them: a model would read `"2"` and 2 as one value.
+
+    Raises:
+        StoreConflictError: A field, or the record, is not as it was read.
+
+    """
+    held = {record_name(entry): entry for entry in now}
     for name, fields in changes.items():
-        if (name in base) != (name in now):
+        if (name in read) != (name in held):
             raise StoreConflictError(catalog_path(kind), name)
-        moved = [f for f in fields if name in base and base[name].get(f) != now[name].get(f)]
-        if moved:
+        before, after = field_digests(read.get(name)), field_digests(held.get(name))
+        if moved := [f for f in fields if before.get(f) != after.get(f)]:
             raise StoreConflictError(catalog_path(kind), name, moved)
 
 
@@ -437,12 +445,11 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
     staging = path.with_name(f"{path.name}.tmp")
-    _keep_leftover(staging)
+    for left in _beside(path, _LEFT):
+        _keep(path, left.read_bytes())
+        left.unlink()
     ours = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-    with staging.open("wb") as handle:
-        handle.write(ours)
-        handle.flush()
-        os.fsync(handle.fileno())
+    _write_through(staging, ours)
     if path.read_bytes() != held:
         staging.unlink()
         return False
@@ -451,27 +458,62 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
     except OSError as exc:
         staging.unlink()
         raise StoreSwapError(catalog_path(kind), exc) from exc
-    replaced, placed, as_read = held, ours, True
+    replaced, placed = held, ours
+    kept: dict[bytes, Path | None] = {}
     while (out := staging.read_bytes()) != replaced:
-        replaced, placed, as_read = placed, out, False
+        # Kept before it goes back, where another editor may save over it at once.
+        kept[out] = _keep(path, out)
+        replaced, placed = placed, out
         swap_files(staging, path)
-    if out in {held, ours}:
-        staging.unlink()
-    else:
-        _keep_leftover(staging)  # one editor's save, over which another saved meanwhile
+    staging.unlink()
+    if (copy := kept.get(placed)) is not None:
+        copy.unlink()  # the file holds it
     commit_directory_entry(path.parent)
-    return as_read
+    return not kept
 
 
-#: What ends the name of a copy kept beside a catalog file.
-KEPT = ".kept"
+#: What a stopped save may leave: its staged file, and on Windows the one it replaced.
+_LEFT = (".tmp", ".out")
+_KEPT = ".kept"
 
 
-def _keep_leftover(staging: Path) -> None:
-    """Move a copy aside for the operator, for it may hold an edit no other file has."""
-    if staging.exists():
-        held = hashlib.sha256(staging.read_bytes()).hexdigest()[:16]
-        staging.replace(staging.with_name(f"{staging.stem}.{held}{KEPT}"))
+def _beside(path: Path, endings: Collection[str]) -> list[Path]:
+    """Find the copies of a catalog file that stand beside it, by how their names end."""
+    return [
+        copy
+        for copy in sorted(path.parent.glob(f"{path.name}.*"))
+        if copy.name.endswith(tuple(endings))
+    ]
+
+
+def left_copies(root: Path) -> list[str]:
+    """Name each copy a save left beside a catalog file, by its path in the project."""
+    return [
+        copy.relative_to(root).as_posix()
+        for kind in GZ_WRITTEN_KINDS
+        for copy in _beside(registry_path(root, CATALOG_FILES[kind]), (*_LEFT, _KEPT))
+    ]
+
+
+def _keep(path: Path, held: bytes) -> Path | None:
+    """Write a copy aside for the operator, for it may hold an edit no other file has.
+
+    Returns:
+        The copy; None where an earlier one holds the same, and stays.
+
+    """
+    copy = path.with_name(f"{path.name}.{hashlib.sha256(held).hexdigest()[:16]}{_KEPT}")
+    if copy.exists():
+        return None
+    _write_through(copy, held)
+    return copy
+
+
+def _write_through(path: Path, held: bytes) -> None:
+    with path.open("wb") as handle:
+        handle.write(held)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def stored_entries(project_root: Path) -> list[dict[str, Any]]:
@@ -529,25 +571,25 @@ def set_record_fields(
     record_id: str,
     fields: Mapping[str, object],
     *,
-    read: Mapping[str, object],
+    read: Entry,
     ledger: Ledger,
 ) -> bool:
     """Set fields on one record in one write, keeping every other record and field.
 
-    *read* is what the command read in each of those fields. One an editor set since is never
-    written over: the write is refused (REQ-0037).
+    *read* is the record as the file held it when the command read it. A field an editor set
+    since is never written over: the write is refused (REQ-0037).
 
     Returns:
         True when a field changed; False when each already held its value. A field or record not
         as the command read it raises `StoreConflictError`, and nothing is written.
 
     """
-    if all(read[field] == value for field, value in fields.items()):
+    held = field_digests(read)
+    if all(held.get(field) == digest for field, digest in field_digests(fields).items()):
         return False
 
     def with_fields(entries: list[Entry]) -> list[Entry]:
-        now = _dumped(load_catalog(project_root), kind)
-        _refuse_conflicts(kind, {record_id: read}, now, {record_id: fields})
+        _refuse_conflicts(kind, {record_id: read}, entries, {record_id: fields})
         return [{**entry, **fields} if entry.get("id") == record_id else entry for entry in entries]
 
     save_file(project_root, kind, with_fields, ledger)

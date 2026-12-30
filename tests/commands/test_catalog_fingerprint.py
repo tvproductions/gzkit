@@ -609,34 +609,34 @@ class SwapTests(NoticedCase):
                 self.assertEqual(self.beside(), [])
 
     @covers(_NOTICED)
-    def test_of_two_editors_saves_around_the_swaps_neither_is_lost(self) -> None:
-        """Criterion 7: the later is in the file, the earlier kept, named until taken away."""
+    def test_no_editors_save_around_the_swaps_is_lost(self) -> None:
+        """Criterion 7: the latest is in the file, each earlier one kept and named until gone."""
         self.repair()
         self.evidence("a")
-        old = self.package()["procedure"]
         path = _CATALOG / "work_packages.json"
-        buffer = path.read_text("utf-8")  # what both editors opened
+        old = path.read_text("utf-8")  # what every editor opened
+        procedure = f'"procedure": {json.dumps(self.package()["procedure"])}'
 
         def saves(text: str) -> Callable[[], object]:
-            return lambda: path.write_text(
-                buffer.replace(f'"procedure": {json.dumps(old)}', f'"procedure": "{text}"', 1),
-                "utf-8",
-            )
+            mine = old.replace(procedure, f'"procedure": "{text}"', 1)
+            return lambda: path.write_text(mine, "utf-8")
 
-        with self.at_swap(saves("First editor."), saves("Second editor.")):
+        with self.at_swap(*map(saves, ("One.", "Two.", "Three."))):
             self.evidence("b")
-        self.assertEqual(self.package()["oqe"], ["a", "b"])
-        self.assertEqual(self.package()["procedure"], "Second editor.")
-        (kept,) = self.beside()
-        self.assertIn("First editor.", (_CATALOG / kept).read_text("utf-8"))
-        self.set("work_packages", "procedure", old)
+        held = self.package()
+        self.assertEqual((held["procedure"], held["oqe"]), ("Three.", ["a", "b"]))
+        copies = "".join((_CATALOG / name).read_text("utf-8") for name in self.beside())
+        self.assertEqual(
+            [copies.count(f'"{text}."') for text in ("One", "Two", "Three")], [1, 1, 0]
+        )
+        path.write_text(path.read_text("utf-8").replace('"Three."', procedure[13:]), "utf-8")
         self.assertEqual(self.changes(), [])
-        self.assertIn(kept, self.reading().kept[0].message)
         chore = _chore()
         with contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(chore.main(), 3)
-        self.assertIn(kept, said.getvalue())
-        (_CATALOG / kept).unlink()
+        for name in self.beside():
+            self.assertIn(name, said.getvalue())
+            (_CATALOG / name).unlink()
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(chore.main(), 0)
 
@@ -653,6 +653,11 @@ class SwapTests(NoticedCase):
         with hand:
             self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=130)
         self.assertEqual(len(self.reading().unfinished), 1)
+        named = " ".join(copy.message for copy in self.reading().kept)
+        self.assertGreater(len(self.beside()), 0)
+        for name in self.beside():
+            self.assertIn(name, named)
+        self.assertIn("By hand.", "".join((_CATALOG / n).read_text("utf-8") for n in self.beside()))
         self.evidence("c")
         self.assertEqual(self.reading().unfinished, ())
         (kept,) = self.beside()
@@ -717,6 +722,14 @@ class SwapTests(NoticedCase):
                 self.set(kind, field, before)
                 self.gz("catalog", args[1], args[2], "--resume")
                 self.assertEqual(self.reading()[:2], ((), ()))
+
+    @covers(_NOTICED)
+    def test_a_value_its_model_reads_the_same_is_still_the_editors(self) -> None:
+        """Criterion 7: the revision, which an edit raises, written as text."""
+        self.edit(_FIRST, "statement", "Clear.")
+        with self.at_swap(lambda: self.set("reqs", "revision", "2")):
+            self.edit(_FIRST, "statement", "Clearer.", code=3)
+        self.assertEqual(self.set("reqs", "revision", 2), "2")
 
     @covers(_NOTICED)
     def test_a_file_an_editor_is_halfway_through_writing_is_left_alone(self) -> None:
@@ -869,8 +882,8 @@ class TracedCase(FingerprintCase):
         return [maker.commit for maker in found.makers], found.uncommitted
 
 
-class PlacedTests(TracedCase):
-    """The step after a commit, and where a commit stands against a save."""
+class StepTests(TracedCase):
+    """What the step after a commit books, and whose session it gives."""
 
     @covers(_TRACED)
     def test_a_commit_to_the_catalog_books_its_session_once(self) -> None:
@@ -1041,6 +1054,45 @@ class PlacedTests(TracedCase):
         self.assertIn("session unknown", self.traced()[0].message)
 
     @covers(_TRACED)
+    def test_a_label_a_caller_gives_its_work_hides_no_commit(self) -> None:
+        """Criteria 1 and 4: GIT_REFLOG_ACTION names the act in the branch's log."""
+        self.commit()
+        self.statement("By hand.")
+        with patch.dict(os.environ, {"GIT_REFLOG_ACTION": "my-workflow"}):
+            made = self.commit("a title: of its own *", session=_S1, step=False)
+            self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
+            self.git(_S2, "merge", "-q", "--ff-only", made)
+            self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
+            self.git(_S2, "reset", "-q", "--hard", made)
+        self.after()
+        self.assertEqual(self.booked(made), [_S1])
+
+    @covers(_TRACED)
+    def test_a_note_outlives_a_git_that_could_not_read_its_commit(self) -> None:
+        """Criterion 6: each read the step makes; a commit Git no longer holds leaves none."""
+        self.commit()
+        run = commit_ledger._run
+        for number, failing in enumerate(("diff-tree", "rev-parse", "log", "cat-file")):
+            with self.subTest(failing):
+                self.statement(f"By hand {number}.")
+                sha = self.commit(step=False)
+
+                def fails(args: list[str], root: Path, bad: str = failing) -> Any:
+                    ran = run(args, root)
+                    if args[0] == bad and ran is not None:
+                        ran.returncode, ran.stdout = 128, ""
+                    return ran
+
+                with patch.object(commit_ledger, "_run", fails):
+                    self.after()
+                self.after()
+                self.assertEqual(self.booked(sha), [_S1])
+        gone = Path(".git/gzkit-commits") / ("1" * 40)
+        gone.write_text(_S1, encoding="utf-8")
+        self.after()
+        self.assertFalse(gone.exists())
+
+    @covers(_TRACED)
     def test_a_step_books_only_its_own_worktrees_commits(self) -> None:
         """Criterion 3: each worktree has a ledger of its own."""
         self.commit()
@@ -1118,6 +1170,10 @@ class PlacedTests(TracedCase):
         self.after()
         self.statement("By hand.")
         self.assertEqual(self.named(), [])
+
+
+class PlacedTests(TracedCase):
+    """Where a commit stands against a save."""
 
     @covers(_TRACED)
     def test_the_ledger_a_commit_holds_places_it(self) -> None:
@@ -1414,6 +1470,88 @@ class TracedTests(TracedCase):
         self.statement("By hand.")
         self.assertEqual(self.named(), [])
         self.assertEqual([self.commit(session="s-2")], self.named())
+
+
+class MergedTests(TracedCase):
+    """What the report names where the history has more than one line."""
+
+    def value(self, field: str, text: str) -> None:
+        """Set a field of the package by hand."""
+        self.set("work_packages", field, text)
+
+    def fork(self) -> None:
+        """Commit a package gz wrote, then leave a side branch as it stood."""
+        self.repair()
+        self.evidence("a")
+        self.commit()
+        _git(Path.cwd(), "branch", "side")
+
+    def merge(self, **settled: str) -> str:
+        """Merge the side branch, both ledgers kept, with the fields settled as given.
+
+        Returns:
+            The merge's id.
+
+        """
+        root = Path.cwd()
+        held = json.loads((_CATALOG / "work_packages.json").read_text("utf-8"))
+        rows = _LEDGER.read_text("utf-8").splitlines()
+        theirs = _git(root, "show", f"side:{_LEDGER.as_posix()}").splitlines()
+        with contextlib.suppress(subprocess.CalledProcessError):
+            self.git("s-merge", *_STASHING, "merge", "-q", "--no-commit", "--no-ff", "side")
+        held["work_packages"][0].update(settled)
+        text = json.dumps(held, indent=2) + "\n"
+        (_CATALOG / "work_packages.json").write_text(text, "utf-8")
+        _LEDGER.write_text("\n".join(dict.fromkeys([*theirs, *rows])) + "\n", "utf-8")
+        merged = self.commit("merge", session="s-merge")
+        self.assertEqual(len(_git(root, "log", "-1", "--format=%P").split()), 2)
+        return merged
+
+    def side(self, count: int, field: str) -> list[str]:
+        """Commit changes of a field on the side branch, which has no later row.
+
+        Returns:
+            Their ids.
+
+        """
+        root = Path.cwd()
+        _git(root, "stash", "-q")
+        _git(root, "checkout", "-q", "side")
+        made = []
+        for number in range(count):
+            self.value(field, f"Side {number}.")
+            made.append(self.commit(step=False, session="s-side"))
+        _git(root, "checkout", "-q", "main")
+        _git(root, "stash", "pop", "-q")
+        return made
+
+    @covers(_TRACED)
+    def test_a_merge_takes_no_blame_for_a_change_one_side_brought(self) -> None:
+        """Criteria 7 and 8: the save's row is on the main line, not on a longer side line."""
+        self.fork()
+        self.evidence("b")
+        self.commit()
+        self.value("procedure", "By hand.")
+        hand = self.commit(session="s-hand")
+        self.side(4, "initial_conditions")
+        self.merge(initial_conditions="Settled.")
+        found = {t.change.fields: t for t in self.traced()}
+        (maker,) = found["procedure",].makers
+        self.assertEqual((maker.commit, maker.session), (hand, "s-hand"))
+        self.assertFalse(found["procedure",].in_doubt)
+
+    @covers(_TRACED)
+    def test_a_merge_is_named_for_what_it_settled(self) -> None:
+        """Criterion 8: no parent after the save holds the change."""
+        self.fork()
+        self.evidence("b")
+        self.commit()
+        self.side(2, "initial_conditions")
+        merged = self.merge(procedure="Settled.")
+        found = {t.change.fields: t.makers for t in self.traced()}
+        self.assertEqual(
+            [(m.commit, m.session) for m in found["procedure",]], [(merged, "s-merge")]
+        )
 
 
 def _hand_order(field: str) -> None:

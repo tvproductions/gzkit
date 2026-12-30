@@ -330,8 +330,7 @@ def _resume_edit(record: str, *, as_json: bool) -> None:
         kind = "outcomes" if gap.model is Outcome else "reqs"
         try:
             fields = {f: form.record.get(f) for f in gap.fields}
-            held = {f: entries[0].get(f) for f in fields}
-            set_record_fields(root, kind, name, fields, read=held, ledger=reading)
+            set_record_fields(root, kind, name, fields, read=entries[0], ledger=reading)
         except (OSError, StoreWriteError) as exc:
             _refuse_unwritten(name, exc)
         written.extend(gap.fields)
@@ -402,7 +401,7 @@ def _edit(
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
     written: list[dict[str, object]] = []
-    held_before: list[dict[str, object]] = []
+    read: list[dict[str, Any]] = []
 
     def prepare(reading: Ledger) -> CatalogEdit:
         catalog = read_catalog(root)
@@ -418,15 +417,14 @@ def _edit(
         _check_caused(root, reading, catalog, (held, edited, field))
         after = edited.model_dump(mode="json")
         written.append({name: after[name] for name in changes})
-        held_before.append({name: before[name] for name in changes})
+        kind = "outcomes" if isinstance(held, Outcome) else "reqs"
+        read.append(catalog.held_entry(kind, held.id))
         return CatalogEdit(staged, held.id, field, before[field], after[field], editor, approver)
 
     def write(edit: CatalogEdit) -> None:
         kind = "outcomes" if edit.staged.outcome_named(edit.subject) else "reqs"
         try:
-            set_record_fields(
-                root, kind, edit.subject, written[0], read=held_before[0], ledger=ledger
-            )
+            set_record_fields(root, kind, edit.subject, written[0], read=read[0], ledger=ledger)
         except (OSError, StoreWriteError) as exc:
             _refuse_unwritten(edit.subject, exc)
 

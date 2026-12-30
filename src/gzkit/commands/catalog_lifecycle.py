@@ -31,7 +31,7 @@ approval, booking nothing and asking for no words (approved as drafted, operator
 
 import re
 import subprocess
-from typing import TYPE_CHECKING, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from gzkit.catalog_ledger import (
     Approval,
@@ -224,14 +224,15 @@ def _refuse_unretired(outcome: str, exc: Exception) -> NoReturn:
     raise PolicyBreachError(msg) from exc
 
 
-#: The one field a withdrawal sets, as it sets it and as it reads until then.
-_RETIRED, _LIVE = {"retired": True}, {"retired": False}
+#: The one field a withdrawal sets.
+_RETIRED = {"retired": True}
 
 
 def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool) -> None:
     config = ensure_initialized()
     root = get_project_root()
     ledger = Ledger(root / config.paths.ledger)
+    read: list[dict[str, Any]] = []
 
     def prepare(reading: Ledger) -> Withdrawal:
         catalog = read_catalog(root)
@@ -244,11 +245,12 @@ def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool)
         staged = catalog.model_copy(update={"outcomes": outcomes})
         check_staged(root, catalog, staged, _WITHDRAW_RECOVER)
         open_work = open_work_naming(catalog, reading, held.id)
+        read.append(catalog.held_entry("outcomes", held.id))
         return Withdrawal(held.id, attestor, operator_text, open_work)
 
     def write(name: str) -> None:
         try:
-            set_record_fields(root, "outcomes", name, _RETIRED, read=_LIVE, ledger=ledger)
+            set_record_fields(root, "outcomes", name, _RETIRED, read=read[0], ledger=ledger)
         except (OSError, StoreWriteError) as exc:
             _refuse_unretired(name, exc)
 
@@ -277,11 +279,12 @@ def _withdrawn_name(root: Path, reading: Ledger, outcome: str) -> str:
     return name
 
 
-def _withdrawal_to_write(root: Path, reading: Ledger, name: str) -> bool:
+def _withdrawal_to_write(root: Path, reading: Ledger, name: str) -> dict[str, Any] | None:
     """Read whether a booked withdrawal's `retired` is still to write, or refuse to finish it.
 
     Returns:
-        True when `retired` is all the store lacks; False when it holds the booked form.
+        The outcome as the store holds it when `retired` is all it lacks; None when it holds
+        the booked form.
 
     Raises:
         PolicyBreachError: The store lacks the outcome, holds it twice or in any other form, or
@@ -305,7 +308,7 @@ def _withdrawal_to_write(root: Path, reading: Ledger, name: str) -> bool:
     if stops:
         msg = f"The withdrawal of {name} is not finished: {stops} Nothing was written."
         raise PolicyBreachError(msg)
-    return gap is not None
+    return entries[0] if gap is not None else None
 
 
 def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
@@ -318,9 +321,9 @@ def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
     def resume(reading: Ledger) -> tuple[list[str], list[str]]:
         name = _withdrawn_name(root, reading, outcome)
         named.append(name)
-        if _withdrawal_to_write(root, reading, name):
+        if (held := _withdrawal_to_write(root, reading, name)) is not None:
             try:
-                set_record_fields(root, "outcomes", name, _RETIRED, read=_LIVE, ledger=reading)
+                set_record_fields(root, "outcomes", name, _RETIRED, read=held, ledger=reading)
             except (OSError, StoreWriteError) as exc:
                 _refuse_unretired(name, exc)
             written.append("retired")
@@ -437,11 +440,10 @@ def catalog_approve_cmd(
     _approve(outcome, str(specification), str(attestor), str(operator_text), as_json=as_json)
 
 
-def _set_specification(root: Path, held: Outcome, path: str, ledger: Ledger) -> bool:
+def _set_specification(root: Path, catalog: Catalog, name: str, path: str, ledger: Ledger) -> bool:
     """Write an approved specification over the one the command read."""
-    read = {"specification": held.specification}
-    fields = {"specification": path}
-    return set_record_fields(root, "outcomes", held.id, fields, read=read, ledger=ledger)
+    read, fields = catalog.held_entry("outcomes", name), {"specification": path}
+    return set_record_fields(root, "outcomes", name, fields, read=read, ledger=ledger)
 
 
 def _approve(
@@ -471,8 +473,7 @@ def _approve(
 
     def write(asked: Approval) -> None:
         approved.append(asked)
-        held = _held_outcome(asked.catalog, asked.outcome)
-        _set_specification(root, held, asked.specification, ledger)
+        _set_specification(root, asked.catalog, asked.outcome, asked.specification, ledger)
 
     try:
         booked = book_approval(ledger, prepare, then=write)
@@ -507,14 +508,15 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
     named: list[str] = []
 
     def resume(reading: Ledger) -> tuple[list[str], list[str]]:
-        held = _held_outcome(read_catalog(root), outcome)
+        catalog = read_catalog(root)
+        held = _held_outcome(catalog, outcome)
         named.append(held.id)
         approval = newest_approval(reading, held.id, stream="evidence")
         if approval is None:
             msg = f"{held.id} has no approval on the ledger; only a booked approval is resumed."
             raise PolicyBreachError(msg)
         path = str(approval["specification"])
-        if _set_specification(root, held, path, reading):
+        if _set_specification(root, catalog, held.id, path, reading):
             written.append(path)
         return named if written else [], named
 

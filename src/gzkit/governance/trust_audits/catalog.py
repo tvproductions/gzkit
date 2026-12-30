@@ -93,13 +93,13 @@ from gzkit.models.catalog import (
     refused_files,
 )
 from gzkit.models.catalog_store import (
-    KEPT,
     UNKNOWN,
     Entry,
     SavedFile,
     catalog_entries,
     catalog_path,
     field_digests,
+    left_copies,
     project_ledger,
     record_name,
     saved_files,
@@ -1435,7 +1435,7 @@ class MovingCatalogError(RuntimeError):
 #: How often the check reads again when something moved while it read.
 _READINGS = 20
 
-type _State = tuple[str | None, dict[str, SavedFile], dict[str, list[Entry]]]
+type _State = tuple[str | None, dict[str, SavedFile], dict[str, list[Entry]], list[str]]
 
 
 def _one_state(root: Path) -> _State:
@@ -1446,7 +1446,7 @@ def _one_state(root: Path) -> _State:
     after, nothing landed between them.
 
     Returns:
-        The head, the saves and the files' records.
+        The head, the saves, the files' records and the copies left beside them.
 
     Raises:
         MovingCatalogError: Something moved at every reading.
@@ -1463,7 +1463,7 @@ def _one_state(root: Path) -> _State:
             head = named.stdout.strip() if named.returncode in {0, 1} else None
         saved = saved_files(project_ledger(root))
         entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
-        return head, saved, entries
+        return head, saved, entries, left_copies(root)
 
     state = read()
     for _ in range(_READINGS):
@@ -1482,7 +1482,7 @@ def read_outside_changes(root: Path) -> Reading:
         The outside changes, the saves unfinished, and the files no save has fingerprinted.
 
     """
-    head, saved, entries = _one_state(root)
+    head, saved, entries, copies = _one_state(root)
     return Reading(
         tuple(
             change
@@ -1499,11 +1499,7 @@ def read_outside_changes(root: Path) -> Reading:
         saved,
         entries,
         head,
-        tuple(
-            KeptCopy(copy.relative_to(root).as_posix())
-            for path in entries
-            for copy in sorted((root / path).parent.glob(f"{Path(path).name}.*{KEPT}"))
-        ),
+        tuple(map(KeptCopy, copies)),
     )
 
 
@@ -1558,6 +1554,14 @@ class _Step(NamedTuple):
     committed: datetime
     task: str | None
     entries: list[Entry]
+    parents: tuple[int, ...]
+
+
+class _Placed(NamedTuple):
+    """The commits that came after a save, and those that may have, by their place in a history."""
+
+    after: frozenset[int]
+    doubtful: frozenset[int]
 
 
 class _Question(NamedTuple):
@@ -1629,6 +1633,69 @@ def _kind(path: str) -> str:
     return path.rsplit("/", 1)[-1].removesuffix(".json")
 
 
+def _line(steps: list[_Step], start: int, seen: set[int]) -> list[int]:
+    """Follow a commit's only parent, and its, to a merge, a root or a commit already seen."""
+    line = [start]
+    while len(parents := steps[line[-1]].parents) == 1 and parents[0] not in seen:
+        line.append(parents[0])
+    return line
+
+
+class _Standing(NamedTuple):
+    """A change still standing, against a file's history: where each commit falls, what it holds.
+
+    ``away`` are the commits that do not read as fingerprinted.
+    """
+
+    steps: list[_Step]
+    placed: _Placed
+    reads: list[object]
+    away: frozenset[int]
+
+    def sources(self, index: int) -> tuple[set[int], bool]:
+        """Find the parents a commit may have the change from, and whether it may be its own.
+
+        A parent after the save that holds the change brought it, one with the same value first.
+        Beside a parent after the save that reads as fingerprinted, a parent in doubt brought it
+        only where it holds the same value.
+
+        Returns:
+            The parents to follow, and True where none after the save brought it.
+
+        """
+        parents = set(self.steps[index].parents)
+        held = parents & self.away
+        same = {parent for parent in held if self.reads[parent] == self.reads[index]}
+        if index in self.placed.doubtful:
+            return held, True
+        carried = (same & self.placed.after) or (held & self.placed.after)
+        if carried:
+            return carried, False
+        return (same if parents & self.placed.after else held) & self.placed.doubtful, True
+
+    def arrivals(self) -> tuple[set[int], set[int]]:
+        """Follow the change back to where it arrived, along the parents that hold it.
+
+        Returns:
+            The oldest commit after the save it arrived in, if any, and the commits in doubt that
+            may have brought it.
+
+        """
+        found: set[int] = set()
+        seen: set[int] = set()
+        may_hold = self.placed.after | self.placed.doubtful
+        waiting = {0} & self.away & may_hold
+        while waiting:
+            index = waiting.pop()
+            seen.add(index)
+            parents, own = self.sources(index)
+            if own:
+                found.add(index)
+            waiting |= (parents & may_hold) - seen
+        makers = found & self.placed.after
+        return {max(makers)} if makers else set(), found & self.placed.doubtful
+
+
 class _Tracer:
     """Finds the commit each change arrived in, by what each commit holds (REQ-0038).
 
@@ -1656,7 +1723,7 @@ class _Tracer:
             *booked_work_package_ids(ledger, stream="history"),
         }
         self._history: dict[str, list[_Step]] = {}
-        self._later: dict[tuple[str, str], int] = {}
+        self._later: dict[tuple[str, str], frozenset[int]] = {}
 
     def _package(self, task: str | None) -> str | None:
         """Name the package a Task trailer names, its id whole or before a suffix."""
@@ -1673,7 +1740,7 @@ class _Tracer:
         return Maker(step.commit, step.task, self._package(step.task), session)
 
     def _steps(self, path: str) -> list[_Step]:
-        """Read the commits that touched a file, newest first.
+        """Read the commits that touched a file, each before its parents, a merge with them all.
 
         Returns:
             The commits.
@@ -1690,12 +1757,15 @@ class _Tracer:
         if not self._head:
             return []
         if path not in self._history:
-            form = "--format=%H%x1f%aI%x1f%cI%x1f%(trailers:key=Task,valueonly,separator=%x2C)"
-            log = _git(self._root, "log", form, self._head, "--", path)
+            fields = ("%H", "%P", "%aI", "%cI", "%(trailers:key=Task,valueonly,separator=%x2C)")
+            shape = ("--full-history", "--simplify-merges", "--parents", "--date-order")
+            form = f"--format={'%x1f'.join(fields)}"
+            log = _git(self._root, "log", *shape, form, self._head, "--", path)
             if log.returncode != 0:
                 msg = f"`git log` exited {log.returncode}: {log.stderr.strip()}"
                 raise GitUnreadableError(msg)
             rows = [line.split("\x1f") for line in log.stdout.splitlines() if line]
+            place = {row[0]: index for index, row in enumerate(rows)}
             self._history[path] = [
                 _Step(
                     commit,
@@ -1703,8 +1773,9 @@ class _Tracer:
                     datetime.fromisoformat(committed),
                     task.strip() or None,
                     _entries_at(self._root, commit, path),
+                    tuple(place[parent] for parent in parents.split() if parent in place),
                 )
-                for commit, authored, committed, task in rows
+                for commit, parents, authored, committed, task in rows
             ]
         return self._history[path]
 
@@ -1717,32 +1788,61 @@ class _Tracer:
             raise GitUnreadableError(msg)
         return read.returncode == 0
 
-    def _with_row(self, path: str, clean: str) -> int:
-        """Count the newest commits that hold the save's row; the ledger only grows."""
-        if (path, clean) not in self._later:
-            steps = self._steps(path)
-            self._later[path, clean] = bisect_left(
-                steps, x=True, key=lambda step: not self._holds_row(step.commit, clean)
-            )
-        return self._later[path, clean]
+    def _with_row(self, path: str, clean: str) -> frozenset[int]:
+        """Find the commits whose ledger holds the save's row.
 
-    def _placed(self, path: str, asked: _Question) -> tuple[int, int]:
-        """Place a file's commits against the last clean save.
+        A ledger only grows, so along a line of commits those holding it are the newest; the
+        parents of a merge each start a line, for each side carried a ledger of its own.
 
         Returns:
-            How many of the newest came after it, and how many are not before it.
+            Their places in the file's history.
+
+        """
+        if (path, clean) not in self._later:
+            steps = self._steps(path)
+            found: set[int] = set()
+            starts = [0] if steps else []
+            seen: set[int] = set()
+            while starts:
+                line = _line(steps, starts.pop(), seen)
+                seen.update(line)
+                parents = steps[line[-1]].parents
+                held = bisect_left(
+                    line, x=True, key=lambda i: not self._holds_row(steps[i].commit, clean)
+                )
+                found.update(line[:held])
+                if held == len(line) or len(parents) > 1:
+                    starts += [parent for parent in parents if parent not in seen]
+            self._later[path, clean] = frozenset(found)
+        return self._later[path, clean]
+
+    def _placed(self, path: str, asked: _Question) -> _Placed:
+        """Place a file's commits against the last clean save, each side of a merge by itself.
+
+        What descends from a commit after the save is after it, and what one before it descends
+        from is before it.
+
+        Returns:
+            The commits after it, and those neither shown after it nor before it.
 
         """
         steps = self._steps(path)
+        every = range(len(steps))
         if asked.clean is None:
-            return len(steps), len(steps)
+            return _Placed(frozenset(every), frozenset())
         second = datetime.fromisoformat(asked.clean).replace(microsecond=0)
-        after = self._with_row(path, asked.clean)
-        for index, step in enumerate(steps):
-            if step.authored > second and asked.read(step.entries) not in asked.seen:
-                after = max(after, index + 1)
-        before = (i for i in range(after, len(steps)) if steps[i].committed < second)
-        return after, next(before, len(steps))
+        after = set(self._with_row(path, asked.clean))
+        for index in reversed(every):
+            step = steps[index]
+            unknown = step.authored > second and asked.read(step.entries) not in asked.seen
+            if unknown or not after.isdisjoint(step.parents):
+                after.add(index)
+        before: set[int] = set()
+        for index in every:
+            if index not in after and (index in before or steps[index].committed < second):
+                before.update((index, *steps[index].parents))
+        before -= after
+        return _Placed(frozenset(after), frozenset({*every} - after - before))
 
     def _question(self, change: OutsideChange, field: str) -> _Question:
         """Ask for one field, or for how often the record is held."""
@@ -1780,16 +1880,18 @@ class _Tracer:
     def _found(self, change: OutsideChange, field: str) -> Traced:
         """Find the commit one field, or the whole record, changed in."""
         asked, steps = self._question(change, field), self._steps(change.path)
-        after, end = self._placed(change.path, asked)
-        away = [asked.read(step.entries) not in asked.values for step in steps]
-        if False in away[:after]:
-            newest = away.index(False)
-            named = steps[newest - 1 : newest] if newest > 0 else []
-            return Traced(change, tuple(self._maker(change.path, step) for step in named))
-        doubtful = steps[after : after + [*away[after:end], False].index(False)]
-        makers = [self._maker(change.path, step) for step in [*steps[:after][-1:], *doubtful]]
+        placed = self._placed(change.path, asked)
+        reads = [asked.read(step.entries) for step in steps]
+        away = frozenset(i for i, value in enumerate(reads) if value not in asked.values)
+        makers, doubtful = _Standing(steps, placed, reads, away).arrivals()
+        named = sorted({*makers, *doubtful})
         in_doubt = len(doubtful) > 0
-        return Traced(change, tuple(makers), in_doubt, in_doubt and after == 0)
+        return Traced(
+            change,
+            tuple(self._maker(change.path, steps[index]) for index in named),
+            in_doubt,
+            in_doubt and not makers,
+        )
 
     def trace(self, change: OutsideChange) -> list[Traced]:
         """Trace a change, its fields apart where they arrived in different commits.

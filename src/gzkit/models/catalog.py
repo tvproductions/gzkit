@@ -21,7 +21,15 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationInfo, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    ValidationInfo,
+    model_validator,
+)
 from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.core.domain.identifiers import (
@@ -593,6 +601,25 @@ class Catalog(BaseModel):
     orders: tuple[Order, ...] = ()
     return_to_service: tuple[ReturnToServicePackage, ...] = ()
 
+    _held: dict[str, dict[str, Any]] = PrivateAttr(default_factory=dict)
+
+    def keep_held(self, held: dict[str, dict[str, Any]]) -> None:
+        """Keep each file's payload as it was read, for :meth:`held_entry`."""
+        self._held.update(held)
+
+    def held_entry(self, kind: str, name: str) -> dict[str, Any]:
+        """Return a record as its file held it when this catalog was read, unconverted.
+
+        A model reads `"2"` as 2, so only this tells whether an editor changed the field since.
+
+        Returns:
+            The record's fields; none where the file held no such record.
+
+        """
+        entries = self._held.get(kind, {}).get(kind, [])
+        named = [e for e in entries if name in {e.get("id"), e.get("code")}]
+        return dict(named[-1]) if named else {}
+
     def catalog_reqs(self) -> tuple[CatalogReq, ...]:
         """Return the catalog requirements, the members of an outcome.
 
@@ -768,33 +795,24 @@ def load_catalog(project_root: Path) -> Catalog:
 
     """
     _require_files(project_root)
-    families = FamiliesFile.model_validate(load_registry(project_root, CATALOG_FILES["families"]))
-    capabilities = CapabilitiesFile.model_validate(
-        load_registry(project_root, CATALOG_FILES["capabilities"])
+    held = {kind: load_registry(project_root, CATALOG_FILES[kind]) for kind in CATALOG_FILES}
+    packages = WorkPackagesFile.model_validate(
+        held["work_packages"], context={HELD_LEGACY_CONTEXT: HELD_LEGACY_PACKAGE_IDS}
     )
-    outcomes = OutcomesFile.model_validate(load_registry(project_root, CATALOG_FILES["outcomes"]))
-    reqs = ReqsFile.model_validate(load_registry(project_root, CATALOG_FILES["reqs"]))
-    externals = ExternalsFile.model_validate(
-        load_registry(project_root, CATALOG_FILES["externals"])
+    catalog = Catalog(
+        families=FamiliesFile.model_validate(held["families"]).families,
+        capabilities=CapabilitiesFile.model_validate(held["capabilities"]).capabilities,
+        outcomes=OutcomesFile.model_validate(held["outcomes"]).outcomes,
+        reqs=ReqsFile.model_validate(held["reqs"]).reqs,
+        externals=ExternalsFile.model_validate(held["externals"]).externals,
+        work_packages=packages.work_packages,
+        orders=OrdersFile.model_validate(held["orders"]).orders,
+        return_to_service=ReturnToServiceFile.model_validate(
+            held["return_to_service"]
+        ).return_to_service,
     )
-    work_packages = WorkPackagesFile.model_validate(
-        load_registry(project_root, CATALOG_FILES["work_packages"]),
-        context={HELD_LEGACY_CONTEXT: HELD_LEGACY_PACKAGE_IDS},
-    )
-    orders = OrdersFile.model_validate(load_registry(project_root, CATALOG_FILES["orders"]))
-    return_to_service = ReturnToServiceFile.model_validate(
-        load_registry(project_root, CATALOG_FILES["return_to_service"])
-    )
-    return Catalog(
-        families=families.families,
-        capabilities=capabilities.capabilities,
-        outcomes=outcomes.outcomes,
-        reqs=reqs.reqs,
-        externals=externals.externals,
-        work_packages=work_packages.work_packages,
-        orders=orders.orders,
-        return_to_service=return_to_service.return_to_service,
-    )
+    catalog.keep_held(held)
+    return catalog
 
 
 def refused_files(

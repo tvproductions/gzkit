@@ -104,8 +104,10 @@ def render_notes_hook() -> str:
     """Return the body of the ``reference-transaction`` hook that notes each commit made here.
 
     The branch's own log says how it came from the old commit to the new, so a commit just made
-    is told from one a reset, a fast-forward, a checkout or a new branch only moved to. It always
-    exits 0: Git gives up the change of a ref whose hook fails.
+    is told from one a reset, a fast-forward, a checkout or a new branch only moved to. A caller
+    may give that log a label of its own (GIT_REFLOG_ACTION); what Git writes after it, the
+    commit's title, still tells. It always exits 0, for Git gives up the change of a ref
+    whose hook fails.
 
     Returns:
         The hook's text.
@@ -123,10 +125,13 @@ while read -r old new ref; do
       found {{ if ($1 == old) print how; done = 1; exit }}
       $1 == new {{ found = 1; how = substr($0, length(new) + 2) }}
       END {{ if (found && !done && old ~ /^0+$/) print how }}')
+  title=$(git -c log.showSignature=false log -1 --format=%B "$new" -- | head -n 1)
   case $how in
-    "commit: "* | "commit ("*) ;;
-    *": fast-forward") continue ;;
-    "cherry-pick: "* | "revert: "* | "am: "* | *": Merge made by "*) ;;
+    "commit:"* | "commit ("*) ;;
+    "branch: "* | "checkout: "* | "reset: "* | *": updating HEAD") continue ;;
+    *": fast-forward" | *": Fast-forward") continue ;;
+    *": $title" | *": Merge made by "*) ;;
+    "cherry-pick: "* | "revert: "* | "am: "*) ;;
     *" (pick): "* | *" (reword): "* | *" (edit): "* | *" (squash): "*) ;;
     *" (fixup): "* | *" (continue): "* | *" (merge): "*) ;;
     *) continue ;;
@@ -196,10 +201,10 @@ def recorder_undelivered_reason(hooks_dir: Path) -> str | None:
     return next(filter(None, (_undelivered(hooks_dir, *hook) for hook in _HOOKS)), None)
 
 
-def _git(args: list[str], root: Path) -> str:
-    """Return stdout of ``git <args>`` run from ``root``; empty on any failure."""
+def _run(args: list[str], root: Path) -> subprocess.CompletedProcess[str] | None:
+    """Run ``git <args>`` from ``root``; None where git could not run at all."""
     try:
-        result = subprocess.run(  # noqa: S603 — git argv this module builds, never user text; executable resolved
+        return subprocess.run(  # noqa: S603 — git argv this module builds, never user text; executable resolved
             [resolve_executable("git"), *args],
             cwd=root,
             check=False,
@@ -208,9 +213,36 @@ def _git(args: list[str], root: Path) -> str:
             encoding="utf-8",
             errors="replace",
         )
-    except FileNotFoundError, OSError:
-        return ""
-    return result.stdout or ""
+    except OSError:
+        return None
+
+
+def _git(args: list[str], root: Path) -> str:
+    """Return stdout of ``git <args>`` run from ``root``; empty on any failure."""
+    ran = _run(args, root)
+    return ran.stdout if ran is not None else ""
+
+
+class GitReadError(RuntimeError):
+    """Git could not read a commit, which is never the same as a commit that changed nothing."""
+
+
+def _read(args: list[str], root: Path) -> str:
+    """Return stdout of ``git <args>``, and never take a failure for an empty answer.
+
+    Returns:
+        What git printed.
+
+    Raises:
+        GitReadError: Git could not run, or did not succeed.
+
+    """
+    ran = _run(args, root)
+    if ran is None or ran.returncode != 0:
+        why = f"exited {ran.returncode}: {ran.stderr.strip()}" if ran is not None else "did not run"
+        msg = f"`git {args[0]}` {why}"
+        raise GitReadError(msg)
+    return ran.stdout
 
 
 def _parse_ts(value: str) -> datetime | None:
@@ -235,7 +267,7 @@ def governance_paths_in_commit(root: Path, rev: str = "HEAD") -> list[str]:
         The sorted governance-artifact paths the commit added, modified or renamed into place.
 
     """
-    out = _git(
+    out = _read(
         [
             "diff-tree",
             "--no-commit-id",
@@ -262,7 +294,10 @@ def _window_start(root: Path, rev: str = "HEAD") -> datetime | None:
         The commit time of the first parent; None for a root commit.
 
     """
-    return _parse_ts(_git(["log", "-1", "--format=%cI", f"{rev}^"], root).strip())
+    parents = _read(["log", "-1", "--format=%P", rev], root).split()
+    if not parents:
+        return None
+    return _parse_ts(_read(["log", "-1", "--format=%cI", parents[0]], root).strip())
 
 
 def paths_recorded_since(ledger_path: Path, since: datetime | None) -> set[str]:
@@ -358,7 +393,7 @@ def record_catalog_commit(root: Path, commit: str, session: str | None) -> list[
         "--name-only",
         commit,
     ]
-    changed = {line.strip() for line in _git(listed, root).splitlines()} & GZ_WRITTEN
+    changed = {line.strip() for line in _read(listed, root).splitlines()} & GZ_WRITTEN
     ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
     if not changed or not ledger_path.exists():
         return []
@@ -450,9 +485,15 @@ def main(argv: list[str] | None = None) -> int:
         if head := _git(["rev-parse", "HEAD"], root).strip():
             _record(root, head, None, catalog=False)
     for note in _noted_commits(root):
-        if _record(root, note.commit, note.session, catalog=True):
+        if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
             note.path.unlink(missing_ok=True)
     return 0
+
+
+def _gone(root: Path, commit: str) -> bool:
+    """Say whether Git itself says it no longer holds a commit, so nothing is left to book."""
+    asked = _run(["cat-file", "-e", commit], root)
+    return asked is not None and asked.returncode == 1
 
 
 def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> bool:
