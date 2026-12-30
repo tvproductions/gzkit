@@ -365,6 +365,22 @@ class InitDeliversWhatTheAuditChecks(unittest.TestCase):
         (hooks / "post-commit").unlink()
         self.assertIn("gzkit.hooks.commit_ledger --install", " ".join(self._advisories(linked)))
 
+    def test_hooks_a_config_include_moves_are_looked_for_where_git_looks(self) -> None:
+        """The recorder in `.git/hooks` is one that Git does not run."""
+        root = self._worktree(_DECLARES_POST_COMMIT)
+        env = _isolated_git_env({**os.environ, "GIT_CONFIG_GLOBAL": os.devnull})
+        subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+        install_recorder_hook(root / ".git" / "hooks")
+        self.assertEqual(self._advisories(root), [])
+        elsewhere = root / "other-hooks"
+        elsewhere.mkdir()
+        for hook_type in ("pre-push", "post-commit"):
+            (elsewhere / hook_type).write_text(_SHIM, encoding="utf-8")
+        (root / "moved.config").write_text("[core]\n\thooksPath = other-hooks\n", encoding="utf-8")
+        args = ["git", "config", "include.path", "../moved.config"]
+        subprocess.run(args, cwd=root, env=env, check=True)  # noqa: S603 — a fixed git argv
+        self.assertIn("commit-locus recorder is not installed", " ".join(self._advisories(root)))
+
     def test_init_installs_the_recorder_the_audit_then_accepts(self) -> None:
         from gzkit.commands.init_cmd import _install_commit_locus_recorder
 

@@ -11,7 +11,11 @@ import yaml
 
 from gzkit.advisory import emit_advisory
 from gzkit.core.validation_rules import ValidationError
-from gzkit.hooks.commit_ledger import recorder_undelivered_reason, shared_hooks_dir
+from gzkit.hooks.commit_ledger import (
+    hooks_path_git_names,
+    recorder_undelivered_reason,
+    shared_hooks_dir,
+)
 
 _RECOVERY = (
     "Recovery: declare a 'pre-push' stage hook running 'gz check' in "
@@ -149,14 +153,17 @@ def configured_hooks_path(project_root: Path) -> Path | None:
     Public because two surfaces must agree on the answer: this module's delivery
     arm (which reads hooks from wherever git actually reads them) and
     ``gz init``'s activation step (which must not spend a subprocess on a
-    ``pre-commit install`` that git's own refusal will reject). A second parser
-    would be a place for the two to drift.
+    ``pre-commit install`` that git's own refusal will reject). Git is asked, for a
+    path may come from a file its config includes; the file is read here only where
+    Git takes the folder for no repository.
 
     Returns:
         The ``core.hooksPath`` value, resolved against *project_root* when relative; None when
-        ``.git/config`` is absent, unreadable or sets no override.
+        neither Git nor a readable ``.git/config`` names one.
 
     """
+    if (named := hooks_path_git_names(project_root)) is not None:
+        return named
     config_path = project_root / ".git" / "config"
     if not config_path.is_file():
         return None

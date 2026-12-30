@@ -1382,6 +1382,19 @@ class KeptCopy(NamedTuple):
         )
 
 
+class UnreadFile(NamedTuple):
+    """A catalog file that could not be read, so nothing is said of its records."""
+
+    path: str
+    cause: str
+
+    @property
+    def message(self) -> str:
+        """Say that the check did not run for it, and why."""
+        said = "The check for catalog changes made outside gz did not run for"
+        return f"{said} {self.path}: {self.cause}"
+
+
 class Reading(NamedTuple):
     """The outside changes, the saves unfinished, and the files with no fingerprint yet.
 
@@ -1397,6 +1410,7 @@ class Reading(NamedTuple):
     entries: Mapping[str, list[Entry]]
     head: str | None
     kept: tuple[KeptCopy, ...] = ()
+    unread: tuple[UnreadFile, ...] = ()
 
 
 def _record_change(
@@ -1441,7 +1455,9 @@ class MovingCatalogError(RuntimeError):
 #: How often the check reads again when something moved while it read.
 _READINGS = 20
 
-type _State = tuple[str | None, dict[str, SavedFile], dict[str, list[Entry]], list[str]]
+type _State = tuple[
+    str | None, dict[str, SavedFile], dict[str, list[Entry]], list[str], list[UnreadFile]
+]
 
 
 def _one_state(root: Path) -> _State:
@@ -1452,7 +1468,8 @@ def _one_state(root: Path) -> _State:
     after, nothing landed between them.
 
     Returns:
-        The head, the saves, the files' records and the copies left beside them.
+        The head, the saves, the files' records, the copies left beside them, and the files that
+        could not be read.
 
     Raises:
         MovingCatalogError: Something moved at every reading.
@@ -1468,8 +1485,14 @@ def _one_state(root: Path) -> _State:
             # Git exits 1, and says nothing, where the branch has no commit yet.
             head = named.stdout.strip() if named.returncode in {0, 1} else None
         saved = saved_files(project_ledger(root))
-        entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
-        return head, saved, entries, left_copies(root)
+        entries: dict[str, list[Entry]] = {}
+        unread = []
+        for kind in GZ_WRITTEN_KINDS:
+            try:
+                entries[catalog_path(kind)] = catalog_entries(root, kind)
+            except (RegistryError, OSError, ValueError, TypeError) as exc:
+                unread.append(UnreadFile(catalog_path(kind), " ".join(str(exc).split())))
+        return head, saved, entries, left_copies(root), unread
 
     state = read()
     for _ in range(_READINGS):
@@ -1488,7 +1511,8 @@ def read_outside_changes(root: Path) -> Reading:
         The outside changes, the saves unfinished, and the files no save has fingerprinted.
 
     """
-    head, saved, entries, copies = _one_state(root)
+    head, saved, entries, copies, unread = _one_state(root)
+    paths = map(catalog_path, GZ_WRITTEN_KINDS)
     return Reading(
         tuple(
             change
@@ -1498,7 +1522,7 @@ def read_outside_changes(root: Path) -> Reading:
         ),
         tuple(
             UnfinishedSave(path, tuple(row.extra["records"]))
-            for path in entries
+            for path in paths
             if path in saved and (row := saved[path].unfinished) is not None
         ),
         tuple(path for path in entries if path not in saved),
@@ -1506,6 +1530,7 @@ def read_outside_changes(root: Path) -> Reading:
         entries,
         head,
         tuple(map(KeptCopy, copies)),
+        tuple(unread),
     )
 
 
@@ -1962,7 +1987,8 @@ def report_outside_changes(root: Path) -> None:
     try:
         reading = read_outside_changes(root)
         traced = trace(root, reading)
-        lines = [found.message for found in (*reading.unfinished, *reading.kept, *traced)]
+        said = (*reading.unread, *reading.unfinished, *reading.kept, *traced)
+        lines = [found.message for found in said]
     except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
         cause = " ".join(str(exc).split())
         lines = [f"The check for catalog changes made outside gz did not run: {cause}"]

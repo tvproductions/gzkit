@@ -817,20 +817,25 @@ def write_records(
 
     Returns:
         The ids inserted; a record already held in the same form is kept and not counted. One
-        held in another form raises `RecordConflictError`, and nothing is written.
+        held in another form, or made by an editor since the file was first read, raises
+        `RecordConflictError`, and nothing is written.
 
     """
     inserted: list[str] = []
+    absent: set[str] = set()
 
     def with_records(entries: list[Entry]) -> list[Entry]:
         by_id = {str(entry.get("id")): entry for entry in entries}
         names = [str(r["id"]) for r in records]
         if conflicts := [
-            name for name, r in zip(names, records, strict=True) if by_id.get(name, r) != r
+            name
+            for name, r in zip(names, records, strict=True)
+            if name in by_id and (name in absent or _content(by_id[name]) != _content(r))
         ]:
             raise RecordConflictError(kind, conflicts)
         new = [dict(r) for r in records if str(r["id"]) not in by_id]
         inserted[:] = [str(r["id"]) for r in new]
+        absent.update(inserted)
         return [*entries, *new]
 
     if with_records(catalog_entries(project_root, kind)) and inserted:

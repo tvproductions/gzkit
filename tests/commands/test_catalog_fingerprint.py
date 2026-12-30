@@ -1014,6 +1014,37 @@ class GivenUpTests(SwapCase):
                 self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
+    def test_a_record_an_editor_makes_first_is_not_admitted_as_gzs(self) -> None:
+        """Criterion 8: in the form gz was writing, and in one Python calls equal to it."""
+        for number, revision in enumerate((1, True)):
+            with self.subTest(revision=revision):
+                slug = f"late-{number}"
+                made: list[dict[str, Any]] = []
+                with patch(_SWAP_CALL, self.made_first(made, revision)):
+                    self.gz("catalog", "admit", *_admission(slug, reqs=self.drafts(slug)), code=3)
+                name = _id(made[0])
+                (added,) = [change for change in self.changes() if change.record == name]
+                self.assertEqual(added.how, "added")
+                self.hand("reqs", lambda held: held.__delitem__(-1))
+                for copy in self.beside():
+                    (_CATALOG / copy).unlink()
+                outcomes = json.loads((_CATALOG / "outcomes.json").read_text("utf-8"))["outcomes"]
+                self.gz("catalog", "admit", "--resume", _id(outcomes[-1]))
+                self.assertEqual(self.reading()[:2], ((), ()))
+
+    def made_first(self, made: list[dict[str, Any]], revision: object) -> Any:
+        """Add the requirement gz is about to add, an instant before it does."""
+
+        def swap(one: Path, other: Path) -> Path:
+            if not made and other.name == "reqs.json":
+                record = json.loads(one.read_text("utf-8"))["reqs"][-1]
+                made.append({**record, "revision": revision})
+                self.hand("reqs", lambda held: held.append(made[0]))
+            return swap_files(one, other)
+
+        return swap
+
+    @covers(_NOTICED)
     def test_an_attempt_given_up_counts_for_nothing(self) -> None:
         """Criterion 8: a file's first save, and one after a save left unfinished."""
         self.repair()
@@ -2409,6 +2440,20 @@ class ReportTests(FingerprintCase):
         path.write_text(mine, "utf-8")
         with tempfile.TemporaryFile("w", encoding="utf-8") as out, contextlib.redirect_stdout(out):
             self.assertEqual(_chore().main(), 3)
+
+    @covers(_RUNS)
+    def test_the_chore_names_a_copy_beside_a_file_that_is_not_there(self) -> None:
+        """Criteria 1 and 4: what could be read is still said, and what could not."""
+        self.edit(_FIRST, "statement", "Clear.")
+        path = _CATALOG / "reqs.json"
+        copy = path.rename(path.with_name(f"{path.name}.{'a' * 16}.kept"))
+        for code in (3, 1):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(_chore().main(), code)
+            self.assertEqual(copy.name in out.getvalue(), code == len("yes"))
+            self.assertIn(f"did not run for {_path('reqs')}", out.getvalue())
+            copy.unlink(missing_ok=True)
 
     @covers(_RUNS)
     def test_a_close_from_opened_reports_and_goes_on(self) -> None:

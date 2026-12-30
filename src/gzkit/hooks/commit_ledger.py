@@ -404,6 +404,12 @@ def _hook_text(target: Path) -> str:
         return ""
 
 
+def hooks_path_git_names(root: Path) -> Path | None:
+    """Ask Git for ``core.hooksPath``, from every config file it reads; None where none sets it."""
+    named = _git(["config", "--path", "--get", "core.hooksPath"], root).strip()
+    return root / named if named else None
+
+
 def shared_hooks_dir(root: Path) -> Path | None:
     """Ask Git where a linked worktree's hooks are: with the repository it is linked to."""
     named = _git(["rev-parse", "--git-path", "hooks"], root).strip()
