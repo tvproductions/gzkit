@@ -211,6 +211,28 @@ class NoticedTests(FingerprintCase):
         self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
+    def test_a_hand_change_beside_an_unfinished_save_is_named(self) -> None:
+        """Criteria 3 and 7: only the pending act's own forms are excused."""
+        self.edit(_OUT, "owner", "crew")
+        self.failed_edit(_FIRST, "statement", "Clearer.")
+        self.set("reqs", "revision", 99)
+        self.assertEqual([c.fields for c in self.changes()], [("revision",)])
+        self.hand("reqs", lambda held: held.__delitem__(0))
+        self.assertEqual([c.how for c in self.changes()], ["removed"])
+
+    @covers(_NOTICED)
+    def test_a_save_that_would_normalize_a_hand_change_leaves_it(self) -> None:
+        """Criterion 5: the model reads "false" as false."""
+        self.capability("one")
+        self.set("capabilities", "retired", "false")
+        want = self.changes()
+        self.assertEqual([c.fields for c in want], [("retired",)])
+        self.capability("two")
+        self.assertEqual(self.changes(), want)
+        self.set("capabilities", "retired", value=False)
+        self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
     def test_a_file_never_saved_is_said_to_have_no_fingerprint(self) -> None:
         """Criterion 8."""
         self.set("capabilities", "name", "By hand.")
@@ -231,14 +253,17 @@ class TracedTests(FingerprintCase):
 
     commits = 0
 
-    def commit(self, message: str = "a change", session: str | None = "s-1") -> str:
+    def commit(
+        self, message: str = "a change", session: str | None = "s-1", date: str | None = None
+    ) -> str:
         """Commit everything and run the step gzkit runs after a commit.
 
         Returns:
             The commit's id.
 
         """
-        date = (datetime.now(UTC) + timedelta(seconds=10 * self.commits)).isoformat()
+        later = datetime.now(UTC) + timedelta(seconds=10 * self.commits)
+        date = date or later.isoformat()
         self.commits += 1
         _git(Path.cwd(), "add", "-A", date=date)
         _git(Path.cwd(), "commit", "-q", "--allow-empty", "-m", message, date=date)
@@ -292,12 +317,12 @@ class TracedTests(FingerprintCase):
         self.commit()
         self.set("reqs", "statement", "By hand.")
         sha = self.commit(session=None)
-        self.assertEqual(self.maker(), Maker(sha, None, None))
+        self.assertEqual(self.maker(), Maker(sha, None, None, None))
         self.set("reqs", "statement", "By hand again.", index=1)
         with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
             later = self.commit(session="s-2")
         makers = {t.change.record: t.maker for t in self.traced()}
-        self.assertEqual(makers["REQ-0002-second"], Maker(later, None, None))
+        self.assertEqual(makers["REQ-0002-second"], Maker(later, None, None, None))
         self.assertIn("package unknown, session unknown", self.traced()[0].message)
 
     @covers(_TRACED)
@@ -308,15 +333,14 @@ class TracedTests(FingerprintCase):
         self.commit()
         self.set("work_packages", "oqe", ["a", "by hand"])
         self.set("reqs", "statement", "By hand.")
-        made = self.commit("x\n\nTask: TASK-rp-0001-stamp-#1301", session="s-hand")
+        made = self.commit("x\n\nTask: TASK-rp-0001-stamp-again-#1301", session="s-hand")
         self.evidence("b")
         self.commit("y\n\nTask: TASK-rp-0009-other", session="s-gz")
         self.set("reqs", "statement", "Another by hand.", index=1)
         self.commit("z", session="s-other")
-        want = Maker(made, "TASK-rp-0001-stamp-#1301", "s-hand")
+        want = Maker(made, "TASK-rp-0001-stamp-again-#1301", _PACKAGE, "s-hand")
         makers = {t.change.record: t.maker for t in self.traced()}
         self.assertEqual([makers[_PACKAGE], makers[_FIRST]], [want, want])
-        self.assertEqual(want.package, "RP-0001-stamp")
         message = self.traced()[-1].message
         self.assertIn(f"commit {made[:12]}, package RP-0001-stamp, session s-hand", message)
 
@@ -351,7 +375,7 @@ class TracedTests(FingerprintCase):
                 self.commit()
                 self.hand(kind, lambda held, taken=taken: held.append(taken[0]))
                 twice = self.commit()
-                self.assertEqual(self.maker(), Maker(twice, None, "s-1"))
+                self.assertEqual(self.maker(), Maker(twice, None, None, "s-1"))
                 self.hand(kind, lambda held: held.__delitem__(-1))
                 self.commit()
                 self.assertEqual(self.changes(), [])
@@ -378,6 +402,18 @@ class TracedTests(FingerprintCase):
         self.assertEqual(makers, [None, None])
 
     @covers(_TRACED)
+    def test_two_changes_in_the_bookings_own_second_name_the_first(self) -> None:
+        """Criterion 4: Git's whole second cannot order them; the booked commits can."""
+        self.edit(_FIRST, "statement", "Clearer.")
+        booked = _rows("catalog_edited")[-1]["ts"]
+        self.commit(date=booked)
+        self.set("reqs", "statement", "By hand.")
+        first = self.commit(session="s-2", date=booked)
+        self.set("reqs", "statement", "By hand again.")
+        self.commit(session="s-3", date=booked)
+        self.assertEqual(self.maker(), Maker(first, None, None, "s-2"))
+
+    @covers(_TRACED)
     def test_a_change_made_again_names_the_commit_that_made_it_again(self) -> None:
         """Criterion 7."""
         self.commit()
@@ -387,7 +423,7 @@ class TracedTests(FingerprintCase):
         self.commit()
         self.set("reqs", "statement", "By hand.")
         again = self.commit(session="s-2")
-        self.assertEqual(self.maker(), Maker(again, None, "s-2"))
+        self.assertEqual(self.maker(), Maker(again, None, None, "s-2"))
 
     @covers(_TRACED)
     def test_a_save_and_a_hand_change_committed_together_name_that_commit(self) -> None:
@@ -396,7 +432,7 @@ class TracedTests(FingerprintCase):
         self.edit(_FIRST, "statement", "Clearer.")
         self.set("reqs", "statement", "By hand.")
         both = self.commit(session="s-2")
-        self.assertEqual(self.maker(), Maker(both, None, "s-2"))
+        self.assertEqual(self.maker(), Maker(both, None, None, "s-2"))
 
 
 def _hand_order(field: str) -> None:
@@ -459,6 +495,21 @@ class ReportTests(FingerprintCase):
         ):
             report_outside_changes(Path.cwd())
         self.assertIn("did not run: git could not run (x)", err.getvalue())
+        self.assertEqual(err.getvalue().count("\n"), 1)
+
+    @covers(_RUNS)
+    def test_a_commit_git_cannot_read_is_a_check_that_did_not_run(self) -> None:
+        """Criterion 4: the history is listed, and the file at a commit is not readable."""
+        _git(Path.cwd(), "add", "-A")
+        _git(Path.cwd(), "commit", "-q", "-m", "base")
+        sha = _git(Path.cwd(), "rev-parse", f"HEAD:{_path('reqs')}")
+        self.set("reqs", "statement", "By hand.")
+        lost = Path(".git") / "objects" / sha[:2] / sha[2:]
+        lost.rename("lost")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            report_outside_changes(Path.cwd())
+        self.assertIn("did not run: `git show` exited", err.getvalue())
         self.assertEqual(err.getvalue().count("\n"), 1)
 
     @covers(_RUNS)

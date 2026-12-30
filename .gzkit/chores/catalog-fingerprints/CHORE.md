@@ -31,9 +31,12 @@ made the change. A part no record holds reads `unknown`. The session is the comm
 
 ### 2. Restore what was changed — propose
 
-1. Put each named field back as it stood before the commit named; `git show <commit>^:<file>`
-   prints it. For an outcome or a requirement, `uv run gz validate --catalog` prints the booked
-   content.
+1. Put each named field back as `gz` last wrote it. For an outcome or a requirement,
+   `uv run gz validate --catalog` prints that content. For the other four files, find it so:
+   - a commit is named: `git show <commit>^:<file>` prints the file before it;
+   - not committed yet: `git diff HEAD -- <file>` shows what was changed;
+   - neither holds it, because a `gz` save and the hand change went into one commit: put back
+     the older value and run that `gz` command again.
 2. If the change was wanted, make it again with its `gz` command. If a `gz` command wrote over
    the same field after the change, run that command again too.
 3. Run step 1 again. It names nothing once each field is back.

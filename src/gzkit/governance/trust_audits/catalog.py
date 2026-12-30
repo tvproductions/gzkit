@@ -55,6 +55,7 @@ from gzkit.catalog_ledger import (
     differing_fields,
     field_digests,
     fingerprints,
+    form_before,
     form_gaps,
     locked_edits,
     project_ledger,
@@ -1375,24 +1376,35 @@ def _fingerprinted_changes(
     return [*found, *(OutsideChange(path, name, "removed") for name in gone)]
 
 
+def _against_forms(
+    path: str, entry: Entry, form: BookedForm | None, before: Entry | None
+) -> list[OutsideChange]:
+    """Compare a stored record with its booked form, and with the one before an unfinished act."""
+    name = record_name(entry)
+    if form is None:
+        return [OutsideChange(path, name, "added")]
+    fields = differing_fields(entry, form.record)
+    if before is not None:
+        fields = tuple(field for field in fields if field in differing_fields(entry, before))
+    return [OutsideChange(path, name, "changed", fields)] if fields else []
+
+
 def _booked_changes(root: Path, ledger: Ledger) -> list[OutsideChange]:
-    """Compare outcomes and requirements with their booked forms, less any save unfinished."""
+    """Compare outcomes and requirements with their booked forms."""
     forms = booked_forms(ledger)
-    unfinished = {name for name, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
+    owed = {n: acts[-1].row for n, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
+    # A save not finished may have left the record as it stood before the act, or as booked.
+    earlier = {name: form_before(ledger, act) for name, act in owed.items()}
+    never_written = {name for name, form in earlier.items() if form is None}
     found: list[OutsideChange] = []
     for kind in BOOKED_WHOLE:
         path, entries = catalog_path(kind), catalog_entries(root, kind)
         found += _twice(path, entries)
         held = {record_name(entry): entry for entry in entries}
         for name, entry in held.items():
-            if name in unfinished:
-                continue
-            if name not in forms:
-                found.append(OutsideChange(path, name, "added"))
-            elif fields := differing_fields(entry, forms[name].record):
-                found.append(OutsideChange(path, name, "changed", fields))
+            found += _against_forms(path, entry, forms.get(name), earlier.get(name))
         prefix = "OUT-" if kind == "outcomes" else "REQ-"
-        gone = [n for n in forms if n.startswith(prefix) and n not in {*held, *unfinished}]
+        gone = [n for n in forms if n.startswith(prefix) and n not in {*held, *never_written}]
         found += [OutsideChange(path, name, "removed") for name in gone]
     return found
 
@@ -1422,17 +1434,12 @@ class GitUnreadableError(RuntimeError):
 
 
 class Maker(NamedTuple):
-    """The commit an outside change arrived in, with its Task trailer and session."""
+    """The commit an outside change arrived in, with its Task trailer, package and session."""
 
     commit: str
     task: str | None
+    package: str | None
     session: str | None
-
-    @property
-    def package(self) -> str | None:
-        """Name the package the Task trailer names, or None when it names none."""
-        named = re.match(r"TASK-(rp|wp)-(\d{4}-.+?)(?:-#\d+)?$", self.task or "")
-        return f"{named[1].upper()}-{named[2]}" if named is not None else None
 
     @override
     def __str__(self) -> str:
@@ -1455,10 +1462,14 @@ class Traced(NamedTuple):
 
 
 class _Step(NamedTuple):
-    """One commit to a catalog file, and the entries it held under the changed record's name."""
+    """One commit to a catalog file, and the entries it held under the changed record's name.
+
+    ``at`` is when gzkit booked the commit, or else Git's own time, which keeps whole seconds.
+    """
 
     commit: str
     at: datetime
+    booked: bool
     task: str | None
     held: list[Entry]
 
@@ -1497,10 +1508,25 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
-    """Read a catalog file's records as a commit holds them; none where it holds no such file."""
+    """Read a catalog file's records as a commit holds them; none where it holds no such file.
+
+    Returns:
+        The records.
+
+    Raises:
+        GitUnreadableError: The commit holds the file and Git could not read it.
+
+    """
     # `./` reads from the project, which may sit below its repository's root.
+    shown = _git(root, "show", f"{commit}:./{path}")
+    if shown.returncode != 0:
+        listed = _git(root, "ls-tree", "--name-only", commit, "--", f"./{path}")
+        if listed.returncode != 0 or listed.stdout.strip():
+            msg = f"`git show` exited {shown.returncode}: {shown.stderr.strip()}"
+            raise GitUnreadableError(msg)
+        return []
     try:
-        payload = json.loads(_git(root, "show", f"{commit}:./{path}").stdout)
+        payload = json.loads(shown.stdout)
     except json.JSONDecodeError:
         return []
     held = payload.get(_kind(path)) if isinstance(payload, dict) else None
@@ -1511,7 +1537,7 @@ def _kind(path: str) -> str:
     return path.rsplit("/", 1)[-1].removesuffix(".json")
 
 
-def _steps(root: Path, change: OutsideChange) -> Iterator[_Step]:
+def _steps(root: Path, change: OutsideChange, booked: Mapping[str, str]) -> Iterator[_Step]:
     """Read the commits that touched the file, newest first.
 
     Yields:
@@ -1531,32 +1557,31 @@ def _steps(root: Path, change: OutsideChange) -> Iterator[_Step]:
         held = [
             e for e in _entries_at(root, commit, change.path) if record_name(e) == change.record
         ]
-        yield _Step(commit, datetime.fromisoformat(at), task.strip() or None, held)
+        when = datetime.fromisoformat(booked.get(commit, at))
+        yield _Step(commit, when, commit in booked, task.strip() or None, held)
 
 
 def _maker_step(steps: Iterable[_Step], asked: _Question, now: object) -> _Step | None:
     """Find the commit where the value first stopped reading as booked, since it last did.
 
-    A commit older than the booking held an earlier form and is no change. Git keeps whole
-    seconds, so a commit in the booking's own second counts only where it holds the value the
-    file holds now.
+    A commit older than the field's booking held an earlier form and is no change. Of a commit
+    gzkit did not book, only Git's whole second is known: one in the booking's own second counts
+    only where it holds the value the file holds now.
 
     Returns:
         The commit, or None when none did: the change is not committed.
 
     """
-    floor = (
-        datetime.fromisoformat(asked.since).replace(microsecond=0)
-        if asked.since is not None
-        else None
-    )
+    since = datetime.fromisoformat(asked.since) if asked.since is not None else None
     found: _Step | None = None
     for step in steps:
         value = asked.read(step.held)
-        if value == asked.booked or (floor is not None and step.at < floor):
+        if value == asked.booked:
             break
-        if step.at == floor and value != now:
-            break
+        if since is not None:
+            floor = since if step.booked else since.replace(microsecond=0)
+            if step.at < floor or (not step.booked and step.at == floor and value != now):
+                break
         found = step
     return found
 
@@ -1568,20 +1593,37 @@ _AS_BOOKED = "as booked"
 class _Record:
     """What the ledger holds for the records of one reading, and the sessions of commits."""
 
-    def __init__(self, ledger: Ledger) -> None:
+    def __init__(self, root: Path) -> None:
         """Replay the ledger once."""
+        ledger = project_ledger(root)
+        self._packages = [record_name(entry) for entry in catalog_entries(root, "work_packages")]
         self.marks = fingerprints(ledger)
         self.forms = booked_forms(ledger)
         self.times = booked_times(ledger)
-        self._sessions = {
-            (row.extra["path"], row.extra["commit"]): row.extra.get("session")
+        self._commits = {
+            (row.extra["path"], row.extra["commit"]): (str(row.ts), row.extra.get("session"))
             for row in ledger.query(event_type="artifact_edited")
             if row.extra.get("commit") is not None
         }
 
+    def booked_at(self, path: str) -> dict[str, str]:
+        """Read when gzkit booked each commit to a file."""
+        return {commit: ts for (held, commit), (ts, _) in self._commits.items() if held == path}
+
+    def _package(self, task: str | None) -> str | None:
+        """Name the package a Task trailer names, its id whole or before a suffix."""
+        named = [
+            package
+            for package in self._packages
+            for part in (task or "").split(",")
+            if f"{part.strip()}-".lower().startswith(f"task-{package}-".lower())
+        ]
+        return max(named, key=len, default=None)
+
     def maker(self, path: str, step: _Step) -> Maker:
         """Name a commit's Task trailer and session."""
-        return Maker(step.commit, step.task, self._sessions.get((path, step.commit)))
+        _, session = self._commits.get((path, step.commit), ("", None))
+        return Maker(step.commit, step.task, self._package(step.task), session)
 
     def field(self, change: OutsideChange, field: str) -> _Question:
         """Ask for one field, against its mark or the record's booked form."""
@@ -1625,8 +1667,8 @@ def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
     traced: list[Traced] = []
     record: _Record | None = None
     for change in changes:
-        record = record or _Record(project_ledger(root))
-        steps = list(_steps(root, change))
+        record = record or _Record(root)
+        steps = list(_steps(root, change, record.booked_at(change.path)))
         held = [
             e for e in catalog_entries(root, _kind(change.path)) if record_name(e) == change.record
         ]

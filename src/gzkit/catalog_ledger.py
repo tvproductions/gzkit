@@ -388,6 +388,19 @@ def booked_times(ledger: Ledger) -> dict[str, dict[str, str]]:
     return times
 
 
+def form_before(ledger: Ledger, act: LedgerEvent) -> dict[str, Any] | None:
+    """Read a record's booked form as it stood before one act, for a save not yet finished.
+
+    Returns:
+        The form, or None where the act is the record's first.
+
+    """
+    name = str(act.extra[_NAMED_IN[act.event]])
+    earlier = [row for row in ledger.query(stream="evidence") if row != act]
+    held = _replayed_forms(earlier).get(name)
+    return held.record if held is not None else None
+
+
 def _replayed_forms(rows: Iterable[LedgerEvent]) -> dict[str, BookedForm]:
     records: dict[str, dict[str, Any]] = {}
     unverified: set[str] = set()
@@ -1907,6 +1920,29 @@ def _to_book(
     }
 
 
+def _kept_outside(before: Entry | None, after: Entry, marks: Mapping[str, Mark]) -> Entry:
+    """Keep a field changed outside gz where a save would put it back unsaid.
+
+    A save writes whole records through their models, which can turn a hand-written value such
+    as "false" into the booked one. That would hide the change, so the field stays as found.
+
+    Returns:
+        The record to write.
+
+    """
+    old, new = field_digests(before), field_digests(after)
+    kept = {
+        field for field, mark in marks.items() if old.get(field) != mark.digest == new.get(field)
+    }
+    if before is None or not kept:
+        return after
+    return {
+        field: before[field] if field in kept else value
+        for field, value in after.items()
+        if field not in kept or field in before
+    }
+
+
 def write_store(
     root: Path, kind: str, records: Sequence[Entry], reading: Ledger
 ) -> CatalogFileSavedEvent:
@@ -1923,8 +1959,12 @@ def write_store(
     before = {record_name(entry): entry for entry in catalog_entries(root, kind)}
     marks = fingerprints(reading).get(path)
     doc = load_registry(root, CATALOG_FILES[kind])["_doc"]
-    swap_in(root, kind, {"_doc": doc, kind: list(records)})
-    after = {record_name(entry): entry for entry in records}
+    names = [record_name(entry) for entry in records]
+    after = {
+        name: _kept_outside(before.get(name), entry, (marks or {}).get(name, {}))
+        for name, entry in zip(names, records, strict=True)
+    }
+    swap_in(root, kind, {"_doc": doc, kind: [after[name] for name in names]})
     if marks is None:
         booked: dict[str, dict[str, str | None]] = {
             n: {**field_digests(e)} for n, e in after.items()
