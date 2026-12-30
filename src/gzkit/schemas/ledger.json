@@ -2404,6 +2404,16 @@
         }
       }
     },
+    "catalog_file_saved": {
+      "required": [
+        "records"
+      ],
+      "properties": {
+        "records": {
+          "type": "object"
+        }
+      }
+    },
     "repair_req_started": {
       "required": [
         "req",

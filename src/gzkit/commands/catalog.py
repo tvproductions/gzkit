@@ -7,23 +7,23 @@ code and the next number of that family (requirements model § 13.2), never type
 retired capability keeps its code, so no number is reused (the record shape ruled on
 2026-12-17, the contract's § Rulings of 2026-12-17). The record goes to
 `data/catalog/capabilities.json` after the catalog's own checks read the store with it
-added. Canon names no ledger event for it, so none is booked, as `gz wp new` books none.
+added, and its save books `catalog_file_saved`, its fingerprints (REQ-0032).
 
 A family the legend does not hold, or a store that is missing, exits 1; a record the
 catalog's rules refuse, or a store that already breaks them, exits 3; each writes nothing.
 """
 
-import json
 from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
 
+from gzkit.catalog_fingerprint import save_store
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
 from gzkit.governance.trust_audits.catalog import capability_breaches
 from gzkit.models.catalog import CATALOG_FILES, Capability, Catalog, load_catalog
-from gzkit.registries import RegistryError, RegistryJsonError, load_registry, registry_path
+from gzkit.registries import RegistryError, RegistryJsonError, registry_path
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -107,22 +107,15 @@ def stage_capability(catalog: Catalog, capability: Capability) -> Catalog:
 
 
 def write_capabilities(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's capabilities, keeping the file's `_doc` header.
+    """Write the catalog's capabilities, keeping its `_doc`, and book its fingerprints.
 
     Returns:
         The path written.
 
     """
-    name = CATALOG_FILES["capabilities"]
-    doc = load_registry(project_root, name)["_doc"]
     records = [held.model_dump(mode="json") for held in catalog.capabilities]
-    path = registry_path(project_root, name)
-    text = json.dumps({"_doc": doc, "capabilities": records}, indent=2, ensure_ascii=False)
-    # Written beside the store and swapped in, so a failed write leaves the store whole.
-    staging = path.with_name(f"{path.name}.tmp")
-    staging.write_text(text + "\n", encoding="utf-8", newline="\n")
-    staging.replace(path)
-    return path
+    save_store(project_root, "capabilities", records)
+    return registry_path(project_root, CATALOG_FILES["capabilities"])
 
 
 def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool) -> None:

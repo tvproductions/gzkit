@@ -6,13 +6,13 @@ it calls. Every write is checked against the rules `gz validate --catalog` reads
 state the scope refuses. The store only grows: no verb edits an order once written.
 """
 
-import json
 from typing import TYPE_CHECKING, Literal
 
+from gzkit.catalog_fingerprint import save_store
 from gzkit.governance.trust_audits.catalog import order_breaches
 from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, ORDER_ID_KINDS, Catalog, Order
-from gzkit.registries import load_registry, registry_path
+from gzkit.registries import registry_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -90,16 +90,11 @@ def stage_order(catalog: Catalog, order: Order) -> Catalog:
 
 
 def write_orders(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's orders, keeping the file's `_doc` header.
+    """Write the catalog's orders, keeping its `_doc`, and book its fingerprints.
 
     Returns:
         The path written.
 
     """
-    name = CATALOG_FILES["orders"]
-    doc = load_registry(project_root, name)["_doc"]
-    orders = [order.model_dump(mode="json") for order in catalog.orders]
-    path = registry_path(project_root, name)
-    text = json.dumps({"_doc": doc, "orders": orders}, indent=2, ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
-    return path
+    save_store(project_root, "orders", [order.model_dump(mode="json") for order in catalog.orders])
+    return registry_path(project_root, CATALOG_FILES["orders"])

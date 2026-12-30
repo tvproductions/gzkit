@@ -90,7 +90,14 @@ from gzkit.work_package_run import (
     run_positions,
     took_stopping_exit,
 )
-from gzkit.work_package_store import WorkPackageStoreError, held_id, next_id, stage, write
+from gzkit.work_package_store import (
+    HeldSave,
+    WorkPackageStoreError,
+    held_id,
+    next_id,
+    stage,
+    write,
+)
 from gzkit.work_package_transit import (
     NEW_FILE_ROUTE,
     cross_airlock,
@@ -146,7 +153,11 @@ def _resolved[V](catalog: Catalog, fields: Mapping[str, V]) -> dict[str, V | str
 
 
 def _store(
-    root: Path, catalog: Catalog, package: WorkPackage, added: tuple[int, ...] = ()
+    root: Path,
+    catalog: Catalog,
+    package: WorkPackage,
+    added: tuple[int, ...] = (),
+    saved: HeldSave | None = None,
 ) -> Catalog:
     """Check the edit, tag the issues it adds on GitHub, then write.
 
@@ -168,7 +179,7 @@ def _store(
     except WorkPackageGithubError as exc:
         msg = f"{exc} Nothing was written; re-run once gh works."
         raise TransientError(msg) from exc
-    write(root, staged)
+    write(root, staged, saved)
     return staged
 
 
@@ -254,8 +265,9 @@ def wp_new_cmd(
     written: list[tuple[Catalog, WorkPackage]] = []
 
     def compose(reading: Ledger) -> list[BaseModel]:
-        written.append(_write_new(root, reading, record, alterations, number))
-        return []
+        saved = HeldSave(reading, []) if _kind(record) == "work" else None
+        written.append(_write_new(root, reading, record, alterations, number, saved=saved))
+        return saved.rows if saved is not None else []
 
     if _kind(record) == "work":
         ledger.book_checked_act(compose)
@@ -276,6 +288,8 @@ def _write_new(
     record: dict[str, object],
     alterations: list[str],
     number: int | None,
+    *,
+    saved: HeldSave | None,
 ) -> tuple[Catalog, WorkPackage]:
     """Read the catalog, then mint, check and write one new package's record.
 
@@ -313,7 +327,7 @@ def _write_new(
         raise PolicyBreachError(_gaps_message(gaps))
     if (refusal := withdrawn_outcome_refusal(ledger, package)) is not None:
         raise PolicyBreachError(refusal)
-    _store(root, catalog, package, package.issues)
+    _store(root, catalog, package, package.issues, saved)
     return catalog, package
 
 

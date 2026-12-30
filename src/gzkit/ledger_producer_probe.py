@@ -22,6 +22,7 @@ from gzkit.events import (
     AdrRetiredEvent,
     BaselinedReq,
     CatalogEditedEvent,
+    CatalogFileSavedEvent,
     CatalogReqAdmittedEvent,
     CatalogWriteFinishedEvent,
     DiscrepancyClearedEvent,
@@ -752,6 +753,28 @@ def _probe_write_finish(root: Path) -> ProducerObservation:
     return ProducerObservation(
         event_type="catalog_write_finished",
         producer="gzkit.catalog_ledger.write_finish",
+        status="verified",
+        ledger_sha256=hashlib.sha256(persisted).hexdigest(),
+        record_count=1,
+        subject=event.id,
+    )
+
+
+def _probe_file_saved(root: Path) -> ProducerObservation:
+    """Save the seated work packages; one row names each record the file holds (REQ-0032)."""
+    from gzkit.work_package_store import write  # noqa: PLC0415 - the writer; import only when probed
+
+    catalog = _seat_catalog(root)
+    write(root, catalog)
+    persisted, row = _single_row(root / ".gzkit/ledger.jsonl")
+    event = parse_typed_event(row)
+    if not isinstance(event, CatalogFileSavedEvent):
+        raise WriterEventTypeError
+    if set(event.records) != {package.id for package in catalog.work_packages}:
+        raise WriterRecordCountError
+    return ProducerObservation(
+        event_type="catalog_file_saved",
+        producer="gzkit.catalog_fingerprint.write_store",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -2225,6 +2248,7 @@ _PRODUCERS = {
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
     "catalog_edited": "gzkit.catalog_ledger.book_edit",
     "catalog_write_finished": "gzkit.catalog_ledger.write_finish",
+    "catalog_file_saved": "gzkit.catalog_fingerprint.write_store",
     "repair_req_started": "gzkit.catalog_ledger.book_req_start",
     "repair_req_start_accepted": "gzkit.catalog_ledger.book_start_acceptance",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
@@ -2262,6 +2286,7 @@ _ROOT_PROBES = {
     "catalog_req_admitted": _probe_req_admission,
     "catalog_edited": _probe_catalog_edit,
     "catalog_write_finished": _probe_write_finish,
+    "catalog_file_saved": _probe_file_saved,
     "repair_req_started": _probe_req_start,
     "repair_req_start_accepted": lambda root: _probe_req_start(root, "repair_req_start_accepted"),
     "outcome_specification_approved": _probe_specification_approval,

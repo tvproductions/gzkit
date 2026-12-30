@@ -38,7 +38,7 @@ class RecordConflictError(ValueError):
         )
 
 
-def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
+def swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
     """Stage the file beside itself, force it to disk, swap it in and commit the entry.
 
     Synced before the rename, so a power loss never leaves the store empty in place of the
@@ -99,7 +99,7 @@ def write_records(
     inserted = [dict(r) for r in records if str(r["id"]) not in by_id]
     if inserted:
         payload[kind] = [*held, *inserted]
-        _swap_in(project_root, kind, payload)
+        swap_in(project_root, kind, payload)
     return tuple(str(r["id"]) for r in inserted)
 
 
@@ -138,5 +138,5 @@ def set_record_fields(
         return False
     held[index] = changed
     payload[kind] = held
-    _swap_in(project_root, kind, payload)
+    swap_in(project_root, kind, payload)
     return True

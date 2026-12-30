@@ -38,8 +38,9 @@ real outcome needs it.
   capabilities before the file is touched, so a refusal writes nothing. A store that
   breaks those rules before the call refuses every write and points to
   `uv run gz validate --catalog`.
-- No ledger event is booked: the record is the store's (Layer 1), as `gz wp new`
-  writes its own.
+- The save books `catalog_file_saved`, a fingerprint of each field it wrote, as every save of
+  the orders, work packages and return to service packages does (REQ-0032). A record that reads
+  otherwise later was changed outside `gz`; the `catalog-fingerprints` chore names it.
 
 Nothing edits a capability once written; retiring one is RP-0005's verbs, unbuilt.
 

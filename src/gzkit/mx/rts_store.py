@@ -7,14 +7,14 @@ the file, and a carry against the ledger's closures, so a verb can never leave t
 in a state the scope refuses. The carried set only grows.
 """
 
-import json
 from typing import TYPE_CHECKING
 
+from gzkit.catalog_fingerprint import save_store
 from gzkit.core.domain.identifiers import RtsRecordId
 from gzkit.governance.trust_audits.catalog import return_to_service_breaches
 from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, Catalog, ReturnToServicePackage
-from gzkit.registries import load_registry, registry_path
+from gzkit.registries import registry_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -113,16 +113,15 @@ def stage_rts(catalog: Catalog, record: ReturnToServicePackage, project_root: Pa
 
 
 def write_rts(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's return to service packages, keeping the file's `_doc` header.
+    """Write the catalog's return to service packages, and book the file's fingerprints.
 
     Returns:
         The path written.
 
     """
-    name = CATALOG_FILES["return_to_service"]
-    doc = load_registry(project_root, name)["_doc"]
-    records = [record.model_dump(mode="json") for record in catalog.return_to_service]
-    path = registry_path(project_root, name)
-    text = json.dumps({"_doc": doc, "return_to_service": records}, indent=2, ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
-    return path
+    save_store(
+        project_root,
+        "return_to_service",
+        [record.model_dump(mode="json") for record in catalog.return_to_service],
+    )
+    return registry_path(project_root, CATALOG_FILES["return_to_service"])

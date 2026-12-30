@@ -2088,6 +2088,25 @@ class CatalogWriteFinishedEvent(_EventBase):
     ] = Field(..., min_length=1, description="The outcomes and requirements written")
 
 
+class CatalogFileSavedEvent(_EventBase):
+    """catalog_file_saved event — a gz save's fingerprints (REQ-0032).
+
+    Booked under one lock with the write, for the catalog files whose records no other event
+    carries whole. ``records`` gives each field the save wrote its fingerprint, or null where
+    it dropped the field; a field found changed outside gz is left out, so its old fingerprint
+    stands. ``id`` is the file's path.
+    """
+
+    event: Literal["catalog_file_saved"]
+    id: str = Field(
+        ...,
+        pattern=r"^data/catalog/(?:capabilities|orders|work_packages|return_to_service)\.json$",
+    )
+    records: dict[str, dict[str, str | None]] = Field(
+        ..., description="Each record's fields written, by id, with their fingerprints"
+    )
+
+
 class RepairReqStartAcceptedEvent(_EventBase):
     """repair_req_start_accepted event — the operator accepted an unverified start (REQ-0024).
 
@@ -3489,6 +3508,7 @@ TypedLedgerEvent = Annotated[
     | CatalogReqAdmittedEvent
     | CatalogEditedEvent
     | CatalogWriteFinishedEvent
+    | CatalogFileSavedEvent
     | RepairReqStartedEvent
     | RepairReqStartAcceptedEvent
     | OutcomeSpecificationApprovedEvent

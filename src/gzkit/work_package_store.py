@@ -6,18 +6,29 @@ reads (`work_package_findings`) before it reaches the file, so a verb can never 
 the store in a state the scope refuses.
 """
 
-import json
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
+from gzkit.catalog_fingerprint import save_store, write_store
 from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
 from gzkit.governance.trust_audits.catalog import work_package_findings
 from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, PACKAGE_ID_KINDS, Catalog, WorkPackage
-from gzkit.registries import load_registry, registry_path
+from gzkit.registries import registry_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
+
+    from pydantic import BaseModel
+
+    from gzkit.ledger import Ledger
+
+
+class HeldSave(NamedTuple):
+    """The ledger as read under a lock the caller holds, and the rows it will book."""
+
+    reading: Ledger
+    rows: list[BaseModel]
 
 
 class WorkPackageStoreError(ValueError):
@@ -134,17 +145,19 @@ def stage(catalog: Catalog, package: WorkPackage, issueless: frozenset[str]) -> 
     return staged
 
 
-def write(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's work packages, keeping the file's `_doc` header.
+def write(project_root: Path, catalog: Catalog, saved: HeldSave | None = None) -> Path:
+    """Write the catalog's work packages, keeping its `_doc`, and book its fingerprints.
+
+    ``saved`` is given by a caller that holds the ledger's lock already: the row is added to
+    its rows, for the caller to book.
 
     Returns:
         The path written.
 
     """
-    name = CATALOG_FILES["work_packages"]
-    doc = load_registry(project_root, name)["_doc"]
     packages = [package.model_dump(mode="json") for package in catalog.work_packages]
-    path = registry_path(project_root, name)
-    text = json.dumps({"_doc": doc, "work_packages": packages}, indent=2, ensure_ascii=False)
-    path.write_text(text + "\n", encoding="utf-8")
-    return path
+    if saved is None:
+        save_store(project_root, "work_packages", packages)
+    else:
+        saved.rows.append(write_store(project_root, "work_packages", packages, saved.reading))
+    return registry_path(project_root, CATALOG_FILES["work_packages"])
