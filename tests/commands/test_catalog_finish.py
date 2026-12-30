@@ -19,7 +19,9 @@ _FINISH = "catalog_write_finished"
 
 
 def _all_rows() -> list[dict[str, Any]]:
-    return [json.loads(line) for line in _LEDGER.read_text(encoding="utf-8").splitlines() if line]
+    """Read the ledger, less each save's own rows (REQ-0035), which are neither act nor finish."""
+    rows = [json.loads(line) for line in _LEDGER.read_text(encoding="utf-8").splitlines() if line]
+    return [row for row in rows if not row["event"].startswith("catalog_file_sav")]
 
 
 class FinishTests(_EditCase):

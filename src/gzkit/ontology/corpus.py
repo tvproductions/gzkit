@@ -99,6 +99,7 @@ _ACKNOWLEDGED_NON_CORPUS_EVENT_TYPES: frozenset[str] = frozenset(
         # A catalog save's end (REQ-0028), dispositioned with the acts it answers.
         "catalog_write_finished",
         # A catalog save's fingerprints (REQ-0032): read by the outside-change check, not graph.
+        "catalog_file_saving",
         "catalog_file_saved",
         "chore_decommission_processed",
         "composition_candidate_emitted",

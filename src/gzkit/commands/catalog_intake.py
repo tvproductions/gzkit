@@ -289,9 +289,9 @@ def check_staged(root: Path, catalog: Catalog, staged: Catalog, recover: str = _
         )
 
 
-def _write_admitted(root: Path, admission: Admission) -> None:
-    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")])
-    write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs])
+def _write_admitted(root: Path, admission: Admission, ledger: Ledger) -> None:
+    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger)
+    write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs], ledger)
 
 
 _ADMISSION_FLAGS = ("--capability", "--slug", "--statement", "--owner", "--source", "--module")
@@ -444,7 +444,7 @@ def _admit(
 
     def write(admission: Admission) -> None:
         admitted.append(admission)
-        _write_admitted(root, admission)
+        _write_admitted(root, admission, ledger)
 
     try:
         book_admission(ledger, prepare, then=write)
@@ -632,14 +632,14 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
                 + " Nothing was written; repair the store and re-run the resume."
             )
             raise PolicyBreachError(msg)
-        restored.extend(write_records(root, "outcomes", outcomes))
-        restored.extend(write_records(root, "reqs", reqs))
+        restored.extend(write_records(root, "outcomes", outcomes, reading))
+        restored.extend(write_records(root, "reqs", reqs, reading))
         admitted = [
             req for req, record in admitted_reqs(reading).items() if record["member_of"] == booked
         ]
         return restored, [booked, *admitted]
 
-    finished = book_resume(ledger, resume, lambda: stored_entries(root))
+    finished = book_resume(ledger, resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "restored": restored, "finished": finished})

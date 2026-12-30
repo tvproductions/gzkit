@@ -8,10 +8,10 @@ state the scope refuses. The store only grows: no verb edits an order once writt
 
 from typing import TYPE_CHECKING, Literal
 
-from gzkit.catalog_ledger import save_store
 from gzkit.governance.trust_audits.catalog import order_breaches
 from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, ORDER_ID_KINDS, Catalog, Order
+from gzkit.models.catalog_store import save_store
 from gzkit.registries import registry_path
 
 if TYPE_CHECKING:

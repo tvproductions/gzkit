@@ -6,29 +6,20 @@ reads (`work_package_findings`) before it reaches the file, so a verb can never 
 the store in a state the scope refuses.
 """
 
-from typing import TYPE_CHECKING, Literal, NamedTuple
+from typing import TYPE_CHECKING, Literal
 
-from gzkit.catalog_ledger import save_store, write_store
 from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
 from gzkit.governance.trust_audits.catalog import work_package_findings
 from gzkit.kernel import ValidationErrors
 from gzkit.models.catalog import CATALOG_FILES, PACKAGE_ID_KINDS, Catalog, WorkPackage
+from gzkit.models.catalog_store import save_store
 from gzkit.registries import registry_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
-    from pydantic import BaseModel
-
     from gzkit.ledger import Ledger
-
-
-class HeldSave(NamedTuple):
-    """The ledger as read under a lock the caller holds, and the rows it will book."""
-
-    reading: Ledger
-    rows: list[BaseModel]
 
 
 class WorkPackageStoreError(ValueError):
@@ -145,19 +136,15 @@ def stage(catalog: Catalog, package: WorkPackage, issueless: frozenset[str]) -> 
     return staged
 
 
-def write(project_root: Path, catalog: Catalog, saved: HeldSave | None = None) -> Path:
+def write(project_root: Path, catalog: Catalog, ledger: Ledger | None = None) -> Path:
     """Write the catalog's work packages, keeping its `_doc`, and book its fingerprints.
 
-    ``saved`` is given by a caller that holds the ledger's lock already: the row is added to
-    its rows, for the caller to book.
+    ``ledger`` is given by a caller whose act holds the ledger's lock already.
 
     Returns:
         The path written.
 
     """
     packages = [package.model_dump(mode="json") for package in catalog.work_packages]
-    if saved is None:
-        save_store(project_root, "work_packages", packages)
-    else:
-        saved.rows.append(write_store(project_root, "work_packages", packages, saved.reading))
+    save_store(project_root, "work_packages", packages, ledger)
     return registry_path(project_root, CATALOG_FILES["work_packages"])

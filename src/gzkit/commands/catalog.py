@@ -7,7 +7,7 @@ code and the next number of that family (requirements model § 13.2), never type
 retired capability keeps its code, so no number is reused (the record shape ruled on
 2026-12-17, the contract's § Rulings of 2026-12-17). The record goes to
 `data/catalog/capabilities.json` after the catalog's own checks read the store with it
-added, and its save books `catalog_file_saved`, its fingerprints (REQ-0032).
+added, and its save books its fingerprints before and after the write (REQ-0035).
 
 A family the legend does not hold, or a store that is missing, exits 1; a record the
 catalog's rules refuse, or a store that already breaks them, exits 3; each writes nothing.
@@ -17,12 +17,12 @@ from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
 
-from gzkit.catalog_ledger import save_store
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
 from gzkit.governance.trust_audits.catalog import capability_breaches
 from gzkit.models.catalog import CATALOG_FILES, Capability, Catalog, load_catalog
+from gzkit.models.catalog_store import save_store
 from gzkit.registries import RegistryError, RegistryJsonError, registry_path
 
 if TYPE_CHECKING:

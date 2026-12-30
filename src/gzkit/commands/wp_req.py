@@ -44,7 +44,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CATALOG_FILES, Catalog, Criterion, RepairReq, load_catalog
-from gzkit.models.catalog_store import RecordConflictError, stored_entries, write_records
+from gzkit.models.catalog_store import RecordConflictError, write_records
 from gzkit.req_store import ReqStoreError, next_req_id, stage_repair_req
 
 if TYPE_CHECKING:
@@ -178,7 +178,7 @@ def _new(
     def write(start: ReqStart) -> None:
         req = start.req
         try:
-            write_records(root, "reqs", [req.model_dump(mode="json")])
+            write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
         except (OSError, RecordConflictError) as exc:
             msg = (
                 f"The REQ's start is booked on the ledger, and the store write failed ({exc}). "
@@ -268,7 +268,7 @@ def _resume(work_package: str, name: str, *, as_json: bool) -> None:
         stored = next((r for r in catalog.reqs if r.id == req), None)
         if stored is None:
             _check_restorable(catalog, RepairReq.model_validate(forms[req]))
-            restored.extend(write_records(root, "reqs", [forms[req]]))
+            restored.extend(write_records(root, "reqs", [forms[req]], reading))
         elif fields := differing_fields(stored.model_dump(mode="json"), forms[req]):
             msg = (
                 f"The store holds {req} in another form than the one booked: "
@@ -279,7 +279,7 @@ def _resume(work_package: str, name: str, *, as_json: bool) -> None:
             raise PolicyBreachError(msg)
         return restored, named
 
-    finished = book_resume(ledger, resume, lambda: stored_entries(root))
+    finished = book_resume(ledger, resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"req": named[0], "restored": restored, "finished": finished})

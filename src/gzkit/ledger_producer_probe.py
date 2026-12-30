@@ -23,6 +23,7 @@ from gzkit.events import (
     BaselinedReq,
     CatalogEditedEvent,
     CatalogFileSavedEvent,
+    CatalogFileSavingEvent,
     CatalogReqAdmittedEvent,
     CatalogWriteFinishedEvent,
     DiscrepancyClearedEvent,
@@ -732,16 +733,17 @@ def _probe_write_finish(root: Path) -> ProducerObservation:
 
     catalog = _seat_catalog(root)
     ledger_path = root / ".gzkit/ledger.jsonl"
+    ledger = Ledger(ledger_path)
     for kind in ("outcomes", "reqs"):
         empty = json.dumps({"_doc": "Probe.", kind: []})
         (root / f"data/catalog/{kind}.json").write_text(empty, encoding="utf-8")
 
     def write(admission: catalog_ledger.Admission) -> None:
-        write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")])
-        write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs])
+        write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger)
+        write_records(root, "reqs", [r.model_dump(mode="json") for r in admission.reqs], ledger)
 
     admitted = catalog_ledger.Admission(catalog.outcomes[0], catalog.catalog_reqs(), _AUTHOR)
-    catalog_ledger.book_admission(Ledger(ledger_path), lambda _reading: admitted, then=write)
+    catalog_ledger.book_admission(ledger, lambda _reading: admitted, then=write)
     persisted, rows = _rows_of(ledger_path, "catalog_write_finished")
     if len(rows) != 1:
         raise WriterRecordCountError
@@ -760,25 +762,31 @@ def _probe_write_finish(root: Path) -> ProducerObservation:
     )
 
 
-def _probe_file_saved(root: Path) -> ProducerObservation:
-    """Save the seated work packages; one row names each record the file holds (REQ-0032)."""
+def _probe_file_save(root: Path, event_type: str) -> ProducerObservation:
+    """Save the seated work packages; one row before the write and one after it (REQ-0035)."""
     from gzkit.work_package_store import write  # noqa: PLC0415 - the writer; import only when probed
 
     catalog = _seat_catalog(root)
     write(root, catalog)
-    persisted, row = _single_row(root / ".gzkit/ledger.jsonl")
-    event = parse_typed_event(row)
-    if not isinstance(event, CatalogFileSavedEvent):
+    ledger_path = root / ".gzkit/ledger.jsonl"
+    persisted, (announced,) = _rows_of(ledger_path, "catalog_file_saving")
+    _, (ended,) = _rows_of(ledger_path, "catalog_file_saved")
+    saving, saved = parse_typed_event(announced), parse_typed_event(ended)
+    if not isinstance(saving, CatalogFileSavingEvent) or not isinstance(
+        saved, CatalogFileSavedEvent
+    ):
         raise WriterEventTypeError
-    if set(event.records) != {package.id for package in catalog.work_packages}:
+    if set(saving.records) != {package.id for package in catalog.work_packages}:
+        raise WriterRecordCountError
+    if saved.saving != saving.ts:
         raise WriterRecordCountError
     return ProducerObservation(
-        event_type="catalog_file_saved",
-        producer="gzkit.catalog_ledger.write_store",
+        event_type=event_type,
+        producer="gzkit.models.catalog_store.save_file",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
-        subject=event.id,
+        subject=saving.id,
     )
 
 
@@ -2248,7 +2256,8 @@ _PRODUCERS = {
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
     "catalog_edited": "gzkit.catalog_ledger.book_edit",
     "catalog_write_finished": "gzkit.catalog_ledger.write_finish",
-    "catalog_file_saved": "gzkit.catalog_ledger.write_store",
+    "catalog_file_saving": "gzkit.models.catalog_store.save_file",
+    "catalog_file_saved": "gzkit.models.catalog_store.save_file",
     "repair_req_started": "gzkit.catalog_ledger.book_req_start",
     "repair_req_start_accepted": "gzkit.catalog_ledger.book_start_acceptance",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",
@@ -2286,7 +2295,8 @@ _ROOT_PROBES = {
     "catalog_req_admitted": _probe_req_admission,
     "catalog_edited": _probe_catalog_edit,
     "catalog_write_finished": _probe_write_finish,
-    "catalog_file_saved": _probe_file_saved,
+    "catalog_file_saving": lambda root: _probe_file_save(root, "catalog_file_saving"),
+    "catalog_file_saved": lambda root: _probe_file_save(root, "catalog_file_saved"),
     "repair_req_started": _probe_req_start,
     "repair_req_start_accepted": lambda root: _probe_req_start(root, "repair_req_start_accepted"),
     "outcome_specification_approved": _probe_specification_approval,

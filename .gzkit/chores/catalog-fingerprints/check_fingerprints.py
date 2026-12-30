@@ -18,8 +18,8 @@ def main() -> int:
     reading = read_outside_changes(root)
     for path in reading.unmarked:
         sys.stdout.write(f"{path} has no fingerprint yet; its next gz save books one.\n")
-    for line in reading.unfinished_lines:
-        sys.stdout.write(f"{line}\n")
+    for save in reading.unfinished:
+        sys.stdout.write(f"{save.message}\n")
     found = trace(root, reading.changes)
     for change in found:
         sys.stdout.write(f"{change.message}\n")

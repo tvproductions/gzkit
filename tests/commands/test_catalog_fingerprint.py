@@ -1,10 +1,11 @@
-"""Outside changes to the catalog: noticed, traced and reported (REQ-0032 to REQ-0034)."""
+"""Outside changes to the catalog: noticed, traced and reported (REQ-0034 to REQ-0036)."""
 
 import contextlib
 import importlib.util
 import io
 import json
 import os
+import re
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -15,32 +16,40 @@ from gzkit.commands.patch_release import patch_release_cmd
 from gzkit.governance.trust_audits.catalog import (
     Maker,
     OutsideChange,
+    Reading,
     Traced,
     read_outside_changes,
     report_outside_changes,
     trace,
 )
 from gzkit.hooks.commit_ledger import main as after_commit
+from gzkit.models.catalog_store import field_digests
 from gzkit.traceability import covers
 from tests.adr.test_patch_release import _build_mock_git_cmd, _build_mock_run_exec
-from tests.commands.test_catalog_admit import _CATALOG, _LEDGER, _rows
-from tests.commands.test_catalog_edit import _FIRST, _OUT, _PACKAGE, _WHO, _EditCase
+from tests.commands.test_catalog_admit import _CATALOG, _LEDGER, _admission, _rows
+from tests.commands.test_catalog_edit import _FIRST, _OUT, _PACKAGE, _EditCase
 from tests.commands.test_wp_order_acceptance import _OrderAcceptance
 from tests.test_order_ledger_landed import _git
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-_NOTICED = "REQ-0032-outside-change-noticed"
-_TRACED = "REQ-0033-outside-change-traced"
+_NOTICED = "REQ-0035-outside-change-noticed-one-way"
+_TRACED = "REQ-0036-outside-change-traced-by-content"
 _RUNS = "REQ-0034-outside-change-check-runs"
 _CHORES = Path(__file__).resolve().parents[2] / ".gzkit" / "chores"
 _REPORT = "gzkit.governance.trust_audits.catalog.read_outside_changes"
+_SAVING = "catalog_file_saving"
 _SAVED = "catalog_file_saved"
+_SWAP = "gzkit.models.catalog_store._swap_in"
 
 
 def _path(kind: str) -> str:
     return f"data/catalog/{kind}.json"
+
+
+def _id(entry: dict[str, Any]) -> str:
+    return str(entry.get("id") or entry["code"])
 
 
 class FingerprintCase(_EditCase):
@@ -87,46 +96,115 @@ class FingerprintCase(_EditCase):
 
 
 class NoticedTests(FingerprintCase):
+    def reading(self) -> Reading:
+        return read_outside_changes(Path.cwd())
+
+    def saves(self, kind: str) -> list[dict[str, Any]]:
+        return [row for row in _rows(_SAVING) if row["id"] == _path(kind)]
+
+    def drop_end(self) -> None:
+        """Take the newest save's second row off the ledger, as a stop before it would."""
+        lines = _LEDGER.read_text(encoding="utf-8").splitlines(keepends=True)
+        last = max(i for i, line in enumerate(lines) if f'"event":"{_SAVED}"' in line)
+        kept = [
+            line
+            for i, line in enumerate(lines)
+            if i < last or (i > last and "catalog_write_finished" not in line)
+        ]
+        _LEDGER.write_text("".join(kept), encoding="utf-8")
+
+    def verbs(self) -> list[tuple[str, Callable[[], object]]]:
+        """Return a call of each verb that writes a catalog file, with the file it writes."""
+        words = ("--slug", "again", "--statement", "S.", "--criterion", "s|o|e")
+        kind = ("--kind", "BEHAVIOR")
+        named = ("--attestor", "g0", "--operator-text", "Go.")
+        spec = ("--specification", "docs/design/outcomes/OUT-0001-intake.md")
+        change = ("--rung", "change_order", "--work-stopped", "--change", "C", "--superseded", "S")
+        na = ("--initial-conditions", "--procedure", "--test-and-inspection")
+        draft = ("--kind", "work", "--slug", "build", "--outcome", _OUT, "--system-restoration",
+                 "NA", *(part for flag in na for part in (flag, "NA")))  # fmt: skip
+        return [
+            ("capabilities", lambda: self.capability("one")),
+            ("capabilities", lambda: self.capability("two")),
+            ("orders", lambda: self.order("one")),
+            ("orders", lambda: self.order("two")),
+            ("return_to_service", lambda: self.rts("one")),
+            ("return_to_service", lambda: self.rts("two")),
+            ("work_packages", lambda: self.evidence("a")),
+            ("work_packages", lambda: self.gz(
+                "wp", "change", _PACKAGE, *change, *named, "--module", "reqs.json")),
+            ("work_packages", lambda: self.gz("wp", "new", *draft)),
+            ("reqs", lambda: self.gz("wp", "req", "new", _PACKAGE, *words, *kind,
+                                     "--problem-report", "1301")),
+            ("reqs", lambda: self.gz("catalog", "req", "--outcome", _OUT, *words, *kind)),
+            ("reqs", lambda: self.edit(_FIRST, "statement", "Clearer.")),
+            ("outcomes", lambda: self.edit(_OUT, "owner", "crew")),
+            ("outcomes", lambda: self.gz("catalog", "approve", _OUT, *spec, *named)),
+            ("outcomes", lambda: self.gz("catalog", "withdraw", "OUT-0002-other", *named)),
+        ]  # fmt: skip
+
     @covers(_NOTICED)
-    def test_each_of_the_four_files_books_the_fields_its_save_wrote(self) -> None:
-        """Criterion 1."""
+    def test_every_verb_books_its_save_before_and_after_the_file(self) -> None:
+        """Criterion 1: each verb that writes one of the six files."""
         self.repair()
-        saves = {
-            "capabilities": (self.capability, "one", "two", "RQW3"),
-            "orders": (self.order, "one", "two", "RO-0002-two"),
-            "return_to_service": (self.rts, "one", "two", "RTS-0002-two"),
-        }
-        for kind, (save, one, two, record) in saves.items():
-            with self.subTest(kind):
-                save(one)
-                held = json.loads((_CATALOG / f"{kind}.json").read_text(encoding="utf-8"))[kind]
-                (first,) = [r for r in _rows(_SAVED) if r["id"] == _path(kind)]
-                names = {str(e.get("id") or e["code"]): set(e) for e in held}
-                self.assertEqual({n: set(f) for n, f in first["records"].items()}, names)
-                save(two)
-                second = [r for r in _rows(_SAVED) if r["id"] == _path(kind)][1]
-                self.assertEqual(list(second["records"]), [record])
-        # a package's second save names the one field it wrote
-        self.evidence("a")
-        self.evidence("b")
-        last = [r for r in _rows(_SAVED) if r["id"] == _path("work_packages")][-1]
-        self.assertEqual({n: list(f) for n, f in last["records"].items()}, {_PACKAGE: ["oqe"]})
-        self.assertEqual(self.changes(), [])
+        self.gz("catalog", "transition", _OUT, "--to", "designing", "--operator-text", "Go.")
+        for number, (store, verb) in enumerate(self.verbs()):
+            with self.subTest(verb=number, store=store):
+                path = _CATALOG / f"{store}.json"
+                before = {_id(e): e for e in json.loads(path.read_text("utf-8"))[store]}
+                first, count = not self.saves(store), len(_rows(_SAVED))
+                verb()
+                after = {_id(e): e for e in json.loads(path.read_text("utf-8"))[store]}
+                row = self.saves(store)[-1]
+                self.assertEqual(_rows(_SAVED)[count]["saving"], row["ts"])
+                self.assertEqual(len(_rows(_SAVED)), count + 1)
+                changed = {
+                    name: {
+                        field
+                        for field in {*before.get(name, {}), *after[name]}
+                        if first
+                        or before.get(name, {}).get(field, ...) != after[name].get(field, ...)
+                    }
+                    for name in after
+                }
+                want = {name: fields for name, fields in changed.items() if fields}
+                self.assertEqual({n: set(f) for n, f in row["records"].items()}, want)
+        self.assertEqual(self.reading().changes, ())
+        self.assertEqual(self.reading().unfinished, ())
+        # an admission writes both files, each between its own rows
+        self.assertEqual([len(self.saves(k)) > 0 for k in ("outcomes", "reqs")], [True, True])
+
+    @covers(_NOTICED)
+    def test_a_one_row_save_from_before_reads_as_finished(self) -> None:
+        """Criterion 2."""
+        self.repair()
+        held = json.loads((_CATALOG / "work_packages.json").read_text(encoding="utf-8"))
+        records = {e["id"]: field_digests(e) for e in held["work_packages"]}
+        old = {"schema": "gzkit.ledger.v1", "event": _SAVED, "id": _path("work_packages")}
+        with _LEDGER.open("a", encoding="utf-8") as ledger:
+            row = {**old, "ts": datetime.now(UTC).isoformat(), "records": records}
+            ledger.write(json.dumps(row, separators=(",", ":")) + "\n")
+        booked = _LEDGER.read_bytes()
+        self.assertNotIn(_path("work_packages"), self.reading().unmarked)
+        self.assertEqual(self.reading()[:2], ((), ()))
+        self.set("work_packages", "procedure", "By hand.")
+        self.assertEqual([c.fields for c in self.changes()], [("procedure",)])
+        self.assertEqual(_LEDGER.read_bytes(), booked)
 
     @covers(_NOTICED)
     def test_layout_and_header_are_not_a_change(self) -> None:
-        """Criterion 2."""
+        """Criterion 3."""
         self.repair()
         self.evidence("a")
         for kind in ("work_packages", "reqs", "outcomes"):
             path = _CATALOG / f"{kind}.json"
             payload = json.loads(path.read_text(encoding="utf-8")) | {"_doc": "Another."}
             path.write_text(json.dumps(payload, indent=7), encoding="utf-8")
-        self.assertEqual(self.changes(), [])
+        self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
     def test_a_hand_change_is_named_until_it_is_put_back(self) -> None:
-        """Criteria 3 and 4, on a file of each kind."""
+        """Criteria 4 and 5: put back by hand, and by the command that sets it."""
         self.repair()
         self.evidence("a")
         for kind, field, record in (
@@ -141,47 +219,51 @@ class NoticedTests(FingerprintCase):
                 self.assertIn("changed outside gz; restore it", found.message)
                 self.set(kind, field, old)
                 self.assertEqual(self.changes(), [])
+        self.set("work_packages", "oqe", [])
+        self.assertEqual([c.fields for c in self.changes()], [("oqe",)])
+        self.evidence("a")
+        self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
-    def test_a_record_added_or_removed_by_hand_is_named(self) -> None:
-        """Criteria 3 and 4."""
+    def test_a_record_added_removed_or_held_twice_is_named(self) -> None:
+        """Criteria 4 and 5."""
         self.repair()
         self.evidence("a")
         for kind, record in (("work_packages", _PACKAGE), ("reqs", _FIRST)):
             with self.subTest(kind):
-                taken: list[dict[str, Any]] = []
-                self.hand(kind, lambda held, taken=taken: taken.append(held.pop(0)))
-                self.assertEqual(self.changes(), [OutsideChange(_path(kind), record, "removed")])
-                self.hand(kind, lambda held, taken=taken: held.insert(0, taken[0]))
-                new = taken[0]["id"].split("-")[0] + "-0099-byhand"
-                self.hand(
-                    kind, lambda held, taken=taken, new=new: held.append({**taken[0], "id": new})
-                )
-                self.assertEqual(self.changes(), [OutsideChange(_path(kind), new, "added")])
-                # the same id twice is an added record too
-                self.hand(kind, lambda held, taken=taken: held.__setitem__(-1, dict(taken[0])))
-                self.assertEqual(self.changes(), [OutsideChange(_path(kind), record, "added")])
-                self.hand(kind, lambda held: held.__delitem__(-1))
-                self.assertEqual(self.changes(), [])
+                path = _CATALOG / f"{kind}.json"
+                clean = path.read_bytes()
+                new = record.split("-")[0] + "-0099-byhand"
+                for change, name, how in (
+                    (lambda held: held.__delitem__(0), record, "removed"),
+                    (lambda held, new=new: held.append({**held[0], "id": new}), new, "added"),
+                    (lambda held: held.append(dict(held[0])), record, "added"),
+                ):
+                    self.hand(kind, change)
+                    self.assertEqual(self.changes(), [OutsideChange(_path(kind), name, how)])
+                    path.write_bytes(clean)
+                    self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
     def test_later_saves_do_not_hide_a_hand_change(self) -> None:
-        """Criterion 5: another field, and another record, each saved twice."""
+        """Criterion 6: another field and another record, saved twice, and a converted value."""
         self.repair()
         self.evidence("a")
         self.capability("one")
         self.set("work_packages", "procedure", "By hand.")
-        self.set("capabilities", "name", "By hand.")
+        self.set("capabilities", "retired", "false")
         for item in ("b", "c"):
             self.evidence(item)
             self.capability(item)
         found = {(c.path, c.how, c.fields) for c in self.changes()}
-        want = {("work_packages", "procedure"), ("capabilities", "name")}
+        want = {("work_packages", "procedure"), ("capabilities", "retired")}
         self.assertEqual(found, {(_path(kind), "changed", (field,)) for kind, field in want})
+        held = json.loads((_CATALOG / "capabilities.json").read_text(encoding="utf-8"))
+        self.assertEqual(held["capabilities"][0]["retired"], "false")
 
     @covers(_NOTICED)
     def test_a_save_over_the_changed_field_leaves_it_reported(self) -> None:
-        """Criterion 6."""
+        """Criterion 7: saved over twice, once more unfinished, then put back."""
         self.repair()
         self.evidence("a")
         self.set("work_packages", "oqe", ["a", "by hand"])
@@ -189,109 +271,151 @@ class NoticedTests(FingerprintCase):
         self.evidence("c")
         want = OutsideChange(_path("work_packages"), _PACKAGE, "changed", ("oqe",))
         self.assertEqual(self.changes(), [want])
+        self.evidence("d")
+        self.drop_end()
+        self.assertEqual(self.changes(), [want])
+        self.capability("one")
         self.set("work_packages", "oqe", ["a"])
         self.assertEqual(self.changes(), [])
-        # and the verb run again is fingerprinted as any save is
         self.evidence("b")
-        self.assertEqual(self.changes(), [])
+        self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
-    def test_an_unfinished_save_comes_first_whatever_the_file_holds(self) -> None:
-        """Criterion 7 and departure DFS-2: no field is named until the save is finished."""
-        self.edit(_OUT, "owner", "crew")
-        self.failed_edit(_FIRST, "statement", "Clearer.")
-
-        def untouched(_held: list[dict[str, Any]]) -> None:
-            """Leave the record as it stood before the save."""
-
-        for change in (
-            untouched,
-            lambda held: held[0].update(statement="Clearer."),
-            lambda held: held[0].update(revision=99),
-            lambda held: held.append(dict(held[0])),
-            lambda held: held.__delitem__(0),
-        ):
-            kept = (_CATALOG / "reqs.json").read_bytes()
-            self.hand("reqs", change)
-            reading = read_outside_changes(Path.cwd())
-            self.assertEqual((reading.changes, reading.unfinished), ((), (_FIRST,)))
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err):
-                report_outside_changes(Path.cwd())
-            self.assertIn(f"{_FIRST}: its last gz save never recorded its finish", err.getvalue())
-            (_CATALOG / "reqs.json").write_bytes(kept)
-        # another record beside it is still read
-        self.set("reqs", "statement", "By hand.", index=1)
-        self.assertEqual([c.record for c in self.changes()], ["REQ-0002-second"])
-        self.set("reqs", "statement", "The second obligation holds.", index=1)
-        self.gz("catalog", "edit", _FIRST, "--resume")
-        self.assertEqual(read_outside_changes(Path.cwd()).unfinished, ())
-        self.assertEqual(self.changes(), [])
-
-    @covers(_NOTICED)
-    def test_a_save_that_would_normalize_a_hand_change_leaves_it(self) -> None:
-        """Criterion 5: the model reads "false" as false."""
-        self.capability("one")
-        self.set("capabilities", "retired", "false")
-        want = self.changes()
-        self.assertEqual([c.fields for c in want], [("retired",)])
-        self.capability("two")
-        self.assertEqual(self.changes(), want)
-        self.set("capabilities", "retired", value=False)
-        self.assertEqual(self.changes(), [])
-
-    @covers(_NOTICED)
-    def test_older_content_put_back_and_the_command_run_again_clears_the_change(self) -> None:
-        """Criterion 6 and the chore's restore step, the save itself never committed."""
+    def test_a_record_added_by_hand_is_never_adopted(self) -> None:
+        """Criterion 8."""
         self.repair()
         self.evidence("a")
-        self.evidence("b")
-        self.set("work_packages", "oqe", ["by hand"])
-        self.set("work_packages", "oqe", ["a"])
-        self.assertEqual([c.fields for c in self.changes()], [("oqe",)])
-        self.evidence("b")
-        (held,) = json.loads((_CATALOG / "work_packages.json").read_text(encoding="utf-8"))[
-            "work_packages"
-        ]
-        self.assertEqual(held["oqe"], ["a", "b"])
+        new = "RP-0016-byhand"
+        self.hand("work_packages", lambda held: held.append({**held[0], "id": new, "issues": [2]}))
+        want = [OutsideChange(_path("work_packages"), new, "added")]
+        self.gz("wp", "initiate", new, "--operator-text", "open it")
+        self.evidence("b", new)
+        self.assertEqual(self.changes(), want)
+        self.evidence("c")
+        self.assertEqual(self.changes(), want)
+        self.hand("work_packages", lambda held: held.__delitem__(-1))
         self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
+    def test_a_save_that_did_not_finish_says_so_and_is_settled(self) -> None:
+        """Criteria 9 and 10: its file written or not, with a resume and without one."""
+        self.repair()
+        self.evidence("a")
+        resume = ("catalog", "edit", _FIRST, "--resume")
+        cases: list[tuple[str, str, str, Callable[[], object], Callable[[], object]]] = [
+            ("reqs", _FIRST, "statement", lambda: self.edit(_FIRST, "statement", "Clearer."),
+             lambda: self.gz(*resume)),
+            ("work_packages", _PACKAGE, "oqe", lambda: self.evidence("b"),
+             lambda: self.evidence("c")),
+        ]  # fmt: skip
+        start = {path: path.read_bytes() for path in (*_CATALOG.glob("*.json"), _LEDGER)}
+        for kind, record, field, save, settle in cases:
+            for written in (False, True):
+                with self.subTest(kind, written=written):
+                    for path, content in start.items():
+                        path.write_bytes(content)
+                    if written:
+                        save()
+                        self.drop_end()
+                    else:
+                        with (
+                            patch(_SWAP, side_effect=OSError("full")),
+                            self.assertRaises((OSError, AssertionError)),
+                        ):
+                            save()
+                    reading = self.reading()
+                    self.assertEqual(reading.changes, ())
+                    (stopped,) = reading.unfinished
+                    self.assertEqual((stopped.path, stopped.records), (_path(kind), (record,)))
+                    self.assertIn("did not finish or is still running", stopped.message)
+                    # a third value is an outside change, cleared by either known one
+                    now = self.set(kind, field, "By hand." if kind == "reqs" else ["by hand"])
+                    self.assertEqual([c.fields for c in self.changes()], [(field,)])
+                    self.set(kind, field, now)
+                    self.assertEqual(self.changes(), [])
+                    settle()
+                    self.assertEqual(self.reading()[:2], ((), ()))
+                    booked = _LEDGER.read_bytes()
+                    if kind == "reqs":
+                        self.gz(*resume)
+                        self.assertEqual(_LEDGER.read_bytes(), booked)
+
+    @covers(_NOTICED)
+    def test_settling_a_save_blesses_no_change_made_before_it(self) -> None:
+        """Criterion 10."""
+        self.repair()
+        self.evidence("a")
+        self.set("work_packages", "oqe", ["by hand"])
+        self.evidence("b")
+        self.drop_end()
+        self.evidence("c")
+        self.assertEqual([c.fields for c in self.changes()], [("oqe",)])
+        self.assertEqual(self.reading().unfinished, ())
+
+    @covers(_NOTICED)
+    def test_a_ledgers_first_save_that_failed_is_unfinished(self) -> None:
+        """Criterion 9: an admission stopped at either file, then resumed."""
+        for stopped in ("outcomes", "reqs"):
+            with self.subTest(stopped):
+                for kind in ("outcomes", "reqs"):
+                    self.hand(kind, lambda held: held.clear())
+                rows = _LEDGER.read_text(encoding="utf-8").splitlines(keepends=True)
+                others = [r for r in rows if not re.search(r'"event":"(catalog|outcome)_', r)]
+                _LEDGER.write_text("".join(others), encoding="utf-8")
+                blocker = _CATALOG / f"{stopped}.json.tmp"
+                blocker.mkdir()
+                self.gz("catalog", "admit", *_admission("late", reqs=self.drafts("late")), code=3)
+                blocker.rmdir()
+                reading = self.reading()
+                self.assertEqual(reading.changes, ())
+                self.assertEqual([save.path for save in reading.unfinished], [_path(stopped)])
+                self.gz("catalog", "admit", "--resume", "OUT-0001-late")
+                self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
     def test_a_file_never_saved_is_said_to_have_no_fingerprint(self) -> None:
-        """Criterion 8."""
+        """Criterion 11."""
         self.set("capabilities", "name", "By hand.")
-        reading = read_outside_changes(Path.cwd())
+        reading = self.reading()
         self.assertEqual(reading.changes, ())
         self.assertIn(_path("capabilities"), reading.unmarked)
         self.capability("one")
-        self.assertNotIn(_path("capabilities"), read_outside_changes(Path.cwd()).unmarked)
-
-    def test_the_editors_are_named(self) -> None:
-        """The fixture's own edit is gz's, so it is no outside change."""
-        self.gz("catalog", "edit", _FIRST, "--field", "statement", "--value", "Clearer.", *_WHO)
-        self.assertEqual(self.changes(), [])
+        self.assertNotIn(_path("capabilities"), self.reading().unmarked)
 
 
-class TracedTests(FingerprintCase):
-    """The first commit is dated now, as the bookings are, and each later one 10 seconds on."""
+def _at(ts: str, seconds: int = 0) -> str:
+    """Return a commit date in a save's own second, or some seconds from it."""
+    return (datetime.fromisoformat(ts) + timedelta(seconds=seconds)).isoformat()
 
-    commits = 0
+
+class TracedCase(FingerprintCase):
+    """Commits are dated 30 seconds back unless a test says otherwise.
+
+    So where a commit is placed after a save by the ledger it holds, its dates say the opposite.
+    """
 
     def commit(
-        self, message: str = "a change", session: str | None = "s-1", date: str | None = None
+        self,
+        message: str = "a change",
+        *,
+        session: str | None = "s-1",
+        ledger: bool = True,
+        authored: str | None = None,
+        committed: str | None = None,
+        step: bool = True,
     ) -> str:
-        """Commit everything and run the step gzkit runs after a commit.
+        """Commit the catalog, with the ledger or not, and run the step gzkit runs after it.
 
         Returns:
             The commit's id.
 
         """
-        later = datetime.now(UTC) + timedelta(seconds=10 * self.commits)
-        date = date or later.isoformat()
-        self.commits += 1
-        _git(Path.cwd(), "add", "-A", date=date)
-        _git(Path.cwd(), "commit", "-q", "--allow-empty", "-m", message, date=date)
-        self.after(session)
+        committed = committed or authored or _at(datetime.now(UTC).isoformat(), -30)
+        dates = {"date": committed, "author": authored or committed}
+        _git(Path.cwd(), "add", *(["-A"] if ledger else ["data/catalog"]))
+        _git(Path.cwd(), "commit", "-q", "--allow-empty", "-m", message, **dates)
+        if step:
+            self.after(session)
         return _git(Path.cwd(), "rev-parse", "HEAD")
 
     def after(self, session: str | None) -> None:
@@ -299,80 +423,162 @@ class TracedTests(FingerprintCase):
         with patch.dict(os.environ, named):
             self.assertEqual(after_commit([]), 0)
 
-    def booked(self) -> list[tuple[str, str, str | None]]:
-        rows = [r for r in _rows("artifact_edited") if r["path"].startswith("data/catalog/")]
-        return [(r["path"], r["commit"], r.get("session")) for r in rows]
+    def statement(self, value: str, index: int = 0) -> str:
+        """Set a requirement's statement by hand; return what it held."""
+        return str(self.set("reqs", "statement", value, index=index))
+
+    def save(self, value: str) -> str:
+        """Set the first requirement's statement through gz; return the save's ts."""
+        self.edit(_FIRST, "statement", value)
+        return str([r for r in _rows(_SAVING) if r["id"] == _path("reqs")][-1]["ts"])
 
     def traced(self) -> list[Traced]:
         return trace(Path.cwd(), self.changes())
 
-    def maker(self) -> Maker | None:
+    def named(self) -> list[str]:
+        """Return the commits the one finding names, asserting that none is in doubt."""
         (found,) = self.traced()
-        self.assertFalse(found.in_doubt)
+        self.assertFalse(found.in_doubt, found.message)
         self.assertLessEqual(len(found.makers), 1)
-        return found.makers[0] if len(found.makers) > 0 else None
+        return [maker.commit for maker in found.makers]
+
+    def doubtful(self) -> tuple[list[str], bool]:
+        (found,) = self.traced()
+        self.assertTrue(found.in_doubt, found.message)
+        self.assertIn("their order against gz's last save unknown", found.message)
+        self.assertEqual("may also not be committed" in found.message, found.uncommitted)
+        return [maker.commit for maker in found.makers], found.uncommitted
+
+
+class PlacedTests(TracedCase):
+    """The step after a commit, and where a commit stands against a save."""
 
     @covers(_TRACED)
     def test_a_commit_to_the_catalog_books_its_session_once(self) -> None:
         """Criteria 1 and 2."""
         self.commit()
-        before = len(self.booked())
-        # a tool's own row names no commit, and does not stand in for this one
-        self.gz("catalog", "edit", _FIRST, "--field", "statement", "--value", "Clearer.", *_WHO)
+        self.save("Clearer.")
         with _LEDGER.open("a", encoding="utf-8") as ledger:
+            # a tool's own row names no commit, and does not stand in for this one
             row = {"schema": "gzkit.ledger.v1", "event": "artifact_edited", "id": _path("reqs")}
-            at = datetime.now(UTC).isoformat()
-            tool = {**row, "path": _path("reqs"), "ts": at, "commit": None, "session": "s-0"}
-            ledger.write(json.dumps({k: v for k, v in tool.items() if v is not None}) + "\n")
+            tool = {"path": _path("reqs"), "ts": datetime.now(UTC).isoformat(), "session": "s-0"}
+            ledger.write(json.dumps({**row, **tool}, separators=(",", ":")) + "\n")
         sha = self.commit("feat: x\n\nTask: TASK-x", session="s-9")
         booked = [r for r in _rows("artifact_edited") if r.get("commit") == sha]
         self.assertEqual([(r["path"], r["session"]) for r in booked], [(_path("reqs"), "s-9")])
-        message = _git(Path.cwd(), "log", "-1", "--format=%B")
-        self.assertEqual(message, "feat: x\n\nTask: TASK-x")
+        self.assertEqual(_git(Path.cwd(), "log", "-1", "--format=%B"), "feat: x\n\nTask: TASK-x")
         rows = _LEDGER.read_bytes()
         self.after("s-9")
         self.assertEqual(_LEDGER.read_bytes(), rows)
         Path("other.txt").write_text("x", encoding="utf-8")
         self.commit(session="s-9")
         self.assertEqual(_LEDGER.read_bytes(), rows)
-        self.assertGreater(before, 0)
 
     @covers(_TRACED)
-    def test_a_step_that_fails_or_has_no_session_leaves_the_commit(self) -> None:
-        """Criterion 3."""
+    def test_a_missing_session_changes_no_commit_named(self) -> None:
+        """Criterion 3: no session id, a step that fails, and one that runs late."""
         self.commit()
-        self.set("reqs", "statement", "By hand.")
-        sha = self.commit(session=None)
-        self.assertEqual(self.maker(), Maker(sha, None, None, None))
-        self.set("reqs", "statement", "By hand again.", index=1)
-        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
-            later = self.commit(session="s-2")
-        makers = {t.change.record: t.makers[0] for t in self.traced()}
-        self.assertEqual(makers["REQ-0002-second"], Maker(later, None, None, None))
+        old = self.statement("By hand.")
+        self.assertEqual(self.commit(session=None), self.named()[0])
         self.assertIn("package unknown, session unknown", self.traced()[0].message)
+        self.statement(old)
+        self.commit()
+        self.statement("By hand.")
+        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
+            failed = self.commit()
+        self.assertEqual(self.named(), [failed])
+        self.statement(old)
+        early = _at(datetime.now(UTC).isoformat(), -30)
+        self.commit(step=False, ledger=False, authored=early)
+        self.save("Clearer.")
+        self.after("s-late")
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
 
     @covers(_TRACED)
-    def test_the_commit_that_made_the_change_is_named_past_later_ones(self) -> None:
-        """Criterion 4: another record's commit, then a gz save over the same field."""
+    def test_the_ledger_a_commit_holds_places_it(self) -> None:
+        """Criteria 4 and 5: whatever the dates say, in the save's own second and long before."""
+        for seconds in (0, -3600):
+            with self.subTest(seconds=seconds):
+                saved = self.save(f"Clearer {seconds}.")
+                self.statement("By hand.")
+                first = self.commit(authored=_at(saved, seconds))
+                self.statement("By hand again.")
+                self.commit(authored=_at(saved, seconds))
+                self.assertEqual(self.named(), [first])
+                self.statement(f"Clearer {seconds}.")
+                self.commit()
+
+    @covers(_TRACED)
+    def test_a_later_author_date_places_a_value_no_save_knew(self) -> None:
+        """Criterion 4: a commit without the ledger."""
+        self.commit()
+        saved = self.save("Clearer.")
+        self.statement("By hand.")
+        hand = self.commit(ledger=False, authored=_at(saved, 5))
+        self.assertEqual(self.named(), [hand])
+
+    @covers(_TRACED)
+    def test_a_known_value_committed_later_stays_in_doubt(self) -> None:
+        """Criterion 4: it may have been staged before the save."""
+        self.commit()
+        saved = self.save("Clearer.")
+        self.statement("The first obligation holds.")
+        staged = self.commit(ledger=False, authored=_at(saved, 5))
+        self.statement("By hand.")
+        self.assertEqual(self.doubtful(), ([staged], True))
+
+    @covers(_TRACED)
+    def test_a_value_an_older_commit_holds_by_chance_proves_nothing(self) -> None:
+        """Criterion 4: the wanted change made again through gz, as the chore's guide says."""
+        self.commit()
+        old = self.statement("Wanted.")
+        self.commit(authored=_at(datetime.now(UTC).isoformat(), -30))
+        self.statement(old)
+        self.commit(authored=_at(datetime.now(UTC).isoformat(), -20))
+        self.save("Wanted.")
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
+        hand = self.commit()
+        self.assertEqual(self.named(), [hand])
+
+    @covers(_TRACED)
+    def test_gz_saves_over_a_change_never_take_its_blame(self) -> None:
+        """Criterion 5: two saves over the field, each committed, and another record's change."""
         self.repair()
         self.evidence("a")
         self.commit()
         self.set("work_packages", "oqe", ["a", "by hand"])
-        self.set("reqs", "statement", "By hand.")
+        self.statement("By hand.")
         made = self.commit("x\n\nTask: TASK-rp-0001-stamp-again-#1301", session="s-hand")
-        self.evidence("b")
-        self.commit("y\n\nTask: TASK-rp-0009-other", session="s-gz")
-        self.set("reqs", "statement", "Another by hand.", index=1)
+        for item in ("b", "c"):
+            self.evidence(item)
+            self.commit("y\n\nTask: TASK-rp-0009-other", session="s-gz")
+        self.statement("Another by hand.", index=1)
         self.commit("z", session="s-other")
         want = Maker(made, "TASK-rp-0001-stamp-again-#1301", _PACKAGE, "s-hand")
-        makers = {t.change.record: t.makers[0] for t in self.traced()}
-        self.assertEqual([makers[_PACKAGE], makers[_FIRST]], [want, want])
+        makers = {t.change.record: t.makers for t in self.traced()}
+        self.assertEqual([makers[_PACKAGE], makers[_FIRST]], [(want,), (want,)])
         message = self.traced()[-1].message
-        self.assertIn(f"commit {made[:12]}, package RP-0001-stamp, session s-hand", message)
+        self.assertIn(f"commit {made[:12]}, package {_PACKAGE}, session s-hand", message)
+
+    @covers(_TRACED)
+    def test_a_repaired_change_is_not_blamed_for_a_later_one(self) -> None:
+        """Criteria 5 and 7: repaired by hand and saved, or put back by gz itself."""
+        self.repair()
+        self.evidence("a")
+        self.commit()
+        self.set("work_packages", "oqe", [])
+        self.commit()
+        self.evidence("a")
+        self.set("work_packages", "oqe", ["by hand"])
+        self.assertEqual(self.named(), [])
+        hand = self.commit()
+        self.assertEqual(self.named(), [hand])
 
     @covers(_TRACED)
     def test_fields_changed_in_two_commits_are_traced_apart(self) -> None:
-        """Criterion 4."""
+        """Criterion 5."""
         self.repair()
         self.evidence("a")
         self.commit()
@@ -383,138 +589,164 @@ class TracedTests(FingerprintCase):
         found = {t.change.fields[0]: t.makers[0].commit for t in self.traced()}
         self.assertEqual(found, made)
 
+
+class TracedTests(TracedCase):
+    """What the report names once commits are placed."""
+
+    @covers(_TRACED)
+    def test_commits_whose_order_is_unknown_are_each_listed(self) -> None:
+        """Criterion 6: in the save's own second, their ledger not committed with them."""
+        self.commit()
+        saved = self.save("Clearer.")
+        self.statement("By hand.")
+        first = self.commit(ledger=False, authored=_at(saved))
+        self.assertEqual(self.doubtful(), ([first], True))
+        self.statement("By hand again.")
+        second = self.commit(ledger=False, authored=_at(saved))
+        self.assertEqual(self.doubtful(), ([second, first], True))
+        self.statement("By hand once more.")
+        certain = self.commit()
+        self.assertEqual(self.doubtful(), ([certain, second, first], False))
+
+    @covers(_TRACED)
+    def test_a_rebased_older_commit_is_listed_only_where_it_may_be_the_one(self) -> None:
+        """Criteria 4 and 6: its committer date moves past the save, its author date stays."""
+        early = _at(datetime.now(UTC).isoformat(), -60)
+        self.commit(ledger=False, authored=early)
+        self.save("Clearer.")
+        later = _at(datetime.now(UTC).isoformat(), 5)
+        env = {"date": later, "author": early}
+        _git(Path.cwd(), "commit", "-q", "--amend", "--no-edit", "--allow-empty", **env)
+        old = _git(Path.cwd(), "rev-parse", "HEAD")
+        self.statement("By hand.")
+        self.assertEqual(self.doubtful(), ([old], True))
+        # once a newer commit reads as fingerprinted, the older one cannot be the one
+        self.statement("Clearer.")
+        self.commit()
+        self.statement("By hand.")
+        hand = self.commit()
+        self.assertEqual(self.named(), [hand])
+
+    @covers(_TRACED)
+    def test_a_change_no_commit_shows_names_none(self) -> None:
+        """Criterion 7: the save committed and not, and a value set, changed and set back."""
+        self.commit(authored=_at(datetime.now(UTC).isoformat(), -90))
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
+        self.assertIn("No commit shows it.", self.traced()[0].message)
+        self.statement("The first obligation holds.")
+        for value, landed in (("A.", True), ("B.", True), ("A.", False)):
+            self.save(value)
+            if landed:
+                self.commit(ledger=False, authored=_at(datetime.now(UTC).isoformat(), -60))
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
+        hand = self.commit()
+        self.assertEqual(self.named(), [hand])
+
     @covers(_TRACED)
     def test_a_record_added_or_removed_is_traced(self) -> None:
-        """Criterion 4, on a whole record of each kind of file."""
+        """Criterion 8, on a file of each kind of verb."""
         self.repair()
         self.evidence("a")
         self.commit()
-        for kind, record in (("work_packages", _PACKAGE), ("reqs", "REQ-0004-stamp")):
+        for kind in ("work_packages", "reqs"):
             with self.subTest(kind):
-                taken: list[dict[str, Any]] = []
-                self.hand(kind, lambda held, taken=taken: taken.append(held.pop()))
+                path = _CATALOG / f"{kind}.json"
+                clean = path.read_bytes()
+                self.hand(kind, lambda held: held.__delitem__(0))
                 gone = self.commit()
-                (found,) = self.traced()
-                self.assertEqual((found.change.record, found.change.how), (record, "removed"))
-                self.assertEqual([maker.commit for maker in found.makers], [gone])
-                self.hand(kind, lambda held, taken=taken: held.append(taken[0]))
+                self.assertEqual(self.named(), [gone])
+                path.write_bytes(clean)
                 self.commit()
-                self.hand(kind, lambda held, taken=taken: held.append(taken[0]))
+                self.hand(kind, lambda held: held.append(dict(held[0])))
                 twice = self.commit()
-                self.assertEqual(self.maker(), Maker(twice, None, None, "s-1"))
-                self.hand(kind, lambda held: held.__delitem__(-1))
+                self.assertEqual(self.named(), [twice])
+                path.write_bytes(clean)
                 self.commit()
                 self.assertEqual(self.changes(), [])
 
     @covers(_TRACED)
-    def test_a_trailer_naming_no_package_is_shown_as_unknown(self) -> None:
-        """Criterion 5."""
+    def test_a_record_added_by_hand_is_traced_past_a_save_of_it(self) -> None:
+        """Criterion 8: gz changes one field of it, which adopts nothing."""
+        self.repair()
+        self.evidence("a")
         self.commit()
-        self.set("reqs", "statement", "By hand.")
+        new = "RP-0016-byhand"
+        self.hand("work_packages", lambda held: held.append({**held[0], "id": new, "issues": [2]}))
+        made = self.commit()
+        self.gz("wp", "initiate", new, "--operator-text", "open it")
+        self.evidence("b", new)
+        self.commit()
+        self.assertEqual(self.named(), [made])
+        self.hand("reqs", lambda held: held[0].update(extra="By hand."))
+        added = self.commit()
+        found = {t.change.path: t.makers[0].commit for t in self.traced()}
+        self.assertEqual(found[_path("reqs")], added)
+
+    @covers(_TRACED)
+    def test_a_record_removed_before_any_commit_names_none(self) -> None:
+        """Criterion 8."""
+        self.commit(authored=_at(datetime.now(UTC).isoformat(), -60))
+        self.gz("catalog", "req", "--outcome", _OUT, "--slug", "late", "--statement", "S.",
+                "--criterion", "s|o|e", "--kind", "BEHAVIOR")  # fmt: skip
+        self.hand("reqs", lambda held: held.__delitem__(-1))
+        self.assertEqual([c.how for c in self.changes()], ["removed"])
+        self.assertEqual(self.named(), [])
+
+    @covers(_TRACED)
+    def test_a_third_value_beside_an_unfinished_save_is_traced(self) -> None:
+        """Criterion 9: what the save found and what it intended both read as fingerprinted."""
+        self.commit()
+        with patch(_SWAP, side_effect=OSError("full")):
+            self.gz("catalog", "edit", _FIRST, "--field", "statement", "--value", "Clearer.",
+                    "--editor", "claude-code", "--approver", "g0", code=3)  # fmt: skip
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
+        hand = self.commit()
+        self.assertEqual(self.named(), [hand])
+        for known in ("The first obligation holds.", "Clearer."):
+            self.statement(known)
+            self.assertNotIn("statement", [f for c in self.changes() for f in c.fields])
+
+    @covers(_TRACED)
+    def test_a_package_the_ledger_ever_held_is_named_from_its_trailer(self) -> None:
+        """Criterion 10: one initiated, and a draft known by its fingerprints alone."""
+        self.repair()
+        self.evidence("a")
+        self.gz("wp", "new", "--kind", "work", "--slug", "draft", "--outcome", _OUT,
+                "--initial-conditions", "NA", "--procedure", "NA", "--test-and-inspection", "NA",
+                "--system-restoration", "NA")  # fmt: skip
+        self.commit()
+        self.hand("work_packages", lambda held: held.clear())
+        self.commit("x\n\nTask: TASK-wp-0002-draft-cleanup")
+        packages = {maker.package for found in self.traced() for maker in found.makers}
+        self.assertEqual(packages, {"WP-0002-draft"})
+        self.commit("amended")
+        _git(Path.cwd(), "reset", "-q", "--soft", "HEAD~2")
+        self.commit("x\n\nTask: TASK-rp-0001-stamp-#1301")
+        packages = {maker.package for found in self.traced() for maker in found.makers}
+        self.assertEqual(packages, {_PACKAGE})
+
+    @covers(_TRACED)
+    def test_a_trailer_naming_no_package_is_shown_as_unknown(self) -> None:
+        """Criterion 11."""
+        self.commit()
+        self.statement("By hand.")
         self.commit("x\n\nTask: TASK-gz-git-sync")
         self.assertIn("package unknown (TASK-gz-git-sync), session s-1", self.traced()[0].message)
 
     @covers(_TRACED)
-    def test_an_uncommitted_change_names_no_commit(self) -> None:
-        """Criterion 6: committed before the change, and with gz's own save uncommitted too."""
-        self.commit()
-        self.set("reqs", "statement", "By hand.")
-        self.assertIsNone(self.maker())
-        self.assertIn("It is not committed yet.", self.traced()[0].message)
-        self.repair()
-        self.evidence("a")
-        self.set("work_packages", "procedure", "By hand.")
-        self.assertEqual([(t.makers, t.in_doubt) for t in self.traced()], [((), False)] * 2)
-
-    @covers(_TRACED)
-    def test_two_changes_in_the_bookings_own_second_name_the_first(self) -> None:
-        """Criterion 4: Git's whole second cannot order them; the booked commits can."""
-        self.edit(_FIRST, "statement", "Clearer.")
-        booked = _rows("catalog_edited")[-1]["ts"]
-        self.commit(date=booked)
-        self.set("reqs", "statement", "By hand.")
-        first = self.commit(session="s-2", date=booked)
-        self.set("reqs", "statement", "By hand again.")
-        self.commit(session="s-3", date=booked)
-        self.assertEqual(self.maker(), Maker(first, None, None, "s-2"))
-
-    @covers(_TRACED)
-    def test_a_commit_unbooked_in_the_bookings_own_second_is_still_named(self) -> None:
-        """Criteria 3 and 4: an older commit that reads as booked settles the doubt."""
-        self.edit(_FIRST, "statement", "Clearer.")
-        booked = _rows("catalog_edited")[-1]["ts"]
-        self.commit(date=booked)
-        self.set("reqs", "statement", "By hand.")
-        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
-            first = self.commit(session="s-2", date=booked)
-        self.set("reqs", "statement", "By hand again.")
-        self.commit(session="s-3", date=booked)
-        self.assertEqual(self.maker(), Maker(first, None, None, None))
-
-    @covers(_TRACED)
-    def test_commits_whose_order_is_unknown_are_each_listed(self) -> None:
-        """Criterion 4 and departure DFS-3: the saved form was never committed."""
-        self.commit()
-        self.edit(_FIRST, "statement", "Clearer.")
-        booked = _rows("catalog_edited")[-1]["ts"]
-        self.set("reqs", "statement", "By hand.")
-        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
-            first = self.commit(session="s-2", date=booked)
-        (alone,) = self.traced()
-        self.assertEqual(alone.makers[0].commit, first)
-        self.assertTrue(alone.in_doubt and alone.uncommitted)
-        self.assertIn("or it is not committed yet", alone.message)
-        self.set("reqs", "statement", "By hand again.")
-        second = self.commit(session="s-3", date=booked)
-        (found,) = self.traced()
-        self.assertEqual([m.commit for m in found.makers][:2], [second, first])
-        self.assertEqual((found.in_doubt, found.uncommitted), (True, False))
-        self.assertIn("order against gz's last save unknown", found.message)
-        self.assertIn(f"commit {first[:12]}, package unknown, session unknown", found.message)
-
-    @covers(_TRACED)
-    def test_a_draft_package_removed_by_hand_is_named_from_its_trailer(self) -> None:
-        """Criterion 4: it has no row but its save's fingerprints."""
-        draft = {"id": "RP-0016-draft", "issues": [1302]}
-        self.repair()
-        self.hand("work_packages", lambda held: held.append({**held[0], **draft}))
-        self.evidence("a")
-        self.commit()
-        self.hand("work_packages", lambda held: held.__delitem__(-1))
-        self.commit("x\n\nTask: TASK-rp-0016-draft-cleanup")
-        maker = self.maker()
-        self.assertEqual(maker and maker.package, "RP-0016-draft")
-
-    @covers(_TRACED)
-    def test_a_package_removed_by_hand_is_named_from_its_trailer(self) -> None:
-        """Criterion 4."""
-        self.repair()
-        self.evidence("a")
-        self.commit()
-        self.hand("work_packages", lambda held: held.clear())
-        gone = self.commit("x\n\nTask: TASK-rp-0001-stamp-#1301")
-        self.assertEqual(self.maker(), Maker(gone, "TASK-rp-0001-stamp-#1301", _PACKAGE, "s-1"))
-
-    @covers(_TRACED)
     def test_a_change_made_again_names_the_commit_that_made_it_again(self) -> None:
-        """Criterion 7."""
+        """Criterion 12."""
         self.commit()
-        old = self.set("reqs", "statement", "By hand.")
+        old = self.statement("By hand.")
         self.commit()
-        self.set("reqs", "statement", old)
+        self.statement(old)
         self.commit()
-        self.set("reqs", "statement", "By hand.")
-        again = self.commit(session="s-2")
-        self.assertEqual(self.maker(), Maker(again, None, None, "s-2"))
-
-    @covers(_TRACED)
-    def test_a_save_and_a_hand_change_committed_together_name_that_commit(self) -> None:
-        """Criterion 4: no commit ever held the booked form."""
-        self.commit()
-        self.edit(_FIRST, "statement", "Clearer.")
-        self.set("reqs", "statement", "By hand.")
-        both = self.commit(session="s-2")
-        self.assertEqual(self.maker(), Maker(both, None, None, "s-2"))
+        self.statement("By hand.")
+        self.assertEqual(self.named(), [])
+        self.assertEqual([self.commit(session="s-2")], self.named())
 
 
 def _hand_order(field: str) -> None:

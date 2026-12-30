@@ -2404,10 +2404,18 @@
         }
       }
     },
-    "catalog_file_saved": {
+    "catalog_file_saving": {
       "required": [
         "records"
       ],
+      "properties": {
+        "records": {
+          "type": "object"
+        }
+      }
+    },
+    "catalog_file_saved": {
+      "required": [],
       "properties": {
         "records": {
           "type": "object"

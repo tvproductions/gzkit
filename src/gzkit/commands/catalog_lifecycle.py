@@ -227,6 +227,7 @@ def _refuse_unretired(outcome: str, exc: Exception) -> NoReturn:
 def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool) -> None:
     config = ensure_initialized()
     root = get_project_root()
+    ledger = Ledger(root / config.paths.ledger)
 
     def prepare(reading: Ledger) -> Withdrawal:
         catalog = read_catalog(root)
@@ -243,12 +244,12 @@ def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool)
 
     def write(name: str) -> None:
         try:
-            set_record_field(root, "outcomes", name, "retired", value=True)
+            set_record_field(root, "outcomes", name, "retired", value=True, ledger=ledger)
         except (OSError, KeyError) as exc:
             _refuse_unretired(name, exc)
 
     try:
-        event = book_withdrawal(Ledger(root / config.paths.ledger), prepare, then=write)
+        event = book_withdrawal(ledger, prepare, then=write)
     except CatalogLedgerError as exc:
         msg = f"{exc} REQ-0027 rules the withdrawal. {_WITHDRAW_RECOVER}"
         raise PolicyBreachError(msg) from exc
@@ -315,13 +316,13 @@ def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
         named.append(name)
         if _withdrawal_to_write(root, reading, name):
             try:
-                set_record_field(root, "outcomes", name, "retired", value=True)
+                set_record_field(root, "outcomes", name, "retired", value=True, ledger=reading)
             except OSError as exc:
                 _refuse_unretired(name, exc)
             written.append("retired")
         return named if written else [], named
 
-    finished = book_resume(Ledger(root / config.paths.ledger), resume, lambda: stored_entries(root))
+    finished = book_resume(Ledger(root / config.paths.ledger), resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "written": written, "finished": finished})
@@ -459,7 +460,8 @@ def _approve(
 
     def write(asked: Approval) -> None:
         approved.append(asked)
-        set_record_field(root, "outcomes", asked.outcome, "specification", asked.specification)
+        value = asked.specification
+        set_record_field(root, "outcomes", asked.outcome, "specification", value, ledger=ledger)
 
     try:
         booked = book_approval(ledger, prepare, then=write)
@@ -501,11 +503,11 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
             msg = f"{held.id} has no approval on the ledger; only a booked approval is resumed."
             raise PolicyBreachError(msg)
         path = str(approval["specification"])
-        if set_record_field(root, "outcomes", held.id, "specification", path):
+        if set_record_field(root, "outcomes", held.id, "specification", path, ledger=reading):
             written.append(path)
         return named if written else [], named
 
-    finished = book_resume(ledger, resume, lambda: stored_entries(root))
+    finished = book_resume(ledger, resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"outcome": named[0], "written": written, "finished": finished})

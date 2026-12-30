@@ -42,7 +42,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CatalogReq, Criterion
-from gzkit.models.catalog_store import RecordConflictError, stored_entries, write_records
+from gzkit.models.catalog_store import RecordConflictError, write_records
 from gzkit.req_store import next_req_id
 
 _SLUG = re.compile(f"^{SLUG_BODY}$")
@@ -159,7 +159,7 @@ def _admit(
 
     def write(req: CatalogReq) -> None:
         written.append(req)
-        write_records(root, "reqs", [req.model_dump(mode="json")])
+        write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
 
     try:
         book_req_admission(ledger, prepare, then=write)
@@ -203,10 +203,10 @@ def _resume(req: str, *, as_json: bool) -> None:
                     "Nothing was written; repair the store and re-run the resume."
                 )
                 raise PolicyBreachError(msg)
-            restored.extend(write_records(root, "reqs", [record]))
+            restored.extend(write_records(root, "reqs", [record], reading))
         return restored, named
 
-    finished = book_resume(ledger, resume, lambda: stored_entries(root))
+    finished = book_resume(ledger, resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"req": named[0], "restored": restored, "finished": finished})

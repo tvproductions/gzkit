@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple
@@ -21,7 +22,7 @@ from gzkit.ledger_corrections import LEDGER_SCHEMA, evidence_events, live_events
 from gzkit.obpi_lifecycle import fold_renames
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Generator, Sequence
 
 #: Backward scan block for :meth:`Ledger.restore_record_boundary`. The trailing
 #: segment is at most ONE row, and rows run a few hundred bytes, so the first
@@ -455,6 +456,8 @@ class Ledger:
         #: instance, so a process that inherits an uncommitted file re-commits
         #: it rather than trusting it.
         self._entry_committed = False
+        #: Whether an act of this instance holds the write lock now.
+        self._held = False
         self._cached_events: list[LedgerEvent] | None = None
         self._cached_graph: dict[str, dict[str, Any]] | None = None
         self._replay_manifest: LedgerReplayManifest | None = None
@@ -690,7 +693,8 @@ class Ledger:
         *finish* composes the rows that say *then* ended, booked after it under the same lock;
         a *then* that raises books none (REQ-0028).
 
-        Neither *compose*, *then* nor *finish* may write to this ledger: the lock is not re-entrant.
+        *compose*, *then* and *finish* write to this ledger through :meth:`append_held` alone: the
+        lock is not re-entrant.
 
         Args:
             compose: Reads the ledger and returns the act's typed events, possibly none.
@@ -702,7 +706,7 @@ class Ledger:
 
         """
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with exclusive_file_lock(self.path):
+        with exclusive_file_lock(self.path), self._holding():
             self._invalidate_cache()
             events = list(compose(self))
             rows = [ledger_row(event) for event in events]
@@ -719,6 +723,36 @@ class Ledger:
                 self._write_locked(*_payloads(closing))
         self._invalidate_cache()
         return booked
+
+    @contextmanager
+    def _holding(self) -> Generator[None]:
+        """Mark this instance as the holder of the write lock, for :meth:`append_held`."""
+        self._held = True
+        try:
+            yield
+        finally:
+            self._held = False
+
+    def append_held(self, event: BaseModel) -> str:
+        """Book one row from inside an act this instance is booking, under the act's own lock.
+
+        A catalog save books its intent before it writes a file and its end after (REQ-0035),
+        which rows composed at the act's edges cannot say.
+
+        Returns:
+            The ``ts`` the ledger committed.
+
+        Raises:
+            RuntimeError: No act of this instance holds the lock.
+
+        """
+        if not self._held:
+            msg = "append_held books a row inside book_checked_act; no act holds the lock."
+            raise RuntimeError(msg)
+        payloads, stamped = _payloads([ledger_row(event)])
+        self._write_locked(payloads, stamped)
+        self._invalidate_cache()
+        return str(payloads[0]["ts"])
 
     def append_many(self, events: Sequence[LedgerEvent]) -> list[LedgerEvent]:
         """Append the events of one act as ONE write: one lock, one fsync, one rollback.

@@ -2088,22 +2088,41 @@ class CatalogWriteFinishedEvent(_EventBase):
     ] = Field(..., min_length=1, description="The outcomes and requirements written")
 
 
-class CatalogFileSavedEvent(_EventBase):
-    """catalog_file_saved event — a gz save's fingerprints (REQ-0032).
+_GZ_WRITTEN_FILE = (
+    r"^data/catalog/"
+    r"(?:capabilities|outcomes|reqs|orders|work_packages|return_to_service)\.json$"
+)
 
-    Booked under one lock with the write, for the catalog files whose records no other event
-    carries whole. ``records`` gives each field the save wrote its fingerprint, or null where
-    it dropped the field; a field found changed outside gz is left out, so its old fingerprint
-    stands. ``id`` is the file's path.
+
+class CatalogFileSavingEvent(_EventBase):
+    """catalog_file_saving event — what a gz save is about to write (REQ-0035).
+
+    Booked before the file is written, under the save's own lock. ``records`` gives each field
+    the save changes its fingerprint as found and as it will be, null where the field is not
+    there. A file's first save names every field it holds. With no `catalog_file_saved` naming
+    its ``ts``, the save did not finish. ``id`` is the file's path.
+    """
+
+    event: Literal["catalog_file_saving"]
+    id: str = Field(..., pattern=_GZ_WRITTEN_FILE)
+    records: dict[str, dict[str, tuple[str | None, str | None]]] = Field(
+        ..., description="Each record's fields, by id, with their fingerprints before and after"
+    )
+
+
+class CatalogFileSavedEvent(_EventBase):
+    """catalog_file_saved event — a gz save's file is in place (REQ-0035).
+
+    ``saving`` is the ``ts`` of the `catalog_file_saving` it ends. A row booked before
+    REQ-0035 has none: it is a finished save by itself, ``records`` its fingerprints as left.
+    ``id`` is the file's path.
     """
 
     event: Literal["catalog_file_saved"]
-    id: str = Field(
-        ...,
-        pattern=r"^data/catalog/(?:capabilities|orders|work_packages|return_to_service)\.json$",
-    )
+    id: str = Field(..., pattern=_GZ_WRITTEN_FILE)
+    saving: str | None = Field(None, description="The ts of the row that announced the save")
     records: dict[str, dict[str, str | None]] = Field(
-        ..., description="Each record's fields written, by id, with their fingerprints"
+        default_factory=dict, description="On a row before REQ-0035, the fields the save wrote"
     )
 
 
@@ -3508,6 +3527,7 @@ TypedLedgerEvent = Annotated[
     | CatalogReqAdmittedEvent
     | CatalogEditedEvent
     | CatalogWriteFinishedEvent
+    | CatalogFileSavingEvent
     | CatalogFileSavedEvent
     | RepairReqStartedEvent
     | RepairReqStartAcceptedEvent

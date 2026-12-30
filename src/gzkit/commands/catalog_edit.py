@@ -329,13 +329,14 @@ def _resume_edit(record: str, *, as_json: bool) -> None:
             return [], named
         kind = "outcomes" if gap.model is Outcome else "reqs"
         try:
-            set_record_fields(root, kind, name, {f: form.record.get(f) for f in gap.fields})
+            fields = {f: form.record.get(f) for f in gap.fields}
+            set_record_fields(root, kind, name, fields, ledger=reading)
         except OSError as exc:
             _refuse_unwritten(name, exc)
         written.extend(gap.fields)
         return named, named
 
-    finished = book_resume(ledger, resume, lambda: stored_entries(root))
+    finished = book_resume(ledger, resume, root)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     if as_json:
         fmt.emit({"record": named[0], "written": written, "finished": finished})
@@ -420,7 +421,7 @@ def _edit(
     def write(edit: CatalogEdit) -> None:
         kind = "outcomes" if edit.staged.outcome_named(edit.subject) else "reqs"
         try:
-            set_record_fields(root, kind, edit.subject, written[0])
+            set_record_fields(root, kind, edit.subject, written[0], ledger=ledger)
         except (OSError, KeyError) as exc:
             _refuse_unwritten(edit.subject, exc)
 

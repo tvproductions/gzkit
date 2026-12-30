@@ -98,7 +98,10 @@ def only_finishes_added(case: unittest.TestCase, before: bytes) -> None:
     now = _LEDGER.read_bytes()
     case.assertTrue(now.startswith(before))
     added = [json.loads(line) for line in now[len(before) :].splitlines() if line]
-    case.assertEqual([row["event"] for row in added], ["catalog_write_finished"] * len(added))
+    # REQ-0035: the save's own rows, before and after each file, are neither act nor finish.
+    saves = {"catalog_file_saving", "catalog_file_saved"}
+    acts = [row["event"] for row in added if row["event"] not in saves]
+    case.assertEqual(acts, ["catalog_write_finished"] * len(acts))
 
 
 def _drop(*names: str) -> None:

@@ -53,12 +53,17 @@ CATALOG_FILES: dict[str, str] = {
     "return_to_service": "catalog/return_to_service.json",
 }
 
-#: The files gz writes whose saves book a fingerprint per field (REQ-0032).
-FINGERPRINTED = ("capabilities", "orders", "work_packages", "return_to_service")
-#: The files gz writes whose records' forms the ledger books whole.
-BOOKED_WHOLE = ("outcomes", "reqs")
-#: The six files' paths from the project root. No gz command writes the others.
-GZ_WRITTEN = frozenset(f"data/{CATALOG_FILES[kind]}" for kind in (*FINGERPRINTED, *BOOKED_WHOLE))
+#: The six files gz writes. No gz command writes the others (operator, 2026-12-29: "A").
+GZ_WRITTEN_KINDS = (
+    "capabilities",
+    "outcomes",
+    "reqs",
+    "orders",
+    "work_packages",
+    "return_to_service",
+)
+#: Their paths from the project root.
+GZ_WRITTEN = frozenset(f"data/{CATALOG_FILES[kind]}" for kind in GZ_WRITTEN_KINDS)
 
 #: The forward rule's registry, read beside the catalog but not part of it.
 DELIVERY_EVENTS_FILE = "catalog/delivery_events.json"
