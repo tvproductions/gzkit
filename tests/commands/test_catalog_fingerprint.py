@@ -8,7 +8,6 @@ import os
 import re
 import subprocess
 import sys
-import threading
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -397,33 +396,23 @@ class SavedTests(NoticedCase):
         self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
-    def test_a_save_waits_for_a_check_that_is_reading(self) -> None:
-        """Criterion 3: no save lands between the reading of the ledger and of the files."""
+    def test_a_save_that_lands_while_the_check_reads_is_no_outside_change(self) -> None:
+        """Criterion 3: the check reads again until nothing moved, and leaves no file behind."""
         self.edit(_FIRST, "statement", "Clear.")
-        replay, saving = catalog_store.saved_files, threading.Event()
+        replay, waiting = catalog_store.saved_files, ["Clearer.", "Clearest."]
 
-        def edit() -> None:
-            saving.set()
-            catalog_store.project_ledger(Path.cwd()).book_checked_act(
-                lambda _reading: [],
-                then=lambda _booked: landed.append(True),
-            )
-
-        landed: list[bool] = []
-        thread = threading.Thread(target=edit)
-
-        def slow(ledger: Ledger) -> dict[str, catalog_store.SavedFile]:
+        def interrupted(ledger: Ledger) -> dict[str, catalog_store.SavedFile]:
             files = replay(ledger)
-            thread.start()
-            saving.wait(5)
-            thread.join(0.2)
-            self.assertEqual(landed, [])
+            if waiting:
+                self.edit(_FIRST, "statement", waiting.pop(0))
             return files
 
-        with patch("gzkit.governance.trust_audits.catalog.saved_files", slow):
-            self.assertEqual(self.changes(), [])
-        thread.join(5)
-        self.assertEqual(landed, [True])
+        Path(".gzkit/ledger.jsonl.lock").unlink()
+        self.assertEqual(self.changes(), [])
+        self.assertFalse(Path(".gzkit/ledger.jsonl.lock").exists())
+        with patch("gzkit.governance.trust_audits.catalog.saved_files", interrupted):
+            self.assertEqual(self.reading()[:2], ((), ()))
+        self.assertEqual(waiting, [])
 
     @covers(_NOTICED)
     def test_a_save_that_did_not_finish_says_so_and_is_settled(self) -> None:

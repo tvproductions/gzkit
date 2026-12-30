@@ -35,7 +35,7 @@ from gzkit.models.catalog import CATALOG_FILES, Catalog, load_catalog
 from gzkit.registries import RegistryError, load_registry, registry_path
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Generator, Mapping, Sequence
+    from collections.abc import Callable, Collection, Generator, Mapping, Sequence
     from pathlib import Path
 
     from gzkit.ledger import LedgerEvent
@@ -215,15 +215,47 @@ def _changed(
     return changed
 
 
-def save_file(root: Path, kind: str, records: Sequence[Entry], ledger: Ledger) -> None:
+#: How often a write starts over on a file that keeps changing under it.
+_TRIES = 10
+
+
+def save_file(
+    root: Path, kind: str, wanted: Callable[[list[Entry]], list[Entry]], ledger: Ledger
+) -> None:
     """Write one catalog file, keeping its `_doc`, between the save's two rows (REQ-0035).
 
-    Called inside an act *ledger* is booking, under its one lock. Each attempt is a save of its
-    own, one that failed before and is tried again included. A save that changes no field books
-    none, and a file that reads as wanted already is not written again.
+    Called inside an act *ledger* is booking, under its one lock. *wanted* takes the records the
+    file holds and returns those it should. No lock binds an editor, so the file is read once
+    more before it is replaced, and a write that finds it changed starts over from what it holds
+    now: only the system's own rename stands between that reading and the new file. Each attempt
+    is a save of its own, one that failed before and is tried again included. A save that changes
+    no field books none, and a file that reads as wanted already is not written again.
+
+    Raises:
+        StoreConflictError: The file kept changing, and was not written.
+
     """
+    path = registry_path(root, CATALOG_FILES[kind])
+    for _ in range(_TRIES):
+        held = path.read_bytes()
+        found = catalog_entries(root, kind)
+        try:
+            records = wanted(found)
+        except StoreConflictError:
+            _end_attempts(root, kind, ledger)
+            raise
+        if path.read_bytes() == held and _attempt(root, kind, (held, found, records), ledger):
+            return
+    _end_attempts(root, kind, ledger)
+    raise StoreConflictError(catalog_path(kind), "the file")
+
+
+def _attempt(
+    root: Path, kind: str, change: tuple[bytes, list[Entry], list[Entry]], ledger: Ledger
+) -> bool:
+    """Write a file once; say whether it still held what the change was made from."""
+    held, found, records = change
     path = catalog_path(kind)
-    found = catalog_entries(root, kind)
     before = {record_name(entry): entry for entry in found}
     after = {record_name(entry): entry for entry in records}
     changed = _changed(saved_files(ledger).get(path), before, after)
@@ -236,11 +268,22 @@ def save_file(root: Path, kind: str, records: Sequence[Entry], ledger: Ledger) -
             created=tuple(name for name in changed if name in after and name not in before),
         )
         saving = ledger.append_held(announced)
-    if list(records) != found:
-        _swap_in(root, kind, {**load_registry(root, CATALOG_FILES[kind]), kind: list(records)})
+    if records != found:
+        payload = {**json.loads(held), kind: records}
+        if not _swap_in(root, kind, payload, held):
+            return False
     if saving is not None:
         ended = CatalogFileSavedEvent(event="catalog_file_saved", id=path, saving=saving)
         ledger.append_held(ended)
+    return True
+
+
+def _end_attempts(root: Path, kind: str, ledger: Ledger) -> None:
+    """Settle an attempt given up, so a write refused leaves no save said to be unfinished."""
+    saved = saved_files(ledger).get(catalog_path(kind))
+    if saved is not None and saved.unfinished is not None:
+        entries = catalog_entries(root, kind)
+        _attempt(root, kind, (b"", entries, entries), ledger)
 
 
 def settle_saves(root: Path, ledger: Ledger) -> None:
@@ -249,9 +292,7 @@ def settle_saves(root: Path, ledger: Ledger) -> None:
     Called by a resume, inside its act, once what the store lacked is written.
     """
     for kind in ("outcomes", "reqs"):
-        saved = saved_files(ledger).get(catalog_path(kind))
-        if saved is not None and saved.unfinished is not None:
-            save_file(root, kind, catalog_entries(root, kind), ledger)
+        _end_attempts(root, kind, ledger)
 
 
 class StoreConflictError(TransientError):
@@ -298,18 +339,22 @@ def save_store(
             lambda _reading: [], then=lambda _booked: save_store(root, kind, base, staged, opened)
         )
         return
-    changes = _command_changes(_dumped(base, kind), _dumped(staged, kind))
-    held: dict[str, list[Entry]] = {}
-    for entry in catalog_entries(root, kind):
-        held.setdefault(record_name(entry), []).append(entry)
-    _refuse_conflicts(kind, _dumped(base, kind), _dumped(load_catalog(root), kind), changes)
-    wanted = _dumped(staged, kind)
-    records = [
-        {**entry, **changes.get(name, {})}
-        for name in dict.fromkeys([*wanted, *held])
-        for entry in held.get(name, [{}] if name in changes else [])
-    ]
-    save_file(root, kind, records, ledger)
+    read, wanted = _dumped(base, kind), _dumped(staged, kind)
+    changes = _command_changes(read, wanted)
+
+    def merged(entries: list[Entry]) -> list[Entry]:
+        """Put the command's fields on the records as the file holds them now."""
+        _refuse_conflicts(kind, read, _dumped(load_catalog(root), kind), changes)
+        held: dict[str, list[Entry]] = {}
+        for entry in entries:
+            held.setdefault(record_name(entry), []).append(entry)
+        return [
+            {**entry, **changes.get(name, {})}
+            for name in dict.fromkeys([*wanted, *held])
+            for entry in held.get(name, [{}] if name in changes else [])
+        ]
+
+    save_file(root, kind, merged, ledger)
 
 
 def _dumped(catalog: Catalog, kind: str) -> dict[str, Entry]:
@@ -344,11 +389,17 @@ def _refuse_conflicts(
             raise StoreConflictError(catalog_path(kind), name, moved)
 
 
-def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
+def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes) -> bool:
     """Stage the file beside itself, force it to disk, swap it in and commit the entry.
+
+    The file is swapped only while it holds *held*, read once the staged one is on disk.
 
     Synced before the rename, so a power loss never leaves the store empty in place of the
     records the writer did not touch (the Path 1 review, 2026-12-21).
+
+    Returns:
+        True once swapped; False when the file had changed, and nothing was written.
+
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
     staging = path.with_name(f"{path.name}.tmp")
@@ -357,8 +408,12 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:
         handle.write(text)
         handle.flush()
         os.fsync(handle.fileno())
+    if path.read_bytes() != held:
+        staging.unlink()
+        return False
     staging.replace(path)
     commit_directory_entry(path.parent)
+    return True
 
 
 def stored_entries(project_root: Path) -> list[dict[str, Any]]:
@@ -388,24 +443,26 @@ def write_records(
     """Insert each record the file does not hold, keeping every other record as it stands.
 
     Returns:
-        The ids inserted; a record already held in the same form is kept and not counted.
-
-    Raises:
-        RecordConflictError: A record's id is held in another form; nothing is written.
+        The ids inserted; a record already held in the same form is kept and not counted. One
+        held in another form raises `RecordConflictError`, and nothing is written.
 
     """
-    payload = dict(load_registry(project_root, CATALOG_FILES[kind]))
-    held = list(payload.get(kind) or [])
-    by_id = {str(entry.get("id")): entry for entry in held}
-    conflicts = [
-        str(r["id"]) for r in records if str(r["id"]) in by_id and by_id[str(r["id"])] != r
-    ]
-    if conflicts:
-        raise RecordConflictError(kind, conflicts)
-    inserted = [dict(r) for r in records if str(r["id"]) not in by_id]
-    if inserted:
-        save_file(project_root, kind, [*held, *inserted], ledger)
-    return tuple(str(r["id"]) for r in inserted)
+    inserted: list[str] = []
+
+    def with_records(entries: list[Entry]) -> list[Entry]:
+        by_id = {str(entry.get("id")): entry for entry in entries}
+        names = [str(r["id"]) for r in records]
+        if conflicts := [
+            name for name, r in zip(names, records, strict=True) if by_id.get(name, r) != r
+        ]:
+            raise RecordConflictError(kind, conflicts)
+        new = [dict(r) for r in records if str(r["id"]) not in by_id]
+        inserted[:] = [str(r["id"]) for r in new]
+        return [*entries, *new]
+
+    if with_records(catalog_entries(project_root, kind)) and inserted:
+        save_file(project_root, kind, with_records, ledger)
+    return tuple(inserted)
 
 
 def set_record_field(
@@ -431,21 +488,22 @@ def set_record_fields(
     """Set fields on one record in one write, keeping every other record and field.
 
     Returns:
-        True when a field changed; False when each already held its value.
-
-    Raises:
-        KeyError: The file holds no record with the id; nothing is written.
+        True when a field changed; False when each already held its value. A record the file
+        does not hold raises `KeyError`, and nothing is written.
 
     """
-    payload = dict(load_registry(project_root, CATALOG_FILES[kind]))
-    held = list(payload.get(kind) or [])
-    index = next((i for i, entry in enumerate(held) if entry.get("id") == record_id), None)
-    if index is None:
-        msg = f"data/{CATALOG_FILES[kind]} holds no record {record_id}."
-        raise KeyError(msg)
-    changed = {**held[index], **fields}
-    if changed == held[index]:
-        return False
-    held[index] = changed
-    save_file(project_root, kind, held, ledger)
-    return True
+    changed: list[bool] = []
+
+    def with_fields(entries: list[Entry]) -> list[Entry]:
+        index = next((i for i, entry in enumerate(entries) if entry.get("id") == record_id), None)
+        if index is None:
+            msg = f"data/{CATALOG_FILES[kind]} holds no record {record_id}."
+            raise KeyError(msg)
+        entry = {**entries[index], **fields}
+        changed[:] = [entry != entries[index]]
+        return [*entries[:index], entry, *entries[index + 1 :]]
+
+    with_fields(catalog_entries(project_root, kind))
+    if changed[0]:
+        save_file(project_root, kind, with_fields, ledger)
+    return changed[0]

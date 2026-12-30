@@ -1363,8 +1363,8 @@ class UnfinishedSave(NamedTuple):
 class Reading(NamedTuple):
     """The outside changes, the saves unfinished, and the files with no fingerprint yet.
 
-    ``saved`` and ``entries`` are the saves and the records they were read from, one state of
-    both, which the trace reads too.
+    ``saved``, ``entries`` and ``head`` are the saves, the records and the commit they were read
+    at, one state of all three, which the trace reads too. ``head`` is None where Git names none.
     """
 
     changes: tuple[OutsideChange, ...]
@@ -1372,6 +1372,7 @@ class Reading(NamedTuple):
     unmarked: tuple[str, ...]
     saved: Mapping[str, SavedFile]
     entries: Mapping[str, list[Entry]]
+    head: str | None
 
 
 def _record_change(
@@ -1409,20 +1410,60 @@ def _file_changes(path: str, entries: list[Entry], saved: SavedFile) -> list[Out
     return [*twice, *(change for change in found if change is not None)]
 
 
+class MovingCatalogError(RuntimeError):
+    """The catalog, its ledger or its history changed at every reading of them."""
+
+
+#: How often the check reads again when something moved while it read.
+_READINGS = 20
+
+type _State = tuple[str | None, dict[str, SavedFile], dict[str, list[Entry]]]
+
+
+def _one_state(root: Path) -> _State:
+    """Read Git's head, the saves and the files as they stood at one moment.
+
+    It takes no lock, which would leave a file behind and hold up a save. Every save books a row
+    before it writes a file, so where the head, the saves and the files read the same before and
+    after, nothing landed between them.
+
+    Returns:
+        The head, the saves and the files' records.
+
+    Raises:
+        MovingCatalogError: Something moved at every reading.
+
+    """
+
+    def read() -> _State:
+        try:
+            named = _git(root, "rev-parse", "--verify", "--quiet", "HEAD")
+        except GitUnreadableError:
+            head = None
+        else:
+            head = named.stdout.strip() or None
+        saved = saved_files(project_ledger(root))
+        entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
+        return head, saved, entries
+
+    state = read()
+    for _ in range(_READINGS):
+        again = read()
+        if again == state:
+            return state
+        state = again
+    msg = "the catalog changed each time it was read; run the check again"
+    raise MovingCatalogError(msg)
+
+
 def read_outside_changes(root: Path) -> Reading:
     """Compare the six files with what gz's saves left; reads alone, writes nothing (REQ-0035).
-
-    The ledger and the files are read under the lock every save holds, so no save lands between
-    the two readings.
 
     Returns:
         The outside changes, the saves unfinished, and the files no save has fingerprinted.
 
     """
-    ledger = project_ledger(root)
-    with ledger.reading():
-        saved = saved_files(ledger)
-        entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
+    head, saved, entries = _one_state(root)
     return Reading(
         tuple(
             change
@@ -1438,6 +1479,7 @@ def read_outside_changes(root: Path) -> Reading:
         tuple(path for path in entries if path not in saved),
         saved,
         entries,
+        head,
     )
 
 
@@ -1577,6 +1619,7 @@ class _Tracer:
         self._root = root
         self._ledger = ledger.path.relative_to(root).as_posix()
         self._files = reading.saved
+        self._head = reading.head or "HEAD"
         self._sessions = {
             (row.extra["path"], row.extra["commit"]): row.extra.get("session")
             for row in ledger.query(event_type="artifact_edited")
@@ -1617,7 +1660,7 @@ class _Tracer:
         """
         if path not in self._history:
             form = "--format=%H%x1f%aI%x1f%cI%x1f%(trailers:key=Task,valueonly,separator=%x2C)"
-            log = _git(self._root, "log", form, "HEAD", "--", path)
+            log = _git(self._root, "log", form, self._head, "--", path)
             if log.returncode != 0:
                 msg = f"`git log` exited {log.returncode}: {log.stderr.strip()}"
                 raise GitUnreadableError(msg)

@@ -253,7 +253,7 @@ def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
 
 
 def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
-    """Book a commit and its session for each catalog file gz writes that it changed (REQ-0033).
+    """Book a commit and its session for each catalog file gz writes that it changed (REQ-0036).
 
     Agents commit under the operator's identity, so the ledger alone says which session made
     a commit; the message gains nothing (operator, 2026-12-29: "A"). Unlike the backstop above,
@@ -263,12 +263,13 @@ def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
         The paths booked; empty when the commit changed none of the files, or is booked already.
 
     """
-    listed = ["diff-tree", "--no-commit-id", "-r", "--root", "--relative", "--name-only", rev]
+    # Another commit may move the head while this runs, so one id names both files and row.
+    commit = _git(["rev-parse", rev], root).strip()
+    listed = ["diff-tree", "--no-commit-id", "-r", "--root", "--relative", "--name-only", commit]
     changed = {line.strip() for line in _git(listed, root).splitlines()} & GZ_WRITTEN
     ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
     if not changed or not ledger_path.exists():
         return []
-    commit = _git(["rev-parse", rev], root).strip()
     session = harness_session_id()
 
     def unbooked(reading: Ledger) -> list[ArtifactEditedEvent]:
