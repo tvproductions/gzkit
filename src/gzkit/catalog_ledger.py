@@ -395,19 +395,6 @@ def booked_times(ledger: Ledger) -> dict[str, dict[str, str]]:
     return times
 
 
-def form_before(ledger: Ledger, act: LedgerEvent) -> dict[str, Any] | None:
-    """Read a record's booked form as it stood before one act, for a save not yet finished.
-
-    Returns:
-        The form, or None where the act is the record's first.
-
-    """
-    name = str(act.extra[_NAMED_IN[act.event]])
-    earlier = [row for row in ledger.query(stream="evidence") if row != act]
-    held = _replayed_forms(earlier).get(name)
-    return held.record if held is not None else None
-
-
 def _replayed_forms(rows: Iterable[LedgerEvent]) -> dict[str, BookedForm]:
     records: dict[str, dict[str, Any]] = {}
     unverified: set[str] = set()

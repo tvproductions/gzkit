@@ -29,6 +29,10 @@ uv run python .gzkit/chores/catalog-fingerprints/check_fingerprints.py
 Each finding names the file, the record, the fields, and the commit, package and session that
 made the change. A part no record holds reads `unknown`. The session is the committer's.
 
+The check never guesses. Where a save never recorded its finish it says to finish that save
+first: do so, then run this step again. Where commits share a second with `gz`'s last save it
+lists each one that may have made the change and says their order is unknown.
+
 ### 2. Restore what was changed — propose
 
 1. Put each named field back as `gz` last wrote it. For an outcome or a requirement,

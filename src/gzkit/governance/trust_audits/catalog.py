@@ -55,7 +55,6 @@ from gzkit.catalog_ledger import (
     differing_fields,
     field_digests,
     fingerprints,
-    form_before,
     form_gaps,
     locked_edits,
     project_ledger,
@@ -113,7 +112,7 @@ from gzkit.traceability import scan_catalog_bindings
 from gzkit.work_package_ledger import booked_work_package_ids
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping
 
 _TYPE = "catalog"
 _RECOVER = (
@@ -1346,10 +1345,24 @@ class OutsideChange(NamedTuple):
 
 
 class Reading(NamedTuple):
-    """What the check read: the outside changes, and the files with no fingerprint yet."""
+    """What the check read.
+
+    The outside changes, the files with no fingerprint yet, and the outcomes and requirements
+    whose last save never recorded its finish, which are read no further until it has.
+    """
 
     changes: tuple[OutsideChange, ...]
     unmarked: tuple[str, ...]
+    unfinished: tuple[str, ...] = ()
+
+    @property
+    def unfinished_lines(self) -> list[str]:
+        """Say of each unfinished save that it comes first."""
+        return [
+            f"{name}: its last gz save never recorded its finish. Finish that save first with its "
+            "command's --resume, then check again."
+            for name in self.unfinished
+        ]
 
 
 def _twice(path: str, entries: Iterable[Entry]) -> list[OutsideChange]:
@@ -1376,51 +1389,29 @@ def _fingerprinted_changes(
     return [*found, *(OutsideChange(path, name, "removed") for name in gone)]
 
 
-def _forms_before_owed(ledger: Ledger) -> dict[str, Entry | None]:
-    """Read each record whose save is unfinished, as booked before the act that owes it."""
-    owed = {n: acts[-1].row for n, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
-    return {name: form_before(ledger, act) for name, act in owed.items()}
-
-
-def _nearer_form(entry: Entry, form: Entry, before: Entry | None) -> Entry:
-    """Choose the whole form a record is read against.
-
-    A save not finished left the record as it stood before the act or as booked, never a mix.
-
-    Returns:
-        The form the record is nearer to.
-
-    """
-    if before is None:
-        return form
-    return min(before, form, key=lambda held: len(differing_fields(entry, held)))
-
-
-def _against_forms(
-    path: str, entry: Entry, form: BookedForm | None, before: Entry | None
-) -> list[OutsideChange]:
-    """Compare a stored record with its booked form, and with the one before an unfinished act."""
+def _against_form(path: str, entry: Entry, form: BookedForm | None) -> list[OutsideChange]:
+    """Compare a stored record with its booked form."""
     name = record_name(entry)
     if form is None:
         return [OutsideChange(path, name, "added")]
-    fields = differing_fields(entry, _nearer_form(entry, form.record, before))
+    fields = differing_fields(entry, form.record)
     return [OutsideChange(path, name, "changed", fields)] if fields else []
 
 
-def _booked_changes(root: Path, ledger: Ledger) -> list[OutsideChange]:
-    """Compare outcomes and requirements with their booked forms."""
-    forms = booked_forms(ledger)
-    earlier = _forms_before_owed(ledger)
-    never_written = {name for name, form in earlier.items() if form is None}
+def _booked_changes(
+    root: Path, forms: Mapping[str, BookedForm], unfinished: Collection[str]
+) -> list[OutsideChange]:
+    """Compare outcomes and requirements with their booked forms, less any save unfinished."""
     found: list[OutsideChange] = []
     for kind in BOOKED_WHOLE:
         path, entries = catalog_path(kind), catalog_entries(root, kind)
-        found += _twice(path, entries)
         held = {record_name(entry): entry for entry in entries}
+        found += [change for change in _twice(path, entries) if change.record not in unfinished]
         for name, entry in held.items():
-            found += _against_forms(path, entry, forms.get(name), earlier.get(name))
+            if name not in unfinished:
+                found += _against_form(path, entry, forms.get(name))
         prefix = "OUT-" if kind == "outcomes" else "REQ-"
-        gone = [n for n in forms if n.startswith(prefix) and n not in {*held, *never_written}]
+        gone = [n for n in forms if n.startswith(prefix) and n not in {*held, *unfinished}]
         found += [OutsideChange(path, name, "removed") for name in gone]
     return found
 
@@ -1429,12 +1420,13 @@ def read_outside_changes(root: Path) -> Reading:
     """Compare the six files with what gz last wrote; reads alone, writes nothing.
 
     Returns:
-        The outside changes, and the files no save has fingerprinted yet.
+        The outside changes, the files no save has fingerprinted yet and the saves unfinished.
 
     """
     ledger = project_ledger(root)
     files = fingerprints(ledger)
-    found = _booked_changes(root, ledger)
+    unfinished = tuple(n for n, acts in catalog_writes(ledger).items() if acts[-1].ended is None)
+    found = _booked_changes(root, booked_forms(ledger), unfinished)
     unmarked = []
     for kind in FINGERPRINTED:
         path = catalog_path(kind)
@@ -1442,7 +1434,7 @@ def read_outside_changes(root: Path) -> Reading:
             found += _fingerprinted_changes(path, catalog_entries(root, kind), files[path])
         else:
             unmarked.append(path)
-    return Reading(tuple(found), tuple(unmarked))
+    return Reading(tuple(found), tuple(unmarked), unfinished)
 
 
 class GitUnreadableError(RuntimeError):
@@ -1465,15 +1457,29 @@ class Maker(NamedTuple):
 
 
 class Traced(NamedTuple):
-    """An outside change and its maker, None when it is not committed."""
+    """An outside change and its maker; none when it is not committed.
+
+    ``makers`` holds one commit, or each that may have made it where their order is unknown;
+    ``uncommitted`` says then that it may also not be committed.
+    """
 
     change: OutsideChange
-    maker: Maker | None
+    makers: tuple[Maker, ...] = ()
+    in_doubt: bool = False
+    uncommitted: bool = False
 
     @property
     def message(self) -> str:
         """Say what was changed, by whom, and to restore it."""
-        made = f"Made in {self.maker}." if self.maker is not None else "It is not committed yet."
+        named = "; ".join(str(maker) for maker in self.makers)
+        if self.in_doubt:
+            also = ", or it is not committed yet" if self.uncommitted else ""
+            made = (
+                f"Made in one of these{also}, their order against gz's last save unknown "
+                f"because they share its second: {named}."
+            )
+        else:
+            made = f"Made in {named}." if named else "It is not committed yet."
         return f"{self.change.message} {made}"
 
 
@@ -1496,6 +1502,7 @@ class _Question(NamedTuple):
     read: Callable[[list[Entry]], object]
     booked: object
     since: str | None
+    of_field: bool = True
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -1577,32 +1584,62 @@ def _steps(root: Path, change: OutsideChange, booked: Mapping[str, str]) -> Iter
         yield _Step(commit, when, commit in booked, task.strip() or None, held)
 
 
-def _maker_step(steps: Iterable[_Step], asked: _Question, now: object) -> _Step | None:
+class _Found(NamedTuple):
+    """The commits a value may have changed in, and whether their order is in doubt."""
+
+    steps: tuple[_Step, ...]
+    in_doubt: bool = False
+    uncommitted: bool = False
+
+
+def _standing(step: _Step, asked: _Question) -> Literal["older", "in doubt", "later"]:
+    """Say where a commit stands against a booking.
+
+    One that lacks the record was made before the record's field could be changed.
+
+    Returns:
+        Older or later, or in doubt where Git's whole second cannot say.
+
+    """
+    if asked.of_field and len(step.held) == 0:
+        return "older"
+    if asked.since is None:
+        return "later"
+    booking = datetime.fromisoformat(asked.since)
+    if step.booked:
+        return "later" if step.at >= booking else "older"
+    floor = booking.replace(microsecond=0)
+    if step.at == floor:
+        return "in doubt"
+    return "later" if step.at > floor else "older"
+
+
+def _maker_steps(steps: Iterable[_Step], asked: _Question) -> _Found:
     """Find the commit where the value first stopped reading as booked, since it last did.
 
     A commit older than the field's booking held an earlier form and is no change. Of a commit
-    gzkit did not book, only Git's whole second is known. One in the booking's own second is in
-    doubt unless it holds the value the file holds now, or an older commit settles it: one that
-    reads as booked, or a certain change.
+    gzkit did not book, only Git's whole second is known, so one in the booking's own second may
+    be either side of it. An older commit settles that: one that reads as booked, or a certain
+    change. Where none does, every commit in doubt is named and none is chosen.
 
     Returns:
-        The commit, or None when none did: the change is not committed.
+        The commit, or those in doubt; no commit when the change is not committed.
 
     """
-    since = datetime.fromisoformat(asked.since) if asked.since is not None else None
-    found: _Step | None = None
-    oldest: _Step | None = None
+    doubtful: list[_Step] = []
+    certain: tuple[_Step, ...] = ()
     for step in steps:
-        value = asked.read(step.held)
-        if value == asked.booked:
-            return oldest
-        floor = since if since is None or step.booked else since.replace(microsecond=0)
-        if floor is not None and step.at < floor:
+        if asked.read(step.held) == asked.booked:
+            return _Found(tuple(doubtful[-1:]) or certain)
+        standing = _standing(step, asked)
+        if standing == "older":
             break
-        oldest = step
-        if step.booked or step.at != floor or value == now:
-            found = step
-    return found
+        if standing == "later":
+            certain, doubtful = (step,), []
+        else:
+            doubtful.append(step)
+    in_doubt = len(doubtful) > 0
+    return _Found((*certain, *doubtful), in_doubt, in_doubt and len(certain) == 0)
 
 
 #: What a booked record's field reads as where it stands as booked.
@@ -1615,15 +1652,15 @@ class _Record:
     def __init__(self, root: Path) -> None:
         """Replay the ledger once."""
         ledger = project_ledger(root)
-        # A package taken out of the store by hand is still named, by the ledger.
-        self._packages = {
-            *(record_name(entry) for entry in catalog_entries(root, "work_packages")),
-            *booked_work_package_ids(ledger, stream="history"),
-        }
-        self._earlier = _forms_before_owed(ledger)
         self.marks = fingerprints(ledger)
         self.forms = booked_forms(ledger)
         self.times = booked_times(ledger)
+        # A package taken out of the store by hand is still named, by the ledger.
+        self._packages = {
+            *(record_name(entry) for entry in catalog_entries(root, "work_packages")),
+            *self.marks.get(catalog_path("work_packages"), {}),
+            *booked_work_package_ids(ledger, stream="history"),
+        }
         self._commits = {
             (row.extra["path"], row.extra["commit"]): (str(row.ts), row.extra.get("session"))
             for row in ledger.query(event_type="artifact_edited")
@@ -1649,7 +1686,7 @@ class _Record:
         _, session = self._commits.get((path, step.commit), ("", None))
         return Maker(step.commit, step.task, self._package(step.task), session)
 
-    def field(self, change: OutsideChange, field: str, entry: Entry) -> _Question:
+    def field(self, change: OutsideChange, field: str) -> _Question:
         """Ask for one field, against its mark or the record's booked form."""
         if change.path in self.marks:
             mark = self.marks[change.path][change.record].get(field)
@@ -1660,8 +1697,7 @@ class _Record:
             if mark is None:
                 return _Question(fingerprint, None, None)
             return _Question(fingerprint, mark.digest, mark.ts)
-        booked = self.forms[change.record].record
-        form = _nearer_form(entry, booked, self._earlier.get(change.record))
+        form = self.forms[change.record].record
 
         def against_form(held: list[Entry]) -> object:
             if len(held) == 0:
@@ -1678,7 +1714,8 @@ class _Record:
             self.times.get(change.record, {}).values()
         )
         booked = 1 if now != 1 else 0
-        return _Question(len, booked, max(times) if change.how == "removed" and times else None)
+        since = max(times) if change.how == "removed" and times else None
+        return _Question(len, booked, since, of_field=False)
 
 
 def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
@@ -1697,17 +1734,16 @@ def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
         held = [
             e for e in catalog_entries(root, _kind(change.path)) if record_name(e) == change.record
         ]
-        makers: dict[Maker | None, list[str]] = {}
+        makers: dict[Traced, list[str]] = {}
         for field in change.fields or ("",):
-            asked = (
-                record.field(change, field, held[-1]) if field else record.whole(change, len(held))
-            )
-            step = _maker_step(steps, asked, asked.read(held))
-            maker = record.maker(change.path, step) if step is not None else None
-            makers.setdefault(maker, []).append(field)
+            asked = record.field(change, field) if field else record.whole(change, len(held))
+            found = _maker_steps(steps, asked)
+            named = tuple(record.maker(change.path, step) for step in found.steps)
+            key = Traced(change, named, found.in_doubt, found.uncommitted)
+            makers.setdefault(key, []).append(field)
         traced += [
-            Traced(change._replace(fields=tuple(filter(None, fields))), maker)
-            for maker, fields in makers.items()
+            key._replace(change=change._replace(fields=tuple(filter(None, fields))))
+            for key, fields in makers.items()
         ]
     return traced
 
@@ -1719,7 +1755,9 @@ def report_outside_changes(root: Path) -> None:
     (operator, 2026-12-29: "we let you play the song, then we correct the shit later on").
     """
     try:
-        lines = [found.message for found in trace(root, read_outside_changes(root).changes)]
+        reading = read_outside_changes(root)
+        traced = trace(root, reading.changes)
+        lines = [*reading.unfinished_lines, *(found.message for found in traced)]
     except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
         cause = " ".join(str(exc).split())
         lines = [f"The check for catalog changes made outside gz did not run: {cause}"]

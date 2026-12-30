@@ -407,6 +407,22 @@
           "duration": "temporary",
           "clear_by": "a requirement that supersedes REQ-0023, delivered by a later order, holds",
           "req": "REQ-0023-catalog-resume-refuses-altered"
+        },
+        {
+          "id": "DFS-2",
+          "description": "The check never guesses about an unfinished save. For an outcome or requirement whose last save never recorded its finish, whatever the file holds, it says that save must be finished first and the check run again, names no field and calls it no outside change, and exits 3 (criteria 3 and 7).",
+          "form": "deviation",
+          "duration": "permanent",
+          "clear_by": null,
+          "req": "REQ-0032-outside-change-noticed"
+        },
+        {
+          "id": "DFS-3",
+          "description": "The report never guesses an order it cannot prove. Git keeps whole seconds, so where a commit gzkit did not book falls in the second of the field's last booking, and no older commit reads as booked, the report lists each commit that may have made the change, with its package and session, and says their order is unknown (criteria 4 and 6).",
+          "form": "deviation",
+          "duration": "permanent",
+          "clear_by": null,
+          "req": "REQ-0033-outside-change-traced"
         }
       ]
     },

@@ -196,44 +196,36 @@ class NoticedTests(FingerprintCase):
         self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
-    def test_an_unfinished_save_is_no_outside_change(self) -> None:
-        """Criterion 7: an edit whose write failed, and an admission whose write failed."""
-        # an earlier finished save, so an owed finish is told from an old act
+    def test_an_unfinished_save_comes_first_whatever_the_file_holds(self) -> None:
+        """Criterion 7 and departure DFS-2: no field is named until the save is finished."""
         self.edit(_OUT, "owner", "crew")
         self.failed_edit(_FIRST, "statement", "Clearer.")
-        self.assertEqual(self.changes(), [])
+
+        def untouched(_held: list[dict[str, Any]]) -> None:
+            """Leave the record as it stood before the save."""
+
+        for change in (
+            untouched,
+            lambda held: held[0].update(statement="Clearer."),
+            lambda held: held[0].update(revision=99),
+            lambda held: held.append(dict(held[0])),
+            lambda held: held.__delitem__(0),
+        ):
+            kept = (_CATALOG / "reqs.json").read_bytes()
+            self.hand("reqs", change)
+            reading = read_outside_changes(Path.cwd())
+            self.assertEqual((reading.changes, reading.unfinished), ((), (_FIRST,)))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                report_outside_changes(Path.cwd())
+            self.assertIn(f"{_FIRST}: its last gz save never recorded its finish", err.getvalue())
+            (_CATALOG / "reqs.json").write_bytes(kept)
+        # another record beside it is still read
+        self.set("reqs", "statement", "By hand.", index=1)
+        self.assertEqual([c.record for c in self.changes()], ["REQ-0002-second"])
+        self.set("reqs", "statement", "The second obligation holds.", index=1)
         self.gz("catalog", "edit", _FIRST, "--resume")
-        blocker = _CATALOG / "reqs.json.tmp"
-        blocker.mkdir()
-        named = ("--slug", "late", "--statement", "It holds.", "--criterion", "s|o|e")
-        self.gz("catalog", "req", "--outcome", _OUT, *named, "--kind", "BEHAVIOR", code=3)
-        blocker.rmdir()
-        self.assertEqual(self.changes(), [])
-
-    @covers(_NOTICED)
-    def test_a_hand_change_beside_an_unfinished_save_is_named(self) -> None:
-        """Criteria 3 and 7: only the pending act's own forms are excused."""
-        self.edit(_OUT, "owner", "crew")
-        self.failed_edit(_FIRST, "statement", "Clearer.")
-        self.set("reqs", "revision", 99)
-        self.assertEqual([c.fields for c in self.changes()], [("revision",)])
-        self.hand("reqs", lambda held: held.__delitem__(0))
-        self.assertEqual([c.how for c in self.changes()], ["removed"])
-
-    @covers(_NOTICED)
-    @covers(_TRACED)
-    def test_part_of_an_unfinished_save_written_by_hand_is_named(self) -> None:
-        """Criteria 3 and 7: a failed save leaves one whole form or the other, never a mix."""
-        self.edit(_OUT, "owner", "crew")
-        self.failed_edit(_FIRST, "statement", "Clearer.")
-        self.set("reqs", "statement", "Clearer.")
-        self.assertEqual([c.fields for c in self.changes()], [("statement",)])
-        date = (datetime.now(UTC) + timedelta(seconds=10)).isoformat()
-        _git(Path.cwd(), "add", "-A", date=date)
-        _git(Path.cwd(), "commit", "-q", "-m", "mix", date=date)
-        (found,) = trace(Path.cwd(), self.changes())
-        self.assertEqual(found.maker and found.maker.commit, _git(Path.cwd(), "rev-parse", "HEAD"))
-        self.set("reqs", "revision", 2)
+        self.assertEqual(read_outside_changes(Path.cwd()).unfinished, ())
         self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
@@ -316,7 +308,9 @@ class TracedTests(FingerprintCase):
 
     def maker(self) -> Maker | None:
         (found,) = self.traced()
-        return found.maker
+        self.assertFalse(found.in_doubt)
+        self.assertLessEqual(len(found.makers), 1)
+        return found.makers[0] if len(found.makers) > 0 else None
 
     @covers(_TRACED)
     def test_a_commit_to_the_catalog_books_its_session_once(self) -> None:
@@ -353,7 +347,7 @@ class TracedTests(FingerprintCase):
         self.set("reqs", "statement", "By hand again.", index=1)
         with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
             later = self.commit(session="s-2")
-        makers = {t.change.record: t.maker for t in self.traced()}
+        makers = {t.change.record: t.makers[0] for t in self.traced()}
         self.assertEqual(makers["REQ-0002-second"], Maker(later, None, None, None))
         self.assertIn("package unknown, session unknown", self.traced()[0].message)
 
@@ -371,7 +365,7 @@ class TracedTests(FingerprintCase):
         self.set("reqs", "statement", "Another by hand.", index=1)
         self.commit("z", session="s-other")
         want = Maker(made, "TASK-rp-0001-stamp-again-#1301", _PACKAGE, "s-hand")
-        makers = {t.change.record: t.maker for t in self.traced()}
+        makers = {t.change.record: t.makers[0] for t in self.traced()}
         self.assertEqual([makers[_PACKAGE], makers[_FIRST]], [want, want])
         message = self.traced()[-1].message
         self.assertIn(f"commit {made[:12]}, package RP-0001-stamp, session s-hand", message)
@@ -386,7 +380,7 @@ class TracedTests(FingerprintCase):
         for field in ("procedure", "initial_conditions"):
             self.set("work_packages", field, "By hand.")
             made[field] = self.commit()
-        found = {t.change.fields[0]: t.maker.commit for t in self.traced() if t.maker}
+        found = {t.change.fields[0]: t.makers[0].commit for t in self.traced()}
         self.assertEqual(found, made)
 
     @covers(_TRACED)
@@ -402,7 +396,7 @@ class TracedTests(FingerprintCase):
                 gone = self.commit()
                 (found,) = self.traced()
                 self.assertEqual((found.change.record, found.change.how), (record, "removed"))
-                self.assertEqual(found.maker and found.maker.commit, gone)
+                self.assertEqual([maker.commit for maker in found.makers], [gone])
                 self.hand(kind, lambda held, taken=taken: held.append(taken[0]))
                 self.commit()
                 self.hand(kind, lambda held, taken=taken: held.append(taken[0]))
@@ -430,8 +424,7 @@ class TracedTests(FingerprintCase):
         self.repair()
         self.evidence("a")
         self.set("work_packages", "procedure", "By hand.")
-        makers = [t.maker for t in self.traced()]
-        self.assertEqual(makers, [None, None])
+        self.assertEqual([(t.makers, t.in_doubt) for t in self.traced()], [((), False)] * 2)
 
     @covers(_TRACED)
     def test_two_changes_in_the_bookings_own_second_name_the_first(self) -> None:
@@ -457,6 +450,40 @@ class TracedTests(FingerprintCase):
         self.set("reqs", "statement", "By hand again.")
         self.commit(session="s-3", date=booked)
         self.assertEqual(self.maker(), Maker(first, None, None, None))
+
+    @covers(_TRACED)
+    def test_commits_whose_order_is_unknown_are_each_listed(self) -> None:
+        """Criterion 4 and departure DFS-3: the saved form was never committed."""
+        self.commit()
+        self.edit(_FIRST, "statement", "Clearer.")
+        booked = _rows("catalog_edited")[-1]["ts"]
+        self.set("reqs", "statement", "By hand.")
+        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
+            first = self.commit(session="s-2", date=booked)
+        (alone,) = self.traced()
+        self.assertEqual(alone.makers[0].commit, first)
+        self.assertTrue(alone.in_doubt and alone.uncommitted)
+        self.assertIn("or it is not committed yet", alone.message)
+        self.set("reqs", "statement", "By hand again.")
+        second = self.commit(session="s-3", date=booked)
+        (found,) = self.traced()
+        self.assertEqual([m.commit for m in found.makers][:2], [second, first])
+        self.assertEqual((found.in_doubt, found.uncommitted), (True, False))
+        self.assertIn("order against gz's last save unknown", found.message)
+        self.assertIn(f"commit {first[:12]}, package unknown, session unknown", found.message)
+
+    @covers(_TRACED)
+    def test_a_draft_package_removed_by_hand_is_named_from_its_trailer(self) -> None:
+        """Criterion 4: it has no row but its save's fingerprints."""
+        draft = {"id": "RP-0016-draft", "issues": [1302]}
+        self.repair()
+        self.hand("work_packages", lambda held: held.append({**held[0], **draft}))
+        self.evidence("a")
+        self.commit()
+        self.hand("work_packages", lambda held: held.__delitem__(-1))
+        self.commit("x\n\nTask: TASK-rp-0016-draft-cleanup")
+        maker = self.maker()
+        self.assertEqual(maker and maker.package, "RP-0016-draft")
 
     @covers(_TRACED)
     def test_a_package_removed_by_hand_is_named_from_its_trailer(self) -> None:
