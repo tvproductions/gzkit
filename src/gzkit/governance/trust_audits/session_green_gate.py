@@ -11,7 +11,7 @@ import yaml
 
 from gzkit.advisory import emit_advisory
 from gzkit.core.validation_rules import ValidationError
-from gzkit.hooks.commit_ledger import recorder_undelivered_reason
+from gzkit.hooks.commit_ledger import recorder_undelivered_reason, shared_hooks_dir
 
 _RECOVERY = (
     "Recovery: declare a 'pre-push' stage hook running 'gz check' in "
@@ -180,10 +180,13 @@ def _effective_hooks_dir(project_root: Path) -> Path | None:
     would blind the check to the exact failure it exists to catch.
 
     Returns:
-        The configured hooks path or ``.git/hooks``; None when ``.git`` is not a directory.
+        The configured hooks path or ``.git/hooks``, and for a linked worktree, whose ``.git`` is a
+        file, what Git answers; None where there is no ``.git``.
 
     """
     git_dir = project_root / ".git"
+    if git_dir.is_file():
+        return shared_hooks_dir(project_root)
     if not git_dir.is_dir():
         return None
     return configured_hooks_path(project_root) or git_dir / "hooks"

@@ -401,6 +401,12 @@ def _hook_text(target: Path) -> str:
         return ""
 
 
+def shared_hooks_dir(root: Path) -> Path | None:
+    """Ask Git where a linked worktree's hooks are: with the repository it is linked to."""
+    named = _git(["rev-parse", "--git-path", "hooks"], root).strip()
+    return root / named if named else None
+
+
 def _undelivered(hooks_dir: Path, hook: _Hook) -> str | None:
     name, marker, what, _body = hook
     target = hooks_dir / name
@@ -437,8 +443,9 @@ def _unnamed_maker() -> str | None:
             text=True,
             encoding="utf-8",
             errors="replace",
+            timeout=10,
         )
-    except OSError:
+    except OSError, subprocess.TimeoutExpired:
         ran = None
     if ran is None or ran.returncode != 0 or not ran.stdout.strip():
         return "this system's `ps` does not say which process runs a hook"
@@ -724,13 +731,12 @@ def main(argv: list[str] | None = None) -> int:
 
     ``--noted`` books the notes alone, once a rebase or a series of picks is over: its head may be
     a commit made elsewhere. ``--install`` installs the hooks instead of recording, for a clone
-    that ran
-    ``pre-commit install`` but not ``gz init`` (GHI #1092).
+    that ran ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
     Each noted commit is booked with its own session, whichever session's commit ran this, and
-    its note dropped once booked. Where the head has no note, as when the hook that writes them
-    is not installed, its edits are recorded with no session, and its catalog files not at all
-    (REQ-0038).
+    its note dropped once the ledger that holds its rows is committed. Where the head has no
+    note, as when the hook that writes them is not installed, its edits are recorded with no
+    session, and its catalog files not at all (REQ-0038).
 
     Returns:
         0 for a recording run, whatever happened. With ``--install``: 0 when the hooks were
@@ -808,7 +814,9 @@ def _drop_committed(root: Path, booked: list[_Note]) -> None:
     """Drop each note whose rows the head's own ledger holds, or whose ledger Git never holds."""
     ledger = _ledger_path(root).relative_to(root).as_posix()
     tracked = _run(["ls-files", "--error-unmatch", "--", ledger], root)
-    untracked = tracked is not None and tracked.returncode == 1
+    unlisted = tracked is not None and tracked.returncode == 1
+    # One staged for removal is still in the head's commit, and comes back with it.
+    untracked = unlisted and not _git(["ls-tree", "--name-only", "HEAD", "--", ledger], root)
     ask = ("grep", "-h", "-F", "-e", _ARTIFACT_EDITED, "--and", "-e", '"commit":"')
     committed = _count_commits(_git([*ask, "HEAD", "--", ledger], root))
     for note in booked:

@@ -305,6 +305,27 @@ class NoticedTests(NoticedCase):
         self.assertEqual(held["capabilities"][0]["retired"], "false")
 
     @covers(_NOTICED)
+    def test_a_value_python_calls_equal_is_still_written(self) -> None:
+        """Criterion 1: what the rows say was left is what the file holds, 1.0 made 1."""
+        self.edit(_FIRST, "statement", "Clear.")
+        held = self.saves("reqs")[-1]
+        entry = json.loads((_CATALOG / "reqs.json").read_text("utf-8"))["reqs"][0]
+        ledger = catalog_store.project_ledger(Path.cwd())
+        for value in (1.0, 1):
+
+            def book(_booked: object, value: float = value) -> None:
+                read = {**entry, "weight": 1.0} if isinstance(value, int) else entry
+                fields = {"weight": value}
+                catalog_store.set_record_fields(
+                    Path.cwd(), "reqs", _FIRST, fields, read=read, ledger=ledger
+                )
+
+            ledger.book_checked_act(lambda _reading: [], then=book)
+            self.assertEqual(self.reading()[:2], ((), ()))
+        self.assertNotEqual(self.saves("reqs")[-1], held)
+        self.assertIn('"weight": 1\n', (_CATALOG / "reqs.json").read_text("utf-8"))
+
+    @covers(_NOTICED)
     def test_a_change_no_reader_of_json_would_show_is_named(self) -> None:
         """Criterion 4: a digit a float drops, a name given twice, and text made a number."""
         for number, statement in enumerate(("Clear.", "1.0000000000000001", '"1"')):
@@ -727,6 +748,28 @@ class SwapTests(SwapCase):
         self.assertIn(kept, self.reading().kept[0].message)
 
     @covers(_NOTICED)
+    def test_a_stop_just_after_the_file_is_put_back_leaves_the_copy_to_its_owner(self) -> None:
+        """Criterion 7: the file holds the same, and a later save takes no copy away."""
+        self.repair()
+        self.evidence("a")
+        swap = self.around({(1, "in"): "By hand."})
+        swapped: list[int] = []
+
+        def stops(one: Path, other: Path) -> None:
+            swap(one, other)
+            swapped.append(1)
+            if len(swapped) == len(("in", "back")):
+                raise KeyboardInterrupt
+
+        with patch(_SWAP_CALL, stops):
+            self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=130)
+        self.assertEqual(self.package()["procedure"], "By hand.")
+        self.evidence("c")
+        copies = {copy: (_CATALOG / copy).read_text("utf-8") for copy in self.beside()}
+        (mine,) = [name for name, text in copies.items() if "By hand." in text]
+        self.assertIn(mine, " ".join(copy.message for copy in self.reading().kept))
+
+    @covers(_NOTICED)
     def test_an_old_copy_saved_after_the_swap_is_a_hand_change(self) -> None:
         """Criterion 7: the check reports what it undid."""
         self.repair()
@@ -995,6 +1038,43 @@ class GivenUpTests(SwapCase):
         self.assertIn("could not be swapped with the old one (Not supported)", _words(output))
         self.assertEqual((path.read_bytes(), self.beside()), (held, []))
         self.assertEqual(self.reading()[:2], ((), ()))
+
+    @covers(_NOTICED)
+    def test_a_file_held_open_is_waited_for_and_then_said(self) -> None:
+        """Criteria 7 and 9: refused at each swap for a moment, and for good as it is put back."""
+        self.repair()
+        self.evidence("a")
+        refused: list[int] = []
+        denied = PermissionError(errno.EACCES, "Held open")
+
+        def briefly(one: Path, other: Path) -> None:
+            refused.append(1)
+            if len(refused) % 3:
+                raise denied
+            swap_files(one, other)
+
+        with patch(_SWAP_CALL, briefly), patch.object(catalog_store, "_PAUSES", (0,) * 6):
+            self.evidence("b")
+        self.assertEqual((self.reading()[:2], self.beside()), (((), ()), []))
+        swap = self.around({(1, "in"): "By hand."})
+        swapped: list[int] = []
+
+        def for_good(one: Path, other: Path) -> None:
+            if swapped:
+                raise denied
+            swap(one, other)
+            swapped.append(1)
+
+        with patch(_SWAP_CALL, for_good), patch.object(catalog_store, "_PAUSES", (0,) * 6):
+            output = self.gz("wp", "evidence", _PACKAGE, "--oqe", "c", code=2)
+        named = [copy for copy in self.beside() if copy.endswith(".kept") and copy in output]
+        self.assertEqual(len(named), 1, output)
+        self.assertIn("By hand.", (_CATALOG / named[0]).read_text("utf-8"))
+        self.assertEqual(self.package()["oqe"], ["a", "b", "c"])
+        self.assertEqual(len(self.reading().unfinished), 1)
+        self.evidence("d")
+        self.assertEqual(self.reading()[:2], ((), ()))
+        self.assertIn(named[0], " ".join(copy.message for copy in self.reading().kept))
 
     @covers(_NOTICED)
     def test_a_swap_gives_each_file_the_others_content(self) -> None:
@@ -1608,6 +1688,20 @@ class NoteTests(TracedCase):
         self.commit("the ledger")
         self.assertEqual(self.booked(sha), [_S1])
         self.assertEqual(list(Path(".git/gzkit-commits").glob(f"*{sha}")), [])
+
+    @covers(_TRACED)
+    def test_a_ledger_staged_for_removal_drops_no_note(self) -> None:
+        """Criterion 6: it is gone from the index alone, and comes back with the head."""
+        self.commit()
+        self.statement("By hand.")
+        sha = self.commit(step=False)
+        _git(Path.cwd(), "rm", "-q", "--cached", _LEDGER.as_posix())
+        self.after()
+        self.assertEqual(self.booked(sha), [_S1])
+        _git(Path.cwd(), "checkout", "-q", "HEAD", "--", _LEDGER.as_posix())
+        self.assertEqual(self.booked(sha), [])
+        self.after()
+        self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
     def test_a_system_that_cannot_note_a_commit_says_so(self) -> None:
@@ -2279,6 +2373,17 @@ class ReportTests(FingerprintCase):
                 self.assertIn(said, out.getvalue())
                 self.assertIn(_git(root, "rev-parse", "HEAD")[:12], out.getvalue())
                 _git(root, "reset", "-q", "--hard", "HEAD~1")
+
+    @covers(_RUNS)
+    def test_the_chore_names_a_change_holding_half_a_character(self) -> None:
+        """Criterion 1: JSON may write one, and no file or stream takes it."""
+        path = _CATALOG / "reqs.json"
+        held = path.read_text("utf-8")
+        mine = held.replace('"statement": "', '"stat\\ud800": 1, "statement": "\\ud800', 1)
+        self.assertNotEqual(mine, held)
+        path.write_text(mine, "utf-8")
+        with tempfile.TemporaryFile("w", encoding="utf-8") as out, contextlib.redirect_stdout(out):
+            self.assertEqual(_chore().main(), 3)
 
     @covers(_RUNS)
     def test_a_close_from_opened_reports_and_goes_on(self) -> None:

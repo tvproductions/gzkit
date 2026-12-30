@@ -341,6 +341,28 @@ class InitDeliversWhatTheAuditChecks(unittest.TestCase):
         self.assertIn("commit-locus recorder is not installed", advisories[0])
         self.assertIn("gzkit.hooks.commit_ledger --install", advisories[0])
 
+    def test_missing_recorder_is_reported_from_a_linked_worktree(self) -> None:
+        """Its `.git` is a file, and its hooks are those of the repository it is linked to."""
+        root = Path(tempfile.mkdtemp(prefix="gzkit-linked-")) / "main"
+        root.mkdir()
+        env = _isolated_git_env({**os.environ, "GIT_CONFIG_GLOBAL": os.devnull})
+        who = ("-c", "user.name=g0", "-c", "user.email=g0@users.noreply.github.com")
+        (root / ".pre-commit-config.yaml").write_text(_DECLARES_POST_COMMIT, encoding="utf-8")
+        linked = root.with_name("linked")
+        for args in (
+            ("init", "-q"),
+            ("add", "-A"),
+            ("commit", "-q", "-m", "x"),
+            ("worktree", "add", "-q", "-b", "linked", str(linked)),
+        ):
+            subprocess.run(["git", *who, *args], cwd=root, env=env, check=True)  # noqa: S603 — a fixed git argv
+        hooks = root / ".git" / "hooks"
+        for hook_type in ("pre-push", "post-commit"):
+            (hooks / hook_type).write_text(_SHIM, encoding="utf-8")
+        self.assertIn("commit-locus recorder is not installed", " ".join(self._advisories(linked)))
+        install_recorder_hook(hooks)
+        self.assertEqual(self._advisories(linked), [])
+
     def test_init_installs_the_recorder_the_audit_then_accepts(self) -> None:
         from gzkit.commands.init_cmd import _install_commit_locus_recorder
 

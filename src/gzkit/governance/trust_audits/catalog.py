@@ -1343,7 +1343,9 @@ class OutsideChange(NamedTuple):
     def message(self) -> str:
         """Say what was changed, and to restore it."""
         fields = f" ({', '.join(self.fields)})" if self.fields else ""
-        return f"{self.path}: {self.record}{fields} was {self.how} outside gz; restore it."
+        said = f"{self.path}: {self.record}{fields} was {self.how} outside gz; restore it."
+        # A name may hold half a character, which no stream writes.
+        return said.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
 class UnfinishedSave(NamedTuple):

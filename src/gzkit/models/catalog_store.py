@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from contextlib import contextmanager
 from decimal import Decimal
 from operator import itemgetter
@@ -114,7 +115,7 @@ def field_digests(entry: Entry | None) -> dict[str, str]:
         held.setdefault(field, []).append(_content(value))
     # A field given twice reads as both, apart by a line's end, which JSON never writes bare.
     return {
-        field: hashlib.sha256("\n".join(values).encode("utf-8")).hexdigest()[:16]
+        field: hashlib.sha256("\n".join(values).encode("utf-8", "surrogatepass")).hexdigest()[:16]
         for field, values in held.items()
     }
 
@@ -312,17 +313,19 @@ def save_file(
     field books none, and a file that reads as wanted already is not written again.
 
     What *wanted* raises, a `RecordConflictError` say, and a `StoreSwapError` from the swap pass
-    through, and nothing was written.
+    through, and nothing was written. A `StoreRestoreError` passes through too, and leaves the
+    save unfinished.
 
     Raises:
         StoreConflictError: The file kept changing, and was not written.
 
     """
     path = registry_path(root, CATALOG_FILES[kind])
+    mine: set[Path] = set()
     for _ in range(_TRIES):
         held, payload = _read_once(path, kind)
         records = wanted(_records(payload, kind))
-        if _attempt(root, kind, _Change(held, payload, records), ledger):
+        if _attempt(root, kind, _Change(held, payload, records), ledger, mine):
             return
     raise StoreConflictError(catalog_path(kind), "the file")
 
@@ -387,8 +390,18 @@ def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return held
 
 
-def _attempt(root: Path, kind: str, change: _Change, ledger: Ledger) -> bool:
-    """Write a file once; say whether it still held what the change was made from."""
+def _attempt(root: Path, kind: str, change: _Change, ledger: Ledger, mine: set[Path]) -> bool:
+    """Write a file once; say whether it still held what the change was made from.
+
+    *mine* are the copies this save has kept so far.
+
+    Returns:
+        True once written; False when the file had changed.
+
+    Raises:
+        StoreSwapError: The system could not swap the files, and nothing was written.
+
+    """
     path, found = catalog_path(kind), _records(change.payload, kind)
     before = {record_name(entry): entry for entry in found}
     after = {record_name(entry): entry for entry in change.records}
@@ -403,9 +416,10 @@ def _attempt(root: Path, kind: str, change: _Change, ledger: Ledger) -> bool:
         )
         saving = ledger.append_held(announced)
     written = True
-    if change.records != found:
+    if _content(change.records) != _content(found):  # where 1 and 1.0 are not the same
         try:
-            written = _swap_in(root, kind, {**change.payload, kind: change.records}, change.held)
+            payload = {**change.payload, kind: change.records}
+            written = _swap_in(root, kind, payload, change.held, mine)
         except StoreSwapError:
             _end(path, saving, ledger, written=False)
             raise
@@ -470,6 +484,19 @@ class StoreSwapError(StoreWriteError):
             "the file was not written. gz writes the catalog only where the system can swap two "
             "files, so an edit made meanwhile is never lost. Close any program holding the file "
             "open, or move the project to a local disk, then finish or repeat the command."
+        )
+
+
+class StoreRestoreError(StoreWriteError):
+    """An editor's save came out of the swap and the system would not put it back."""
+
+    def __init__(self, path: str, copy: str, cause: OSError) -> None:
+        """Name the file, the copy of the editor's save and the system's reason."""
+        super().__init__(
+            f"{path}: a program saved this file while gz did, and the system did not let gz put "
+            f"that save back ({cause.strerror}). The file holds gz's change without it, and "
+            f"{copy} beside it holds that save. Compare the two and make what the copy adds "
+            "again, then finish or repeat the command and delete the copy."
         )
 
 
@@ -615,16 +642,43 @@ def _replace_keeping(one: Path, other: Path) -> None:
         if kept.exists() and not other.exists():
             kept.rename(other)
         raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
-    kept.rename(one)
+    for pause in _PAUSES:
+        try:
+            kept.rename(one)
+        except PermissionError:
+            time.sleep(pause)
+        else:
+            return
+    # Held open for good, it is read instead: the swap is made, and the next save keeps it.
+    one.write_bytes(kept.read_bytes())
 
 
-def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes) -> bool:
+def _patiently(one: Path, other: Path) -> None:
+    """Swap two files, waiting where a program holds one open, as Windows refuses it then."""
+    for pause in _PAUSES:
+        try:
+            swap_files(one, other)
+        except PermissionError:
+            time.sleep(pause)
+        else:
+            return
+    swap_files(one, other)
+
+
+#: How long a refused swap waits before each further try, in seconds.
+_PAUSES = (0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
+
+
+def _swap_in(
+    project_root: Path, kind: str, payload: dict[str, Any], held: bytes, mine: set[Path]
+) -> bool:
     """Stage the file beside itself, force it to disk and swap it in while the old holds *held*.
 
     What the swap brought out is what the file held at that instant. Where that is not *held*,
     an editor saved it meanwhile, so it is swapped back; and again, should the editor have saved
     once more by then. Each save so taken out is kept beside the file until a save of gz's is made
-    from it, for no later look at the file could tell that it is still there.
+    from it, for no later look at the file could tell that it is still there. *mine* are the
+    copies this save kept: one kept by a save that was stopped is its owner's to take away.
 
     Synced before the swap, so a power loss never leaves the store empty in place of the records
     the writer did not touch (the Path 1 review, 2026-12-21).
@@ -634,6 +688,7 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
 
     Raises:
         StoreSwapError: The system could not swap the files, and nothing was written.
+        StoreRestoreError: The system would not put an editor's save back.
 
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
@@ -648,29 +703,32 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
         if path.read_bytes() != held:
             staging.unlink()
             return False
-        swap_files(staging, path)
+        _patiently(staging, path)
     except FileNotFoundError:
         staging.unlink(missing_ok=True)
         return False
     except OSError as exc:
-        staging.unlink()
+        staging.unlink(missing_ok=True)
         raise StoreSwapError(catalog_path(kind), exc) from exc
     replaced, placed = held, ours
     kept = False
     while (out := staging.read_bytes()) != replaced:
         # Kept before it goes back, where another editor may save over it at once.
-        _keep(path, out)
+        if _keep(path, out):
+            mine.add(_copy(path, out))
         kept = True
         try:
-            swap_files(staging, path)
+            _patiently(staging, path)
         except FileNotFoundError:
             break  # an editor took the file away; what it had saved is kept
+        except OSError as exc:
+            raise StoreRestoreError(catalog_path(kind), _copy(path, out).name, exc) from exc
         replaced, placed = placed, out
     staging.unlink()
     if not kept:
         # The new file was made from what this copy holds, so nothing is in the copy alone.
         copy = _copy(path, held)
-        if copy.exists() and copy.read_bytes() == held:
+        if copy in mine and copy.exists() and copy.read_bytes() == held:
             copy.unlink()
     commit_directory_entry(path.parent)
     return not kept
@@ -705,17 +763,22 @@ def left_copies(root: Path) -> list[str]:
     ]
 
 
-def _keep(path: Path, held: bytes) -> None:
+def _keep(path: Path, held: bytes) -> bool:
     """Write a copy aside for the operator, for it may hold an edit no other file has.
 
     It takes its name only once it is whole and on disk, so a stop leaves no part of one there.
+
+    Returns:
+        True for a new copy; False where an earlier one holds the same, and stays.
+
     """
     copy = _copy(path, held)
     if copy.exists() and copy.read_bytes() == held:
-        return
+        return False
     part = copy.with_suffix(".part")
     _write_through(part, held)
     part.replace(copy)
+    return True
 
 
 def _write_through(path: Path, held: bytes) -> None:
