@@ -774,7 +774,7 @@ def _probe_file_saved(root: Path) -> ProducerObservation:
         raise WriterRecordCountError
     return ProducerObservation(
         event_type="catalog_file_saved",
-        producer="gzkit.catalog_fingerprint.write_store",
+        producer="gzkit.catalog_ledger.write_store",
         status="verified",
         ledger_sha256=hashlib.sha256(persisted).hexdigest(),
         record_count=1,
@@ -2248,7 +2248,7 @@ _PRODUCERS = {
     "catalog_req_admitted": "gzkit.catalog_ledger.book_req_admission",
     "catalog_edited": "gzkit.catalog_ledger.book_edit",
     "catalog_write_finished": "gzkit.catalog_ledger.write_finish",
-    "catalog_file_saved": "gzkit.catalog_fingerprint.write_store",
+    "catalog_file_saved": "gzkit.catalog_ledger.write_store",
     "repair_req_started": "gzkit.catalog_ledger.book_req_start",
     "repair_req_start_accepted": "gzkit.catalog_ledger.book_start_acceptance",
     "outcome_specification_approved": "gzkit.catalog_ledger.book_approval",

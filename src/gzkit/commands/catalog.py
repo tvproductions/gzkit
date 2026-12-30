@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
 
-from gzkit.catalog_fingerprint import save_store
+from gzkit.catalog_ledger import save_store
 from gzkit.cli.formatters import OutputFormatter
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError

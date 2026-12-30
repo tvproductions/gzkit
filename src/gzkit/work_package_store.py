@@ -8,7 +8,7 @@ the store in a state the scope refuses.
 
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from gzkit.catalog_fingerprint import save_store, write_store
+from gzkit.catalog_ledger import save_store, write_store
 from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
 from gzkit.governance.trust_audits.catalog import work_package_findings
 from gzkit.kernel import ValidationErrors

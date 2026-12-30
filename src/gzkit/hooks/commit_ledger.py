@@ -58,6 +58,7 @@ from gzkit.executables import resolve_executable
 from gzkit.hooks.core import is_governance_artifact
 from gzkit.ledger import Ledger, artifact_edited_event
 from gzkit.lock_manager import harness_session_id
+from gzkit.models.catalog import GZ_WRITTEN
 
 _ARTIFACT_EDITED = "artifact_edited"
 
@@ -250,6 +251,36 @@ def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
     return pending
 
 
+def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
+    """Book a commit and its session for each catalog file gz writes that it changed (REQ-0033).
+
+    Agents commit under the operator's identity, so the ledger alone says which session made
+    a commit; the message gains nothing (operator, 2026-12-29: "A"). Unlike the backstop above,
+    a file a tool already recorded is booked too: that row names no commit.
+
+    Returns:
+        The paths booked; empty when the commit changed none of the files, or is booked already.
+
+    """
+    listed = ["diff-tree", "--no-commit-id", "-r", "--root", "--relative", "--name-only", rev]
+    changed = {line.strip() for line in _git(listed, root).splitlines()} & GZ_WRITTEN
+    ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
+    if not changed or not ledger_path.exists():
+        return []
+    commit = _git(["rev-parse", rev], root).strip()
+    ledger = Ledger(ledger_path)
+    booked = {
+        row.extra.get("path")
+        for row in ledger.query(event_type=_ARTIFACT_EDITED)
+        if row.extra.get("commit") == commit
+    }
+    pending = sorted(changed - booked)
+    session = harness_session_id()
+    for path in pending:
+        ledger.append(artifact_edited_event(path, session, commit=commit))
+    return pending
+
+
 def _install_from_cli(root: Path) -> int:
     """Install the recorder into the hooks directory git reads; 0 when installed."""
     hooks = _git(["rev-parse", "--git-path", "hooks"], root).strip()
@@ -288,6 +319,10 @@ def main(argv: list[str] | None = None) -> int:
         print(  # noqa: T201
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
+    try:
+        record_catalog_commit(Path.cwd())
+    except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
+        print(f"[ledger] catalog commit's session not recorded: {exc}", file=sys.stderr)  # noqa: T201
     _book_contract_amendment(Path.cwd())
     return 0
 

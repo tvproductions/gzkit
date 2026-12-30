@@ -25,10 +25,13 @@ stood when the edit was booked.
 
 import json
 import re
+import subprocess
+import sys
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override
 
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError as PydanticValidationError
@@ -38,12 +41,24 @@ from gzkit.catalog_ledger import (
     EDITABLE,
     AdmissionGap,
     BookedForm,
+    Entry,
     FormGap,
+    Mark,
     admission_gaps,
     booked_forms,
+    booked_times,
+    catalog_entries,
     catalog_forms,
+    catalog_path,
+    catalog_writes,
+    content_digest,
+    differing_fields,
+    field_digests,
+    fingerprints,
     form_gaps,
     locked_edits,
+    project_ledger,
+    record_name,
     satisfied_reqs,
     stale_approvals,
     unapplied_approvals,
@@ -55,6 +70,7 @@ from gzkit.core.domain.identifiers import DRYDOCK_PACKAGE_NUMBERS, package_short
 from gzkit.core.id_resolver import IdResolutionError, load_identity_context, resolve
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
+from gzkit.executables import resolve_argv
 from gzkit.governance.brief_path_validity import has_glob_chars
 from gzkit.governance.trust_audits.catalog_edges import (
     bdd_awaited,
@@ -70,8 +86,10 @@ from gzkit.governance.trust_audits.catalog_forward import forward_rule_reading
 from gzkit.governance.trust_audits.catalog_sources import outcome_record_breaches
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import (
+    BOOKED_WHOLE,
     CATALOG_FILES,
     DELIVERY_EVENTS_FILE,
+    FINGERPRINTED,
     ORDER_ID_KINDS,
     ORDER_ID_PATTERN,
     PACKAGE_ID_KINDS,
@@ -94,7 +112,7 @@ from gzkit.traceability import scan_catalog_bindings
 from gzkit.work_package_ledger import booked_work_package_ids
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
 _TYPE = "catalog"
 _RECOVER = (
@@ -1305,3 +1323,336 @@ def _forward_rule_findings(
             field="delivery_events",
         )
     ]
+
+
+class OutsideChange(NamedTuple):
+    """A record that does not read as gz last wrote it.
+
+    ``how`` is `changed`, `added` or `removed`; ``fields`` are the fields that differ, empty
+    for a whole record.
+    """
+
+    path: str
+    record: str
+    how: str
+    fields: tuple[str, ...] = ()
+
+    @property
+    def message(self) -> str:
+        """Say what was changed, and to restore it."""
+        fields = f" ({', '.join(self.fields)})" if self.fields else ""
+        return f"{self.path}: {self.record}{fields} was {self.how} outside gz; restore it."
+
+
+class Reading(NamedTuple):
+    """What the check read: the outside changes, and the files with no fingerprint yet."""
+
+    changes: tuple[OutsideChange, ...]
+    unmarked: tuple[str, ...]
+
+
+def _twice(path: str, entries: Iterable[Entry]) -> list[OutsideChange]:
+    names = [record_name(entry) for entry in entries]
+    return [
+        OutsideChange(path, name, "added") for name in sorted(set(names)) if names.count(name) > 1
+    ]
+
+
+def _fingerprinted_changes(
+    path: str, entries: list[Entry], marks: Mapping[str, Mapping[str, Mark]]
+) -> list[OutsideChange]:
+    found = _twice(path, entries)
+    held = {record_name(entry): entry for entry in entries}
+    for name, entry in held.items():
+        if len(marks.get(name, {})) == 0:
+            found.append(OutsideChange(path, name, "added"))
+            continue
+        now, then = field_digests(entry), {f: mark.digest for f, mark in marks[name].items()}
+        fields = tuple(f for f in sorted({*now, *then}) if now.get(f) != then.get(f))
+        if fields:
+            found.append(OutsideChange(path, name, "changed", fields))
+    gone = [name for name, fields in marks.items() if fields and name not in held]
+    return [*found, *(OutsideChange(path, name, "removed") for name in gone)]
+
+
+def _booked_changes(root: Path, ledger: Ledger) -> list[OutsideChange]:
+    """Compare outcomes and requirements with their booked forms, less any save unfinished."""
+    forms = booked_forms(ledger)
+    unfinished = {name for name, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
+    found: list[OutsideChange] = []
+    for kind in BOOKED_WHOLE:
+        path, entries = catalog_path(kind), catalog_entries(root, kind)
+        found += _twice(path, entries)
+        held = {record_name(entry): entry for entry in entries}
+        for name, entry in held.items():
+            if name in unfinished:
+                continue
+            if name not in forms:
+                found.append(OutsideChange(path, name, "added"))
+            elif fields := differing_fields(entry, forms[name].record):
+                found.append(OutsideChange(path, name, "changed", fields))
+        prefix = "OUT-" if kind == "outcomes" else "REQ-"
+        gone = [n for n in forms if n.startswith(prefix) and n not in {*held, *unfinished}]
+        found += [OutsideChange(path, name, "removed") for name in gone]
+    return found
+
+
+def read_outside_changes(root: Path) -> Reading:
+    """Compare the six files with what gz last wrote; reads alone, writes nothing.
+
+    Returns:
+        The outside changes, and the files no save has fingerprinted yet.
+
+    """
+    ledger = project_ledger(root)
+    files = fingerprints(ledger)
+    found = _booked_changes(root, ledger)
+    unmarked = []
+    for kind in FINGERPRINTED:
+        path = catalog_path(kind)
+        if path in files:
+            found += _fingerprinted_changes(path, catalog_entries(root, kind), files[path])
+        else:
+            unmarked.append(path)
+    return Reading(tuple(found), tuple(unmarked))
+
+
+class GitUnreadableError(RuntimeError):
+    """Git could not be read, so no change may be called uncommitted."""
+
+
+class Maker(NamedTuple):
+    """The commit an outside change arrived in, with its Task trailer and session."""
+
+    commit: str
+    task: str | None
+    session: str | None
+
+    @property
+    def package(self) -> str | None:
+        """Name the package the Task trailer names, or None when it names none."""
+        named = re.match(r"TASK-(rp|wp)-(\d{4}-.+?)(?:-#\d+)?$", self.task or "")
+        return f"{named[1].upper()}-{named[2]}" if named is not None else None
+
+    @override
+    def __str__(self) -> str:
+        """Say who made it, each part unknown where no record holds it."""
+        package = self.package or (f"unknown ({self.task})" if self.task is not None else "unknown")
+        return f"commit {self.commit[:12]}, package {package}, session {self.session or 'unknown'}"
+
+
+class Traced(NamedTuple):
+    """An outside change and its maker, None when it is not committed."""
+
+    change: OutsideChange
+    maker: Maker | None
+
+    @property
+    def message(self) -> str:
+        """Say what was changed, by whom, and to restore it."""
+        made = f"Made in {self.maker}." if self.maker is not None else "It is not committed yet."
+        return f"{self.change.message} {made}"
+
+
+class _Step(NamedTuple):
+    """One commit to a catalog file, and the entries it held under the changed record's name."""
+
+    commit: str
+    at: datetime
+    task: str | None
+    held: list[Entry]
+
+
+class _Question(NamedTuple):
+    """What a change asks of each commit: its value there, the booked one, and when booked."""
+
+    read: Callable[[list[Entry]], object]
+    booked: object
+    since: str | None
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run one read-only git command, its output decoded as git writes it.
+
+    Returns:
+        The completed process; the caller reads its exit code.
+
+    Raises:
+        GitUnreadableError: Git could not run.
+
+    """
+    try:
+        return subprocess.run(  # noqa: S603 — the read-only git argv this module builds
+            resolve_argv(["git", *args]),
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        msg = f"git could not run ({exc})"
+        raise GitUnreadableError(msg) from exc
+
+
+def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
+    """Read a catalog file's records as a commit holds them; none where it holds no such file."""
+    # `./` reads from the project, which may sit below its repository's root.
+    try:
+        payload = json.loads(_git(root, "show", f"{commit}:./{path}").stdout)
+    except json.JSONDecodeError:
+        return []
+    held = payload.get(_kind(path)) if isinstance(payload, dict) else None
+    return [e for e in held if isinstance(e, dict)] if isinstance(held, list) else []
+
+
+def _kind(path: str) -> str:
+    return path.rsplit("/", 1)[-1].removesuffix(".json")
+
+
+def _steps(root: Path, change: OutsideChange) -> Iterator[_Step]:
+    """Read the commits that touched the file, newest first.
+
+    Yields:
+        Each commit.
+
+    Raises:
+        GitUnreadableError: Git could not read the history.
+
+    """
+    form = "--format=%H%x1f%cI%x1f%(trailers:key=Task,valueonly,separator=%x2C)"
+    log = _git(root, "log", form, "HEAD", "--", change.path)
+    if log.returncode != 0:
+        msg = f"`git log` exited {log.returncode}: {log.stderr.strip()}"
+        raise GitUnreadableError(msg)
+    for line in filter(None, log.stdout.splitlines()):
+        commit, at, task = line.split("\x1f")
+        held = [
+            e for e in _entries_at(root, commit, change.path) if record_name(e) == change.record
+        ]
+        yield _Step(commit, datetime.fromisoformat(at), task.strip() or None, held)
+
+
+def _maker_step(steps: Iterable[_Step], asked: _Question, now: object) -> _Step | None:
+    """Find the commit where the value first stopped reading as booked, since it last did.
+
+    A commit older than the booking held an earlier form and is no change. Git keeps whole
+    seconds, so a commit in the booking's own second counts only where it holds the value the
+    file holds now.
+
+    Returns:
+        The commit, or None when none did: the change is not committed.
+
+    """
+    floor = (
+        datetime.fromisoformat(asked.since).replace(microsecond=0)
+        if asked.since is not None
+        else None
+    )
+    found: _Step | None = None
+    for step in steps:
+        value = asked.read(step.held)
+        if value == asked.booked or (floor is not None and step.at < floor):
+            break
+        if step.at == floor and value != now:
+            break
+        found = step
+    return found
+
+
+#: What a booked record's field reads as where it stands as booked.
+_AS_BOOKED = "as booked"
+
+
+class _Record:
+    """What the ledger holds for the records of one reading, and the sessions of commits."""
+
+    def __init__(self, ledger: Ledger) -> None:
+        """Replay the ledger once."""
+        self.marks = fingerprints(ledger)
+        self.forms = booked_forms(ledger)
+        self.times = booked_times(ledger)
+        self._sessions = {
+            (row.extra["path"], row.extra["commit"]): row.extra.get("session")
+            for row in ledger.query(event_type="artifact_edited")
+            if row.extra.get("commit") is not None
+        }
+
+    def maker(self, path: str, step: _Step) -> Maker:
+        """Name a commit's Task trailer and session."""
+        return Maker(step.commit, step.task, self._sessions.get((path, step.commit)))
+
+    def field(self, change: OutsideChange, field: str) -> _Question:
+        """Ask for one field, against its mark or the record's booked form."""
+        if change.path in self.marks:
+            mark = self.marks[change.path][change.record].get(field)
+
+            def fingerprint(held: list[Entry]) -> object:
+                return field_digests(held[-1] if len(held) > 0 else None).get(field)
+
+            if mark is None:
+                return _Question(fingerprint, None, None)
+            return _Question(fingerprint, mark.digest, mark.ts)
+        form = self.forms[change.record].record
+
+        def against_form(held: list[Entry]) -> object:
+            if len(held) == 0:
+                return None
+            differs = field in differing_fields(held[-1], form)
+            return content_digest(held[-1].get(field)) if differs else _AS_BOOKED
+
+        return _Question(against_form, _AS_BOOKED, self.times[change.record].get(field))
+
+    def whole(self, change: OutsideChange, now: int) -> _Question:
+        """Ask how many times a commit held the record: once where gz wrote it, else never."""
+        marks = self.marks.get(change.path, {}).get(change.record, {})
+        times = [mark.ts for mark in marks.values()] or list(
+            self.times.get(change.record, {}).values()
+        )
+        booked = 1 if now != 1 else 0
+        return _Question(len, booked, max(times) if change.how == "removed" and times else None)
+
+
+def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
+    """Trace each change to the commit it arrived in; one that fields arrived in apart is split.
+
+    Returns:
+        The traced changes, in the order given. Git that cannot be read raises
+        `GitUnreadableError`; it is never read as an uncommitted change.
+
+    """
+    traced: list[Traced] = []
+    record: _Record | None = None
+    for change in changes:
+        record = record or _Record(project_ledger(root))
+        steps = list(_steps(root, change))
+        held = [
+            e for e in catalog_entries(root, _kind(change.path)) if record_name(e) == change.record
+        ]
+        makers: dict[Maker | None, list[str]] = {}
+        for field in change.fields or ("",):
+            asked = record.field(change, field) if field else record.whole(change, len(held))
+            step = _maker_step(steps, asked, asked.read(held))
+            maker = record.maker(change.path, step) if step is not None else None
+            makers.setdefault(maker, []).append(field)
+        traced += [
+            Traced(change._replace(fields=tuple(filter(None, fields))), maker)
+            for maker, fields in makers.items()
+        ]
+    return traced
+
+
+def report_outside_changes(root: Path) -> None:
+    """Print each outside change on stderr before an order or a release goes on (REQ-0034).
+
+    It reports and never blocks, so a check that fails says so in one line and stops nothing
+    (operator, 2026-12-29: "we let you play the song, then we correct the shit later on").
+    """
+    try:
+        lines = [found.message for found in trace(root, read_outside_changes(root).changes)]
+    except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
+        cause = " ".join(str(exc).split())
+        lines = [f"The check for catalog changes made outside gz did not run: {cause}"]
+    for line in lines:
+        sys.stderr.write(f"{line}\n")

@@ -83,9 +83,11 @@ def _catalog(*reqs: CatalogReq, specification: str | None = None) -> Catalog:
 
 
 def _rows(path: Path) -> list[dict[str, object]]:
+    """Read the acts booked, less each save's finish, which `test_catalog_finish` holds."""
     if not path.is_file():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return [row for row in rows if row["event"] != "catalog_write_finished"]
 
 
 class _Case(unittest.TestCase):

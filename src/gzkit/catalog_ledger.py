@@ -39,15 +39,24 @@ the same lock once the files are in place, or by the resume that finished it (RE
 What is bound is locked (REQ-0025): `edit_lock` reads from the ledger's rows what refuses an
 edit, for the verb as the ledger stands and for the check as it stood at each edit's own row.
 
+The files whose records no other event carries whole, capabilities, orders, work packages and
+return to service packages, are saved here too: each save books `catalog_file_saved`, a
+fingerprint per field, and leaves standing the fingerprint of a field it found changed outside
+`gz` (REQ-0032).
+
 Every writer takes the parsed catalog and the ledger as parameters, so the caller
 decides which project it acts on.
 """
 
+import hashlib
+import json
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
+from gzkit.config import GzkitConfig
 from gzkit.core.domain.identifiers import package_short
 from gzkit.events import (
     CatalogEditedEvent,
+    CatalogFileSavedEvent,
     CatalogReqAdmittedEvent,
     CatalogWriteFinishedEvent,
     LifecycleState,
@@ -60,13 +69,17 @@ from gzkit.events import (
     ReqVerdict,
     SideState,
 )
+from gzkit.ledger import Ledger
 from gzkit.ledger_corrections import CORRECTION_EVENT, evidence_events
-from gzkit.models.catalog import Catalog, CatalogReq, Outcome, RepairReq
+from gzkit.models.catalog import CATALOG_FILES, Catalog, CatalogReq, Outcome, RepairReq
+from gzkit.models.catalog_store import swap_in
+from gzkit.registries import load_registry
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
+    from pathlib import Path
 
-    from gzkit.ledger import Ledger, LedgerEvent
+    from gzkit.ledger import LedgerEvent
 
 LIFECYCLE: tuple[str, ...] = get_args(LifecycleState)
 SIDE_STATES: tuple[str, ...] = get_args(SideState)
@@ -349,6 +362,30 @@ def booked_forms(ledger: Ledger) -> dict[str, BookedForm]:
 
     """
     return _replayed_forms(ledger.query(stream="evidence"))
+
+
+def booked_times(ledger: Ledger) -> dict[str, dict[str, str]]:
+    """Read when each field of each record was last booked (REQ-0033).
+
+    Returns:
+        The times by record id and field; a field no act carried is absent.
+
+    """
+    records: dict[str, dict[str, Any]] = {}
+    times: dict[str, dict[str, str]] = {}
+    for row in ledger.query(stream="evidence"):
+        if row.event not in _NAMED_IN:
+            continue
+        name = str(row.extra.get(_NAMED_IN[row.event]))
+        if row.extra.get("record") is not None:
+            records[name] = changed = dict(row.extra["record"])
+        elif name in records and row.event != "repair_req_start_accepted":
+            changed = _booked_change(row, records[name])
+            records[name] |= changed
+        else:
+            continue
+        times.setdefault(name, {}).update(dict.fromkeys(changed, str(row.ts)))
+    return times
 
 
 def _replayed_forms(rows: Iterable[LedgerEvent]) -> dict[str, BookedForm]:
@@ -1793,3 +1830,113 @@ def record_req_proof(
         }
     )
     return ledger.book(event)
+
+
+type Entry = Mapping[str, Any]
+
+
+class Mark(NamedTuple):
+    """One field's fingerprint, and when it was booked."""
+
+    digest: str
+    ts: str
+
+
+def catalog_path(kind: str) -> str:
+    """Return a catalog file's path from the project root."""
+    return f"data/{CATALOG_FILES[kind]}"
+
+
+def project_ledger(root: Path) -> Ledger:
+    """Open the project's ledger, at the path its config names."""
+    return Ledger(root / GzkitConfig.load(root / ".gzkit.json").paths.ledger)
+
+
+def record_name(entry: Entry) -> str:
+    """Name a record by its id, or a capability by its code."""
+    return str(entry.get("id") or entry.get("code") or "(no id)")
+
+
+def content_digest(value: object) -> str:
+    """Fingerprint a value by its content; two layouts of one value read the same."""
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def field_digests(entry: Entry | None) -> dict[str, str]:
+    """Fingerprint each field a record holds; no record holds none."""
+    return {field: content_digest(value) for field, value in (entry or {}).items()}
+
+
+def catalog_entries(root: Path, kind: str) -> list[Entry]:
+    """Read a catalog file's records as the file holds them."""
+    held = load_registry(root, CATALOG_FILES[kind])[kind]
+    return [entry if isinstance(entry, dict) else {} for entry in held]
+
+
+def fingerprints(ledger: Ledger) -> dict[str, dict[str, dict[str, Mark]]]:
+    """Replay the fingerprints in force.
+
+    Returns:
+        Each field's mark, by file path, record and field; a file never saved is absent.
+
+    """
+    files: dict[str, dict[str, dict[str, Mark]]] = {}
+    for row in ledger.query(event_type="catalog_file_saved"):
+        held = files.setdefault(row.id, {})
+        for name, fields in row.extra["records"].items():
+            marks = held.setdefault(name, {})
+            for field, digest in fields.items():
+                if digest is None:
+                    marks.pop(field, None)
+                else:
+                    marks[field] = Mark(digest, str(row.ts))
+    return files
+
+
+def _to_book(
+    before: Entry | None, after: Entry, marks: Mapping[str, Mark]
+) -> dict[str, str | None]:
+    """Read the fields a save wrote, less any it found changed outside gz."""
+    old, new = field_digests(before), field_digests(after)
+    return {
+        field: new.get(field)
+        for field in sorted({*old, *new})
+        if old.get(field) != new.get(field)
+        and old.get(field) == (marks[field].digest if field in marks else None)
+    }
+
+
+def write_store(
+    root: Path, kind: str, records: Sequence[Entry], reading: Ledger
+) -> CatalogFileSavedEvent:
+    """Write one of the four files, keeping its `_doc`, and compose the save's fingerprints.
+
+    Called under the ledger's lock, which books the returned row. The file's first row
+    fingerprints every field it holds and is its starting point.
+
+    Returns:
+        The row to book.
+
+    """
+    path = catalog_path(kind)
+    before = {record_name(entry): entry for entry in catalog_entries(root, kind)}
+    marks = fingerprints(reading).get(path)
+    doc = load_registry(root, CATALOG_FILES[kind])["_doc"]
+    swap_in(root, kind, {"_doc": doc, kind: list(records)})
+    after = {record_name(entry): entry for entry in records}
+    if marks is None:
+        booked: dict[str, dict[str, str | None]] = {
+            n: {**field_digests(e)} for n, e in after.items()
+        }
+    else:
+        wrote = {n: _to_book(before.get(n), e, marks.get(n, {})) for n, e in after.items()}
+        booked = {name: fields for name, fields in wrote.items() if fields}
+    return CatalogFileSavedEvent(event="catalog_file_saved", id=path, records=booked)
+
+
+def save_store(root: Path, kind: str, records: Sequence[Entry]) -> None:
+    """Write one of the four files and book its fingerprints, under the ledger's one lock."""
+    project_ledger(root).book_checked_act(
+        lambda reading: [write_store(root, kind, records, reading)]
+    )

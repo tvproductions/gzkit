@@ -9,7 +9,7 @@ in a state the scope refuses. The carried set only grows.
 
 from typing import TYPE_CHECKING
 
-from gzkit.catalog_fingerprint import save_store
+from gzkit.catalog_ledger import save_store
 from gzkit.core.domain.identifiers import RtsRecordId
 from gzkit.governance.trust_audits.catalog import return_to_service_breaches
 from gzkit.kernel import ValidationErrors
