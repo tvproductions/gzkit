@@ -1060,6 +1060,20 @@ class PlacedTests(TracedCase):
         self.assertEqual(self.booked(sha), [])
 
     @covers(_TRACED)
+    def test_the_step_deletes_nothing_but_the_notes_it_booked(self) -> None:
+        """Criterion 6: Git not saying where the notes are, and a file that is no note."""
+        self.commit()
+        name = "a" * 40
+        Path(name).write_text("the project's", encoding="utf-8")
+        with patch.object(commit_ledger, "_git", return_value=""):
+            self.assertEqual(after_commit([]), 0)
+        self.assertEqual(Path(name).read_text("utf-8"), "the project's")
+        other = Path(".git/gzkit-commits/draft")
+        other.write_text("another's", encoding="utf-8")
+        self.after()
+        self.assertTrue(other.exists())
+
+    @covers(_TRACED)
     def test_without_the_notes_hook_no_session_is_guessed(self) -> None:
         """Criterion 5: the commit stands and its edits are recorded, with no session."""
         self.commit()

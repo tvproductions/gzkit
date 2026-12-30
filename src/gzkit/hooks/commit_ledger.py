@@ -54,6 +54,7 @@ made leaves none. Without that hook no session is recorded.
 
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -83,6 +84,7 @@ NOTES_HOOK_NAME = "reference-transaction"
 NOTES_HOOK_MARKER = "# gzkit commit notes (REQ-0038)"
 #: Where, in the git directory, a commit's note waits until it is booked.
 _NOTES = "gzkit-commits"
+_COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 _INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
 
@@ -398,10 +400,19 @@ class _Note(NamedTuple):
 
 
 def _noted_commits(root: Path) -> list[_Note]:
-    """Read the commits not booked yet, in the order they were made."""
-    notes = root / _git(["rev-parse", "--git-path", _NOTES], root).strip()
+    """Read the commits not booked yet, in the order they were made.
+
+    Returns:
+        The notes; none where Git does not say where they are, for each one booked is deleted.
+
+    """
+    held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
+    if not held:
+        return []
     found = []
-    for path in notes.glob("[0-9a-f]*"):
+    for path in (root / held).glob("*"):
+        if not _COMMIT_ID.fullmatch(path.name):
+            continue
         try:
             made = path.stat().st_mtime_ns
             found.append((made, _Note(path.name, path.read_text(encoding="utf-8") or None, path)))
