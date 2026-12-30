@@ -22,17 +22,20 @@ writers interleave.
 import hashlib
 import json
 import os
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from gzkit.config import GzkitConfig
+from gzkit.core.exceptions import TransientError
 from gzkit.durability import commit_directory_entry
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
+from gzkit.file_lock import exclusive_file_lock
 from gzkit.ledger import Ledger
-from gzkit.models.catalog import CATALOG_FILES, load_catalog
+from gzkit.models.catalog import CATALOG_FILES, Catalog, load_catalog
 from gzkit.registries import RegistryError, load_registry, registry_path
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Collection, Generator, Mapping, Sequence
     from pathlib import Path
 
     from gzkit.ledger import LedgerEvent
@@ -127,11 +130,16 @@ class _Replay:
 
     def read(self, row: LedgerEvent, *, finished: bool) -> None:
         """Read one save; a row booked before REQ-0035 says only what it left."""
+        old = row.event == "catalog_file_saved"
+        created = row.extra.get("created", ())
         for name, fields in row.extra["records"].items():
+            whole = old or self._first
+            if not whole and name not in self.records and name not in created:
+                # Added outside gz: a field it lacks says nothing gz knows of (REQ-0035).
+                continue
             for field, digests in fields.items():
-                found, left = digests if isinstance(digests, (list, tuple)) else (digests, digests)
-                whole = self._first or not isinstance(digests, (list, tuple))
-                self._field(row, name, field, (found, left), whole=whole, finished=finished)
+                pair = (digests, digests) if old else (digests[0], digests[1])
+                self._field(row, name, field, pair, whole=whole, finished=finished)
         self.unfinished = None if finished else row
         self._first = False
 
@@ -210,37 +218,29 @@ def _changed(
 def save_file(root: Path, kind: str, records: Sequence[Entry], ledger: Ledger) -> None:
     """Write one catalog file, keeping its `_doc`, between the save's two rows (REQ-0035).
 
-    Called inside an act *ledger* is booking, under its one lock. A save that changes no field
-    books none. One that failed before and is tried again unchanged is the same save, announced
-    once; a file that reads as wanted already is not written again.
+    Called inside an act *ledger* is booking, under its one lock. Each attempt is a save of its
+    own, one that failed before and is tried again included. A save that changes no field books
+    none, and a file that reads as wanted already is not written again.
     """
     path = catalog_path(kind)
-    saved = saved_files(ledger).get(path)
     found = catalog_entries(root, kind)
     before = {record_name(entry): entry for entry in found}
-    changed = _changed(saved, before, {record_name(entry): entry for entry in records})
-    saving = _announced(saved, changed)
-    if changed and saving is None:
-        row = CatalogFileSavingEvent(event="catalog_file_saving", id=path, records=changed)
-        saving = ledger.append_held(row)
+    after = {record_name(entry): entry for entry in records}
+    changed = _changed(saved_files(ledger).get(path), before, after)
+    saving = None
+    if changed:
+        announced = CatalogFileSavingEvent(
+            event="catalog_file_saving",
+            id=path,
+            records=changed,
+            created=tuple(name for name in changed if name in after and name not in before),
+        )
+        saving = ledger.append_held(announced)
     if list(records) != found:
         _swap_in(root, kind, {**load_registry(root, CATALOG_FILES[kind]), kind: list(records)})
     if saving is not None:
         ended = CatalogFileSavedEvent(event="catalog_file_saved", id=path, saving=saving)
         ledger.append_held(ended)
-
-
-def _announced(
-    saved: SavedFile | None, changed: Mapping[str, Mapping[str, tuple[Digest, Digest]]]
-) -> str | None:
-    """Return the ``ts`` of the unfinished save that announced exactly these changes."""
-    if saved is None or saved.unfinished is None:
-        return None
-    held = {
-        name: {field: tuple(digests) for field, digests in fields.items()}
-        for name, fields in saved.unfinished.extra["records"].items()
-    }
-    return str(saved.unfinished.ts) if held == changed else None
 
 
 def settle_saves(root: Path, ledger: Ledger) -> None:
@@ -254,59 +254,91 @@ def settle_saves(root: Path, ledger: Ledger) -> None:
             save_file(root, kind, catalog_entries(root, kind), ledger)
 
 
-def save_store(
-    root: Path, kind: str, records: Sequence[Entry], ledger: Ledger | None = None
-) -> None:
-    """Write a whole file from its models' records, each field the command left alone as found.
+class StoreConflictError(TransientError):
+    """A field a command sets was changed while it ran; the file was not written."""
 
-    ``ledger`` is given by a caller whose act holds the lock already; without it the save is an
-    act of its own.
+    def __init__(self, path: str, record: str, fields: Collection[str] = ()) -> None:
+        """Name what changed."""
+        named = f"{record} ({', '.join(fields)})" if fields else record
+        super().__init__(
+            f"{path}: {named} was changed while the command ran, so the file was not written. "
+            "Read what it holds now, then run the command again."
+        )
+
+
+@contextmanager
+def catalog_lock(root: Path) -> Generator[None]:
+    """Hold the catalog for one command that reads it, stages a change and writes it.
+
+    Two such commands would each write what they read, and the later write would drop the
+    earlier one's change. Taken before the ledger's lock, never inside it.
+    """
+    target = root / ".gzkit" / "locks" / "catalog"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with exclusive_file_lock(target):
+        yield
+
+
+def save_store(
+    root: Path, kind: str, base: Catalog, staged: Catalog, ledger: Ledger | None = None
+) -> None:
+    """Write what a command changed in one file, from *base* as it read it to *staged*.
+
+    Only those fields are written. Every other one stays as the file holds it now, so a change
+    made outside gz, before the command or while it ran, is neither dropped nor converted by
+    its model unsaid. ``ledger`` is given by a caller whose act holds its lock already; without
+    it the save is an act of its own.
     """
     if ledger is None:
         opened = project_ledger(root)
         opened.book_checked_act(
-            lambda _reading: [], then=lambda _booked: save_store(root, kind, records, opened)
+            lambda _reading: [], then=lambda _booked: save_store(root, kind, base, staged, opened)
         )
         return
-    saved = saved_files(ledger).get(catalog_path(kind))
-    found = {record_name(entry): entry for entry in catalog_entries(root, kind)}
-    read = {
-        record_name(entry): entry
-        for entry in (
-            record.model_dump(mode="json") for record in getattr(load_catalog(root), kind)
-        )
-    }
-    kept = [
-        _keep_as_found(found.get(record_name(entry)), read.get(record_name(entry)), entry, saved)
-        for entry in records
+    changes = _command_changes(_dumped(base, kind), _dumped(staged, kind))
+    held: dict[str, list[Entry]] = {}
+    for entry in catalog_entries(root, kind):
+        held.setdefault(record_name(entry), []).append(entry)
+    _refuse_conflicts(kind, _dumped(base, kind), _dumped(load_catalog(root), kind), changes)
+    wanted = _dumped(staged, kind)
+    records = [
+        {**entry, **changes.get(name, {})}
+        for name in dict.fromkeys([*wanted, *held])
+        for entry in held.get(name, [{}] if name in changes else [])
     ]
-    save_file(root, kind, kept, ledger)
+    save_file(root, kind, records, ledger)
 
 
-def _keep_as_found(
-    found: Entry | None, read: Entry | None, entry: Entry, saved: SavedFile | None
-) -> Entry:
-    """Keep a field changed outside gz as the file holds it, where the command did not set it.
+def _dumped(catalog: Catalog, kind: str) -> dict[str, Entry]:
+    records = (record.model_dump(mode="json") for record in getattr(catalog, kind))
+    return {record_name(entry): entry for entry in records}
 
-    A model reads a hand-written "false" as false, so writing the record whole would convert
-    the field unsaid. ``read`` is the record as its model reads it before the command.
 
-    Returns:
-        The record to write.
-
-    """
-    if found is None or saved is None:
-        return entry
-    raw, before, after = field_digests(found), field_digests(read), field_digests(entry)
-    marks = saved.records.get(record_name(entry), {})
-    kept = {
-        field
-        for field in after
-        if before.get(field) == after[field] != raw.get(field)
-        and raw.get(field) not in (marks[field].values if field in marks else UNKNOWN)
+def _command_changes(
+    base: Mapping[str, Entry], staged: Mapping[str, Entry]
+) -> dict[str, dict[str, Any]]:
+    """Read the fields a command set, by record; a record it made has them all."""
+    changes = {
+        name: {
+            field: value
+            for field, value in entry.items()
+            if name not in base or base[name].get(field) != value
+        }
+        for name, entry in staged.items()
     }
-    whole = {field: found.get(field) if field in kept else value for field, value in entry.items()}
-    return {field: value for field, value in whole.items() if field not in kept or field in found}
+    return {name: fields for name, fields in changes.items() if fields}
+
+
+def _refuse_conflicts(
+    kind: str, base: Mapping[str, Entry], now: Mapping[str, Entry], changes: Mapping[str, Entry]
+) -> None:
+    """Refuse a write over a field or record that is not as the command read it."""
+    for name, fields in changes.items():
+        if (name in base) != (name in now):
+            raise StoreConflictError(catalog_path(kind), name)
+        moved = [f for f in fields if name in base and base[name].get(f) != now[name].get(f)]
+        if moved:
+            raise StoreConflictError(catalog_path(kind), name, moved)
 
 
 def _swap_in(project_root: Path, kind: str, payload: dict[str, Any]) -> None:

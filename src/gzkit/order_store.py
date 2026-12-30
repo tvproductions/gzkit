@@ -89,12 +89,12 @@ def stage_order(catalog: Catalog, order: Order) -> Catalog:
     return staged
 
 
-def write_orders(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's orders, keeping its `_doc`, and book its fingerprints.
+def write_orders(project_root: Path, base: Catalog, staged: Catalog) -> Path:
+    """Write what a command changed in the orders, from *base* as it read them.
 
     Returns:
         The path written.
 
     """
-    save_store(project_root, "orders", [order.model_dump(mode="json") for order in catalog.orders])
+    save_store(project_root, "orders", base, staged)
     return registry_path(project_root, CATALOG_FILES["orders"])

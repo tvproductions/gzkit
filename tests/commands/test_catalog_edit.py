@@ -1955,7 +1955,9 @@ class ResumedEditTests(_ResumeCase):
         self.failed_edit(_OUT, "owner", "the crew", "outcomes")
         blocker = _CATALOG / "outcomes.json.tmp"
         blocker.mkdir()
-        output = self.resume_writes_nothing(_OUT, code=3)
+        held = (_CATALOG / "outcomes.json").read_bytes()
+        output = self.resume(_OUT, code=3)
+        self.assertEqual((_CATALOG / "outcomes.json").read_bytes(), held)
         blocker.rmdir()
         self.assertIn(f"gz catalog edit {_OUT} --resume", output)
         self.resume(_OUT)

@@ -60,6 +60,7 @@ from gzkit.core.id_resolver import IdResolutionError, load_identity_context, res
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
 from gzkit.executables import resolve_argv
+from gzkit.file_lock import exclusive_file_lock
 from gzkit.governance.brief_path_validity import has_glob_chars
 from gzkit.governance.trust_audits.catalog_edges import (
     bdd_awaited,
@@ -1354,17 +1355,24 @@ class UnfinishedSave(NamedTuple):
         """Say what settles it."""
         return (
             f"{self.path}: gz's last save, of {', '.join(self.records)}, did not finish or is "
-            "still running. Run its command's --resume, or the command again where it has none, "
-            "then check again."
+            "still running. Where its command has a --resume, run that. Where it has none, look "
+            "at the file: if the change is not there, run the command again; if it is, the next "
+            "gz save of the file settles it."
         )
 
 
 class Reading(NamedTuple):
-    """The outside changes, the saves unfinished, and the files with no fingerprint yet."""
+    """The outside changes, the saves unfinished, and the files with no fingerprint yet.
+
+    ``saved`` and ``entries`` are the saves and the records they were read from, one state of
+    both, which the trace reads too.
+    """
 
     changes: tuple[OutsideChange, ...]
-    unfinished: tuple[UnfinishedSave, ...] = ()
-    unmarked: tuple[str, ...] = ()
+    unfinished: tuple[UnfinishedSave, ...]
+    unmarked: tuple[str, ...]
+    saved: Mapping[str, SavedFile]
+    entries: Mapping[str, list[Entry]]
 
 
 def _record_change(
@@ -1405,25 +1413,32 @@ def _file_changes(path: str, entries: list[Entry], saved: SavedFile) -> list[Out
 def read_outside_changes(root: Path) -> Reading:
     """Compare the six files with what gz's saves left; reads alone, writes nothing (REQ-0035).
 
+    The ledger and the files are read under the lock every save holds, so no save lands between
+    the two readings.
+
     Returns:
         The outside changes, the saves unfinished, and the files no save has fingerprinted.
 
     """
-    files = saved_files(project_ledger(root))
-    paths = {kind: catalog_path(kind) for kind in GZ_WRITTEN_KINDS}
+    ledger = project_ledger(root)
+    with exclusive_file_lock(ledger.path):
+        saved = saved_files(ledger)
+        entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
     return Reading(
         tuple(
             change
-            for kind, path in paths.items()
-            if path in files
-            for change in _file_changes(path, catalog_entries(root, kind), files[path])
+            for path, held in entries.items()
+            if path in saved
+            for change in _file_changes(path, held, saved[path])
         ),
         tuple(
             UnfinishedSave(path, tuple(row.extra["records"]))
-            for path in paths.values()
-            if path in files and (row := files[path].unfinished) is not None
+            for path in entries
+            if path in saved and (row := saved[path].unfinished) is not None
         ),
-        tuple(path for path in paths.values() if path not in files),
+        tuple(path for path in entries if path not in saved),
+        saved,
+        entries,
     )
 
 
@@ -1492,7 +1507,6 @@ class _Question(NamedTuple):
     values: Collection[object]
     clean: str | None
     seen: Collection[object]
-    of_field: bool
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -1558,12 +1572,12 @@ class _Tracer:
     read only where no row does, and what they cannot settle stays in doubt.
     """
 
-    def __init__(self, root: Path) -> None:
-        """Replay the ledger once."""
+    def __init__(self, root: Path, reading: Reading) -> None:
+        """Take the check's own reading, and the sessions of commits from the ledger."""
         ledger = project_ledger(root)
         self._root = root
         self._ledger = ledger.path.relative_to(root).as_posix()
-        self._files = saved_files(ledger)
+        self._files = reading.saved
         self._sessions = {
             (row.extra["path"], row.extra["commit"]): row.extra.get("session")
             for row in ledger.query(event_type="artifact_edited")
@@ -1571,7 +1585,7 @@ class _Tracer:
         }
         # A package taken out of the store by hand is still named, by the ledger.
         self._packages = {
-            *(record_name(entry) for entry in catalog_entries(root, "work_packages")),
+            *map(record_name, reading.entries[catalog_path("work_packages")]),
             *getattr(self._files.get(catalog_path("work_packages")), "records", {}),
             *booked_work_package_ids(ledger, stream="history"),
         }
@@ -1673,14 +1687,14 @@ class _Tracer:
 
             mark = marks.get(field)
             if mark is None or mark.values == UNKNOWN:
-                return _Question(digest, UNKNOWN, None, (), of_field=True)
-            return _Question(digest, mark.values, mark.clean, mark.seen, of_field=True)
+                return _Question(digest, UNKNOWN, None, ())
+            return _Question(digest, mark.values, mark.clean, mark.seen)
 
         def count(entries: list[Entry]) -> object:
             return len(held(entries))
 
         if not saved.knows(change.record):
-            return _Question(count, (0,), None, (), of_field=False)
+            return _Question(count, (0,), None, ())
         known = [mark for mark in marks.values() if mark.values != UNKNOWN]
         absent = any(None in mark.seen for mark in known)
         return _Question(
@@ -1688,7 +1702,6 @@ class _Tracer:
             (0, 1) if all(None in mark.values for mark in known) else (1,),
             max(mark.clean for mark in known),
             (0, 1) if absent else (1,),
-            of_field=False,
         )
 
     def _found(self, change: OutsideChange, field: str) -> Traced:
@@ -1700,11 +1713,7 @@ class _Tracer:
             newest = away.index(False)
             named = steps[newest - 1 : newest] if newest > 0 else []
             return Traced(change, tuple(self._maker(change.path, step) for step in named))
-        doubtful = [
-            step
-            for step in steps[after : after + [*away[after:end], False].index(False)]
-            if not asked.of_field or any(record_name(e) == change.record for e in step.entries)
-        ]
+        doubtful = steps[after : after + [*away[after:end], False].index(False)]
         makers = [self._maker(change.path, step) for step in [*steps[:after][-1:], *doubtful]]
         in_doubt = len(doubtful) > 0
         return Traced(change, tuple(makers), in_doubt, in_doubt and after == 0)
@@ -1725,19 +1734,18 @@ class _Tracer:
         ]
 
 
-def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
-    """Trace each change to the commit it arrived in (REQ-0036).
+def trace(root: Path, reading: Reading) -> list[Traced]:
+    """Trace each change of a reading to the commit it arrived in (REQ-0036).
 
     Returns:
-        The traced changes, in the order given. Git that cannot be read raises
+        The traced changes, in the order read. Git that cannot be read raises
         `GitUnreadableError`; it is never read as an uncommitted change.
 
     """
-    found = list(changes)
-    if not found:
+    if not reading.changes:
         return []
-    tracer = _Tracer(root)
-    return [traced for change in found for traced in tracer.trace(change)]
+    tracer = _Tracer(root, reading)
+    return [traced for change in reading.changes for traced in tracer.trace(change)]
 
 
 def report_outside_changes(root: Path) -> None:
@@ -1748,7 +1756,7 @@ def report_outside_changes(root: Path) -> None:
     """
     try:
         reading = read_outside_changes(root)
-        traced = trace(root, reading.changes)
+        traced = trace(root, reading)
         lines = [found.message for found in (*reading.unfinished, *traced)]
     except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
         cause = " ".join(str(exc).split())

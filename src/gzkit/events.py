@@ -2108,6 +2108,7 @@ class CatalogFileSavingEvent(_EventBase):
     records: dict[str, dict[str, tuple[str | None, str | None]]] = Field(
         ..., description="Each record's fields, by id, with their fingerprints before and after"
     )
+    created: tuple[str, ...] = Field((), description="The records this save adds to the file")
 
 
 class CatalogFileSavedEvent(_EventBase):

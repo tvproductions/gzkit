@@ -29,8 +29,9 @@ uv run python .gzkit/chores/catalog-fingerprints/check_fingerprints.py
 Each finding names the file, the record, the fields, and the commit, package and session that
 made the change. A part no record holds reads `unknown`. The session is the committer's.
 
-The check never guesses. Where a save did not finish it says so: run that command's
-`--resume`, or the command again where it has none, then this step again. Another session may
+The check never guesses. Where a save did not finish it says so. Where its command
+has a `--resume`, run that. Where it has none, look at the file: if the change is not there, run
+the command again; if it is, the next `gz` save of the file settles it. Then run this step again. Another session may
 be saving at that moment, so run this step once more before acting on it. Where the evidence
 cannot say whether a commit came before or after `gz`'s last clean save of the field, it lists
 each commit that may have made the change and says their order is unknown.

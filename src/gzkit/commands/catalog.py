@@ -13,6 +13,7 @@ A family the legend does not hold, or a store that is missing, exits 1; a record
 catalog's rules refuse, or a store that already breaks them, exits 3; each writes nothing.
 """
 
+from functools import wraps
 from typing import TYPE_CHECKING, NoReturn
 
 from pydantic import ValidationError as PydanticValidationError
@@ -22,10 +23,11 @@ from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError
 from gzkit.governance.trust_audits.catalog import capability_breaches
 from gzkit.models.catalog import CATALOG_FILES, Capability, Catalog, load_catalog
-from gzkit.models.catalog_store import save_store
+from gzkit.models.catalog_store import catalog_lock, save_store
 from gzkit.registries import RegistryError, RegistryJsonError, registry_path
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 _RECOVER = (
@@ -63,6 +65,18 @@ def read_catalog(project_root: Path) -> Catalog:
         raise PolicyBreachError(msg) from exc
     except RegistryError as exc:
         raise ResourceNotFoundError(str(exc)) from exc
+
+
+def holds_catalog[**P, R](command: Callable[P, R]) -> Callable[P, R]:
+    """Run a command that reads the catalog and writes it back as the only one doing so."""
+
+    @wraps(command)
+    def held(*args: P.args, **kwargs: P.kwargs) -> R:
+        ensure_initialized()
+        with catalog_lock(get_project_root()):
+            return command(*args, **kwargs)
+
+    return held
 
 
 def next_capability_code(catalog: Catalog, family: str) -> str:
@@ -106,18 +120,18 @@ def stage_capability(catalog: Catalog, capability: Capability) -> Catalog:
     return staged
 
 
-def write_capabilities(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's capabilities, keeping its `_doc`, and book its fingerprints.
+def write_capabilities(project_root: Path, base: Catalog, staged: Catalog) -> Path:
+    """Write what a command changed in the capabilities, from *base* as it read them.
 
     Returns:
         The path written.
 
     """
-    records = [held.model_dump(mode="json") for held in catalog.capabilities]
-    save_store(project_root, "capabilities", records)
+    save_store(project_root, "capabilities", base, staged)
     return registry_path(project_root, CATALOG_FILES["capabilities"])
 
 
+@holds_catalog
 def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool) -> None:
     """Write one capability with the family's next code.
 
@@ -161,7 +175,7 @@ def catalog_capability_cmd(*, family: str, name: str, scope: str, as_json: bool)
             "The capability record is ruled in the contract's § Rulings of 2026-12-17.",
         )
     staged = stage_capability(catalog, capability)
-    write_capabilities(root, staged)
+    write_capabilities(root, catalog, staged)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(
         capability

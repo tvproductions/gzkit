@@ -16,6 +16,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.attestor import OperatorActRefusal, operator_mark
 from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.catalog import holds_catalog
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.core.domain.identifiers import SLUG_BODY
 from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, ValidationError
@@ -82,6 +83,7 @@ def _stage(catalog: Catalog, record: ReturnToServicePackage, ledger: Ledger, rer
         _refuse(" ".join(exc.breaches), rerun)
 
 
+@holds_catalog
 def mx_rts_new_cmd(
     *,
     slug: str,
@@ -118,11 +120,12 @@ def mx_rts_new_cmd(
     except PydanticValidationError as exc:
         fields = "; ".join(f"{e['loc'][0]}: {e['msg']}" for e in exc.errors())
         _refuse(f"{fields}. {_RULINGS}", rerun)
-    write_rts(get_project_root(), _stage(catalog, record, ledger, rerun))
+    write_rts(get_project_root(), catalog, _stage(catalog, record, ledger, rerun))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(record if as_json else f"Wrote {record.id}, carrying {len(record.packages)}.")
 
 
+@holds_catalog
 def mx_rts_carry_cmd(*, rts: str, packages: list[str], as_json: bool) -> None:
     """Add packages to a return to service package's carried set, add-only (decision 3).
 
@@ -133,7 +136,7 @@ def mx_rts_carry_cmd(*, rts: str, packages: list[str], as_json: bool) -> None:
     catalog, ledger = _context()
     held = _held(catalog, rts)
     record = held.model_copy(update={"packages": (*held.packages, *packages)})
-    write_rts(get_project_root(), _stage(catalog, record, ledger, rerun))
+    write_rts(get_project_root(), catalog, _stage(catalog, record, ledger, rerun))
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(record if as_json else f"{record.id} carries {', '.join(record.packages)}.")
 

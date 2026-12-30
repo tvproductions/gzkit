@@ -767,7 +767,7 @@ def _probe_file_save(root: Path, event_type: str) -> ProducerObservation:
     from gzkit.work_package_store import write  # noqa: PLC0415 - the writer; import only when probed
 
     catalog = _seat_catalog(root)
-    write(root, catalog)
+    write(root, catalog, catalog)
     ledger_path = root / ".gzkit/ledger.jsonl"
     persisted, (announced,) = _rows_of(ledger_path, "catalog_file_saving")
     _, (ended,) = _rows_of(ledger_path, "catalog_file_saved")

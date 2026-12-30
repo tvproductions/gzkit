@@ -54,6 +54,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from gzkit.config import GzkitConfig
+from gzkit.events import ArtifactEditedEvent
 from gzkit.executables import resolve_executable
 from gzkit.hooks.core import is_governance_artifact
 from gzkit.ledger import Ledger, artifact_edited_event
@@ -268,17 +269,23 @@ def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
     if not changed or not ledger_path.exists():
         return []
     commit = _git(["rev-parse", rev], root).strip()
-    ledger = Ledger(ledger_path)
-    booked = {
-        row.extra.get("path")
-        for row in ledger.query(event_type=_ARTIFACT_EDITED)
-        if row.extra.get("commit") == commit
-    }
-    pending = sorted(changed - booked)
     session = harness_session_id()
-    for path in pending:
-        ledger.append(artifact_edited_event(path, session, commit=commit))
-    return pending
+
+    def unbooked(reading: Ledger) -> list[ArtifactEditedEvent]:
+        """Read under the lock what is booked, so two runs of the step book it once."""
+        booked = {
+            row.extra.get("path")
+            for row in reading.query(event_type=_ARTIFACT_EDITED)
+            if row.extra.get("commit") == commit
+        }
+        return [
+            ArtifactEditedEvent(
+                event="artifact_edited", id=path, path=path, session=session, commit=commit
+            )
+            for path in sorted(changed - booked)
+        ]
+
+    return [event.path for event in Ledger(ledger_path).book_checked_act(unbooked)]
 
 
 def _install_from_cli(root: Path) -> int:

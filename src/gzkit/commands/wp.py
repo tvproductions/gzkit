@@ -31,6 +31,7 @@ from gzkit.acceptance_store import (
     round_bound_refusal,
 )
 from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.catalog import holds_catalog
 from gzkit.commands.catalog_intake import read_as_booked
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.open_session import open_session_id
@@ -178,7 +179,7 @@ def _store(
     except WorkPackageGithubError as exc:
         msg = f"{exc} Nothing was written; re-run once gh works."
         raise TransientError(msg) from exc
-    write(root, staged, held)
+    write(root, catalog, staged, held)
     return staged
 
 
@@ -243,6 +244,7 @@ def _new_id(
         raise PolicyBreachError(str(exc)) from exc
 
 
+@holds_catalog
 def wp_new_cmd(
     *,
     record: dict[str, object],
@@ -356,6 +358,7 @@ def _outcome_by_id(catalog: Catalog, record: dict[str, object]) -> dict[str, obj
     return {**record, "outcome": outcome.id}
 
 
+@holds_catalog
 def wp_attach_cmd(*, work_package: str, issues: list[int], as_json: bool) -> None:
     """Attach GitHub issues to a repair package; each issue belongs to one package.
 
@@ -583,6 +586,7 @@ def _new_item(fields: dict[str, object], item: dict[str, object]) -> dict[str, o
     return None
 
 
+@holds_catalog
 def wp_change_cmd(
     *,
     fields: dict[str, object],
@@ -640,7 +644,7 @@ def wp_change_cmd(
     except (WorkPackageLedgerError, ValueError) as exc:
         raise PolicyBreachError(str(exc)) from exc
     if staged is not catalog:
-        write(root, staged)
+        write(root, catalog, staged)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(event if as_json else f"{event.id}: {event.rung} recorded ({event.approver}).")
 
@@ -853,6 +857,7 @@ def wp_resolve_cmd(
         )
 
 
+@holds_catalog
 def wp_evidence_cmd(*, work_package: str, items: list[str], as_json: bool) -> None:
     """Append objective quality evidence to a live package (amendment 1).
 

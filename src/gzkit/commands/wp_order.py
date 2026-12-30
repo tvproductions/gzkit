@@ -18,6 +18,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from gzkit.acceptance_store import acceptance_blockers, round_bound_refusal
 from gzkit.cli.formatters import OutputFormatter
+from gzkit.commands.catalog import holds_catalog
 from gzkit.commands.catalog_intake import read_as_booked
 from gzkit.commands.common import ensure_initialized, get_project_root
 from gzkit.commands.tag_surfaces import ProjectSurfaces
@@ -164,6 +165,7 @@ def _booked_lost(catalog: Catalog, ledger: Ledger) -> None:
         )
 
 
+@holds_catalog
 def wp_order_new_cmd(
     *, work_package: str, record: dict[str, object], opening: dict[str, str], as_json: bool
 ) -> None:
@@ -228,7 +230,7 @@ def wp_order_new_cmd(
         record_order_transition(staged, ledger, move)
     except OrderLedgerError as exc:
         _refuse(str(exc), "The rulings are in docs/governance/RP-0012-contractor-kit.md.")
-    write_orders(root, staged)
+    write_orders(root, catalog, staged)
     fmt = OutputFormatter(OutputFormatter.mode_from_flags(json_flag=as_json))
     fmt.emit(order if as_json else f"Wrote {order.id} in {package.id} ({package.kind}).")
 

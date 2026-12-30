@@ -6,10 +6,13 @@ import io
 import json
 import os
 import re
+import subprocess
+import sys
+import threading
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 from unittest.mock import patch
 
 from gzkit.commands.patch_release import patch_release_cmd
@@ -23,6 +26,7 @@ from gzkit.governance.trust_audits.catalog import (
     trace,
 )
 from gzkit.hooks.commit_ledger import main as after_commit
+from gzkit.models import catalog_store
 from gzkit.models.catalog_store import field_digests
 from gzkit.traceability import covers
 from tests.adr.test_patch_release import _build_mock_git_cmd, _build_mock_run_exec
@@ -33,6 +37,8 @@ from tests.test_order_ledger_landed import _git
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from gzkit.ledger import Ledger
 
 _NOTICED = "REQ-0035-outside-change-noticed-one-way"
 _TRACED = "REQ-0036-outside-change-traced-by-content"
@@ -95,7 +101,7 @@ class FingerprintCase(_EditCase):
         return list(read_outside_changes(Path.cwd()).changes)
 
 
-class NoticedTests(FingerprintCase):
+class NoticedCase(FingerprintCase):
     def reading(self) -> Reading:
         return read_outside_changes(Path.cwd())
 
@@ -112,6 +118,10 @@ class NoticedTests(FingerprintCase):
             if i < last or (i > last and "catalog_write_finished" not in line)
         ]
         _LEDGER.write_text("".join(kept), encoding="utf-8")
+
+
+class NoticedTests(NoticedCase):
+    """What the check says of each kind of change."""
 
     def verbs(self) -> list[tuple[str, Callable[[], object]]]:
         """Return a call of each verb that writes a catalog file, with the file it writes."""
@@ -280,6 +290,10 @@ class NoticedTests(FingerprintCase):
         self.evidence("b")
         self.assertEqual(self.reading()[:2], ((), ()))
 
+
+class SavedTests(NoticedCase):
+    """What each save books, finished, unfinished, or beside another."""
+
     @covers(_NOTICED)
     def test_a_record_added_by_hand_is_never_adopted(self) -> None:
         """Criterion 8."""
@@ -295,6 +309,121 @@ class NoticedTests(FingerprintCase):
         self.assertEqual(self.changes(), want)
         self.hand("work_packages", lambda held: held.__delitem__(-1))
         self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
+    def test_a_default_gz_fills_in_does_not_adopt_a_record_added_by_hand(self) -> None:
+        """Criterion 8: the record lacks a field its model gives a default."""
+        self.repair()
+        self.evidence("a")
+        new = "RP-0016-byhand"
+
+        def add(held: list[dict[str, Any]]) -> None:
+            bare = {k: v for k, v in held[0].items() if k != "modules"}
+            held.append({**bare, "id": new, "issues": [2]})
+
+        self.hand("work_packages", add)
+        self.gz("wp", "initiate", new, "--operator-text", "open it")
+        change = ("--rung", "change_order", "--work-stopped", "--change", "C", "--superseded", "S")
+        named = ("--attestor", "g0", "--operator-text", "Go.")
+        self.gz("wp", "change", new, *change, *named, "--module", "reqs.json")
+        self.assertIn("modules", self.saves("work_packages")[-1]["records"][new])
+        self.assertEqual(self.changes(), [OutsideChange(_path("work_packages"), new, "added")])
+        self.hand("work_packages", lambda held: held.__delitem__(-1))
+        self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
+    def test_each_attempt_at_a_save_books_its_own_rows(self) -> None:
+        """Criteria 1 and 10: a failed edit, a resume that fails, and the one that ends it."""
+        self.failed_edit(_FIRST, "statement", "Clearer.")
+        blocker = _CATALOG / "reqs.json.tmp"
+        for code in (3, 0):
+            if code:
+                blocker.mkdir()
+            opened, ended = len(self.saves("reqs")), len(_rows(_SAVED))
+            self.gz("catalog", "edit", _FIRST, "--resume", code=code)
+            self.assertEqual(len(self.saves("reqs")), opened + 1)
+            self.assertEqual(len(_rows(_SAVED)), ended + (0 if code else 1))
+            if code:
+                blocker.rmdir()
+        self.assertEqual(self.reading()[:2], ((), ()))
+
+    def during(self, act: Callable[[], object]) -> Any:
+        """Run *act* once, between a command's reading of the catalog and its write."""
+        write = catalog_store.save_store
+        waiting = [act]
+
+        def interrupted(*args: Any) -> None:
+            if waiting:
+                waiting.pop()()
+            write(*args)
+
+        return patch("gzkit.work_package_store.save_store", interrupted)
+
+    @covers(_NOTICED)
+    def test_a_hand_change_made_while_a_command_runs_is_kept(self) -> None:
+        """Criterion 6; one to the very field the command sets stops the write."""
+        self.repair()
+        self.evidence("a")
+        with self.during(lambda: self.set("work_packages", "procedure", "By hand.")):
+            self.evidence("b")
+        self.assertEqual([c.fields for c in self.changes()], [("procedure",)])
+        held = json.loads((_CATALOG / "work_packages.json").read_text("utf-8"))["work_packages"][0]
+        self.assertEqual((held["procedure"], held["oqe"]), ("By hand.", ["a", "b"]))
+        with self.during(lambda: self.set("work_packages", "oqe", ["by hand"])):
+            output = self.gz("wp", "evidence", _PACKAGE, "--oqe", "c", code=2)
+        self.assertIn("(oqe) was changed while the command ran", output)
+        fields = [c.fields for c in self.changes()]
+        self.assertEqual(fields, [("oqe", "procedure")])
+
+    @covers(_NOTICED)
+    def test_two_commands_on_one_file_both_land(self) -> None:
+        """Criterion 1: each command reads, stages and writes as the only one doing so."""
+        self.repair()
+        self.evidence("a")
+        root, items = Path.cwd(), [f"item {number}" for number in range(6)]
+        call = "import sys; from gzkit.cli import main; sys.exit(main(sys.argv[1:]))"
+        running = [
+            subprocess.Popen(  # noqa: S603 — this interpreter and a fixed gz call
+                [sys.executable, "-c", call, "wp", "evidence", _PACKAGE, "--oqe", item],
+                cwd=root,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            for item in items
+        ]
+        self.assertEqual([process.wait(timeout=60) for process in running], [0] * len(items))
+        held = json.loads((_CATALOG / "work_packages.json").read_text("utf-8"))["work_packages"][0]
+        self.assertEqual(sorted(held["oqe"]), ["a", *items])
+        self.assertEqual(self.reading()[:2], ((), ()))
+
+    @covers(_NOTICED)
+    def test_a_save_waits_for_a_check_that_is_reading(self) -> None:
+        """Criterion 3: no save lands between the reading of the ledger and of the files."""
+        self.edit(_FIRST, "statement", "Clear.")
+        replay, saving = catalog_store.saved_files, threading.Event()
+
+        def edit() -> None:
+            saving.set()
+            catalog_store.project_ledger(Path.cwd()).book_checked_act(
+                lambda _reading: [],
+                then=lambda _booked: landed.append(True),
+            )
+
+        landed: list[bool] = []
+        thread = threading.Thread(target=edit)
+
+        def slow(ledger: Ledger) -> dict[str, catalog_store.SavedFile]:
+            files = replay(ledger)
+            thread.start()
+            saving.wait(5)
+            thread.join(0.2)
+            self.assertEqual(landed, [])
+            return files
+
+        with patch("gzkit.governance.trust_audits.catalog.saved_files", slow):
+            self.assertEqual(self.changes(), [])
+        thread.join(5)
+        self.assertEqual(landed, [True])
 
     @covers(_NOTICED)
     def test_a_save_that_did_not_finish_says_so_and_is_settled(self) -> None:
@@ -394,6 +523,13 @@ class TracedCase(FingerprintCase):
     So where a commit is placed after a save by the ledger it holds, its dates say the opposite.
     """
 
+    @override
+    def setUp(self) -> None:
+        super().setUp()
+        long_ago = _at(datetime.now(UTC).isoformat(), -7200)
+        amend = ("commit", "-q", "--amend", "--no-edit", "--date", long_ago)
+        _git(Path.cwd(), *amend, date=long_ago)
+
     def commit(
         self,
         message: str = "a change",
@@ -433,7 +569,7 @@ class TracedCase(FingerprintCase):
         return str([r for r in _rows(_SAVING) if r["id"] == _path("reqs")][-1]["ts"])
 
     def traced(self) -> list[Traced]:
-        return trace(Path.cwd(), self.changes())
+        return trace(Path.cwd(), read_outside_changes(Path.cwd()))
 
     def named(self) -> list[str]:
         """Return the commits the one finding names, asserting that none is in doubt."""
@@ -475,6 +611,26 @@ class PlacedTests(TracedCase):
         self.assertEqual(_LEDGER.read_bytes(), rows)
 
     @covers(_TRACED)
+    def test_two_runs_of_the_step_book_a_commit_once(self) -> None:
+        """Criteria 1 and 2: the second reads what the first booked, under one lock."""
+        self.statement("By hand.")
+        sha = self.commit(step=False)
+        call = "from gzkit.hooks.commit_ledger import main; main([])"
+        running = [
+            subprocess.Popen(  # noqa: S603 — this interpreter and a fixed call
+                [sys.executable, "-c", call],
+                cwd=Path.cwd(),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            for _ in range(5)
+        ]
+        self.assertEqual([process.wait(timeout=60) for process in running], [0] * len(running))
+        paths = [r["path"] for r in _rows("artifact_edited") if r.get("commit") == sha]
+        self.assertEqual(len(paths), len(set(paths)))
+        self.assertIn(_path("reqs"), paths)
+
+    @covers(_TRACED)
     def test_a_missing_session_changes_no_commit_named(self) -> None:
         """Criterion 3: no session id, a step that fails, and one that runs late."""
         self.commit()
@@ -484,7 +640,7 @@ class PlacedTests(TracedCase):
         self.statement(old)
         self.commit()
         self.statement("By hand.")
-        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
+        with patch("gzkit.hooks.commit_ledger.ArtifactEditedEvent", side_effect=OSError("no")):
             failed = self.commit()
         self.assertEqual(self.named(), [failed])
         self.statement(old)
@@ -607,6 +763,20 @@ class TracedTests(TracedCase):
         self.statement("By hand once more.")
         certain = self.commit()
         self.assertEqual(self.doubtful(), ([certain, second, first], False))
+
+    @covers(_TRACED)
+    def test_a_commit_that_removed_the_record_may_be_the_one(self) -> None:
+        """Criterion 6: the field left its fingerprint when its record went."""
+        self.commit()
+        saved = self.save("Clearer.")
+        path = _CATALOG / "reqs.json"
+        clean = path.read_bytes()
+        self.hand("reqs", lambda held: held.__delitem__(0))
+        gone = self.commit(ledger=False, authored=_at(saved))
+        path.write_bytes(clean)
+        self.statement("By hand.")
+        back = self.commit()
+        self.assertEqual(self.doubtful(), ([back, gone], False))
 
     @covers(_TRACED)
     def test_a_rebased_older_commit_is_listed_only_where_it_may_be_the_one(self) -> None:

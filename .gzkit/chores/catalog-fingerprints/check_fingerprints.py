@@ -20,7 +20,7 @@ def main() -> int:
         sys.stdout.write(f"{path} has no fingerprint yet; its next gz save books one.\n")
     for save in reading.unfinished:
         sys.stdout.write(f"{save.message}\n")
-    found = trace(root, reading.changes)
+    found = trace(root, reading)
     for change in found:
         sys.stdout.write(f"{change.message}\n")
     sys.stdout.write(f"{len(found)} change(s) made outside gz.\n")

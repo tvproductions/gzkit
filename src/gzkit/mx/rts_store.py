@@ -112,16 +112,12 @@ def stage_rts(catalog: Catalog, record: ReturnToServicePackage, project_root: Pa
     return staged
 
 
-def write_rts(project_root: Path, catalog: Catalog) -> Path:
-    """Write the catalog's return to service packages, and book the file's fingerprints.
+def write_rts(project_root: Path, base: Catalog, staged: Catalog) -> Path:
+    """Write what a command changed in the return to service packages, from *base* as read.
 
     Returns:
         The path written.
 
     """
-    save_store(
-        project_root,
-        "return_to_service",
-        [record.model_dump(mode="json") for record in catalog.return_to_service],
-    )
+    save_store(project_root, "return_to_service", base, staged)
     return registry_path(project_root, CATALOG_FILES["return_to_service"])

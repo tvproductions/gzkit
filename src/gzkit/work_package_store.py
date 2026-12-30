@@ -136,8 +136,8 @@ def stage(catalog: Catalog, package: WorkPackage, issueless: frozenset[str]) -> 
     return staged
 
 
-def write(project_root: Path, catalog: Catalog, ledger: Ledger | None = None) -> Path:
-    """Write the catalog's work packages, keeping its `_doc`, and book its fingerprints.
+def write(project_root: Path, base: Catalog, staged: Catalog, ledger: Ledger | None = None) -> Path:
+    """Write what a command changed in the work packages, from *base* as it read them.
 
     ``ledger`` is given by a caller whose act holds the ledger's lock already.
 
@@ -145,6 +145,5 @@ def write(project_root: Path, catalog: Catalog, ledger: Ledger | None = None) ->
         The path written.
 
     """
-    packages = [package.model_dump(mode="json") for package in catalog.work_packages]
-    save_store(project_root, "work_packages", packages, ledger)
+    save_store(project_root, "work_packages", base, staged, ledger)
     return registry_path(project_root, CATALOG_FILES["work_packages"])
