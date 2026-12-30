@@ -116,9 +116,51 @@ def field_digests(entry: Entry | None) -> dict[str, str]:
     }
 
 
+def records_in(text: str, kind: str) -> object:
+    """Parse a catalog file so that no two contents read the same.
+
+    A number a float would round is read as its text, and a field an object names twice is read
+    twice, so a hand change to either differs from what gz fingerprinted.
+
+    Returns:
+        What the file holds under *kind*; None where it holds no such thing.
+
+    Raises:
+        ValueError: The file is no JSON, or names *kind* twice.
+
+    """
+
+    def number(written: str) -> float | str:
+        try:
+            return _exact(written)
+        except ValueError:
+            return f"the number {written}"
+
+    def names(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        held: dict[str, Any] = {}
+        for name, value in pairs:
+            again = name
+            while again in held:
+                again = f"{again} (again)"
+            held[again] = value
+        return held
+
+    payload = json.loads(text, parse_float=number, object_pairs_hook=names)
+    if not isinstance(payload, dict):
+        return None
+    if f"{kind} (again)" in payload:
+        msg = f"the file names {kind} twice"
+        raise ValueError(msg)
+    return payload.get(kind)
+
+
 def catalog_entries(root: Path, kind: str) -> list[Entry]:
-    """Read a catalog file's records as the file holds them."""
-    held = load_registry(root, CATALOG_FILES[kind])[kind]
+    """Read a catalog file's records as the file holds them, in every digit and name."""
+    load_registry(root, CATALOG_FILES[kind])  # refuses a file that is missing or no JSON
+    held = records_in(registry_path(root, CATALOG_FILES[kind]).read_text(encoding="utf-8"), kind)
+    if not isinstance(held, list):
+        msg = f"{catalog_path(kind)} holds no list of {kind}"
+        raise TypeError(msg)
     return [entry if isinstance(entry, dict) else {} for entry in held]
 
 
@@ -589,10 +631,18 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
             break  # an editor took the file away; what it had saved is kept
         replaced, placed = placed, out
     staging.unlink()
-    if (copy := kept.get(placed)) is not None:
-        copy.unlink()  # the file holds it
+    if (copy := kept.get(placed)) is not None and _holds(path, placed):
+        copy.unlink()  # a later save by an editor is over this one, which it could read
     commit_directory_entry(path.parent)
     return not kept
+
+
+def _holds(path: Path, held: bytes) -> bool:
+    """Say whether the file holds this now: an editor may have saved over it, or taken it away."""
+    try:
+        return path.read_bytes() == held
+    except FileNotFoundError:
+        return False
 
 
 #: What a stopped save may leave: its staged file, and on Windows the one it replaced. No

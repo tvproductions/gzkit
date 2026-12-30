@@ -305,6 +305,25 @@ class NoticedTests(NoticedCase):
         self.assertEqual(held["capabilities"][0]["retired"], "false")
 
     @covers(_NOTICED)
+    def test_a_change_no_reader_of_json_would_show_is_named(self) -> None:
+        """Criterion 4: a digit a float drops, and a field named twice, the last as it was."""
+        self.edit(_FIRST, "statement", "Clear.")
+        path = _CATALOG / "reqs.json"
+        held = path.read_text("utf-8")
+        for name, mine in (
+            (
+                "statement (again)",
+                held.replace('"statement":', '"statement": "Mine.", "statement":'),
+            ),
+            ("revision", re.sub(r'"revision": (\d+)', r'"revision": \1.0000000000000001', held)),
+        ):
+            with self.subTest(name):
+                path.write_text(mine, "utf-8")
+                self.assertIn(name, {field for change in self.changes() for field in change.fields})
+                path.write_text(held, "utf-8")
+                self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
     def test_a_save_over_the_changed_field_leaves_it_reported(self) -> None:
         """Criterion 10: saved over twice, once more unfinished, then put back."""
         self.repair()
@@ -647,6 +666,28 @@ class SwapTests(SwapCase):
             self.assertEqual(chore.main(), 0)
 
     @covers(_NOTICED)
+    def test_an_editors_save_just_after_the_file_is_put_back_loses_no_earlier_one(self) -> None:
+        """Criterion 7: the later save is in the file, and the earlier is kept beside it."""
+        self.repair()
+        self.evidence("a")
+        swapped: list[int] = []
+
+        def around(one: Path, other: Path) -> None:
+            if not swapped:
+                self.set("work_packages", "procedure", "First editor.")
+            swap_files(one, other)
+            swapped.append(1)
+            if len(swapped) == len(("in", "back")):
+                self.set("work_packages", "procedure", "Second editor.")
+
+        with patch(_SWAP_CALL, around):
+            self.evidence("b")
+        self.assertEqual(self.package()["procedure"], "Second editor.")
+        self.assertEqual(self.package()["oqe"], ["a", "b"])
+        (kept,) = self.beside()
+        self.assertIn("First editor.", (_CATALOG / kept).read_text("utf-8"))
+
+    @covers(_NOTICED)
     def test_a_stop_between_the_swaps_keeps_the_editors_copy(self) -> None:
         """Criterion 7: the next save writes over no copy, and the check names it."""
         self.repair()
@@ -964,7 +1005,7 @@ class TracedCase(FingerprintCase):
         _git(Path.cwd(), *amend, date=long_ago)
         hooks = Path(".git/hooks")
         self.assertIn("Installed", commit_ledger.install_recorder_hook(hooks, command="true"))
-        (hooks / commit_ledger.RECORDER_HOOK_NAME).unlink()  # these tests run the step themselves
+        (hooks / commit_ledger.STEP_HOOK_NAME).unlink()  # these tests run the step themselves
 
     def commit(
         self,
@@ -1330,7 +1371,6 @@ cat "/proc/$$/winpid"; ps
         root, hooks = Path.cwd(), Path(".git/hooks")
         command = f"'{Path(sys.executable).as_posix()}' -m gzkit.hooks.commit_ledger"
         commit_ledger.install_recorder_hook(hooks, command=command)
-        (hooks / commit_ledger.RECORDER_HOOK_NAME).replace(hooks / "post-commit")
         for session, series in (
             ("s-pull", ("pull", "-q", "--rebase", ".", "up")),
             ("s-pick", ("cherry-pick", *reversed(made))),
@@ -1364,6 +1404,24 @@ cat "/proc/$$/winpid"; ps
         self.waits()
         self.assertEqual(self.booked(made_first), ["s-quit"])
 
+    @covers(_TRACED)
+    def test_a_note_whose_watcher_was_stopped_is_booked_at_the_next_act(self) -> None:
+        """Criterion 6: any change of a ref runs the step for what is left."""
+        self.commit()
+        ran = Path("ran").resolve()
+        commit_ledger.install_recorder_hook(
+            Path(".git/hooks"), command=f"echo x > '{ran.as_posix()}'; :"
+        )
+        _git(Path.cwd(), "branch", "nothing-waits")
+        time.sleep(1)
+        self.assertFalse(ran.exists())
+        (Path(".git/gzkit-commits") / ("a" * 40)).write_text(_S1, encoding="utf-8")
+        _git(Path.cwd(), "branch", "one-waits")
+        until = time.monotonic() + 30
+        while not ran.exists() and time.monotonic() < until:
+            time.sleep(0.1)
+        self.assertTrue(ran.exists())
+
     def waits(self) -> None:
         """Wait until no note is left to book, a minute at most."""
         until = time.monotonic() + 60
@@ -1381,10 +1439,13 @@ cat "/proc/$$/winpid"; ps
         silent = Path(".git/silent").resolve()
         silent.mkdir()
         for name in ("ps", "powershell.exe"):
-            (silent / name).write_text("#!/bin/sh\nsleep 60\n", encoding="utf-8", newline="\n")
+            (silent / name).write_text(
+                "#!/bin/sh\ntrap '' TERM\nsleep 60\n", encoding="utf-8", newline="\n"
+            )
             (silent / name).chmod(0o755)
         body = body.replace(
-            "exec 2> /dev/null\n", f"exec 2> /dev/null\nPATH='{silent.as_posix()}':$PATH\n"
+            "exec 2> /dev/null\n",
+            f"exec 2> /dev/null\nPATH=$(cd '{silent.as_posix()}' && pwd):$PATH\n",
         )
         hook.write_text(body, encoding="utf-8", newline="\n")
         self.statement("By hand.")
@@ -2058,6 +2119,8 @@ class MergedTests(TracedCase):
         self.assertEqual({maker.session for maker in found.makers}, {"s-main", "s-side"})
         self.assertFalse(found.in_doubt)
         self.assertIn("Made in each of these, on lines merged since", found.message)
+        _git(Path.cwd(), "config", "log.follow", "true")
+        self.assertEqual(self.traced(), [found])
 
     @covers(_TRACED)
     def test_a_merge_is_named_for_what_it_settled(self) -> None:
@@ -2121,20 +2184,25 @@ class ReportTests(FingerprintCase):
         _git(root, "add", "-A")
         _git(root, "commit", "-q", "-m", "saved")
         self.set("reqs", "statement", "By hand.")
-        _git(root, "commit", "-q", "-a", "-m", "by hand")
+        Path(".git/info").mkdir(exist_ok=True)
+        Path(".git/info/attributes").write_text("*.json diff=shown\n", encoding="utf-8")
+        _git(root, "commit", "-q", "-a", "-m", "by hand\n\nTask: TASK-shown")
         made = _git(root, "rev-parse", "HEAD")
         for name, value in (
             ("color.grep", "always"),
             ("color.ui", "always"),
             ("i18n.logOutputEncoding", "UTF-16"),
             ("log.showSignature", "true"),
+            ("trailer.separators", "="),
+            ("diff.shown.textconv", "echo '{}' #"),
         ):
             with self.subTest(name):
                 _git(root, "config", name, value)
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
                     self.assertEqual(_chore().main(), 3)
-                self.assertIn(made[:12], out.getvalue())
+                self.assertIn(f"Made in commit {made[:12]}", out.getvalue())
+                self.assertIn("(TASK-shown)", out.getvalue())
                 _git(root, "config", "--unset", name)
 
     @covers(_RUNS)

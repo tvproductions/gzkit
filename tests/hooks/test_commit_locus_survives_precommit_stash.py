@@ -30,6 +30,7 @@ from gzkit.hooks.commit_ledger import (
     NOTES_HOOK_NAME,
     RECORDER_HOOK_MARKER,
     RECORDER_HOOK_NAME,
+    STEP_HOOK_NAME,
     install_recorder_hook,
     recorder_undelivered_reason,
 )
@@ -244,6 +245,7 @@ class RecorderHookInstallation(unittest.TestCase):
     @override
     def setUp(self) -> None:
         self.hooks_dir = Path(tempfile.mkdtemp(prefix="gzkit-1092-hooks-"))
+        (self.hooks_dir / STEP_HOOK_NAME).write_text(_SHIM, encoding="utf-8")
 
     def test_installed_hook_is_executable_and_delivered(self) -> None:
         self.assertIsNotNone(recorder_undelivered_reason(self.hooks_dir))
@@ -253,6 +255,19 @@ class RecorderHookInstallation(unittest.TestCase):
         self.assertIsNone(recorder_undelivered_reason(self.hooks_dir))
         (self.hooks_dir / NOTES_HOOK_NAME).unlink()
         self.assertIn(NOTES_HOOK_NAME, recorder_undelivered_reason(self.hooks_dir) or "")
+
+    def test_where_nothing_runs_after_a_commit_the_recorder_does(self) -> None:
+        """Without pre-commit's shim, `post-commit.legacy` would be a file nothing runs."""
+        root = Path(tempfile.mkdtemp(prefix="gzkit-step-"))
+        env = _isolated_git_env({**os.environ, "GIT_CONFIG_GLOBAL": os.devnull})
+        subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+        status = install_recorder_hook(root / ".git" / "hooks", command="echo ran > ran #")
+        self.assertIn(f"({STEP_HOOK_NAME},", status)
+        self.assertIsNone(recorder_undelivered_reason(root / ".git" / "hooks"))
+        who = ("-c", "user.name=g0", "-c", "user.email=g0@users.noreply.github.com")
+        commit = ["git", *who, "commit", "-q", "--allow-empty", "-m", "x"]
+        subprocess.run(commit, cwd=root, env=env, check=True)  # noqa: S603 — a fixed git argv
+        self.assertTrue((root / "ran").exists())
 
     def test_reinstall_is_idempotent(self) -> None:
         install_recorder_hook(self.hooks_dir)

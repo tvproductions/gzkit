@@ -103,6 +103,7 @@ from gzkit.models.catalog_store import (
     left_copies,
     project_ledger,
     record_name,
+    records_in,
     saved_files,
     stored_entries,
 )
@@ -1627,7 +1628,7 @@ def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
 
     """
     # `./` reads from the project, which may sit below its repository's root.
-    shown = _git(root, "show", f"{commit}:./{path}")
+    shown = _git(root, "show", "--no-textconv", f"{commit}:./{path}")
     if shown.returncode != 0:
         listed = _git(root, "ls-tree", "--name-only", commit, "--", f"./{path}")
         if listed.returncode != 0 or listed.stdout.strip():
@@ -1635,10 +1636,12 @@ def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
             raise GitUnreadableError(msg)
         return []
     try:
-        payload = json.loads(shown.stdout)
+        held = records_in(shown.stdout, _kind(path))
     except json.JSONDecodeError:
         return []
-    held = payload.get(_kind(path)) if isinstance(payload, dict) else None
+    except ValueError as exc:
+        msg = f"{path} at {commit[:12]}: {exc}"
+        raise GitUnreadableError(msg) from exc
     return [e for e in held if isinstance(e, dict)] if isinstance(held, list) else []
 
 

@@ -51,10 +51,11 @@ gz init [OPTIONS]
     `reference-transaction` notes the commit that process moved the branch to,
     and `post-applypatch` does the same for `git am`. They need Git 2.28 or
     later; an older one records no session, and the install says so.
-    `.git/hooks/post-commit.legacy` then books each note in the ledger, so a
-    commit is recorded with its own session or none; during a rebase or a
-    series of picks the notes wait for the next commit after it. pre-commit
-    runs that file before it stashes unstaged changes; run as an ordinary post-commit hook,
+    `.git/hooks/post-commit.legacy` (`post-commit` where pre-commit has no hook
+    there) then books each note in the ledger, so a commit is recorded with its
+    own session or none. During a rebase or a series of picks the notes wait,
+    and a small background process books them once the series is finished or
+    given up. pre-commit runs that file before it stashes unstaged changes; run as an ordinary post-commit hook,
     the recorder's ledger row was rolled back whenever the ledger had
     unstaged rows (GHI #1092). An existing file of any of these names that is
     not gzkit's is left in place and reported
