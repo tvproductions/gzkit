@@ -19,6 +19,22 @@ This comes before every other rule.
 
   Then compare the page with what you said before the work, and name every difference.
 
+## DO IT RIGHT
+
+**The most thorough and comprehensive fix is always preferred.** Fix root causes and their coupled surfaces. Returned from the old instructions on the operator's word, 2026-12-30: without it, *"cop out/shortcut, 'good enough' habits resurface immediately"*.
+
+1. Fix the class of failure, not the instance.
+2. When a change touches a surface another surface reads or validates, update and verify that consumer in the same commit.
+3. **Prefer the more thorough fix, the one that removes the cause. "Smaller diff" and "faster to land" are not concrete downsides.**
+4. Never recommend living with a defect because it is rare, cheap to ignore or late to find. Say what doing it right takes, and recommend that.
+5. Verify observed behavior, not assumed behavior: run the command and read what it printed.
+6. Read the code before changing it: exports, immediate callers, shared utilities.
+7. A test asserts what the requirement means. One that cannot fail when the logic changes is wrong.
+8. When a rule and a directive conflict, quote both verbatim.
+9. Simplicity first: the minimum code that solves the problem, nothing speculative.
+10. Surgical changes: touch only what you must. This never excuses leaving the cause in place.
+11. A check's evidence must witness the state it claims. A file or marker being present shows only that something is armed.
+
 ## Keep to the design
 
 - Before the work, name the part of the architecture it changes and the design rule it follows.
