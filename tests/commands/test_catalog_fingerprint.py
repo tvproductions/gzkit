@@ -1252,7 +1252,14 @@ cat "/proc/$$/winpid"; ps
         for number, skipped in enumerate(((), ("--no-verify",))):
             with self.subTest(skipped):
                 _git(root, "checkout", "-q", "-f", "-b", f"am-{number}", "main~1")
-                self.git(f"s-am-{number}", "am", "-q", *skipped, *map(str, patches.iterdir()))
+                self.git(
+                    f"s-am-{number}",
+                    "am",
+                    "-q",
+                    "--keep-cr",
+                    *skipped,
+                    *map(str, patches.iterdir()),
+                )
                 made = self.head()
                 self.after()
                 self.assertEqual(self.booked(made), [f"s-am-{number}"])
