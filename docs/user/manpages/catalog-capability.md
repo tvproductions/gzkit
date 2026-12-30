@@ -39,7 +39,7 @@ real outcome needs it.
   breaks those rules before the call refuses every write and points to
   `uv run gz validate --catalog`.
 - The save books `catalog_file_saving` before the file is written and `catalog_file_saved` after
-  it, as every save of the six catalog files `gz` writes does (REQ-0035;
+  it, as every save of the six catalog files `gz` writes does (REQ-0037;
   [`gz catalog admit`](catalog-admit.md)). A record that reads otherwise later was changed
   outside `gz`; the `catalog-fingerprints` chore names it.
 

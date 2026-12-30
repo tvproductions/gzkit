@@ -11,20 +11,21 @@ def main() -> int:
     """Check the project in the working directory; reads alone, writes nothing.
 
     Returns:
-        0 when every record reads as gz last wrote it, 3 when one does not or a save is unfinished.
+        0 when every record reads as gz last wrote it, 3 when one does not, a save is
+        unfinished, or a save left a copy aside.
 
     """
     root = Path.cwd()
     reading = read_outside_changes(root)
     for path in reading.unmarked:
         sys.stdout.write(f"{path} has no fingerprint yet; its next gz save books one.\n")
-    for save in reading.unfinished:
+    for save in (*reading.unfinished, *reading.kept):
         sys.stdout.write(f"{save.message}\n")
     found = trace(root, reading)
     for change in found:
         sys.stdout.write(f"{change.message}\n")
     sys.stdout.write(f"{len(found)} change(s) made outside gz.\n")
-    return 3 if found or reading.unfinished else 0
+    return 3 if found or reading.unfinished or reading.kept else 0
 
 
 if __name__ == "__main__":

@@ -64,7 +64,7 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   each record written, under the same lock (REQ-0028). A failed write books none.
 - **The save's own rows.** Every `gz` save of one of the six catalog files `gz` writes books
   `catalog_file_saving` before the file is written, each field it changes with its fingerprint
-  as found and as it will be, and `catalog_file_saved` once the file is in place (REQ-0035).
+  as found and as it will be, and `catalog_file_saved` once the file is in place (REQ-0037).
   The outside-change check reads the files against these rows. A save with no second row did
   not finish; its resume settles it.
 - **An unfinished write.** If a store write fails after the booking, the admission stands

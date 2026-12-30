@@ -93,6 +93,7 @@ from gzkit.models.catalog import (
     refused_files,
 )
 from gzkit.models.catalog_store import (
+    KEPT,
     UNKNOWN,
     Entry,
     SavedFile,
@@ -1360,6 +1361,21 @@ class UnfinishedSave(NamedTuple):
         )
 
 
+class KeptCopy(NamedTuple):
+    """A copy a save left beside a catalog file, for it may hold an edit no other file has."""
+
+    path: str
+
+    @property
+    def message(self) -> str:
+        """Say what to do with it."""
+        return (
+            f"{self.path}: a gz save left this copy, which may hold an edit made while it ran. "
+            "Compare it with the catalog file beside it, make any edit it holds again with its gz "
+            "command, then delete the copy."
+        )
+
+
 class Reading(NamedTuple):
     """The outside changes, the saves unfinished, and the files with no fingerprint yet.
 
@@ -1374,6 +1390,7 @@ class Reading(NamedTuple):
     saved: Mapping[str, SavedFile]
     entries: Mapping[str, list[Entry]]
     head: str | None
+    kept: tuple[KeptCopy, ...] = ()
 
 
 def _record_change(
@@ -1459,7 +1476,7 @@ def _one_state(root: Path) -> _State:
 
 
 def read_outside_changes(root: Path) -> Reading:
-    """Compare the six files with what gz's saves left; reads alone, writes nothing (REQ-0035).
+    """Compare the six files with what gz's saves left; reads alone, writes nothing (REQ-0037).
 
     Returns:
         The outside changes, the saves unfinished, and the files no save has fingerprinted.
@@ -1482,6 +1499,11 @@ def read_outside_changes(root: Path) -> Reading:
         saved,
         entries,
         head,
+        tuple(
+            KeptCopy(copy.relative_to(root).as_posix())
+            for path in entries
+            for copy in sorted((root / path).parent.glob(f"{Path(path).name}.*{KEPT}"))
+        ),
     )
 
 
@@ -1608,7 +1630,7 @@ def _kind(path: str) -> str:
 
 
 class _Tracer:
-    """Finds the commit each change arrived in, by what each commit holds (REQ-0036).
+    """Finds the commit each change arrived in, by what each commit holds (REQ-0038).
 
     A change still standing came after its field's last clean save, so commits are first placed
     against that save. The save's own ledger row in a commit proves the commit later; dates are
@@ -1786,7 +1808,7 @@ class _Tracer:
 
 
 def trace(root: Path, reading: Reading) -> list[Traced]:
-    """Trace each change of a reading to the commit it arrived in (REQ-0036).
+    """Trace each change of a reading to the commit it arrived in (REQ-0038).
 
     Returns:
         The traced changes, in the order read. Git that cannot be read raises
@@ -1808,7 +1830,7 @@ def report_outside_changes(root: Path) -> None:
     try:
         reading = read_outside_changes(root)
         traced = trace(root, reading)
-        lines = [found.message for found in (*reading.unfinished, *traced)]
+        lines = [found.message for found in (*reading.unfinished, *reading.kept, *traced)]
     except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
         cause = " ".join(str(exc).split())
         lines = [f"The check for catalog changes made outside gz did not run: {cause}"]

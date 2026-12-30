@@ -44,7 +44,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CATALOG_FILES, Catalog, Criterion, RepairReq, load_catalog
-from gzkit.models.catalog_store import RecordConflictError, write_records
+from gzkit.models.catalog_store import RecordConflictError, StoreWriteError, write_records
 from gzkit.req_store import ReqStoreError, next_req_id, stage_repair_req
 
 if TYPE_CHECKING:
@@ -179,7 +179,7 @@ def _new(
         req = start.req
         try:
             write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
-        except (OSError, RecordConflictError) as exc:
+        except (OSError, RecordConflictError, StoreWriteError) as exc:
             msg = (
                 f"The REQ's start is booked on the ledger, and the store write failed ({exc}). "
                 f"Finish it with `uv run gz wp req new {req.held_on} --resume {req.id}`, which "

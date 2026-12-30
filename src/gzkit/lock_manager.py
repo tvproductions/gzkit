@@ -150,6 +150,16 @@ def resolve_agent(agent_override: str | None = None) -> str:
     return f"unknown-{os.getpid()}"
 
 
+#: The harness's session variables, the first that is set winning.
+_SESSION_VARIABLES = ("CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID")
+
+
+def harness_session_shell() -> str:
+    """Return the shell expression that reads what :func:`harness_session_id` returns."""
+    first, second = _SESSION_VARIABLES
+    return f"${{{first}:-${second}}}"
+
+
 def harness_session_id() -> str | None:
     """Return the agent harness's session id, or None when it exports none.
 
@@ -163,7 +173,7 @@ def harness_session_id() -> str | None:
         The first non-empty of the two variables, else ``None``.
 
     """
-    return os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CLAUDE_SESSION_ID") or None
+    return next(filter(None, map(os.environ.get, _SESSION_VARIABLES)), None)
 
 
 def resolve_session_id() -> str:

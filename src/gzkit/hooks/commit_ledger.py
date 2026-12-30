@@ -30,10 +30,10 @@ type, while the tool locus already emits 2.71x per (path, day) because every
 
 **Declared coverage limits.** A write that is never committed stays invisible —
 the commit is the state this observes, and an uncommitted edit has no state to
-observe. Merge commits produce no ``diff-tree`` output without ``-m`` and are
-not walked; gzkit commits directly to main (operator directive 2026-06-16), so
-authored content does not arrive that way. A rebase replays commits and can
-re-record a path whose original row fell outside the replayed window.
+observe. A merge is recorded for the files that differ from every parent's, which
+are those it settled itself; the rest arrived in commits of their own. A rebase
+replays commits and can re-record a path whose original row fell outside the
+replayed window.
 
 **Delivery: pre-commit's legacy hook, never a pre-commit hook (GHI #1092).**
 pre-commit stashes unstaged changes before every hook stage, post-commit
@@ -43,6 +43,13 @@ window conflicts with the restore, and pre-commit rolls it back after this
 module has printed ``recorded 1``. pre-commit runs ``post-commit.legacy``
 before it stashes, so ``gz init`` installs the recorder there
 (:func:`install_recorder_hook`), and the delivery audit checks it is on disk.
+
+**Which session made a commit is asked of Git (REQ-0038).** By the time a step
+after the commit reads HEAD, another session may have moved it. So a second hook,
+``reference-transaction``, runs inside the act that makes a commit and leaves a
+note, the commit's id with its session, in the git directory. The recorder books
+the notes and drops each once it is booked. A branch moved to a commit already
+made leaves none. Without that hook no session is recorded.
 """
 
 import json
@@ -52,13 +59,14 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from gzkit.config import GzkitConfig
 from gzkit.events import ArtifactEditedEvent
 from gzkit.executables import resolve_executable
 from gzkit.hooks.core import is_governance_artifact
 from gzkit.ledger import Ledger, LedgerEvent, artifact_edited_event
-from gzkit.lock_manager import harness_session_id
+from gzkit.lock_manager import harness_session_shell
 from gzkit.models.catalog import GZ_WRITTEN
 
 _ARTIFACT_EDITED = "artifact_edited"
@@ -67,10 +75,16 @@ _ARTIFACT_EDITED = "artifact_edited"
 RECORDER_HOOK_NAME = "post-commit.legacy"
 #: Identifies the hook as gzkit's; a legacy hook without it is someone else's.
 RECORDER_HOOK_MARKER = "# gzkit commit-locus recorder (GHI #847, GHI #1092)"
-#: The hook's shell names the commit as it starts, before uv and Python load. A commit that
-#: follows reads its parent after this one landed and runs its own pre-commit hooks first, so
-#: the head has not moved yet (REQ-0036).
-_RECORDER_COMMAND = 'uv run -m gzkit.hooks.commit_ledger "$(git rev-parse HEAD)"'
+_RECORDER_COMMAND = "uv run -m gzkit.hooks.commit_ledger"
+
+#: The hook Git runs at each change of a ref.
+NOTES_HOOK_NAME = "reference-transaction"
+#: Identifies the hook as gzkit's; one without it is someone else's.
+NOTES_HOOK_MARKER = "# gzkit commit notes (REQ-0038)"
+#: Where, in the git directory, a commit's note waits until it is booked.
+_NOTES = "gzkit-commits"
+
+_INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
 
 
 def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
@@ -84,49 +98,100 @@ def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
     )
 
 
-def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) -> str:
-    """Install the recorder as ``hooks_dir/post-commit.legacy``; return a status line.
+def render_notes_hook() -> str:
+    """Return the body of the ``reference-transaction`` hook that notes each commit made here.
 
-    Idempotent. A legacy hook that is not gzkit's is never overwritten: it is
-    the project's own post-commit hook, which pre-commit moved aside on install.
+    The branch's own log says how it came from the old commit to the new, so a commit just made
+    is told from one a reset, a fast-forward, a checkout or a new branch only moved to. It always
+    exits 0: Git gives up the change of a ref whose hook fails.
 
     Returns:
-        A status line: installed, or not installed because a foreign legacy hook is in place.
+        The hook's text.
 
     """
-    target = hooks_dir / RECORDER_HOOK_NAME
-    if target.exists():
-        try:
-            existing = target.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            existing = ""
-        if RECORDER_HOOK_MARKER not in existing:
-            return (
-                f"Commit-locus recorder NOT installed: {target.as_posix()} is another "
-                "post-commit hook, and gz init does not overwrite it. Chain "
-                f"`{command}` from it to record governance edits made outside the tool locus."
-            )
+    return f"""#!/usr/bin/env sh
+{NOTES_HOOK_MARKER}
+# Installed by `gz init`. Notes which session made a commit, for the step after it to book.
+[ "$1" = committed ] || exit 0
+while read -r old new ref; do
+  case $ref in HEAD | refs/heads/*) ;; *) continue ;; esac
+  [ "$old" != "$new" ] || continue
+  how=$(git -c log.showSignature=false log -g -n 50 --format='%H %gs' "$ref" -- |
+    awk -v new="$new" -v old="$old" '
+      found {{ if ($1 == old) print how; done = 1; exit }}
+      $1 == new {{ found = 1; how = substr($0, length(new) + 2) }}
+      END {{ if (found && !done && old ~ /^0+$/) print how }}')
+  case $how in
+    "commit: "* | "commit ("*) ;;
+    *": fast-forward") continue ;;
+    "cherry-pick: "* | "revert: "* | "am: "* | *": Merge made by "*) ;;
+    *" (pick): "* | *" (reword): "* | *" (edit): "* | *" (squash): "*) ;;
+    *" (fixup): "* | *" (continue): "* | *" (merge): "*) ;;
+    *) continue ;;
+  esac
+  notes=$(git rev-parse --git-path {_NOTES}) && mkdir -p "$notes" &&
+    printf '%s' "{harness_session_shell()}" > "$notes/.$new.$$" &&
+    mv -f "$notes/.$new.$$" "$notes/$new"
+done 2> /dev/null
+exit 0
+"""
+
+
+#: Each hook gzkit installs: its file, the line that marks it, and what it does.
+_HOOKS = (
+    (RECORDER_HOOK_NAME, RECORDER_HOOK_MARKER, "commit-locus recorder"),
+    (NOTES_HOOK_NAME, NOTES_HOOK_MARKER, "commit-notes hook"),
+)
+
+
+def install_recorder_hook(hooks_dir: Path, *, command: str = _RECORDER_COMMAND) -> str:
+    """Install the recorder and the hook that notes commits for it; return a status line.
+
+    Idempotent. A hook that is not gzkit's is never overwritten: it is the project's own.
+
+    Returns:
+        A status line: installed, or not installed because another program's hook is in place.
+
+    """
     hooks_dir.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_recorder_hook(command), encoding="utf-8", newline="\n")
-    mode = target.stat().st_mode
-    target.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    return f"Installed commit-locus recorder ({RECORDER_HOOK_NAME})"
+    bodies = (render_recorder_hook(command), render_notes_hook())
+    refused = []
+    for (name, marker, what), body in zip(_HOOKS, bodies, strict=True):
+        target = hooks_dir / name
+        if target.exists() and marker not in _hook_text(target):
+            refused.append(
+                f"{what} NOT installed: {target.as_posix()} is another hook, and gzkit does not "
+                "overwrite it. Move it aside, or have it run gzkit's too, to record commits."
+            )
+            continue
+        target.write_text(body, encoding="utf-8", newline="\n")
+        target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    if refused:
+        return " ".join(refused)
+    return f"Installed commit-locus recorder ({RECORDER_HOOK_NAME}, {NOTES_HOOK_NAME})"
+
+
+def _hook_text(target: Path) -> str:
+    try:
+        return target.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def _undelivered(hooks_dir: Path, name: str, marker: str, what: str) -> str | None:
+    target = hooks_dir / name
+    if not target.is_file():
+        return f"the {what} is not installed at {target.as_posix()}"
+    if marker not in _hook_text(target):
+        return f"{target.as_posix()} is not the gzkit {what}"
+    if not os.access(target, os.X_OK):
+        return f"{target.as_posix()} is not executable, so it does not run"
+    return None
 
 
 def recorder_undelivered_reason(hooks_dir: Path) -> str | None:
-    """Return why the recorder would not run on the next commit, or None when it would."""
-    target = hooks_dir / RECORDER_HOOK_NAME
-    if not target.is_file():
-        return f"the commit-locus recorder is not installed at {target.as_posix()}"
-    try:
-        body = target.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        body = ""
-    if RECORDER_HOOK_MARKER not in body:
-        return f"{target.as_posix()} is not the gzkit commit-locus recorder"
-    if not os.access(target, os.X_OK):
-        return f"{target.as_posix()} is not executable, so pre-commit skips it"
-    return None
+    """Return why the next commit would not be recorded with its session, or None."""
+    return next(filter(None, (_undelivered(hooks_dir, *hook) for hook in _HOOKS)), None)
 
 
 def _git(args: list[str], root: Path) -> str:
@@ -169,7 +234,16 @@ def governance_paths_in_commit(root: Path, rev: str = "HEAD") -> list[str]:
 
     """
     out = _git(
-        ["diff-tree", "--no-commit-id", "-r", "--root", "--diff-filter=AMR", "--name-only", rev],
+        [
+            "diff-tree",
+            "--no-commit-id",
+            "-c",
+            "-r",
+            "--root",
+            "--diff-filter=AMR",
+            "--name-only",
+            rev,
+        ],
         root,
     )
     candidates = (line.strip() for line in out.splitlines())
@@ -225,7 +299,9 @@ def paths_recorded_since(ledger_path: Path, since: datetime | None) -> set[str]:
     return recorded
 
 
-def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
+def record_committed_artifact_edits(
+    root: Path, rev: str = "HEAD", session: str | None = None
+) -> list[str]:
     """Emit one backstop ``artifact_edited`` row per bypassed governance write.
 
     Returns the paths recorded, sorted. Empty when the commit touched no
@@ -245,7 +321,7 @@ def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
     ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
     if not ledger_path.exists():
         return []
-    since, session = _window_start(root, commit), harness_session_id()
+    since = _window_start(root, commit)
 
     def unrecorded(_reading: Ledger) -> list[LedgerEvent]:
         """Read under the lock what is recorded, so two runs of the step record it once."""
@@ -259,8 +335,8 @@ def record_committed_artifact_edits(root: Path, rev: str = "HEAD") -> list[str]:
     return [event.id for event in Ledger(ledger_path).book_checked_act(unrecorded)]
 
 
-def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
-    """Book a commit and its session for each catalog file gz writes that it changed (REQ-0036).
+def record_catalog_commit(root: Path, commit: str, session: str | None) -> list[str]:
+    """Book a commit and its session for each catalog file gz writes that it changed (REQ-0038).
 
     Agents commit under the operator's identity, so the ledger alone says which session made
     a commit; the message gains nothing (operator, 2026-12-29: "A"). Unlike the backstop above,
@@ -270,14 +346,20 @@ def record_catalog_commit(root: Path, rev: str = "HEAD") -> list[str]:
         The paths booked; empty when the commit changed none of the files, or is booked already.
 
     """
-    # Another commit may move the head while this runs, so one id names both files and row.
-    commit = _git(["rev-parse", rev], root).strip()
-    listed = ["diff-tree", "--no-commit-id", "-r", "--root", "--relative", "--name-only", commit]
+    listed = [
+        "diff-tree",
+        "--no-commit-id",
+        "-c",
+        "-r",
+        "--root",
+        "--relative",
+        "--name-only",
+        commit,
+    ]
     changed = {line.strip() for line in _git(listed, root).splitlines()} & GZ_WRITTEN
     ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
     if not changed or not ledger_path.exists():
         return []
-    session = harness_session_id()
 
     def unbooked(reading: Ledger) -> list[ArtifactEditedEvent]:
         """Read under the lock what is booked, so two runs of the step book it once."""
@@ -307,45 +389,77 @@ def _install_from_cli(root: Path) -> int:
     return 0 if status.startswith("Installed") else 1
 
 
+class _Note(NamedTuple):
+    """A commit made here, as the hook that saw it made noted it."""
+
+    commit: str
+    session: str | None
+    path: Path
+
+
+def _noted_commits(root: Path) -> list[_Note]:
+    """Read the commits not booked yet, in the order they were made."""
+    notes = root / _git(["rev-parse", "--git-path", _NOTES], root).strip()
+    found = []
+    for path in notes.glob("[0-9a-f]*"):
+        try:
+            made = path.stat().st_mtime_ns
+            found.append((made, _Note(path.name, path.read_text(encoding="utf-8") or None, path)))
+        except FileNotFoundError:
+            continue  # another run of the step booked it meanwhile
+    return [note for _made, note in sorted(found)]
+
+
 def main(argv: list[str] | None = None) -> int:
     """post-commit entry point. A recording run always exits 0 — a recorder gates nothing.
 
     Git ignores a post-commit hook's exit status, so a non-zero return would
     be theatre. Failure is reported on stderr and the commit stands.
 
-    ``--install`` installs the recorder hook instead of recording, for a clone
-    that ran ``pre-commit install`` but not ``gz init`` (GHI #1092).
+    ``--install`` installs the hooks instead of recording, for a clone that ran
+    ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
-    Any other argument is the commit to record, which the hook's shell names as it starts;
-    with none, or an empty one, it is the head as this starts. Every recorder below gets that
-    one id, so a commit landing meanwhile is never recorded as this one.
+    Each noted commit is booked with its own session, whichever session's commit ran this, and
+    its note dropped once booked. Where the hook that notes them is not installed, the head's
+    edits are recorded with no session, and its catalog files not at all (REQ-0038).
 
     Returns:
-        0 for a recording run, whatever happened. With ``--install``: 0 when the recorder was
-        installed, 1 when it was not (no git worktree, or a foreign legacy hook is in place).
+        0 for a recording run, whatever happened. With ``--install``: 0 when the hooks were
+        installed, 1 when one was not (no git worktree, or another program's hook in place).
 
     """
     args = sys.argv[1:] if argv is None else argv
+    root = Path.cwd()
     if args == ["--install"]:
-        return _install_from_cli(Path.cwd())
-    named = args[0] if args else ""
-    commit = named or _git(["rev-parse", "HEAD"], Path.cwd()).strip() or "HEAD"
+        return _install_from_cli(root)
+    hooks = root / _git(["rev-parse", "--git-path", "hooks"], root).strip()
+    if (reason := _undelivered(hooks, *_HOOKS[1])) is not None:
+        missing = f"[ledger] this commit's session is not recorded: {reason}. Run `{_INSTALL}`."
+        print(missing, file=sys.stderr)  # noqa: T201
+        if head := _git(["rev-parse", "HEAD"], root).strip():
+            _record(root, head, None, catalog=False)
+    for note in _noted_commits(root):
+        if _record(root, note.commit, note.session, catalog=True):
+            note.path.unlink(missing_ok=True)
+    return 0
+
+
+def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> bool:
+    """Book one commit; say whether all of it was, for a note is kept until then."""
     try:
-        recorded = record_committed_artifact_edits(Path.cwd(), commit)
+        recorded = record_committed_artifact_edits(root, commit, session)
+        if catalog:
+            record_catalog_commit(root, commit, session)
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
-        print(f"[ledger] commit-locus recorder skipped: {exc}", file=sys.stderr)  # noqa: T201
-        return 0
+        print(f"[ledger] commit {commit[:9]} not recorded: {exc}", file=sys.stderr)  # noqa: T201
+        return False
     if recorded:
         noun = "edit" if len(recorded) == 1 else "edits"
         print(  # noqa: T201
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
-    try:
-        record_catalog_commit(Path.cwd(), commit)
-    except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
-        print(f"[ledger] catalog commit's session not recorded: {exc}", file=sys.stderr)  # noqa: T201
-    _book_contract_amendment(Path.cwd(), commit)
-    return 0
+    _book_contract_amendment(root, commit)
+    return True
 
 
 def _book_contract_amendment(root: Path, commit: str) -> None:

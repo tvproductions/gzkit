@@ -763,7 +763,7 @@ def _probe_write_finish(root: Path) -> ProducerObservation:
 
 
 def _probe_file_save(root: Path, event_type: str) -> ProducerObservation:
-    """Save the seated work packages; one row before the write and one after it (REQ-0035)."""
+    """Save the seated work packages; one row before the write and one after it (REQ-0037)."""
     from gzkit.work_package_store import write  # noqa: PLC0415 - the writer; import only when probed
 
     catalog = _seat_catalog(root)

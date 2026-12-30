@@ -23,6 +23,7 @@ window boundary is the semantic under test, and second-granularity commit dates
 would otherwise decide it by race.
 """
 
+import contextlib
 import json
 import os
 import subprocess
@@ -32,7 +33,11 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from gzkit.hooks.commit_ledger import record_committed_artifact_edits
+from gzkit.hooks.commit_ledger import (
+    install_recorder_hook,
+    main,
+    record_committed_artifact_edits,
+)
 from tests.commands.common import _isolated_git_env
 
 _BRIEF = "docs/design/adr/pre-release/ADR-0.35.0-x/obpis/OBPI-0.35.0-09-playback.md"
@@ -257,46 +262,45 @@ class TestRecorderNeverObstructsACommit(unittest.TestCase):
 
 
 class TestRecordedSessionIsTheHarnessSession(unittest.TestCase):
-    """The row names the session Claude Code exports (GHI #484, GHI #1360)."""
+    """The row names the session Claude Code exported to the commit (GHI #484, GHI #1360)."""
 
-    def test_claude_code_session_id_is_recorded(self) -> None:
+    def test_the_session_exported_to_the_commit_is_recorded(self) -> None:
+        """Either name the harness has used, the newer first."""
+        newer, older = "CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID"
+        for exported, want in (
+            ({newer: "cc-session-1", older: "legacy-session-1"}, "cc-session-1"),
+            ({older: "legacy-session-1"}, "legacy-session-1"),
+            ({}, None),
+        ):
+            with self.subTest(want):
+                # given: a repository with gzkit's hooks, and the harness's environment
+                root = _repo()
+                install_recorder_hook(root / ".git" / "hooks")
+                kept = {k: v for k, v in os.environ.items() if k not in {newer, older}}
+                # when: that session commits, and the recorder runs after it under no session
+                with mock.patch.dict(os.environ, {**kept, **exported}, clear=True):
+                    _write_and_commit(root, _BRIEF, when=_T1)
+                with mock.patch.dict(os.environ, kept, clear=True), contextlib.chdir(root):
+                    self.assertEqual(main([]), 0)
+                # then: the row names the session that made the commit
+                row = next(r for r in _rows(root) if r.get("event") == "artifact_edited")
+                self.assertEqual(row.get("session"), want)
+
+
+class TestAMergeIsRecordedForWhatItSettled(unittest.TestCase):
+    """A file that differs from every parent's was written by the merge itself."""
+
+    def test_a_settled_conflict_is_recorded(self) -> None:
         root = _repo()
         _write_and_commit(root, _BRIEF, when=_T1)
-        # given: the environment Claude Code exports, which carries no CLAUDE_SESSION_ID
-        harness = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in {"CLAUDE_SESSION_ID", "COPILOT_SESSION_ID"}
-        }
-        harness["CLAUDE_CODE_SESSION_ID"] = "cc-session-1"
-        # when: the commit-locus recorder runs
-        with mock.patch.dict(os.environ, harness, clear=True):
-            record_committed_artifact_edits(root)
-        # then: the row names that session
-        row = next(r for r in _rows(root) if r.get("event") == "artifact_edited")
-        self.assertEqual(
-            row.get("session"),
-            "cc-session-1",
-            "Claude Code exports CLAUDE_CODE_SESSION_ID, not CLAUDE_SESSION_ID; a row "
-            "recorded under it with no session cannot be attributed to the session",
-        )
-
-    def test_claude_session_id_is_the_fallback(self) -> None:
-        root = _repo()
-        _write_and_commit(root, _BRIEF, when=_T1)
-        # given: no CLAUDE_CODE_SESSION_ID, only the older CLAUDE_SESSION_ID
-        harness = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in {"CLAUDE_CODE_SESSION_ID", "COPILOT_SESSION_ID"}
-        }
-        harness["CLAUDE_SESSION_ID"] = "legacy-session-1"
-        # when: the commit-locus recorder runs
-        with mock.patch.dict(os.environ, harness, clear=True):
-            record_committed_artifact_edits(root)
-        # then: the row names the fallback session, as resolve_session_id reads it
-        row = next(r for r in _rows(root) if r.get("event") == "artifact_edited")
-        self.assertEqual(row.get("session"), "legacy-session-1")
+        _git(["checkout", "-qb", "side"], root)
+        _write_and_commit(root, _BRIEF, when=_T1, body="side\n")
+        _git(["checkout", "-q", "main"], root)
+        _write_and_commit(root, _BRIEF, when=_T1, body="main\n")
+        with self.assertRaises(subprocess.CalledProcessError):
+            _git(["merge", "side"], root)
+        _write_and_commit(root, _BRIEF, when=_T2, body="settled\n")
+        self.assertEqual(record_committed_artifact_edits(root), [_BRIEF])
 
 
 if __name__ == "__main__":

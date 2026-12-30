@@ -44,11 +44,15 @@ gz init [OPTIONS]
     (`default_install_hook_types`, plus `pre-push`), so the gate is actually
     delivered into `.git/hooks/`, not merely declared
 12. When the config declares `post-commit`, installs the commit-locus ledger
-    recorder as `.git/hooks/post-commit.legacy`. pre-commit runs that file
+    recorder as two hooks. `.git/hooks/reference-transaction`, which Git runs
+    inside each command that makes a commit, notes the commit's id and session
+    in the Git directory. `.git/hooks/post-commit.legacy` then books each note
+    in the ledger, so a commit is recorded with its own session or none.
+    pre-commit runs that second file
     before it stashes unstaged changes; run as an ordinary post-commit hook,
     the recorder's ledger row was rolled back whenever the ledger had
-    unstaged rows (GHI #1092). An existing `post-commit.legacy` that is not
-    gzkit's is left in place and reported
+    unstaged rows (GHI #1092). An existing file of either name that is
+    not gzkit's is left in place and reported
 13. Writes `.gitignore`, `data/audit_thresholds.json` and each absent
     `data/catalog/` file (the family legend, the delivery event types with a
     cutover stamped at that moment, and empty stores, so `gz wp` works on a
@@ -124,7 +128,7 @@ Running `gz init` on an already-initialized project enters **repair mode**:
 - Refuses to sync when canonical skills fail the sync preflight: it reports what it already repaired, then exits 1 with the blockers and leaves every mirror unchanged. `gz init --force` runs the same preflight, because it re-copies the wheel's skills but keeps local ones (GHI #1100)
 - With `--attestor-handle`, sets `authorship.attestor_handle` in `.gzkit.json` and changes no other key (listed like every other repair write)
 - Appends any missing JSONL merge-routing line to `.gitattributes` and, in a git worktree, registers the `gzkit-jsonl` driver when local config lacks it, so a project initialized before GHI #1363 gets both
-- Does not overwrite existing files, except that in a git worktree with a pre-commit config it re-runs `pre-commit install` and rewrites gzkit's `post-commit.legacy` recorder on every run, so repair always reports those two lines
+- Does not overwrite existing files, except that in a git worktree with a pre-commit config it re-runs `pre-commit install` and rewrites gzkit's two recorder hooks, `post-commit.legacy` and `reference-transaction`, on every run, so repair always reports those two lines
 - Does not require `--force`
 
 Every file repair writes appears in its output and in the `Repaired N artifact(s)` count. `gz init --dry-run` lists the same writes and makes none. The one limit: a dry run renders the sync plan against the tree as it stands, so for an artifact it would newly scaffold, its `Would scaffold` line stands in for that artifact's mirrors (GHI #1098).

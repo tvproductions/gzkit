@@ -2095,7 +2095,7 @@ _GZ_WRITTEN_FILE = (
 
 
 class CatalogFileSavingEvent(_EventBase):
-    """catalog_file_saving event — what a gz save is about to write (REQ-0035).
+    """catalog_file_saving event — what a gz save is about to write (REQ-0037).
 
     Booked before the file is written, under the save's own lock. ``records`` gives each field
     the save changes its fingerprint as found and as it will be, null where the field is not
@@ -2112,9 +2112,10 @@ class CatalogFileSavingEvent(_EventBase):
 
 
 class CatalogFileSavedEvent(_EventBase):
-    """catalog_file_saved event — a gz save's file is in place (REQ-0035).
+    """catalog_file_saved event — a gz save's file is in place, or was given up (REQ-0037).
 
-    ``saving`` is the ``ts`` of the `catalog_file_saving` it ends. A row booked before
+    ``saving`` is the ``ts`` of the `catalog_file_saving` it ends. ``written`` is false where
+    the file changed under that attempt, which wrote nothing and counts for nothing. A row before
     REQ-0035 has none: it is a finished save by itself, ``records`` its fingerprints as left.
     ``id`` is the file's path.
     """
@@ -2122,6 +2123,7 @@ class CatalogFileSavedEvent(_EventBase):
     event: Literal["catalog_file_saved"]
     id: str = Field(..., pattern=_GZ_WRITTEN_FILE)
     saving: str | None = Field(None, description="The ts of the row that announced the save")
+    written: bool = Field(default=True, description="False where the attempt was given up")
     records: dict[str, dict[str, str | None]] = Field(
         default_factory=dict, description="On a row before REQ-0035, the fields the save wrote"
     )

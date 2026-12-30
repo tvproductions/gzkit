@@ -42,7 +42,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CatalogReq, Criterion
-from gzkit.models.catalog_store import RecordConflictError, write_records
+from gzkit.models.catalog_store import RecordConflictError, StoreWriteError, write_records
 from gzkit.req_store import next_req_id
 
 _SLUG = re.compile(f"^{SLUG_BODY}$")
@@ -165,7 +165,7 @@ def _admit(
         book_req_admission(ledger, prepare, then=write)
     except CatalogLedgerError as exc:
         _refuse(str(exc), "RP-11 Path 1 rules the admission of a REQ.")
-    except (OSError, RecordConflictError) as exc:
+    except (OSError, RecordConflictError, StoreWriteError) as exc:
         name = written[0].id if written else "<REQ-id>"
         msg = (
             f"The REQ's admission is booked on the ledger, and the store write failed ({exc}). "

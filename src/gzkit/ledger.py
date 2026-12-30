@@ -736,7 +736,7 @@ class Ledger:
     def append_held(self, event: BaseModel) -> str:
         """Book one row from inside an act this instance is booking, under the act's own lock.
 
-        A catalog save books its intent before it writes a file and its end after (REQ-0035),
+        A catalog save books its intent before it writes a file and its end after (REQ-0037),
         which rows composed at the act's edges cannot say.
 
         Returns:

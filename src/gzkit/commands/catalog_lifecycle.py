@@ -64,7 +64,7 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.executables import resolve_argv
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import OUTCOME_SPECIFICATION_PATTERN
-from gzkit.models.catalog_store import set_record_field, stored_entries
+from gzkit.models.catalog_store import StoreWriteError, set_record_fields, stored_entries
 from gzkit.work_package_ledger import open_work_naming
 
 if TYPE_CHECKING:
@@ -224,6 +224,10 @@ def _refuse_unretired(outcome: str, exc: Exception) -> NoReturn:
     raise PolicyBreachError(msg) from exc
 
 
+#: The one field a withdrawal sets, as it sets it and as it reads until then.
+_RETIRED, _LIVE = {"retired": True}, {"retired": False}
+
+
 def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool) -> None:
     config = ensure_initialized()
     root = get_project_root()
@@ -244,8 +248,8 @@ def _withdraw(outcome: str, attestor: str, operator_text: str, *, as_json: bool)
 
     def write(name: str) -> None:
         try:
-            set_record_field(root, "outcomes", name, "retired", value=True, ledger=ledger)
-        except (OSError, KeyError) as exc:
+            set_record_fields(root, "outcomes", name, _RETIRED, read=_LIVE, ledger=ledger)
+        except (OSError, StoreWriteError) as exc:
             _refuse_unretired(name, exc)
 
     try:
@@ -316,8 +320,8 @@ def _resume_withdrawal(outcome: str, *, as_json: bool) -> None:
         named.append(name)
         if _withdrawal_to_write(root, reading, name):
             try:
-                set_record_field(root, "outcomes", name, "retired", value=True, ledger=reading)
-            except OSError as exc:
+                set_record_fields(root, "outcomes", name, _RETIRED, read=_LIVE, ledger=reading)
+            except (OSError, StoreWriteError) as exc:
                 _refuse_unretired(name, exc)
             written.append("retired")
         return named if written else [], named
@@ -433,6 +437,13 @@ def catalog_approve_cmd(
     _approve(outcome, str(specification), str(attestor), str(operator_text), as_json=as_json)
 
 
+def _set_specification(root: Path, held: Outcome, path: str, ledger: Ledger) -> bool:
+    """Write an approved specification over the one the command read."""
+    read = {"specification": held.specification}
+    fields = {"specification": path}
+    return set_record_fields(root, "outcomes", held.id, fields, read=read, ledger=ledger)
+
+
 def _approve(
     outcome: str, specification: str, attestor: str, operator_text: str, *, as_json: bool
 ) -> None:
@@ -460,15 +471,15 @@ def _approve(
 
     def write(asked: Approval) -> None:
         approved.append(asked)
-        value = asked.specification
-        set_record_field(root, "outcomes", asked.outcome, "specification", value, ledger=ledger)
+        held = _held_outcome(asked.catalog, asked.outcome)
+        _set_specification(root, held, asked.specification, ledger)
 
     try:
         booked = book_approval(ledger, prepare, then=write)
     except CatalogLedgerError as exc:
         msg = f"{exc} {_APPROVE_RECOVER}"
         raise PolicyBreachError(msg) from exc
-    except (OSError, KeyError) as exc:
+    except (OSError, StoreWriteError) as exc:
         name = approved[0].outcome if approved else outcome
         msg = (
             f"The approval is booked on the ledger, and the specification field was not written "
@@ -503,7 +514,7 @@ def _resume_approval(outcome: str, *, as_json: bool) -> None:
             msg = f"{held.id} has no approval on the ledger; only a booked approval is resumed."
             raise PolicyBreachError(msg)
         path = str(approval["specification"])
-        if set_record_field(root, "outcomes", held.id, "specification", path, ledger=reading):
+        if _set_specification(root, held, path, reading):
             written.append(path)
         return named if written else [], named
 

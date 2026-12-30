@@ -424,7 +424,7 @@ class RacingWithdrawalTests(_WithdrawCase):
     @covers(_REQ)
     def test_a_new_package_waits_for_the_withdrawal_and_is_refused(self) -> None:
         refusal = self.overlapped(
-            (catalog_lifecycle, "set_record_field"), self.withdrawal, self.writing
+            (catalog_lifecycle, "set_record_fields"), self.withdrawal, self.writing
         )
         self.assertIn(f"{_OUT} is withdrawn", refusal)
         self.assertEqual(_store("work_packages"), [])
@@ -433,7 +433,7 @@ class RacingWithdrawalTests(_WithdrawCase):
     def test_an_initiation_waits_for_the_withdrawal_and_is_refused(self) -> None:
         self.new_package()
         refusal = self.overlapped(
-            (catalog_lifecycle, "set_record_field"), self.withdrawal, self.initiation
+            (catalog_lifecycle, "set_record_fields"), self.withdrawal, self.initiation
         )
         self.assertIn(f"{_OUT} is withdrawn", refusal)
         self.assertEqual(_rows("work_package_transitioned"), [])

@@ -1,4 +1,4 @@
-"""The catalog store's writer (RP-0011 Path 1, 2026-12-20; REQ-0035).
+"""The catalog store's writer (RP-0011 Path 1, 2026-12-20; REQ-0037).
 
 Every gz write of one of the six catalog files goes through :func:`save_file`. It books what
 the save will change before the file is touched, each field's fingerprint as found and as it
@@ -25,11 +25,14 @@ import os
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from pydantic import ValidationError
+
 from gzkit.config import GzkitConfig
 from gzkit.core.exceptions import TransientError
 from gzkit.durability import commit_directory_entry
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.file_lock import exclusive_file_lock
+from gzkit.file_swap import swap_files
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CATALOG_FILES, Catalog, load_catalog
 from gzkit.registries import RegistryError, load_registry, registry_path
@@ -135,7 +138,7 @@ class _Replay:
         for name, fields in row.extra["records"].items():
             whole = old or self._first
             if not whole and name not in self.records and name not in created:
-                # Added outside gz: a field it lacks says nothing gz knows of (REQ-0035).
+                # Added outside gz: a field it lacks says nothing gz knows of (REQ-0037).
                 continue
             for field, digests in fields.items():
                 pair = (digests, digests) if old else (digests[0], digests[1])
@@ -168,7 +171,7 @@ class _Replay:
 
 
 def saved_files(ledger: Ledger) -> dict[str, SavedFile]:
-    """Replay every save of the six files.
+    """Replay every save of the six files; an attempt given up is as one never made.
 
     Returns:
         Each file's fingerprints by path; a file no save has written is absent.
@@ -180,8 +183,11 @@ def saved_files(ledger: Ledger) -> dict[str, SavedFile]:
         if row.event in {"catalog_file_saving", "catalog_file_saved"}
     ]
     ended = {row.extra.get("saving") for row in rows if row.event == "catalog_file_saved"}
+    given_up = {row.extra.get("saving") for row in rows if row.extra.get("written") is False}
     files: dict[str, _Replay] = {}
     for row in rows:
+        if row.event == "catalog_file_saving" and row.ts in given_up:
+            continue
         if row.event == "catalog_file_saving":
             files.setdefault(row.id, _Replay()).read(row, finished=row.ts in ended)
         elif row.extra.get("saving") is None:
@@ -222,33 +228,32 @@ _TRIES = 10
 def save_file(
     root: Path, kind: str, wanted: Callable[[list[Entry]], list[Entry]], ledger: Ledger
 ) -> None:
-    """Write one catalog file, keeping its `_doc`, between the save's two rows (REQ-0035).
+    """Write one catalog file, keeping its `_doc`, between the save's two rows (REQ-0037).
 
     Called inside an act *ledger* is booking, under its one lock. *wanted* takes the records the
-    file holds and returns those it should. No lock binds an editor, so the file is read once
-    more before it is replaced, and a write that finds it changed starts over from what it holds
-    now: only the system's own rename stands between that reading and the new file. Each attempt
-    is a save of its own, one that failed before and is tried again included. A save that changes
-    no field books none, and a file that reads as wanted already is not written again.
+    file holds and returns those it should. No lock binds an editor, so the new file is swapped
+    with the old, and one that came out changed is put back: the write starts over from what it
+    holds. Each attempt is a save of its own, one given up booked so. A save that changes no
+    field books none, and a file that reads as wanted already is not written again.
+
+    What *wanted* raises, a `RecordConflictError` say, and a `StoreSwapError` from the swap pass
+    through, and nothing was written.
 
     Raises:
-        StoreConflictError: The file kept changing, and was not written.
-        RecordConflictError: *wanted* refused a record the file holds in another form.
-        KeyError: *wanted* found the record it changes gone.
+        StoreConflictError: The file kept changing or no longer reads, and was not written.
 
     """
     path = registry_path(root, CATALOG_FILES[kind])
     for _ in range(_TRIES):
         held = path.read_bytes()
-        found = catalog_entries(root, kind)
         try:
+            found = catalog_entries(root, kind)
             records = wanted(found)
-        except StoreConflictError, RecordConflictError, KeyError:
-            _end_attempts(root, kind, ledger)
-            raise
+        except (RegistryError, ValidationError) as exc:
+            # An editor broke the file, or is halfway through writing it.
+            raise StoreConflictError(catalog_path(kind), "the file") from exc
         if path.read_bytes() == held and _attempt(root, kind, (held, found, records), ledger):
             return
-    _end_attempts(root, kind, ledger)
     raise StoreConflictError(catalog_path(kind), "the file")
 
 
@@ -272,20 +277,24 @@ def _attempt(
         saving = ledger.append_held(announced)
     if records != found:
         payload = {**json.loads(held), kind: records}
-        if not _swap_in(root, kind, payload, held):
+        try:
+            written = _swap_in(root, kind, payload, held)
+        except StoreSwapError:
+            _end(path, saving, ledger, written=False)
+            raise
+        if not written:
+            _end(path, saving, ledger, written=False)
             return False
-    if saving is not None:
-        ended = CatalogFileSavedEvent(event="catalog_file_saved", id=path, saving=saving)
-        ledger.append_held(ended)
+    _end(path, saving, ledger, written=True)
     return True
 
 
-def _end_attempts(root: Path, kind: str, ledger: Ledger) -> None:
-    """Settle an attempt given up, so a write refused leaves no save said to be unfinished."""
-    saved = saved_files(ledger).get(catalog_path(kind))
-    if saved is not None and saved.unfinished is not None:
-        entries = catalog_entries(root, kind)
-        _attempt(root, kind, (b"", entries, entries), ledger)
+def _end(path: str, saving: str | None, ledger: Ledger, *, written: bool) -> None:
+    """Book that a save ended, if it booked that it began."""
+    if saving is not None:
+        event = "catalog_file_saved"
+        ended = CatalogFileSavedEvent(event=event, id=path, saving=saving, written=written)
+        ledger.append_held(ended)
 
 
 def settle_saves(root: Path, ledger: Ledger) -> None:
@@ -294,10 +303,17 @@ def settle_saves(root: Path, ledger: Ledger) -> None:
     Called by a resume, inside its act, once what the store lacked is written.
     """
     for kind in ("outcomes", "reqs"):
-        _end_attempts(root, kind, ledger)
+        saved = saved_files(ledger).get(catalog_path(kind))
+        if saved is not None and saved.unfinished is not None:
+            entries = catalog_entries(root, kind)
+            _attempt(root, kind, (b"", entries, entries), ledger)
 
 
-class StoreConflictError(TransientError):
+class StoreWriteError(TransientError):
+    """A catalog file was not written, and holds what it held."""
+
+
+class StoreConflictError(StoreWriteError):
     """A field a command sets was changed while it ran; the file was not written."""
 
     def __init__(self, path: str, record: str, fields: Collection[str] = ()) -> None:
@@ -305,7 +321,20 @@ class StoreConflictError(TransientError):
         named = f"{record} ({', '.join(fields)})" if fields else record
         super().__init__(
             f"{path}: {named} was changed while the command ran, so the file was not written. "
-            "Read what it holds now, then run the command again."
+            "Read what it holds now before you finish or repeat the command."
+        )
+
+
+class StoreSwapError(StoreWriteError):
+    """The system could not swap the new file with the old; the file was not written."""
+
+    def __init__(self, path: str, cause: OSError) -> None:
+        """Name the file and the system's reason."""
+        super().__init__(
+            f"{path}: the new file could not be swapped with the old one ({cause.strerror}), so "
+            "the file was not written. gz writes the catalog only where the system can swap two "
+            "files, so an edit made meanwhile is never lost. Close any program holding the file "
+            "open, or move the project to a local disk, then finish or repeat the command."
         )
 
 
@@ -392,30 +421,57 @@ def _refuse_conflicts(
 
 
 def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes) -> bool:
-    """Stage the file beside itself, force it to disk, swap it in and commit the entry.
+    """Stage the file beside itself, force it to disk and swap it in while the old holds *held*.
 
-    The file is swapped only while it holds *held*, read once the staged one is on disk.
-
-    Synced before the rename, so a power loss never leaves the store empty in place of the
-    records the writer did not touch (the Path 1 review, 2026-12-21).
+    What the swap brought out is what the file held at that instant. Where that is not *held*,
+    an editor saved it meanwhile, so it is swapped back; and again, should the editor have saved
+    once more by then. Synced before the swap, so a power loss never leaves the store empty in
+    place of the records the writer did not touch (the Path 1 review, 2026-12-21).
 
     Returns:
-        True once swapped; False when the file had changed, and nothing was written.
+        True once swapped; False when the file had changed, and holds what the editor saved.
+
+    Raises:
+        StoreSwapError: The system could not swap the files, and nothing was written.
 
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
     staging = path.with_name(f"{path.name}.tmp")
-    text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    with staging.open("w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
+    _keep_leftover(staging)
+    ours = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    with staging.open("wb") as handle:
+        handle.write(ours)
         handle.flush()
         os.fsync(handle.fileno())
     if path.read_bytes() != held:
         staging.unlink()
         return False
-    staging.replace(path)
+    try:
+        swap_files(staging, path)
+    except OSError as exc:
+        staging.unlink()
+        raise StoreSwapError(catalog_path(kind), exc) from exc
+    replaced, placed, as_read = held, ours, True
+    while (out := staging.read_bytes()) != replaced:
+        replaced, placed, as_read = placed, out, False
+        swap_files(staging, path)
+    if out in {held, ours}:
+        staging.unlink()
+    else:
+        _keep_leftover(staging)  # one editor's save, over which another saved meanwhile
     commit_directory_entry(path.parent)
-    return True
+    return as_read
+
+
+#: What ends the name of a copy kept beside a catalog file.
+KEPT = ".kept"
+
+
+def _keep_leftover(staging: Path) -> None:
+    """Move a copy aside for the operator, for it may hold an edit no other file has."""
+    if staging.exists():
+        held = hashlib.sha256(staging.read_bytes()).hexdigest()[:16]
+        staging.replace(staging.with_name(f"{staging.stem}.{held}{KEPT}"))
 
 
 def stored_entries(project_root: Path) -> list[dict[str, Any]]:
@@ -467,45 +523,32 @@ def write_records(
     return tuple(inserted)
 
 
-def set_record_field(
-    project_root: Path, kind: str, record_id: str, field: str, value: object, *, ledger: Ledger
-) -> bool:
-    """Set one field on one record, keeping every other record and field as it stands.
-
-    Returns:
-        True when the field changed; False when it already held the value.
-
-    """
-    return set_record_fields(project_root, kind, record_id, {field: value}, ledger=ledger)
-
-
 def set_record_fields(
     project_root: Path,
     kind: str,
     record_id: str,
     fields: Mapping[str, object],
     *,
+    read: Mapping[str, object],
     ledger: Ledger,
 ) -> bool:
     """Set fields on one record in one write, keeping every other record and field.
 
+    *read* is what the command read in each of those fields. One an editor set since is never
+    written over: the write is refused (REQ-0037).
+
     Returns:
-        True when a field changed; False when each already held its value. A record the file
-        does not hold raises `KeyError`, and nothing is written.
+        True when a field changed; False when each already held its value. A field or record not
+        as the command read it raises `StoreConflictError`, and nothing is written.
 
     """
-    changed: list[bool] = []
+    if all(read[field] == value for field, value in fields.items()):
+        return False
 
     def with_fields(entries: list[Entry]) -> list[Entry]:
-        index = next((i for i, entry in enumerate(entries) if entry.get("id") == record_id), None)
-        if index is None:
-            msg = f"data/{CATALOG_FILES[kind]} holds no record {record_id}."
-            raise KeyError(msg)
-        entry = {**entries[index], **fields}
-        changed[:] = [entry != entries[index]]
-        return [*entries[:index], entry, *entries[index + 1 :]]
+        now = _dumped(load_catalog(project_root), kind)
+        _refuse_conflicts(kind, {record_id: read}, now, {record_id: fields})
+        return [{**entry, **fields} if entry.get("id") == record_id else entry for entry in entries]
 
-    with_fields(catalog_entries(project_root, kind))
-    if changed[0]:
-        save_file(project_root, kind, with_fields, ledger)
-    return changed[0]
+    save_file(project_root, kind, with_fields, ledger)
+    return True

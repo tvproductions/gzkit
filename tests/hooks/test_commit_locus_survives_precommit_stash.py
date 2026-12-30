@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, override
 
 from gzkit.hooks.commit_ledger import (
+    NOTES_HOOK_NAME,
     RECORDER_HOOK_MARKER,
     RECORDER_HOOK_NAME,
     install_recorder_hook,
@@ -218,6 +219,8 @@ class RecorderHookInstallation(unittest.TestCase):
         target = self.hooks_dir / RECORDER_HOOK_NAME
         self.assertTrue(os.access(target, os.X_OK))
         self.assertIsNone(recorder_undelivered_reason(self.hooks_dir))
+        (self.hooks_dir / NOTES_HOOK_NAME).unlink()
+        self.assertIn(NOTES_HOOK_NAME, recorder_undelivered_reason(self.hooks_dir) or "")
 
     def test_reinstall_is_idempotent(self) -> None:
         install_recorder_hook(self.hooks_dir)

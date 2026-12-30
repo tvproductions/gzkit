@@ -56,7 +56,12 @@ from gzkit.governance.trust_audits.catalog import (
 )
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, RepairReq, load_catalog
-from gzkit.models.catalog_store import RecordConflictError, stored_entries, write_records
+from gzkit.models.catalog_store import (
+    RecordConflictError,
+    StoreWriteError,
+    stored_entries,
+    write_records,
+)
 from gzkit.req_store import next_req_id
 
 if TYPE_CHECKING:
@@ -450,7 +455,7 @@ def _admit(
         book_admission(ledger, prepare, then=write)
     except CatalogLedgerError as exc:
         _refuse(str(exc), "RP-11 Path 1 rules the admission.")
-    except (OSError, RecordConflictError) as exc:
+    except (OSError, RecordConflictError, StoreWriteError) as exc:
         identifier = admitted[0].outcome.id if admitted else "<OUT-id>"
         msg = (
             f"The admission is booked on the ledger, and the store write failed ({exc}). "

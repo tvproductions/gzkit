@@ -2429,6 +2429,9 @@
             "null"
           ]
         },
+        "written": {
+          "type": "boolean"
+        },
         "records": {
           "type": "object"
         }

@@ -40,7 +40,7 @@ What is bound is locked (REQ-0025): `edit_lock` reads from the ledger's rows wha
 edit, for the verb as the ledger stands and for the check as it stood at each edit's own row.
 
 Each file is saved by `gzkit.models.catalog_store`, which books what the save will change and
-that it ended, for the outside-change check (REQ-0035).
+that it ended, for the outside-change check (REQ-0037).
 
 Every writer takes the parsed catalog and the ledger as parameters, so the caller
 decides which project it acts on.
@@ -840,7 +840,7 @@ def book_resume(
     *resume* writes what the store lacks and returns the records it wrote and the records it
     was asked for. No act is booked again. The files are read after it: a record in any form but
     its last booked one still has an act unfinished, so it gets no finish. A save that announced
-    itself and never ended is settled as the files now stand (REQ-0035).
+    itself and never ended is settled as the files now stand (REQ-0037).
 
     Returns:
         The records whose finish was booked.
