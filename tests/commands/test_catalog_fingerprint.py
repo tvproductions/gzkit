@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -1300,7 +1301,7 @@ cat "/proc/$$/winpid"; ps
     @covers(_TRACED)
     def test_a_series_is_booked_once_git_has_ended_it(self) -> None:
         """Criterion 1: no step runs after a rebase or picks, and a row midway would stop them."""
-        root, hooks = Path.cwd(), Path(".git/hooks")
+        root = Path.cwd()
         self.commit()
         _git(root, "branch", "picked")
         _git(root, "checkout", "-q", "-b", "up")
@@ -1314,6 +1315,16 @@ cat "/proc/$$/winpid"; ps
         self.after()
         self.commit("rows")
         made = _git(root, "rev-list", "HEAD~4..HEAD~1").split()
+        # A watcher may still be ending as the test does, and Windows deletes no folder in use.
+        apart = Path(tempfile.mkdtemp()) / "apart"
+        self.addCleanup(shutil.rmtree, apart.parent, ignore_errors=True)
+        shutil.copytree(root, apart)
+        with contextlib.chdir(apart):
+            self.series(made)
+
+    def series(self, made: list[str]) -> None:
+        """Replay three commits by a pull and by picks, with the hooks as gz installs them."""
+        root, hooks = Path.cwd(), Path(".git/hooks")
         command = f"'{Path(sys.executable).as_posix()}' -m gzkit.hooks.commit_ledger"
         commit_ledger.install_recorder_hook(hooks, command=command)
         (hooks / commit_ledger.RECORDER_HOOK_NAME).replace(hooks / "post-commit")

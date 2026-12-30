@@ -250,7 +250,7 @@ if [ -n "$open" ] && (set -C; : > "$notes/.waiting.$who"); then
     fi
     rm -f "$notes/.waiting.$who"
     set -- "$notes"/[0-9a-f]*
-    [ -z "$(series)" ] && [ -e "$1" ] && {command} --noted
+    [ -z "$(series)" ] && [ -e "$1" ] && exec {command} --noted
   ) < /dev/null > /dev/null 2>&1 &
 fi
 exit 0
