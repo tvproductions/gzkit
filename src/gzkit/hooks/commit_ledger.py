@@ -53,10 +53,11 @@ at no other time, marks that Git process, by its id and the second it started.
 mark, the commit is that process's own, and a note is left in the git directory, the commit's
 id with the session. ``git am`` runs ``post-applypatch`` in place of the first. A process that
 only moves a branch is never marked, whatever its caller labels the work. The recorder books
-the notes and drops each once the ledger holds its rows. It waits while Git replays a series
-of commits, for a row written then would dirty the ledger the next one writes; a watcher the
-second hook leaves runs it once that Git has ended. Where the
-hooks are missing, or cannot name the process, no session is recorded.
+the notes and drops each once a commit of the ledger holds its rows, for until then a reset or
+a checkout may put the ledger back as it was. It waits while Git replays a series of commits,
+for a row written then would dirty the ledger the next one writes; a watcher the second hook
+leaves runs it once that Git has ended. Where the hooks are missing, or cannot name the process,
+no session is recorded.
 """
 
 import json
@@ -66,6 +67,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -99,6 +101,8 @@ APPLIED_HOOK_NAME = "post-applypatch"
 NOTES_HOOK_MARKER = "# gzkit commit notes (REQ-0038)"
 #: Where, in the git directory, a commit's note waits until it is booked.
 _NOTES = "gzkit-commits"
+#: What the name of a note begins with once its rows are booked and not yet committed.
+_BOOKED = "kept-"
 _COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 _INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
@@ -568,6 +572,10 @@ def _edit_rows(ledger_path: Path) -> Iterator[dict[str, Any]]:
         text = ledger_path.read_text(encoding="utf-8")
     except OSError:
         return
+    yield from _edits_in(text)
+
+
+def _edits_in(text: str) -> Iterator[dict[str, Any]]:
     for line in text.splitlines():
         # Cheap prefilter: the ledger is long and most rows are other types.
         if _ARTIFACT_EDITED not in line:
@@ -667,11 +675,15 @@ def _install_from_cli(root: Path) -> int:
 
 
 class _Note(NamedTuple):
-    """A commit made here, as the hook that saw it made noted it."""
+    """A commit made here, as the hook that saw it made noted it.
+
+    ``rows`` are those booked for it, 0 until they are.
+    """
 
     commit: str
     session: str | None
     path: Path
+    rows: int = 0
 
 
 def _ledger_path(root: Path) -> Path:
@@ -679,10 +691,10 @@ def _ledger_path(root: Path) -> Path:
 
 
 def _noted_commits(root: Path) -> list[_Note]:
-    """Read the commits not booked yet, in the order they were made.
+    """Read the commits whose rows no commit of the ledger holds yet, in the order made.
 
     Returns:
-        The notes; none where Git does not say where they are, for each one booked is deleted.
+        The notes; none where Git does not say where they are, for a note is deleted in the end.
 
     """
     held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
@@ -690,11 +702,15 @@ def _noted_commits(root: Path) -> list[_Note]:
         return []
     found = []
     for path in (root / held).glob("*"):
-        if not _COMMIT_ID.fullmatch(path.name):
+        commit = path.name.removeprefix(_BOOKED)
+        if not _COMMIT_ID.fullmatch(commit):
             continue
+        if path.name != commit and path.with_name(commit).exists():
+            continue  # the same commit was made again since, and the newer note stands
         try:
-            made = path.stat().st_mtime_ns
-            found.append((made, _Note(path.name, path.read_text(encoding="utf-8") or None, path)))
+            made, said = path.stat().st_mtime_ns, path.read_text(encoding="utf-8")
+            rows, session = said.split(" ", 1) if path.name != commit else ("0", said)
+            found.append((made, _Note(commit, session or None, path, int(rows))))
         except OSError:
             continue  # another run of the step booked it meanwhile, or it waits for the next
     return [note for _made, note in sorted(found)]
@@ -741,9 +757,7 @@ def _record_waiting(root: Path, *, noted_only: bool) -> None:
     # Read before the notes: a commit is noted before the head moves to it.
     head = _git(["rev-parse", "HEAD"], root).strip()
     notes = _noted_commits(root)
-    for note in notes:
-        if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
-            note.path.unlink(missing_ok=True)
+    _book_notes(root, notes)
     held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
     if noted_only:
         return
@@ -756,6 +770,62 @@ def _record_waiting(root: Path, *, noted_only: bool) -> None:
         missing = f"[ledger] this commit's session is not recorded: {reason}. Run `{_INSTALL}`."
         print(missing, file=sys.stderr)  # noqa: T201
     _record(root, head, None, catalog=False)
+
+
+def _book_notes(root: Path, notes: list[_Note]) -> None:
+    """Book each note's commit, and drop the note once a commit holds the rows.
+
+    Until then the ledger may be put back as it was, by a reset, a stash or a checkout, so a
+    booked note stays under another name and is booked again where its rows are gone.
+    """
+    here = _rows_by_commit(root)
+    booked: list[_Note] = []
+    for note in notes:
+        if _gone(root, note.commit):
+            note.path.unlink(missing_ok=True)
+        elif 0 < note.rows <= here[note.commit]:
+            booked.append(note)
+        elif _record(root, note.commit, note.session, catalog=True):
+            booked += _booked_note(root, note)
+    if booked:
+        _drop_committed(root, booked)
+
+
+def _booked_note(root: Path, note: _Note) -> list[_Note]:
+    """Put a note under its booked name, with the rows it has; none where it needed none."""
+    rows = _rows_by_commit(root)[note.commit]
+    kept = note.path.with_name(f"{_BOOKED}{note.commit}")
+    if rows > 0:
+        staged = kept.with_name(f".{kept.name}.{os.getpid()}")
+        staged.write_text(f"{rows} {note.session or ''}", encoding="utf-8")
+        staged.replace(kept)
+    if rows == 0 or note.path != kept:
+        note.path.unlink(missing_ok=True)
+    return [note._replace(path=kept, rows=rows)] if rows > 0 else []
+
+
+def _drop_committed(root: Path, booked: list[_Note]) -> None:
+    """Drop each note whose rows the head's own ledger holds, or whose ledger Git never holds."""
+    ledger = _ledger_path(root).relative_to(root).as_posix()
+    tracked = _run(["ls-files", "--error-unmatch", "--", ledger], root)
+    untracked = tracked is not None and tracked.returncode == 1
+    ask = ("grep", "-h", "-F", "-e", _ARTIFACT_EDITED, "--and", "-e", '"commit":"')
+    committed = _count_commits(_git([*ask, "HEAD", "--", ledger], root))
+    for note in booked:
+        if untracked or committed[note.commit] >= note.rows:
+            note.path.unlink(missing_ok=True)
+
+
+def _rows_by_commit(root: Path) -> Counter[str]:
+    try:
+        return _count_commits(_ledger_path(root).read_text(encoding="utf-8"))
+    except OSError:
+        return Counter()
+
+
+def _count_commits(ledger: str) -> Counter[str]:
+    """Count the edits a ledger's text holds for each commit."""
+    return Counter(str(row.get("commit")) for row in _edits_in(ledger))
 
 
 def _replaying(root: Path) -> bool:

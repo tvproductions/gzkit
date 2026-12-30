@@ -805,7 +805,9 @@ def _install_commit_locus_recorder(project_root: Path, *, dry_run: bool = False)
         # pre-commit refused to install; the install step already reported it.
         return None
     if dry_run:
-        named = (RECORDER_HOOK_NAME, NOTES_HOOK_NAME, MAKING_HOOK_NAME, APPLIED_HOOK_NAME)
+        shimmed = MAKING_HOOK_NAME in declared_hook_types(project_root)
+        making = f"{MAKING_HOOK_NAME}.legacy" if shimmed else MAKING_HOOK_NAME
+        named = (RECORDER_HOOK_NAME, NOTES_HOOK_NAME, making, APPLIED_HOOK_NAME)
         return f"Would install commit-locus recorder ({', '.join(named)})"
     return install_recorder_hook(project_root / ".git" / "hooks")
 

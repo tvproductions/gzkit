@@ -306,22 +306,26 @@ class NoticedTests(NoticedCase):
 
     @covers(_NOTICED)
     def test_a_change_no_reader_of_json_would_show_is_named(self) -> None:
-        """Criterion 4: a digit a float drops, and a field named twice, the last as it was."""
-        self.edit(_FIRST, "statement", "Clear.")
-        path = _CATALOG / "reqs.json"
-        held = path.read_text("utf-8")
-        for name, mine in (
-            (
-                "statement (again)",
-                held.replace('"statement":', '"statement": "Mine.", "statement":'),
-            ),
-            ("revision", re.sub(r'"revision": (\d+)', r'"revision": \1.0000000000000001', held)),
-        ):
-            with self.subTest(name):
-                path.write_text(mine, "utf-8")
-                self.assertIn(name, {field for change in self.changes() for field in change.fields})
-                path.write_text(held, "utf-8")
-                self.assertEqual(self.changes(), [])
+        """Criterion 4: a digit a float drops, a name given twice, and text made a number."""
+        for number, statement in enumerate(("Clear.", "1.0000000000000001", '"1"')):
+            self.edit(_FIRST, "statement", statement)
+            path = _CATALOG / "reqs.json"
+            held, said = path.read_text("utf-8"), json.dumps(statement)
+            for name, mine in (
+                ("statement", held.replace('"statement":', '"statement": "Mine.", "statement":')),
+                ("statement", held.replace(f": {said}", ": 1.0000000000000001")),
+                (
+                    "revision",
+                    re.sub(r'"revision": (\d+)', r'"revision": \1.0000000000000001', held),
+                ),
+            ):
+                with self.subTest(number=number, name=name):
+                    self.assertNotEqual(mine, held)
+                    path.write_text(mine, "utf-8")
+                    fields = {field for change in self.changes() for field in change.fields}
+                    self.assertIn(name, fields)
+                    path.write_text(held, "utf-8")
+                    self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
     def test_a_save_over_the_changed_field_leaves_it_reported(self) -> None:
@@ -604,6 +608,20 @@ class SwapCase(NoticedCase):
 
         return patch(_SWAP_CALL, interrupted)
 
+    def around(self, editors: dict[tuple[int, str], str]) -> Callable[[Path, Path], None]:
+        """Swap, an editor saving before or after the swaps named by their number."""
+        swapped: list[int] = []
+
+        def swap(one: Path, other: Path) -> None:
+            swapped.append(1)
+            for when in ("in", "out"):
+                if (text := editors.get((len(swapped), when))) is not None:
+                    self.set("work_packages", "procedure", text)
+                if when == "in":
+                    swap_files(one, other)
+
+        return swap
+
     def package(self) -> dict[str, Any]:
         held = json.loads((_CATALOG / "work_packages.json").read_text("utf-8"))["work_packages"]
         return dict(held[0])
@@ -666,26 +684,23 @@ class SwapTests(SwapCase):
             self.assertEqual(chore.main(), 0)
 
     @covers(_NOTICED)
-    def test_an_editors_save_just_after_the_file_is_put_back_loses_no_earlier_one(self) -> None:
-        """Criterion 7: the later save is in the file, and the earlier is kept beside it."""
+    def test_no_editors_save_after_the_file_is_put_back_loses_an_earlier_one(self) -> None:
+        """Criterion 7: at once, or as gz tries again; the later is in the file."""
         self.repair()
         self.evidence("a")
-        swapped: list[int] = []
-
-        def around(one: Path, other: Path) -> None:
-            if not swapped:
-                self.set("work_packages", "procedure", "First editor.")
-            swap_files(one, other)
-            swapped.append(1)
-            if len(swapped) == len(("in", "back")):
-                self.set("work_packages", "procedure", "Second editor.")
-
-        with patch(_SWAP_CALL, around):
-            self.evidence("b")
-        self.assertEqual(self.package()["procedure"], "Second editor.")
-        self.assertEqual(self.package()["oqe"], ["a", "b"])
-        (kept,) = self.beside()
-        self.assertIn("First editor.", (_CATALOG / kept).read_text("utf-8"))
+        for item, after, before in (("b", 2, -1), ("c", -1, 3)):
+            with self.subTest(item):
+                editors = {(1, "in"): "First editor.", (after, "out"): "Second editor."}
+                editors[before, "in"] = "Second editor."
+                around = self.around(editors)
+                with patch(_SWAP_CALL, around):
+                    self.evidence(item)
+                self.assertEqual(self.package()["procedure"], "Second editor.")
+                self.assertIn(item, self.package()["oqe"])
+                copies = [(_CATALOG / copy).read_text("utf-8") for copy in self.beside()]
+                self.assertTrue(any("First editor." in copy for copy in copies))
+                for copy in self.beside():
+                    (_CATALOG / copy).unlink()
 
     @covers(_NOTICED)
     def test_a_stop_between_the_swaps_keeps_the_editors_copy(self) -> None:
@@ -915,7 +930,10 @@ class GivenUpTests(SwapCase):
                     held, mine = path.read_text("utf-8"), written(name)
                     with when(lambda text=mine: path.write_text(text, "utf-8")):
                         self.edit(_FIRST, "statement", f"{name}, {when.__name__}.", code=3)
-                    self.assertEqual((path.read_text("utf-8"), self.beside()), (mine, []))
+                    self.assertEqual(path.read_text("utf-8"), mine)
+                    for copy in self.beside():  # one taken out by the swap is also kept
+                        self.assertEqual((_CATALOG / copy).read_text("utf-8"), mine)
+                        (_CATALOG / copy).unlink()
                     path.write_text(held, "utf-8")
                     self.gz("catalog", "edit", _FIRST, "--resume")
 
@@ -1572,6 +1590,26 @@ class NoteTests(TracedCase):
                 self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
+    def test_a_booking_lost_before_the_ledger_is_committed_is_made_again(self) -> None:
+        """Criterion 6: the ledger is put back after the step; once committed, no note is left."""
+        self.commit()
+        self.statement("By hand.")
+        sha = self.commit(step=False)
+        held = _LEDGER.read_bytes()
+        for _ in range(2):
+            self.after()
+            self.assertEqual(self.booked(sha), [_S1])
+            rows = _LEDGER.read_bytes()
+            self.after()
+            self.assertEqual(_LEDGER.read_bytes(), rows)
+            _LEDGER.write_bytes(held)
+        self.after()
+        self.assertTrue(list(Path(".git/gzkit-commits").glob(f"*{sha}")))
+        self.commit("the ledger")
+        self.assertEqual(self.booked(sha), [_S1])
+        self.assertEqual(list(Path(".git/gzkit-commits").glob(f"*{sha}")), [])
+
+    @covers(_TRACED)
     def test_a_system_that_cannot_note_a_commit_says_so(self) -> None:
         """Criterion 5: a Git too old to run the hook, and no program to name a process."""
         hooks = Path(".git/hooks")
@@ -1997,6 +2035,19 @@ class TracedTests(TracedCase):
         self.assertIn("No commit shows it.", found.message)
         with self.assertRaisesRegex(GitUnreadableError, "named no commit"):
             trace(Path.cwd(), reading._replace(head=None))
+
+    @covers(_TRACED)
+    def test_a_change_of_type_alone_is_traced_to_its_commit(self) -> None:
+        """Criterion 8: text made the number it spells, then changed again."""
+        self.save("1.0000000000000001")
+        self.commit()
+        path = _CATALOG / "reqs.json"
+        held = path.read_text("utf-8")
+        path.write_text(held.replace('"1.0000000000000001"', "1.0000000000000001"), "utf-8")
+        first = self.commit()
+        path.write_text(held.replace('"1.0000000000000001"', '"Other."'), "utf-8")
+        self.commit()
+        self.assertEqual(self.named(), [first])
 
     @covers(_TRACED)
     def test_a_shallow_clone_blames_no_commit_for_what_came_before_it(self) -> None:

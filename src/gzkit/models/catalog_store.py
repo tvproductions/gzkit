@@ -27,6 +27,7 @@ import os
 import sys
 from contextlib import contextmanager
 from decimal import Decimal
+from operator import itemgetter
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from gzkit.config import GzkitConfig
@@ -108,19 +109,55 @@ def record_name(entry: Entry) -> str:
 
 def field_digests(entry: Entry | None) -> dict[str, str]:
     """Fingerprint each field a record holds by its content; no record holds none."""
+    held: dict[str, list[str]] = {}
+    for field, value in entry.pairs if isinstance(entry, _Pairs) else (entry or {}).items():
+        held.setdefault(field, []).append(_content(value))
+    # A field given twice reads as both, apart by a line's end, which JSON never writes bare.
     return {
-        field: hashlib.sha256(
-            json.dumps(value, sort_keys=True, ensure_ascii=False).encode("utf-8")
-        ).hexdigest()[:16]
-        for field, value in (entry or {}).items()
+        field: hashlib.sha256("\n".join(values).encode("utf-8")).hexdigest()[:16]
+        for field, values in held.items()
     }
 
 
-def records_in(text: str, kind: str) -> object:
-    """Parse a catalog file so that no two contents read the same.
+class _Number(NamedTuple):
+    """A number no float holds, as the file writes it."""
 
-    A number a float would round is read as its text, and a field an object names twice is read
-    twice, so a hand change to either differs from what gz fingerprinted.
+    text: str
+
+
+class _Pairs(dict[str, Any]):  # noqa: FURB189 — a record is told by `isinstance(…, dict)`
+    """An object that names a field twice, with every value it gives."""
+
+    def __init__(self, pairs: list[tuple[str, Any]]) -> None:
+        """Read as the last value of each name, as any reader of JSON does."""
+        super().__init__(pairs)
+        self.pairs = pairs
+
+
+def _content(value: object) -> str:
+    """Write a value so that two contents never read the same, a type or a digit apart.
+
+    An ordinary value reads as `json.dumps` writes it with its names sorted, as every booked
+    fingerprint was made.
+
+    Returns:
+        The text a fingerprint is taken from.
+
+    """
+    if isinstance(value, _Number):
+        return value.text
+    if isinstance(value, dict):
+        pairs = value.pairs if isinstance(value, _Pairs) else value.items()
+        named = sorted(pairs, key=itemgetter(0))
+        inner = ", ".join(f"{_content(name)}: {_content(held)}" for name, held in named)
+        return f"{{{inner}}}"
+    if isinstance(value, list | tuple):
+        return f"[{', '.join(map(_content, value))}]"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def records_in(text: str, kind: str) -> object:
+    """Parse a catalog file, keeping each digit and each name it holds for the fingerprints.
 
     Returns:
         What the file holds under *kind*; None where it holds no such thing.
@@ -130,25 +167,20 @@ def records_in(text: str, kind: str) -> object:
 
     """
 
-    def number(written: str) -> float | str:
+    def number(written: str) -> float | _Number:
         try:
             return _exact(written)
         except ValueError:
-            return f"the number {written}"
+            return _Number(written)
 
     def names(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        held: dict[str, Any] = {}
-        for name, value in pairs:
-            again = name
-            while again in held:
-                again = f"{again} (again)"
-            held[again] = value
-        return held
+        held = dict(pairs)
+        return held if len(held) == len(pairs) else _Pairs(pairs)
 
     payload = json.loads(text, parse_float=number, object_pairs_hook=names)
     if not isinstance(payload, dict):
         return None
-    if f"{kind} (again)" in payload:
+    if isinstance(payload, _Pairs) and [name for name, _ in payload.pairs].count(kind) > 1:
         msg = f"the file names {kind} twice"
         raise ValueError(msg)
     return payload.get(kind)
@@ -591,8 +623,11 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
 
     What the swap brought out is what the file held at that instant. Where that is not *held*,
     an editor saved it meanwhile, so it is swapped back; and again, should the editor have saved
-    once more by then. Synced before the swap, so a power loss never leaves the store empty in
-    place of the records the writer did not touch (the Path 1 review, 2026-12-21).
+    once more by then. Each save so taken out is kept beside the file until a save of gz's is made
+    from it, for no later look at the file could tell that it is still there.
+
+    Synced before the swap, so a power loss never leaves the store empty in place of the records
+    the writer did not touch (the Path 1 review, 2026-12-21).
 
     Returns:
         True once swapped; False when the file had changed, and holds what the editor saved.
@@ -621,28 +656,29 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
         staging.unlink()
         raise StoreSwapError(catalog_path(kind), exc) from exc
     replaced, placed = held, ours
-    kept: dict[bytes, Path | None] = {}
+    kept = False
     while (out := staging.read_bytes()) != replaced:
         # Kept before it goes back, where another editor may save over it at once.
-        kept[out] = _keep(path, out)
+        _keep(path, out)
+        kept = True
         try:
             swap_files(staging, path)
         except FileNotFoundError:
             break  # an editor took the file away; what it had saved is kept
         replaced, placed = placed, out
     staging.unlink()
-    if (copy := kept.get(placed)) is not None and _holds(path, placed):
-        copy.unlink()  # a later save by an editor is over this one, which it could read
+    if not kept:
+        # The new file was made from what this copy holds, so nothing is in the copy alone.
+        copy = _copy(path, held)
+        if copy.exists() and copy.read_bytes() == held:
+            copy.unlink()
     commit_directory_entry(path.parent)
     return not kept
 
 
-def _holds(path: Path, held: bytes) -> bool:
-    """Say whether the file holds this now: an editor may have saved over it, or taken it away."""
-    try:
-        return path.read_bytes() == held
-    except FileNotFoundError:
-        return False
+def _copy(path: Path, held: bytes) -> Path:
+    """Name the copy kept of what a file held."""
+    return path.with_name(f"{path.name}.{hashlib.sha256(held).hexdigest()[:16]}{_KEPT}")
 
 
 #: What a stopped save may leave: its staged file, and on Windows the one it replaced. No
@@ -669,22 +705,17 @@ def left_copies(root: Path) -> list[str]:
     ]
 
 
-def _keep(path: Path, held: bytes) -> Path | None:
+def _keep(path: Path, held: bytes) -> None:
     """Write a copy aside for the operator, for it may hold an edit no other file has.
 
     It takes its name only once it is whole and on disk, so a stop leaves no part of one there.
-
-    Returns:
-        The copy; None where an earlier one holds the same, and stays.
-
     """
-    copy = path.with_name(f"{path.name}.{hashlib.sha256(held).hexdigest()[:16]}{_KEPT}")
+    copy = _copy(path, held)
     if copy.exists() and copy.read_bytes() == held:
-        return None
+        return
     part = copy.with_suffix(".part")
     _write_through(part, held)
     part.replace(copy)
-    return copy
 
 
 def _write_through(path: Path, held: bytes) -> None:
