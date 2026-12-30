@@ -82,7 +82,7 @@ from gzkit.lock_manager import harness_session_shell
 from gzkit.models.catalog import GZ_WRITTEN
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
 _ARTIFACT_EDITED = "artifact_edited"
 
@@ -571,8 +571,12 @@ def paths_recorded_since(ledger_path: Path, since: datetime | None) -> set[str]:
         read.
 
     """
+    return _paths_since(_edit_rows(ledger_path), since)
+
+
+def _paths_since(rows: Iterable[dict[str, Any]], since: datetime | None) -> set[str]:
     recorded: set[str] = set()
-    for row in _edit_rows(ledger_path):
+    for row in rows:
         path = row.get("path") or row.get("id")
         if not isinstance(path, str):
             continue
@@ -801,10 +805,10 @@ def _book_notes(root: Path, notes: list[_Note]) -> None:
     for note in notes:
         if _is_done_with(root, note):
             note.path.unlink(missing_ok=True)
-        elif (note.rows == 0 or (note in lost and note.commit in history)) and _record(
-            root, note.commit, note.session, catalog=True
-        ):
-            _keep_note(root, note)
+        elif note.rows == 0 or (note in lost and note.commit in history):
+            rows = _record(root, note.commit, note.session, catalog=True)
+            if rows is not None:
+                _keep_note(note, rows)
 
 
 def _is_done_with(root: Path, note: _Note) -> bool:
@@ -817,9 +821,8 @@ def _is_done_with(root: Path, note: _Note) -> bool:
         return True  # another run of the step dropped it
 
 
-def _keep_note(root: Path, note: _Note) -> None:
+def _keep_note(note: _Note, rows: int) -> None:
     """Put a booked note under its other name, with the rows it has; drop one that needed none."""
-    rows = _rows_by_commit(root)[note.commit]
     kept = note.path.with_name(f"{_BOOKED}{note.commit}")
     if rows > 0:
         staged = kept.with_name(f".{kept.name}.{os.getpid()}")
@@ -855,36 +858,41 @@ def _gone(root: Path, commit: str) -> bool:
     return asked is not None and asked.returncode == 1
 
 
-def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> bool:
-    """Book one commit; say whether all of it was, for a note is kept until then."""
+def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> int | None:
+    """Book one commit.
+
+    Returns:
+        How many rows the ledger holds for it; None where not all of them were booked, for a
+        note is kept until then.
+
+    """
     try:
         recorded = record_committed_artifact_edits(root, commit, session)
         if catalog:
             record_catalog_commit(root, commit, session)
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] commit {commit[:9]} not recorded: {exc}", file=sys.stderr)  # noqa: T201
-        return False
+        return None
     if recorded:
         noun = "edit" if len(recorded) == 1 else "edits"
         print(  # noqa: T201
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
     _book_contract_amendment(root, commit)
-    return _is_booked(root, commit, catalog=catalog)
+    return _rows_held(root, commit, catalog=catalog)
 
 
-def _is_booked(root: Path, commit: str, *, catalog: bool) -> bool:
-    """Read back whether the ledger holds a commit's rows, for it may be replaced while written."""
-    ledger_path = _ledger_path(root)
+def _rows_held(root: Path, commit: str, *, catalog: bool) -> int | None:
+    """Read back, once, what the ledger holds for a commit: it may be replaced at any moment."""
+    rows = list(_edit_rows(_ledger_path(root)))
     try:
         edits = set(governance_paths_in_commit(root, commit))
-        edits -= paths_recorded_since(ledger_path, _window_start(root, commit))
+        edits -= _paths_since(rows, _window_start(root, commit))
         files = _catalog_files(root, commit) if catalog else set()
     except GitReadError:
-        return False
-    if files:
-        files -= {row.get("path") for row in _edit_rows(ledger_path) if row.get("commit") == commit}
-    return not edits and not files
+        return None
+    own = [row for row in rows if row.get("commit") == commit]
+    return None if edits or files - {row.get("path") for row in own} else len(own)
 
 
 def _book_contract_amendment(root: Path, commit: str) -> None:

@@ -59,6 +59,7 @@ from gzkit.models.catalog import Catalog, CatalogReq, Criterion, Outcome, Repair
 from gzkit.models.catalog_store import (
     RecordConflictError,
     StoreWriteError,
+    refuse_strangers,
     stored_entries,
     write_records,
 )
@@ -295,8 +296,10 @@ def check_staged(root: Path, catalog: Catalog, staged: Catalog, recover: str = _
 
 
 def _write_admitted(root: Path, admission: Admission, ledger: Ledger) -> None:
-    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger)
-    write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs], ledger)
+    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger, new=True)
+    write_records(
+        root, "reqs", [req.model_dump(mode="json") for req in admission.reqs], ledger, new=True
+    )
 
 
 _ADMISSION_FLAGS = ("--capability", "--slug", "--statement", "--owner", "--source", "--module")
@@ -628,7 +631,11 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
                 "Nothing was written; name the OUT- id `gz validate --catalog` reports.",
             )
         named.append(booked)
+        admitted = [
+            req for req, record in admitted_reqs(reading).items() if record["member_of"] == booked
+        ]
         catalog, outcomes, reqs = _restorable(root, reading, booked)
+        refuse_strangers(root, reading, [booked, *admitted])
         restoring = [str(record["id"]) for record in (*outcomes, *reqs)]
         if restoring and (breaches := new_breaches(root, reading, catalog, restoring)):
             msg = (
@@ -639,9 +646,6 @@ def catalog_admit_resume_cmd(*, outcome: str, as_json: bool) -> None:
             raise PolicyBreachError(msg)
         restored.extend(write_records(root, "outcomes", outcomes, reading))
         restored.extend(write_records(root, "reqs", reqs, reading))
-        admitted = [
-            req for req, record in admitted_reqs(reading).items() if record["member_of"] == booked
-        ]
         return restored, [booked, *admitted]
 
     finished = book_resume(ledger, resume, root)

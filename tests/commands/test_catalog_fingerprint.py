@@ -34,6 +34,7 @@ from gzkit.governance.trust_audits.catalog import (
 from gzkit.hooks import commit_ledger
 from gzkit.hooks.commit_ledger import main as after_commit
 from gzkit.models import catalog_store
+from gzkit.models.catalog import GZ_WRITTEN_KINDS
 from gzkit.models.catalog_store import field_digests, swap_files
 from gzkit.traceability import covers
 from gzkit.validate_pkg.ledger_check import validate_ledger
@@ -1032,6 +1033,49 @@ class GivenUpTests(SwapCase):
                 self.gz("catalog", "admit", "--resume", _id(outcomes[-1]))
                 self.assertEqual(self.reading()[:2], ((), ()))
 
+    @covers(_NOTICED)
+    def test_a_record_made_before_the_write_begins_is_an_editors_too(self) -> None:
+        """Criteria 7 and 8: after the command named it, and before it reads the file to write."""
+        write = catalog_store.write_records
+
+        def beaten(root: Path, kind: str, records: Any, *args: Any, **named: Any) -> Any:
+            if kind == "reqs":
+                self.hand("reqs", lambda held: held.extend(records))
+            return write(root, kind, records, *args, **named)
+
+        with patch("gzkit.commands.catalog_intake.write_records", beaten):
+            self.gz("catalog", "admit", *_admission("late", reqs=self.drafts("late")), code=3)
+        self.assertEqual({change.how for change in self.changes()}, {"added"})
+        outcomes = json.loads((_CATALOG / "outcomes.json").read_text("utf-8"))["outcomes"]
+        self.gz("catalog", "admit", "--resume", _id(outcomes[-1]), code=3)
+        self.assertEqual({change.how for change in self.changes()}, {"added"})
+        self.hand("reqs", lambda held: held.__delitem__(-1))
+        self.gz("catalog", "admit", "--resume", _id(outcomes[-1]))
+        self.assertEqual(self.reading()[:2], ((), ()))
+
+    @covers(_NOTICED)
+    def test_a_file_a_stopped_swap_left_without_its_name_is_said_to_be(self) -> None:
+        """Criteria 7 to 9: Windows may fail between two renames, and then hold the file."""
+        self.repair()
+        self.evidence("a")
+        path = _CATALOG / "work_packages.json"
+        held = path.read_bytes()
+
+        def halfway(_one: Path, other: Path) -> Path:
+            raise catalog_store.NameLostError(other.rename(f"{other}.gz.out"))
+
+        with patch(_SWAP_CALL, halfway):
+            output = self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2)
+        self.assertIn("work_packages.json.gz.out", output)
+        self.assertNotEqual(_rows(_SAVED)[-1]["saving"], self.saves("work_packages")[-1]["ts"])
+        reading = self.reading()
+        self.assertEqual([file.path for file in reading.unread], [_path("work_packages")])
+        self.assertIn("work_packages.json.gz.out", " ".join(c.path for c in reading.kept))
+        path.with_name(f"{path.name}.gz.out").rename(path)
+        self.assertEqual(path.read_bytes(), held)
+        self.evidence("b")
+        self.assertEqual(self.reading()[:2], ((), ()))
+
     def made_first(self, made: list[dict[str, Any]], revision: object) -> Any:
         """Add the requirement gz is about to add, an instant before it does."""
 
@@ -1734,6 +1778,26 @@ class NoteTests(TracedCase):
         os.utime(kept, (0, 0))
         self.after()
         self.assertFalse(kept.exists())
+
+    @covers(_TRACED)
+    def test_a_ledger_put_back_as_the_note_is_kept_loses_no_note(self) -> None:
+        """Criterion 6: at each moment from the booking to the note's new name."""
+        self.commit()
+        for number, name in enumerate(("_rows_held", "_keep_note", "_book_contract_amendment")):
+            with self.subTest(name):
+                self.statement(f"By hand {number}.")
+                sha = self.commit(step=False)
+                held, act = _LEDGER.read_bytes(), getattr(commit_ledger, name)
+
+                def back(*args: Any, held: bytes = held, act: Any = act, **named: Any) -> Any:
+                    _LEDGER.write_bytes(held)
+                    return act(*args, **named)
+
+                with patch.object(commit_ledger, name, back):
+                    self.after()
+                self.assertEqual(self.booked(sha), [])
+                self.after()
+                self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
     def test_a_ledger_staged_for_removal_drops_no_note(self) -> None:
@@ -2442,6 +2506,33 @@ class ReportTests(FingerprintCase):
             self.assertEqual(_chore().main(), 3)
 
     @covers(_RUNS)
+    def test_the_chore_names_a_change_beside_any_file_that_is_not_there(self) -> None:
+        """Criteria 1 and 4: whichever file it is, and where Git cannot be read besides."""
+        self.repair()
+        self.edit(_FIRST, "statement", "Clear.")
+        _git(Path.cwd(), "add", "-A")
+        _git(Path.cwd(), "commit", "-q", "-m", "saved")
+        self.set("reqs", "statement", "By hand.")
+        for path in sorted(_CATALOG.iterdir()):
+            if path.name == "reqs.json" or path.stem not in GZ_WRITTEN_KINDS:
+                continue
+            with self.subTest(path.name):
+                aside = path.rename(Path("aside"))
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(_chore().main(), 3)
+                self.assertIn(f"{_FIRST} (statement) was changed", out.getvalue())
+                self.assertIn(f"did not run for {_path(path.stem)}", out.getvalue())
+                aside.rename(path)
+        broken = patch(
+            "gzkit.governance.trust_audits.catalog.subprocess.run", side_effect=OSError("x")
+        )
+        with broken, contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(_chore().main(), 3)
+        self.assertIn(f"{_FIRST} (statement) was changed", out.getvalue())
+        self.assertIn("could not be read: git could not run (x)", out.getvalue())
+
+    @covers(_RUNS)
     def test_the_chore_names_a_copy_beside_a_file_that_is_not_there(self) -> None:
         """Criteria 1 and 4: what could be read is still said, and what could not."""
         self.edit(_FIRST, "statement", "Clear.")
@@ -2480,8 +2571,8 @@ class ReportTests(FingerprintCase):
             contextlib.redirect_stderr(err),
         ):
             report_outside_changes(Path.cwd())
-        self.assertIn("did not run: git could not run (x)", err.getvalue())
-        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn(f"{_FIRST} (statement) was changed", err.getvalue())
+        self.assertEqual(err.getvalue().count("did not run: git could not run (x)"), 1)
 
     @covers(_RUNS)
     def test_a_git_that_cannot_be_read_is_said_with_nothing_changed(self) -> None:
@@ -2511,8 +2602,8 @@ class ReportTests(FingerprintCase):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             report_outside_changes(Path.cwd())
-        self.assertIn("did not run: `git show` exited", err.getvalue())
-        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn(f"{_FIRST} (statement) was changed", err.getvalue())
+        self.assertEqual(err.getvalue().count("did not run: `git show` exited"), 1)
 
     @covers(_RUNS)
     def test_a_release_reports_and_goes_on(self) -> None:

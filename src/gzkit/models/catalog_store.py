@@ -32,7 +32,7 @@ from operator import itemgetter
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from gzkit.config import GzkitConfig
-from gzkit.core.exceptions import TransientError
+from gzkit.core.exceptions import PolicyBreachError, TransientError
 from gzkit.durability import commit_directory_entry
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.file_lock import exclusive_file_lock
@@ -500,6 +500,19 @@ class StoreRestoreError(StoreWriteError):
         )
 
 
+class StoreMissingError(StoreWriteError):
+    """A swap stopped halfway: nothing has the file's name, and a copy holds what it held."""
+
+    def __init__(self, path: str, copy: str) -> None:
+        """Name the file and where it is."""
+        super().__init__(
+            f"{path}: the system moved this file to {copy}, beside it, and then let gz neither "
+            "write the new one nor move it back, so nothing has its name now. Close any program "
+            f"holding {copy} open and rename it to {path.rsplit('/', 1)[-1]}, then finish or "
+            "repeat the command."
+        )
+
+
 @contextmanager
 def catalog_lock(root: Path) -> Generator[None]:
     """Hold the catalog for one command that reads it, stages a change and writes it.
@@ -645,15 +658,36 @@ def _replace_keeping(one: Path, other: Path) -> Path:
     if kernel32.ReplaceFileW(str(other), str(one), str(kept), 0, None, None):
         return kept
     code = getattr(ctypes, "get_last_error")()  # noqa: B009 - platform-conditional ctypes API
+    if not other.exists() and kept.exists():
+        # It failed between its two renames: the old file has the backup's name alone.
+        _name_again(kept, other)
+    raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
+
+
+def _name_again(kept: Path, name: Path) -> None:
+    """Give a file its name back, waiting where a program holds it open.
+
+    Raises:
+        NameLostError: It is still held, and nothing has the name.
+
+    """
     for pause in _PAUSES:
-        # It may fail between its two renames, with the old file under the backup's name alone.
-        if other.exists() or not kept.exists():
-            break
         try:
-            kept.rename(other)
+            kept.rename(name)
         except PermissionError:
             time.sleep(pause)
-    raise getattr(ctypes, "WinError")(code)  # noqa: B009 - platform-conditional ctypes API
+        else:
+            return
+    raise NameLostError(kept)
+
+
+class NameLostError(Exception):
+    """A swap stopped halfway and left no file under the name, and what it held under another."""
+
+    def __init__(self, kept: Path) -> None:
+        """Hold where the file is."""
+        super().__init__(f"the file is at {kept.name}")
+        self.kept = kept
 
 
 def _patiently(one: Path, other: Path) -> Path:
@@ -671,6 +705,24 @@ _PAUSES = (0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
 
 
 def _swap_in(
+    project_root: Path, kind: str, payload: dict[str, Any], held: bytes, mine: set[Path]
+) -> bool:
+    """Swap a save in, saying so where a swap stopped halfway and left nothing under the name.
+
+    Returns:
+        What `_swap_through` returns.
+
+    Raises:
+        StoreMissingError: The file is under another name.
+
+    """
+    try:
+        return _swap_through(project_root, kind, payload, held, mine)
+    except NameLostError as exc:
+        raise StoreMissingError(catalog_path(kind), exc.kept.name) from exc
+
+
+def _swap_through(
     project_root: Path, kind: str, payload: dict[str, Any], held: bytes, mine: set[Path]
 ) -> bool:
     """Stage the file beside itself, force it to disk and swap it in while the old holds *held*.
@@ -811,9 +863,12 @@ def stored_entries(project_root: Path) -> list[dict[str, Any]]:
 
 
 def write_records(
-    project_root: Path, kind: str, records: Sequence[Entry], ledger: Ledger
+    project_root: Path, kind: str, records: Sequence[Entry], ledger: Ledger, *, new: bool = False
 ) -> tuple[str, ...]:
     """Insert each record the file does not hold, keeping every other record as it stands.
+
+    *new* says the command found none of them when it named them, so one held now is an
+    editor's; without it, a write is finished and one held may be its own.
 
     Returns:
         The ids inserted; a record already held in the same form is kept and not counted. One
@@ -822,7 +877,7 @@ def write_records(
 
     """
     inserted: list[str] = []
-    absent: set[str] = set()
+    absent = {str(r["id"]) for r in records} if new else set[str]()
 
     def with_records(entries: list[Entry]) -> list[Entry]:
         by_id = {str(entry.get("id")): entry for entry in entries}
@@ -841,6 +896,29 @@ def write_records(
     if with_records(catalog_entries(project_root, kind)) and inserted:
         save_file(project_root, kind, with_records, ledger)
     return tuple(inserted)
+
+
+def refuse_strangers(root: Path, ledger: Ledger, names: Collection[str]) -> None:
+    """Refuse to finish a create over a record gz never wrote, whatever its form (REQ-0037).
+
+    A file no save has fingerprinted says nothing of who wrote a record, and refuses none.
+
+    Raises:
+        PolicyBreachError: An editor made one of the records.
+
+    """
+    files = saved_files(ledger)
+    for kind in ("outcomes", "reqs"):
+        saved = files.get(catalog_path(kind))
+        held = {record_name(entry) for entry in catalog_entries(root, kind)}
+        made = [n for n in names if saved is not None and n in held and not saved.knows(n)]
+        if made:
+            msg = (
+                f"{catalog_path(kind)} holds {', '.join(made)}, which was added outside gz, so "
+                "it is not the record whose write is unfinished. Nothing was written; take it "
+                "out of the file and re-run the resume, which writes the booked one."
+            )
+            raise PolicyBreachError(msg)
 
 
 def set_record_fields(

@@ -42,7 +42,12 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CatalogReq, Criterion
-from gzkit.models.catalog_store import RecordConflictError, StoreWriteError, write_records
+from gzkit.models.catalog_store import (
+    RecordConflictError,
+    StoreWriteError,
+    refuse_strangers,
+    write_records,
+)
 from gzkit.req_store import next_req_id
 
 _SLUG = re.compile(f"^{SLUG_BODY}$")
@@ -159,7 +164,7 @@ def _admit(
 
     def write(req: CatalogReq) -> None:
         written.append(req)
-        write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
+        write_records(root, "reqs", [req.model_dump(mode="json")], ledger, new=True)
 
     try:
         book_req_admission(ledger, prepare, then=write)
@@ -195,6 +200,7 @@ def _resume(req: str, *, as_json: bool) -> None:
         refuse_altered(root, reading, {booked}, booked)
         catalog = read_catalog(root)
         refuse_broken(root, booked)
+        refuse_strangers(root, reading, [booked])
         if booked not in {r.id for r in catalog.reqs}:
             record = booked_forms(reading)[booked].record
             if breaches := new_breaches(root, reading, catalog, {booked}):

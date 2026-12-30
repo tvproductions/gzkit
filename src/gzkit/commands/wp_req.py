@@ -44,7 +44,12 @@ from gzkit.core.exceptions import PolicyBreachError, ResourceNotFoundError, Vali
 from gzkit.governance.trust_audits.catalog import booked_req_ids
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import CATALOG_FILES, Catalog, Criterion, RepairReq, load_catalog
-from gzkit.models.catalog_store import RecordConflictError, StoreWriteError, write_records
+from gzkit.models.catalog_store import (
+    RecordConflictError,
+    StoreWriteError,
+    refuse_strangers,
+    write_records,
+)
 from gzkit.req_store import ReqStoreError, next_req_id, stage_repair_req
 
 if TYPE_CHECKING:
@@ -178,7 +183,7 @@ def _new(
     def write(start: ReqStart) -> None:
         req = start.req
         try:
-            write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
+            write_records(root, "reqs", [req.model_dump(mode="json")], ledger, new=True)
         except (OSError, RecordConflictError, StoreWriteError) as exc:
             msg = (
                 f"The REQ's start is booked on the ledger, and the store write failed ({exc}). "
@@ -265,6 +270,7 @@ def _resume(work_package: str, name: str, *, as_json: bool) -> None:
             )
             raise PolicyBreachError(msg)
         named.append(req)
+        refuse_strangers(root, reading, [req])
         stored = next((r for r in catalog.reqs if r.id == req), None)
         if stored is None:
             _check_restorable(catalog, RepairReq.model_validate(forms[req]))

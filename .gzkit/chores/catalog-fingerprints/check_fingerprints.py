@@ -4,7 +4,11 @@
 import sys
 from pathlib import Path
 
-from gzkit.governance.trust_audits.catalog import read_outside_changes, trace
+from gzkit.governance.trust_audits.catalog import (
+    GitUnreadableError,
+    read_outside_changes,
+    traced_or_named,
+)
 
 
 def main() -> int:
@@ -22,13 +26,19 @@ def main() -> int:
         sys.stdout.write(f"{path} has no fingerprint yet; its next gz save books one.\n")
     for save in (*reading.unread, *reading.unfinished, *reading.kept):
         sys.stdout.write(f"{save.message}\n")
-    found = trace(root, reading)
-    for change in found:
-        sys.stdout.write(f"{change.message}\n")
-    sys.stdout.write(f"{len(found)} change(s) made outside gz.\n")
-    if found or reading.unfinished or reading.kept:
+    found = 0
+    unread = len(reading.unread) > 0
+    try:
+        for change in traced_or_named(root, reading):
+            sys.stdout.write(f"{change.message}\n")
+            found += 1
+    except GitUnreadableError as exc:
+        sys.stdout.write(f"Who made them, and when, could not be read: {exc}\n")
+        unread = True
+    sys.stdout.write(f"{found} change(s) made outside gz.\n")
+    if found > 0 or reading.unfinished or reading.kept:
         return 3
-    return 1 if reading.unread else 0
+    return 1 if unread else 0
 
 
 if __name__ == "__main__":

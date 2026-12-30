@@ -114,7 +114,7 @@ from gzkit.traceability import scan_catalog_bindings
 from gzkit.work_package_ledger import booked_work_package_ids
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Collection, Iterable, Iterator, Mapping
 
 _TYPE = "catalog"
 _RECOVER = (
@@ -1758,7 +1758,7 @@ class _Tracer:
         }
         # A package taken out of the store by hand is still named, by the ledger.
         self._packages = {
-            *map(record_name, reading.entries[catalog_path("work_packages")]),
+            *map(record_name, reading.entries.get(catalog_path("work_packages"), [])),
             *getattr(self._files.get(catalog_path("work_packages")), "records", {}),
             *booked_work_package_ids(ledger, stream="history"),
         }
@@ -1978,19 +1978,38 @@ def trace(root: Path, reading: Reading) -> list[Traced]:
     return [traced for change in reading.changes for traced in tracer.trace(change)]
 
 
+def traced_or_named(root: Path, reading: Reading) -> Iterator[Traced | OutsideChange]:
+    """Trace each change of a reading; where history cannot be read, name each and then say so.
+
+    Yields:
+        The traced changes, or the changes alone.
+
+    Raises:
+        GitUnreadableError: History could not be read; the changes were named first.
+
+    """
+    try:
+        found = trace(root, reading)
+    except GitUnreadableError:
+        yield from reading.changes
+        raise
+    yield from found
+
+
 def report_outside_changes(root: Path) -> None:
     """Print each outside change on stderr before an order or a release goes on (REQ-0034).
 
     It reports and never blocks, so a check that fails says so in one line and stops nothing
     (operator, 2026-12-29: "we let you play the song, then we correct the shit later on").
     """
+    lines: list[str] = []
     try:
         reading = read_outside_changes(root)
-        traced = trace(root, reading)
-        said = (*reading.unread, *reading.unfinished, *reading.kept, *traced)
-        lines = [found.message for found in said]
+        lines += [found.message for found in (*reading.unread, *reading.unfinished, *reading.kept)]
+        for found in traced_or_named(root, reading):
+            lines.append(found.message)  # each at once, for the next may raise
     except Exception as exc:  # noqa: BLE001 - a report never stops the command it precedes
         cause = " ".join(str(exc).split())
-        lines = [f"The check for catalog changes made outside gz did not run: {cause}"]
+        lines.append(f"The check for catalog changes made outside gz did not run: {cause}")
     for line in lines:
         sys.stderr.write(f"{line}\n")
