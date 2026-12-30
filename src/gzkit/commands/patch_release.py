@@ -39,6 +39,7 @@ from gzkit.commands.version_sync import (
     sync_project_version,
     validate_version_consistency,
 )
+from gzkit.governance.trust_audits.catalog import report_outside_changes
 from gzkit.ledger import Ledger
 from gzkit.ledger_events import patch_release_event
 from gzkit.mx import hardening
@@ -1077,6 +1078,7 @@ def patch_release_cmd(*, dry_run: bool, as_json: bool, full: bool = False) -> No
             raise SystemExit(3)
 
     _ensure_gh_available(project_root)
+    report_outside_changes(project_root)
 
     tag, tag_date = _get_latest_tag(project_root)
     qualifications = _build_qualifications(project_root, tag)

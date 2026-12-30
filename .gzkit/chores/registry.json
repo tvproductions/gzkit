@@ -1365,6 +1365,33 @@
         "level": "C",
         "provisional": true
       }
+    },
+    {
+      "slug": "catalog-fingerprints",
+      "projectLocal": true,
+      "title": "Catalog Fingerprints (Changes Made Outside gz)",
+      "version": "1.0.0",
+      "path": ".gzkit/chores/catalog-fingerprints",
+      "lane": "lite",
+      "timeoutSeconds": 300,
+      "class": "conformance",
+      "rung": "propose",
+      "idempotent": true,
+      "staleness": {
+        "signal": "elapsed-time",
+        "periodDays": 7,
+        "graceDays": 7
+      },
+      "remediation": {
+        "category": "no_fix_planned",
+        "details": "Each finding names the record, its fields and its maker, and goes back to an agent to restore."
+      },
+      "nonAuthority": "Never blocks an edit, a commit, a push, an order, Gate 5 or a release; never edits the catalog or the ledger.",
+      "governingRule": "none",
+      "check": {
+        "level": "C",
+        "provisional": true
+      }
     }
   ]
 }

@@ -1,0 +1,43 @@
+# CHORE: catalog-fingerprints — Changes Made Outside gz
+
+**Lane:** Lite
+**Slug:** `catalog-fingerprints`
+
+---
+
+## Overview
+
+The ledger holds what `gz` last wrote to each of the six catalog files it writes:
+capabilities, outcomes, requirements, orders, work packages and return to service packages.
+This chore names each record that reads otherwise and who changed it. Families, externals and
+delivery events have no `gz` command and are left out (operator, 2026-12-29: "A").
+
+## Policy and Guardrails
+
+- **It reports and never blocks.** `gz wp order accept`, `gz wp order close` and
+  `gz patch release` print the same findings and go on.
+- **It writes nothing**, to the catalog or the ledger.
+
+## Workflow
+
+### 1. Look for changes — observe
+
+```bash
+uv run python .gzkit/chores/catalog-fingerprints/check_fingerprints.py
+```
+
+Each finding names the file, the record, the fields, and the commit, package and session that
+made the change. A part no record holds reads `unknown`. The session is the committer's.
+
+### 2. Restore what was changed — propose
+
+1. Put each named field back as it stood before the commit named; `git show <commit>^:<file>`
+   prints it. For an outcome or a requirement, `uv run gz validate --catalog` prints the booked
+   content.
+2. If the change was wanted, make it again with its `gz` command. If a `gz` command wrote over
+   the same field after the change, run that command again too.
+3. Run step 1 again. It names nothing once each field is back.
+
+## Acceptance Criteria
+
+`acceptance.json` holds step 1. A failing criterion is a finding to restore.

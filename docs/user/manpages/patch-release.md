@@ -20,6 +20,11 @@ doctrine, foundation ADRs (ports) ship code surfaces just as feature ADRs
 (adapters) do, so a foundation closeout is a release-worthy event in its
 own right.
 
+The verb first looks for catalog records changed outside `gz` and prints each on stderr, with
+the commit, package and session that made the change (REQ-0034). It reports and never blocks:
+the release goes on as it would without it, and a check that cannot run says so in one line. The
+`catalog-fingerprints` chore says how to restore what it names.
+
 ## A VERSION THAT IS ALREADY BUMPED
 
 A declared version ahead of the latest tag is a release in flight: `gz

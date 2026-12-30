@@ -31,6 +31,7 @@ from gzkit.events import (
     DeclaredControlKind,
     OrderTransitionedEvent,
 )
+from gzkit.governance.trust_audits.catalog import report_outside_changes
 from gzkit.ledger import Ledger
 from gzkit.models.catalog import Catalog, Order, WorkPackage, load_catalog
 from gzkit.mx.git_commits import CommitsUnreadableError, GitCommitReader
@@ -450,6 +451,7 @@ def wp_order_accept_cmd(*, order_id: str, evidence: str, as_json: bool) -> None:
     package = _package(catalog, order.work_package)
     if (refusal := order_move_refusal(ledger, order, "accepted")) not in {None, ""}:
         _refuse_move("accepted", refusal)
+    report_outside_changes(root)
     refusal = round_bound_refusal(root, order.id)
     blockers = [
         *acceptance_blockers(root, order.id, dispatch_scope=dispatch_validator_scope),
@@ -520,6 +522,7 @@ def wp_order_close_cmd(
     fields = catalog.stored_ids({**fields, "order": order.id})
     if (refusal := order_move_refusal(ledger, order, "closed")) not in {None, ""}:
         _refuse_move("closed", refusal)
+    report_outside_changes(root)
     entries = [_baseline_entry("closed", entry, "--req") for entry in reqs or ()]
     scope = {
         **({"landed_commits": tuple(landed)} if landed not in (None, []) else {}),

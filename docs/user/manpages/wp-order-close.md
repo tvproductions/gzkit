@@ -118,6 +118,11 @@ decision.
 
 A refusal names what failed, why, and the call to re-run, and books nothing.
 
+The verb first looks for catalog records changed outside `gz` and prints each on stderr, with
+the commit, package and session that made the change (REQ-0034). It reports and never blocks:
+the order closes or is refused as it would without it, and a check that cannot run says so in one line. The
+`catalog-fingerprints` chore says how to restore what it names.
+
 ## Examples
 
 Observed in a scratch project holding repair package `RP-0001-stamp` (initiated),
