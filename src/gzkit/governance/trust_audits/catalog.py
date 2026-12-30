@@ -27,10 +27,10 @@ import json
 import re
 import subprocess
 import sys
-from bisect import bisect_left
 from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
+from itertools import batched
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, override
 
@@ -1633,14 +1633,6 @@ def _kind(path: str) -> str:
     return path.rsplit("/", 1)[-1].removesuffix(".json")
 
 
-def _line(steps: list[_Step], start: int, seen: set[int]) -> list[int]:
-    """Follow a commit's only parent, and its, to a merge, a root or a commit already seen."""
-    line = [start]
-    while len(parents := steps[line[-1]].parents) == 1 and parents[0] not in seen:
-        line.append(parents[0])
-    return line
-
-
 class _Standing(NamedTuple):
     """A change still standing, against a file's history: where each commit falls, what it holds.
 
@@ -1694,6 +1686,10 @@ class _Standing(NamedTuple):
             waiting |= (parents & may_hold) - seen
         makers = found & self.placed.after
         return {max(makers)} if makers else set(), found & self.placed.doubtful
+
+
+#: How many commits one `git grep` is asked, so its command line stays short.
+_COMMITS_ASKED = 200
 
 
 class _Tracer:
@@ -1779,40 +1775,28 @@ class _Tracer:
             ]
         return self._history[path]
 
-    def _holds_row(self, commit: str, clean: str) -> bool:
-        """Say whether the ledger a commit holds has the save's row."""
-        row = f'"ts":"{clean}"'
-        read = _git(self._root, "grep", "-q", "-F", "-e", row, commit, "--", self._ledger)
-        if read.returncode not in {0, 1}:
-            msg = f"`git grep` exited {read.returncode}: {read.stderr.strip()}"
-            raise GitUnreadableError(msg)
-        return read.returncode == 0
-
     def _with_row(self, path: str, clean: str) -> frozenset[int]:
-        """Find the commits whose ledger holds the save's row.
+        """Find the commits whose ledger holds the save's row, asking each by itself.
 
-        A ledger only grows, so along a line of commits those holding it are the newest; the
-        parents of a merge each start a line, for each side carried a ledger of its own.
+        A commit may leave out rows its parent held, so none is judged by its neighbors.
 
         Returns:
             Their places in the file's history.
 
+        Raises:
+            GitUnreadableError: Git could not search them.
+
         """
         if (path, clean) not in self._later:
-            steps = self._steps(path)
+            place = {step.commit: index for index, step in enumerate(self._steps(path))}
+            ask = ("grep", "-l", "-F", "-e", f'"ts":"{clean}"')
             found: set[int] = set()
-            starts = [0] if steps else []
-            seen: set[int] = set()
-            while starts:
-                line = _line(steps, starts.pop(), seen)
-                seen.update(line)
-                parents = steps[line[-1]].parents
-                held = bisect_left(
-                    line, x=True, key=lambda i: not self._holds_row(steps[i].commit, clean)
-                )
-                found.update(line[:held])
-                if held == len(line) or len(parents) > 1:
-                    starts += [parent for parent in parents if parent not in seen]
+            for commits in batched(place, _COMMITS_ASKED, strict=False):
+                read = _git(self._root, *ask, *commits, "--", self._ledger)
+                if read.returncode not in {0, 1}:
+                    msg = f"`git grep` exited {read.returncode}: {read.stderr.strip()}"
+                    raise GitUnreadableError(msg)
+                found.update(place[line.split(":", 1)[0]] for line in read.stdout.splitlines())
             self._later[path, clean] = frozenset(found)
         return self._later[path, clean]
 

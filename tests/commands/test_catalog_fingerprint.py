@@ -724,6 +724,68 @@ class SwapTests(NoticedCase):
                 self.assertEqual(self.reading()[:2], ((), ()))
 
     @covers(_NOTICED)
+    def test_a_save_is_made_from_the_very_bytes_it_checks(self) -> None:
+        """Criterion 7: an editor saves, and another puts the file back, while gz reads it."""
+        self.repair()
+        self.evidence("a")
+        path = _CATALOG / "work_packages.json"
+        before = path.read_bytes()
+        read = Path.read_bytes
+        waiting = [lambda: self.set("work_packages", "procedure", "First editor.")]
+
+        def then_saved(file: Path) -> bytes:
+            held = read(file)
+            if file.name == path.name:
+                if waiting:
+                    waiting.pop()()
+                elif read(file) != before:
+                    path.write_bytes(before)
+            return held
+
+        with patch.object(Path, "read_bytes", then_saved):
+            self.evidence("b")
+        self.assertNotEqual(self.package()["procedure"], "First editor.")
+        self.assertEqual(self.package()["oqe"], ["a", "b"])
+        self.assertEqual(self.reading()[:2], ((), ()))
+
+    @covers(_NOTICED)
+    def test_a_stop_while_a_copy_is_kept_leaves_the_copy_it_came_from(self) -> None:
+        """Criterion 7: a part of a copy never stands for the whole."""
+        self.repair()
+        self.evidence("a")
+        left = _CATALOG / "work_packages.json.tmp"
+        mine = (_CATALOG / "work_packages.json").read_text("utf-8").replace('"a"', '"by hand"')
+        left.write_text(mine, "utf-8")
+        write = catalog_store._write_through
+
+        def stops(path: Path, held: bytes) -> None:
+            write(path, held[:35])
+            raise KeyboardInterrupt
+
+        with patch.object(catalog_store, "_write_through", stops):
+            self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=130)
+        self.assertEqual(left.read_text("utf-8"), mine)
+        self.evidence("c")
+        self.assertFalse(left.exists())
+        copies = [(_CATALOG / copy).read_text("utf-8") for copy in self.beside()]
+        self.assertEqual(copies, [mine])
+
+    @covers(_NOTICED)
+    def test_a_file_an_editor_took_away_is_not_written(self) -> None:
+        """Criteria 7 and 8: gone before the last reading, and in the instant before the swap."""
+        self.repair()
+        self.evidence("a")
+        path = _CATALOG / "work_packages.json"
+        held = path.read_bytes()
+        for when in (self.before_swap, self.at_swap):
+            with self.subTest(when=when.__name__):
+                with when(path.unlink):
+                    self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2)
+                self.assertFalse(path.exists())
+                path.write_bytes(held)
+                self.assertEqual((self.reading()[:2], self.beside()), (((), ()), []))
+
+    @covers(_NOTICED)
     def test_a_value_its_model_reads_the_same_is_still_the_editors(self) -> None:
         """Criterion 7: the revision, which an edit raises, written as text."""
         self.edit(_FIRST, "statement", "Clear.")
@@ -1054,18 +1116,73 @@ class StepTests(TracedCase):
         self.assertIn("session unknown", self.traced()[0].message)
 
     @covers(_TRACED)
-    def test_a_label_a_caller_gives_its_work_hides_no_commit(self) -> None:
-        """Criteria 1 and 4: GIT_REFLOG_ACTION names the act in the branch's log."""
+    def test_a_commit_is_known_whatever_its_branchs_log_says(self) -> None:
+        """Criteria 1 and 4: a caller's label, a title that reads as a move, and no log at all."""
+        self.commit()
+        titles = ("a title: of its own *", "fast-forward", "Fast-forward", "updating HEAD")
+        label = {"GIT_REFLOG_ACTION": "my-workflow"}
+        for number, title in enumerate((*titles, "no log")):
+            with self.subTest(title):
+                if title == "no log":
+                    _git(Path.cwd(), "config", "core.logAllRefUpdates", "false")
+                    _git(Path.cwd(), "reflog", "expire", "--expire=now", "--all")
+                    shutil.rmtree(".git/logs")
+                self.statement(f"By hand {number}.")
+                with patch.dict(os.environ, {} if title == "no log" else label):
+                    made = self.commit(title, session=_S1, step=False)
+                    self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
+                    self.git(_S2, "merge", "-q", "--ff-only", made)
+                    self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
+                    self.git(_S2, "reset", "-q", "--hard", made)
+                self.after()
+                self.assertEqual(self.booked(made), [_S1])
+                self.statement(f"By hand {number}, twice.")
+                self.assertEqual(self.booked(self.commit(session=_S2)), [_S2])
+
+    @covers(_TRACED)
+    def test_a_commit_the_hook_missed_keeps_its_edits_recorded(self) -> None:
+        """Criteria 4 and 5: its edits are booked with no session, its catalog files not."""
         self.commit()
         self.statement("By hand.")
-        with patch.dict(os.environ, {"GIT_REFLOG_ACTION": "my-workflow"}):
-            made = self.commit("a title: of its own *", session=_S1, step=False)
-            self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
-            self.git(_S2, "merge", "-q", "--ff-only", made)
-            self.git(_S2, "reset", "-q", "--hard", "HEAD~1")
-            self.git(_S2, "reset", "-q", "--hard", made)
+        page = Path("docs/design/adr/pre-release/ADR-0.9.9-x/ADR-0.9.9-x.md")
+        page.parent.mkdir(parents=True)
+        page.write_text("x", encoding="utf-8")
+        sha = self.commit(step=False)
+        (Path(".git/gzkit-commits") / sha).unlink()
         self.after()
-        self.assertEqual(self.booked(made), [_S1])
+        rows = [r for r in _rows("artifact_edited") if r.get("commit") == sha]
+        self.assertEqual([(r["path"], r.get("session")) for r in rows], [(page.as_posix(), None)])
+        with (
+            patch.object(commit_ledger, "_noted_commits", side_effect=PermissionError("no")),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            self.assertEqual(after_commit([]), 0)
+        self.assertIn("recorder stopped: no", said.getvalue())
+
+    @covers(_TRACED)
+    def test_a_note_waits_for_a_ledger_that_is_not_there(self) -> None:
+        """Criterion 6: gone before the step runs, and while it does."""
+        self.commit()
+        aside = Path("ledger-aside")
+        record = commit_ledger.record_catalog_commit
+
+        def taken(*args: Any) -> list[str]:
+            _LEDGER.rename(aside)
+            return record(*args)
+
+        for number in range(2):
+            with self.subTest(number):
+                self.statement(f"By hand {number}.")
+                sha = self.commit(step=False)
+                if number:
+                    with patch.object(commit_ledger, "record_catalog_commit", taken):
+                        self.after()
+                else:
+                    _LEDGER.rename(aside)
+                    self.after()
+                aside.rename(_LEDGER)
+                self.after()
+                self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
     def test_a_note_outlives_a_git_that_could_not_read_its_commit(self) -> None:
@@ -1188,6 +1305,24 @@ class PlacedTests(TracedCase):
                 self.assertEqual(self.named(), [first])
                 self.statement(f"Clearer {seconds}.")
                 self.commit()
+
+    @covers(_TRACED)
+    def test_commits_that_leave_the_ledger_out_do_not_hide_one_that_holds_it(self) -> None:
+        """Criteria 7 and 8: what descends from a commit after the save is after it."""
+        self.commit()
+        old = _LEDGER.read_bytes()
+        self.save("Clearer.")
+        self.statement("By hand.")
+        hand = self.commit(step=False)
+        now = _LEDGER.read_bytes()
+        for number in range(8):
+            self.set("reqs", "statement", f"Another {number}.", index=-1)
+            _LEDGER.write_bytes(old)
+            self.commit(step=False)
+        _LEDGER.write_bytes(now)
+        found = {t.change.record: t for t in self.traced()}
+        self.assertEqual([maker.commit for maker in found[_FIRST].makers], [hand])
+        self.assertFalse(found[_FIRST].in_doubt)
 
     @covers(_TRACED)
     def test_a_later_author_date_places_a_value_no_save_knew(self) -> None:

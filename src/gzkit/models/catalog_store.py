@@ -25,8 +25,6 @@ import os
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from pydantic import ValidationError
-
 from gzkit.config import GzkitConfig
 from gzkit.core.exceptions import TransientError
 from gzkit.durability import commit_directory_entry
@@ -240,31 +238,54 @@ def save_file(
     through, and nothing was written.
 
     Raises:
-        StoreConflictError: The file kept changing or no longer reads, and was not written.
+        StoreConflictError: The file kept changing, and was not written.
 
     """
     path = registry_path(root, CATALOG_FILES[kind])
     for _ in range(_TRIES):
-        held = path.read_bytes()
-        try:
-            found = catalog_entries(root, kind)
-            records = wanted(found)
-        except (RegistryError, ValidationError) as exc:
-            # An editor broke the file, or is halfway through writing it.
-            raise StoreConflictError(catalog_path(kind), "the file") from exc
-        if path.read_bytes() == held and _attempt(root, kind, (held, found, records), ledger):
+        held, payload = _read_once(path, kind)
+        records = wanted(_records(payload, kind))
+        if _attempt(root, kind, _Change(held, payload, records), ledger):
             return
     raise StoreConflictError(catalog_path(kind), "the file")
 
 
-def _attempt(
-    root: Path, kind: str, change: tuple[bytes, list[Entry], list[Entry]], ledger: Ledger
-) -> bool:
+def _read_once(path: Path, kind: str) -> tuple[bytes, dict[str, Any]]:
+    """Read a file, so that what a change is made from is what its swap is checked against.
+
+    Returns:
+        The file's bytes, and the same bytes parsed.
+
+    Raises:
+        StoreConflictError: An editor removed the file, broke it, or is halfway through writing.
+
+    """
+    try:
+        held = path.read_bytes()
+        payload = json.loads(held)
+        _records(payload, kind)
+    except (FileNotFoundError, ValueError, TypeError, KeyError) as exc:
+        raise StoreConflictError(catalog_path(kind), "the file") from exc
+    return held, payload
+
+
+class _Change(NamedTuple):
+    """What a save read, as bytes and as the same bytes parsed, and the records it wants."""
+
+    held: bytes
+    payload: dict[str, Any]
+    records: list[Entry]
+
+
+def _records(payload: dict[str, Any], kind: str) -> list[Entry]:
+    return [entry if isinstance(entry, dict) else {} for entry in payload[kind]]
+
+
+def _attempt(root: Path, kind: str, change: _Change, ledger: Ledger) -> bool:
     """Write a file once; say whether it still held what the change was made from."""
-    held, found, records = change
-    path = catalog_path(kind)
+    path, found = catalog_path(kind), _records(change.payload, kind)
     before = {record_name(entry): entry for entry in found}
-    after = {record_name(entry): entry for entry in records}
+    after = {record_name(entry): entry for entry in change.records}
     changed = _changed(saved_files(ledger).get(path), before, after)
     saving = None
     if changed:
@@ -275,18 +296,15 @@ def _attempt(
             created=tuple(name for name in changed if name in after and name not in before),
         )
         saving = ledger.append_held(announced)
-    if records != found:
-        payload = {**json.loads(held), kind: records}
+    written = True
+    if change.records != found:
         try:
-            written = _swap_in(root, kind, payload, held)
+            written = _swap_in(root, kind, {**change.payload, kind: change.records}, change.held)
         except StoreSwapError:
             _end(path, saving, ledger, written=False)
             raise
-        if not written:
-            _end(path, saving, ledger, written=False)
-            return False
-    _end(path, saving, ledger, written=True)
-    return True
+    _end(path, saving, ledger, written=written)
+    return written
 
 
 def _end(path: str, saving: str | None, ledger: Ledger, *, written: bool) -> None:
@@ -305,8 +323,7 @@ def settle_saves(root: Path, ledger: Ledger) -> None:
     for kind in ("outcomes", "reqs"):
         saved = saved_files(ledger).get(catalog_path(kind))
         if saved is not None and saved.unfinished is not None:
-            entries = catalog_entries(root, kind)
-            _attempt(root, kind, (b"", entries, entries), ledger)
+            save_file(root, kind, lambda entries: entries, ledger)
 
 
 class StoreWriteError(TransientError):
@@ -447,10 +464,11 @@ def _swap_in(project_root: Path, kind: str, payload: dict[str, Any], held: bytes
     staging = path.with_name(f"{path.name}.tmp")
     for left in _beside(path, _LEFT):
         _keep(path, left.read_bytes())
+        commit_directory_entry(path.parent)
         left.unlink()
     ours = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     _write_through(staging, ours)
-    if path.read_bytes() != held:
+    if not path.exists() or path.read_bytes() != held:
         staging.unlink()
         return False
     try:
@@ -498,14 +516,18 @@ def left_copies(root: Path) -> list[str]:
 def _keep(path: Path, held: bytes) -> Path | None:
     """Write a copy aside for the operator, for it may hold an edit no other file has.
 
+    It takes its name only once it is whole and on disk, so a stop leaves no part of one there.
+
     Returns:
         The copy; None where an earlier one holds the same, and stays.
 
     """
     copy = path.with_name(f"{path.name}.{hashlib.sha256(held).hexdigest()[:16]}{_KEPT}")
-    if copy.exists():
+    if copy.exists() and copy.read_bytes() == held:
         return None
-    _write_through(copy, held)
+    part = copy.with_suffix(".part")
+    _write_through(part, held)
+    part.replace(copy)
     return copy
 
 

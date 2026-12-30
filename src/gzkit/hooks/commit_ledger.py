@@ -47,7 +47,8 @@ before it stashes, so ``gz init`` installs the recorder there
 **Which session made a commit is asked of Git (REQ-0038).** By the time a step
 after the commit reads HEAD, another session may have moved it. So a second hook,
 ``reference-transaction``, runs inside the act that makes a commit and leaves a
-note, the commit's id with its session, in the git directory. The recorder books
+note, the commit's id with its session, in the git directory. It knows a commit
+just made by the repository, where nothing held it before. The recorder books
 the notes and drops each once it is booked. A branch moved to a commit already
 made leaves none. Without that hook no session is recorded.
 """
@@ -103,11 +104,13 @@ def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
 def render_notes_hook() -> str:
     """Return the body of the ``reference-transaction`` hook that notes each commit made here.
 
-    The branch's own log says how it came from the old commit to the new, so a commit just made
-    is told from one a reset, a fast-forward, a checkout or a new branch only moved to. A caller
-    may give that log a label of its own (GIT_REFLOG_ACTION); what Git writes after it, the
-    commit's title, still tells. It always exits 0, for Git gives up the change of a ref
-    whose hook fails.
+    Git runs it before a branch changes and after. Before, a commit just made is one that no
+    branch, tag, log or fetch holds and whose object is new on disk: that is read from the
+    repository, so it holds whatever a caller labels its work and where the logs are off. The
+    session is written down then. After, where the branch has a log that says it only moved, the
+    note is dropped. Only the branch checked out is asked, for a commit is made on no other.
+
+    It always exits 0: Git gives up the change of a ref whose hook fails.
 
     Returns:
         The hook's text.
@@ -116,30 +119,41 @@ def render_notes_hook() -> str:
     return f"""#!/usr/bin/env sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit, for the step after it to book.
-[ "$1" = committed ] || exit 0
-while read -r old new ref; do
-  case $ref in HEAD | refs/heads/*) ;; *) continue ;; esac
-  [ "$old" != "$new" ] || continue
-  how=$(git -c log.showSignature=false log -g -n 50 --format='%H %gs' "$ref" -- |
-    awk -v new="$new" -v old="$old" '
-      found {{ if ($1 == old) print how; done = 1; exit }}
-      $1 == new {{ found = 1; how = substr($0, length(new) + 2) }}
-      END {{ if (found && !done && old ~ /^0+$/) print how }}')
-  title=$(git -c log.showSignature=false log -1 --format=%B "$new" -- | head -n 1)
-  case $how in
-    "commit:"* | "commit ("*) ;;
-    "branch: "* | "checkout: "* | "reset: "* | *": updating HEAD") continue ;;
-    *": fast-forward" | *": Fast-forward") continue ;;
-    *": $title" | *": Merge made by "*) ;;
-    "cherry-pick: "* | "revert: "* | "am: "*) ;;
-    *" (pick): "* | *" (reword): "* | *" (edit): "* | *" (squash): "*) ;;
-    *" (fixup): "* | *" (continue): "* | *" (merge): "*) ;;
-    *) continue ;;
-  esac
-  notes=$(git rev-parse --git-path {_NOTES}) && mkdir -p "$notes" &&
-    printf '%s' "{harness_session_shell()}" > "$notes/.$new.$$" &&
-    mv -f "$notes/.$new.$$" "$notes/$new"
-done 2> /dev/null
+case $1 in prepared | committed) ;; *) exit 0 ;; esac
+{{
+  git() {{ command git -c log.showSignature=false "$@"; }}
+  branch=$(git symbolic-ref -q HEAD)
+  while read -r old new ref; do
+    [ "$ref" = HEAD ] || [ "$ref" = "$branch" ] || continue
+    case $new in "$old" | ref:*) continue ;; *[!0]*) ;; *) continue ;; esac
+    notes=$(git rev-parse --git-path {_NOTES})
+    if [ "$1" = prepared ]; then
+      [ ! -e "$notes/.$new" ] && [ ! -e "$notes/$new" ] || continue
+      object=$(git rev-parse --git-path objects)/$(echo "$new" | sed 's,^..,&/,')
+      [ -n "$(find "$object" -mmin -2)" ] || continue
+      fetched=$(git rev-parse --git-path FETCH_HEAD)
+      ! grep -q "^$new" "$fetched" || continue
+      [ -n "$(git rev-list -n 1 "$new" --not --all --reflog)" ] || continue
+      mkdir -p "$notes" &&
+        printf '%s' "{harness_session_shell()}" > "$notes/.$new.$$" &&
+        mv -f "$notes/.$new.$$" "$notes/.$new"
+      continue
+    fi
+    [ -e "$notes/.$new" ] || continue
+    title=$(git log -1 --format=%B "$new" -- | head -n 1)
+    how=$(git log -g -n 50 --format='%H %gs' "$ref" -- |
+      awk -v new="$new" -v old="$old" '
+        found {{ if ($1 == old) print "log " how; done = 1; exit }}
+        $1 == new {{ found = 1; how = substr($0, length(new) + 2) }}
+        END {{ if (found && !done && old ~ /^0+$/) print "log " how }}')
+    case $how in
+      "log " | "log reset: "* | "log checkout: "*) rm -f "$notes/.$new" ;;
+      *": $title") mv -f "$notes/.$new" "$notes/$new" ;;
+      *": updating HEAD" | *": Fast-forward" | *": fast-forward") rm -f "$notes/.$new" ;;
+      *) mv -f "$notes/.$new" "$notes/$new" ;;
+    esac
+  done
+}} 2> /dev/null
 exit 0
 """
 
@@ -355,7 +369,7 @@ def record_committed_artifact_edits(
     changed = governance_paths_in_commit(root, commit) if commit else []
     if not changed:
         return []
-    ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
+    ledger_path = _ledger_path(root)
     if not ledger_path.exists():
         return []
     since = _window_start(root, commit)
@@ -394,7 +408,7 @@ def record_catalog_commit(root: Path, commit: str, session: str | None) -> list[
         commit,
     ]
     changed = {line.strip() for line in _read(listed, root).splitlines()} & GZ_WRITTEN
-    ledger_path = root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
+    ledger_path = _ledger_path(root)
     if not changed or not ledger_path.exists():
         return []
 
@@ -434,6 +448,10 @@ class _Note(NamedTuple):
     path: Path
 
 
+def _ledger_path(root: Path) -> Path:
+    return root / GzkitConfig.load(root / ".gzkit.json").paths.ledger
+
+
 def _noted_commits(root: Path) -> list[_Note]:
     """Read the commits not booked yet, in the order they were made.
 
@@ -451,8 +469,8 @@ def _noted_commits(root: Path) -> list[_Note]:
         try:
             made = path.stat().st_mtime_ns
             found.append((made, _Note(path.name, path.read_text(encoding="utf-8") or None, path)))
-        except FileNotFoundError:
-            continue  # another run of the step booked it meanwhile
+        except OSError:
+            continue  # another run of the step booked it meanwhile, or it waits for the next
     return [note for _made, note in sorted(found)]
 
 
@@ -466,8 +484,9 @@ def main(argv: list[str] | None = None) -> int:
     ``pre-commit install`` but not ``gz init`` (GHI #1092).
 
     Each noted commit is booked with its own session, whichever session's commit ran this, and
-    its note dropped once booked. Where the hook that notes them is not installed, the head's
-    edits are recorded with no session, and its catalog files not at all (REQ-0038).
+    its note dropped once booked. Where the head has no note, as when the hook that writes them
+    is not installed, its edits are recorded with no session, and its catalog files not at all
+    (REQ-0038).
 
     Returns:
         0 for a recording run, whatever happened. With ``--install``: 0 when the hooks were
@@ -478,16 +497,32 @@ def main(argv: list[str] | None = None) -> int:
     root = Path.cwd()
     if args == ["--install"]:
         return _install_from_cli(root)
+    try:
+        _record_waiting(root)
+    except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
+        print(f"[ledger] commit-locus recorder stopped: {exc}", file=sys.stderr)  # noqa: T201
+    return 0
+
+
+def _record_waiting(root: Path) -> None:
+    """Book each noted commit, then the head's edits where it has no note."""
+    if not _ledger_path(root).exists():
+        return  # the notes wait for it
+    # Read before the notes: a commit is noted before the head moves to it.
+    head = _git(["rev-parse", "HEAD"], root).strip()
+    notes = _noted_commits(root)
+    for note in notes:
+        if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
+            note.path.unlink(missing_ok=True)
+    held = _git(["rev-parse", "--git-path", _NOTES], root).strip()
+    waiting = any((root / held / name).exists() for name in (head, f".{head}"))
+    if not head or not held or waiting or head in {note.commit for note in notes}:
+        return
     hooks = root / _git(["rev-parse", "--git-path", "hooks"], root).strip()
     if (reason := _undelivered(hooks, *_HOOKS[1])) is not None:
         missing = f"[ledger] this commit's session is not recorded: {reason}. Run `{_INSTALL}`."
         print(missing, file=sys.stderr)  # noqa: T201
-        if head := _git(["rev-parse", "HEAD"], root).strip():
-            _record(root, head, None, catalog=False)
-    for note in _noted_commits(root):
-        if _gone(root, note.commit) or _record(root, note.commit, note.session, catalog=True):
-            note.path.unlink(missing_ok=True)
-    return 0
+    _record(root, head, None, catalog=False)
 
 
 def _gone(root: Path, commit: str) -> bool:
@@ -511,7 +546,8 @@ def _record(root: Path, commit: str, session: str | None, *, catalog: bool) -> b
             f"[ledger] recorded {len(recorded)} governance {noun} the tool locus did not see"
         )
     _book_contract_amendment(root, commit)
-    return True
+    # One gone meanwhile was not written to, and reads to the recorders as nothing to book.
+    return _ledger_path(root).exists()
 
 
 def _book_contract_amendment(root: Path, commit: str) -> None:
