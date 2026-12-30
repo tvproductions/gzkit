@@ -1782,14 +1782,16 @@ class _Tracer:
         if self._head in {None, ""}:
             return []
         if path not in self._history:
-            fields = ("%H", "%P", "%aI", "%cI", "%(trailers:key=Task,valueonly,separator=%x2C)")
+            # The trailer is free text, so it comes last, and a NUL, which it cannot hold, ends it.
+            trailer = "%(trailers:key=Task,valueonly,unfold,separator=%x2C)"
+            fields = ("%H", "%P", "%aI", "%cI", trailer)
             shape = ("--full-history", "--simplify-merges", "--parents", "--date-order")
             form = f"--format={'%x1f'.join(fields)}"
-            log = _git(self._root, "log", *shape, form, self._head, "--", path)
+            log = _git(self._root, "log", "-z", *shape, form, self._head, "--", path)
             if log.returncode != 0:
                 msg = f"`git log` exited {log.returncode}: {log.stderr.strip()}"
                 raise GitUnreadableError(msg)
-            rows = [line.split("\x1f") for line in log.stdout.splitlines() if line]
+            rows = [row.split("\x1f", 4) for row in log.stdout.split("\0") if row]
             place = {row[0]: index for index, row in enumerate(rows)}
             self._history[path] = [
                 _Step(

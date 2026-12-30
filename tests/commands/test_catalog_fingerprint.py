@@ -862,11 +862,13 @@ class GivenUpTests(SwapCase):
             payload["reqs"] = {
                 "the record twice": [{**first, "statement": "Mine."}, *entries],
                 "no list": {"mine": first},
+                "a number gz would round": [*entries[:-1], {**entries[-1], "revision": 0.125}],
                 "no record": [*entries, "mine"],
             }[name]
-            return json.dumps(payload, indent=2)
+            return json.dumps(payload, indent=2).replace("0.125", "2.0000000000000001")
 
-        for name in ("the record twice", "no list", "no record", "a field twice"):
+        broken = ("the record twice", "no list", "no record", "a field twice")
+        for name in (*broken, "a number gz would round"):
             for when in (self.before_swap, self.at_swap):
                 with self.subTest(name, when=when.__name__):
                     held, mine = path.read_text("utf-8"), written(name)
@@ -1231,6 +1233,7 @@ class StepTests(TracedCase):
                 body = f"""#!{shell}
 {{
 {commit_ledger._MAKER}
+mkdir -p "$notes"
 echo "one $(maker)"; echo "two $(maker)"
 cat "/proc/$$/winpid"; ps
 }} > '{said.as_posix()}' 2>&1
@@ -1341,10 +1344,54 @@ cat "/proc/$$/winpid"; ps
                 span = f"HEAD~{skip + 3}..HEAD~{skip}"
                 replayed = _git(root, "rev-list", span).split()
                 self.assertTrue(set(replayed).isdisjoint(made))
-                until = time.monotonic() + 60
-                while any(Path(".git/gzkit-commits").iterdir()) and time.monotonic() < until:
-                    time.sleep(0.1)
+                self.waits()
                 self.assertEqual([self.booked(sha) for sha in replayed], [[session]] * 3)
+        _git(root, "checkout", "-q", "-b", "more")
+        self.set("reqs", "statement", "Last.", index=-1)
+        clean = self.commit(session=_S1, ledger=False)
+        self.statement("More.")
+        clashing = self.commit(session=_S1, ledger=False)
+        _git(root, "checkout", "-q", "picked")
+        self.statement("Else.")
+        before = self.commit(session=_S1, ledger=False)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.git("s-quit", "cherry-pick", clean, clashing)
+        made_first = self.head()
+        self.assertNotEqual(made_first, before)
+        time.sleep(3)
+        self.assertEqual(self.booked(made_first), [])
+        self.git("s-other", "cherry-pick", "--quit")
+        self.waits()
+        self.assertEqual(self.booked(made_first), ["s-quit"])
+
+    def waits(self) -> None:
+        """Wait until no note is left to book, a minute at most."""
+        until = time.monotonic() + 60
+        while any(Path(".git/gzkit-commits").glob("[0-9a-f]*")) and time.monotonic() < until:
+            time.sleep(0.1)
+
+    @covers(_TRACED)
+    def test_a_lookup_that_does_not_answer_holds_no_commit(self) -> None:
+        """Criterion 6: the commit stands, and its session is unknown."""
+        self.commit()
+        hook = Path(".git/hooks") / commit_ledger.MAKING_HOOK_NAME
+        body = hook.read_text("utf-8")
+        self.assertIn("sleep 10 &", body)
+        body = body.replace("sleep 10 &", "sleep 1 &")
+        silent = Path(".git/silent").resolve()
+        silent.mkdir()
+        for name in ("ps", "powershell.exe"):
+            (silent / name).write_text("#!/bin/sh\nsleep 60\n", encoding="utf-8", newline="\n")
+            (silent / name).chmod(0o755)
+        body = body.replace(
+            "exec 2> /dev/null\n", f"exec 2> /dev/null\nPATH='{silent.as_posix()}':$PATH\n"
+        )
+        hook.write_text(body, encoding="utf-8", newline="\n")
+        self.statement("By hand.")
+        began = time.monotonic()
+        sha = self.commit()
+        self.assertLess(time.monotonic() - began, 30)
+        self.assertEqual((self.head(), self.booked(sha)), (sha, []))
 
     @covers(_TRACED)
     def test_commits_made_at_once_are_each_booked_with_their_own_session(self) -> None:
@@ -2089,6 +2136,30 @@ class ReportTests(FingerprintCase):
                     self.assertEqual(_chore().main(), 3)
                 self.assertIn(made[:12], out.getvalue())
                 _git(root, "config", "--unset", name)
+
+    @covers(_RUNS)
+    def test_the_chore_names_a_change_whose_trailer_runs_on(self) -> None:
+        """Criterion 1, and REQ-0038 criteria 13 and 14: a trailer is wrapped, or holds a mark."""
+        root = Path.cwd()
+        self.repair()
+        self.edit(_FIRST, "statement", "Clearer.")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "saved")
+        for trailer, said in (
+            (f"TASK-{_PACKAGE}-#1301,\n  TASK-none", f"package {_PACKAGE},"),
+            ("TASK-none,\n  as it runs on", "package unknown (TASK-none, as it runs on)"),
+            ("TASK-none\x1f \u2028 on", "package unknown (TASK-none"),
+        ):
+            with self.subTest(trailer):
+                self.set("reqs", "statement", trailer)
+                _git(root, "add", "-A")
+                _git(root, "commit", "-q", "-m", f"by hand\n\nTask: {trailer}")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(_chore().main(), 3)
+                self.assertIn(said, out.getvalue())
+                self.assertIn(_git(root, "rev-parse", "HEAD")[:12], out.getvalue())
+                _git(root, "reset", "-q", "--hard", "HEAD~1")
 
     @covers(_RUNS)
     def test_a_close_from_opened_reports_and_goes_on(self) -> None:

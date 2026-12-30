@@ -117,10 +117,27 @@ _FIRST_GIT = (2, 28)
 #: for Windows gives a dead one's id to another. `env` starts the shell through a process that
 #: ends at once and breaks the chain; the `env` Git itself started still waits, so each one
 #: waiting on this hook is followed. Two commits at once name both their Gits, each of which is
-#: in the hook too.
-_MAKER = f"""maker() {{
+#: in the hook too. Each question is given ten seconds, for a commit waits on the answer, and
+#: is answered in a file, for one given up may hold a pipe open.
+_MAKER = f"""within() {{
+  "$@" < /dev/null > "$notes/.asked.$$" &
+  asked=$!
+  (
+    trap 'kill "$nap"; exit' TERM
+    sleep 10 &
+    nap=$!
+    wait "$nap"
+    kill "$asked"
+  ) < /dev/null > /dev/null &
+  limit=$!
+  wait "$asked"
+  kill "$limit"
+  cat "$notes/.asked.$$"
+  rm -f "$notes/.asked.$$"
+}}
+maker() {{
   if [ -r "/proc/$$/winpid" ]; then
-    found=$(powershell.exe -NoProfile -NonInteractive -Command "
+    found=$(within powershell.exe -NoProfile -NonInteractive -Command "
       \\$ErrorActionPreference = 'Stop'
       function Find-Git(\\$at) {{
         \\$born = '9'
@@ -140,13 +157,13 @@ _MAKER = f"""maker() {{
           if (\\$ours) {{ \\$git += @(Find-Git \\$stub.ProcessId) }}
         }}
       }}
-      \\$git -join ' '" < /dev/null | tr -d '\\r\\n')
+      \\$git -join ' '" | tr -d '\\r\\n')
     [ -n "$found" ] && echo "$found"
     return
   fi
   at=$PPID
   while [ "${{at:-0}}" -gt 1 ]; do
-    set -- $(LC_ALL=C TZ=UTC0 ps -ww -o ppid= -o lstart= -o comm= -p "$at")
+    set -- $(LC_ALL=C TZ=UTC0 within ps -ww -o ppid= -o lstart= -o comm= -p "$at")
     [ $# -gt 6 ] || return 1
     up=$1 began=$3$4$5$6
     shift 6
@@ -203,9 +220,10 @@ def render_notes_hook(command: str = _RECORDER_COMMAND) -> str:
 
     Only the branch checked out is asked, for a commit is made on no other. While patches are
     applied the commit is set down for ``post-applypatch`` to claim. Git runs no hook once a
-    rebase or a series of picks is over, so one watcher waits for each Git process that works on
-    one, and books the notes when that has ended and the series with it. The watcher holds none
-    of Git's open files, or a program reading Git's output would wait for it, and it for Git.
+    rebase or a series of picks is over, finished or given up, so a watcher waits for that, a
+    day at most, and books the notes; a later act on the same series takes over from it. The
+    watcher holds none of Git's open files, or a program reading Git's output would wait for it,
+    and it for Git; and it stands in no folder of the project's, which may be moved or deleted.
 
     It always exits 0: Git gives up the change of a ref whose hook fails.
 
@@ -224,33 +242,44 @@ while read -r old new ref; do
   [ "$ref" = HEAD ] || [ "$ref" = "$branch" ] || continue
   case $new in "$old" | ref:*) ;; *[!0]*) made=$new ;; esac
 done
-series() {{
-  git rev-parse --git-path rebase-merge --git-path rebase-apply --git-path sequencer |
-    while read -r at; do [ -d "$at" ] && echo "${{at##*/}}"; done
+whole() {{
+  while read -r at; do case $at in /* | [A-Za-z]:*) echo "$at" ;; *) echo "$PWD/$at" ;; esac; done
 }}
+kept=$(git rev-parse --git-path rebase-merge --git-path rebase-apply --git-path sequencer | whole)
+series() {{ echo "$kept" | while read -r at; do [ -d "$at" ] && echo "${{at##*/}}"; done; }}
 open=$(series)
 [ -n "$made$open" ] || exit 0
 {_MAKER}
-[ -d "$notes" ] || [ -n "$open" ] || exit 0
-who=$(maker) || exit 0
+notes=$(echo "$notes" | whole)
+set -- "$notes"/.making.*
+[ -e "$1" ] || [ -n "$open" ] || exit 0
 mkdir -p "$notes"
+who=$(maker) || exit 0
 if [ -n "$made" ] && [ -e "$notes/.making.$who" ]; then
   {_NOTE}
   rm -f "$notes/.making.$who"
 elif [ -n "$made" ]; then
   case $open in *rebase-apply*) echo "$made" > "$notes/.moved.$who" ;; esac
 fi
-if [ -n "$open" ] && (set -C; : > "$notes/.waiting.$who"); then
+if [ -n "$open" ] && [ "$(cat "$notes/.watcher")" != "$who" ]; then
+  echo "$who" > "$notes/.watcher"
   (
+    root=$PWD
+    cd /
     if [ -r "/proc/$$/winpid" ]; then
       powershell.exe -NoProfile -NonInteractive -Command "
         try {{ [Diagnostics.Process]::GetProcessById(${{who%%.*}}).WaitForExit() }} catch {{ }}"
     else
       while ps -o stat= -p "${{who%%.*}}" | grep -qv '^Z'; do sleep 0.2; done
     fi
-    rm -f "$notes/.waiting.$who"
+    tries=0
+    while [ -n "$(series)" ]; do
+      [ "$(cat "$notes/.watcher")" = "$who" ] && [ $tries -lt 43200 ] || exit
+      tries=$((tries + 1))
+      sleep 2
+    done
     set -- "$notes"/[0-9a-f]*
-    [ -z "$(series)" ] && [ -e "$1" ] && exec {command} --noted
+    [ -e "$1" ] && cd "$root" && exec {command} --noted
   ) < /dev/null > /dev/null 2>&1 &
 fi
 exit 0
@@ -269,6 +298,7 @@ def render_applied_hook() -> str:
 # Installed by `gz init`. Notes which session made a commit from a patch.
 exec 2> /dev/null
 {_MAKER}
+[ -d "$notes" ] || exit 0
 who=$(maker) && read -r made < "$notes/.moved.$who" &&
   {_NOTE}
 rm -f "$notes/.moved.$who"

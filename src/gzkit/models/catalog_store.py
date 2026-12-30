@@ -26,6 +26,7 @@ import json
 import os
 import sys
 from contextlib import contextmanager
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from gzkit.config import GzkitConfig
@@ -259,15 +260,21 @@ def _read_once(path: Path, kind: str) -> tuple[bytes, dict[str, Any]]:
         The file's bytes, and the same bytes parsed.
 
     Raises:
-        StoreConflictError: An editor removed the file, broke it, or is halfway through writing.
+        StoreConflictError: An editor removed the file.
+        StoreFormError: The file holds what would not come back as it stands: an editor broke
+            it, or is halfway through writing.
 
     """
     try:
         held = path.read_bytes()
-        payload = json.loads(held, object_pairs_hook=_once)
-        _records(payload, kind)
-    except (FileNotFoundError, ValueError, TypeError, KeyError) as exc:
+    except FileNotFoundError as exc:
         raise StoreConflictError(catalog_path(kind), "the file") from exc
+    try:
+        payload = json.loads(held, object_pairs_hook=_once, parse_float=_exact)
+        _records(payload, kind)
+        json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    except (ValueError, TypeError, KeyError) as exc:
+        raise StoreFormError(catalog_path(kind), exc) from exc
     return held, payload
 
 
@@ -286,6 +293,15 @@ def _records(payload: dict[str, Any], kind: str) -> list[Entry]:
         msg = f"{catalog_path(kind)} holds something other than a list of records"
         raise TypeError(msg)
     return held
+
+
+def _exact(text: str) -> float:
+    """Read a number, refusing one that would be written back rounded."""
+    value = float(text)
+    if Decimal(text) != Decimal(repr(value)):
+        msg = f"the number {text} would be rounded"
+        raise ValueError(msg)
+    return value
 
 
 def _once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -355,6 +371,18 @@ class StoreConflictError(StoreWriteError):
         super().__init__(
             f"{path}: {named} was changed while the command ran, so the file was not written. "
             "Read what it holds now before you finish or repeat the command."
+        )
+
+
+class StoreFormError(StoreWriteError):
+    """A file holds something gz could not write back as it stands; the file was not written."""
+
+    def __init__(self, path: str, cause: Exception) -> None:
+        """Name the file and what it holds."""
+        super().__init__(
+            f"{path}: the file could not be written back as it stands ({cause}), so it was not "
+            "written. If a program is still saving it, let it finish; otherwise correct it, then "
+            "finish or repeat the command."
         )
 
 
