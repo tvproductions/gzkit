@@ -1190,6 +1190,23 @@ class StepTests(TracedCase):
                 self.assertEqual(self.booked(self.commit(session=_S2)), [_S2])
 
     @covers(_TRACED)
+    def test_a_hook_names_the_git_process_that_runs_it(self) -> None:
+        """Criterion 1: on this system, and the same name twice in one process."""
+        said = Path("said").resolve()
+        body = f"""#!/bin/sh
+{{
+{commit_ledger._MAKER}
+echo "one $(maker)"; echo "two $(maker)"
+cat "/proc/$$/winpid"; ps
+}} > '{said.as_posix()}' 2>&1
+"""
+        hook = Path(".git/hooks") / commit_ledger.MAKING_HOOK_NAME
+        hook.write_text(body, encoding="utf-8", newline="\n")
+        self.git(_S1, "commit", "-q", "--allow-empty", "-m", "x")
+        text = said.read_text(encoding="utf-8", errors="replace")
+        self.assertRegex(text, r"\Aone (\d+\.\w[\w.]+)\r?\ntwo \1\r?\n", text)
+
+    @covers(_TRACED)
     def test_a_commit_object_made_apart_gives_its_mover_no_credit(self) -> None:
         """Criteria 1 and 4: made with `commit-tree` a moment before, and no log to tell it by."""
         self.commit()

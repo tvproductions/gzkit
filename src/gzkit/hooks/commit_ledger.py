@@ -111,20 +111,21 @@ PLAIN_GIT = (
 _FIRST_GIT = (2, 28)
 
 #: Shell that names the Git process a hook runs in, through whatever runs the hook for it.
-#: Git's own shell on Windows cannot see the program that started it, so Windows is asked.
+#: Git's own shell on Windows cannot see the program that started it, so Windows is asked, by
+#: `[wmi]`, which loads no module: PowerShell 7 hands on a module path the older one cannot use.
 _MAKER = f"""maker() {{
   if [ -r "/proc/$$/winpid" ]; then
     found=$(powershell.exe -NoProfile -NonInteractive -Command "
       \\$at = $(cat "/proc/$$/winpid")
       while (\\$at) {{
-        \\$ran = Get-CimInstance Win32_Process -Filter ('ProcessId=' + \\$at)
-        if (-not \\$ran) {{ exit 1 }}
+        \\$ran = [wmi]('Win32_Process.Handle=' + \\$at)
+        if (-not \\$ran.Name) {{ exit 1 }}
         if (\\$ran.Name -eq 'git.exe') {{
-          '' + \\$at + '.' + \\$ran.CreationDate.Ticks
+          '' + \\$at + '.' + \\$ran.CreationDate.Substring(0, 21)
           exit 0
         }}
         \\$at = \\$ran.ParentProcessId
-      }}" | tr -d '\\r\\n')
+      }}" < /dev/null | tr -d '\\r\\n')
     [ -n "$found" ] && echo "$found"
     return
   fi
@@ -167,7 +168,7 @@ def render_making_hook() -> str:
         The hook's text.
 
     """
-    return f"""#!/usr/bin/env sh
+    return f"""#!/bin/sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Marks the Git process that is about to make a commit.
 {{
@@ -190,7 +191,7 @@ def render_notes_hook() -> str:
         The hook's text.
 
     """
-    return f"""#!/usr/bin/env sh
+    return f"""#!/bin/sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit, for the step after it to book.
 [ "$1" = committed ] || exit 0
@@ -224,7 +225,7 @@ def render_applied_hook() -> str:
         The hook's text.
 
     """
-    return f"""#!/usr/bin/env sh
+    return f"""#!/bin/sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Notes which session made a commit from a patch.
 {{
@@ -338,7 +339,12 @@ def _unnamed_maker() -> str | None:
     asked = ["ps", "-ww", "-o", "ppid=", "-o", "lstart=", "-o", "comm=", "-p", str(os.getpid())]
     try:
         ran = subprocess.run(  # noqa: S603 — a fixed argv; executable resolved
-            [resolve_executable(asked[0]), *asked[1:]], check=False, capture_output=True, text=True
+            [resolve_executable(asked[0]), *asked[1:]],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
         )
     except OSError:
         ran = None
