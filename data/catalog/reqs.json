@@ -1432,7 +1432,7 @@
     },
     {
       "id": "REQ-0033-outside-change-traced",
-      "statement": "Each outside change is traced to its maker. The report names the commit that brought the record to its changed form, the package that commit's Task trailer names, and the session that made it. So that a session can be read, the step gzkit runs after each commit books the commit and its session on the ledger for each of the six catalog files the commit changed. Commit messages gain nothing: the trailer set stays closed (operator, 2026-09-01, \"Never\"; 2026-12-29, \"A\").",
+      "statement": "Each outside change is traced to its maker. The report names the commit where the record first stopped reading as gz last wrote it, the package that commit's Task trailer names, and the session that made it. So that a session can be read, the step gzkit runs after each commit books the commit and its session on the ledger for each of the six catalog files the commit changed. Commit messages gain nothing: the trailer set stays closed (operator, 2026-09-01, \"Never\"; 2026-12-29, \"A\").",
       "criteria": [
         {
           "state_or_input": "a commit changes one or more of the six files, whether or not a tool already recorded an edit to them",
@@ -1450,9 +1450,9 @@
           "evidence": "a test runs it with no session id and with a ledger it cannot write"
         },
         {
-          "state_or_input": "an outside change was committed, with later commits to the same file or none",
-          "required_outcome": "the report names the newest commit that brought the changed field or record to its present form, with its Task trailer and its session",
-          "evidence": "a test commits a change by hand, commits another record after it and reads the report"
+          "state_or_input": "an outside change was committed, whether or not later commits, a gz save over the same field included, followed it",
+          "required_outcome": "the report names the commit where the field or record first stopped reading as fingerprinted or booked, since it last did, with that commit's Task trailer and session",
+          "evidence": "a test commits a change by hand, then a gz save over the same field and another record, and reads the report"
         },
         {
           "state_or_input": "the commit has no Task trailer, or no session row on the ledger",
@@ -1466,12 +1466,12 @@
         },
         {
           "state_or_input": "an outside change was put back and then made again",
-          "required_outcome": "the newest commit that made it is named",
+          "required_outcome": "the commit that made it again is named",
           "evidence": "a test makes, restores and remakes it"
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 4,
+      "revision": 6,
       "supersedes": null,
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
