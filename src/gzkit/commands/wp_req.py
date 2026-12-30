@@ -183,7 +183,7 @@ def _new(
     def write(start: ReqStart) -> None:
         req = start.req
         try:
-            write_records(root, "reqs", [req.model_dump(mode="json")], ledger, new=True)
+            write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
         except (OSError, RecordConflictError, StoreWriteError) as exc:
             msg = (
                 f"The REQ's start is booked on the ledger, and the store write failed ({exc}). "

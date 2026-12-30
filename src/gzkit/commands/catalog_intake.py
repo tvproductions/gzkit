@@ -296,10 +296,8 @@ def check_staged(root: Path, catalog: Catalog, staged: Catalog, recover: str = _
 
 
 def _write_admitted(root: Path, admission: Admission, ledger: Ledger) -> None:
-    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger, new=True)
-    write_records(
-        root, "reqs", [req.model_dump(mode="json") for req in admission.reqs], ledger, new=True
-    )
+    write_records(root, "outcomes", [admission.outcome.model_dump(mode="json")], ledger)
+    write_records(root, "reqs", [req.model_dump(mode="json") for req in admission.reqs], ledger)
 
 
 _ADMISSION_FLAGS = ("--capability", "--slug", "--statement", "--owner", "--source", "--module")

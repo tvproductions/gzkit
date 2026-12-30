@@ -13,8 +13,8 @@ records it does not name are carried through as the file holds them, so an unrel
 never lost and nothing is restored from git (operator, 2026-12-20: recover "without losing
 unrelated edits, duplicating records, or booking an event twice").
 
-A record already held in the form being written is kept, which makes a write safe to repeat;
-one held in another form is refused, and nothing is written. The verbs call these inside the
+A record is inserted only where the command found it absent, and one held by then, in whatever
+form, is refused, with nothing written: an editor made it. The verbs call these inside the
 ledger's one write lock (`Ledger.book_checked_act`), whose instance they pass, so no two
 writers interleave.
 """
@@ -47,16 +47,16 @@ if TYPE_CHECKING:
     from gzkit.ledger import LedgerEvent
 
 
-class RecordConflictError(ValueError):
-    """A record the store holds in another form than the one being written; nothing written."""
+class RecordConflictError(PolicyBreachError):
+    """A record the store came to hold after the command found it absent; nothing written."""
 
     def __init__(self, kind: str, ids: Sequence[str]) -> None:
-        """Hold the kind and the ids held otherwise."""
+        """Hold the kind and the ids held."""
         self.kind = kind
         self.ids = tuple(ids)
         super().__init__(
-            f"data/{CATALOG_FILES[kind]} holds {', '.join(self.ids)} in another form than the "
-            "one being written."
+            f"data/{CATALOG_FILES[kind]} holds {', '.join(self.ids)}, added outside gz while "
+            "the command ran. Take it out of the file first."
         )
 
 
@@ -863,39 +863,29 @@ def stored_entries(project_root: Path) -> list[dict[str, Any]]:
 
 
 def write_records(
-    project_root: Path, kind: str, records: Sequence[Entry], ledger: Ledger, *, new: bool = False
+    project_root: Path, kind: str, records: Sequence[Entry], ledger: Ledger
 ) -> tuple[str, ...]:
-    """Insert each record the file does not hold, keeping every other record as it stands.
+    """Insert records the command found absent, keeping every other record as it stands.
 
-    *new* says the command found none of them when it named them, so one held now is an
-    editor's; without it, a write is finished and one held may be its own.
+    One held now, in whatever form, was made by an editor since, so it is never taken for gz's.
 
     Returns:
-        The ids inserted; a record already held in the same form is kept and not counted. One
-        held in another form, or made by an editor since the file was first read, raises
-        `RecordConflictError`, and nothing is written.
+        The ids inserted. A record already held raises `RecordConflictError`, and nothing is
+        written.
 
     """
-    inserted: list[str] = []
-    absent = {str(r["id"]) for r in records} if new else set[str]()
+    names = [str(record["id"]) for record in records]
+    if not names:
+        return ()
 
     def with_records(entries: list[Entry]) -> list[Entry]:
-        by_id = {str(entry.get("id")): entry for entry in entries}
-        names = [str(r["id"]) for r in records]
-        if conflicts := [
-            name
-            for name, r in zip(names, records, strict=True)
-            if name in by_id and (name in absent or _content(by_id[name]) != _content(r))
-        ]:
+        held = {str(entry.get("id")) for entry in entries}
+        if conflicts := [name for name in names if name in held]:
             raise RecordConflictError(kind, conflicts)
-        new = [dict(r) for r in records if str(r["id"]) not in by_id]
-        inserted[:] = [str(r["id"]) for r in new]
-        absent.update(inserted)
-        return [*entries, *new]
+        return [*entries, *map(dict, records)]
 
-    if with_records(catalog_entries(project_root, kind)) and inserted:
-        save_file(project_root, kind, with_records, ledger)
-    return tuple(inserted)
+    save_file(project_root, kind, with_records, ledger)
+    return tuple(names)
 
 
 def refuse_strangers(root: Path, ledger: Ledger, names: Collection[str]) -> None:

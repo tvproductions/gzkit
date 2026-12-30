@@ -24,6 +24,7 @@ stood when the edit was booked.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -1621,6 +1622,10 @@ class _Question(NamedTuple):
     seen: Collection[object]
 
 
+#: How long one reading of history may take before the check gives it up.
+_GIT_SECONDS = 60
+
+
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Run one read-only git command, its output decoded as git writes it.
 
@@ -1640,8 +1645,11 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
             encoding="utf-8",
             errors="replace",
             check=False,
+            timeout=_GIT_SECONDS,
+            # A partial clone would fetch what it lacks, which writes, and may wait on a network.
+            env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0"},
         )
-    except OSError as exc:
+    except (OSError, subprocess.TimeoutExpired) as exc:
         msg = f"git could not run ({exc})"
         raise GitUnreadableError(msg) from exc
 
@@ -1692,7 +1700,8 @@ class _Standing(NamedTuple):
     def sources(self, index: int) -> tuple[set[int], bool]:
         """Find the parents a commit may have the change from, and whether it may be its own.
 
-        A parent after the save that holds the change brought it, one with the same value first.
+        A parent after the save that holds the change brought it, one with the same value first,
+        and a parent in doubt with the same value may have brought it too.
         Beside a parent after the save that reads as fingerprinted, a parent in doubt brought it
         only where it holds the same value.
 
@@ -1707,7 +1716,7 @@ class _Standing(NamedTuple):
             return held, True
         carried = (same & self.placed.after) or (held & self.placed.after)
         if carried:
-            return carried, False
+            return carried | (same & self.placed.doubtful), False
         return (same if parents & self.placed.after else held) & self.placed.doubtful, True
 
     def arrivals(self) -> tuple[set[int], set[int]]:

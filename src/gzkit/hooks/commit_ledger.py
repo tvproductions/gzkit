@@ -76,6 +76,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from gzkit.config import GzkitConfig
 from gzkit.events import ArtifactEditedEvent
 from gzkit.executables import resolve_executable
+from gzkit.file_lock import lock_wait_limit
 from gzkit.hooks.core import is_governance_artifact
 from gzkit.ledger import Ledger, LedgerEvent, artifact_edited_event
 from gzkit.lock_manager import harness_session_shell
@@ -106,6 +107,9 @@ _NOTES = "gzkit-commits"
 #: long as Git keeps its own log of where a branch was.
 _BOOKED = "kept-"
 _KEPT_SECONDS = 90 * 24 * 60 * 60
+#: How long a commit waits for a ledger another gz command holds before its note is left for
+#: the next run of the step.
+_LOCK_SECONDS = 20
 _COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 _INSTALL = "uv run -m gzkit.hooks.commit_ledger --install"
@@ -761,7 +765,8 @@ def main(argv: list[str] | None = None) -> int:
     if args == ["--install"]:
         return _install_from_cli(root)
     try:
-        _record_waiting(root, noted_only=args == ["--noted"])
+        with lock_wait_limit(_LOCK_SECONDS):
+            _record_waiting(root, noted_only=args == ["--noted"])
     except Exception as exc:  # noqa: BLE001 - never let a recorder break a commit
         print(f"[ledger] commit-locus recorder stopped: {exc}", file=sys.stderr)  # noqa: T201
     return 0

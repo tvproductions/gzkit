@@ -164,7 +164,7 @@ def _admit(
 
     def write(req: CatalogReq) -> None:
         written.append(req)
-        write_records(root, "reqs", [req.model_dump(mode="json")], ledger, new=True)
+        write_records(root, "reqs", [req.model_dump(mode="json")], ledger)
 
     try:
         book_req_admission(ledger, prepare, then=write)

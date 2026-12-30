@@ -21,6 +21,7 @@ from unittest.mock import patch
 from gzkit.commands.patch_release import patch_release_cmd
 from gzkit.events import CatalogFileSavedEvent, CatalogFileSavingEvent
 from gzkit.executables import resolve_executable
+from gzkit.file_lock import exclusive_file_lock
 from gzkit.governance.trust_audits.catalog import (
     GitUnreadableError,
     Maker,
@@ -1047,6 +1048,10 @@ class GivenUpTests(SwapCase):
             self.gz("catalog", "admit", *_admission("late", reqs=self.drafts("late")), code=3)
         self.assertEqual({change.how for change in self.changes()}, {"added"})
         outcomes = json.loads((_CATALOG / "outcomes.json").read_text("utf-8"))["outcomes"]
+        self.hand("reqs", lambda held: held.__delitem__(-1))
+        with patch("gzkit.commands.catalog_intake.write_records", beaten):
+            self.gz("catalog", "admit", "--resume", _id(outcomes[-1]), code=3)
+        self.assertEqual({change.how for change in self.changes()}, {"added"})
         self.gz("catalog", "admit", "--resume", _id(outcomes[-1]), code=3)
         self.assertEqual({change.how for change in self.changes()}, {"added"})
         self.hand("reqs", lambda held: held.__delitem__(-1))
@@ -1800,6 +1805,24 @@ class NoteTests(TracedCase):
                 self.assertEqual(self.booked(sha), [_S1])
 
     @covers(_TRACED)
+    def test_a_ledger_held_by_another_command_holds_no_commit(self) -> None:
+        """Criterion 6: the step gives up its wait, and its next run books the note."""
+        self.commit()
+        self.statement("By hand.")
+        sha = self.commit(step=False)
+        ledger = catalog_store.project_ledger(Path.cwd()).path
+        with (
+            patch.object(commit_ledger, "_LOCK_SECONDS", 0.2),
+            exclusive_file_lock(ledger),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            self.assertEqual(after_commit([]), 0)
+        self.assertIn("held the lock", said.getvalue())
+        self.assertEqual(self.booked(sha), [])
+        self.after()
+        self.assertEqual(self.booked(sha), [_S1])
+
+    @covers(_TRACED)
     def test_a_ledger_staged_for_removal_drops_no_note(self) -> None:
         """Criterion 6: it is gone from the index alone, and comes back with the head."""
         self.commit()
@@ -2388,6 +2411,28 @@ class MergedTests(TracedCase):
         self.assertEqual(self.traced(), [found])
 
     @covers(_TRACED)
+    def test_a_line_in_doubt_that_made_the_same_change_is_listed_too(self) -> None:
+        """Criterion 9: it holds no row of the save and falls in its second; both are listed."""
+        self.fork()
+        self.evidence("b")
+        saved = str(self.saved_at())
+        self.after()
+        self.set("work_packages", "oqe", ["both"])
+        mine = self.commit(session="s-main", step=False)
+        _git(Path.cwd(), "checkout", "-q", "side")
+        self.set("work_packages", "oqe", ["both"])
+        theirs = self.commit(ledger=False, step=False, committed=saved, authored=saved)
+        _git(Path.cwd(), "checkout", "-q", "main")
+        self.merge(procedure="Settled.")
+        (found,) = [one for one in self.traced() if one.change.fields == ("oqe",)]
+        self.assertTrue(found.in_doubt)
+        self.assertEqual({maker.commit for maker in found.makers}, {mine, theirs})
+
+    def saved_at(self) -> object:
+        """Return when gz last saved the packages."""
+        return [r["ts"] for r in _rows(_SAVING) if r["id"] == _path("work_packages")][-1]
+
+    @covers(_TRACED)
     def test_a_merge_is_named_for_what_it_settled(self) -> None:
         """Criterion 8: no parent after the save holds the change."""
         self.fork()
@@ -2531,6 +2576,29 @@ class ReportTests(FingerprintCase):
             self.assertEqual(_chore().main(), 3)
         self.assertIn(f"{_FIRST} (statement) was changed", out.getvalue())
         self.assertIn("could not be read: git could not run (x)", out.getvalue())
+
+    @covers(_RUNS)
+    def test_the_check_fetches_nothing_into_a_partial_clone(self) -> None:
+        """Criteria 1, 4 and 5: the change is named, and what the clone lacks is said."""
+        root = Path.cwd()
+        self.edit(_FIRST, "statement", "Clear.")
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "saved")
+        for statement in ("By hand.", "By hand again."):
+            self.set("reqs", "statement", statement)
+            _git(root, "commit", "-q", "-a", "-m", statement)
+        _git(root, "config", "uploadpack.allowFilter", "true")
+        clone = Path(tempfile.mkdtemp()) / "partial"
+        self.addCleanup(shutil.rmtree, clone.parent, ignore_errors=True)
+        _git(root, "clone", "-q", "--filter=blob:none", root.as_uri(), str(clone))
+        with contextlib.chdir(clone):
+            before = {path: path.stat().st_mtime_ns for path in Path(".git").rglob("*")}
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(_chore().main(), 3)
+            after = {path: path.stat().st_mtime_ns for path in Path(".git").rglob("*")}
+        self.assertEqual(before, after)
+        self.assertIn(f"{_FIRST} (statement) was changed", out.getvalue())
+        self.assertIn("could not be read", out.getvalue())
 
     @covers(_RUNS)
     def test_the_chore_names_a_copy_beside_a_file_that_is_not_there(self) -> None:

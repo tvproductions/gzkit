@@ -30,6 +30,7 @@ import errno
 import sys
 import time
 from collections.abc import Generator
+from contextvars import ContextVar
 from pathlib import Path
 from typing import IO
 
@@ -41,6 +42,38 @@ _CONTENTION = frozenset({errno.EACCES, errno.EDEADLK})
 #: waiter wakes within that longest pause of the holder's release (GHI #1256).
 _FIRST_PAUSE = 0.001
 _LONGEST_PAUSE = 0.05
+
+
+#: When a wait for a lock ends, on the monotonic clock; None for no end.
+_until: ContextVar[float | None] = ContextVar("_until", default=None)
+
+
+class LockBusyError(TimeoutError):
+    """Another process held the lock past the time this one could wait."""
+
+
+@contextlib.contextmanager
+def lock_wait_limit(seconds: float) -> Generator[None]:
+    """Give up on any lock not had within *seconds*, for a caller that must not hang.
+
+    Inside it a lock still held then raises `LockBusyError`, and nothing was read or written
+    under it. Everywhere else a wait has no end, since contention is never a failure.
+    """
+    token = _until.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        _until.reset(token)
+
+
+def _wait(delay: float) -> float:
+    """Pause after a refused try and return the next pause; refuse past the caller's limit."""
+    end = _until.get()
+    if end is not None and time.monotonic() >= end:
+        msg = "another process held the lock for longer than this one could wait"
+        raise LockBusyError(msg)
+    _pause(delay)
+    return min(delay * 2, _LONGEST_PAUSE)
 
 
 def _pause(seconds: float) -> None:
@@ -70,8 +103,7 @@ if sys.platform == "win32":  # pragma: no cover - selected by platform, not by t
             except OSError as exc:
                 if exc.errno not in _CONTENTION:
                     raise
-                _pause(delay)
-                delay = min(delay * 2, _LONGEST_PAUSE)
+                delay = _wait(delay)
             else:
                 return
 
@@ -84,10 +116,24 @@ if sys.platform == "win32":  # pragma: no cover - selected by platform, not by t
 else:
 
     def _take_exclusive(handle: IO[bytes]) -> None:
-        """Block until this process holds the lock (POSIX)."""
+        """Block until this process holds the lock (POSIX).
+
+        ``flock`` waits without end and wakes on release, so it is tried again and again only
+        where the caller set a limit.
+        """
         import fcntl  # noqa: PLC0415 - platform-conditional, unimportable elsewhere
 
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        if _until.get() is None:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            return
+        delay = _FIRST_PAUSE
+        while True:
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                delay = _wait(delay)
+            else:
+                return
 
     def _release_exclusive(handle: IO[bytes]) -> None:
         """Release the lock (POSIX)."""
