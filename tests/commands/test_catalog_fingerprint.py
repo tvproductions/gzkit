@@ -221,6 +221,22 @@ class NoticedTests(FingerprintCase):
         self.assertEqual([c.how for c in self.changes()], ["removed"])
 
     @covers(_NOTICED)
+    @covers(_TRACED)
+    def test_part_of_an_unfinished_save_written_by_hand_is_named(self) -> None:
+        """Criteria 3 and 7: a failed save leaves one whole form or the other, never a mix."""
+        self.edit(_OUT, "owner", "crew")
+        self.failed_edit(_FIRST, "statement", "Clearer.")
+        self.set("reqs", "statement", "Clearer.")
+        self.assertEqual([c.fields for c in self.changes()], [("statement",)])
+        date = (datetime.now(UTC) + timedelta(seconds=10)).isoformat()
+        _git(Path.cwd(), "add", "-A", date=date)
+        _git(Path.cwd(), "commit", "-q", "-m", "mix", date=date)
+        (found,) = trace(Path.cwd(), self.changes())
+        self.assertEqual(found.maker and found.maker.commit, _git(Path.cwd(), "rev-parse", "HEAD"))
+        self.set("reqs", "revision", 2)
+        self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
     def test_a_save_that_would_normalize_a_hand_change_leaves_it(self) -> None:
         """Criterion 5: the model reads "false" as false."""
         self.capability("one")
@@ -230,6 +246,22 @@ class NoticedTests(FingerprintCase):
         self.capability("two")
         self.assertEqual(self.changes(), want)
         self.set("capabilities", "retired", value=False)
+        self.assertEqual(self.changes(), [])
+
+    @covers(_NOTICED)
+    def test_older_content_put_back_and_the_command_run_again_clears_the_change(self) -> None:
+        """Criterion 6 and the chore's restore step, the save itself never committed."""
+        self.repair()
+        self.evidence("a")
+        self.evidence("b")
+        self.set("work_packages", "oqe", ["by hand"])
+        self.set("work_packages", "oqe", ["a"])
+        self.assertEqual([c.fields for c in self.changes()], [("oqe",)])
+        self.evidence("b")
+        (held,) = json.loads((_CATALOG / "work_packages.json").read_text(encoding="utf-8"))[
+            "work_packages"
+        ]
+        self.assertEqual(held["oqe"], ["a", "b"])
         self.assertEqual(self.changes(), [])
 
     @covers(_NOTICED)
@@ -412,6 +444,29 @@ class TracedTests(FingerprintCase):
         self.set("reqs", "statement", "By hand again.")
         self.commit(session="s-3", date=booked)
         self.assertEqual(self.maker(), Maker(first, None, None, "s-2"))
+
+    @covers(_TRACED)
+    def test_a_commit_unbooked_in_the_bookings_own_second_is_still_named(self) -> None:
+        """Criteria 3 and 4: an older commit that reads as booked settles the doubt."""
+        self.edit(_FIRST, "statement", "Clearer.")
+        booked = _rows("catalog_edited")[-1]["ts"]
+        self.commit(date=booked)
+        self.set("reqs", "statement", "By hand.")
+        with patch("gzkit.hooks.commit_ledger.artifact_edited_event", side_effect=OSError("no")):
+            first = self.commit(session="s-2", date=booked)
+        self.set("reqs", "statement", "By hand again.")
+        self.commit(session="s-3", date=booked)
+        self.assertEqual(self.maker(), Maker(first, None, None, None))
+
+    @covers(_TRACED)
+    def test_a_package_removed_by_hand_is_named_from_its_trailer(self) -> None:
+        """Criterion 4."""
+        self.repair()
+        self.evidence("a")
+        self.commit()
+        self.hand("work_packages", lambda held: held.clear())
+        gone = self.commit("x\n\nTask: TASK-rp-0001-stamp-#1301")
+        self.assertEqual(self.maker(), Maker(gone, "TASK-rp-0001-stamp-#1301", _PACKAGE, "s-1"))
 
     @covers(_TRACED)
     def test_a_change_made_again_names_the_commit_that_made_it_again(self) -> None:

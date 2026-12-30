@@ -71,7 +71,14 @@ from gzkit.events import (
 )
 from gzkit.ledger import Ledger
 from gzkit.ledger_corrections import CORRECTION_EVENT, evidence_events
-from gzkit.models.catalog import CATALOG_FILES, Catalog, CatalogReq, Outcome, RepairReq
+from gzkit.models.catalog import (
+    CATALOG_FILES,
+    Catalog,
+    CatalogReq,
+    Outcome,
+    RepairReq,
+    load_catalog,
+)
 from gzkit.models.catalog_store import swap_in
 from gzkit.registries import load_registry
 
@@ -1920,19 +1927,26 @@ def _to_book(
     }
 
 
-def _kept_outside(before: Entry | None, after: Entry, marks: Mapping[str, Mark]) -> Entry:
+def _kept_outside(
+    before: Entry | None, read: Entry | None, after: Entry, marks: Mapping[str, Mark]
+) -> Entry:
     """Keep a field changed outside gz where a save would put it back unsaid.
 
     A save writes whole records through their models, which can turn a hand-written value such
     as "false" into the booked one. That would hide the change, so the field stays as found.
+    ``read`` is the record as its model reads it: a field that differs there from ``after`` is
+    one the command itself wrote, and is always written.
 
     Returns:
         The record to write.
 
     """
     old, new = field_digests(before), field_digests(after)
+    untouched = field_digests(read)
     kept = {
-        field for field, mark in marks.items() if old.get(field) != mark.digest == new.get(field)
+        field
+        for field, mark in marks.items()
+        if old.get(field) != mark.digest == new.get(field) == untouched.get(field)
     }
     if before is None or not kept:
         return after
@@ -1959,9 +1973,11 @@ def write_store(
     before = {record_name(entry): entry for entry in catalog_entries(root, kind)}
     marks = fingerprints(reading).get(path)
     doc = load_registry(root, CATALOG_FILES[kind])["_doc"]
+    held = [record.model_dump(mode="json") for record in getattr(load_catalog(root), kind)]
+    read = {record_name(entry): entry for entry in held}
     names = [record_name(entry) for entry in records]
     after = {
-        name: _kept_outside(before.get(name), entry, (marks or {}).get(name, {}))
+        name: _kept_outside(before.get(name), read.get(name), entry, (marks or {}).get(name, {}))
         for name, entry in zip(names, records, strict=True)
     }
     swap_in(root, kind, {"_doc": doc, kind: [after[name] for name in names]})

@@ -1376,6 +1376,26 @@ def _fingerprinted_changes(
     return [*found, *(OutsideChange(path, name, "removed") for name in gone)]
 
 
+def _forms_before_owed(ledger: Ledger) -> dict[str, Entry | None]:
+    """Read each record whose save is unfinished, as booked before the act that owes it."""
+    owed = {n: acts[-1].row for n, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
+    return {name: form_before(ledger, act) for name, act in owed.items()}
+
+
+def _nearer_form(entry: Entry, form: Entry, before: Entry | None) -> Entry:
+    """Choose the whole form a record is read against.
+
+    A save not finished left the record as it stood before the act or as booked, never a mix.
+
+    Returns:
+        The form the record is nearer to.
+
+    """
+    if before is None:
+        return form
+    return min(before, form, key=lambda held: len(differing_fields(entry, held)))
+
+
 def _against_forms(
     path: str, entry: Entry, form: BookedForm | None, before: Entry | None
 ) -> list[OutsideChange]:
@@ -1383,18 +1403,14 @@ def _against_forms(
     name = record_name(entry)
     if form is None:
         return [OutsideChange(path, name, "added")]
-    fields = differing_fields(entry, form.record)
-    if before is not None:
-        fields = tuple(field for field in fields if field in differing_fields(entry, before))
+    fields = differing_fields(entry, _nearer_form(entry, form.record, before))
     return [OutsideChange(path, name, "changed", fields)] if fields else []
 
 
 def _booked_changes(root: Path, ledger: Ledger) -> list[OutsideChange]:
     """Compare outcomes and requirements with their booked forms."""
     forms = booked_forms(ledger)
-    owed = {n: acts[-1].row for n, acts in catalog_writes(ledger).items() if acts[-1].ended is None}
-    # A save not finished may have left the record as it stood before the act, or as booked.
-    earlier = {name: form_before(ledger, act) for name, act in owed.items()}
+    earlier = _forms_before_owed(ledger)
     never_written = {name for name, form in earlier.items() if form is None}
     found: list[OutsideChange] = []
     for kind in BOOKED_WHOLE:
@@ -1565,8 +1581,9 @@ def _maker_step(steps: Iterable[_Step], asked: _Question, now: object) -> _Step 
     """Find the commit where the value first stopped reading as booked, since it last did.
 
     A commit older than the field's booking held an earlier form and is no change. Of a commit
-    gzkit did not book, only Git's whole second is known: one in the booking's own second counts
-    only where it holds the value the file holds now.
+    gzkit did not book, only Git's whole second is known. One in the booking's own second is in
+    doubt unless it holds the value the file holds now, or an older commit settles it: one that
+    reads as booked, or a certain change.
 
     Returns:
         The commit, or None when none did: the change is not committed.
@@ -1574,15 +1591,17 @@ def _maker_step(steps: Iterable[_Step], asked: _Question, now: object) -> _Step 
     """
     since = datetime.fromisoformat(asked.since) if asked.since is not None else None
     found: _Step | None = None
+    oldest: _Step | None = None
     for step in steps:
         value = asked.read(step.held)
         if value == asked.booked:
+            return oldest
+        floor = since if since is None or step.booked else since.replace(microsecond=0)
+        if floor is not None and step.at < floor:
             break
-        if since is not None:
-            floor = since if step.booked else since.replace(microsecond=0)
-            if step.at < floor or (not step.booked and step.at == floor and value != now):
-                break
-        found = step
+        oldest = step
+        if step.booked or step.at != floor or value == now:
+            found = step
     return found
 
 
@@ -1596,7 +1615,12 @@ class _Record:
     def __init__(self, root: Path) -> None:
         """Replay the ledger once."""
         ledger = project_ledger(root)
-        self._packages = [record_name(entry) for entry in catalog_entries(root, "work_packages")]
+        # A package taken out of the store by hand is still named, by the ledger.
+        self._packages = {
+            *(record_name(entry) for entry in catalog_entries(root, "work_packages")),
+            *booked_work_package_ids(ledger, stream="history"),
+        }
+        self._earlier = _forms_before_owed(ledger)
         self.marks = fingerprints(ledger)
         self.forms = booked_forms(ledger)
         self.times = booked_times(ledger)
@@ -1625,7 +1649,7 @@ class _Record:
         _, session = self._commits.get((path, step.commit), ("", None))
         return Maker(step.commit, step.task, self._package(step.task), session)
 
-    def field(self, change: OutsideChange, field: str) -> _Question:
+    def field(self, change: OutsideChange, field: str, entry: Entry) -> _Question:
         """Ask for one field, against its mark or the record's booked form."""
         if change.path in self.marks:
             mark = self.marks[change.path][change.record].get(field)
@@ -1636,7 +1660,8 @@ class _Record:
             if mark is None:
                 return _Question(fingerprint, None, None)
             return _Question(fingerprint, mark.digest, mark.ts)
-        form = self.forms[change.record].record
+        booked = self.forms[change.record].record
+        form = _nearer_form(entry, booked, self._earlier.get(change.record))
 
         def against_form(held: list[Entry]) -> object:
             if len(held) == 0:
@@ -1674,7 +1699,9 @@ def trace(root: Path, changes: Iterable[OutsideChange]) -> list[Traced]:
         ]
         makers: dict[Maker | None, list[str]] = {}
         for field in change.fields or ("",):
-            asked = record.field(change, field) if field else record.whole(change, len(held))
+            asked = (
+                record.field(change, field, held[-1]) if field else record.whole(change, len(held))
+            )
             step = _maker_step(steps, asked, asked.read(held))
             maker = record.maker(change.path, step) if step is not None else None
             makers.setdefault(maker, []).append(field)
