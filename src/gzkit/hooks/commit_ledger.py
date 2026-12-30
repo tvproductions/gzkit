@@ -162,13 +162,16 @@ def render_recorder_hook(command: str = _RECORDER_COMMAND) -> str:
 def render_making_hook() -> str:
     """Return the ``prepare-commit-msg`` body: it marks the Git process about to make a commit.
 
+    pre-commit may run it, and on Windows finds a shell only through ``env``: it refuses the
+    commit where a hook's first line names ``/bin/sh``.
+
     A commit given up leaves its mark, which no other process can carry; old ones are cleared.
 
     Returns:
         The hook's text.
 
     """
-    return f"""#!/bin/sh
+    return f"""#!/usr/bin/env sh
 {NOTES_HOOK_MARKER}
 # Installed by `gz init`. Marks the Git process that is about to make a commit.
 {{
