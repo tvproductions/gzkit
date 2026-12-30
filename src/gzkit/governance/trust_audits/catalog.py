@@ -60,7 +60,6 @@ from gzkit.core.id_resolver import IdResolutionError, load_identity_context, res
 from gzkit.core.models import IdKind
 from gzkit.core.validation_rules import ValidationError
 from gzkit.executables import resolve_argv
-from gzkit.file_lock import exclusive_file_lock
 from gzkit.governance.brief_path_validity import has_glob_chars
 from gzkit.governance.trust_audits.catalog_edges import (
     bdd_awaited,
@@ -1421,7 +1420,7 @@ def read_outside_changes(root: Path) -> Reading:
 
     """
     ledger = project_ledger(root)
-    with exclusive_file_lock(ledger.path):
+    with ledger.reading():
         saved = saved_files(ledger)
         entries = {catalog_path(kind): catalog_entries(root, kind) for kind in GZ_WRITTEN_KINDS}
     return Reading(

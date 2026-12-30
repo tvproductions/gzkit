@@ -725,6 +725,17 @@ class Ledger:
         return booked
 
     @contextmanager
+    def reading(self) -> Generator[None]:
+        """Hold the write lock to read the ledger and what its acts write as one state.
+
+        For a reader that compares the two: no act books or writes between its readings.
+        Nothing may be booked inside it.
+        """
+        with exclusive_file_lock(self.path):
+            self._invalidate_cache()
+            yield
+
+    @contextmanager
     def _holding(self) -> Generator[None]:
         """Mark this instance as the holder of the write lock, for :meth:`append_held`."""
         self._held = True

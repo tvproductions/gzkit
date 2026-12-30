@@ -271,11 +271,14 @@ def catalog_lock(root: Path) -> Generator[None]:
     """Hold the catalog for one command that reads it, stages a change and writes it.
 
     Two such commands would each write what they read, and the later write would drop the
-    earlier one's change. Taken before the ledger's lock, never inside it.
+    earlier one's change. Taken before the ledger's lock, never inside it. Its sidecar sits in
+    gzkit's cache, which ignores itself in git, so a lock never reads as a change to a project.
     """
-    target = root / ".gzkit" / "locks" / "catalog"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with exclusive_file_lock(target):
+    cache = root / ".gzkit" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    if not (ignore := cache / ".gitignore").exists():
+        ignore.write_text("*\n", encoding="utf-8")
+    with exclusive_file_lock(cache / "catalog"):
         yield
 
 
