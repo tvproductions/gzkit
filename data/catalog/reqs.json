@@ -1376,6 +1376,145 @@
       "held_on": "RP-0005-work-packages",
       "problem_report": 1455,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0032-outside-change-noticed",
+      "statement": "A record changed outside gz in one of the six catalog files gz writes is noticed. For outcomes and requirements the last booked form on the ledger is the fingerprint. For capabilities, orders, work packages and return to service packages, each gz save books a fingerprint of every record it wrote. A save never hides an outside change made before it. The check compares content, not layout or the file's _doc header.",
+      "criteria": [
+        {
+          "state_or_input": "a gz command saves capabilities, orders, work packages or return to service packages",
+          "required_outcome": "the ledger holds one row naming the file and the fingerprint of each record the save changed or added; the first row for a file fingerprints every record it holds",
+          "evidence": "a test drives a save of each of the four files and reads the rows"
+        },
+        {
+          "state_or_input": "every record in the six files reads as gz last wrote it",
+          "required_outcome": "the check reports nothing changed and exits 0, whatever the file's layout",
+          "evidence": "a test saves, re-indents the file and runs the check"
+        },
+        {
+          "state_or_input": "a record is changed, added or removed by hand in any of the six files",
+          "required_outcome": "the check names the file and the record, says it was changed outside gz and to restore it, and exits 3",
+          "evidence": "a test does each to a file of both kinds"
+        },
+        {
+          "state_or_input": "the changed record is put back as gz last wrote it",
+          "required_outcome": "the check reports nothing for it",
+          "evidence": "a test restores it and runs the check again"
+        },
+        {
+          "state_or_input": "gz saves another record of a file that holds an outside change",
+          "required_outcome": "the outside change is still reported",
+          "evidence": "a test saves another record and runs the check"
+        },
+        {
+          "state_or_input": "gz saves the very record that was changed outside",
+          "required_outcome": "the check reports the record as changed outside gz before that save, until gz saves it again",
+          "evidence": "a test saves it once, reads the report, saves it again and reads none"
+        },
+        {
+          "state_or_input": "a save of an outcome or requirement failed and its finish is owed",
+          "required_outcome": "the check does not call it an outside change",
+          "evidence": "a test forces the failure and runs the check"
+        },
+        {
+          "state_or_input": "one of the four files has had no gz save since this requirement",
+          "required_outcome": "the check says it has no fingerprint yet and does not fail for it",
+          "evidence": "a test runs the check on such a file"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0033-outside-change-traced",
+      "statement": "Each outside change is traced to its maker. The report names the commit that brought the record to its changed form, and the package and session that commit names. So that a session can be read, every commit made inside an agent session carries that session's id as a Session-Id trailer.",
+      "criteria": [
+        {
+          "state_or_input": "a commit is made inside an agent session, whatever files it touches",
+          "required_outcome": "its message carries one Session-Id trailer in the same block as its Task trailer",
+          "evidence": "a test runs the commit hook with a session id set"
+        },
+        {
+          "state_or_input": "the message already carries a Session-Id, or no session id is set",
+          "required_outcome": "the hook adds none",
+          "evidence": "a test runs the hook both ways"
+        },
+        {
+          "state_or_input": "the stamp fails for any reason",
+          "required_outcome": "the commit goes ahead",
+          "evidence": "a test runs the hook on a message it cannot stamp"
+        },
+        {
+          "state_or_input": "an outside change was committed, with later commits to the same file or none",
+          "required_outcome": "the report names the commit that first held the changed form, its Task trailer and its session",
+          "evidence": "a test commits a change by hand, commits another record after it and reads the report"
+        },
+        {
+          "state_or_input": "the commit carries no Session-Id or no Task trailer",
+          "required_outcome": "the report says that part is unknown",
+          "evidence": "a test commits without them"
+        },
+        {
+          "state_or_input": "the outside change is not committed, or no commit held it apart from a gz save",
+          "required_outcome": "the report says so and names no commit",
+          "evidence": "a test leaves it uncommitted"
+        },
+        {
+          "state_or_input": "an outside change was put back and then made again",
+          "required_outcome": "the newest commit that made it is named",
+          "evidence": "a test makes, restores and remakes it"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0034-outside-change-check-runs",
+      "statement": "The check for outside changes runs as a chore, and once before an order closes or a patch release ships. It reports and never blocks, and it writes nothing.",
+      "criteria": [
+        {
+          "state_or_input": "the chore registry is read",
+          "required_outcome": "it holds the catalog-fingerprints chore, whose command runs the check over the project",
+          "evidence": "a test loads the registry and runs the chore's command"
+        },
+        {
+          "state_or_input": "gz wp order accept runs with an outside change present",
+          "required_outcome": "each finding is printed on stderr, and the order is accepted exactly as without it",
+          "evidence": "a test accepts an order with and without one"
+        },
+        {
+          "state_or_input": "gz patch release runs, as a dry run or in full, with an outside change present",
+          "required_outcome": "each finding is printed on stderr, and the release goes on exactly as without it",
+          "evidence": "a test runs it with one present"
+        },
+        {
+          "state_or_input": "the check cannot read a catalog file, the ledger or Git during accept or a release",
+          "required_outcome": "one line on stderr says the check did not run, and the command goes on",
+          "evidence": "a test makes the file unreadable"
+        },
+        {
+          "state_or_input": "the check runs, by the chore or by a command",
+          "required_outcome": "the catalog and the ledger are left as they were",
+          "evidence": "a test compares the bytes before and after"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": null,
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
     }
   ]
 }

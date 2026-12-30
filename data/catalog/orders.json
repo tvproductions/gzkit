@@ -35,6 +35,13 @@
       "aliases": [],
       "purpose": "The ledger records when a catalog save finishes, and the readers use it in place of a guess (DSC-0017, DSC-0020). The catalog check stays readable when a file is malformed or a hand-written value is refused by the record model.",
       "procedure": "One requirement at a time, one commit per task with its Task trailer. The finish is booked where every booked act is written, under the one ledger lock. The manpages and the gz-catalog and gz-wp skills change with the code."
+    },
+    {
+      "id": "RO-0006-fingerprint-and-blame",
+      "work_package": "RP-0005-work-packages",
+      "aliases": [],
+      "purpose": "A catalog record changed outside gz is noticed, traced to the commit, package and session that made it, and handed back for repair. It covers the six files gz writes; families, externals and delivery events stay out. A chore, never a stop.",
+      "procedure": "One requirement at a time, one commit per task with its Task trailer. The check reads the ledger and Git and writes nothing. It blocks no edit, commit, order or release."
     }
   ]
 }
