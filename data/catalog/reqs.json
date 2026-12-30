@@ -1656,6 +1656,177 @@
       "held_on": "RP-0005-work-packages",
       "problem_report": 1455,
       "aligns_to": null
+    },
+    {
+      "id": "REQ-0037-outside-change-nothing-lost",
+      "statement": "A record changed outside gz in one of the six catalog files gz writes is noticed, and all six are read the same way. Every gz save of a file, a resume included, books two rows in the act that writes it: before the write, each field's fingerprint as found and as it will be; after it, the save as finished. The check compares each file with those rows alone. A save never writes over what it has not read: it swaps its new file with the old one in the system's own way of keeping both, reads what came out, and puts that back where it is not what the save was made from. An attempt so given up books a second row that says nothing was written, and the check reads the ledger as though that attempt was never made. A save with no second row did not finish, or is still running, and the check says so. A file's first save fingerprints every field as it leaves it. A later save sets a field's fingerprint only where it found the field as fingerprinted; a field or record with no fingerprint is one that should not be there, so a save fingerprints it only where it was absent. A field found changed outside gz keeps its old fingerprint, finished save or not, until it reads so again. The check compares content, not layout or the file's _doc header.",
+      "criteria": [
+        {
+          "state_or_input": "a gz command saves capabilities, outcomes, requirements, orders, work packages or return to service packages",
+          "required_outcome": "for each file changed the ledger holds the row before the write and the row after it, naming the file and, for each field the save changes, its fingerprint before and after; a file's first save names every field of every record it holds, and what it found is that file's starting point",
+          "evidence": "a test drives every verb that writes one of the six files and reads the rows"
+        },
+        {
+          "state_or_input": "a one-row save booked before this requirement is on the ledger",
+          "required_outcome": "it reads as a finished save of the fingerprints it holds, and is not changed",
+          "evidence": "a test reads such a row"
+        },
+        {
+          "state_or_input": "every field in a file reads as fingerprinted and no save of it is unfinished",
+          "required_outcome": "the check reports nothing changed and exits 0, whatever the file's layout",
+          "evidence": "a test saves, re-indents the file and runs the check"
+        },
+        {
+          "state_or_input": "a record is added, removed or held twice, or a field changed, by hand",
+          "required_outcome": "the check names the file, the record and the fields, says it was changed outside gz and to restore it, and exits 3",
+          "evidence": "a test does each to a file"
+        },
+        {
+          "state_or_input": "the changed field is put back by hand, or by a gz command that sets it",
+          "required_outcome": "the check reports nothing for it",
+          "evidence": "a test does it both ways"
+        },
+        {
+          "state_or_input": "gz saves another record, or another field of the same record, once or many times after an outside change",
+          "required_outcome": "the changed field stays in the file as found, a value the record's model would convert included, and is still reported; the fields gz wrote are not",
+          "evidence": "a test saves twice, and once beside a boolean written as text, and runs the check"
+        },
+        {
+          "state_or_input": "an editor saves the file at any moment while a gz save of it runs, the instant before the new file takes its place included",
+          "required_outcome": "what the editor saved is in the file, with gz's own change beside it; or, where both set the same field, the command is refused and the file is as the editor left it. A stop between the two swaps leaves the editor's copy beside the file, and no later save writes over it. One thing gz cannot see: a program that opened the file before the swap and writes through that same open file after gz has read what came out",
+          "evidence": "a test saves as an editor would after gz's last reading and before the swap, once more before the file is put back, and stops gz between the two"
+        },
+        {
+          "state_or_input": "an attempt is given up because the file changed, and the command tries again or is refused",
+          "required_outcome": "the attempt's second row says nothing was written. No fingerprint, starting point or unfinished save comes from it, a file's first save included: a record added by hand under the id gz was adding is still reported as added until it is taken out, and a save left unfinished before it still is",
+          "evidence": "a test refuses a create over a record added by hand at that instant, reads the report, takes it out and reads none; and gives up a file's first save, and one after an unfinished save"
+        },
+        {
+          "state_or_input": "the system or the disk has no way to swap two files and keep both",
+          "required_outcome": "the save is refused with a line that says so, the file is untouched, and the attempt reads as given up",
+          "evidence": "a test makes the swap unavailable"
+        },
+        {
+          "state_or_input": "gz sets the field that was changed outside, to a value that differs from its fingerprint, and the save finishes or not",
+          "required_outcome": "the fingerprint stays as it was and the check still reports the field",
+          "evidence": "a test saves it twice, once more unfinished, reads the report, puts it back and reads none"
+        },
+        {
+          "state_or_input": "gz sets a field of a record that was added by hand",
+          "required_outcome": "no field of that record is fingerprinted, the check still reports the record as added, and taking it out clears it",
+          "evidence": "a test adds a package by hand, saves a field of it, reads the report, removes it and reads none"
+        },
+        {
+          "state_or_input": "a save has its first row and not its second, whether or not its file was written, a ledger's first save included",
+          "required_outcome": "the check says that save did not finish or is still running, names its records and exits 3; a field it found as fingerprinted is not called outside while it reads as found or as intended, and any other value is, cleared by either of those two",
+          "evidence": "a test fails the write, and drops the second row after the write, for a file with a resume and one without, and changes a field by hand beside each"
+        },
+        {
+          "state_or_input": "the unfinished save's resume runs, or gz next saves that file",
+          "required_outcome": "the save is settled: a field it found as fingerprinted that reads as found or as intended is fingerprinted as it now reads, and no other is. REQ-0028 criterion 3 is read as counting act and finish rows only; a resume that settles a save also books this requirement's rows, and a second resume books none",
+          "evidence": "a test does both, with the file written and not, one field changed by hand before the unfinished save"
+        },
+        {
+          "state_or_input": "a file has had no gz save since fingerprints began",
+          "required_outcome": "the check says it has no fingerprint yet and does not fail for it",
+          "evidence": "a test runs the check on such a file"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": "REQ-0035-outside-change-noticed-one-way",
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
+    },
+    {
+      "id": "REQ-0038-outside-change-session-from-git",
+      "statement": "Each outside change is traced to the commit it arrived in. A field's last clean save is the newest one that set its fingerprint, finished or not, or that finished and put the field back to it; a change still standing came after it, so only commits made after it can hold the change. The report names the commit, its package and its session, or lists each commit that may be the one and says their order is unknown. It never chooses. A commit's session comes from Git: a hook Git runs inside the act that makes a commit notes the commit's id and the session, and the step after a commit reads those notes and never the branch. A commit with no note has no known session, and none is guessed. Commit messages gain nothing (operator, 2026-09-01, \"Never\"; 2026-12-29, \"A\").",
+      "criteria": [
+        {
+          "state_or_input": "a session makes a commit in this clone, by any Git command that makes one, that changes one or more of the six files; a merge changes a file where the file differs from each parent's, as one that settles a conflict does",
+          "required_outcome": "once the step after a commit has run, the ledger holds one row per file naming the file, the commit and that session, whether or not a tool already recorded an edit to them, and the commit's message is unchanged",
+          "evidence": "a test commits, amends, rebases, picks, and settles a merge's conflict, with the hooks installed and a session id set"
+        },
+        {
+          "state_or_input": "the step runs again for the same commit, or the commit changes none of the six files",
+          "required_outcome": "it books no catalog row",
+          "evidence": "a test runs it both ways"
+        },
+        {
+          "state_or_input": "other sessions commit before the step starts, or while it runs",
+          "required_outcome": "each commit is booked once, with its own session; no row gives a commit another's",
+          "evidence": "a test makes two commits with two sessions before either step runs, runs the steps in both orders, and commits a third while one runs"
+        },
+        {
+          "state_or_input": "a branch comes to hold a commit this act did not make: a reset, a fast-forward, a checkout, a new branch or a fetch",
+          "required_outcome": "no row is booked for it, and the session that moved the branch is given to no commit",
+          "evidence": "a test does each to a commit another session made, one whose own session was never noted included"
+        },
+        {
+          "state_or_input": "the hook that notes commits is not installed, or is another program's",
+          "required_outcome": "commits stand and no session is booked for them; the report says it is unknown; the check of installed hooks names the missing one and the command that installs it; and a hook that is not gzkit's is never written over",
+          "evidence": "a test commits without it, reads the report and the check, and installs beside another program's"
+        },
+        {
+          "state_or_input": "no session id is set, or the step fails, or it runs late",
+          "required_outcome": "the commit stands, the report says a session no row gives is unknown, and which commit is named does not change. A note the step could not book is kept, and its next run books it",
+          "evidence": "a test runs it with no session id, with a ledger it cannot write and then can, and after a later save"
+        },
+        {
+          "state_or_input": "a commit that touched the file is placed against the field's last clean save",
+          "required_outcome": "it is after it where the ledger it holds has that save's row, or where its author date is in a later second and it holds a value no save up to that one found or left in the field; otherwise before it where its committer date is in an earlier second; otherwise in doubt. Every commit newer in history than one after it is after it too, and then every commit older than one before it is before it",
+          "evidence": "a test places a commit by each of these, an amended, a rebased and a staged-early one among them, and one holding by chance the value that save set"
+        },
+        {
+          "state_or_input": "commits after the last clean save hold the field away from its fingerprint, whatever values they hold and whether or not gz saved over the change since",
+          "required_outcome": "the report names the oldest of them since the newest commit after that save that reads as fingerprinted",
+          "evidence": "a test drives a hand change alone, with gz saves over it committed after it, in the save's own second, and after a change made and repaired before that save"
+        },
+        {
+          "state_or_input": "commits in doubt, each newer in history than every commit that reads as fingerprinted, hold the field away from its fingerprint",
+          "required_outcome": "the report lists each of them with the commit criterion 5 names, says their order against gz's last save is unknown, and where criterion 5 names none adds that the change may not be committed",
+          "evidence": "a test drives both, and a rebased older commit below one that reads as fingerprinted, which is not listed"
+        },
+        {
+          "state_or_input": "no commit after the last clean save or in doubt holds the change",
+          "required_outcome": "the report says no commit shows it and names none",
+          "evidence": "a test leaves it uncommitted: with the save committed and not, after a field set, changed and set back by gz, and after an earlier change committed and repaired, or repaired by a gz save not committed"
+        },
+        {
+          "state_or_input": "a record was added or removed by hand",
+          "required_outcome": "it is traced as a field is, its fingerprint being that the record is there once. A record or field no save has fingerprinted should not be there and has no clean save, so every commit counts as after",
+          "evidence": "a test does both to a record gz saved and committed, and removes one never committed, and adds one that gz then changes"
+        },
+        {
+          "state_or_input": "the field's last clean save did not finish",
+          "required_outcome": "what it found and what it intended both read as fingerprinted",
+          "evidence": "a test traces a third value beside an unfinished save"
+        },
+        {
+          "state_or_input": "a Task trailer names a package the catalog or the ledger has ever held, alone or with a suffix",
+          "required_outcome": "the report names that package, a removed or draft one included",
+          "evidence": "a test drives each"
+        },
+        {
+          "state_or_input": "the commit has no Task trailer, or one that names no package",
+          "required_outcome": "the report says the package is unknown and shows the trailer it has",
+          "evidence": "a test commits both"
+        },
+        {
+          "state_or_input": "an outside change was put back and then made again",
+          "required_outcome": "the commit that made it again is named",
+          "evidence": "a test makes, restores and remakes it"
+        }
+      ],
+      "kind": "BEHAVIOR",
+      "revision": 1,
+      "supersedes": "REQ-0036-outside-change-traced-by-content",
+      "specialization": "repair",
+      "held_on": "RP-0005-work-packages",
+      "problem_report": 1455,
+      "aligns_to": null
     }
   ]
 }

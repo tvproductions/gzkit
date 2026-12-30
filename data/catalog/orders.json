@@ -49,6 +49,13 @@
       "aliases": [],
       "purpose": "Replaces RO-0006. All six catalog files are fingerprinted at every save and read one way, so an unfinished save needs no guess; and a change is traced by what each commit holds, so clocks decide only what content cannot, and what neither settles is said to be unknown.",
       "procedure": "One requirement at a time, one commit per task with its Task trailer. The check reads the ledger and Git and writes nothing. It blocks no edit, commit, order or release."
+    },
+    {
+      "id": "RO-0008-fingerprints-nothing-lost",
+      "work_package": "RP-0005-work-packages",
+      "aliases": [],
+      "purpose": "Replaces RO-0007 and keeps what it built. A gz save never loses an edit made while it runs; an attempt given up leaves no trace on what the check expects; and Git itself says which commit a session made, a merge included, so a commit is credited to the right session or to none.",
+      "procedure": "One requirement at a time, one commit per task with its Task trailer. The check reads the ledger and Git and writes nothing. It blocks no edit, commit, order or release."
     }
   ]
 }
