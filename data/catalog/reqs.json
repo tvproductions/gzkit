@@ -1672,7 +1672,7 @@
           "evidence": "a test reads such a row"
         },
         {
-          "state_or_input": "every field in a file reads as fingerprinted and no save of it is unfinished",
+          "state_or_input": "every field in a file reads as fingerprinted no save of it is unfinished, and no copy is kept beside it",
           "required_outcome": "the check reports nothing changed and exits 0, whatever the file's layout",
           "evidence": "a test saves, re-indents the file and runs the check"
         },
@@ -1692,9 +1692,9 @@
           "evidence": "a test saves twice, and once beside a boolean written as text, and runs the check"
         },
         {
-          "state_or_input": "an editor saves the file at any moment while a gz save of it runs, the instant before the new file takes its place included",
-          "required_outcome": "what the editor saved is in the file, with gz's own change beside it; or, where both set the same field, the command is refused and the file is as the editor left it. A stop between the two swaps leaves the editor's copy beside the file, and no later save writes over it. One thing gz cannot see: a program that opened the file before the swap and writes through that same open file after gz has read what came out",
-          "evidence": "a test saves as an editor would after gz's last reading and before the swap, once more before the file is put back, and stops gz between the two"
+          "state_or_input": "an editor saves the file at any moment from the command's first reading of it until its new file takes its place, the instant before included, or before a file given up is put back",
+          "required_outcome": "what the editor saved is in the file, with gz's own change beside it; or, where both set the same field, the command is refused and the file is as the editor left it. An editor's save after the new file has taken its place, and stayed, stands as any later hand change does: the check reports each field gz wrote that it undid. Where two editors' saves fall around the two swaps, the later is in the file and the earlier is kept beside it. A stop between the swaps leaves the editor's copy beside the file too; no later save writes over a copy so kept, and the check names it and exits 3 until it is taken away. One thing gz cannot see: a program that opened the file before the swap and writes through that same open file after gz has read what came out",
+          "evidence": "a test saves as an editor would after gz's last reading and before the swap, once more before the file is put back, stops gz between the two, and saves an old copy after the swap and reads the report; each verb that sets a field is refused where the editor set it, and reads the check with a copy kept and after it is taken away"
         },
         {
           "state_or_input": "an attempt is given up because the file changed, and the command tries again or is refused",
@@ -1733,7 +1733,7 @@
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 3,
       "supersedes": "REQ-0035-outside-change-noticed-one-way",
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
@@ -1745,9 +1745,9 @@
       "statement": "Each outside change is traced to the commit it arrived in. A field's last clean save is the newest one that set its fingerprint, finished or not, or that finished and put the field back to it; a change still standing came after it, so only commits made after it can hold the change. The report names the commit, its package and its session, or lists each commit that may be the one and says their order is unknown. It never chooses. A commit's session comes from Git: a hook Git runs inside the act that makes a commit notes the commit's id and the session, and the step after a commit reads those notes and never the branch. A commit with no note has no known session, and none is guessed. Commit messages gain nothing (operator, 2026-09-01, \"Never\"; 2026-12-29, \"A\").",
       "criteria": [
         {
-          "state_or_input": "a session makes a commit in this clone, by any Git command that makes one, that changes one or more of the six files; a merge changes a file where the file differs from each parent's, as one that settles a conflict does",
-          "required_outcome": "once the step after a commit has run, the ledger holds one row per file naming the file, the commit and that session, whether or not a tool already recorded an edit to them, and the commit's message is unchanged",
-          "evidence": "a test commits, amends, rebases, picks, and settles a merge's conflict, with the hooks installed and a session id set"
+          "state_or_input": "a session makes a commit in this clone with git commit, merge, cherry-pick, revert, am, rebase or pull, that changes one or more of the six files; a merge changes a file where the file differs from each parent's, as one that settles a conflict does",
+          "required_outcome": "once the step after a commit next runs there, the ledger of the worktree the commit was made in holds one row per file naming the file, the commit and that session, whether or not a tool already recorded an edit to them, and the commit's message is unchanged. A commit made any other way has no known session",
+          "evidence": "a test commits, amends, rebases, pulls with rebase, picks, makes a clean merge and settles a merge's conflict, with the hooks installed and a session id set"
         },
         {
           "state_or_input": "the step runs again for the same commit, or the commit changes none of the six files",
@@ -1756,8 +1756,8 @@
         },
         {
           "state_or_input": "other sessions commit before the step starts, or while it runs",
-          "required_outcome": "each commit is booked once, with its own session; no row gives a commit another's",
-          "evidence": "a test makes two commits with two sessions before either step runs, runs the steps in both orders, and commits a third while one runs"
+          "required_outcome": "each commit is booked once, with its own session; no row gives a commit another's. A step books only the notes of its own worktree",
+          "evidence": "a test makes two commits with two sessions before either step runs, runs the steps in both orders, and commits a third while one runs, and commits in two worktrees"
         },
         {
           "state_or_input": "a branch comes to hold a commit this act did not make: a reset, a fast-forward, a checkout, a new branch or a fetch",
@@ -1786,7 +1786,7 @@
         },
         {
           "state_or_input": "commits in doubt, each newer in history than every commit that reads as fingerprinted, hold the field away from its fingerprint",
-          "required_outcome": "the report lists each of them with the commit criterion 5 names, says their order against gz's last save is unknown, and where criterion 5 names none adds that the change may not be committed",
+          "required_outcome": "the report lists each of them with the commit criterion 8 names, says their order against gz's last save is unknown, and where criterion 8 names none adds that the change may not be committed",
           "evidence": "a test drives both, and a rebased older commit below one that reads as fingerprinted, which is not listed"
         },
         {
@@ -1821,7 +1821,7 @@
         }
       ],
       "kind": "BEHAVIOR",
-      "revision": 1,
+      "revision": 2,
       "supersedes": "REQ-0036-outside-change-traced-by-content",
       "specialization": "repair",
       "held_on": "RP-0005-work-packages",
