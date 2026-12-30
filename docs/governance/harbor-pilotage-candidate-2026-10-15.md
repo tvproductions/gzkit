@@ -234,9 +234,7 @@ No order. What is built is closed on its evidence, and the names and wording are
 
 ### Step 2, record when a save finishes
 
-With `RO-0004`'s two approved requirements, which are not yet written.
-
-- `open` **blocks return to service** — 3059, RP-0005: A store write books its start and never its finish.
+Done: `RO-0005`, signed off 2026-12-29.
 
 ### Step 2b, fingerprint and blame
 
@@ -332,6 +330,7 @@ After the eight steps, though some can be done at any time.
 - `cleared` — 3091, RP-0014: *Fix cycle* renamed *rework*. Evidence: `bcd3f706b`.
 - `cleared` — 3024, RP-0000: Past work units made into records. Evidence: ruled unneeded 2026-12-29; the decoder names them.
 - `cleared` — 3042, RP-0002: One identifier module for every record kind. Evidence: `gz validate --identifier-kinds` and `--id-seam` pass at full strength; its tests need no fix records (2026-12-29).
+- `cleared` — 3059, RP-0005: A store write books its start and never its finish. Evidence: `RO-0005`, signed off 2026-12-29.
 
 ### To review with the operator
 
