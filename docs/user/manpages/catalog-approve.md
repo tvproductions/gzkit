@@ -46,7 +46,7 @@ working name of 2026-12-20.
 - **`--resume`.** If the field write fails, the verb names `--resume`; until it is finished,
   every writer of the catalog's outcome and REQ files refuses new work, and
   `gz validate --catalog` reports it. `--resume` writes the field from the newest approval,
-  booking its finish alone ([`gz catalog admit`](catalog-admit.md)) and asking for no words; when
+  booking its finish, no act and the save's own rows ([`gz catalog admit`](catalog-admit.md)) and asking for no words; when
   the field already holds it and the finish is booked, it does nothing.
   An approval marked `discharged` by `gz ledger correct` still counts as the newest here, since
   it did write the field; a `void` one does not.

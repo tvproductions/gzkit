@@ -38,9 +38,10 @@ real outcome needs it.
   capabilities before the file is touched, so a refusal writes nothing. A store that
   breaks those rules before the call refuses every write and points to
   `uv run gz validate --catalog`.
-- The save books `catalog_file_saved`, a fingerprint of each field it wrote, as every save of
-  the orders, work packages and return to service packages does (REQ-0032). A record that reads
-  otherwise later was changed outside `gz`; the `catalog-fingerprints` chore names it.
+- The save books `catalog_file_saving` before the file is written and `catalog_file_saved` after
+  it, as every save of the six catalog files `gz` writes does (REQ-0035;
+  [`gz catalog admit`](catalog-admit.md)). A record that reads otherwise later was changed
+  outside `gz`; the `catalog-fingerprints` chore names it.
 
 Nothing edits a capability once written; retiring one is RP-0005's verbs, unbuilt.
 

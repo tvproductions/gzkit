@@ -29,16 +29,18 @@ uv run python .gzkit/chores/catalog-fingerprints/check_fingerprints.py
 Each finding names the file, the record, the fields, and the commit, package and session that
 made the change. A part no record holds reads `unknown`. The session is the committer's.
 
-The check never guesses. Where a save never recorded its finish it says to finish that save
-first: do so, then run this step again. Where commits share a second with `gz`'s last save it
-lists each one that may have made the change and says their order is unknown.
+The check never guesses. Where a save did not finish it says so: run that command's
+`--resume`, or the command again where it has none, then this step again. Another session may
+be saving at that moment, so run this step once more before acting on it. Where the evidence
+cannot say whether a commit came before or after `gz`'s last clean save of the field, it lists
+each commit that may have made the change and says their order is unknown.
 
 ### 2. Restore what was changed — propose
 
 1. Put each named field back as `gz` last wrote it. For an outcome or a requirement,
    `uv run gz validate --catalog` prints that content. For the other four files, find it so:
    - a commit is named: `git show <commit>^:<file>` prints the file before it;
-   - not committed yet: `git show HEAD:<file>` prints the file before it;
+   - no commit shows it: `git show HEAD:<file>` prints the file before it;
    - `gz` also saved that field after the content either prints: put that content back, then run
      that `gz` command again. Its result reads as `gz` last wrote it.
    - Git holds no earlier copy, because neither the record's first save nor the hand change was

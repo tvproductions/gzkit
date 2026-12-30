@@ -62,6 +62,11 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   staged beside itself and swapped in. Records it does not name are kept as they stand.
 - **The finish.** Once the files are in place the verb books `catalog_write_finished`, naming
   each record written, under the same lock (REQ-0028). A failed write books none.
+- **The save's own rows.** Every `gz` save of one of the six catalog files `gz` writes books
+  `catalog_file_saving` before the file is written, each field it changes with its fingerprint
+  as found and as it will be, and `catalog_file_saved` once the file is in place (REQ-0035).
+  The outside-change check reads the files against these rows. A save with no second row did
+  not finish; its resume settles it.
 - **An unfinished write.** If a store write fails after the booking, the admission stands
   on the ledger and the verb names `--resume`. Until it is finished, every writer of the
   two files refuses new work, so a re-run of the first call cannot mint a duplicate, and
@@ -74,7 +79,8 @@ no REQ; its specification's approval then needs at least one (operator, 2026-12-
   differs, and writes nothing (`REQ-0023-catalog-resume-refuses-altered`); it never finalizes
   it otherwise, as a zero-REQ admission least of all (operator, 2026-12-20). An admission is
   finished once every id it authorized stands in the store in that form. A resume that writes a
-  record, or finds it written and its finish never booked, books that finish and nothing else.
+  record, or finds it written and its finish never booked, books that finish and
+  no act; a save it finishes or settles books its own rows.
 
   Each record is read as its file holds it: a value that only converts to the booked one,
   `"1"` for `1` or `0` for `false`, is another value, and a record with a missing key, an extra

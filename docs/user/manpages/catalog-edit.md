@@ -98,7 +98,7 @@ An edit to any other field is refused, naming the route that changes it or that 
   finish it. Until it is finished, no freeze and no landed close takes that requirement, or a
   requirement of that outcome.
 - **`--resume`** (`REQ-0023-catalog-resume-refuses-altered`). Finishes a booked edit and never
-  books it again; it books the finish of the write alone ([`gz catalog admit`](catalog-admit.md)). It reads and writes inside the ledger's one lock, for the record's newest edit:
+  books it again; it books the write's finish and the save's own rows ([`gz catalog admit`](catalog-admit.md)). It reads and writes inside the ledger's one lock, for the record's newest edit:
     - the store holds the form the edit was booked on, the counter included: it writes the
       booked form;
     - the store holds the booked form already: it reports the edit finished and writes nothing;
