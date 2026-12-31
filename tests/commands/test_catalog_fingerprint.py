@@ -1087,11 +1087,15 @@ class GivenUpTests(SwapCase):
         self.repair()
         self.evidence("a")
         swapped: list[int] = []
+        lost: list[Path] = []
 
         def halfway(one: Path, other: Path) -> Path:
             swapped.append(1)
             if len(swapped) > 1:
-                raise catalog_store.NameLostError(other.rename(f"{other}.gz.out"))
+                # As the system's own swap does, it takes the name the other file does not have.
+                free = next(end for end in (".gz.out", ".gz.tmp") if not one.name.endswith(end))
+                lost.append(other.rename(f"{other}{free}"))
+                raise catalog_store.NameLostError(lost[0])
             self.saved("By an editor.")
             return swap_files(one, other)
 
@@ -1100,7 +1104,7 @@ class GivenUpTests(SwapCase):
         (copy,) = _CATALOG.glob("*.kept")
         self.assertIn("By an editor.", copy.read_text("utf-8"))
         self.assertIn(copy.name, output.replace(" ", ""))
-        self.assertIn("work_packages.json.gz.out", output.replace(" ", ""))
+        self.assertIn(lost[0].name, output.replace(" ", ""))
 
     def made_first(self, made: list[dict[str, Any]], revision: object) -> Any:
         """Add the requirement gz is about to add, an instant before it does."""
@@ -2023,7 +2027,8 @@ class PlacedTests(TracedCase):
         for copy in (partial, damaged):
             with self.subTest(copy=copy.name), contextlib.chdir(copy):
                 self.assertEqual(len(self.changes()), 1)
-                with self.assertRaisesRegex(GitUnreadableError, "git show"):
+                # A newer Git fails the search itself; an older one only the reading after it.
+                with self.assertRaisesRegex(GitUnreadableError, "`git (show|grep)` exited"):
                     self.traced()
 
     @covers(_TRACED)
