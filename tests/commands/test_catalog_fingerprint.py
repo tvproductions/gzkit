@@ -1081,6 +1081,27 @@ class GivenUpTests(SwapCase):
         self.evidence("b")
         self.assertEqual(self.reading()[:2], ((), ()))
 
+    @covers(_NOTICED)
+    def test_a_file_left_without_its_name_names_the_editors_copy_too(self) -> None:
+        """Criteria 7 to 9: the swap that puts an editor's save back may fail halfway as well."""
+        self.repair()
+        self.evidence("a")
+        swapped: list[int] = []
+
+        def halfway(one: Path, other: Path) -> Path:
+            swapped.append(1)
+            if len(swapped) > 1:
+                raise catalog_store.NameLostError(other.rename(f"{other}.gz.out"))
+            self.saved("By an editor.")
+            return swap_files(one, other)
+
+        with patch(_SWAP_CALL, halfway):
+            output = _words(self.gz("wp", "evidence", _PACKAGE, "--oqe", "b", code=2))
+        (copy,) = _CATALOG.glob("*.kept")
+        self.assertIn("By an editor.", copy.read_text("utf-8"))
+        self.assertIn(copy.name, output.replace(" ", ""))
+        self.assertIn("work_packages.json.gz.out", output.replace(" ", ""))
+
     def made_first(self, made: list[dict[str, Any]], revision: object) -> Any:
         """Add the requirement gz is about to add, an instant before it does."""
 
@@ -1976,6 +1997,49 @@ class PlacedTests(TracedCase):
                 self.commit()
 
     @covers(_TRACED)
+    def test_a_ledger_git_cannot_read_is_never_one_without_the_save(self) -> None:
+        """Criteria 7 and 8: a partial clone, and a damaged one, hold the catalog's history alone.
+
+        Only its ledger places the change's commit, whose author date is older than the save.
+        """
+        self.commit()
+        saved = self.save("Clearer.")
+        self.statement("By hand.")
+        made = self.commit(authored=_at(saved, -3600))  # the step's rows change the ledger
+        self.commit(step=False)
+        self.assertEqual(self.named(), [made])
+        whole, ledger = Path.cwd(), self.git(None, "rev-parse", f"{made}:{_LEDGER.as_posix()}")
+        partial, damaged = Path("../partial").resolve(), Path("../damaged").resolve()
+        for copy in (partial, damaged):
+            self.addCleanup(shutil.rmtree, copy, ignore_errors=True)
+        _git(whole, "config", "uploadpack.allowFilter", "true")
+        _git(whole, "clone", "-q", "--filter=blob:none", whole.as_uri(), str(partial))
+        # As reading the file's history does, this fetches its contents and no older ledger.
+        _git(partial, "log", "-p", "--", _path("reqs"))
+        shutil.copytree(whole, damaged)
+        lost = damaged / ".git" / "objects" / ledger[:2] / ledger[2:]
+        lost.chmod(0o644)
+        lost.unlink()
+        for copy in (partial, damaged):
+            with self.subTest(copy=copy.name), contextlib.chdir(copy):
+                self.assertEqual(len(self.changes()), 1)
+                with self.assertRaisesRegex(GitUnreadableError, "git show"):
+                    self.traced()
+
+    @covers(_TRACED)
+    def test_a_commit_with_no_ledger_or_an_empty_one_is_still_placed(self) -> None:
+        """Criterion 7: nothing there to hold the row is an answer, not a failure."""
+        saved = self.save("Clearer.")
+        whole = _LEDGER.read_bytes()
+        makers = []
+        for value, held in (("By hand.", None), ("By hand again.", b"")):
+            _LEDGER.unlink() if held is None else _LEDGER.write_bytes(held)
+            self.statement(value)
+            makers.append(self.commit(authored=_at(saved, 5), step=False))
+            _LEDGER.write_bytes(whole)
+        self.assertEqual(self.named(), makers[:1])
+
+    @covers(_TRACED)
     def test_commits_that_leave_the_ledger_out_do_not_hide_one_that_holds_it(self) -> None:
         """Criteria 7 and 8: what descends from a commit after the save is after it."""
         self.commit()
@@ -2262,6 +2326,16 @@ class TracedTests(TracedCase):
         self.assertIn("No commit shows it.", found.message)
         with self.assertRaisesRegex(GitUnreadableError, "named no commit"):
             trace(Path.cwd(), reading._replace(head=None))
+
+    @covers(_TRACED)
+    def test_a_damaged_branch_is_never_one_with_no_commit(self) -> None:
+        """Criterion 10: Git answers alike for both, and only one has a history to miss."""
+        self.statement("By hand.")
+        self.commit()
+        branch = Path(".git") / _git(Path.cwd(), "symbolic-ref", "HEAD")
+        branch.write_text("damaged\n", encoding="utf-8")
+        with self.assertRaisesRegex(GitUnreadableError, "named no commit"):
+            self.traced()
 
     @covers(_TRACED)
     def test_a_field_with_no_name_is_shown_and_traced(self) -> None:

@@ -503,13 +503,19 @@ class StoreRestoreError(StoreWriteError):
 class StoreMissingError(StoreWriteError):
     """A swap stopped halfway: nothing has the file's name, and a copy holds what it held."""
 
-    def __init__(self, path: str, copy: str) -> None:
-        """Name the file and where it is."""
+    def __init__(self, path: str, copy: str, saves: Collection[str] = ()) -> None:
+        """Name the file, where it is, and the copies of what editors saved meanwhile."""
+        kept = (
+            f" A program saved this file while gz did: compare it with {', '.join(saves)}, "
+            "beside it, and make again what that adds."
+            if saves
+            else ""
+        )
         super().__init__(
             f"{path}: the system moved this file to {copy}, beside it, and then let gz neither "
             "write the new one nor move it back, so nothing has its name now. Close any program "
             f"holding {copy} open and rename it to {path.rsplit('/', 1)[-1]}, then finish or "
-            "repeat the command."
+            f"repeat the command.{kept}"
         )
 
 
@@ -741,7 +747,6 @@ def _swap_through(
 
     Raises:
         StoreSwapError: The system could not swap the files, and nothing was written.
-        StoreRestoreError: The system would not put an editor's save back.
 
     """
     path = registry_path(project_root, CATALOG_FILES[kind])
@@ -763,28 +768,51 @@ def _swap_through(
     except OSError as exc:
         staging.unlink(missing_ok=True)
         raise StoreSwapError(catalog_path(kind), exc) from exc
-    replaced, placed = held, ours
-    kept = False
-    while (out := came_out.read_bytes()) != replaced:
-        # Kept before it goes back, where another editor may save over it at once.
-        if _keep(path, out):
-            mine.add(_copy(path, out))
-        kept = True
-        try:
-            came_out = _patiently(came_out, path)
-        except FileNotFoundError:
-            break  # an editor took the file away; what it had saved is kept
-        except OSError as exc:
-            raise StoreRestoreError(catalog_path(kind), _copy(path, out).name, exc) from exc
-        replaced, placed = placed, out
+    came_out, aside = _put_back(kind, path, came_out, (held, ours), mine)
     came_out.unlink()
-    if not kept:
+    if not aside:
         # The new file was made from what this copy holds, so nothing is in the copy alone.
         copy = _copy(path, held)
         if copy in mine and copy.exists() and copy.read_bytes() == held:
             copy.unlink()
     commit_directory_entry(path.parent)
-    return not kept
+    return not aside
+
+
+def _put_back(
+    kind: str, path: Path, came_out: Path, sides: tuple[bytes, bytes], mine: set[Path]
+) -> tuple[Path, list[str]]:
+    """Put back each save an editor made while gz swapped, a copy of each kept first.
+
+    *sides* are what the file held when gz read it, and what gz wrote over it. The copies this
+    keeps join *mine*.
+
+    Returns:
+        The file holding what came out last, and the names of the copies, none where no editor
+        saved.
+
+    Raises:
+        StoreRestoreError: The system would not put an editor's save back.
+        StoreMissingError: Putting it back stopped halfway, and the file is under another name.
+
+    """
+    replaced, placed = sides
+    aside: list[str] = []
+    while (out := came_out.read_bytes()) != replaced:
+        # Kept before it goes back, where another editor may save over it at once.
+        if _keep(path, out):
+            mine.add(_copy(path, out))
+        aside.append(_copy(path, out).name)
+        try:
+            came_out = _patiently(came_out, path)
+        except NameLostError as exc:
+            raise StoreMissingError(catalog_path(kind), exc.kept.name, aside) from exc
+        except FileNotFoundError:
+            break  # an editor took the file away; what it had saved is kept
+        except OSError as exc:
+            raise StoreRestoreError(catalog_path(kind), aside[-1], exc) from exc
+        replaced, placed = placed, out
+    return came_out, aside
 
 
 def _copy(path: Path, held: bytes) -> Path:

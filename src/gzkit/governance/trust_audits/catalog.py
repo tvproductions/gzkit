@@ -1478,13 +1478,7 @@ def _one_state(root: Path) -> _State:
     """
 
     def read() -> _State:
-        try:
-            named = _git(root, "rev-parse", "--verify", "--quiet", "HEAD")
-        except GitUnreadableError:
-            head = None
-        else:
-            # Git exits 1, and says nothing, where the branch has no commit yet.
-            head = named.stdout.strip() if named.returncode in {0, 1} else None
+        head = _head(root)
         saved = saved_files(project_ledger(root))
         entries: dict[str, list[Entry]] = {}
         unread = []
@@ -1654,6 +1648,48 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
         raise GitUnreadableError(msg) from exc
 
 
+def _head(root: Path) -> str | None:
+    """Read the commit the project stands at.
+
+    Returns:
+        Its id, empty where the branch has no commit yet, and None where Git could not say.
+
+    """
+    try:
+        named = _git(root, "rev-parse", "--verify", "--quiet", "HEAD")
+        if named.returncode == 0:
+            return named.stdout.strip()
+        # Git exits 1 and says nothing both where the branch has no commit yet and where its
+        # record is damaged; only in the first does it still name the branch.
+        unborn = named.returncode == 1 and (
+            _git(root, "symbolic-ref", "--quiet", "HEAD").returncode == 0
+        )
+    except GitUnreadableError:
+        return None
+    return "" if unborn else None
+
+
+def _text_at(root: Path, commit: str, path: str) -> str | None:
+    """Read a file as a commit holds it.
+
+    Returns:
+        Its text; None where the commit holds no such file.
+
+    Raises:
+        GitUnreadableError: The commit holds the file and Git could not read it.
+
+    """
+    # `./` reads from the project, which may sit below its repository's root.
+    shown = _git(root, "show", "--no-textconv", f"{commit}:./{path}")
+    if shown.returncode == 0:
+        return shown.stdout
+    listed = _git(root, "ls-tree", "--name-only", commit, "--", f"./{path}")
+    if listed.returncode != 0 or listed.stdout.strip():
+        msg = f"`git show` exited {shown.returncode}: {shown.stderr.strip()}"
+        raise GitUnreadableError(msg)
+    return None
+
+
 def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
     """Read a catalog file's records as a commit holds them; none where it holds no such file.
 
@@ -1664,16 +1700,11 @@ def _entries_at(root: Path, commit: str, path: str) -> list[Entry]:
         GitUnreadableError: The commit holds the file and Git could not read it.
 
     """
-    # `./` reads from the project, which may sit below its repository's root.
-    shown = _git(root, "show", "--no-textconv", f"{commit}:./{path}")
-    if shown.returncode != 0:
-        listed = _git(root, "ls-tree", "--name-only", commit, "--", f"./{path}")
-        if listed.returncode != 0 or listed.stdout.strip():
-            msg = f"`git show` exited {shown.returncode}: {shown.stderr.strip()}"
-            raise GitUnreadableError(msg)
+    text = _text_at(root, commit, path)
+    if text is None:
         return []
     try:
-        held = records_in(shown.stdout, _kind(path))
+        held = records_in(text, _kind(path))
     except json.JSONDecodeError:
         return []
     except ValueError as exc:
@@ -1850,27 +1881,44 @@ class _Tracer:
     def _with_row(self, path: str, clean: str) -> frozenset[int]:
         """Find the commits whose ledger holds the save's row, asking each by itself.
 
-        A commit may leave out rows its parent held, so none is judged by its neighbors.
+        A commit may leave out rows its parent held, so none is judged by its neighbors. Git
+        answers alike for a ledger without the row and for one it could not read, so a ledger
+        without it is shown to be readable first, and one that is not raises.
 
         Returns:
             Their places in the file's history.
+
+        """
+        if (path, clean) not in self._later:
+            place = {step.commit: index for index, step in enumerate(self._steps(path))}
+            found: set[str] = set()
+            for commits in batched(place, _COMMITS_ASKED, strict=False):
+                having = self._ledgers_holding(f'"ts":"{clean}"', commits)
+                without = set(commits) - having
+                for commit in without - self._ledgers_holding("", without):
+                    _text_at(self._root, commit, self._ledger)  # empty, absent, or it raises
+                found |= having
+            self._later[path, clean] = frozenset(place[commit] for commit in found)
+        return self._later[path, clean]
+
+    def _ledgers_holding(self, text: str, commits: Collection[str]) -> set[str]:
+        """Find which commits' ledgers have a line with a text in it; empty is in every line.
+
+        Returns:
+            The commits; one left out may also have a ledger Git could not read.
 
         Raises:
             GitUnreadableError: Git could not search them.
 
         """
-        if (path, clean) not in self._later:
-            place = {step.commit: index for index, step in enumerate(self._steps(path))}
-            ask = ("grep", "-l", "-F", "-e", f'"ts":"{clean}"')
-            found: set[int] = set()
-            for commits in batched(place, _COMMITS_ASKED, strict=False):
-                read = _git(self._root, *ask, *commits, "--", self._ledger)
-                if read.returncode not in {0, 1}:
-                    msg = f"`git grep` exited {read.returncode}: {read.stderr.strip()}"
-                    raise GitUnreadableError(msg)
-                found.update(place[line.split(":", 1)[0]] for line in read.stdout.splitlines())
-            self._later[path, clean] = frozenset(found)
-        return self._later[path, clean]
+        if not commits:
+            return set()
+        ask = ("grep", "-l", "-F", "-e", text)
+        read = _git(self._root, *ask, *sorted(commits), "--", self._ledger)
+        if read.returncode not in {0, 1}:
+            msg = f"`git grep` exited {read.returncode}: {read.stderr.strip()}"
+            raise GitUnreadableError(msg)
+        return {line.split(":", 1)[0] for line in read.stdout.splitlines()}
 
     def _placed(self, path: str, asked: _Question) -> _Placed:
         """Place a file's commits against the last clean save, each side of a merge by itself.
