@@ -2,7 +2,7 @@
 
 # The taxonomy, specified
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
 It covers 51 records and 530 fields: 313 are built, 217 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
@@ -61,7 +61,7 @@ Each record also names its **kind**, because 15289 clause 7 asks more of some ki
 
 A glossary is asked of most kinds and met once, by the [glossary](control.md#glossary-term). It is not built, and the requirements model § 13 holds the words until it is.
 
-**How long it is kept (proposed).** 15289 6.3 requires a rule, and there was none. The ledger, receipts, decisions, rulings, requirements and release records are kept for the life of the project. Nothing is deleted because it was replaced. Other working output may go once the record that rests on it holds what it showed.
+**How long it is kept.** 15289 6.3 requires a rule. gzkit's history is kept for good: see [how long things are kept](standing-rules.md#how-long-things-are-kept).
 
 ## How to read a field
 
@@ -93,7 +93,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 
 **Not specified here**, because they are not records of work: the session handoff and the decision to resume from one, a research session's record, an airlock crossing, and the ledger's marks that a file save began and ended.
 
-**New kinds of id.** `TRL-`, `RSK-` and `RET-` are proposed. The requirements model's table of kinds changes only by ruling.
+**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). The requirements model's table of kinds does not have them yet.
 
 ## Words that mean something else in the standards
 
@@ -103,9 +103,8 @@ These pages are **aligned with** the standards below. They claim no conformance.
 | [work package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | a container of orders | the smallest planned unit of work |
 | [task](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | one commit | an action inside a process |
 | operator | the person who decides | whoever runs the system; ours is nearest the *acquirer* |
-| accepted | *ready for the operator to decide* | the customer has accepted it |
 
-The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, and the operator's *proceed* is the acceptance.
+An order that waited for the operator was called `accepted`, where the standards mean that the customer has accepted it. It is called `ready` now, and the operator's *proceed* is the acceptance (operator, 2027-01-01; not built).
 
 ## Every record
 
@@ -122,7 +121,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [External boundary](what-must-be-true.md#external-boundary) | [its slug, written `external:<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/externals.json` | 3 | 2 | 0 |
 | [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 7 | 0 |
 | [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 1 | 0 |
-| [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 4 | 0 |
+| [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md`, once completed; no second one is written | 3 | 4 | 0 |
 | [Feature package](work.md#feature-package-record) | [`FP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/feature_packages.json` | 0 | 8 | 0 |
 | [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 10 | 0 |
 | [Repair package](work.md#repair-package-record) | [`RP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 12 | 5 | 0 |
@@ -139,12 +138,12 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Dispatch](control.md#dispatch) | [`D-<16 hex>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 6 | 0 |
 | [Review](control.md#review) | [its receipt's digest](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 21 | 2 | 0 |
 | [Final inspection](control.md#final-inspection) | [`<order-id>/final`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 2 | 4 | 0 |
-| [Trial](control.md#trial) | [`TRL-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | written out inside its order; each result on the ledger | 0 | 7 | 0 |
+| [Trial](control.md#trial) | [`TRL-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | written out inside its order; each result on the ledger | 0 | 7 | 0 |
 | [Trial result](control.md#trial-result) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 7 | 0 |
 | [Proof](control.md#proof) | [its id on the ledger](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 5 | 4 | 0 |
 | [Departure](control.md#departure) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package, with the operator's words on the ledger | 7 | 2 | 0 |
 | [Alteration](control.md#alteration) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package | 3 | 0 | 0 |
-| [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 8 | 0 |
+| [Risk](control.md#risk) | [`RSK-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 8 | 0 |
 | [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
 | [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 3 | 0 |
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 9 | 0 |
@@ -160,5 +159,5 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 1 | 0 |
 | [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 14 | 0 |
 | [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 11 | 0 |
-| [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 10 | 0 |
+| [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 10 | 0 |
 | [Baseline](release.md#baseline) | [the id of the act that fixed it](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 0 | 0 |

@@ -2,7 +2,7 @@
 
 # Release
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** What ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. What ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Release package](#release-package) · [Release record](#release-record) · [Retirement record](#retirement-record) · [Baseline](#baseline)
 
@@ -72,7 +72,7 @@ What was shipped, exactly.
 Something a user could rely on, taken out of service for good: what, why, and what to use in its place.
 
 - **In the standards:** Disposal record (15289 9.3); user notification (15289 10.68); disposal (14764 7.2.4, 12207 6.4.14.3). **Kind:** record and notice.
-- **Id:** `RET-nnnn-<slug>` (proposed). **Kept in:** the ledger.
+- **Id:** `RET-nnnn-<slug>`. **Kept in:** the ledger.
 - **States:** announced, then retired.
 - **Approved by:** operator.
 - **Ends when:** the release that removes it.

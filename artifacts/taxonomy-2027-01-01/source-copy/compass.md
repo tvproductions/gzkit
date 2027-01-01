@@ -62,7 +62,7 @@ The [specification](README.md) covers @@RECORDS@@ kinds of record and @@FIELDS@@
 | Ruled by the operator, not built | @@RULED@@ |
 | Proposed, waiting for a ruling | @@PROPOSED@@ |
 
-It is being ruled in six groups:
+It was ruled in six groups:
 
 | Group | State |
 |---|---|
@@ -71,10 +71,10 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and so is everything else taken from IEEE 1012. and so are the five things taken from IEEE 730 |
-| 6. Words and limits | waits for the operator |
+| Integrity levels, and what IEEE 1012 and 730 add | ruled |
+| 6. Words and limits | ruled |
 
-After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
+Next: settle the decisions still on the [waiting list](waiting-list.md), the five gates first, and put the specification in force. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
 ## Decided, and not yet in the specification
 
@@ -86,6 +86,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **Every part of the specification is ruled.** With the last group: serious repairs come to the operator and ordinary ones close on a reviewer, the drydock's review limits stay, and an order that waits for the operator is called `ready` | *"approve group 6"* |
 | 2027-01-01 | **The sweep checks that rulings were carried out,** with four more things taken from IEEE 730. It was evaluated the same day | *"yes, approve all five"* |
 | 2027-01-01 | **The last eleven things taken from IEEE 1012.** Among them: the first review confirms the level, recorded output goes into Git, and the sweep asks what changed outside | *"yes, approve"* |
 | 2027-01-01 | **A handoff hunts for decisions that were missed.** It reads the session's transcript again, and each missed decision is recorded with what caught it, and reported. These habits were left behind when gzkit took up the airlineops-next way earlier the same day | *"everything that Airline Ops Next does to capture and report on missed prior decisions didn't seem to get included"* |

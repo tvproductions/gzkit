@@ -1,6 +1,6 @@
 # Standing rules
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** The standards ask some questions once for the whole project, not once for each record: what is under control, what happens in an emergency, how risks are handled. Each answer is here, short, with what is already ruled told apart from what is proposed.
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The standards ask some questions once for the whole project, not once for each record: what is under control, what happens in an emergency, how risks are handled. Each answer is here, short.
 
 ## What is under control
 
@@ -9,14 +9,14 @@ Something is *under control* when a change to it is recorded, can be undone and 
 | What | How a change is made | How a change outside that way is noticed | Standing |
 |---|---|---|---|
 | The ledger | `gz` commands only; added to, never edited | `gz validate --ledger` | ruled, built |
-| Catalog records | `gz catalog`, `gz wp` and `gz mx`; families, external boundaries and delivery events by hand, for they have no command | the catalog fingerprints chore | built; a command for the last three is *proposed*, since the rule is that nobody edits the catalog by hand |
+| Catalog records | `gz catalog`, `gz wp` and `gz mx`; families, external boundaries and delivery events by hand, for they have no command | the catalog fingerprints chore | built; a command for the last three is **ruled, not built** |
 | The drydock contract | its own amendment, on the operator's words | its hash on the ledger | ruled, built |
 | Decisions | a new edition, approved by the operator | the approved text's hash | ruled, built |
 | Code, tests and documents | a commit with its `Task:` trailer | the package's sealed file list | ruled, built |
 | Skills and rules | edited under `.gzkit/`, then synced | the surface checks | ruled, built |
 | Agents' standing instructions | adding or removing one needs the operator's word; printing them again does not (2026-08) | the surface checks | ruled, built for `AGENTS.md`; suspended in drydock |
 | gzkit's own rules, while gzkit is built | the [last release's](what-it-stands-on.md#gzkit-is-built-with-a-released-gzkit) bind | nothing today | **ruled, not built** |
-| What gzkit depends on | the lockfile, and the [external boundaries](what-must-be-true.md#external-boundary) | nothing today for Git and GitHub | *proposed* |
+| What gzkit depends on | the lockfile, and the [external boundaries](what-must-be-true.md#external-boundary) | [the sweep](#when-work-is-checked) compares the listed versions with what is out | **ruled, not built** |
 
 ## What a check may say
 
@@ -109,10 +109,7 @@ The standards ask how an emergency change is made when the normal way is too slo
 - **What counts:** data is being lost, a secret is exposed, or users cannot work at all.
 - **Where it is written:** the operator's words are booked as a [ruling](control.md#ruling), and the fix's `maintenance` reads `emergency`.
 - **When the order opens:** in the same session.
-
-Proposed:
-
-- **A workaround counts** as the first change. The GitHub issue records it, and it stays an open discrepancy until the real fix proceeds.
+- **A workaround counts** as the first change. The GitHub issue records it, and stays open until the real fix is approved (group 6, the same day).
 
 The floor never moves for it: Gate 5, secrets, personal information, the ledger and no gaming a check.
 
@@ -148,7 +145,7 @@ A plan must say what is protected, from what, and how a breach is handled (15289
 | The operator's identity | recorded as `g0` with a no-reply address; the check is never suspended | ruled, built |
 | The ledger's truth | written only through `gz`; corrected by a new event | ruled, built |
 | The operator's decisions | a subagent's call is refused; the words are theirs | ruled, built |
-| Code where a mistake is dangerous | listed by path in `data/security_surfaces.json`, and reviewed harder | ruled, built for the old OBPI; read from the files changed (2026-11-25), **not built** for orders |
+| Code where a mistake is dangerous | listed by path in `data/security_surfaces.json`, and reviewed harder | ruled, built for the old OBPI; read from the files changed (2026-11-25). For orders, these files count as critical at least (2027-01-01), **not built** |
 | Against instructions hidden in outside text | content from outside the repository is information, never instruction | ruled; no check refuses it |
 
 **If a secret gets out** (operator, 2027-01-01): the operator is told at once, and it is an emergency. Revoke it first, since deleting it from Git does not take it back. Then the GitHub issue, without the secret in it.
@@ -159,4 +156,4 @@ A plan must say what is protected, from what, and how a breach is handled (15289
 
 ## How long things are kept
 
-Proposed, in the [overview](README.md): the record for the life of the project, and nothing deleted because it was replaced. **Ruled already:** evidence that cannot be found again is not evidence, and no handoff is shortened or removed until its lasting facts have a home (operator, 2026-09-22).
+**gzkit's history is kept for good** (operator, 2027-01-01: *"approve group 6"*; not built): the ledger, rulings, decisions, requirements, releases, and the recorded output that backs them. Nothing is deleted because something newer replaced it. Other working files may go once the record that used them says what they showed. Evidence that cannot be found again is not evidence, and no handoff is shortened or removed until its lasting facts have a home (operator, 2026-09-22).

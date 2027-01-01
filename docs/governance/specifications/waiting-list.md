@@ -43,10 +43,6 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
-## Being worked out now: group 6
-
-The last group: words, limits and loose ends. It was fitted to what was ruled on 2027-01-01, and waits for the operator: https://gzkit.org/rulings/group-6-words-and-limits/. It holds one conflict. On 2026-12-06 the operator ruled that in normal service a repair order closes on the independent reviewer, without Gate 5 (W79, *“A”*). Since then, no integrity level lets work skip the operator, and some repairs will be critical or catastrophic.
-
 ## Loose ends
 
 | What | Why it matters | Next |
@@ -56,7 +52,7 @@ The last group: words, limits and loose ends. It was fitted to what was ruled on
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
 | 1,269 recorded outputs that the ledger cites were not found, and 835 more are on one Mac (`DSC-0027`) | Nobody can look at that evidence again | Look on the other machines; then keep such output in Git |
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
-| The requirements model still says some things this specification has changed | Two pages would disagree | Amend it when this is put in force |
+| Older pages still say some things this specification has changed: the requirements model, the charter's gate definitions, and the drydock contract on normal service | Two pages would disagree. The latest: all three say that every repair closes without Gate 5 in normal service | Amend them when this is put in force |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
 | Nothing says what support a user can expect, such as which versions get fixes | It matters once somebody else uses gzkit (730 5.4.4) | Settle before the first outside project |
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
@@ -81,6 +77,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **Group 6, words and limits** | Serious repairs need Gate 5, which narrows W79. The review limits stay, `accepted` becomes `ready`, history is kept for good, and ten loose ends. | *“approve group 6”* | 2027-01-01 | [normal service](moves-and-roles.md#normal-service), [order](work.md#order-work-order-and-repair-order) and [standing rules](standing-rules.md) | 2027-01-01 |
 | | **What IEEE 730 offers** | It was evaluated, and five things were taken from it. | *“yes, approve all five”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked), [review](control.md#review), [Gate 5](control.md#gate-5-decision) and [order](work.md#order-work-order-and-repair-order) | 2027-01-01 |
 | | **What was left of IEEE 1012** | Eleven additions, listed at https://gzkit.org/rulings/ieee-1012-what-is-left/. | *“yes, approve”* | 2027-01-01 | [review](control.md#review), [trial](control.md#trial), [receipt](control.md#receipt), [github issue](control.md#github-issue), [order](work.md#order-work-order-and-repair-order), [release package](release.md#release-package) and [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Checks made during the work** | It was open again. None during the build. Serious work is asked four questions before it and at the end, and one sweep runs between minor releases. | *“My intention is to run between minor releases.”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |

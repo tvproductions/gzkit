@@ -2,7 +2,7 @@
 
 # Control
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Glossary term](#glossary-term) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
 
@@ -273,8 +273,8 @@ The last check before the operator decides: the record is whole, and the work ma
 | `order` | the order inspected | id | yes | 15289 10.17 | ruled, built |
 | `inspection` | the review record that holds the inspector, the findings and the verdict | id | yes | 15289 10.17 | ruled, built |
 | `record_complete` | whether the order's record is complete, item by item | list | yes | 15289 10.17 | **ruled, not built** |
-| `requirements_met` | whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance | list | yes | 15289 10.17 | **ruled, not built** |
-| `matches_record` | whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance | list | yes | 15289 10.17 | **ruled, not built** |
+| `requirements_met` | whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` when the order is marked ready | list | yes | 15289 10.17 | **ruled, not built** |
+| `matches_record` | whether the files changed are the files allowed, and each change has a task; filled in by `gz` when the order is marked ready | list | yes | 15289 10.17 | **ruled, not built** |
 | `tags_cleared` | whether everything switched off is back on | list | yes, or *none hung* | ours | **ruled, not built** |
 
 The inspector is ruled to check that the record is complete, the tags cleared and the surfaces restored (K14). Nothing records what they found on each, only the verdict. The four answers are now written down (operator, 2027-01-01; not built). **What makes a record complete:** the four parts, the approved fix, a task for each commit, an entry for each task, a proof and trial result for each requirement, the closing review, and every stop and discrepancy answered.
@@ -284,7 +284,7 @@ The inspector is ruled to check that the record is complete, the tags cleared an
 The order's own demonstration, in a real setting, that the work is done.
 
 - **In the standards:** Test case and its result (29119-3 8.3.3, 8.9); acceptance procedure (15289 10.61). **Kind:** procedure.
-- **Id:** `TRL-nnnn-<slug>` (proposed). **Kept in:** written out inside its order; each result on the ledger.
+- **Id:** `TRL-nnnn-<slug>`. **Kept in:** written out inside its order; each result on the ledger.
 - **States:** planned, then a result for each place: `passed`, `failed` or `blocked`.
 - **Approved by:** operator, with its order.
 - **Ends when:** every place passed on the final code.
@@ -399,11 +399,11 @@ A planned change of shape, approved before the work and accounted for after it.
 Something that could go wrong, where it was found, and what answers it.
 
 - **In the standards:** Risk record (15289 9.3); risk profile (16085 6.4.3.3). **Kind:** record.
-- **Id:** `RSK-nnnn-<slug>` (proposed). **Kept in:** the ledger *(proposed)*.
+- **Id:** `RSK-nnnn-<slug>`. **Kept in:** the ledger.
 - **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` once it can no longer happen. One whose answer is retired is open again.
 - **Approved by:** none to raise one; the operator alone accepts one.
 - **Ends when:** it can no longer happen; one that comes true becomes a GitHub issue.
-- **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*.
+- **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|

@@ -152,7 +152,7 @@
    }
   ],
   "states": "none",
-  "closes": "the operator retires it once it holds no live capability (proposed)",
+  "closes": "the operator retires it once it holds no live capability",
   "links": "holds capabilities",
   "notes": "",
   "example": null,
@@ -210,7 +210,7 @@
    }
   ],
   "states": "none",
-  "closes": "the operator retires it once every outcome is released or withdrawn (proposed)",
+  "closes": "the operator retires it once every outcome is released or withdrawn",
   "links": "in one family; holds outcomes",
   "notes": "",
   "example": null,
@@ -755,9 +755,9 @@
    }
   ],
   "states": "none",
-  "closes": "the operator retires it once no outcome names it (proposed)",
+  "closes": "the operator retires it once no outcome names it",
   "links": "outcomes name it in `depends_on`",
-  "notes": "Built, and empty: Git, GitHub and the agents' own tools are all used and none is listed.",
+  "notes": "Built, and empty: Git, GitHub and the agents' own tools are all used and none is listed.\n\n**Git, GitHub and the agents' tools are listed, with the versions gzkit is known to work with** (operator, 2027-01-01: *\"approve group 6\"*; not built). [The sweep](standing-rules.md#when-work-is-checked) compares them with what is out now.",
   "example": null,
   "type": "record",
   "approve": "operator; ruled, not built"
@@ -1118,7 +1118,7 @@
   "purpose": "The whole of how gzkit is built, and whose worries it answers.",
   "counterpart": "Architecture description (42010 6.1, 15289 10.58)",
   "idf": "one for the product",
-  "home": "`docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)*",
+  "home": "`docs/governance/hexagonal-architecture.md`, once completed; no second one is written",
   "fields": [
    {
     "name": "subject",
@@ -1861,15 +1861,15 @@
     "name": "carried_tags",
     "holds": "tags still hung, each with the GitHub issue that holds it",
     "type": "list",
-    "required": "at acceptance, may be empty",
+    "required": "when marked ready, may be empty",
     "standard": "",
     "standing": "R"
    },
    {
     "name": "readiness",
-    "holds": "whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed*",
+    "holds": "whether every condition was met. An order that a stopping exit ended is marked `ready` without it, and can never then *proceed*",
     "type": "yes/no",
-    "required": "at acceptance",
+    "required": "when marked ready",
     "standard": "",
     "standing": "R"
    },
@@ -1882,10 +1882,10 @@
     "standing": "R"
    }
   ],
-  "states": "`opened → frozen → commenced → accepted → closed`; *continue* goes from `accepted` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed",
-  "closes": "Gate 5, on the operator's words; in normal service a repair order closes on an independent reviewer's confirmation",
+  "states": "`opened → frozen → commenced → ready → closed`; *continue* goes from `ready` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed",
+  "closes": "Gate 5, on the operator's words. In normal service a repair order at negligible or marginal closes on an independent reviewer's confirmation; one at critical or catastrophic needs Gate 5",
   "links": "listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection",
-  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).\n\n**The promises it could break** (operator, 2027-01-01: *\"yes, approve\"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).\n\n**Earlier lessons come first** (operator, 2027-01-01: *\"yes, approve all five\"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).",
+  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses to mark **any** order `ready` until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, at commencement and when it is marked `ready` are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes it and who marks it `ready` is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).\n\n**The promises it could break** (operator, 2027-01-01: *\"yes, approve\"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).\n\n**Earlier lessons come first** (operator, 2027-01-01: *\"yes, approve all five\"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).\n\n**`ready` means it waits for the operator** (operator, 2027-01-01: *\"approve group 6\"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.",
   "example": "{\n  \"id\": \"RO-0042-stamp-import\",\n  \"goal\": \"The stamp generator imports again on every supported system.\",\n  \"scope_includes\": [\"the stamp generator\", \"the hook that calls it\"],\n  \"scope_excludes\": [\"every other generator\", \"Git older than 2.44\"],\n  \"requirements\": [\"FIX-0042-stamp-import\"],\n  \"tasks\": [\"TASK-000117-restore-the-path\", \"TASK-000118-restore-the-hook\"],\n  \"trials\": [\n    {\n      \"id\": \"TRL-0042-import-from-a-fresh-clone\",\n      \"objective\": \"A new user can commit straight after installing.\",\n      \"shows\": [\"FIX-0042-stamp-import\"],\n      \"given\": \"A fresh clone, with nothing installed.\",\n      \"do\": \"Install gzkit and make one commit.\",\n      \"expect\": \"The commit lands with its stamp, and no import error is printed.\",\n      \"where\": [\"macOS, current Git\", \"Windows, current Git\", \"Linux, Git 2.44 and current\"]\n    }\n  ],\n  \"stops\": [\"A caller outside the scope needs the old name.\"],\n  \"assumptions\": [\"No released version imports the old path.\"],\n  \"procedure\": \"Restore the path, then the hook. One commit for each task.\"\n}",
   "type": "plan",
   "approve": "operator"
@@ -3365,7 +3365,7 @@
    },
    {
     "name": "requirements_met",
-    "holds": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance",
+    "holds": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` when the order is marked ready",
     "type": "list",
     "required": "yes",
     "standard": "15289 10.17",
@@ -3373,7 +3373,7 @@
    },
    {
     "name": "matches_record",
-    "holds": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance",
+    "holds": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` when the order is marked ready",
     "type": "list",
     "required": "yes",
     "standard": "15289 10.17",
@@ -3402,7 +3402,7 @@
   "title": "Trial",
   "purpose": "The order's own demonstration, in a real setting, that the work is done.",
   "counterpart": "Test case and its result (29119-3 8.3.3, 8.9); acceptance procedure (15289 10.61)",
-  "idf": "`TRL-nnnn-<slug>` (proposed)",
+  "idf": "`TRL-nnnn-<slug>`",
   "home": "written out inside its order; each result on the ledger",
   "fields": [
    {
@@ -3796,8 +3796,8 @@
   "title": "Risk",
   "purpose": "Something that could go wrong, where it was found, and what answers it.",
   "counterpart": "Risk record (15289 9.3); risk profile (16085 6.4.3.3)",
-  "idf": "`RSK-nnnn-<slug>` (proposed)",
-  "home": "the ledger *(proposed)*",
+  "idf": "`RSK-nnnn-<slug>`",
+  "home": "the ledger",
   "fields": [
    {
     "name": "id",
@@ -3878,7 +3878,7 @@
   ],
   "states": "worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` once it can no longer happen. One whose answer is retired is open again",
   "closes": "it can no longer happen; one that comes true becomes a GitHub issue",
-  "links": "found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*",
+  "links": "found in one piece of work; answered by controls, decisions or requirements, which do not name it back",
   "notes": "Ruled 2027-01-01 (operator: *\"yes, add the risk record in that form\"*), and not built. The types, ruled the same day (operator: *\"do this: I recommend starting with the four. Adding a type later takes only a ruling from you.\"*):\n\n| Type | What is harmed |\n|---|---|\n| `record` | what gzkit says happened is wrong or lost |\n| `user-work` | someone's work is broken, lost or blocked |\n| `secret` | something private gets out |\n| `authority` | something is decided that was the operator's to decide |\n\nA risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. Risks now have a register, and no number is kept on any of them.\n\n**How bad, and not how likely** (operator, 2027-01-01: *\"A\"*, chosen over scoring both and over words alone). `severity` is one of the [four levels](standing-rules.md#how-hard-to-check), so the Gate 5 page can show the worst first. IEEE 1012 and 16085 also ask how likely a risk is. That would be an agent's guess that looks like a measurement, so it is not stored. Likelihood comes from evidence instead: a part with [three failures of one kind](standing-rules.md#when-a-part-keeps-going-wrong) on record is brought to the operator.\n\n**The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?\n\n**Left out on purpose:** likelihood and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.",
   "example": null,
   "type": "record",
@@ -5336,7 +5336,7 @@
   "title": "Retirement record",
   "purpose": "Something a user could rely on, taken out of service for good: what, why, and what to use in its place.",
   "counterpart": "Disposal record (15289 9.3); user notification (15289 10.68); disposal (14764 7.2.4, 12207 6.4.14.3)",
-  "idf": "`RET-nnnn-<slug>` (proposed)",
+  "idf": "`RET-nnnn-<slug>`",
   "home": "the ledger",
   "fields": [
    {

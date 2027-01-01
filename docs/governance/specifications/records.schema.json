@@ -2441,7 +2441,7 @@
             "null"
           ],
           "description": "tags still hung, each with the GitHub issue that holds it",
-          "x-required": "at acceptance, may be empty",
+          "x-required": "when marked ready, may be empty",
           "x-standing": "ruled-built"
         },
         "readiness": {
@@ -2449,8 +2449,8 @@
             "boolean",
             "null"
           ],
-          "description": "whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed*",
-          "x-required": "at acceptance",
+          "description": "whether every condition was met. An order that a stopping exit ended is marked `ready` without it, and can never then *proceed*",
+          "x-required": "when marked ready",
           "x-standing": "ruled-built"
         },
         "words": {
@@ -5485,7 +5485,7 @@
         "requirements_met": {
           "type": "array",
           "minItems": 1,
-          "description": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance",
+          "description": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` when the order is marked ready",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.17"
@@ -5493,7 +5493,7 @@
         "matches_record": {
           "type": "array",
           "minItems": 1,
-          "description": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance",
+          "description": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` when the order is marked ready",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.17"

@@ -2,10 +2,10 @@
 
 # Coverage
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
 
 - **Met:** a gzkit record or page does that job today.
-- **Specified:** these pages now say what it must hold, and it is not yet in use. Some of it waits for the operator's ruling, and some for the build.
+- **Specified:** these pages now say what it must hold, and it is not yet in use. It waits for the build.
 - **Not needed:** with the reason.
 - **Missing:** nothing says what it must be. The aim is none.
 
@@ -13,7 +13,7 @@ Each is a judgment, and none is a claim of conformance.
 
 ## What was missing, and where it is now
 
-The first count found these with no home. Each is now specified. **None is in use yet.** Parts of the architecture description, the external boundary and the ruling exist already. The risk record, the emergency rule, the external boundary and the architecture description are ruled; the rest is proposed.
+The first count found these with no home. Each is now specified. **None is in use yet.** Parts of the architecture description, the external boundary and the ruling exist already. The risk record, the emergency rule, the external boundary and the architecture description came first, and all of it is ruled.
 
 | What was missing | Where the standards ask | Now specified as |
 |---|---|---|

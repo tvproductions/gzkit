@@ -59,7 +59,7 @@ Each record also names its **kind**, because 15289 clause 7 asks more of some ki
 
 A glossary is asked of most kinds and met once, by the [glossary](control.md#glossary-term). It is not built, and the requirements model § 13 holds the words until it is.
 
-**How long it is kept (proposed).** 15289 6.3 requires a rule, and there was none. The ledger, receipts, decisions, rulings, requirements and release records are kept for the life of the project. Nothing is deleted because it was replaced. Other working output may go once the record that rests on it holds what it showed.
+**How long it is kept.** 15289 6.3 requires a rule. gzkit's history is kept for good: see [how long things are kept](standing-rules.md#how-long-things-are-kept).
 
 ## How to read a field
 
@@ -91,7 +91,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 
 **Not specified here**, because they are not records of work: the session handoff and the decision to resume from one, a research session's record, an airlock crossing, and the ledger's marks that a file save began and ended.
 
-**New kinds of id.** `TRL-`, `RSK-` and `RET-` are proposed. The requirements model's table of kinds changes only by ruling.
+**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). The requirements model's table of kinds does not have them yet.
 
 ## Words that mean something else in the standards
 
@@ -101,9 +101,8 @@ These pages are **aligned with** the standards below. They claim no conformance.
 | [work package]({{H}}) | a container of orders | the smallest planned unit of work |
 | [task]({{H}}) | one commit | an action inside a process |
 | operator | the person who decides | whoever runs the system; ours is nearest the *acquirer* |
-| accepted | *ready for the operator to decide* | the customer has accepted it |
 
-The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, and the operator's *proceed* is the acceptance.
+An order that waited for the operator was called `accepted`, where the standards mean that the customer has accepted it. It is called `ready` now, and the operator's *proceed* is the acceptance (operator, 2027-01-01; not built).
 
 ## Every record
 

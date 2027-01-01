@@ -2,7 +2,7 @@
 
 # Work
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** The packages, orders and tasks that build something new or restore something, and the chores that repeat. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The packages, orders and tasks that build something new or restore something, and the chores that repeat. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Feature package](#feature-package-record) · [Work package](#work-package-record) · [Repair package](#repair-package-record) · [Return to service package](#return-to-service-package-record) · [Order: work order and repair order](#order-work-order-and-repair-order) · [Task](#task-record) · [Chore](#chore) · [Chore run](#chore-run)
 
@@ -125,9 +125,9 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 
 - **In the standards:** An agreement to do stated work (15289 10.12, 15288 6.1.1.3) with a plan (15289 7.3). **Kind:** plan.
 - **Id:** `WO-nnnn-<slug>`, `RO-nnnn-<slug>`. **Kept in:** `data/catalog/orders.json`; its moves on the ledger.
-- **States:** `opened → frozen → commenced → accepted → closed`; *continue* goes from `accepted` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed.
+- **States:** `opened → frozen → commenced → ready → closed`; *continue* goes from `ready` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed.
 - **Approved by:** operator.
-- **Ends when:** Gate 5, on the operator's words; in normal service a repair order closes on an independent reviewer's confirmation.
+- **Ends when:** Gate 5, on the operator's words. In normal service a repair order at negligible or marginal closes on an independent reviewer's confirmation; one at critical or catastrophic needs Gate 5.
 - **Linked to:** listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -153,15 +153,17 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |
 | `declared_controls` | the controls it adds or changes | list | at the freeze, may be empty | ours | ruled, built |
 | `no_isolation` | why nothing needed switching off | text | at commencement, when no tag is hung | ours | ruled, built |
-| `carried_tags` | tags still hung, each with the GitHub issue that holds it | list | at acceptance, may be empty | ours | ruled, built |
-| `readiness` | whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed* | yes/no | at acceptance | ours | ruled, built |
+| `carried_tags` | tags still hung, each with the GitHub issue that holds it | list | when marked ready, may be empty | ours | ruled, built |
+| `readiness` | whether every condition was met. An order that a stopping exit ended is marked `ready` without it, and can never then *proceed* | yes/no | when marked ready | ours | ruled, built |
 | `words` | the operator's words at each act that is theirs: opening, and the freeze of a repair order. A work order's freeze refuses them today | text | at each | 15289 9.2 | ruled, built |
 
-Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).
+Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses to mark **any** order `ready` until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, at commencement and when it is marked `ready` are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes it and who marks it `ready` is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).
 
 **The promises it could break** (operator, 2027-01-01: *"yes, approve"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).
 
 **Earlier lessons come first** (operator, 2027-01-01: *"yes, approve all five"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).
+
+**`ready` means it waits for the operator** (operator, 2027-01-01: *"approve group 6"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.
 
 An example, invented:
 

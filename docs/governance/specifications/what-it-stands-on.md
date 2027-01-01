@@ -2,7 +2,7 @@
 
 # What it stands on
 
-**Status: DRAFT, 2027-01-01. Everything here is ruled.** The other pages say what each record holds. This one says what the whole rests on, so that no page is read without it. Most of it was decided in 2026 and missing here until 2027-01-01; see the [waiting list](waiting-list.md).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** The other pages say what each record holds. This one says what the whole rests on, so that no page is read without it. Most of it was decided in 2026 and missing here until 2027-01-01; see the [waiting list](waiting-list.md).
 
 ## The charter
 

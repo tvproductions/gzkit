@@ -2,7 +2,7 @@
 
 # What must be true
 
-**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Product requirements document](#product-requirements-document) · [Family](#family) · [Capability](#capability) · [Outcome](#outcome) · [Outcome specification](#outcome-specification) · [Catalog requirement](#catalog-requirement) · [Acceptance criterion](#acceptance-criterion) · [Scenario file](#scenario-file) · [External boundary](#external-boundary) · [Repair requirement](#repair-requirement) · [Architecture decision](#architecture-decision) · [Architecture description](#architecture-description)
 
@@ -40,7 +40,7 @@ One area of responsibility, so that capabilities have one place each.
 - **Id:** three letters, `SES`. **Kept in:** `data/catalog/families.json`.
 - **States:** none.
 - **Approved by:** operator.
-- **Ends when:** the operator retires it once it holds no live capability (proposed).
+- **Ends when:** the operator retires it once it holds no live capability.
 - **Linked to:** holds capabilities.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -59,7 +59,7 @@ A named group of outcomes. It carries no work.
 - **Id:** `SES1`. **Kept in:** `data/catalog/capabilities.json`.
 - **States:** none.
 - **Approved by:** operator.
-- **Ends when:** the operator retires it once every outcome is released or withdrawn (proposed).
+- **Ends when:** the operator retires it once every outcome is released or withdrawn.
 - **Linked to:** in one family; holds outcomes.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -206,7 +206,7 @@ Something outside gzkit that an outcome depends on.
 - **Id:** its slug, written `external:<slug>`. **Kept in:** `data/catalog/externals.json`.
 - **States:** none.
 - **Approved by:** operator; ruled, not built.
-- **Ends when:** the operator retires it once no outcome names it (proposed).
+- **Ends when:** the operator retires it once no outcome names it.
 - **Linked to:** outcomes name it in `depends_on`.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -218,6 +218,8 @@ Something outside gzkit that an outcome depends on.
 | `on_failure` | what gzkit does when it is missing or fails | text | yes | 15289 10.28 | **ruled, not built** |
 
 Built, and empty: Git, GitHub and the agents' own tools are all used and none is listed.
+
+**Git, GitHub and the agents' tools are listed, with the versions gzkit is known to work with** (operator, 2027-01-01: *"approve group 6"*; not built). [The sweep](standing-rules.md#when-work-is-checked) compares them with what is out now.
 
 ## Repair requirement
 
@@ -292,7 +294,7 @@ Ruled 2026-11-08 and built, and no decision is written in this form yet. One dec
 The whole of how gzkit is built, and whose worries it answers.
 
 - **In the standards:** Architecture description (42010 6.1, 15289 10.58). **Kind:** description.
-- **Id:** one for the product. **Kept in:** `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)*.
+- **Id:** one for the product. **Kept in:** `docs/governance/hexagonal-architecture.md`, once completed; no second one is written.
 - **States:** current, by edition.
 - **Approved by:** operator; ruled, not built.
 - **Ends when:** never; a new edition replaces it.
