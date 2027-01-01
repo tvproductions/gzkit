@@ -20,20 +20,20 @@ In normal service an independent reviewer's confirmation closes a Repair Order, 
 
 ## 2. What it must say before work starts
 
-The operator ruled the contents on 2026-10-25 (*"A"*): the order's specification is a **job order**, *"goal, scope (what may be disconnected), trials that show the work done, structural stops"*, changed only by the operator's change order (R&D, `contractor-kit.md` line 425).
+On 2026-10-25 the operator ruled (*"A"*) what the repair unit then called an RO must say: a **job order**, *"goal, scope (what may be disconnected), trials that show the work done, structural stops"*, changed only by the operator's change order, since renamed a *revision* (R&D, `contractor-kit.md` line 425). That RO is now the **repair package**; the order came later, one level down (`repair-work-organization.md` line 128). The name *job order* was then retired (`contractor-kit.md` line 1324), and the package took four sections in its place, none of them a goal or stops (`RP-0005-work-packages.md` lines 42 and 50).
 
-**All four parts are required before the freeze, and the trials name the systems and versions the repair must work on** (operator, 2027-01-01, asked both together: *"yes, require all four parts before the freeze"*).
+**So the rule for the order is new, and it is this one. All four parts are required before the freeze, and the trials name the systems and versions the repair must work on** (operator, 2027-01-01, asked both together: *"yes, require all four parts before the freeze"*).
 
 | Part | What the ruling says of it | Built |
 |---|---|---|
 | **Goal** | the word alone | `purpose`, *"What the order delivers or restores"* |
 | **Scope** | *"what may be disconnected"*; *"work wholly outside scope is a new job order"* | **No field.** The package's list of files is the nearest thing |
-| **Trials** | *"trials that show the work done"* | **No field** |
+| **Trials** | *"trials that show the work done"* | **No field on the order.** The package's `test_and_inspection` holds *"closing test and dock trial"* |
 | **Structural stops** | the words alone; not defined | **No field** |
 | Starting plan | *"the repairer may reorder or rework within scope, recording each revision"* | `procedure` |
 | Requirements | what the order binds: at least one (K61), each in one live order at a time (K53), listed in its record (RM § 13.1) | On the freeze event, not in the record |
 
-Its remaining fields are its id, its package and its short names (K46, K49).
+Its remaining fields are its id, its package and its short names (K46, K49); the short names are retired (RM § 13.3) and not yet removed.
 
 ### The fields (proposed)
 
@@ -43,7 +43,6 @@ The operator ruled the four parts. The shape below is this draft's proposal, and
 |---|---|---|
 | `id` | `RO-nnnn-<slug>` | yes |
 | `work_package` | its `RP-` id | yes |
-| `aliases` | short names | may be empty |
 | `goal` | one or two sentences: what will work again. Takes the place of `purpose` | yes |
 | `scope.includes` | the parts of gzkit it may change or disconnect | at least one |
 | `scope.excludes` | what it leaves alone, and the systems and versions it does not serve | at least one |
@@ -62,7 +61,6 @@ An illustration, using the repair RO-0008 made. It is not that order's record, a
 {
   "id": "RO-0008-fingerprints-nothing-lost",
   "work_package": "RP-0005-work-packages",
-  "aliases": [],
   "goal": "A catalog file changed outside gz is noticed, traced and handed back for repair.",
   "scope": {
     "includes": ["the catalog fingerprint check", "the hooks that record a session's commits"],
@@ -116,7 +114,7 @@ Work may start only once it is commenced (K57, K116). An accepted, blocked or st
 
 ## 4. Who does what
 
-- **Operator:** initiates the package, opens the order (K52), issues change orders, may lift any stop (K222) and decides Gate 5.
+- **Operator:** initiates the package, opens the order (K52), issues revisions, may lift any stop (K222) and decides Gate 5.
 - **Coordinator:** the session the operator talks to. It performs no work (RP-0012 § Carried from the record).
 - **Craftsman:** repairs and restores. *"The performer of the repair never performs the restoration"* (R&D).
 - **Inspector:** always a separate agent from the performer (R&D). It is dispatched by the runtime, and its findings reach the operator unedited (K236).
@@ -151,7 +149,7 @@ Read together, the rulings give this: a Repair Order is done when **its trials h
 
 ## 9. What does not fit, for the operator to rule
 
-1. **The job order was never built.** Goal, scope, trials and stops were ruled on 2026-10-25. K46 (2026-11-05) made the record thin without mentioning them, and RP-0012 and the requirements model never name the job order. **Ruled 2027-01-01:** all four parts are required before the freeze. Still to build (step 5), and the fields in § 2 await approval.
+1. **The job order was ruled for the package, and only partly kept.** Its name was retired, its trials and plan went into the package's sections, its scope became the file list, and no entry was found that drops the goal or the stops. **Ruled 2027-01-01:** all four parts are required before the freeze. Still to build (step 5), and the fields in § 2 await approval. Trials now have two homes, the package's section and the order, and one must be chosen.
 2. **Nothing asks where the repair must work.** No ruling names systems or versions. **Ruled 2027-01-01:** the trials name them.
 3. **What remains of trials.** The R&D has each job order state its dock trial. K201 (2026-11-22) withdrew the full-strength trial of each order and deferred its checks to the sea trial. It does not say whether the order must still state what shows its own work done. **Ruled 2027-01-01:** it must, and its trials must pass before acceptance. K201's full-strength trial stays with the sea trial.
 4. **Inspection comes after acceptance.** The R&D (C10) has the inspector's final inspection, then the operator's acceptance, *"Gate 5"*, then closed. Built, the order is accepted, then inspected, then closed (K271 and the `wp-order-accept` manpage). K69 refuses a block on an accepted order because *"Final inspection is done"*; as built, it is not. K271 (2026-12-01) chose this: the operator was offered the inspection before acceptance, as its option B, and took option A.
