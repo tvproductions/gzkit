@@ -73,7 +73,8 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| 6. Words and limits | **waiting for the operator** |
+| Integrity levels: the operator's scale of 2026-09-22, matched to IEEE 1012 | **waiting for the operator** |
+| 6. Words and limits | on hold until the levels are ruled |
 
 After that: build what is ruled, pass the sea trial, and return to service.
 
@@ -83,6 +84,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **How hard an order is checked depends on how bad a failure would be,** on the operator's own scale of 2026-09-22, which these pages had missed. Earlier rulings against severity, risk scores and checks during the work are open again, since IEEE 1012 had not been worked in | *"we didn't have IEEE 1012 worked in, so my rulings were premature"*; *"A"* |
 | 2027-01-01 | **A ruling shows whether it was carried out**, and keeps the question with the answer. A reviewer may approve a requirement's wording; only the operator its meaning | *"approve"* (group 5) |
 | 2027-01-01 | **Nothing a user relies on goes without warning.** A retirement covers one thing a user would miss, names the promises it ends, and is announced in an earlier release | *"yes, approve group 4 with that granularity and the added link"* |
 | 2027-01-01 | **Fields are dropped from use, not from tidiness.** What the standards suggested stays in until real work shows it is not needed. Four fields dropped earlier the same day went back. The agent that builds does not run its own trials | *"yes, keep all 29 and put the group 2 fields back"* |
