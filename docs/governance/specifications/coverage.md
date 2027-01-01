@@ -13,7 +13,7 @@ Each is a judgment, and none is a claim of conformance.
 
 ## What was missing, and where it is now
 
-The first count found these with no home. Each is now specified. **None is in use yet.** Parts of the architecture description, the external boundary and the ruling exist already. The risk record and the emergency rule are ruled; the rest is proposed.
+The first count found these with no home. Each is now specified. **None is in use yet.** Parts of the architecture description, the external boundary and the ruling exist already. The risk record, the emergency rule, the external boundary and the architecture description are ruled; the rest is proposed.
 
 | What was missing | Where the standards ask | Now specified as |
 |---|---|---|

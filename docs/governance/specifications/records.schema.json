@@ -360,7 +360,7 @@
           "minItems": 1,
           "description": "for each need, why it is needed and how much it matters",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 5.2.8"
         },
         "quality_needs": {
@@ -392,7 +392,7 @@
           "minItems": 1,
           "description": "what a person meets when it fails or is degraded",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 9.4"
         },
         "left_out": {
@@ -402,7 +402,7 @@
           ],
           "description": "needs considered and not taken, with the reason",
           "x-required": "no",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 9.4"
         },
         "satisfaction": {
@@ -463,7 +463,7 @@
           "type": "boolean",
           "description": "whether it is closed to new capabilities",
           "x-required": "yes",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         }
       }
     },
@@ -679,11 +679,9 @@
         "promise",
         "scope",
         "requirements",
-        "set_check",
         "where",
         "assumptions",
         "scenarios",
-        "acceptance",
         "unknowns"
       ],
       "properties": {
@@ -701,7 +699,7 @@
           "minLength": 1,
           "description": "what will be delivered, for whom, and why",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 7.8"
         },
         "scope": {
@@ -709,7 +707,7 @@
           "minLength": 1,
           "description": "what it will and will not do",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 9.5"
         },
         "requirements": {
@@ -720,27 +718,19 @@
           "x-standing": "ruled-built",
           "x-standard": "29148 5.2.6"
         },
-        "set_check": {
-          "type": "string",
-          "minLength": 1,
-          "description": "that the set is complete, consistent and feasible together",
-          "x-required": "yes",
-          "x-standing": "proposed",
-          "x-standard": "29148 5.2.6"
-        },
         "where": {
           "type": "array",
           "minItems": 1,
           "description": "the systems and versions it must work on",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.5.2.2"
         },
         "assumptions": {
           "type": "array",
           "description": "what is taken to be true",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 5.2.7"
         },
         "scenarios": {
@@ -748,22 +738,14 @@
           "minItems": 1,
           "description": "how the operator will see it work, and see it refuse or fail well",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 9.5"
-        },
-        "acceptance": {
-          "type": "array",
-          "minItems": 1,
-          "description": "what must be true for the operator to accept it",
-          "x-required": "yes",
-          "x-standing": "proposed",
-          "x-standard": "15289 10.2"
         },
         "unknowns": {
           "type": "array",
           "description": "open questions; none may remain at approval",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 5.2.6"
         },
         "commit": {
@@ -816,11 +798,9 @@
         "criteria",
         "kind",
         "method",
-        "where",
         "member_of",
         "derives_from",
         "applies_to",
-        "assumptions",
         "significant",
         "edits"
       ],
@@ -875,15 +855,17 @@
           ],
           "description": "how it is shown: test, demonstration, inspection or analysis",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.5.2.2"
         },
         "where": {
-          "type": "array",
-          "minItems": 1,
+          "type": [
+            "array",
+            "null"
+          ],
           "description": "the systems and versions it must hold on",
-          "x-required": "yes",
-          "x-standing": "proposed",
+          "x-required": "when narrower than its outcome's",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.5.2.2"
         },
         "member_of": {
@@ -907,13 +889,6 @@
           "description": "what it governs, for a quality requirement",
           "x-required": "may be empty",
           "x-standing": "ruled-built"
-        },
-        "assumptions": {
-          "type": "array",
-          "description": "what it takes to be true",
-          "x-required": "may be empty",
-          "x-standing": "proposed",
-          "x-standard": "29148 5.2.7"
         },
         "significant": {
           "type": "boolean",
@@ -1110,7 +1085,7 @@
           "minItems": 1,
           "description": "the versions gzkit works with",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.28"
         },
         "on_failure": {
@@ -1118,7 +1093,7 @@
           "minLength": 1,
           "description": "what gzkit does when it is missing or fails",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.28"
         }
       }
@@ -1208,7 +1183,7 @@
           ],
           "description": "how it is shown",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.5.2.2"
         },
         "where": {
@@ -1216,7 +1191,7 @@
           "minItems": 1,
           "description": "the systems and versions it must hold on",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.5.2.2"
         },
         "cause": {
@@ -1224,7 +1199,7 @@
           "minLength": 1,
           "description": "the root cause, or that it is not known",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.37"
         },
         "maintenance": {
@@ -1247,7 +1222,7 @@
           "minItems": 1,
           "description": "what else the change touches",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "14764 6.2.7"
         },
         "aligns_to": {
@@ -1406,7 +1381,7 @@
           "type": "array",
           "description": "what it takes to be true; a false one calls for a new decision",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42010 6.10.1"
         },
         "confirmation": {
@@ -1657,7 +1632,6 @@
         "stakeholders",
         "concerns",
         "views",
-        "decisions",
         "known_mismatches",
         "limits"
       ],
@@ -1683,7 +1657,7 @@
           "minItems": 1,
           "description": "who has a stake: the operator, projects that adopt gzkit, the agents that work in it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42010 6.2"
         },
         "concerns": {
@@ -1691,7 +1665,7 @@
           "minItems": 1,
           "description": "what each of them needs it to answer, written as a question",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42010 6.4"
         },
         "views": {
@@ -1699,16 +1673,8 @@
           "minItems": 1,
           "description": "each picture of the whole, what it shows, and the concerns it answers; every concern is in at least one",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42010 6.6, 6.7"
-        },
-        "decisions": {
-          "type": "array",
-          "minItems": 1,
-          "description": "the decisions it rests on, by id",
-          "x-required": "yes",
-          "x-standing": "proposed",
-          "x-standard": "42010 6.10.1"
         },
         "known_mismatches": {
           "type": "array",
@@ -1722,7 +1688,7 @@
           "minLength": 1,
           "description": "what it leaves out, and why",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42010 6.2"
         }
       }

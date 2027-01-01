@@ -24,7 +24,7 @@
 | Move | Who | Purpose | Needs first | Leaves behind | Standing |
 |---|---|---|---|---|---|
 | **Open** | operator; in drydock the agent may open a repair order without asking for each | say a piece of work may begin | an open package | the order, with its goal | ruled, built; the goal is not |
-| **Review the requirements** | reviewer | find faults while they are cheap | the order's requirements | a review of each one; **and of the set as a whole** (29148 5.2.6) | ruled, built; the set is *proposed* |
+| **Review the requirements** | reviewer | find faults while they are cheap | the order's requirements | a review of each one; **and of the set as a whole** (29148 5.2.6) | ruled, built; the set is **ruled, not built** |
 | **Choose the fix** | operator | decide how, before work (14764 6.2.1) | the cause, what else is touched, options with risks | `approved_fix` and their words | ruled; built, not committed |
 | **Freeze** | operator, by ruling (RM 353); the coordinator books it. Their words are recorded for a repair order, and refused for a work order | fix what will be judged | goal, scope, trials and stops; the review; for a repair, the chosen fix | the baseline, the risk note and the sealed file list | ruled, built for a repair order; the four parts are **not built**, and *proposed* for a work order |
 | **Commence** | coordinator | start once it is safe | every surface switched off and inspected, or a stated reason for none | the order in work | ruled, built |
@@ -46,9 +46,9 @@
 
 | Record | Move | Who | Needs |
 |---|---|---|---|
-| Product requirements document | approve an edition | operator *(proposed)* | every need with a reason and a way to judge it |
+| Product requirements document | approve an edition | operator | every need with a reason and a way to judge it |
 | Outcome | admit | operator | a source |
-| | specify | operator | its specification, with no open question *(proposed)* |
+| | specify | operator | its specification, with no open question |
 | | verify | `gz` books it | every requirement proved |
 | | validate | worked out by `gz`, never booked | every requirement proved, and every order that delivered one proceeded. The proof need not be at the commit under review: it is current until its requirement changes (operator, 2027-01-01) |
 | | release | the release record | it was carried by the release that shipped |

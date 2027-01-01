@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 516 fields: 328 are built, 77 were ruled and never built, and 111 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 512 fields: 328 are built, 100 were ruled and never built, and 84 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -49,7 +49,7 @@ Each record also names its **kind**, because 15289 clause 7 asks more of some ki
 | Kind | Also holds | How gzkit meets it |
 |---|---|---|
 | plan (7.3) | approver; purpose; tasks; responsibilities; risks; how it is reviewed; how it changes and how it ends. Also budgets, schedules, staffing and training, left out below | each record's *Approved by* and *Ends when*; the order's fields; [moves and roles](moves-and-roles.md) |
-| specification (7.8) | approver; assurance requirements; conditions and constraints; change history | `method` and `where` on the requirement; `assumptions`; Git |
+| specification (7.8) | approver; assurance requirements; conditions and constraints; change history | `method` on the requirement; `where` and `assumptions` on the outcome specification; Git |
 | procedure (7.5) | approver; ordered steps; inputs and outputs; what to do when it fails | the trial's `given`, `do`, `expect`; the chore's workflow |
 | report (7.6) | who took part; how the results were reached; what was assumed; conclusions | the review's `coverage`, `replay`, `grounds`, `not_covered` and `verdict` |
 | request (7.7) | who asks; what for; why | the revision's `change` and `reason`; the dispatch's `job` |
@@ -107,18 +107,18 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 
 | Record | Id | Kept in | Built | Ruled, not built | Proposed |
 |---|---|---|---|---|---|
-| [Product requirements document](what-must-be-true.md#product-requirements-document) | [`PRD-<name>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/prd/` | 7 | 0 | 3 |
-| [Family](what-must-be-true.md#family) | [three letters, `SES`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/families.json` | 4 | 0 | 1 |
+| [Product requirements document](what-must-be-true.md#product-requirements-document) | [`PRD-<name>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/prd/` | 7 | 3 | 0 |
+| [Family](what-must-be-true.md#family) | [three letters, `SES`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/families.json` | 4 | 1 | 0 |
 | [Capability](what-must-be-true.md#capability) | [`SES1`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/capabilities.json` | 5 | 0 | 0 |
 | [Outcome](what-must-be-true.md#outcome) | [`OUT-nnnn-<slug>`, code `SES1.4`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/outcomes.json` | 15 | 1 | 0 |
-| [Outcome specification](what-must-be-true.md#outcome-specification) | [the outcome's id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | a Markdown file under `docs/design/outcomes/`, named by the outcome; its approval on the ledger | 5 | 0 | 8 |
-| [Catalog requirement](what-must-be-true.md#catalog-requirement) | [`REQ-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/reqs.json` | 11 | 0 | 3 |
+| [Outcome specification](what-must-be-true.md#outcome-specification) | [the outcome's id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | a Markdown file under `docs/design/outcomes/`, named by the outcome; its approval on the ledger | 5 | 6 | 0 |
+| [Catalog requirement](what-must-be-true.md#catalog-requirement) | [`REQ-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/reqs.json` | 11 | 2 | 0 |
 | [Acceptance criterion](what-must-be-true.md#acceptance-criterion) | [none; it is read inside its requirement](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | inside its requirement or fix | 3 | 0 | 0 |
 | [Scenario file](what-must-be-true.md#scenario-file) | [its outcome's code as a tag, `@SES1.4`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `features/` | 3 | 1 | 0 |
-| [External boundary](what-must-be-true.md#external-boundary) | [its slug, written `external:<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/externals.json` | 3 | 0 | 2 |
-| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 3 | 5 |
-| [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 0 | 1 |
-| [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 0 | 5 |
+| [External boundary](what-must-be-true.md#external-boundary) | [its slug, written `external:<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/externals.json` | 3 | 2 | 0 |
+| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 7 | 1 |
+| [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 1 | 0 |
+| [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 4 | 0 |
 | [Feature package](work.md#feature-package-record) | [`FP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/feature_packages.json` (proposed) | 0 | 8 | 0 |
 | [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 4 | 4 |
 | [Repair package](work.md#repair-package-record) | [`RP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 12 | 1 | 2 |

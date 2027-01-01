@@ -12,7 +12,7 @@ The need, in the operator's words: what the product is for and how the operator 
 
 - **In the standards:** Stakeholder requirements specification (29148 8.3, 9.4); operational concept (29148 Annex A). **Kind:** specification.
 - **Id:** `PRD-<name>`. **Kept in:** `docs/design/prd/`.
-- **States:** `draft → approved`, by edition (proposed).
+- **States:** `draft → approved`, by edition (ruled, not built).
 - **Approved by:** operator.
 - **Ends when:** never; a new edition replaces it.
 - **Linked to:** each need is met by requirements that name it.
@@ -22,15 +22,15 @@ The need, in the operator's words: what the product is for and how the operator 
 | `purpose` | why the product exists and for whom | text | yes | 29148 9.4 | built |
 | `scope` | what it will do, and what it will not | text | yes | 29148 9.4 | built |
 | `needs` | each need: its `FR-nnn`, its statement and its status | list | yes | 29148 5.2.8 | built |
-| `need_reasons` | for each need, why it is needed and how much it matters | list | yes | 29148 5.2.8 | *proposed* |
+| `need_reasons` | for each need, why it is needed and how much it matters | list | yes | 29148 5.2.8 | **ruled, not built** |
 | `quality_needs` | needs about speed, safety, cost of use and where it must run | list | yes | 29148 9.4 | built |
 | `assumptions` | what is taken to be true, each to be checked | list | yes | 29148 5.2.7 | built |
 | `scenarios` | how a person uses it, in normal use | list | yes | 29148 9.4 | built |
-| `failure_scenarios` | what a person meets when it fails or is degraded | list | yes | 29148 9.4 | *proposed* |
-| `left_out` | needs considered and not taken, with the reason | list | no | 29148 9.4 | *proposed* |
+| `failure_scenarios` | what a person meets when it fails or is degraded | list | yes | 29148 9.4 | **ruled, not built** |
+| `left_out` | needs considered and not taken, with the reason | list | no | 29148 9.4 | **ruled, not built** |
 | `satisfaction` | how the operator will judge each need met | list | yes | 15289 10.60 | built |
 
-Ruled: the operator writes it, and every need has a disposition (RM 353, 903). Built as one document, `PRD-GZKIT-1.0.0.md`. Its use cases cover normal use; failure and degraded use (29148 Annex A) are missing. `left_out` is *proposed*, and so is approval by edition.
+Ruled: the operator writes it, and every need has a disposition (RM 353, 903). Built as one document, `PRD-GZKIT-1.0.0.md`. Its use cases cover normal use; failure and degraded use (29148 Annex A) are missing. Approval by edition is ruled and not built (operator, 2027-01-01).
 
 ## Family
 
@@ -49,7 +49,7 @@ One area of responsibility, so that capabilities have one place each.
 | `band` | product, or common to all products | choice | yes | ours | ruled, built |
 | `name` | its name | text | yes | ours | ruled, built |
 | `scope` | one sentence: what belongs here | text | yes | ours | ruled, built |
-| `retired` | whether it is closed to new capabilities | yes/no | yes | ours | *proposed* |
+| `retired` | whether it is closed to new capabilities | yes/no | yes | ours | **ruled, not built** |
 
 ## Capability
 
@@ -116,20 +116,18 @@ What the operator approves before an outcome is built.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `outcome` | the outcome it specifies | id | yes | 15289 7.8 | ruled, built |
-| `promise` | what will be delivered, for whom, and why | text | yes | 15289 7.8 | *proposed* |
-| `scope` | what it will and will not do | text | yes | 29148 9.5 | *proposed* |
+| `promise` | what will be delivered, for whom, and why | text | yes | 15289 7.8 | **ruled, not built** |
+| `scope` | what it will and will not do | text | yes | 29148 9.5 | **ruled, not built** |
 | `requirements` | the ids it is made of, never their text | list | yes | 29148 5.2.6 | ruled, built |
-| `set_check` | that the set is complete, consistent and feasible together | text | yes | 29148 5.2.6 | *proposed* |
-| `where` | the systems and versions it must work on | list | yes | 29148 6.5.2.2 | *proposed* |
-| `assumptions` | what is taken to be true | list | may be empty | 29148 5.2.7 | *proposed* |
-| `scenarios` | how the operator will see it work, and see it refuse or fail well | list | yes | 29148 9.5 | *proposed* |
-| `acceptance` | what must be true for the operator to accept it | list | yes | 15289 10.2 | *proposed* |
-| `unknowns` | open questions; none may remain at approval | list | may be empty | 29148 5.2.6 | *proposed* |
+| `where` | the systems and versions it must work on | list | yes | 29148 6.5.2.2 | **ruled, not built** |
+| `assumptions` | what is taken to be true | list | may be empty | 29148 5.2.7 | **ruled, not built** |
+| `scenarios` | how the operator will see it work, and see it refuse or fail well | list | yes | 29148 9.5 | **ruled, not built** |
+| `unknowns` | open questions; none may remain at approval | list | may be empty | 29148 5.2.6 | **ruled, not built** |
 | `commit` | the commit that holds the approved text | id | at approval | 15289 7.8 | ruled, built |
 | `attestor` | `g0` | id | at approval | 15289 7.8 | ruled, built |
 | `words` | the operator's words approving it | text | at approval | 15289 7.8 | ruled, built |
 
-Ruled to exist and to be approved, and the approval is built (`outcome_specification_approved`). What the document itself must say was never ruled; those fields are proposed.
+Ruled to exist and to be approved, and the approval is built (`outcome_specification_approved`). What the document itself must say is ruled too, and not built (operator, 2027-01-01). `where` and `assumptions` are stated here once for every requirement under it. Two things are left out on purpose: conditions of acceptance, which its requirements and scenarios already give, and a statement that the set is complete, which is the reviewer's finding.
 
 ## Catalog requirement
 
@@ -148,18 +146,17 @@ One thing that must be true, with its own proof.
 | `statement` | the subject, what it must do and why it is needed; one obligation, no solution | text | yes | 29148 5.2.4, 5.2.8 | ruled, built |
 | `criteria` | pass or fail tests of it, below | list | yes | 29148 5.2.5 | ruled, built |
 | `kind` | behavior, support or structural fence; sets how it is proved: `BEHAVIOR`, `SUPPORT`, `STRUCTURAL-FENCE` | choice | yes | 29148 5.2.8 | ruled, built |
-| `method` | how it is shown: test, demonstration, inspection or analysis | choice | yes | 29148 6.5.2.2 | *proposed* |
-| `where` | the systems and versions it must hold on | list | yes | 29148 6.5.2.2 | *proposed* |
+| `method` | how it is shown: test, demonstration, inspection or analysis | choice | yes | 29148 6.5.2.2 | **ruled, not built** |
+| `where` | the systems and versions it must hold on | list | when narrower than its outcome's | 29148 6.5.2.2 | **ruled, not built** |
 | `member_of` | the outcome it belongs to | id | yes | ours | ruled, built |
 | `derives_from` | the needs it serves | list | yes | 29148 6.4.3.5 | ruled, built |
 | `applies_to` | what it governs, for a quality requirement | list | may be empty | ours | ruled, built |
-| `assumptions` | what it takes to be true | list | may be empty | 29148 5.2.7 | *proposed* |
 | `significant` | whether it forces an architecture decision | yes/no | yes | ours | ruled, built |
 | `decided_by` | the decision that settles it | id | when significant and decided | 29148 6.4.3.5 | ruled, built |
 | `supersedes` | the requirement it replaces | id | when it replaces one | 29148 6.6.2 | ruled, built |
 | `edits` | how many wording edits it has had | number | yes | 29148 5.2.8 | ruled, built, under its old name, `revision` |
 
-The reason belongs in the statement and priority is met by the package, both by ruling (RM 347, 349), so neither is a field. The nine characteristics (29148 5.2.5) are checked one requirement at a time; the set is checked in the outcome specification and at the freeze.
+The reason belongs in the statement and priority is met by the package, both by ruling (RM 347, 349), so neither is a field. The nine characteristics (29148 5.2.5) are checked one requirement at a time; the set is checked by the reviewer, before the freeze. What a requirement assumes is held by its outcome specification, and so is where it must hold, unless the requirement is narrower (operator, 2027-01-01).
 
 ## Acceptance criterion
 
@@ -207,7 +204,7 @@ Something outside gzkit that an outcome depends on.
 - **In the standards:** Interface to an external system (15289 10.28). **Kind:** record.
 - **Id:** its slug, written `external:<slug>`. **Kept in:** `data/catalog/externals.json`.
 - **States:** none.
-- **Approved by:** operator *(proposed)*.
+- **Approved by:** operator; ruled, not built.
 - **Ends when:** the operator retires it once no outcome names it (proposed).
 - **Linked to:** outcomes name it in `depends_on`.
 
@@ -216,8 +213,8 @@ Something outside gzkit that an outcome depends on.
 | `slug` | its short name | id | yes | 15289 10.28 | ruled, built |
 | `name` | what it is | text | yes | 15289 10.28 | ruled, built |
 | `scope` | what crosses the boundary | text | yes | 15289 10.28 | ruled, built |
-| `versions` | the versions gzkit works with | list | yes | 15289 10.28 | *proposed* |
-| `on_failure` | what gzkit does when it is missing or fails | text | yes | 15289 10.28 | *proposed* |
+| `versions` | the versions gzkit works with | list | yes | 15289 10.28 | **ruled, not built** |
+| `on_failure` | what gzkit does when it is missing or fails | text | yes | 15289 10.28 | **ruled, not built** |
 
 Built, and empty: Git, GitHub and the agents' own tools are all used and none is listed.
 
@@ -240,11 +237,11 @@ What must be true again, for one reported problem.
 | `statement` | what must hold again | text | yes | 29148 5.2.4 | ruled, built |
 | `criteria` | its pass or fail cases | list | yes | 29148 5.2.5 | ruled, built |
 | `kind` | as for a requirement: `BEHAVIOR`, `SUPPORT`, `STRUCTURAL-FENCE` | choice | yes | ours | ruled, built |
-| `method` | how it is shown: `test`, `demonstration`, `inspection`, `analysis` | choice | yes | 29148 6.5.2.2 | *proposed* |
-| `where` | the systems and versions it must hold on | list | yes | 29148 6.5.2.2 | *proposed* |
-| `cause` | the root cause, or that it is not known | text | yes | 15289 10.37 | *proposed* |
+| `method` | how it is shown: `test`, `demonstration`, `inspection`, `analysis` | choice | yes | 29148 6.5.2.2 | **ruled, not built** |
+| `where` | the systems and versions it must hold on | list | yes | 29148 6.5.2.2 | **ruled, not built** |
+| `cause` | the root cause, or that it is not known | text | yes | 15289 10.37 | **ruled, not built** |
 | `maintenance` | what kind of repair it is: `corrective`, `preventive`, `adaptive`, `perfective`, `emergency` | choice | yes | 14764 3.1.8 | *proposed*, whether *adaptive*, suiting gzkit to a new system or Git version, is a fix or new work is for the operator |
-| `affects` | what else the change touches | list | yes | 14764 6.2.7 | *proposed* |
+| `affects` | what else the change touches | list | yes | 14764 6.2.7 | **ruled, not built** |
 | `aligns_to` | the catalog requirement it restores | id | when there is one | 29148 6.4.3.5 | ruled, built |
 | `supersedes` | the fix it replaces after a redirect | id | when it replaces one | ours | ruled, built |
 | `repeats` | the earlier fix of the same thing | id | when it recurs | 14764 6.1.9 | **ruled, not built** |
@@ -275,7 +272,7 @@ One decision about how the product is built, and why.
 | `decision` | what was decided | text | yes | 42010 6.10.1 | ruled, built |
 | `rationale` | why this one | text | yes | 42010 6.10.2 | ruled, built |
 | `consequences` | what follows, good and bad | list | yes | 42010 6.10.1 | ruled, built |
-| `assumptions` | what it takes to be true; a false one calls for a new decision | list | may be empty | 42010 6.10.1 | *proposed* |
+| `assumptions` | what it takes to be true; a false one calls for a new decision | list | may be empty | 42010 6.10.1 | **ruled, not built** |
 | `confirmation` | links to the evidence that it was followed | list | no | ours | ruled, built |
 | `decision_date` | when it was decided | text | yes | 42010 6.10.1 | ruled, built |
 | `revision_date` | when this edition was written | text | yes | 42010 6.10.1 | ruled, built |
@@ -297,7 +294,7 @@ The whole of how gzkit is built, and whose worries it answers.
 - **In the standards:** Architecture description (42010 6.1, 15289 10.58). **Kind:** description.
 - **Id:** one for the product. **Kept in:** `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)*.
 - **States:** current, by edition.
-- **Approved by:** operator *(proposed)*.
+- **Approved by:** operator; ruled, not built.
 - **Ends when:** never; a new edition replaces it.
 - **Linked to:** rests on decisions; describes the modules that outcomes own.
 
@@ -305,11 +302,10 @@ The whole of how gzkit is built, and whose worries it answers.
 |---|---|---|---|---|---|
 | `subject` | what it describes, and where that runs | text | yes | 42010 6.1 | built |
 | `purpose` | what the description is for, and who reads it | text | yes | 42010 6.1 | built |
-| `stakeholders` | who has a stake: the operator, projects that adopt gzkit, the agents that work in it | list | yes | 42010 6.2 | *proposed* |
-| `concerns` | what each of them needs it to answer, written as a question | list | yes | 42010 6.4 | *proposed* |
-| `views` | each picture of the whole, what it shows, and the concerns it answers; every concern is in at least one | list | yes | 42010 6.6, 6.7 | *proposed* |
-| `decisions` | the decisions it rests on, by id | list | yes | 42010 6.10.1 | *proposed* |
+| `stakeholders` | who has a stake: the operator, projects that adopt gzkit, the agents that work in it | list | yes | 42010 6.2 | **ruled, not built** |
+| `concerns` | what each of them needs it to answer, written as a question | list | yes | 42010 6.4 | **ruled, not built** |
+| `views` | each picture of the whole, what it shows, and the concerns it answers; every concern is in at least one | list | yes | 42010 6.6, 6.7 | **ruled, not built** |
 | `known_mismatches` | where the code, or another view, does not match | list | or *none* | 42010 6.9.1 | built |
-| `limits` | what it leaves out, and why | text | or *none* | 42010 6.2 | *proposed* |
+| `limits` | what it leaves out, and why | text | or *none* | 42010 6.2 | **ruled, not built** |
 
-The page that exists gives the parts, the principles and the measured gaps. It names no stakeholders or concerns. Adopting projects get the same form for their own product.
+The page that exists gives the parts, the principles and the measured gaps. It names no stakeholders or concerns. Adopting projects get the same form for their own product. The decisions it rests on are not listed here: `gz` can work them out from the current ones (operator, 2027-01-01).
