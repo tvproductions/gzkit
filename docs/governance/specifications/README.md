@@ -87,7 +87,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 | ISO/IEC/IEEE 15026-2:2022 | what evidence must say |
 | ISO/IEC/IEEE 32675:2022, 24748-1:2024, 24774:2021, 24765:2017, 15939:2017 | releases, decision gates, describing a move, words, measures |
 
-**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). IEEE 1012 is the base for [how hard to check](standing-rules.md#how-hard-to-check). [IEEE 730 was evaluated](../ieee/730-evaluation-2027-01-01.md) the same day, and what it offers waits for the operator.
+**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). IEEE 1012 is the base for [how hard to check](standing-rules.md#how-hard-to-check). [IEEE 730 was evaluated](../ieee/730-evaluation-2027-01-01.md) the same day, and the five things it offers are ruled.
 
 **What was left out on purpose.** The standards also ask plans for budgets, staffing, training and schedules, and contracts for price and disputes. gzkit serves one operator with agents, and a token budget is not a plan's budget, so none is asked for. [Coverage](coverage.md) gives the reason for each document not needed.
 

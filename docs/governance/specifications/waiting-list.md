@@ -43,11 +43,9 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
-## Being worked out now: IEEE 730, on quality assurance
+## Being worked out now: group 6
 
-The operator, 2027-01-01: *“I don't think we've evaluated the applicability or opportunities from IEEE 730, so we'll want to do that as well, not before we close out any needs for IEEE 1012, but overall we don't want to skip 730.”*
-
-[The evaluation](../ieee/730-evaluation-2027-01-01.md) is done. Of sixteen activities, most are covered by what is ruled, though not built. Five opportunities wait for the operator: https://gzkit.org/rulings/ieee-730-what-it-offers/. One thing is for later: saying what support a user can expect, when somebody else uses gzkit.
+The last group: words, limits and loose ends. It was fitted to what was ruled on 2027-01-01, and waits for the operator: https://gzkit.org/rulings/group-6-words-and-limits/. It holds one conflict. On 2026-12-06 the operator ruled that in normal service a repair order closes on the independent reviewer, without Gate 5 (W79, *“A”*). Since then, no integrity level lets work skip the operator, and some repairs will be critical or catastrophic.
 
 ## Loose ends
 
@@ -60,6 +58,7 @@ The operator, 2027-01-01: *“I don't think we've evaluated the applicability or
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
 | The requirements model still says some things this specification has changed | Two pages would disagree | Amend it when this is put in force |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
+| Nothing says what support a user can expect, such as which versions get fixes | It matters once somebody else uses gzkit (730 5.4.4) | Settle before the first outside project |
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
 | The old labels (drydock contract, line 3025) | Old rulings still carry them | Due with the move of all rulings to the ledger |
 | Step 3 of the contract: four commands for packages and orders | On the way out of drydock | Built from this specification |
@@ -82,6 +81,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **What IEEE 730 offers** | It was evaluated, and five things were taken from it. | *“yes, approve all five”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked), [review](control.md#review), [Gate 5](control.md#gate-5-decision) and [order](work.md#order-work-order-and-repair-order) | 2027-01-01 |
 | | **What was left of IEEE 1012** | Eleven additions, listed at https://gzkit.org/rulings/ieee-1012-what-is-left/. | *“yes, approve”* | 2027-01-01 | [review](control.md#review), [trial](control.md#trial), [receipt](control.md#receipt), [github issue](control.md#github-issue), [order](work.md#order-work-order-and-repair-order), [release package](release.md#release-package) and [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Checks made during the work** | It was open again. None during the build. Serious work is asked four questions before it and at the end, and one sweep runs between minor releases. | *“My intention is to run between minor releases.”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Risks are scored by how likely and how bad they are** | It was open again. A risk says how bad it would be, in one of the four words. How likely it is, is not stored. | *“A”* | 2027-01-01 | [risk](control.md#risk) | 2027-01-01 |

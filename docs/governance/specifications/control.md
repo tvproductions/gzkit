@@ -255,6 +255,8 @@ The review of the requirements before the freeze is not yet one of these: the fr
 
 **A review starts clean** (operator, 2027-01-01: *"yes, approve"*; not built). The reviewer reads the requirements and the code before the builder's account, so as not to repeat the builder's mistake (1012 Annex C).
 
+**The closing review checks the manual** (operator, 2027-01-01: *"yes, approve all five"*; not built). It says whether the manual still describes what the command now does (730 5.4.2.3).
+
 ## Final inspection
 
 The last check before the operator decides: the record is whole, and the work matches it.
@@ -458,6 +460,8 @@ The operator's decision on an order. Only their own words make one.
 | `landed_requirements` | the requirements those commits satisfy | list | proceed on landed work | 15289 9.3 | ruled, built |
 
 **No agent writes the evidence the operator judges** (operator, 2026-09-02). **What the operator is shown:** what gzkit can do now; one real command showing it; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.
+
+**The reviewer's own words** (operator, 2027-01-01: *"yes, approve all five"*; not built). What is still open, and what the reviewer could not check, reach the operator unedited. The agent's advice sits beside them (730 5.3.1.2, 5.3.6.1).
 
 ## Receipt
 

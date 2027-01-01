@@ -84,6 +84,8 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 - **Why the sweep is not enough alone.** gzkit is used on the operator's own repositories between releases, so dangerous work gets its first serious look before Gate 5.
 - **Lighter than IEEE 1012, on purpose.** The standard has checking run alongside every stage, building included, and not at its conclusion.
 - **The sweep also asks two things** (operator, 2027-01-01: *"yes, approve"*; not built). Did the [lasting fixes](control.md#github-issue) made since the last one work? What changed outside: new versions of Git, GitHub, Python and Claude Code, and known security faults in what gzkit uses (1012 9.12)?
+- **The sweep checks that rulings were carried out** (operator, 2027-01-01: *"yes, approve all five"*; not built). For each [ruling](control.md#ruling) since the last sweep, it shows the line of code or the page that obeys it, or says that nothing does (730 5.5.1.3). What nothing obeys goes onto the [waiting list](waiting-list.md).
+- **The sweep lists checks and steps that cost effort and changed nothing** (operator, 2027-01-01: *"yes, approve all five"*; not built), and any two that do the same job. The operator keeps, lightens or drops each one (730 5.3.2.2, 5.5.1.2).
 - **Patch releases have no sweep of their own.** A serious repair still gets its two reviews.
 
 ### When a part keeps going wrong

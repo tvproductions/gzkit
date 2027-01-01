@@ -161,6 +161,8 @@ Every order has its goal, scope, trials and stops before its freeze (operator, 2
 
 **The promises it could break** (operator, 2027-01-01: *"yes, approve"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).
 
+**Earlier lessons come first** (operator, 2027-01-01: *"yes, approve all five"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).
+
 An example, invented:
 
 ```json

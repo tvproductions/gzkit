@@ -71,8 +71,8 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and so is everything else taken from IEEE 1012. IEEE 730 is evaluated, and its five opportunities wait for a ruling |
-| 6. Words and limits | on hold until IEEE 730 is ruled |
+| Integrity levels, from IEEE 1012 | the four are ruled, and so is everything else taken from IEEE 1012. and so are the five things taken from IEEE 730 |
+| 6. Words and limits | waits for the operator |
 
 After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
@@ -86,6 +86,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **The sweep checks that rulings were carried out,** with four more things taken from IEEE 730. It was evaluated the same day | *"yes, approve all five"* |
 | 2027-01-01 | **The last eleven things taken from IEEE 1012.** Among them: the first review confirms the level, recorded output goes into Git, and the sweep asks what changed outside | *"yes, approve"* |
 | 2027-01-01 | **A handoff hunts for decisions that were missed.** It reads the session's transcript again, and each missed decision is recorded with what caught it, and reported. These habits were left behind when gzkit took up the airlineops-next way earlier the same day | *"everything that Airline Ops Next does to capture and report on missed prior decisions didn't seem to get included"* |
 | 2027-01-01 | **Nobody checks work while it is being built.** Serious work is asked four questions before the build and at the end, and one sweep runs between minor releases. This is lighter than IEEE 1012 on purpose, because agents do the work | *"it's largely influenced by the true nature of working with agents"*; *"My intention is to run between minor releases."* |
