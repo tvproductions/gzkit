@@ -1,0 +1,96 @@
+<!-- markdownlint-configure-file { "MD013": { "line_length": 9999 } } -->
+
+# Where gzkit is, and where it is heading
+
+**Snapshot of 2027-01-01.** Read this page first. It says what gzkit is, how its parts fit together, what is decided and what is open. When the direction changes, it changes here first, under [Changes of direction](#changes-of-direction), with the date and the operator's words.
+
+## What gzkit is for
+
+Give one person control of software built by AI agents: clear intent, proof before acceptance, and a record of every decision.
+
+## How the parts fit
+
+**What sits above lists what sits below.** The small things can stand on their own. They are grouped when they serve one purpose, depend on each other, or must happen in a certain order. Any of them can be moved to another group.
+
+```mermaid
+flowchart TB
+  subgraph why["Why, and how it is built"]
+    PRD["Product requirements<br/>what you need"]
+    ADR["ADR<br/>one architecture decision, no work"]
+  end
+  subgraph what["What must be true: the catalog"]
+    OUT["Outcome<br/>something delivered"] --> REQ["Requirement<br/>with its own proof"]
+  end
+  subgraph group["What belongs together"]
+    FP["Feature package<br/>why these outcomes go together"]
+  end
+  subgraph work["Work to deliver it"]
+    PK["Work or repair package<br/>why these orders go together,<br/>what that assumes, what comes first"]
+    PK --> ORD["Order<br/>built, tried, then decided by you"]
+    ORD --> TASK["Task<br/>one commit"]
+  end
+  subgraph ship["When it ships"]
+    GZ["Release package<br/>one version"]
+  end
+  PRD -.-> OUT
+  ADR -. governs .-> OUT
+  FP --> OUT
+  ORD -- must satisfy --> REQ
+  GZ --> OUT
+  GZ --> PK
+```
+
+Three things that used to be one are now apart:
+
+| Question | Answered by |
+|---|---|
+| What belongs together as a feature? | the feature package, over the catalog |
+| How is the work organized? | the work package and its orders |
+| When does it ship? | the release package |
+
+So an order can move between packages, even half done, and a package can wait for a later release. Neither changes what was promised.
+
+## How it got here
+
+An ADR was once tied to the release it was meant for, and the work was hung beneath it as OBPIs. An ADR should record one architecture decision. It was being used to hold a group of work together, because nothing else did. Since 2026-10-20 gzkit has been out of service while the three are pulled apart.
+
+## Where things stand
+
+The [specification](README.md) covers 51 kinds of record and 512 fields.
+
+| Standing | Fields |
+|---|---|
+| Built | 328 |
+| Ruled by the operator, not built | 101 |
+| Proposed, waiting for a ruling | 83 |
+
+It is being ruled in six groups:
+
+| Group | State |
+|---|---|
+| 1. What must be true | ruled |
+| 2. Work and change | **being ruled now** |
+| 3. Showing it works | waiting |
+| 4. Release and retirement | waiting |
+| 5. Learning and record keeping | waiting |
+| 6. Words and limits | waiting |
+
+After that: build what is ruled, pass the sea trial, and return to service.
+
+## Changes of direction
+
+Newest first. Anything that moves the design belongs here, however small it looks.
+
+| Date | What changed | The operator's words |
+|---|---|---|
+| 2027-01-01 | **Links run from the top down.** A package lists its orders. The records had each order naming its package. That was approved in passing on 2026-11-05, as one clause of another question, and never put as a choice | *"things up top list the things down below, and the atomic things can actually live independently if needed"* |
+| 2027-01-01 | A package says why its orders belong together and what that assumes | *"those assumptions are really important to the importance of the bundle"* |
+| 2027-01-01 | A broken promise is a repair; a new one is new work. Any promise can be revised | *"A. And any old promise can be revised. And if we pivot and it feels more like new feature, that's okay too."* |
+| 2027-01-01 | A proof lasts until its requirement changes | *"A"* |
+| 2027-01-01 | Each risk has a record, with a type and no scores | *"yes, add the risk record in that form"* |
+
+## What to read next
+
+1. [Work](work.md): packages, orders and tasks. This is what is being ruled now.
+2. [What must be true](what-must-be-true.md): outcomes and requirements. Ruled.
+3. [Standing rules](standing-rules.md): emergencies, risks, and repair or new work.
