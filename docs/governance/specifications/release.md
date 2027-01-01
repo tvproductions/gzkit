@@ -15,13 +15,14 @@ What one version will carry, and how it will be judged fit to ship.
 - **States:** open while its contents can change, then closed.
 - **Approved by:** operator.
 - **Ends when:** the operator's release attestation, through `gz closeout`.
-- **Linked to:** carries outcomes and repairs; closes with one release record.
+- **Linked to:** lists outcomes, work packages, repair packages and single orders; closes with one release record.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id, which carries the version | id | yes | 15289 10.47 | **ruled, not built** |
 | `goal` | what this version is for | text | yes | 15289 7.3 | *proposed* |
 | `outcomes` | the outcomes it carries | list | yes, or repairs | 15289 10.47 | **ruled, not built** |
+| `work_packages` | the work packages it carries; one can be moved to a later release whole | list | may be empty | ours | **ruled, not built** |
 | `repairs` | the repair packages it carries | list | yes, or outcomes | 15289 10.47 | **ruled, not built** |
 | `orders` | finished work orders of packages not yet closed | list | may be empty | 15289 10.47 | **ruled, not built** |
 | `pull_order` | the order the operator wants them in | list | may be empty | ours | **ruled, not built** |

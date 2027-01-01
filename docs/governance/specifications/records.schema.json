@@ -1105,7 +1105,6 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "order",
         "problem",
         "statement",
         "criteria",
@@ -1126,14 +1125,6 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "29148 5.2.8"
-        },
-        "order": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?:RO-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "the one repair order it lives in",
-          "x-required": "yes",
-          "x-standing": "ruled-not-built"
         },
         "problem": {
           "type": "string",
@@ -1789,6 +1780,8 @@
         "id",
         "goal",
         "outcomes",
+        "orders",
+        "comes_first",
         "scope_includes",
         "scope_excludes",
         "assumptions",
@@ -1801,7 +1794,8 @@
         "departures",
         "evidence",
         "charge",
-        "changes"
+        "changes",
+        "extended_by"
       ],
       "properties": {
         "id": {
@@ -1828,6 +1822,22 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built"
         },
+        "orders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the work orders it groups, in the order they should run; an order is in one package at most",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
+        },
+        "comes_first": {
+          "type": "array",
+          "description": "which order must finish before which, and why",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
+        },
         "scope_includes": {
           "type": "array",
           "minItems": 1,
@@ -1846,9 +1856,9 @@
         },
         "assumptions": {
           "type": "array",
-          "description": "what it takes to be true",
+          "description": "why these orders belong together, and what that takes to be true",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "16326 7.3.1"
         },
         "done_when": {
@@ -1942,14 +1952,14 @@
           "x-required": "at close",
           "x-standing": "ruled-not-built"
         },
-        "supplements": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the package it extends, when it is a supplement",
-          "x-required": "on a supplement",
+        "extended_by": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:WP-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the packages that extend it",
+          "x-required": "may be empty",
           "x-standing": "ruled-not-built"
         }
       }
@@ -1963,6 +1973,8 @@
         "id",
         "goal",
         "issues",
+        "orders",
+        "comes_first",
         "modules",
         "scope_excludes",
         "initial_conditions",
@@ -1972,7 +1984,8 @@
         "alterations",
         "departures",
         "evidence",
-        "lane"
+        "lane",
+        "extended_by"
       ],
       "properties": {
         "id": {
@@ -1999,6 +2012,22 @@
           "x-required": "yes",
           "x-standing": "ruled-built",
           "x-standard": "14764 6.2.1"
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:RO-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the repair orders it groups, in the order they should run; an order is in one package at most",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
+        },
+        "comes_first": {
+          "type": "array",
+          "description": "which order must finish before which, and why",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
         },
         "modules": {
           "type": "array",
@@ -2085,14 +2114,14 @@
           "x-required": "yes",
           "x-standing": "ruled-built"
         },
-        "supplements": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the package it extends, when it is a supplement",
-          "x-required": "on a supplement",
+        "extended_by": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:RP-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the packages that extend it",
+          "x-required": "may be empty",
           "x-standing": "ruled-not-built"
         },
         "account": {
@@ -2182,11 +2211,11 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "work_package",
         "goal",
         "scope_includes",
         "scope_excludes",
         "requirements",
+        "tasks",
         "trials",
         "stops",
         "assumptions",
@@ -2197,31 +2226,10 @@
           "type": "string",
           "minLength": 1,
           "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "its id; its kind is its package's",
+          "description": "its id, which also says its kind: `WO-` or `RO-`",
           "x-required": "yes",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.2"
-        },
-        "work_package": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?:WP-\\d{4,}-[a-z][a-z0-9-]*|RP-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "the package it is in",
-          "x-required": "yes",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 7.3"
-        },
-        "release": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "pattern": "^(?:GZ-\\d+\\.\\d+\\.\\d+-[a-z][a-z0-9-]*)$",
-          "description": "the release package whose state it reads. Ruled that it reads one; what it reads, and when, is open",
-          "x-required": "when it has one",
-          "x-standing": "ruled-not-built",
-          "x-standard": "15289 10.47"
         },
         "goal": {
           "type": "string",
@@ -2260,6 +2268,16 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.12"
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:TASK-\\d{6,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "its tasks, in the order they run",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
         },
         "trials": {
           "type": "array",
@@ -2435,13 +2453,6 @@
             "allOf": [
               {
                 "properties": {
-                  "work_package": {
-                    "pattern": "^RP-"
-                  }
-                }
-              },
-              {
-                "properties": {
                   "requirements": {
                     "items": {
                       "pattern": "^FIX-"
@@ -2465,13 +2476,6 @@
           },
           "then": {
             "allOf": [
-              {
-                "properties": {
-                  "work_package": {
-                    "pattern": "^WP-"
-                  }
-                }
-              },
               {
                 "properties": {
                   "requirements": {
@@ -2504,7 +2508,6 @@
       "additionalProperties": false,
       "required": [
         "id",
-        "order",
         "requirement",
         "done_when",
         "verifies",
@@ -2519,14 +2522,6 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
-        },
-        "order": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "the order it runs under",
-          "x-required": "yes",
-          "x-standing": "ruled-not-built"
         },
         "requirement": {
           "type": "string",
@@ -7508,6 +7503,7 @@
       "required": [
         "id",
         "goal",
+        "work_packages",
         "orders",
         "pull_order",
         "verification",
@@ -7548,6 +7544,16 @@
           "x-required": "yes, or repairs",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
+        },
+        "work_packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:WP-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the work packages it carries; one can be moved to a later release whole",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
         },
         "repairs": {
           "type": [

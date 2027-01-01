@@ -71,7 +71,7 @@ ledger (decisions 3 and 4), and `extra="forbid"` on every model keeps them out.
 - Each has a JSON schema `src/gzkit/schemas/catalog_<kind>.json` and a frozen Pydantic model in
   `src/gzkit/models/catalog.py`.
 - Each is declared in `data/config_registry.json`.
-- A child names its parent in a field, never by the spelling of its code (W3 of `docs/governance/drydock-taxonomy.md`).
+- A child names its parent in a field, never by the spelling of its code (W3 of `docs/governance/drydock-taxonomy.md`). *Amended 2027-01-01*: this holds for the catalog alone, family to requirement (operator: *"leave the catalog's links as they are"*). For work and releases, what sits above lists what sits below, and the thing below names nothing above it (operator: *"things up top list the things down below, and the atomic things can actually live independently if needed"*).
 - `gz validate --catalog` checks every file.
 
 **The files.** Counts were measured 2026-11-22.
@@ -452,7 +452,7 @@ refuses one is RP-2's, reading § 13.2's table against the identifier module.
 - The work order's record lists the REQs it binds, editable while `opened` and fixed at its freeze;
   the `frozen` event books each at its `edits` count, and a catalog REQ is bound by at most one
   open order at a time.
-- A FIX lives in one repair order, and so one package, for its whole life and is never reused. It names its order and no package. On redirect, the superseding order writes new
+- A FIX lives in one repair order, and so one package, for its whole life and is never reused. It names its order and no package. *Amended 2027-01-01*: its order lists it, it names neither, and its order may move to another package. On redirect, the superseding order writes new
   FIXes, each `supersedes` its counterpart, and the redirected order's FIXes close with it as
   superseded; on terminate the FIX is withdrawn with its order and the GHI stays open.
   A later repair of the same thing is a new FIX carrying `repeats`.

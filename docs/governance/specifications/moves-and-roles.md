@@ -23,7 +23,7 @@
 
 | Move | Who | Purpose | Needs first | Leaves behind | Standing |
 |---|---|---|---|---|---|
-| **Open** | operator; in drydock the agent may open a repair order without asking for each | say a piece of work may begin | an open package | the order, with its goal | ruled, built; the goal is not |
+| **Open** | operator; in drydock the agent may open a repair order without asking for each | say a piece of work may begin | nothing above it; a package may list it then or later | the order, with its goal | ruled, built; the goal is not |
 | **Review the requirements** | reviewer | find faults while they are cheap | the order's requirements | a review of each one; **and of the set as a whole** (29148 5.2.6) | ruled, built; the set is **ruled, not built** |
 | **Choose the fix** | operator | decide how, before work (14764 6.2.1) | the cause, what else is touched, options with risks | `approved_fix` and their words | ruled; built, not committed |
 | **Freeze** | operator, by ruling (RM 353); the coordinator books it. Their words are recorded for a repair order, and refused for a work order | fix what will be judged | goal, scope, trials and stops; the review; for a repair, the chosen fix | the baseline, the risk note and the sealed file list | ruled, built for a repair order; the four parts are **not built**, and *proposed* for a work order |
@@ -62,6 +62,7 @@
 | The [feature package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | leave draft | `gz` *(proposed)* | every outcome admitted |
 | | close | operator | its value, seen against its measure |
 | Package | open, close | operator | to close: every order closed, and the account of each |
+| | add, move or remove an order | operator | the order in no other package; the ledger records where it went and why. An order may move half done (operator, 2027-01-01) |
 | Revision | approve | operator; coordinator for pen and ink | the reason and the impact *(both proposed)* |
 | Problem report | classify | coordinator *(proposed)* | enough to repeat it, or a note that it cannot be |
 | | close | follows from its fixes | every fix holding |

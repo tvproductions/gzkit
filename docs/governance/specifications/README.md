@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 512 fields: 328 are built, 101 were ruled and never built, and 83 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 514 fields: 327 are built, 105 were ruled and never built, and 82 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -25,9 +25,11 @@ need (PRD) -> outcome -> requirement ----.
 problem report ------------> fix --------'      |
                                                 |-- trial -> trial result
 decision governs outcomes and requirements      |-- proof, review, final inspection
-package holds orders                            '-- Gate 5 -> accepted risks, departures
+package lists orders                            '-- Gate 5 -> accepted risks, departures
 release carries outcomes and repairs; it ships what Gate 5 let proceed
 ```
+
+**What sits above lists what sits below** (operator, 2027-01-01): a release lists packages, a package lists orders, an order lists tasks. The thing below names nothing above it, so it can stand alone or move. The catalog is the exception, by ruling: its entries never move, so each names the one above it. A record *about* something, such as a review or a proof, names what it is about.
 
 Every link is a field holding an id. Most are held on one side only; an order and its fixes name each other, by ruling. Nothing is joined by the spelling of a name, and nothing is copied that an id can point to.
 
@@ -116,15 +118,15 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Acceptance criterion](what-must-be-true.md#acceptance-criterion) | [none; it is read inside its requirement](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | inside its requirement or fix | 3 | 0 | 0 |
 | [Scenario file](what-must-be-true.md#scenario-file) | [its outcome's code as a tag, `@SES1.4`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `features/` | 3 | 1 | 0 |
 | [External boundary](what-must-be-true.md#external-boundary) | [its slug, written `external:<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/externals.json` | 3 | 2 | 0 |
-| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 8 | 0 |
+| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 7 | 0 |
 | [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 1 | 0 |
 | [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 4 | 0 |
 | [Feature package](work.md#feature-package-record) | [`FP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/feature_packages.json` (proposed) | 0 | 8 | 0 |
-| [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 4 | 4 |
-| [Repair package](work.md#repair-package-record) | [`RP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 12 | 1 | 2 |
+| [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 7 | 3 |
+| [Repair package](work.md#repair-package-record) | [`RP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 12 | 3 | 2 |
 | [Return to service package](work.md#return-to-service-package-record) | [`RTS-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/return_to_service.json` | 4 | 2 | 0 |
-| [Order: work order and repair order](work.md#order-work-order-and-repair-order) | [`WO-nnnn-<slug>`, `RO-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/orders.json`; its moves on the ledger | 14 | 6 | 3 |
-| [Task](work.md#task-record) | [`TASK-nnnnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 5 | 0 |
+| [Order: work order and repair order](work.md#order-work-order-and-repair-order) | [`WO-nnnn-<slug>`, `RO-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/orders.json`; its moves on the ledger | 13 | 6 | 3 |
+| [Task](work.md#task-record) | [`TASK-nnnnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 4 | 0 |
 | [Chore](work.md#chore) | [its slug](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/chores/<slug>/`, and the chore registry | 12 | 0 | 0 |
 | [Chore run](work.md#chore-run) | [its chore and its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `proofs/CHORE-LOG.md` under the chore | 5 | 0 | 2 |
 | [Problem report](control.md#problem-report) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 3 | 5 |
@@ -154,7 +156,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Position](control.md#position) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the positions record, beside the glossary | 0 | 6 | 1 |
 | [Catalog edit](control.md#catalog-edit) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 6 | 0 | 1 |
 | [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 0 | 1 |
-| [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 5 | 7 |
+| [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 6 | 7 |
 | [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 8 | 3 |
 | [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 0 | 9 |
 | [Baseline](release.md#baseline) | [the id of the act that fixed it](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 0 | 0 |

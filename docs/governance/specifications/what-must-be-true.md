@@ -227,12 +227,11 @@ What must be true again, for one reported problem.
 - **States:** proof only, as a requirement; `superseded` or `withdrawn` by its order's Gate 5.
 - **Approved by:** operator, by choosing the fix at the freeze.
 - **Ends when:** holds once its order proceeds.
-- **Linked to:** answers one issue; lives in one order; may restore a requirement.
+- **Linked to:** answers one issue; listed by one order; may restore a requirement.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 29148 5.2.8 | **ruled, not built** |
-| `order` | the one repair order it lives in | id | yes | ours | **ruled, not built** |
 | `problem` | the one issue it answers | id | yes | 14764 6.2.9 | ruled, built |
 | `statement` | what must hold again | text | yes | 29148 5.2.4 | ruled, built |
 | `criteria` | its pass or fail cases | list | yes | 29148 5.2.5 | ruled, built |

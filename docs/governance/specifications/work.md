@@ -37,16 +37,18 @@ A container for the orders that build something new.
 - **States:** `initiated → closed`.
 - **Approved by:** operator.
 - **Ends when:** the operator's own act, on the account; no Gate 5.
-- **Linked to:** holds work orders; draws from outcomes.
+- **Linked to:** lists work orders, and the outcomes they draw from.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 15289 9.2 | ruled, built |
 | `goal` | what it will deliver, and why now | text | yes | 16326 7.3.1 | *proposed* |
 | `outcomes` | the outcomes it may work on | list | yes | ours | **ruled, not built** |
+| `orders` | the work orders it groups, in the order they should run; an order is in one package at most | list | may be empty | ours | **ruled, not built** |
+| `comes_first` | which order must finish before which, and why | list | may be empty | ours | **ruled, not built** |
 | `scope_includes` | what it covers | list | yes | 16326 7.3.1 | **ruled, not built** |
 | `scope_excludes` | what it leaves alone | list | yes | 16326 7.3.1 | *proposed* |
-| `assumptions` | what it takes to be true | list | may be empty | 16326 7.3.1 | *proposed* |
+| `assumptions` | why these orders belong together, and what that takes to be true | list | may be empty | 16326 7.3.1 | **ruled, not built** |
 | `done_when` | what must be true to close it | list | yes | 16326 6.2.2 | *proposed* |
 | `initial_conditions` | what must be switched off first | text | or `NA` | ours | ruled, built |
 | `procedure` | the plan of its orders | text | or `NA` | 15289 7.3 | ruled, built |
@@ -58,9 +60,9 @@ A container for the orders that build something new.
 | `charge` | the operator's words opening it | text | yes | 16326 7.2 | ruled, built |
 | `changes` | its revisions, kept as events | list | may be empty | 16326 7.2 | ruled, built |
 | `account` | at the close: each order's result, and where unfinished work went | list | at close | ours | **ruled, not built** |
-| `supplements` | the package it extends, when it is a supplement | id | on a supplement | ours | **ruled, not built** |
+| `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
 
-Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the order in which its orders are opened. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.
+Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.
 
 ## Repair package record
 
@@ -71,13 +73,15 @@ A container for the orders that restore something.
 - **States:** `initiated → closed`.
 - **Approved by:** operator.
 - **Ends when:** the operator's own act, on a reading of each order's final inspection and Gate 5.
-- **Linked to:** holds repair orders; carries issues.
+- **Linked to:** lists repair orders and the issues they answer.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 15289 9.2 | ruled, built |
 | `goal` | what will work again | text | yes | 15289 10.31 | *proposed* |
 | `issues` | the problems it carries, each in one package | list | yes | 14764 6.2.1 | ruled, built |
+| `orders` | the repair orders it groups, in the order they should run; an order is in one package at most | list | may be empty | ours | **ruled, not built** |
+| `comes_first` | which order must finish before which, and why | list | may be empty | ours | **ruled, not built** |
 | `modules` | the files it may change | list | yes | 14764 6.2.7 | ruled, built |
 | `scope_excludes` | what it leaves alone | list | yes | 15289 7.3 | *proposed* |
 | `initial_conditions` | what must be switched off first | text | or `NA` | ours | ruled, built |
@@ -88,7 +92,7 @@ A container for the orders that restore something.
 | `departures` | accepted shortfalls | list | may be empty | 15288 6.3.5.3 | ruled, built |
 | `evidence` | receipts, commits and paths; built as `oqe` | list | yes, from the opening | 15289 9.1 | ruled, built |
 | `lane` | how heavily it is checked: `lite`, `heavy` | choice | yes | ours | ruled, built |
-| `supplements` | the package it extends, when it is a supplement | id | on a supplement | ours | **ruled, not built** |
+| `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
 | `account` | at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk | list | at close | ours | ruled, built |
 
 Evidence is ruled to be required from the opening. Of the 16 stored packages, 15 hold none and 11 name no issue.
@@ -124,17 +128,16 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 - **States:** `opened → frozen → commenced → accepted → closed`; *continue* goes from `accepted` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed.
 - **Approved by:** operator.
 - **Ends when:** Gate 5, on the operator's words; in normal service a repair order closes on an independent reviewer's confirmation.
-- **Linked to:** in one package; binds requirements; has tasks, trials, reviews and one final inspection.
+- **Linked to:** listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `id` | its id; its kind is its package's | id | yes | 15289 9.2 | ruled, built |
-| `work_package` | the package it is in | id | yes | 15289 7.3 | ruled, built |
-| `release` | the release package whose state it reads. Ruled that it reads one; what it reads, and when, is open | id | when it has one | 15289 10.47 | **ruled, not built** |
+| `id` | its id, which also says its kind: `WO-` or `RO-` | id | yes | 15289 9.2 | ruled, built |
 | `goal` | what will work, in one or two sentences. Taking the place of `purpose` is *proposed* | text | yes | 15289 7.3 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `scope_includes` | what it may change or switch off | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | *proposed* |
 | `requirements` | the ids it binds: requirements for a work order, fixes for a repair order | list | yes | 15289 10.12 | **ruled, not built** |
+| `tasks` | its tasks, in the order they run | list | may be empty | ours | **ruled, not built** |
 | `trials` | its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed* | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `assumptions` | what it takes to be true | list | may be empty | 16326 7.3.1 | *proposed* |
@@ -152,18 +155,18 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `readiness` | whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed* | yes/no | at acceptance | ours | ruled, built |
 | `words` | the operator's words at each act that is theirs: opening, and the freeze of a repair order. A work order's freeze refuses them today | text | at each | 15289 9.2 | ruled, built |
 
-The ruling of 2027-01-01 puts goal, scope, trials and stops on every **repair** order before its freeze, and refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it.
+The ruling of 2027-01-01 puts goal, scope, trials and stops on every **repair** order before its freeze, and refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).
 
 An example, invented:
 
 ```json
 {
   "id": "RO-0042-stamp-import",
-  "work_package": "RP-0021-stamp",
   "goal": "The stamp generator imports again on every supported system.",
   "scope_includes": ["the stamp generator", "the hook that calls it"],
   "scope_excludes": ["every other generator", "Git older than 2.44"],
   "requirements": ["FIX-0042-stamp-import"],
+  "tasks": ["TASK-000117-restore-the-path", "TASK-000118-restore-the-hook"],
   "trials": [
     {
       "id": "TRL-0042-import-from-a-fresh-clone",
@@ -190,12 +193,11 @@ One recorded action: one commit.
 - **States:** `started → completed`, or `blocked`, or `escalated`; `dropped` is *proposed*.
 - **Approved by:** none; it runs inside an approved order.
 - **Ends when:** its commit.
-- **Linked to:** drives one requirement in one order; has one maintenance record entry.
+- **Linked to:** listed by one order; drives one requirement; has one maintenance record entry.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id, named in the commit's `Task:` trailer | id | yes | 15289 9.2 | **ruled, not built** |
-| `order` | the order it runs under | id | yes | ours | **ruled, not built** |
 | `requirement` | the one requirement or fix it drives | id | yes | 29148 6.4.3.5 | **ruled, not built** |
 | `done_when` | what will show it is done | text | yes | 16326 6.2.2 | **ruled, not built** |
 | `verifies` | its (V) mark: the check the craftsman makes on their own work. An independent check is a review, never this | text | yes | ours | **ruled, not built** |

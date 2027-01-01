@@ -33,7 +33,7 @@ On 2026-10-25 the operator ruled (*"A"*) what the repair unit then called an RO 
 | Starting plan | *"the repairer may reorder or rework within scope, recording each revision"* | `procedure` |
 | Requirements | what the order binds: at least one (K61), each in one live order at a time (K53), listed in its record (RM § 13.1) | On the freeze event, not in the record |
 
-Its remaining fields are its id, its package and its short names (K46, K49); the short names are retired (RM § 13.3) and not yet removed.
+Its remaining fields are its id, its package (the package lists it instead, operator, 2027-01-01) and its short names (K46, K49); the short names are retired (RM § 13.3) and not yet removed.
 
 ### The fields
 
