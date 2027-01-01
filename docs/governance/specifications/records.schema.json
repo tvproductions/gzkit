@@ -2360,7 +2360,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one",
+          "description": "how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one *(proposed)*",
           "x-required": "at the freeze",
           "x-standing": "ruled-built"
         },
@@ -3141,7 +3141,7 @@
           "minLength": 1,
           "description": "that the work could not wait, and why",
           "x-required": "when it could not",
-          "x-standing": "ruled-not-built",
+          "x-standing": "proposed",
           "x-standard": "15289 10.6"
         },
         "approver": {
@@ -5054,7 +5054,6 @@
         "order",
         "stage",
         "reviewer",
-        "dispatch",
         "independence",
         "check_tier",
         "subject",
@@ -5098,11 +5097,14 @@
           "x-standard": "15289 10.17"
         },
         "dispatch": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1,
           "pattern": "^(?:D-[0-9a-f]{16})$",
           "description": "the dispatch the reviewer came from",
-          "x-required": "yes",
+          "x-required": "when its import names one",
           "x-standing": "ruled-built",
           "x-standard": "15289 10.17"
         },
@@ -6006,6 +6008,7 @@
         "found_in": {
           "type": "string",
           "minLength": 1,
+          "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*|FP-\\d{4,}-[a-z][a-z0-9-]*|WP-\\d{4,}-[a-z][a-z0-9-]*|RP-\\d{4,}-[a-z][a-z0-9-]*|RTS-\\d{4,}-[a-z][a-z0-9-]*|GZ-\\d+\\.\\d+\\.\\d+-[a-z][a-z0-9-]*|ADR-\\d{4,}-[a-z][a-z0-9-]*)$",
           "description": "where it was found: an order, a package, a release or a decision",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
@@ -6027,7 +6030,7 @@
             "null"
           ],
           "minLength": 1,
-          "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*|GZ-\\d+\\.\\d+\\.\\d+-[a-z][a-z0-9-]*)$",
+          "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*)$",
           "description": "the order whose Gate 5 accepted it, when nothing answers it",
           "x-required": "once accepted",
           "x-standing": "ruled-not-built",
@@ -6112,7 +6115,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "what could still go wrong, in one line; once risk records exist, their ids",
+          "description": "what could still go wrong, in one line; once risk records exist, their ids *(proposed)*",
           "x-required": "proceed, or *none*",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.3"

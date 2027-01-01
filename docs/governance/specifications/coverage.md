@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
 
-- **Met:** a gzkit record or page does that job today, or the operator ruled it and it is being built.
+- **Met:** a gzkit record or page does that job today.
 - **Specified:** these pages now say what it must hold, and it is not yet in use. Some of it waits for the operator's ruling, and some for the build.
 - **Not needed:** with the reason.
 - **Missing:** nothing says what it must be. The aim is none.
@@ -30,7 +30,7 @@ The first count found these with no home. Each is now specified. **None is in us
 
 ## Every document the standards name
 
-15289 clause 10 lists what a project may have to write down: 32 are met, 26 are specified here and not yet in use, 15 are not needed and 0 are missing, of 73.
+15289 clause 10 lists what a project may have to write down: 31 are met, 27 are specified here and not yet in use, 15 are not needed and 0 are missing, of 73.
 
 | Clause | Document | | In gzkit |
 |---|---|---|---|
@@ -76,14 +76,14 @@ The first count found these with no home. Each is now specified. **None is in us
 | 10.41 | Progress report | met | session handoff, `gz status` |
 | 10.42 | Project management plan | **specified** | feature, work and repair packages, with the risks found in them; no budgets or schedules, on purpose |
 | 10.43 | Proposal | not needed | no bids; an option put to the operator is in a ruling |
-| 10.44 | Quality management plan | met | the testing table, control list entries, moves and roles |
+| 10.44 | Quality management plan | **specified** | the testing table is in force; control list entries and [moves and roles](moves-and-roles.md) are not yet |
 | 10.45 | Quality management policy | met | the charter |
-| 10.46 | Quality management procedure | met | review and final inspection moves; audit protocol |
+| 10.46 | Quality management procedure | met | the drydock page, § How an order runs; audit protocol |
 | 10.47 | Release plan | **specified** | release package |
 | 10.48 | Request for proposal | not needed | nothing is bought |
 | 10.49 | Resource request | not needed | no shared resources to ask for |
 | 10.50 | Review minutes | met | review |
-| 10.51 | Risk action request | **specified** | the order's `approach` and `approved_fix`, each option with its risk; risk |
+| 10.51 | Risk action request | **specified** | a ruling's `options`, with the one recommended; the risk's `answered_by` holds what was chosen |
 | 10.52 | Risk management plan | **specified** | [standing rules](standing-rules.md#risks) |
 | 10.53 | Service catalog | not needed | gzkit is not a service |
 | 10.54 | Service continuity and availability plan | not needed | not a service; back-out is on the release package |
@@ -110,7 +110,7 @@ The first count found these with no home. Each is now specified. **None is in us
 
 ## Every record the standards name
 
-15289 9.3, Table 3: 14 are met, 4 are specified here and not yet in use, 4 are not needed and 0 are missing, of 22.
+15289 9.3, Table 3: 13 are met, 5 are specified here and not yet in use, 4 are not needed and 0 are missing, of 22.
 
 | Record | | In gzkit |
 |---|---|---|
@@ -120,7 +120,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | Complaint record | met | problem report |
 | Configuration record | met | catalog files, ledger, baseline |
 | Decision record | met | architecture decision, ruling, Gate 5 decision |
-| Delivery record | met | release record |
+| Delivery record | **specified** | release record |
 | Disposal record | **specified** | retirement record |
 | Incident record | met | problem report |
 | Information item record | **specified** | these specifications, and Git |
@@ -145,11 +145,11 @@ The first count found these with no home. Each is now specified. **None is in us
 |---|---|---|---|
 | 6.1.1 | Acquisition | met | the operator as *acquirer*: admits outcomes, opens orders, decides Gate 5. The buying half does not apply |
 | 6.1.2 | Supply | met | agents as *supplier*: an order is the agreement. The selling half does not apply |
-| 6.2.1 | Life cycle model management | met | requirements model; moves and roles |
+| 6.2.1 | Life cycle model management | met | requirements model |
 | 6.2.2 | Infrastructure management | **specified** | external boundary; [standing rules](standing-rules.md#what-is-under-control) |
 | 6.2.3 | Portfolio management | **specified** | feature package |
 | 6.2.4 | Human resource management | not needed | no staff; positions and personas |
-| 6.2.5 | Quality management | met | charter, control list entry, chore |
+| 6.2.5 | Quality management | met | charter, chore |
 | 6.2.6 | Knowledge management | met | insight, ruling, handoff |
 | 6.3.1 | Project planning | met | work package, repair package, order |
 | 6.3.2 | Project assessment and control | met | stop, discrepancy, review |

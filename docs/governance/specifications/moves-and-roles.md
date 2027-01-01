@@ -50,7 +50,7 @@
 | Outcome | admit | operator | a source |
 | | specify | operator | its specification, with no open question *(proposed)* |
 | | verify | `gz` books it | every requirement proved |
-| | validate | worked out by `gz`, never booked | every requirement proved, and every order that delivered one proceeded. **Two rulings differ:** RM § 13.6 wants the proof at the commit under review; the later ruling of 2026-12-29 says a proof ages only with its requirement. The later one is followed here |
+| | validate | worked out by `gz`, never booked | every requirement proved, and every order that delivered one proceeded. The proof need not be at the commit under review: it is current until its requirement changes (operator, 2027-01-01) |
 | | release | the release record | it was carried by the release that shipped |
 | | reopen | operator | the requirements to unlock, and why; it returns to `designing` |
 | | block, defer | operator | a reason, and when it is looked at again |

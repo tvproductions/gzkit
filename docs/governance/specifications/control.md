@@ -58,7 +58,7 @@ An approved change to a package or an order.
 | `reason` | why | text | yes | 29148 6.6.2 | *proposed* |
 | `impact` | what else it affects, and which proofs and trials must run again | text | yes | 29148 6.6.2 | *proposed* |
 | `outcome` | approved or refused; a refused request is kept too | choice | yes | 15288 6.3.5.3 | *proposed* |
-| `emergency` | that the work could not wait, and why | text | when it could not | 15289 10.6 | **ruled, not built** |
+| `emergency` | that the work could not wait, and why | text | when it could not | 15289 10.6 | *proposed* |
 | `approver` | the operator, or the coordinator for pen and ink | choice | yes | 29148 6.6.2 | ruled, built |
 | `words` | the operator's words | text | when the operator approves | 29148 6.6.2 | ruled, built |
 | `session` | the maintenance session, which is the coordinator's mark; the operator's words take its place on the other rungs | id | on pen and ink only | ours | ruled, built |
@@ -237,7 +237,7 @@ An independent judgment of work against its requirements.
 | `order` | the order it judges | id | yes | 15289 10.50 | ruled, built |
 | `stage` | what it looks for: `spec`, `quality`, `adversarial`, `inspection` | choice | yes | ours | ruled, built |
 | `reviewer` | the reviewer's name | id | yes | 15289 10.17 | ruled, built |
-| `dispatch` | the dispatch the reviewer came from | id | yes | 15289 10.17 | ruled, built |
+| `dispatch` | the dispatch the reviewer came from | id | when its import names one | 15289 10.17 | ruled, built |
 | `independence` | how far the reviewer is from the work: another agent, another model, or another vendor | choice | yes | 15289 10.69, 10.72 | *proposed* |
 | `check_tier` | second person, or inspection; read from the reviewer's dispatch, never typed: `second-person`, `inspection` | choice | yes | 15289 10.17 | ruled, built |
 | `subject` | the exact state of the work it judged | list | yes | 42030 8.3.1 | built |
@@ -349,7 +349,7 @@ The evidence that one requirement holds.
 | `doubt` | what makes it less than certain | text | or *none* | 15026-2 5.3.2 | *proposed* |
 | `assumes` | what it takes to be true | list | may be empty | 15026-2 5.3.2 | *proposed* |
 
-**Two kinds exist today and are not one record** (contract line 3111): the proof kept for acceptance, which pins a fingerprint of what ran, and the proof on the ledger, which names a commit. This page specifies the one they are to become. A proof grows old only when its requirement changes, never because the code did (operator, 2026-12-29); the acceptance code still has a refusal for changed inputs. Showing that the final code works is the job of the trials.
+**Two kinds exist today and are not one record** (contract line 3111): the proof kept for acceptance, which pins a fingerprint of what ran, and the proof on the ledger, which names a commit. This page specifies the one they are to become. A proof grows old only when its requirement changes, never because the code did (operator, 2026-12-29 and 2027-01-01). The acceptance code ignores changed code, as ruled, but it checks a proof against its whole order, so a change to one requirement ages every proof in the order (DSC-0025). Showing that the final code works is the job of the trials.
 
 ## Departure
 
@@ -397,10 +397,10 @@ Something that could go wrong, where it was found, and what answers it.
 
 - **In the standards:** Risk record (15289 9.3); risk profile (16085 6.4.3.3). **Kind:** record.
 - **Id:** `RSK-nnnn-<slug>` (proposed). **Kept in:** the ledger *(proposed)*.
-- **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` (proposed). One whose answer is retired is open again.
+- **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` (proposed). One whose answer is retired is open again *(proposed)*.
 - **Approved by:** none to raise one; the operator alone accepts one.
 - **Ends when:** it can no longer happen; one that comes true becomes a problem report *(both proposed)*.
-- **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back.
+- **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
@@ -421,7 +421,7 @@ Ruled 2027-01-01 (operator: *"yes, add the risk record in that form"*), and not 
 | `secret` | something private gets out |
 | `authority` | something is decided that was the operator's to decide |
 
-A risk gets one type. Another is added only by a ruling. The record changes RM 350, which ruled out a register: risks now have one, and it is still not scored.
+A risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. That stands on scores: risks now have a register, without them.
 
 **The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?
 
@@ -446,7 +446,7 @@ The operator's decision on an order. Only their own words make one.
 | `attestor` | `g0` | id | yes | 15289 10.3 | ruled, built |
 | `shown` | the page the operator was given, below | id | yes | ours | *proposed* |
 | `evidence` | what justifies it | text | yes | 15289 9.3 | ruled, built |
-| `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids | text | proceed, or *none* | 15289 9.3 | ruled, built |
+| `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids *(proposed)* | text | proceed, or *none* | 15289 9.3 | ruled, built |
 | `unfinished` | what is not done | text | continue | 15289 10.3 | ruled, built |
 | `superseded_by` | the order that replaces this one | id | redirect | ours | ruled, built |
 | `revisit_condition` | when to come back to it, and who holds it until then | text | pause | ours | ruled, built |

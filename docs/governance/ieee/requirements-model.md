@@ -188,8 +188,8 @@ evidence. `released` comes from the ledger release record. *Amended
 *Amended 2026-12-16* (§ 13.6): `planned`, `in_progress`, `implemented` and `reviewed` are removed,
 construction progress being tracked on work packages and orders; `specified` follows the
 operator's approval of the outcome's specification. `validated` is derived when every approved REQ
-has passing proof at the commit under review and every work order that delivered those REQs has a
-recorded `proceed`; a replacement order's proof and decision count when it delivered the work.
+has a passing, current proof and every work order that delivered those REQs has a
+recorded `proceed`; a replacement order's proof and decision count when it delivered the work. *Amended 2027-01-01*: the proof need not be at the commit under review; it is current until its requirement changes (operator: *"A"*).
 
 **Each REQ carries proof only** (amended from "binary" after the operator's direction to learn from
 Backplane): `SATISFIED`, `UNSATISFIED` or `UNKNOWN`. Missing evidence is `UNKNOWN`, never a pass and
@@ -392,9 +392,9 @@ associated as canon - it captures the design very well"*).
   evidence. Operator, 2026-11-03, verbatim: *"c - it is possible that a release package includes
   some completed work orders from a work package without completing the whole package, this is the
   decoupling we were working towards."* *Amended 2026-12-16* (§ 13.6): every approved REQ has
-  passing proof at the commit under review and every work order that delivered those REQs has a
+  a passing, current proof and every work order that delivered those REQs has a
   recorded `proceed`; a replacement order's proof and decision count when it delivered the work,
-  and the original termination stays in the ledger.
+  and the original termination stays in the ledger. *Amended 2027-01-01*: the proof need not be at the commit under review; it is current until its requirement changes (operator: *"A"*).
 - A Release Package may carry completed work orders from a work package that is not complete; the
   release record names them.
 - A repair order freezes once its REQ is known, so a repair package stays open through exploration.
@@ -807,9 +807,9 @@ in this model disagrees, this section governs, and the earlier statement carries
    its code. The operator approves the specification and confirms its REQs cover the deliverable;
    the ledger records the approved document's commit and the exact REQ set, and the approval is
    renewed when the promised result or the REQ set changes. `validated` is derived when every
-   approved REQ has passing proof at the commit under review and every work order that delivered
+   approved REQ has a passing, current proof and every work order that delivered
    those REQs has a recorded `proceed`. When a replacement order delivered the work, its proof and
-   decision count, and the original termination stays in the ledger.
+   decision count, and the original termination stays in the ledger. *Amended 2027-01-01*: the proof need not be at the commit under review; it is current until its requirement changes (operator: *"A"*).
 3. **Release closure.** A Release Package stays open while its contents can change. At release
    attestation through `gz closeout` it closes and writes one `release_recorded` event: the
    version, the shipped commit, the shipped outcomes and repairs, and links to supporting evidence.

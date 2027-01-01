@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 516 fields: 328 are built, 78 were ruled and never built, and 110 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 516 fields: 328 are built, 77 were ruled and never built, and 111 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -128,7 +128,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Chore](work.md#chore) | [its slug](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/chores/<slug>/`, and the chore registry | 12 | 0 | 0 |
 | [Chore run](work.md#chore-run) | [its chore and its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `proofs/CHORE-LOG.md` under the chore | 5 | 0 | 2 |
 | [Problem report](control.md#problem-report) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 3 | 5 |
-| [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 3 |
+| [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 0 | 4 |
 | [Stop](control.md#stop) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 12 | 0 | 0 |
 | [Tag-out line](control.md#tag-out-line) | [`TAG-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 15 | 0 | 0 |
 | [Maintenance record entry](control.md#maintenance-record-entry) | [`ENT-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 1 | 0 |

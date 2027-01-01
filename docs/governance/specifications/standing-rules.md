@@ -11,7 +11,7 @@ Something is *under control* when a change to it is recorded, can be undone and 
 | What | How a change is made | How a change outside that way is noticed | Standing |
 |---|---|---|---|
 | The ledger | `gz` commands only; added to, never edited | `gz validate --ledger` | ruled, built |
-| Catalog records | `gz catalog`, `gz wp` and `gz mx`; families, external boundaries and delivery events by hand, for they have no command | the catalog fingerprints chore | ruled, built; a command for the last three is *proposed* |
+| Catalog records | `gz catalog`, `gz wp` and `gz mx`; families, external boundaries and delivery events by hand, for they have no command | the catalog fingerprints chore | built; a command for the last three is *proposed*, since the rule is that nobody edits the catalog by hand |
 | The drydock contract | its own amendment, on the operator's words | its hash on the ledger | ruled, built |
 | Decisions | a new edition, approved by the operator | the approved text's hash | ruled, built |
 | Code, tests and documents | a commit with its `Task:` trailer | the package's sealed file list | ruled, built |
@@ -22,11 +22,16 @@ Something is *under control* when a change to it is recorded, can be undone and 
 
 The standards ask how an emergency change is made when the normal way is too slow (15289 10.10). **Ruled, not built** (operator, 2027-01-01: *"I don't know how many emergencies we'll get, I'll go with what is recommended"*):
 
-1. An emergency is one of three things: data is being lost, a secret is exposed, or users cannot work at all.
-2. The operator says so, in words. No one else can.
-3. The smallest change that stops the harm goes in first. A workaround counts, and is recorded as one on the problem report.
-4. The repair order is opened in the same session, and owes everything any order owes: the cause, the trials, the review and Gate 5. Only the sequence changes.
-5. A workaround has an end. It stays an open discrepancy until the real fix proceeds.
+1. The operator alone declares an emergency, in words.
+2. The smallest change that stops the harm may go in first.
+3. Its repair order still owes the cause, the trials, the review and Gate 5. Only the sequence changes.
+
+Proposed, to make that work:
+
+- **What counts:** data is being lost, a secret is exposed, or users cannot work at all.
+- **Where it is written:** the operator's words are booked as a [ruling](control.md#ruling), and the fix's `maintenance` reads `emergency`.
+- **When the order opens:** in the same session.
+- **A workaround counts** as the first change. The problem report records it, and it stays an open discrepancy until the real fix proceeds.
 
 The floor never moves for it: Gate 5, secrets, personal information, the ledger and no gaming a check.
 

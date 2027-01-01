@@ -141,7 +141,7 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `procedure` | the starting plan, which may change inside the scope | text | or `NA` | 15289 7.3 | ruled, built |
 | `approved_fix` | the cause, what else is touched, the options with their risks, and the one chosen | group | repair order, at the freeze | 14764 6.2.1 | ruled, built |
 | `approach` | for a work order, the ways it could be built, the risk of each, and the one chosen | group | work order, at the freeze | 14764 6.2.1, 15288 6.4.6.3 | *proposed* |
-| `risk_note` | how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one | text | at the freeze | ours | ruled, built |
+| `risk_note` | how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one *(proposed)* | text | at the freeze | ours | ruled, built |
 | `review_receipt` | the review of its requirements, one by one; of the set as a whole is *proposed* | id | at the freeze | 29148 5.2.6 | ruled, built |
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
 | `modules` | the sealed list of files it may change | list | at the freeze | 14764 6.2.7 | ruled, built |
