@@ -2,7 +2,7 @@
 
 # The Repair Order
 
-**Status: DRAFT for the operator's review, 2027-01-01. It changes nothing until approved.** It gathers rulings already made, with the operator's two of 2027-01-01 (§ 2 and § 3); anything the draft only proposes says so. Where the rulings conflict or stop short, § 9 says so and leaves the answer to the operator. Until approval, [the requirements model § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home) stays the home of these terms.
+**Status: DRAFT for the operator's review, 2027-01-01. It changes nothing until approved.** It gathers rulings already made, with the operator's of 2027-01-01 (§§ 2, 3 and 10); anything the draft only proposes says so. Where the rulings conflict or stop short, § 9 says so and leaves the answer to the operator. Until approval, [the requirements model § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home) stays the home of these terms.
 
 **Sources.** *K30* is ruling 30 of [RP-0012](RP-0012-contractor-kit.md#rulings). *RM* is the requirements model. *R&D* is the signed-off [contractor-kit record](../rnd/contractor-kit.md), which RP-0012 says governs wherever the two disagree. *Page* is the drydock page, `AGENTS.override.md`. **Built** is what `gz` does today, read from the code on 2027-01-01.
 
@@ -160,3 +160,26 @@ Read together, the rulings give this: a Repair Order is done when **its trials h
 9. **Who freezes and who accepts.** RM § 12 gives the order level to *"Coordinator, inspector, operator"* without dividing the moves. Only opening, commencing and closing are ruled by name.
 10. **Drydock and normal service are mixed.** In normal service a reviewer's confirmation closes a Repair Order without Gate 5 (§ 1). §§ 3, 7 and 8 describe only the drydock close.
 11. **The review rules are temporary.** The single end review, the three-round limit and what blocks come from the drydock page, which is replaced at the return to service. Nothing makes them permanent.
+
+## 10. Two missing steps, and the build
+
+The operator, 2027-01-01, on the gaps found in the review of what each record must contain (*"terrible, and terribly common with agents"*): *"attend to these deficiencies now"*. Two were steps no rule provided; the rest had been ruled and never built.
+
+**The two steps.** The operator ordered both. How each works is this draft's proposal.
+
+1. **The operator approves the chosen fix before work starts.** At the freeze the order shows what is wrong and why, what else the change touches, the options with the risk of each, and the one recommended. The freeze carries the operator's words choosing one.
+2. **The operator can send an order back.** Gate 5 gains a fifth choice, **continue**: not done, and the operator says what is missing. The same order goes back to work, with the same requirements, and no new order is opened. For this to work the final inspection comes before acceptance, and *accepted* means the operator accepted it. That reverses K271. A fault found by the inspector is then repaired in the order as well, which ends the gap K69 and K263 leave.
+
+The three-round review limit still holds. A *continue* may not add a requirement; that is a revision.
+
+**The build.** These are the contract's own steps 4 to 7, and no step is added. The two new steps go first, so that the orders after them can use them.
+
+| Order of work | What the operator will be able to do | Contract lines |
+|---|---|---|
+| 1. Send back, and approve the fix | Send an order back instead of replacing it; choose the fix before it is built | new, from this page |
+| 2. Fix records (step 4) | See each fix, the issue it answers, its cause and its one proof | 3110, 3111, 3114, 3120 |
+| 3. Orders and tasks (step 5) | Read on the order itself its goal, scope, trials, stops and what it binds; see each task's order | 3112, 3118, 3115, and the retyping line |
+| 4. The work package's outcomes (in step 6) | Name several outcomes, with the original scope and every change | 3054, 3055, 3113 |
+| 5. Releases (step 7) | Plan, close and record a release, with its known errors | 3101, 3133 to 3137 |
+
+**A ruling counts as done only when it is built.** Each ruling on this page names the line that holds it, and the line clears when a trial shows it working, never when the page says so.
