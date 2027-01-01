@@ -73,6 +73,12 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 | The requirements model still says some things this specification has changed | Two pages would disagree | Amend it when this is put in force |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
 
+| Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
+| The old labels (drydock contract, line 3025) | Old rulings still carry them | Due with the move of all rulings to the ledger |
+| Step 3 of the contract: four commands for packages and orders | On the way out of drydock | Built from this specification |
+| Decisions 4 to 8 of the drydock contract | Each is the operator's, and none has been put | After this specification is in force |
+| Closing an order on commits already landed needs Git 2.31 or newer | An older Git would fail | Say so in the external boundary for Git |
+
 ## Asked for, and not yet decided
 
 Ideas the operator asked for in their own words. They wait in the pool.
