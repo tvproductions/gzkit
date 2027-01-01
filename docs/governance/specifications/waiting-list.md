@@ -47,14 +47,13 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 
 The four levels, the place of each part, and the three questions that were opened again are ruled (2027-01-01), and are in [how hard to check](standing-rules.md#how-hard-to-check). What is left of IEEE 1012:
 
-1. Nine of the 13 additions in group 6 draw on it: https://gzkit.org/rulings/group-6-words-and-limits/. The operator has ruled on none of them as an addition, and some now overlap with what is ruled.
-2. Its parts on moving into use and on upkeep were read only in its table of tasks, and not in full.
+- Eleven additions wait for the operator: https://gzkit.org/rulings/ieee-1012-what-is-left/. Nine come from group 6, fitted to what was ruled since. Two are new, from its parts on moving into use, operation, upkeep and disposal, which were read in full on 2027-01-01 (9.10, 9.12 to 9.14).
 
 ## After that: IEEE 730, on quality assurance
 
 The operator, 2027-01-01: *“I don't think we've evaluated the applicability or opportunities from IEEE 730, so we'll want to do that as well, not before we close out any needs for IEEE 1012, but overall we don't want to skip 730.”*
 
-It is to say, for each thing IEEE 730-2026 asks for, whether it applies to gzkit, what gzkit already does, and what it could gain. An agent read the standard against these pages, and six of the 13 additions in group 6 draw on it. That is not the evaluation, and the operator has ruled on none of the six.
+It is to say, for each thing IEEE 730-2026 asks for, whether it applies to gzkit, what gzkit already does, and what it could gain. An agent read the standard against these pages, and proposed six additions that draw on it. Two of them also draw on IEEE 1012, and wait with the eleven above. Four wait in group 6. That is not the evaluation, and the operator has ruled on none of the six.
 
 ## Loose ends
 

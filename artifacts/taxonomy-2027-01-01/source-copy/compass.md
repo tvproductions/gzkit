@@ -86,6 +86,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **A handoff hunts for decisions that were missed.** It reads the session's transcript again, and each missed decision is recorded with what caught it, and reported. These habits were left behind when gzkit took up the airlineops-next way earlier the same day | *"everything that Airline Ops Next does to capture and report on missed prior decisions didn't seem to get included"* |
 | 2027-01-01 | **Nobody checks work while it is being built.** Serious work is asked four questions before the build and at the end, and one sweep runs between minor releases. This is lighter than IEEE 1012 on purpose, because agents do the work | *"it's largely influenced by the true nature of working with agents"*; *"My intention is to run between minor releases."* |
 | 2027-01-01 | **IEEE 730 gets its own evaluation,** once what IEEE 1012 asks for is settled | *"overall we don't want to skip 730"* |
 | 2027-01-01 | **A risk says how bad it would be,** in the same four words. How likely it is, is not stored | *"A"* |
