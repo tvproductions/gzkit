@@ -53,6 +53,18 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 | Are risks scored by how likely and how bad they are? | No scores | 2027-01-01 |
 | Are checks made during the work, and not only at its start and end? | Only at the two ends, in drydock | 2026-12 |
 
+## Being worked out now: integrity levels
+
+Said by the operator on 2027-01-01, and not yet in the other pages:
+
+- IEEE 1012 is the base, for its rigor, *"because of the model stochasticity"*. Its names are used: *"We just recalibrate our levels to theirs."*
+- **Catastrophic** is rare. Sharing the operator's personal information could be one.
+- **Critical** is a huge loss of data: *"I've definitely experienced the agent destroy the repo and or database."*
+- **Marginal** is where most faults lie, and they are *"the hugest cause of misalignment"*.
+- **Negligible** matters, because *"we want to have an outcome of having appraised something"*.
+
+Open: which level *marginal* gets. Where a false record, and a decision made in the operator's name, belong. How the sixteen scores of September carry over.
+
 ## Loose ends
 
 | What | Why it matters | Next |
