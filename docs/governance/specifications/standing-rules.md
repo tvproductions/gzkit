@@ -42,7 +42,34 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 
 **How this matches IEEE 1012-2024.** What each level asks for is its minimum for software (Tables 1c and 2c). Its reference scheme also asks how likely a failure is, and so gives some words more than one level (Annex B). One word for one level is its column for a failure that happens occasionally, taking the higher number where it offers two. Another scheme is allowed when it is matched to its four levels (clause 5).
 
-**Still open,** on the [waiting list](waiting-list.md): which level each part of gzkit gets, and whether work of a kind that keeps going wrong is raised a level.
+### Where each part belongs
+
+**Ruled, not built** (operator, 2027-01-01: *"yes, approve the placing with the Gate 5 display at critical."*). The question for each is only: if this failed, how bad would it be? The same list, as data, is in [integrity-levels.json](integrity-levels.json). Matching the parts to files is left for the build.
+
+| Level | Part | Covers | Why |
+|---|---|---|---|
+| **Catastrophic** (4) | Recording the operator's decisions | Gate 5, and every other act booked with the operator's words | one faked decision puts all of them in doubt |
+| **Catastrophic** (4) | The checks that guard the operator's name | the ones that refuse an agent's call to an act that is the operator's | a guard gets the level of what it guards |
+| **Catastrophic** (4) | The checks for secrets and personal information | the scan of each commit, and the rule that the operator is recorded as `g0` | the repository is public |
+| **Critical** (3) | Writing to the ledger | every command that adds an event | if it is false or lost, so is the history |
+| **Critical** (3) | Anything that deletes, overwrites or rewrites | Git sync, `gz init`, upgrades, and `gz adr demote` while it lasts | this is how a repository is destroyed |
+| **Critical** (3) | Keeping recorded output, and matching it to its step | receipts | evidence that cannot be found again is not evidence |
+| **Critical** (3) | Deciding whether work is ready | gate logic, proofs, and linking tests to requirements | a wrong yes is a false record |
+| **Critical** (3) | Checks that say all is well | `gz check` and the validators, apart from those at catastrophic | the same: a wrong yes |
+| **Critical** (3) | The form in which records are stored | schemas, and the catalog's files | a mistake here damages every record at once |
+| **Critical** (3) | Showing the evidence at Gate 5 | whatever the operator is shown to decide on, though it only reads | if it shows something false, the operator decides on it |
+| **Marginal** (2) | Instructions and rules for agents | `AGENTS.md`, rules, skills, personas | they cause misalignment, and can be seen and changed |
+| **Marginal** (2) | Commands that change something and can be undone | most `gz` commands | a mistake shows, and can be put right |
+| **Marginal** (2) | Handoffs | `HANDOFF.md` | lasting facts now live in the specification, so losing one costs less |
+| **Marginal** (2) | Design pages | the specification, decisions, the waiting list | Git keeps every version |
+| **Negligible** (1) | Commands that only read | lists, status and reports, apart from the evidence at Gate 5 | wrong output is annoying, and nothing is stored |
+| **Negligible** (1) | Pages made from something else | views, the website, the manual; a manual page that tells people to do something dangerous is marginal | they can be made again from their source |
+
+- **A guard gets the level of what it guards** (IEEE 1012, clause 5).
+- **One part can hold work of different levels.** Most hooks are marginal or critical, and the few that guard the operator's name are catastrophic. The files an order touches decide.
+- **A part nobody has placed is treated as critical until it is appraised.** It never reads as negligible, which would be a check that did not run.
+
+**Still open,** on the [waiting list](waiting-list.md): whether work of a kind that keeps going wrong is raised a level.
 
 ## Before something is removed
 

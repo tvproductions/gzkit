@@ -55,11 +55,10 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 
 ## Being worked out now: integrity levels
 
-**The four levels are ruled** (2027-01-01) and are in [how hard to check](standing-rules.md#how-hard-to-check). Left to settle, one at a time:
+**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). Left to settle, one at a time:
 
-1. Which level each part of gzkit gets. The sixteen parts scored on 2026-09-22 are the start (`docs/governance/ieee/consequence-bands.md`). Their two questions, whether a failure would be noticed and whether it could be undone, help say how bad it is. The proposal is on https://gzkit.org/rulings/integrity-levels-placed/.
-2. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
-3. The three questions under *Open again*, above.
+1. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
+2. The three questions under *Open again*, above.
 
 ## Loose ends
 
@@ -72,7 +71,6 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
 | The requirements model still says some things this specification has changed | Two pages would disagree | Amend it when this is put in force |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
-
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
 | The old labels (drydock contract, line 3025) | Old rulings still carry them | Due with the move of all rulings to the ledger |
 | Step 3 of the contract: four commands for packages and orders | On the way out of drydock | Built from this specification |

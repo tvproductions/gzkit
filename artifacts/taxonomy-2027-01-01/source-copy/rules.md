@@ -40,7 +40,19 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 
 **How this matches IEEE 1012-2024.** What each level asks for is its minimum for software (Tables 1c and 2c). Its reference scheme also asks how likely a failure is, and so gives some words more than one level (Annex B). One word for one level is its column for a failure that happens occasionally, taking the higher number where it offers two. Another scheme is allowed when it is matched to its four levels (clause 5).
 
-**Still open,** on the [waiting list](waiting-list.md): which level each part of gzkit gets, and whether work of a kind that keeps going wrong is raised a level.
+### Where each part belongs
+
+**Ruled, not built** (operator, 2027-01-01: *"yes, approve the placing with the Gate 5 display at critical."*). The question for each is only: if this failed, how bad would it be? The same list, as data, is in [integrity-levels.json](integrity-levels.json). Matching the parts to files is left for the build.
+
+| Level | Part | Covers | Why |
+|---|---|---|---|
+{{PARTS}}
+
+- **A guard gets the level of what it guards** (IEEE 1012, clause 5).
+- **One part can hold work of different levels.** Most hooks are marginal or critical, and the few that guard the operator's name are catastrophic. The files an order touches decide.
+- **A part nobody has placed is treated as critical until it is appraised.** It never reads as negligible, which would be a check that did not run.
+
+**Still open,** on the [waiting list](waiting-list.md): whether work of a kind that keeps going wrong is raised a level.
 
 ## Before something is removed
 

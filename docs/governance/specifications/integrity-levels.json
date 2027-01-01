@@ -1,0 +1,111 @@
+{
+  "title": "Which integrity level each part of gzkit gets",
+  "status": "Ruled by the operator 2027-01-01, not built. No command reads this yet, and the parts are not yet matched to files.",
+  "unplaced": "critical",
+  "levels": [
+    {
+      "level": 4,
+      "name": "catastrophic",
+      "parts": [
+        {
+          "name": "Recording the operator's decisions",
+          "covers": "Gate 5, and every other act booked with the operator's words",
+          "why": "one faked decision puts all of them in doubt"
+        },
+        {
+          "name": "The checks that guard the operator's name",
+          "covers": "the ones that refuse an agent's call to an act that is the operator's",
+          "why": "a guard gets the level of what it guards"
+        },
+        {
+          "name": "The checks for secrets and personal information",
+          "covers": "the scan of each commit, and the rule that the operator is recorded as `g0`",
+          "why": "the repository is public"
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "name": "critical",
+      "parts": [
+        {
+          "name": "Writing to the ledger",
+          "covers": "every command that adds an event",
+          "why": "if it is false or lost, so is the history"
+        },
+        {
+          "name": "Anything that deletes, overwrites or rewrites",
+          "covers": "Git sync, `gz init`, upgrades, and `gz adr demote` while it lasts",
+          "why": "this is how a repository is destroyed"
+        },
+        {
+          "name": "Keeping recorded output, and matching it to its step",
+          "covers": "receipts",
+          "why": "evidence that cannot be found again is not evidence"
+        },
+        {
+          "name": "Deciding whether work is ready",
+          "covers": "gate logic, proofs, and linking tests to requirements",
+          "why": "a wrong yes is a false record"
+        },
+        {
+          "name": "Checks that say all is well",
+          "covers": "`gz check` and the validators, apart from those at catastrophic",
+          "why": "the same: a wrong yes"
+        },
+        {
+          "name": "The form in which records are stored",
+          "covers": "schemas, and the catalog's files",
+          "why": "a mistake here damages every record at once"
+        },
+        {
+          "name": "Showing the evidence at Gate 5",
+          "covers": "whatever the operator is shown to decide on, though it only reads",
+          "why": "if it shows something false, the operator decides on it"
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "name": "marginal",
+      "parts": [
+        {
+          "name": "Instructions and rules for agents",
+          "covers": "`AGENTS.md`, rules, skills, personas",
+          "why": "they cause misalignment, and can be seen and changed"
+        },
+        {
+          "name": "Commands that change something and can be undone",
+          "covers": "most `gz` commands",
+          "why": "a mistake shows, and can be put right"
+        },
+        {
+          "name": "Handoffs",
+          "covers": "`HANDOFF.md`",
+          "why": "lasting facts now live in the specification, so losing one costs less"
+        },
+        {
+          "name": "Design pages",
+          "covers": "the specification, decisions, the waiting list",
+          "why": "Git keeps every version"
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "name": "negligible",
+      "parts": [
+        {
+          "name": "Commands that only read",
+          "covers": "lists, status and reports, apart from the evidence at Gate 5",
+          "why": "wrong output is annoying, and nothing is stored"
+        },
+        {
+          "name": "Pages made from something else",
+          "covers": "views, the website, the manual; a manual page that tells people to do something dangerous is marginal",
+          "why": "they can be made again from their source"
+        }
+      ]
+    }
+  ]
+}

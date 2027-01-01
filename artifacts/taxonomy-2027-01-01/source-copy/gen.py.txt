@@ -140,7 +140,11 @@ The first count found these with no home. Each is now specified. **None is in us
 | Clause | Process | | In gzkit |
 |---|---|---|---|
 """+"\n".join(f"| {a} | {b} | {W[c]} | {d} |" for a,b,c,d in P)+"\n")
-(D/"standing-rules.md").write_text(MD+(HERE/"rules.md").read_text())
+# levels.json is the one home of where each part is placed; the table on the page and the published data both come from it
+L=json.loads((HERE/"levels.json").read_text()); (D/"integrity-levels.json").write_text(json.dumps(L,indent=2,ensure_ascii=False)+"\n")
+parts="\n".join(f"| **{l['name'].capitalize()}** ({l['level']}) | {p['name']} | {p['covers']} | {p['why']} |" for l in L["levels"] for p in l["parts"])
+t=(HERE/"rules.md").read_text(); assert t.count("{{PARTS}}")==1
+(D/"standing-rules.md").write_text(MD+t.replace("{{PARTS}}",parts))
 (D/"what-it-stands-on.md").write_text(MD+(HERE/"stands.md").read_text())
 (D/"moves-and-roles.md").write_text(MD+(HERE/"moves.md").read_text())
 # readme

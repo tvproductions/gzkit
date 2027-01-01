@@ -2,7 +2,7 @@
 
 # Consequence bands
 
-> **Replaced 2027-01-01** by the operator's four levels, on IEEE 1012's own names: [how hard to check](../specifications/standing-rules.md#how-hard-to-check). The two questions and the sixteen scores below are the start for placing each part of gzkit, and the bands C0 to C3 are not used. The text below is kept as it was.
+> **Replaced 2027-01-01** by the operator's four levels, on IEEE 1012's own names: [how hard to check](../specifications/standing-rules.md#how-hard-to-check). The two questions and the sixteen scores below were the start for [placing each part of gzkit](../specifications/standing-rules.md#where-each-part-belongs), ruled the same day, and the bands C0 to C3 are not used. The text below is kept as it was.
 
 > **Tier: operator-ruled input. Canonical within the investigation; not doctrine.**
 > Authored live with the operator on 2026-09-22 in answer to
