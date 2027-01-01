@@ -2,7 +2,7 @@
 
 # The Repair Order
 
-**Status: DRAFT for the operator's review, 2027-01-01. It changes nothing until approved.** It gathers rulings already made and coins none. Where they conflict or stop short, § 9 says so and leaves the answer to the operator. Until approval, [the requirements model § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home) stays the home of these terms.
+**Status: DRAFT for the operator's review, 2027-01-01. It changes nothing until approved.** It gathers rulings already made, with the operator's two of 2027-01-01 (§ 2 and § 3); anything the draft only proposes says so. Where the rulings conflict or stop short, § 9 says so and leaves the answer to the operator. Until approval, [the requirements model § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home) stays the home of these terms.
 
 **Sources.** *K30* is ruling 30 of [RP-0012](RP-0012-contractor-kit.md#rulings). *RM* is the requirements model. *R&D* is the signed-off [contractor-kit record](../rnd/contractor-kit.md), which RP-0012 says governs wherever the two disagree. *Page* is the drydock page, `AGENTS.override.md`. **Built** is what `gz` does today, read from the code on 2027-01-01.
 
@@ -22,6 +22,8 @@ In normal service an independent reviewer's confirmation closes a Repair Order, 
 
 The operator ruled the contents on 2026-10-25 (*"A"*): the order's specification is a **job order**, *"goal, scope (what may be disconnected), trials that show the work done, structural stops"*, changed only by the operator's change order (R&D, `contractor-kit.md` line 425).
 
+**All four parts are required before the freeze, and the trials name the systems and versions the repair must work on** (operator, 2027-01-01, asked both together: *"yes, require all four parts before the freeze"*).
+
 | Part | What the ruling says of it | Built |
 |---|---|---|
 | **Goal** | the word alone | `purpose`, *"What the order delivers or restores"* |
@@ -33,6 +35,69 @@ The operator ruled the contents on 2026-10-25 (*"A"*): the order's specification
 
 Its remaining fields are its id, its package and its short names (K46, K49).
 
+### The fields (proposed)
+
+The operator ruled the four parts. The shape below is this draft's proposal, and none of its new fields is built.
+
+| Field | Holds | Required |
+|---|---|---|
+| `id` | `RO-nnnn-<slug>` | yes |
+| `work_package` | its `RP-` id | yes |
+| `aliases` | short names | may be empty |
+| `goal` | one or two sentences: what will work again. Takes the place of `purpose` | yes |
+| `scope.includes` | the parts of gzkit it may change or disconnect | at least one |
+| `scope.excludes` | what it leaves alone, and the systems and versions it does not serve | at least one |
+| `requirements` | the ids it binds | at least one |
+| `trials` | a list, each with the four fields below | every requirement shown by at least one |
+| `trials[].shows` | the requirement ids it demonstrates, never their text | at least one |
+| `trials[].do` | what is done, as a person would do it | yes |
+| `trials[].expect` | what must be seen | yes |
+| `trials[].where` | each system, with its versions | at least one |
+| `stops` | conditions particular to this order that halt work until the operator rules, beside those in § 5 | at least one |
+| `procedure` | the starting plan | yes, or `NA` |
+
+An illustration, using the repair RO-0008 made. It is not that order's record, and the versions are examples:
+
+```json
+{
+  "id": "RO-0008-fingerprints-nothing-lost",
+  "work_package": "RP-0005-work-packages",
+  "aliases": [],
+  "goal": "A catalog file changed outside gz is noticed, traced and handed back for repair.",
+  "scope": {
+    "includes": ["the catalog fingerprint check", "the hooks that record a session's commits"],
+    "excludes": ["every other gz command", "Git older than 2.44"]
+  },
+  "requirements": [
+    "REQ-0034-outside-change-check-runs",
+    "REQ-0037-outside-change-nothing-lost",
+    "REQ-0038-outside-change-session-from-git"
+  ],
+  "trials": [
+    {
+      "shows": ["REQ-0037-outside-change-nothing-lost", "REQ-0038-outside-change-session-from-git"],
+      "do": "Edit a catalog file by hand in a fresh clone, commit it, and run the check.",
+      "expect": "The check names the file, the commit, its package and its session.",
+      "where": ["macOS, Git 2.44 and current", "Windows, current Git", "Linux, current Git"]
+    },
+    {
+      "shows": ["REQ-0038-outside-change-session-from-git"],
+      "do": "Rebase three commits with the hooks installed.",
+      "expect": "The rebase completes, and each new commit is credited to its session.",
+      "where": ["macOS, Git 2.44 and current", "Windows, current Git", "Linux, current Git"]
+    },
+    {
+      "shows": ["REQ-0034-outside-change-check-runs"],
+      "do": "Accept an order while a hand edit stands.",
+      "expect": "The finding is printed, and the acceptance goes on.",
+      "where": ["macOS, current Git"]
+    }
+  ],
+  "stops": ["A trial cannot pass without changing something outside the scope."],
+  "procedure": "One requirement at a time, one commit for each task."
+}
+```
+
 ## 3. Its states
 
 `opened → frozen → commenced → accepted → closed`, one step at a time (K44).
@@ -42,8 +107,10 @@ Its remaining fields are its id, its package and its short names (K46, K49).
 | Open | operator | the operator's words (K52) |
 | Freeze | see § 9, item 9 | the requirements, a risk note and an independent review of them (K46, K61). This seals the package's file list (K56) |
 | Commence | coordinator (K144) | every tag hung and inspected, or a stated reason for none (K108, K117, K243) |
-| Accept | see § 9, item 9 | every requirement proved and reviewed, every changed file on the list, every tag cleared or carried (K60, K88, K142, K171) |
+| Accept | see § 9, item 9 | every requirement proved and reviewed, every changed file on the list, every tag cleared or carried (K60, K88, K142, K171); **every trial passed on the final code** (below; not built) |
 | Close | operator | the final inspection signed (K271, K273), then Gate 5 |
+
+**No order is accepted until its trials pass on its final code, on every system and version they name** (operator, 2027-01-01: *"yes, refuse acceptance until trials pass on the final code"*). Proposed: a later change to the code means the trials it affects run again. Trials are the order's own demonstrations, not the full suite, and no commit or push waits for them.
 
 Work may start only once it is commenced (K57, K116). An accepted, blocked or stopped order holds all production code until it is closed or released (K58).
 
@@ -80,16 +147,18 @@ A stop holds the order until the one named to answer it does, or the operator li
 
 ## 8. When it is done
 
-No single ruling says. Read together they give this: a Repair Order is done when **its trials show the work done**, its requirements are proved and reviewed, its final inspection is signed, and the operator closes it at Gate 5. `gz` checks all of these but the first, because the order has nowhere to state its trials.
+Read together, the rulings give this: a Repair Order is done when **its trials have passed on its final code**, its requirements are proved and reviewed, its final inspection is signed, and the operator closes it at Gate 5. `gz` checks all of these but the first, which is ruled and not yet built.
 
 ## 9. What does not fit, for the operator to rule
 
-1. **The job order was never built.** Goal, scope, trials and stops were ruled on 2026-10-25. K46 (2026-11-05) made the record thin without mentioning them, and RP-0012 and the requirements model never name the job order.
-2. **Nothing asks where the repair must work.** No ruling names systems or versions. Trials could carry it, but no ruling says so.
-3. **What remains of trials.** The R&D has each job order state its dock trial. K201 (2026-11-22) withdrew the full-strength trial of each order and deferred its checks to the sea trial. It does not say whether the order must still state what shows its own work done.
-4. **Inspection comes after acceptance.** The R&D (C10) has the inspector's final inspection, then the operator's acceptance, *"Gate 5"*, then closed. Built, the order is accepted, then inspected, then closed (K271 and the `wp-order-accept` manpage). K69 refuses a block on an accepted order because *"Final inspection is done"*; as built, it is not.
+1. **The job order was never built.** Goal, scope, trials and stops were ruled on 2026-10-25. K46 (2026-11-05) made the record thin without mentioning them, and RP-0012 and the requirements model never name the job order. **Ruled 2027-01-01:** all four parts are required before the freeze. Still to build (step 5), and the fields in § 2 await approval.
+2. **Nothing asks where the repair must work.** No ruling names systems or versions. **Ruled 2027-01-01:** the trials name them.
+3. **What remains of trials.** The R&D has each job order state its dock trial. K201 (2026-11-22) withdrew the full-strength trial of each order and deferred its checks to the sea trial. It does not say whether the order must still state what shows its own work done. **Ruled 2027-01-01:** it must, and its trials must pass before acceptance. K201's full-strength trial stays with the sea trial.
+4. **Inspection comes after acceptance.** The R&D (C10) has the inspector's final inspection, then the operator's acceptance, *"Gate 5"*, then closed. Built, the order is accepted, then inspected, then closed (K271 and the `wp-order-accept` manpage). K69 refuses a block on an accepted order because *"Final inspection is done"*; as built, it is not. K271 (2026-12-01) chose this: the operator was offered the inspection before acceptance, as its option B, and took option A.
 5. **A fault found after acceptance cannot be repaired in the order.** No move leads back (K44), production code is held (K58), and the order takes no stop or rework (K69, K263). K263 has an inspector's finding recorded and cleared by the operator. The ways on are a new order, or closing with the fault known.
 6. **Who opens an order.** K52 wants the operator's words for each. The contract says the agent *"may cut and run repair orders without a separate initiation for each"*.
 7. **What the order binds.** RM § 13.1 has it bind fixes, `FIX-`, kept in `data/catalog/fixes.json` and listed in the order's record. Built, it binds repair requirements, `REQ-`, and lists none. This is already on the contract's list, steps 4 and 5.
 8. **Where this page lives.** RM § 13 calls itself the one home and any second definition a defect. On approval, either this page becomes part of § 13, or § 13 points here for the Repair Order.
 9. **Who freezes and who accepts.** RM § 12 gives the order level to *"Coordinator, inspector, operator"* without dividing the moves. Only opening, commencing and closing are ruled by name.
+10. **Drydock and normal service are mixed.** In normal service a reviewer's confirmation closes a Repair Order without Gate 5 (§ 1). §§ 3, 7 and 8 describe only the drydock close.
+11. **The review rules are temporary.** The single end review, the three-round limit and what blocks come from the drydock page, which is replaced at the return to service. Nothing makes them permanent.
