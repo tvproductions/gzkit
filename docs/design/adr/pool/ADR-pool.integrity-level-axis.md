@@ -12,6 +12,9 @@ enabler: null
 
 Pool
 
+Answered 2027-01-01: the operator ruled four integrity levels on IEEE 1012's own names, in
+[the specification](../../../governance/specifications/standing-rules.md#how-hard-to-check). Lane is unchanged.
+
 ## Intent
 
 **Origin.** Proposed under row 1 of R&D run `renewing-vows` (`docs/rnd/renewing-vows.md`), signed off *fund* on 2026-10-10 and given its go on row 1 the same day (operator, verbatim: 'pool; beside it, provisional, new, now — create, then git sync'). A pool ADR is a change proposal: it books nothing and initiates nothing; promotion is the operator's (IRON LAW).

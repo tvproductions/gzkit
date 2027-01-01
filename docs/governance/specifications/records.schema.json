@@ -2117,7 +2117,7 @@
             "lite",
             "heavy"
           ],
-          "description": "whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the integrity level, now being ruled",
+          "description": "whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the order's `level`",
           "x-required": "yes",
           "x-standing": "ruled-built"
         },
@@ -2387,6 +2387,22 @@
             "null"
           ],
           "description": "the parts of the system it touches, worked out from its files",
+          "x-required": "at the freeze",
+          "x-standing": "ruled-not-built"
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "negligible",
+            "marginal",
+            "critical",
+            "catastrophic",
+            null
+          ],
+          "description": "how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches",
           "x-required": "at the freeze",
           "x-standing": "ruled-not-built"
         },

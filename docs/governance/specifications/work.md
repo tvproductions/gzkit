@@ -91,7 +91,7 @@ A container for the orders that restore something.
 | `alterations` | planned changes of shape | list | may be empty | 14764 6.2.7 | ruled, built |
 | `departures` | accepted shortfalls | list | may be empty | 15288 6.3.5.3 | ruled, built |
 | `evidence` | receipts, commits and paths; built as `oqe` | list | yes, from the opening | 15289 9.1 | ruled, built |
-| `lane` | whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the integrity level, now being ruled: `lite`, `heavy` | choice | yes | ours | ruled, built |
+| `lane` | whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the order's `level`: `lite`, `heavy` | choice | yes | ours | ruled, built |
 | `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
 | `account` | at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk. It also says what the whole system now is, how this piece fits, and what became heavier | list | at close | ours | ruled, built |
 
@@ -149,6 +149,7 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
 | `modules` | the sealed list of files it may change | list | at the freeze | 14764 6.2.7 | ruled, built |
 | `touches` | the parts of the system it touches, worked out from its files | list | at the freeze | ours | **ruled, not built** |
+| `level` | how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches: `negligible`, `marginal`, `critical`, `catastrophic` | choice | at the freeze | ours | **ruled, not built** |
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |
 | `declared_controls` | the controls it adds or changes | list | at the freeze, may be empty | ours | ruled, built |
 | `no_isolation` | why nothing needed switching off | text | at commencement, when no tag is hung | ours | ruled, built |

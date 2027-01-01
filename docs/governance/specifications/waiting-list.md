@@ -55,15 +55,12 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 
 ## Being worked out now: integrity levels
 
-Said by the operator on 2027-01-01, and not yet in the other pages:
+**The four levels are ruled** (2027-01-01) and are in [how hard to check](standing-rules.md#how-hard-to-check). Left to settle, one at a time:
 
-- IEEE 1012 is the base, for its rigor, *"because of the model stochasticity"*. Its names are used: *"We just recalibrate our levels to theirs."*
-- **Catastrophic** is rare. Sharing the operator's personal information could be one.
-- **Critical** is a huge loss of data: *"I've definitely experienced the agent destroy the repo and or database."*
-- **Marginal** is where most faults lie, and they are *"the hugest cause of misalignment"*.
-- **Negligible** matters, because *"we want to have an outcome of having appraised something"*.
-
-Open: which level *marginal* gets. Where a false record, and a decision made in the operator's name, belong. How the sixteen scores of September carry over.
+1. Where a false or lost record belongs, and a decision made in the operator's name.
+2. Which level each part of gzkit gets. The sixteen parts scored on 2026-09-22 are the start (`docs/governance/ieee/consequence-bands.md`). Their two questions, whether a failure would be noticed and whether it could be undone, help say how bad it is.
+3. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
+4. The three questions under *Open again*, above.
 
 ## Loose ends
 
