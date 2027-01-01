@@ -70,7 +70,7 @@ It is being ruled in six groups:
 |---|---|
 | 1. What must be true | ruled |
 | 2. Work and change | ruled |
-| 3. Showing it works | **next** |
+| 3. Showing it works | **waiting for the operator** |
 | 4. Release and retirement | waiting |
 | 5. Learning and record keeping | waiting |
 | 6. Words and limits | waiting |
