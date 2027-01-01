@@ -43,17 +43,11 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
-## Being worked out now: IEEE 1012
-
-The four levels, the place of each part, and the three questions that were opened again are ruled (2027-01-01), and are in [how hard to check](standing-rules.md#how-hard-to-check). What is left of IEEE 1012:
-
-- Eleven additions wait for the operator: https://gzkit.org/rulings/ieee-1012-what-is-left/. Nine come from group 6, fitted to what was ruled since. Two are new, from its parts on moving into use, operation, upkeep and disposal, which were read in full on 2027-01-01 (9.10, 9.12 to 9.14).
-
-## After that: IEEE 730, on quality assurance
+## Being worked out now: IEEE 730, on quality assurance
 
 The operator, 2027-01-01: *“I don't think we've evaluated the applicability or opportunities from IEEE 730, so we'll want to do that as well, not before we close out any needs for IEEE 1012, but overall we don't want to skip 730.”*
 
-It is to say, for each thing IEEE 730-2026 asks for, whether it applies to gzkit, what gzkit already does, and what it could gain. An agent read the standard against these pages, and proposed six additions that draw on it. Two of them also draw on IEEE 1012, and wait with the eleven above. Four wait in group 6. That is not the evaluation, and the operator has ruled on none of the six.
+[The evaluation](../ieee/730-evaluation-2027-01-01.md) is done. Of sixteen activities, most are covered by what is ruled, though not built. Five opportunities wait for the operator: https://gzkit.org/rulings/ieee-730-what-it-offers/. One thing is for later: saying what support a user can expect, when somebody else uses gzkit.
 
 ## Loose ends
 
@@ -88,6 +82,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **What was left of IEEE 1012** | Eleven additions, listed at https://gzkit.org/rulings/ieee-1012-what-is-left/. | *“yes, approve”* | 2027-01-01 | [review](control.md#review), [trial](control.md#trial), [receipt](control.md#receipt), [github issue](control.md#github-issue), [order](work.md#order-work-order-and-repair-order), [release package](release.md#release-package) and [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Checks made during the work** | It was open again. None during the build. Serious work is asked four questions before it and at the end, and one sweep runs between minor releases. | *“My intention is to run between minor releases.”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Risks are scored by how likely and how bad they are** | It was open again. A risk says how bad it would be, in one of the four words. How likely it is, is not stored. | *“A”* | 2027-01-01 | [risk](control.md#risk) | 2027-01-01 |
 | | **Problems are graded by how severe they are** | It was open again. A GitHub issue carries one of the four words. How soon it is fixed is not stored. | *“i select A”* | 2027-01-01 | [github issue](control.md#github-issue) | 2027-01-01 |

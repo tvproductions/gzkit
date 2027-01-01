@@ -38,6 +38,8 @@ What one version will carry, and how it will be judged fit to ship.
 
 **When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.
 
+**Tried from the files that ship** (operator, 2027-01-01: *"yes, approve"*; not built). `verification` installs them fresh, upgrades from the version before, and follows the instructions as written (1012 9.10).
+
 ## Release record
 
 What was shipped, exactly.

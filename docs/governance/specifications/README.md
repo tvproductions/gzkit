@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 529 fields: 313 are built, 216 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 530 fields: 313 are built, 217 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -87,7 +87,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 | ISO/IEC/IEEE 15026-2:2022 | what evidence must say |
 | ISO/IEC/IEEE 32675:2022, 24748-1:2024, 24774:2021, 24765:2017, 15939:2017 | releases, decision gates, describing a move, words, measures |
 
-**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). IEEE 1012 is the base for [how hard to check](standing-rules.md#how-hard-to-check). What IEEE 730 adds is in group 6, and waits for the operator.
+**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). IEEE 1012 is the base for [how hard to check](standing-rules.md#how-hard-to-check). [IEEE 730 was evaluated](../ieee/730-evaluation-2027-01-01.md) the same day, and what it offers waits for the operator.
 
 **What was left out on purpose.** The standards also ask plans for budgets, staffing, training and schedules, and contracts for price and disputes. gzkit serves one operator with agents, and a token budget is not a plan's budget, so none is asked for. [Coverage](coverage.md) gives the reason for each document not needed.
 
@@ -146,7 +146,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Alteration](control.md#alteration) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package | 3 | 0 | 0 |
 | [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 8 | 0 |
 | [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
-| [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 2 | 0 |
+| [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 3 | 0 |
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 9 | 0 |
 | [Glossary term](control.md#glossary-term) | [the term](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/glossary.json`, shown as `GLOSSARY.md` | 0 | 6 | 0 |
 | [Insight](control.md#insight) | [its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/insights/agent-insights.jsonl`; a hash on the ledger | 8 | 1 | 0 |

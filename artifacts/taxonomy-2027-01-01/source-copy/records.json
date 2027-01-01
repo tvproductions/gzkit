@@ -1885,7 +1885,7 @@
   "states": "`opened → frozen → commenced → accepted → closed`; *continue* goes from `accepted` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed",
   "closes": "Gate 5, on the operator's words; in normal service a repair order closes on an independent reviewer's confirmation",
   "links": "listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection",
-  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).",
+  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).\n\n**The promises it could break** (operator, 2027-01-01: *\"yes, approve\"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).",
   "example": "{\n  \"id\": \"RO-0042-stamp-import\",\n  \"goal\": \"The stamp generator imports again on every supported system.\",\n  \"scope_includes\": [\"the stamp generator\", \"the hook that calls it\"],\n  \"scope_excludes\": [\"every other generator\", \"Git older than 2.44\"],\n  \"requirements\": [\"FIX-0042-stamp-import\"],\n  \"tasks\": [\"TASK-000117-restore-the-path\", \"TASK-000118-restore-the-hook\"],\n  \"trials\": [\n    {\n      \"id\": \"TRL-0042-import-from-a-fresh-clone\",\n      \"objective\": \"A new user can commit straight after installing.\",\n      \"shows\": [\"FIX-0042-stamp-import\"],\n      \"given\": \"A fresh clone, with nothing installed.\",\n      \"do\": \"Install gzkit and make one commit.\",\n      \"expect\": \"The commit lands with its stamp, and no import error is printed.\",\n      \"where\": [\"macOS, current Git\", \"Windows, current Git\", \"Linux, Git 2.44 and current\"]\n    }\n  ],\n  \"stops\": [\"A caller outside the scope needs the old name.\"],\n  \"assumptions\": [\"No released version imports the old path.\"],\n  \"procedure\": \"Restore the path, then the hook. One commit for each task.\"\n}",
   "type": "plan",
   "approve": "operator"
@@ -2361,7 +2361,7 @@
    },
    {
     "name": "corrective_action",
-    "holds": "what stops it happening again",
+    "holds": "what stops it happening again, and how it will be known that it worked",
     "type": "text",
     "required": "at `closed`, when it held the return to service or had happened before",
     "standard": "15289 9.3",
@@ -2394,7 +2394,7 @@
   "states": "worked out, never stored: `recorded` while it has no class, `classified` once it has one, `resolved` once a commit for it lands, `closed` with the review on record",
   "closes": "every fix answering it holds; or it is a duplicate, replaced, withdrawn, or will not be fixed, with the reason",
   "links": "carried by one repair package; answered by fixes",
-  "notes": "**How bad it is, and not how soon** (operator, 2027-01-01: *\"i select A\"*, once IEEE 1012 and 29119-3 were weighed; this replaces the ruling of 2026-11-25 against a grade). The agent proposes `severity` when the issue is classified, with the harm in words in `impact` beside it, and the operator may change it. It is one of the [four levels](standing-rules.md#how-hard-to-check). The repair is checked at the issue's level or that of the parts it touches, whichever is higher. An issue graded above its part's level suggests the part is placed too low. Priority, which 29119-3 8.11.7 also asks for, is still not stored: triage reads urgency afresh each time, and what holds a return to service is `hold`. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.\n\n**A discrepancy is a GitHub issue** (operator, 2026-11-25: *\"A: GHI is its record\"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.\n\n**Whether it is a security matter is read from the files changed,** never from a label (operator, 2026-11-25). A group of issues with a shared pattern is a *family*, which is a reading and is not stored.",
+  "notes": "**How bad it is, and not how soon** (operator, 2027-01-01: *\"i select A\"*, once IEEE 1012 and 29119-3 were weighed; this replaces the ruling of 2026-11-25 against a grade). The agent proposes `severity` when the issue is classified, with the harm in words in `impact` beside it, and the operator may change it. It is one of the [four levels](standing-rules.md#how-hard-to-check). The repair is checked at the issue's level or that of the parts it touches, whichever is higher. An issue graded above its part's level suggests the part is placed too low. Priority, which 29119-3 8.11.7 also asks for, is still not stored: triage reads urgency afresh each time, and what holds a return to service is `hold`. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.\n\n**A discrepancy is a GitHub issue** (operator, 2026-11-25: *\"A: GHI is its record\"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.\n\n**Whether it is a security matter is read from the files changed,** never from a label (operator, 2026-11-25). A group of issues with a shared pattern is a *family*, which is a reading and is not stored.\n\n**Whether a lasting fix worked** (operator, 2027-01-01: *\"yes, approve\"*; not built). `corrective_action` says how that will be known, and [the sweep](standing-rules.md#when-work-is-checked) answers: it did, it did not, or too soon. For a fault found after Gate 5, it also says which check should have caught it (1012 7.1, 9.13; 730 5.4.5.3).",
   "example": null,
   "type": "report",
   "approve": "none to raise one"
@@ -3325,7 +3325,7 @@
   "states": "none; it is a record of an event",
   "closes": "the operator may end a review by accepting its findings",
   "links": "judges one order",
-  "notes": "The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. It becomes one, with the stage `requirements` and the set judged as a whole (operator, 2027-01-01; not built). `gz` already refuses a reviewer whose name is the builder's. **Ruled, not built** (operator, 2027-01-01): it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.",
+  "notes": "The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. It becomes one, with the stage `requirements` and the set judged as a whole (operator, 2027-01-01; not built). `gz` already refuses a reviewer whose name is the builder's. **Ruled, not built** (operator, 2027-01-01): it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.\n\n**What the first review covers** (operator, 2027-01-01: *\"yes, approve\"*; not built). The trials, scope and assumptions of the order as well as its requirements (1012 9.3, 730 5.4.1.3). It also says whether the order was given the right [level](standing-rules.md#how-hard-to-check), since the agent that will do the work picks it. A level too low is a finding (1012 9.13).\n\n**What the closing review adds** (operator, 2027-01-01: *\"yes, approve\"*; not built). It names any behavior the work added that no requirement asked for, or says *none* (1012 9.7).\n\n**A review starts clean** (operator, 2027-01-01: *\"yes, approve\"*; not built). The reviewer reads the requirements and the code before the builder's account, so as not to repeat the builder's mistake (1012 Annex C).",
   "example": null,
   "type": "report",
   "approve": "none; it is the reviewer's own"
@@ -3466,7 +3466,7 @@
   "states": "planned, then a result for each place: `passed`, `failed` or `blocked`",
   "closes": "every place passed on the final code",
   "links": "shows criteria of an order's requirements",
-  "notes": "**One home:** the order (operator, 2027-01-01). The package's *test and inspection* section keeps only a trial of the package as a whole.",
+  "notes": "**One home:** the order (operator, 2027-01-01). The package's *test and inspection* section keeps only a trial of the package as a whole.\n\n**Something going wrong** (operator, 2027-01-01: *\"yes, approve\"*; not built). For critical and catastrophic work, at least one trial is of bad input, an interruption or a refusal (1012 6.3, Annex A).\n\n**A trial that changed runs again** (operator, 2027-01-01: *\"yes, approve\"*; not built). An old pass does not count for a new trial (1012 12.8.3). **A trial starts from a fresh copy** (1012 6.3).",
   "example": null,
   "type": "procedure",
   "approve": "operator, with its order"
@@ -4086,6 +4086,14 @@
     "standing": "B"
    },
    {
+    "name": "fingerprint",
+    "holds": "a checksum of the recorded output, which shows if it was changed later",
+    "type": "text",
+    "required": "yes",
+    "standard": "1012 12.8.5",
+    "standing": "r"
+   },
+   {
     "name": "environment",
     "holds": "the system, and the versions of Python and Git",
     "type": "text",
@@ -4097,7 +4105,7 @@
   "states": "none; it is a record of an event",
   "closes": "never changed",
   "links": "proofs, trial results, reviews and releases point to it",
-  "notes": "Nothing in a receipt says which system it ran on, so a proof from a Mac reads the same as one from Windows.",
+  "notes": "Nothing in a receipt says which system it ran on, so a proof from a Mac reads the same as one from Windows.\n\n**Kept where it cannot be lost** (operator, 2027-01-01: *\"yes, approve\"*; not built). The output behind a proof or a trial goes into Git with its `fingerprint` (1012 12.8.5). Today it stays on the machine that made it, and 1,269 outputs that the ledger cites were not found.",
   "example": null,
   "type": "record",
   "approve": "none; the runtime writes it"
@@ -5211,7 +5219,7 @@
   "states": "open while its contents can change, then closed",
   "closes": "the operator's release attestation, through `gz closeout`",
   "links": "lists outcomes, work packages, repair packages and single orders; closes with one release record",
-  "notes": "**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.\n\n**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.",
+  "notes": "**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.\n\n**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.\n\n**Tried from the files that ship** (operator, 2027-01-01: *\"yes, approve\"*; not built). `verification` installs them fresh, upgrades from the version before, and follows the instructions as written (1012 9.10).",
   "example": null,
   "type": "plan",
   "approve": "operator"

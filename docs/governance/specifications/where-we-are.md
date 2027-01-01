@@ -56,12 +56,12 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 51 kinds of record and 529 fields.
+The [specification](README.md) covers 51 kinds of record and 530 fields.
 
 | Standing | Fields |
 |---|---|
 | Built | 313 |
-| Ruled by the operator, not built | 216 |
+| Ruled by the operator, not built | 217 |
 | Proposed, waiting for a ruling | 0 |
 
 It is being ruled in six groups:
@@ -73,8 +73,8 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; the three questions opened again with them are ruled |
-| 6. Words and limits | on hold until the levels are ruled |
+| Integrity levels, from IEEE 1012 | the four are ruled, and so is everything else taken from IEEE 1012. IEEE 730 is evaluated, and its five opportunities wait for a ruling |
+| 6. Words and limits | on hold until IEEE 730 is ruled |
 
 After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
@@ -88,6 +88,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **The last eleven things taken from IEEE 1012.** Among them: the first review confirms the level, recorded output goes into Git, and the sweep asks what changed outside | *"yes, approve"* |
 | 2027-01-01 | **A handoff hunts for decisions that were missed.** It reads the session's transcript again, and each missed decision is recorded with what caught it, and reported. These habits were left behind when gzkit took up the airlineops-next way earlier the same day | *"everything that Airline Ops Next does to capture and report on missed prior decisions didn't seem to get included"* |
 | 2027-01-01 | **Nobody checks work while it is being built.** Serious work is asked four questions before the build and at the end, and one sweep runs between minor releases. This is lighter than IEEE 1012 on purpose, because agents do the work | *"it's largely influenced by the true nature of working with agents"*; *"My intention is to run between minor releases."* |
 | 2027-01-01 | **IEEE 730 gets its own evaluation,** once what IEEE 1012 asks for is settled | *"overall we don't want to skip 730"* |

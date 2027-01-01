@@ -36,7 +36,7 @@ Something observed to be wrong, as the person who saw it reports it.
 | `workaround` | a temporary way round, and when it goes away | text | when there is one | 14764 6.1.6 | **ruled, not built** |
 | `hold` | whether it holds the return to service, or is due by a named event: `blocks-return-to-service`, `due-by-event` | choice | while a return to service package carries it | ours | **ruled, not built** |
 | `due_by` | the event it is due by | text | when due by one | ours | **ruled, not built** |
-| `corrective_action` | what stops it happening again | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
+| `corrective_action` | what stops it happening again, and how it will be known that it worked | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
 | `ended_as` | how it ended: `fixed`, `duplicate`, `superseded`, `withdrawn`, `wont-fix` | choice | at `closed` | ours | **ruled, not built** |
 
@@ -45,6 +45,8 @@ Something observed to be wrong, as the person who saw it reports it.
 **A discrepancy is a GitHub issue** (operator, 2026-11-25: *"A: GHI is its record"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.
 
 **Whether it is a security matter is read from the files changed,** never from a label (operator, 2026-11-25). A group of issues with a shared pattern is a *family*, which is a reading and is not stored.
+
+**Whether a lasting fix worked** (operator, 2027-01-01: *"yes, approve"*; not built). `corrective_action` says how that will be known, and [the sweep](standing-rules.md#when-work-is-checked) answers: it did, it did not, or too soon. For a fault found after Gate 5, it also says which check should have caught it (1012 7.1, 9.13; 730 5.4.5.3).
 
 ## Revision
 
@@ -247,6 +249,12 @@ An independent judgment of work against its requirements.
 
 The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. It becomes one, with the stage `requirements` and the set judged as a whole (operator, 2027-01-01; not built). `gz` already refuses a reviewer whose name is the builder's. **Ruled, not built** (operator, 2027-01-01): it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.
 
+**What the first review covers** (operator, 2027-01-01: *"yes, approve"*; not built). The trials, scope and assumptions of the order as well as its requirements (1012 9.3, 730 5.4.1.3). It also says whether the order was given the right [level](standing-rules.md#how-hard-to-check), since the agent that will do the work picks it. A level too low is a finding (1012 9.13).
+
+**What the closing review adds** (operator, 2027-01-01: *"yes, approve"*; not built). It names any behavior the work added that no requirement asked for, or says *none* (1012 9.7).
+
+**A review starts clean** (operator, 2027-01-01: *"yes, approve"*; not built). The reviewer reads the requirements and the code before the builder's account, so as not to repeat the builder's mistake (1012 Annex C).
+
 ## Final inspection
 
 The last check before the operator decides: the record is whole, and the work matches it.
@@ -291,6 +299,10 @@ The order's own demonstration, in a real setting, that the work is done.
 | `where` | each system, with its versions | list | yes | 29119-3 7.2.7.11 | **ruled, not built** |
 
 **One home:** the order (operator, 2027-01-01). The package's *test and inspection* section keeps only a trial of the package as a whole.
+
+**Something going wrong** (operator, 2027-01-01: *"yes, approve"*; not built). For critical and catastrophic work, at least one trial is of bad input, an interruption or a refusal (1012 6.3, Annex A).
+
+**A trial that changed runs again** (operator, 2027-01-01: *"yes, approve"*; not built). An old pass does not count for a new trial (1012 12.8.3). **A trial starts from a fresh copy** (1012 6.3).
 
 ## Trial result
 
@@ -468,9 +480,12 @@ The recorded output of one command, so that no one has to take a claim on trust.
 | `when` | when it ran | text | yes | 29119-3 8.10.3 | built |
 | `duration` | how long it took | number | yes | ours | built |
 | `output` | the end of what it printed, and whether it was cut short; empty when it printed nothing | text | or empty | 29119-3 8.9.2 | built |
+| `fingerprint` | a checksum of the recorded output, which shows if it was changed later | text | yes | 1012 12.8.5 | **ruled, not built** |
 | `environment` | the system, and the versions of Python and Git | text | yes | 29119-3 7.2.7.11 | **ruled, not built** |
 
 Nothing in a receipt says which system it ran on, so a proof from a Mac reads the same as one from Windows.
+
+**Kept where it cannot be lost** (operator, 2027-01-01: *"yes, approve"*; not built). The output behind a proof or a trial goes into Git with its `fingerprint` (1012 12.8.5). Today it stays on the machine that made it, and 1,269 outputs that the ledger cites were not found.
 
 ## Ruling
 

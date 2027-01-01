@@ -66,6 +66,7 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 - **Why nobody looks during the build.** The work is done by agents. Interrupting one costs more than it finds, and a second agent doubles the work each time, where one sweep does it once (operator, 2027-01-01). With people doing the work, checks midway would make more sense.
 - **Why the sweep is not enough alone.** gzkit is used on the operator's own repositories between releases, so dangerous work gets its first serious look before Gate 5.
 - **Lighter than IEEE 1012, on purpose.** The standard has checking run alongside every stage, building included, and not at its conclusion.
+- **The sweep also asks two things** (operator, 2027-01-01: *"yes, approve"*; not built). Did the [lasting fixes](control.md#github-issue) made since the last one work? What changed outside: new versions of Git, GitHub, Python and Claude Code, and known security faults in what gzkit uses (1012 9.12)?
 - **Patch releases have no sweep of their own.** A serious repair still gets its two reviews.
 
 ### When a part keeps going wrong

@@ -67,7 +67,7 @@ m=0
 for q in Path("artifacts/receipts").glob("arb-step-*.json"):
     x=json.loads(q.read_text())
     if x.get("schema")!="gzkit.arb.step_receipt.v1": continue
-    m+=1; good("receipt",{"run_id":x["run_id"],"step":x["step"],"exit_status":x["exit_status"],"outcome":"passed" if x["exit_status"]==0 else "failed","git":x["git"],"when":x["timestamp_utc"],"duration":x["duration_ms"],"output":x["stdout_tail"],"environment":"x"},q.name)
+    m+=1; good("receipt",{"run_id":x["run_id"],"step":x["step"],"exit_status":x["exit_status"],"outcome":"passed" if x["exit_status"]==0 else "failed","git":x["git"],"when":x["timestamp_utc"],"duration":x["duration_ms"],"output":x["stdout_tail"],"environment":"x","fingerprint":"x"},q.name)
 print(n,"real edits,",m,"real receipts")
 sp=base("stop",trigger="rework",reach="order",resolver="coordinator"); good("stop",sp,"rework"); wrong("stop",{**sp,"resolver":"operator"},"wrong resolver"); wrong("stop",{**sp,"lift":True},"lift without words")
 good("stop",base("stop",trigger="operator-decision",reach="package",resolver="operator"),"package stop"); good("stop",{**sp,"answer":"rework-done","evidence":["ENT-0001-a"],"answered_by":"s"},"rework done"); wrong("stop",{**sp,"answer":"rework-done","answered_by":"s"},"rework done, no entries"); wrong("stop",{**sp,"answer":"buy-back","evidence":["r"],"answered_by":"s"},"answer not allowed")
