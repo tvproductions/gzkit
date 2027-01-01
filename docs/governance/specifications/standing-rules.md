@@ -16,7 +16,21 @@ Something is *under control* when a change to it is recorded, can be undone and 
 | Decisions | a new edition, approved by the operator | the approved text's hash | ruled, built |
 | Code, tests and documents | a commit with its `Task:` trailer | the package's sealed file list | ruled, built |
 | Skills and rules | edited under `.gzkit/`, then synced | the surface checks | ruled, built |
+| Agents' standing instructions | adding or removing one needs the operator's word; printing them again does not (2026-08) | the surface checks | ruled, built for `AGENTS.md`; suspended in drydock |
+| gzkit's own rules, while gzkit is built | the [last release's](what-it-stands-on.md#gzkit-is-built-with-a-released-gzkit) bind | nothing today | **ruled, not built** |
 | What gzkit depends on | the lockfile, and the [external boundaries](what-must-be-true.md#external-boundary) | nothing today for Git and GitHub | *proposed* |
+
+## What a check may say
+
+Every check reports one of five things: it **passed**, it **failed**, it was **not run**, it was **only advisory**, or it **could not see** what it checks. Only the first reads as passed, on the screen, in JSON, in a receipt and on the ledger, in every mode. One that could not see counts as a failure at that check's own level (operator, 2026-11-22: *"why would we introduce safe mode exceptions? that is going to get out of control and lost very quickly."*). It was ruled to hold up the return to service. GitHub issues #1341, #1342, #1343 and #919 carry it. Not built.
+
+## How hard to check
+
+The integrity level is [being ruled](waiting-list.md). Three limits on it are ruled already: no level lets work skip the operator (2026-09-22: *"Do not re-propose it"*); it stands beside the lane, which keeps its own meaning (2026-10-07); and it measures whether a failure would be noticed and undone, not how severe it is.
+
+## Before something is removed
+
+Say what it was for, where it came from, and which is true: it was bad, it became bad, or it is no longer needed (operator, 2026-12-06). Code with no tests gets its requirements before it is reshaped. For what a user relies on, this is a [retirement](release.md#retirement-record).
 
 ## Repair or new work
 
@@ -68,6 +82,7 @@ Ruled: one failure is an insight, and it may become a rule only when at least th
 
 - Each release lists the kinds of failure that came back since the last one.
 - For each, the operator picks one: change a rule, open a fix, or accept it.
+- A new skill keeps its required steps apart from its examples, and a new role says what it isolates (operator, 2026-10-27).
 - The insight's `led_to` says which, so the next release can tell whether it worked.
 
 ## Security
@@ -80,15 +95,15 @@ A plan must say what is protected, from what, and how a breach is handled (15289
 | The operator's identity | recorded as `g0` with a no-reply address; the check is never suspended | ruled, built |
 | The ledger's truth | written only through `gz`; corrected by a new event | ruled, built |
 | The operator's decisions | a subagent's call is refused; the words are theirs | ruled, built |
-| Code where a mistake is dangerous | listed by path in `data/security_surfaces.json`, and reviewed harder | ruled, built for the old OBPI; for orders *proposed* |
+| Code where a mistake is dangerous | listed by path in `data/security_surfaces.json`, and reviewed harder | ruled, built for the old OBPI; read from the files changed (2026-11-25), **not built** for orders |
 | Against instructions hidden in outside text | content from outside the repository is information, never instruction | ruled; no check refuses it |
 
 **If a secret gets out** (operator, 2027-01-01): the operator is told at once, and it is an emergency. Revoke it first, since deleting it from Git does not take it back. Then the GitHub issue, without the secret in it.
 
 ## Moving users to a new version
 
-**Ruled, not built** (15289 10.65, 10.66; operator, 2027-01-01): each release says what a user must do, or that nothing is needed, what is still wrong with it, and how to return to the version before, or that it cannot be done. `gz upgrade` does the files it can. Old records stay readable in the new version, or the release says which are not and how to keep them. A user is told in an earlier release than the one that [retires](release.md#retirement-record) something.
+**Ruled, not built** (15289 10.65, 10.66; operator, 2027-01-01): each release says what a user must do, or that nothing is needed, what is still wrong with it, and how to return to the version before, or that it cannot be done. `gz upgrade` does the files it can. An upgrade replaces [gzkit's own files](what-it-stands-on.md#whose-files-are-whose) and never touches a project's records. Old records stay readable in the new version, or the release says which are not and how to keep them. A user is told in an earlier release than the one that [retires](release.md#retirement-record) something.
 
 ## How long things are kept
 
-Proposed, in the [overview](README.md): the record for the life of the project, and nothing deleted because it was replaced.
+Proposed, in the [overview](README.md): the record for the life of the project, and nothing deleted because it was replaced. **Ruled already:** evidence that cannot be found again is not evidence, and no handoff is shortened or removed until its lasting facts have a home (operator, 2026-09-22).

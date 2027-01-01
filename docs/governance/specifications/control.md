@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
-[GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
+[GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Glossary term](#glossary-term) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
 
 ## GitHub issue
 
@@ -14,7 +14,7 @@ Something observed to be wrong, as the person who saw it reports it.
 - **Id:** the GitHub issue number. **Kept in:** GitHub.
 - **States:** worked out, never stored: `recorded` while it has no class, `classified` once it has one, `resolved` once a commit for it lands, `closed` with the review on record.
 - **Approved by:** none to raise one.
-- **Ends when:** every fix answering it holds.
+- **Ends when:** every fix answering it holds; or it is a duplicate, replaced, withdrawn, or will not be fixed, with the reason.
 - **Linked to:** carried by one repair package; answered by fixes.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -25,6 +25,9 @@ Something observed to be wrong, as the person who saw it reports it.
 | `actual` | what happened, and the steps that repeat it | text | yes | 29119-3 8.11 | built |
 | `class` | what is wrong: gzkit's behavior, the way work was done, or a record: `behavior`, `process`, `life-cycle-data` | choice | at `classified` | ours | **ruled, not built** |
 | `found` | how it came to light: `reported`, `found-in-work`, `left-broken`, `inspector-rejection`, `check-finding`, `eval-feedback` | choice | at `classified` | ours | **ruled, not built** |
+| `intent` | the approved statement it falls short of: a requirement, a decision, a ruling or a rule | text | at `classified` | ours | **ruled, not built** |
+| `mechanism` | the one cause it is about. Every place that cause reaches is fixed under this issue; a second cause is a second issue | text | at `classified` | ours | **ruled, not built** |
+| `origin` | the change or issue that caused it, by id, or that it is not known | text | at `classified` | ours | **ruled, not built** |
 | `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | **ruled, not built** |
 | `risks` | risks it adds or changes, by id | list | or *none* | 29119-3 8.11.8 | **ruled, not built** |
 | `cause` | the root cause, once known | text | at `resolved` | 15289 10.37 | **ruled, not built** |
@@ -34,10 +37,13 @@ Something observed to be wrong, as the person who saw it reports it.
 | `due_by` | the event it is due by | text | when due by one | ours | **ruled, not built** |
 | `corrective_action` | what stops it happening again | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
+| `ended_as` | how it ended: `fixed`, `duplicate`, `superseded`, `withdrawn`, `wont-fix` | choice | at `closed` | ours | **ruled, not built** |
 
 The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.
 
 **A discrepancy is a GitHub issue** (operator, 2026-11-25: *"A: GHI is its record"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.
+
+**Whether it is a security matter is read from the files changed,** never from a label (operator, 2026-11-25). A group of issues with a shared pattern is a *family*, which is a reading and is not stored.
 
 ## Revision
 
@@ -94,7 +100,7 @@ Work halted until someone named answers.
 | `answered_by` | the mark of who answered: `g0`, the coordinator's session or the inspector's dispatch | id | with an answer or a lift | 29119-3 7.2.7.14 | ruled, built |
 | `lift` | that the operator lifted it without an answer | yes/no | when lifted | 29119-3 7.2.7.14 | ruled, built |
 | `words` | the operator's words | text | at a lift, or when they answer | 15289 9.2 | ruled, built |
-| `exit` | how reworked work goes on: `reopen`, `departure`, `hold` or `terminate` | choice | when the rework limit is reached | ours | ruled, built |
+| `exit` | how reworked work goes on, when the rework limit is reached: `reopen`, `departure`, `hold` or `terminate` | choice | when the rework limit is reached | ours | ruled, built |
 
 Who answers, how far it reaches and which answers it takes follow from the trigger:
 
@@ -112,6 +118,8 @@ Who answers, how far it reaches and which answers it takes follow from the trigg
 | `order-stop` | the order | operator | `operator-ruling` |
 
 `pen-and-ink` cites a commit, `rework-done` entries, `tag-corrected` tag events, `change-order` a revision, `accepted-departure` a departure and `buy-back` a review. The rest cite nothing. `escalate` and `remedy-authorized` clear nothing: the stop still stands. An unclear procedure that was escalated is then answered by the operator, with `pen-and-ink` or `change-order`. The operator may lift any stop; a lift is not an answer. `surveillance-resolved` is refused until the surveillant's position is built. `order-stop` is one of the order's own `stops`, reached (operator, 2027-01-01); it is not built. The standard cited stops testing; using it for all work is an analogy.
+
+**The rework limit** is two repair cycles on a requirement. The count follows the requirement, whatever its wording and whichever order or package it moves to; only a new requirement that replaces it starts clean (operator, 2026-10-31 and 11-04). At the limit there is no further cycle, only one of the four exits.
 
 ## Tag-out line
 
@@ -175,7 +183,7 @@ A job handed to an agent, and what came back.
 - **In the standards:** None as a record. Nearest: planning a review (42020 9.4.1). **Kind:** request.
 - **Id:** `D-<16 hex>`. **Kept in:** the ledger.
 - **States:** booked, claimed, ended or voided.
-- **Approved by:** coordinator.
+- **Approved by:** coordinator; the runtime for an inspector; the operator alone for a surveillant.
 - **Ends when:** it ends, or is voided with a reason.
 - **Linked to:** does one job for one order.
 
@@ -184,6 +192,7 @@ A job handed to an agent, and what came back.
 | `id` | its id, minted at random | id | yes | 15289 9.2 | ruled, built |
 | `role` | the position it fills | choice | yes | ours | ruled, built |
 | `model` | the model used | text | yes | ours | ruled, built |
+| `effort` | how hard the model was set to think | text | yes | ours | **ruled, not built** |
 | `persona` | the persona that fills the role | choice | yes | ours | **ruled, not built** |
 | `intended_root` | the working folder it was given | text | when isolated | ours | ruled, built |
 | `agent` | the agent that claimed it | id | once claimed | ours | ruled, built |
@@ -227,6 +236,7 @@ An independent judgment of work against its requirements.
 | `closures` | each earlier finding now settled, and the proof | list | may be empty | 15289 10.50 | ruled, built |
 | `not_covered` | what was not looked at | list | or *none* | 42030 8.3.2 | built |
 | `verdict` | accepted, or refuted | choice | yes | 15289 10.17 | ruled, built |
+| `means` | whether the model and the effort used were up to the work | text | yes | ours | **ruled, not built** |
 | `point` | the inspection point it signs: a hanging, a clearing, a control shown working again, or the final inspection | id | on an inspection | 15289 10.17 | ruled, built |
 | `buy_back` | each discrepancy, a GitHub issue, it accepts as repaired, with cause and corrective action | list | on an inspection, may be empty | 15289 9.3 | ruled, built |
 | `stop` | a stop the inspector asks for | group | on an inspection, when needed | 29119-3 7.2.7.14 | ruled, built |
@@ -318,6 +328,7 @@ The evidence that one requirement holds.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `requirement` | the requirement or fix it proves | id | yes | 29148 6.4.3.5 | ruled, built |
+| `target` | which of the things a quality requirement applies to this proves it for | text | when it applies to more than one | ours | **ruled, not built** |
 | `commit` | the exact code proved | id | yes | 15289 10.61 | ruled, built |
 | `what_ran` | the tests or the demonstration | list | yes | 15026-2 5.3.2 | ruled, built |
 | `result` | whether it holds: `SATISFIED`, `UNSATISFIED`, `UNKNOWN` | choice | yes | 15289 9.3 | ruled, built |
@@ -421,7 +432,7 @@ The operator's decision on an order. Only their own words make one.
 | `decision` | proceed, continue, redirect, pause or terminate | choice | yes | 24748-1 4.3.2 | ruled, built |
 | `words` | the operator's words, verbatim | text | yes | 15289 10.3 | ruled, built |
 | `attestor` | `g0` | id | yes | 15289 10.3 | ruled, built |
-| `shown` | the page the operator was given, below | id | yes | ours | **ruled, not built** |
+| `shown` | the page the operator was given, below. Its results are pulled by `gz` from receipts; an agent may explain them beside it, and writes none of them | id | yes | ours | **ruled, not built** |
 | `evidence` | what justifies it | text | yes | 15289 9.3 | ruled, built |
 | `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids | text | proceed, or *none* | 15289 9.3 | ruled, built |
 | `unfinished` | what is not done | text | continue | 15289 10.3 | ruled, built |
@@ -430,7 +441,7 @@ The operator's decision on an order. Only their own words make one.
 | `landed_commits` | the commits that did the work, when an order opened on finished work is closed | list | proceed on landed work | 15289 9.3 | ruled, built |
 | `landed_requirements` | the requirements those commits satisfy | list | proceed on landed work | 15289 9.3 | ruled, built |
 
-**What the operator is shown:** what gzkit can do now; one real command showing it; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.
+**No agent writes the evidence the operator judges** (operator, 2026-09-02). **What the operator is shown:** what gzkit can do now; one real command showing it; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.
 
 ## Receipt
 
@@ -448,6 +459,7 @@ The recorded output of one command, so that no one has to take a claim on trust.
 | `run_id` | its id | id | yes | 29119-3 8.10.2 | built |
 | `step` | the command, and what it was run for | group | yes | 29119-3 8.10.4 | built |
 | `exit_status` | the exit code; negative when the command was killed | integer | yes | 29119-3 8.9.3 | built |
+| `outcome` | what it says about the run: it passed; it failed; it was not run; it ran and was only advisory; or it could not see what it checks. Only *passed* reads as passed: `passed`, `failed`, `not-run`, `advisory`, `not-observed` | choice | yes | 29119-3 8.9 | **ruled, not built** |
 | `git` | the commit and branch, and whether files were changed but not committed | group | yes | 15289 10.61 | built |
 | `when` | when it ran | text | yes | 29119-3 8.10.3 | built |
 | `duration` | how long it took | number | yes | ours | built |
@@ -477,11 +489,37 @@ A decision by the operator that is not about architecture.
 | `source` | where it was taken | id | yes | 15289 9.2 | built |
 | `question` | what was asked | text | yes | 15288 6.3.3.3 | **ruled, not built** |
 | `options` | the choices put, with the one recommended | list | may be empty | 15288 6.3.3.3 | **ruled, not built** |
+| `second_opinion` | another reviewer's view of the choices, unedited, put beside them before the operator ruled | text | or *none* | ours | **ruled, not built** |
 | `decides` | the record it decides | id | yes | ours | **ruled, not built** |
+| `applies_at` | every place it governs, when it keeps, relaxes or moves a check | list | or *none* | ours | **ruled, not built** |
 | `replaces` | the earlier ruling it reverses | id | when it reverses one | ours | **ruled, not built** |
 | `outstanding` | what must be done because of it, and where that is tracked | list | or *none* | 15289 9.3 | **ruled, not built** |
 
 A typed decision event on the ledger, holding `kind`, `verbatim`, `decides` and `replaces`, is ruled and commissioned, and not built (conceptual model, 2026-12-06). Until it is, over 3,000 rulings read as equally in force. `outstanding` is for the same reason: without it, nothing shows which rulings were never built. It, `question` and `options` are owed on each new ruling (operator, 2027-01-01).
+
+**Every ruling goes on the ledger, the old ones too** (operator, 2026-12-06: *"b seems most prudent if the ledger is a source of truth"*). Each old one is booked with its source, its date, and whether the words are the operator's or a summary. Handoffs, package pages and research records then only show what the ledger holds. A replacement that points at nothing is refused. Nothing builds this yet.
+
+## Glossary term
+
+One word, and the one thing it means in this project.
+
+- **In the standards:** Terms and definitions (15289 9.1; 24765). **Kind:** description.
+- **Id:** the term. **Kept in:** `data/glossary.json`, shown as `GLOSSARY.md`.
+- **States:** held, then ruled.
+- **Approved by:** operator.
+- **Ends when:** its name is retired.
+- **Linked to:** every page uses it.
+
+| Field | Holds | Type | Required | Standard | Standing |
+|---|---|---|---|---|---|
+| `term` | the word | id | yes | ours | **ruled, not built** |
+| `meaning` | what it means here | text | yes | ours | **ruled, not built** |
+| `standing` | ruled, or held until it is | text | yes | ours | **ruled, not built** |
+| `rejected` | words not to use for it | list | may be empty | ours | **ruled, not built** |
+| `retired` | names it had before | list | may be empty | ours | **ruled, not built** |
+| `ruling` | the ruling that settled it | text | once ruled | ours | **ruled, not built** |
+
+Ruled 2026-12-06 (operator: *"if we are serious about DDD, the this glossary is needed"*), and not built: the file does not exist. Changed only through `gz`. An adopting project gets gzkit's read-only, beside its own. Until it exists, the requirements model § 13 holds the words.
 
 ## Insight
 
@@ -609,23 +647,26 @@ One of gzkit's own checks: when it must work, and what to do while it does not.
 - **Id:** the control's name. **Kept in:** one list, derived from declarations beside each control.
 - **States:** not accepted, then accepted.
 - **Approved by:** the inspector, when it is at its role's default setting; the operator, when it is below it (RP-0013).
-- **Ends when:** the control is retired.
+- **Ends when:** the operator retires it.
 - **Linked to:** tags switch it off; an inspection accepts it back.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `control` | the check, guard or hook | id | yes | ours | **ruled, not built**, as one list; kept today as tables in package pages |
+| `purpose` | what it protects, in the operator's words, and the doctrine or policy it serves. With no purpose it is not added | text | yes | ours | **ruled, not built** |
 | `refuses` | what it refuses, and when it fires | text | yes | ours | **ruled, not built** |
 | `role` | gate, safeguard, interlock, annunciator or monitor | choice | yes | ours | **ruled, not built** |
 | `settings` | on, advisory or off, in each mode | group | yes | ours | **ruled, not built**, as one list; kept today as tables in package pages |
 | `bypass` | how it is switched off safely, and recorded | text | yes | ours | **ruled, not built**, as one list; kept today as tables in package pages |
 | `limitation` | what work is restricted while it is off | text | yes | ours | **ruled, not built**, as one list; kept today as prose in RP-0005 |
-| `placard` | the notice shown to whoever meets it | text | yes | ours | **ruled, not built**, as one list; kept today as prose in RP-0005 |
+| `placard` | the notice shown to whoever meets it, end users of an adopting project included | text | yes | ours | **ruled, not built**, as one list; kept today as prose in RP-0005 |
 | `restore_by` | the condition that brings it back, and the latest time | text | yes | ours | **ruled, not built**, as one list; kept today as prose in RP-0005 |
 | `self_test` | how it is shown to work, and how often; the interval defaults by role and may be shortened freely | group | yes | ours | **ruled, not built**, as one list; kept today as tables in package pages |
 | `accepted` | whether it has been shown to work and that was inspected; worked out, never set by hand | yes/no | yes | 15289 10.17 | **ruled, not built**, as one list; kept today as tables in package pages |
 
 **Ruled, and built only in part:** RP-0012 holds entries as a table, and `gz` checks its `accepted` column; RP-0005 holds some in prose. The one list, and entries for the rest, are not built. A control not on the list may not be relaxed, and the five that protect Gate 5 may never be listed.
+
+**Adding or removing one is the operator's** (2026-10-03, and 2026-12-22). A proposal says what it protects, what fault it answers and what it will wrongly refuse. Each removal is ruled one by one. **What a check reports** is one of the five outcomes on a [receipt](#receipt), in every mode; one that could not see what it checks counts as a failure at that check's own level (operator, 2026-11-22). **It drops to not accepted** when any fact in its entry stops being true, until it is inspected again (operator, 2026-10-31).
 
 ## Position
 
@@ -640,15 +681,17 @@ A role in the work: what it must do, and what it may do.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `name` | the position: `operator`, `captain`, `coordinator`, `orchestrating session`, `craftsman`, `reviewer`, `inspector`, `surveillant`, `crew` | choice | yes | 15289 7.3 | **ruled, not built** |
+| `name` | the position: `operator`, `coordinator`, `orchestrating session`, `craftsman`, `reviewer`, `inspector`, `surveillant`, `crew` | choice | yes | 15289 7.3 | **ruled, not built** |
 | `sub_positions` | its parts: repair and restoration for the craftsman, spec and quality for the reviewer | list | may be empty | 15289 7.3 | **ruled, not built** |
 | `obligation` | what it must do | text | yes | 15289 7.3 | **ruled, not built** |
 | `authority` | what it may do, and no one else | text | yes | 15289 7.3 | **ruled, not built** |
 | `responsibility` | what it answers for | text | yes | 15289 7.3 | **ruled, not built** |
 | `personas` | the personas that may fill it | list | yes | ours | **ruled, not built** |
+| `isolates` | what it keeps apart, and what it gives back. A new agent role says this or is not added | text | yes | ours | **ruled, not built** |
+| `resists` | the failure it is built against | text | yes | ours | **ruled, not built** |
 | `independent_of` | the positions it may not share with, on the same work | list | may be empty | 15289 10.72 | **ruled, not built** |
 
-**Ruled, not built** (RM 727). [Moves and roles](moves-and-roles.md) says what those who act on an order do. *Captain*, *crew* and *orchestrating session* are ruled positions with no move of their own there.
+**Ruled, not built** (RM 727). [Moves and roles](moves-and-roles.md) says what those who act on an order do. **The operator is commander and captain, one person** (operator, 2026-10-08), so neither is a position of its own. Every agent is *crew*, the *orchestrating session* included. The craftsman, the inspector, the coordinator and the surveillant each have a persona of their own. Existing roles stay until a side by side trial shows one is not needed (operator, 2026-10-27).
 
 ## Catalog edit
 

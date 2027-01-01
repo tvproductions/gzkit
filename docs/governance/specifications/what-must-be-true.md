@@ -30,7 +30,7 @@ The need, in the operator's words: what the product is for and how the operator 
 | `left_out` | needs considered and not taken, with the reason | list | no | 29148 9.4 | **ruled, not built** |
 | `satisfaction` | how the operator will judge each need met | list | yes | 15289 10.60 | built |
 
-Ruled: the operator writes it, and every need has a disposition (RM 353, 903). Built as one document, `PRD-GZKIT-1.0.0.md`. Its use cases cover normal use; failure and degraded use (29148 Annex A) are missing. Approval by edition is ruled and not built (operator, 2027-01-01).
+Ruled: the operator writes it, and every need has a disposition (RM 353, 903). Built as one document, `PRD-GZKIT-1.0.0.md`. Its use cases cover normal use; failure and degraded use (29148 Annex A) are missing. The operator approved it on 2026-10-25 (*"it should have never stayed in draft for that long"*); approval by edition is ruled and not built. A PRD names the next major version.
 
 ## Family
 
@@ -122,12 +122,13 @@ What the operator approves before an outcome is built.
 | `where` | the systems and versions it must work on | list | yes | 29148 6.5.2.2 | **ruled, not built** |
 | `assumptions` | what is taken to be true | list | may be empty | 29148 5.2.7 | **ruled, not built** |
 | `scenarios` | how the operator will see it work, and see it refuse or fail well | list | yes | 29148 9.5 | **ruled, not built** |
+| `servicing` | how it is tested, how it is switched off, and what shows that it is off | text | or `NA` | ours | **ruled, not built** |
 | `unknowns` | open questions; none may remain at approval | list | may be empty | 29148 5.2.6 | **ruled, not built** |
 | `commit` | the commit that holds the approved text | id | at approval | 15289 7.8 | ruled, built |
 | `attestor` | `g0` | id | at approval | 15289 7.8 | ruled, built |
 | `words` | the operator's words approving it | text | at approval | 15289 7.8 | ruled, built |
 
-Ruled to exist and to be approved, and the approval is built (`outcome_specification_approved`). What the document itself must say is ruled too, and not built (operator, 2027-01-01). `where` and `assumptions` are stated here once for every requirement under it. Two things are left out on purpose: conditions of acceptance, which its requirements and scenarios already give, and a statement that the set is complete, which is the reviewer's finding.
+Ruled to exist and to be approved, and the approval is built (`outcome_specification_approved`). What the document itself must say is ruled too, and not built (operator, 2027-01-01). `where` and `assumptions` are stated here once for every requirement under it. Conditions of acceptance are left out on purpose: its requirements and scenarios already give them. By approving it the operator also confirms that its requirements cover what is promised (2026-12-16).
 
 ## Catalog requirement
 
@@ -301,10 +302,12 @@ The whole of how gzkit is built, and whose worries it answers.
 |---|---|---|---|---|---|
 | `subject` | what it describes, and where that runs | text | yes | 42010 6.1 | built |
 | `purpose` | what the description is for, and who reads it | text | yes | 42010 6.1 | built |
-| `stakeholders` | who has a stake: the operator, projects that adopt gzkit, the agents that work in it | list | yes | 42010 6.2 | **ruled, not built** |
+| `stakeholders` | who has a stake: the operator, projects that adopt gzkit and their end users, the agents that work in it, and the checks and rules that act in it | list | yes | 42010 6.2 | **ruled, not built** |
 | `concerns` | what each of them needs it to answer, written as a question | list | yes | 42010 6.4 | **ruled, not built** |
 | `views` | each picture of the whole, what it shows, and the concerns it answers; every concern is in at least one | list | yes | 42010 6.6, 6.7 | **ruled, not built** |
 | `known_mismatches` | where the code, or another view, does not match | list | or *none* | 42010 6.9.1 | built |
 | `limits` | what it leaves out, and why | text | or *none* | 42010 6.2 | **ruled, not built** |
 
 The page that exists gives the parts, the principles and the measured gaps. It names no stakeholders or concerns. Adopting projects get the same form for their own product. The decisions it rests on are not listed here: `gz` can work them out from the current ones (operator, 2027-01-01).
+
+**The map of parts is approved as a [decision](#architecture-decision), and kept current.** Before an order is frozen, each file it touches is placed on the map, and a change to the map needs its own approved decision (operator, 2026-11-08). The operator's style rules are one list, and only the operator adds to it. Not built.

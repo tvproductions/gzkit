@@ -1,6 +1,6 @@
 ---
 id: PRD-GZKIT-1.0.0
-status: Draft
+status: Approved
 semver: 1.0.0
 date: 2026-01-22
 ---

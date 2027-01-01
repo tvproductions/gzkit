@@ -59,7 +59,7 @@ A container for the orders that build something new.
 | `evidence` | receipts, commits and paths; built as `oqe` | list | yes, from the opening | 15289 9.1 | ruled, built |
 | `charge` | the operator's words opening it | text | yes | 16326 7.2 | ruled, built |
 | `changes` | its revisions, kept as events | list | may be empty | 16326 7.2 | ruled, built |
-| `account` | at the close: each order's result, and where unfinished work went | list | at close | ours | **ruled, not built** |
+| `account` | at the close: each order's result, and where unfinished work went. It also says what the whole system now is, how this piece fits, and what became heavier | list | at close | ours | **ruled, not built** |
 | `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
 
 Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.
@@ -91,9 +91,9 @@ A container for the orders that restore something.
 | `alterations` | planned changes of shape | list | may be empty | 14764 6.2.7 | ruled, built |
 | `departures` | accepted shortfalls | list | may be empty | 15288 6.3.5.3 | ruled, built |
 | `evidence` | receipts, commits and paths; built as `oqe` | list | yes, from the opening | 15289 9.1 | ruled, built |
-| `lane` | how heavily it is checked: `lite`, `heavy` | choice | yes | ours | ruled, built |
+| `lane` | whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the integrity level, now being ruled: `lite`, `heavy` | choice | yes | ours | ruled, built |
 | `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
-| `account` | at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk | list | at close | ours | ruled, built |
+| `account` | at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk. It also says what the whole system now is, how this piece fits, and what became heavier | list | at close | ours | ruled, built |
 
 Evidence is ruled to be required from the opening. Of the 16 stored packages, 15 hold none and 11 name no issue.
 
@@ -148,6 +148,7 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `review_receipt` | the review of its requirements, one by one, and of the set as a whole | id | at the freeze | 29148 5.2.6 | ruled, built |
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
 | `modules` | the sealed list of files it may change | list | at the freeze | 14764 6.2.7 | ruled, built |
+| `touches` | the parts of the system it touches, worked out from its files | list | at the freeze | ours | **ruled, not built** |
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |
 | `declared_controls` | the controls it adds or changes | list | at the freeze, may be empty | ours | ruled, built |
 | `no_isolation` | why nothing needed switching off | text | at commencement, when no tag is hung | ours | ruled, built |
@@ -217,7 +218,7 @@ Maintenance that repeats: what is checked, how often, and how far it may go.
 - **States:** current, due, overdue or paused; worked out, never stored.
 - **Approved by:** operator, once, when it is set up; not each run.
 - **Ends when:** decommissioned, each of its files accounted for.
-- **Linked to:** what it finds becomes a GitHub issue; its repairs need no order.
+- **Linked to:** it fixes what its rung allows; a finding above its own level goes to a GitHub issue, sparingly and after talking with the operator; its repairs need no order.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
@@ -236,12 +237,14 @@ Maintenance that repeats: what is checked, how often, and how far it may go.
 
 A kind of work of its own, beside packages and orders (RM § 13.5).
 
+**Ruled, and not in the registry yet:** the hunt for vibe-coded process (operator, 2026-10-25 and 27), which looks for known signs, each from a real case, such as a check with no stated purpose, or a *deferred to* that the other place does not carry; and a review of gzkit's rules when a new model arrives (2026-12-22). **Tests that break code on purpose** run only on settled code (operator, 2026-12-22).
+
 ## Chore run
 
 What one run of a chore found.
 
 - **In the standards:** Test result record (15289 9.3); maintenance results (14764 6.1.9). **Kind:** record.
-- **Id:** its chore and its time. **Kept in:** `proofs/CHORE-LOG.md` under the chore.
+- **Id:** its chore and its time. **Kept in:** the ledger, one event for each run (operator, 2026-10-07); `proofs/CHORE-LOG.md` stays as the readable copy. Built in the log alone.
 - **States:** none; it is a record of an event.
 - **Approved by:** none.
 - **Ends when:** never changed.
@@ -252,7 +255,9 @@ What one run of a chore found.
 | `chore` | the chore run | id | yes | 15289 9.3 | built |
 | `when` | when it ran | text | yes | 15289 9.2 | built |
 | `version` | the version of the chore | text | yes | 15289 9.3 | built |
-| `status` | `PASS` or `FAIL` | choice | yes | 15289 9.3 | built |
+| `status` | what it says about the run: passed or failed; or not run, advisory, or unable to see. Built with `PASS` and `FAIL` alone: `PASS`, `FAIL`, `not-run`, `advisory`, `not-observed` | choice | yes | 15289 9.3 | built |
 | `results` | each criterion: the command, its exit code and what it printed | list | yes | 15289 9.3 | built |
 | `commit` | the code it ran against | id | yes | 15289 10.61 | **ruled, not built** |
 | `reports` | the GitHub issues it raised | list | or *none* | 14764 6.1.9 | **ruled, not built** |
+
+A run is a ledger event and a finding is not.

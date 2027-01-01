@@ -228,6 +228,12 @@
         "$ref": "#/$defs/ruling"
       }
     },
+    "glossary-term": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/glossary-term"
+      }
+    },
     "insight": {
       "type": "array",
       "items": {
@@ -676,6 +682,7 @@
         "where",
         "assumptions",
         "scenarios",
+        "servicing",
         "unknowns"
       ],
       "properties": {
@@ -734,6 +741,13 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "29148 9.5"
+        },
+        "servicing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "how it is tested, how it is switched off, and what shows that it is off",
+          "x-required": "or `NA`",
+          "x-standing": "ruled-not-built"
         },
         "unknowns": {
           "type": "array",
@@ -1639,7 +1653,7 @@
         "stakeholders": {
           "type": "array",
           "minItems": 1,
-          "description": "who has a stake: the operator, projects that adopt gzkit, the agents that work in it",
+          "description": "who has a stake: the operator, projects that adopt gzkit and their end users, the agents that work in it, and the checks and rules that act in it",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "42010 6.2"
@@ -1941,7 +1955,7 @@
             "array",
             "null"
           ],
-          "description": "at the close: each order's result, and where unfinished work went",
+          "description": "at the close: each order's result, and where unfinished work went. It also says what the whole system now is, how this piece fits, and what became heavier",
           "x-required": "at close",
           "x-standing": "ruled-not-built"
         },
@@ -2103,7 +2117,7 @@
             "lite",
             "heavy"
           ],
-          "description": "how heavily it is checked",
+          "description": "whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the integrity level, now being ruled",
           "x-required": "yes",
           "x-standing": "ruled-built"
         },
@@ -2122,7 +2136,7 @@
             "array",
             "null"
           ],
-          "description": "at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk",
+          "description": "at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk. It also says what the whole system now is, how this piece fits, and what became heavier",
           "x-required": "at close",
           "x-standing": "ruled-built"
         }
@@ -2366,6 +2380,15 @@
           "x-required": "at the freeze",
           "x-standing": "ruled-built",
           "x-standard": "14764 6.2.7"
+        },
+        "touches": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "the parts of the system it touches, worked out from its files",
+          "x-required": "at the freeze",
+          "x-standing": "ruled-not-built"
         },
         "approved_alterations": {
           "type": [
@@ -2753,9 +2776,12 @@
           "type": "string",
           "enum": [
             "PASS",
-            "FAIL"
+            "FAIL",
+            "not-run",
+            "advisory",
+            "not-observed"
           ],
-          "description": "`PASS` or `FAIL`",
+          "description": "what it says about the run: passed or failed; or not run, advisory, or unable to see. Built with `PASS` and `FAIL` alone",
           "x-required": "yes",
           "x-standing": "built",
           "x-standard": "15289 9.3"
@@ -2865,6 +2891,36 @@
           "x-required": "at `classified`",
           "x-standing": "ruled-not-built"
         },
+        "intent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the approved statement it falls short of: a requirement, a decision, a ruling or a rule",
+          "x-required": "at `classified`",
+          "x-standing": "ruled-not-built"
+        },
+        "mechanism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the one cause it is about. Every place that cause reaches is fixed under this issue; a second cause is a second issue",
+          "x-required": "at `classified`",
+          "x-standing": "ruled-not-built"
+        },
+        "origin": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the change or issue that caused it, by id, or that it is not known",
+          "x-required": "at `classified`",
+          "x-standing": "ruled-not-built"
+        },
         "impact": {
           "type": "string",
           "minLength": 1,
@@ -2953,6 +3009,23 @@
           "x-required": "at `closed`",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.37"
+        },
+        "ended_as": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "fixed",
+            "duplicate",
+            "superseded",
+            "withdrawn",
+            "wont-fix",
+            null
+          ],
+          "description": "how it ended",
+          "x-required": "at `closed`",
+          "x-standing": "ruled-not-built"
         }
       },
       "allOf": [
@@ -3513,7 +3586,7 @@
             "terminate",
             null
           ],
-          "description": "how reworked work goes on: `reopen`, `departure`, `hold` or `terminate`",
+          "description": "how reworked work goes on, when the rework limit is reached: `reopen`, `departure`, `hold` or `terminate`",
           "x-required": "when the rework limit is reached",
           "x-standing": "ruled-built"
         }
@@ -4769,6 +4842,7 @@
         "id",
         "role",
         "model",
+        "effort",
         "persona",
         "order",
         "subject",
@@ -4799,6 +4873,13 @@
           "description": "the model used",
           "x-required": "yes",
           "x-standing": "ruled-built"
+        },
+        "effort": {
+          "type": "string",
+          "minLength": 1,
+          "description": "how hard the model was set to think",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
         },
         "persona": {
           "type": "string",
@@ -4916,6 +4997,7 @@
         "closures",
         "not_covered",
         "verdict",
+        "means",
         "receipt"
       ],
       "properties": {
@@ -5066,6 +5148,13 @@
           "x-required": "yes",
           "x-standing": "ruled-built",
           "x-standard": "15289 10.17"
+        },
+        "means": {
+          "type": "string",
+          "minLength": 1,
+          "description": "whether the model and the effort used were up to the work",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
         },
         "point": {
           "type": [
@@ -5552,6 +5641,16 @@
           "x-standing": "ruled-built",
           "x-standard": "29148 6.4.3.5"
         },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "which of the things a quality requirement applies to this proves it for",
+          "x-required": "when it applies to more than one",
+          "x-standing": "ruled-not-built"
+        },
         "commit": {
           "type": "string",
           "minLength": 1,
@@ -5956,7 +6055,7 @@
         "shown": {
           "type": "string",
           "minLength": 1,
-          "description": "the page the operator was given, below",
+          "description": "the page the operator was given, below. Its results are pulled by `gz` from receipts; an agent may explain them beside it, and writes none of them",
           "x-required": "yes",
           "x-standing": "ruled-not-built"
         },
@@ -6383,6 +6482,7 @@
         "run_id",
         "step",
         "exit_status",
+        "outcome",
         "git",
         "when",
         "duration",
@@ -6412,6 +6512,20 @@
           "x-required": "yes",
           "x-standing": "built",
           "x-standard": "29119-3 8.9.3"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "passed",
+            "failed",
+            "not-run",
+            "advisory",
+            "not-observed"
+          ],
+          "description": "what it says about the run: it passed; it failed; it was not run; it ran and was only advisory; or it could not see what it checks. Only *passed* reads as passed",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built",
+          "x-standard": "29119-3 8.9"
         },
         "git": {
           "type": "object",
@@ -6467,7 +6581,9 @@
         "source",
         "question",
         "options",
+        "second_opinion",
         "decides",
+        "applies_at",
         "outstanding"
       ],
       "properties": {
@@ -6536,11 +6652,24 @@
           "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.3.3"
         },
+        "second_opinion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "another reviewer's view of the choices, unedited, put beside them before the operator ruled",
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built"
+        },
         "decides": {
           "type": "string",
           "minLength": 1,
           "description": "the record it decides",
           "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "applies_at": {
+          "type": "array",
+          "description": "every place it governs, when it keeps, relaxes or moves a check",
+          "x-required": "or *none*",
           "x-standing": "ruled-not-built"
         },
         "replaces": {
@@ -6559,6 +6688,64 @@
           "x-required": "or *none*",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
+        }
+      }
+    },
+    "glossary-term": {
+      "title": "Glossary term",
+      "description": "One word, and the one thing it means in this project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "term",
+        "meaning",
+        "standing",
+        "rejected",
+        "retired"
+      ],
+      "properties": {
+        "term": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the word",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1,
+          "description": "what it means here",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "standing": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ruled, or held until it is",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "rejected": {
+          "type": "array",
+          "description": "words not to use for it",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
+        },
+        "retired": {
+          "type": "array",
+          "description": "names it had before",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
+        },
+        "ruling": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the ruling that settled it",
+          "x-required": "once ruled",
+          "x-standing": "ruled-not-built"
         }
       }
     },
@@ -7016,6 +7203,7 @@
       "additionalProperties": false,
       "required": [
         "control",
+        "purpose",
         "refuses",
         "role",
         "settings",
@@ -7034,6 +7222,13 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standing-note": "as one list; kept today as tables in package pages"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "description": "what it protects, in the operator's words, and the doctrine or policy it serves. With no purpose it is not added",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
         },
         "refuses": {
           "type": "string",
@@ -7082,7 +7277,7 @@
         "placard": {
           "type": "string",
           "minLength": 1,
-          "description": "the notice shown to whoever meets it",
+          "description": "the notice shown to whoever meets it, end users of an adopting project included",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standing-note": "as one list; kept today as prose in RP-0005"
@@ -7125,6 +7320,8 @@
         "authority",
         "responsibility",
         "personas",
+        "isolates",
+        "resists",
         "independent_of"
       ],
       "properties": {
@@ -7132,7 +7329,6 @@
           "type": "string",
           "enum": [
             "operator",
-            "captain",
             "coordinator",
             "orchestrating session",
             "craftsman",
@@ -7181,6 +7377,20 @@
           "type": "array",
           "minItems": 1,
           "description": "the personas that may fill it",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "isolates": {
+          "type": "string",
+          "minLength": 1,
+          "description": "what it keeps apart, and what it gives back. A new agent role says this or is not added",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "resists": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the failure it is built against",
           "x-required": "yes",
           "x-standing": "ruled-not-built"
         },
@@ -7336,6 +7546,7 @@
       "required": [
         "id",
         "goal",
+        "feature_packages",
         "work_packages",
         "orders",
         "pull_order",
@@ -7373,10 +7584,20 @@
             "type": "string",
             "pattern": "^(?:OUT-\\d{4,}-[a-z][a-z0-9-]*)$"
           },
-          "description": "the outcomes it carries",
+          "description": "the outcomes it carries, from a feature package or on their own",
           "x-required": "yes, or repairs",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
+        },
+        "feature_packages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:FP-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the feature packages it carries, whole or in part",
+          "x-required": "may be empty",
+          "x-standing": "ruled-not-built"
         },
         "work_packages": {
           "type": "array",

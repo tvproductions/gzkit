@@ -21,7 +21,8 @@ What one version will carry, and how it will be judged fit to ship.
 |---|---|---|---|---|---|
 | `id` | its id, which carries the version | id | yes | 15289 10.47 | **ruled, not built** |
 | `goal` | what this version is for | text | yes | 15289 7.3 | **ruled, not built** |
-| `outcomes` | the outcomes it carries | list | yes, or repairs | 15289 10.47 | **ruled, not built** |
+| `outcomes` | the outcomes it carries, from a feature package or on their own | list | yes, or repairs | 15289 10.47 | **ruled, not built** |
+| `feature_packages` | the feature packages it carries, whole or in part | list | may be empty | ours | **ruled, not built** |
 | `work_packages` | the work packages it carries; one can be moved to a later release whole | list | may be empty | ours | **ruled, not built** |
 | `repairs` | the repair packages it carries | list | yes, or outcomes | 15289 10.47 | **ruled, not built** |
 | `orders` | finished work orders of packages not yet closed | list | may be empty | 15289 10.47 | **ruled, not built** |
@@ -34,6 +35,8 @@ What one version will carry, and how it will be judged fit to ship.
 | `migration` | what a user must do to keep old records readable, or that nothing is needed | text | yes | 15289 10.65, 10.66 | **ruled, not built** |
 
 **The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.
+
+**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.
 
 ## Release record
 

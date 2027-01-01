@@ -6,7 +6,7 @@
 
 ## What gzkit is for
 
-Give one person control of software built by AI agents: clear intent, proof before acceptance, and a record of every decision.
+Give one person control of software built by AI agents: clear intent, proof before acceptance, and a record of every decision. Its charter, and what the whole rests on, are in [What it stands on](what-it-stands-on.md).
 
 ## How the parts fit
 
@@ -56,12 +56,12 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 50 kinds of record and 504 fields.
+The [specification](README.md) covers 51 kinds of record and 526 fields.
 
 | Standing | Fields |
 |---|---|
 | Built | 313 |
-| Ruled by the operator, not built | 191 |
+| Ruled by the operator, not built | 213 |
 | Proposed, waiting for a ruling | 0 |
 
 It is being ruled in six groups:
@@ -76,11 +76,11 @@ It is being ruled in six groups:
 | Integrity levels: the operator's scale of 2026-09-22, matched to IEEE 1012 | **waiting for the operator** |
 | 6. Words and limits | on hold until the levels are ruled |
 
-After that: build what is ruled, pass the sea trial, and return to service.
+After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
 ## Decided, and not yet in the specification
 
-**52 of the operator's decisions never reached these pages, or reached them only in part.** They are on the [waiting list](waiting-list.md), which nothing leaves by being forgotten. It is being worked through now.
+**52 of the operator's decisions had never reached these pages, or only in part. 43 are now in.** Nine are left to talk about, on the [waiting list](waiting-list.md).
 
 ## Changes of direction
 
@@ -102,6 +102,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 ## What to read next
 
+0. [What it stands on](what-it-stands-on.md): the charter, the doctrine and what worked.
 1. [Work](work.md): packages, orders and tasks. Ruled.
 2. [What must be true](what-must-be-true.md): outcomes and requirements. Ruled.
 3. [Standing rules](standing-rules.md): emergencies, risks, and repair or new work.
