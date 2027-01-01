@@ -1,0 +1,106 @@
+# Where gzkit is, and where it is heading
+
+**Snapshot of 2027-01-01.** Read this page first. It says what gzkit is, how its parts fit together, what is decided and what is open. When the direction changes, it changes here first, under [Changes of direction](#changes-of-direction), with the date and the operator's words.
+
+## What gzkit is for
+
+Give one person control of software built by AI agents: clear intent, proof before acceptance, and a record of every decision. Its charter, and what the whole rests on, are in [What it stands on](what-it-stands-on.md).
+
+## How the parts fit
+
+**What sits above lists what sits below.** The small things can stand on their own. They are grouped when they serve one purpose, depend on each other, or must happen in a certain order. Any of them can be moved to another group.
+
+```mermaid
+flowchart TB
+  subgraph why["Why, and how it is built"]
+    PRD["Product requirements<br/>what you need"]
+    ADR["ADR<br/>one architecture decision, no work"]
+  end
+  subgraph what["What must be true: the catalog"]
+    OUT["Outcome<br/>something delivered"] --> REQ["Requirement<br/>with its own proof"]
+  end
+  subgraph group["What belongs together"]
+    FP["Feature package<br/>why these outcomes go together"]
+  end
+  subgraph work["Work to deliver it"]
+    PK["Work or repair package<br/>why these orders go together,<br/>what that assumes, what comes first"]
+    PK --> ORD["Order<br/>built, tried, then decided by you"]
+    ORD --> TASK["Task<br/>one commit"]
+  end
+  subgraph ship["When it ships"]
+    GZ["Release package<br/>one version"]
+  end
+  PRD -.-> OUT
+  ADR -. governs .-> OUT
+  FP --> OUT
+  ORD -- must satisfy --> REQ
+  GZ --> OUT
+  GZ --> PK
+```
+
+Three things that used to be one are now apart:
+
+| Question | Answered by |
+|---|---|
+| What belongs together as a feature? | the feature package, over the catalog |
+| How is the work organized? | the work package and its orders |
+| When does it ship? | the release package |
+
+So an order can move between packages, even half done, and a package can wait for a later release. Neither changes what was promised.
+
+## How it got here
+
+An ADR was once tied to the release it was meant for, and the work was hung beneath it as OBPIs. An ADR should record one architecture decision. It was being used to hold a group of work together, because nothing else did. Since 2026-10-20 gzkit has been out of service while the three are pulled apart.
+
+## Where things stand
+
+The [specification](README.md) covers @@RECORDS@@ kinds of record and @@FIELDS@@ fields.
+
+| Standing | Fields |
+|---|---|
+| Built | @@BUILT@@ |
+| Ruled by the operator, not built | @@RULED@@ |
+| Proposed, waiting for a ruling | @@PROPOSED@@ |
+
+It is being ruled in six groups:
+
+| Group | State |
+|---|---|
+| 1. What must be true | ruled |
+| 2. Work and change | ruled |
+| 3. Showing it works | ruled |
+| 4. Release and retirement | ruled |
+| 5. Learning and record keeping | ruled |
+| Integrity levels: the operator's scale of 2026-09-22, matched to IEEE 1012 | **waiting for the operator** |
+| 6. Words and limits | on hold until the levels are ruled |
+
+After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
+
+## Decided, and not yet in the specification
+
+**52 of the operator's decisions had never reached these pages, or only in part. 43 are now in.** Nine are left to talk about, on the [waiting list](waiting-list.md).
+
+## Changes of direction
+
+Newest first. Anything that moves the design belongs here, however small it looks.
+
+| Date | What changed | The operator's words |
+|---|---|---|
+| 2027-01-01 | **Design no longer rides on the handoff.** It lives in the specification, what is missing waits on one list, and a handoff accounts for every item of the last one | *"broad and useful work that we design together is routinely discarded because it doesn't survive a session"*; *"yes, switch gzkit to the airlineops-next handoff way"* |
+| 2027-01-01 | **How hard an order is checked depends on how bad a failure would be,** on the operator's own scale of 2026-09-22, which these pages had missed. Earlier rulings against severity, risk scores and checks during the work are open again, since IEEE 1012 had not been worked in | *"we didn't have IEEE 1012 worked in, so my rulings were premature"*; *"A"* |
+| 2027-01-01 | **A ruling shows whether it was carried out**, and keeps the question with the answer. A reviewer may approve a requirement's wording; only the operator its meaning | *"approve"* (group 5) |
+| 2027-01-01 | **Nothing a user relies on goes without warning.** A retirement covers one thing a user would miss, names the promises it ends, and is announced in an earlier release | *"yes, approve group 4 with that granularity and the added link"* |
+| 2027-01-01 | **Fields are dropped from use, not from tidiness.** What the standards suggested stays in until real work shows it is not needed. Four fields dropped earlier the same day went back. The agent that builds does not run its own trials | *"yes, keep all 29 and put the group 2 fields back"* |
+| 2027-01-01 | **An order can change while it is being built**, except for its requirements. A repair that becomes a new feature hands over to a work order. A risk names every place it was found, including GitHub issues | *"yes, approve group 2 with the drops and the risk change"* |
+| 2027-01-01 | **Links run from the top down.** A package lists its orders. The catalog keeps its own links, since its entries never move. The records had each order naming its package. That was approved in passing on 2026-11-05, as one clause of another question, and never put as a choice | *"things up top list the things down below, and the atomic things can actually live independently if needed"*; *"leave the catalog's links as they are"* |
+| 2027-01-01 | A package says why its orders belong together and what that assumes | *"those assumptions are really important to the importance of the bundle"* |
+| 2027-01-01 | A broken promise is a repair; a new one is new work. Any promise can be revised | *"A. And any old promise can be revised. And if we pivot and it feels more like new feature, that's okay too."* |
+| 2027-01-01 | A proof lasts until its requirement changes | *"A"* |
+| 2027-01-01 | Each risk has a record, with a type and no scores | *"yes, add the risk record in that form"* |
+
+## What to read next
+
+0. [What it stands on](what-it-stands-on.md): the charter, the doctrine and what worked.
+1. [Work](work.md): packages, orders and tasks. Ruled.
+2. [What must be true](what-must-be-true.md): outcomes and requirements. Ruled.
+3. [Standing rules](standing-rules.md): emergencies, risks, and repair or new work.

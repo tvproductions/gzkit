@@ -1,0 +1,7 @@
+A safety copy of the files that produce docs/governance/specifications, taken at each handoff.
+The working copy is ../generator, which Git ignores. To use this one on another machine, copy it
+there and take the .txt off the four scripts. They end in .txt because they are kept here, not run,
+and do not pass gzkit's lint. Then, from the top of the repository:
+  uv run python artifacts/taxonomy-2027-01-01/generator/gen.py
+  uv run python artifacts/taxonomy-2027-01-01/generator/check.py <folder of the standards as text>
+waiting-list.md is not produced by them. Edit it by hand.

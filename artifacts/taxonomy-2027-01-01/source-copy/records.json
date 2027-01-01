@@ -1,0 +1,5431 @@
+[
+ {
+  "page": "what-must-be-true",
+  "key": "prd",
+  "title": "Product requirements document",
+  "purpose": "The need, in the operator's words: what the product is for and how the operator will judge it.",
+  "counterpart": "Stakeholder requirements specification (29148 8.3, 9.4); operational concept (29148 Annex A)",
+  "idf": "`PRD-<name>`",
+  "home": "`docs/design/prd/`",
+  "fields": [
+   {
+    "name": "purpose",
+    "holds": "why the product exists and for whom",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 9.4",
+    "standing": "B"
+   },
+   {
+    "name": "scope",
+    "holds": "what it will do, and what it will not",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 9.4",
+    "standing": "B"
+   },
+   {
+    "name": "needs",
+    "holds": "each need: its `FR-nnn`, its statement and its status",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "B"
+   },
+   {
+    "name": "need_reasons",
+    "holds": "for each need, why it is needed and how much it matters",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "r"
+   },
+   {
+    "name": "quality_needs",
+    "holds": "needs about speed, safety, cost of use and where it must run",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 9.4",
+    "standing": "B"
+   },
+   {
+    "name": "assumptions",
+    "holds": "what is taken to be true, each to be checked",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.7",
+    "standing": "B"
+   },
+   {
+    "name": "scenarios",
+    "holds": "how a person uses it, in normal use",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 9.4",
+    "standing": "B"
+   },
+   {
+    "name": "failure_scenarios",
+    "holds": "what a person meets when it fails or is degraded",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 9.4",
+    "standing": "r"
+   },
+   {
+    "name": "left_out",
+    "holds": "needs considered and not taken, with the reason",
+    "type": "list",
+    "required": "no",
+    "standard": "29148 9.4",
+    "standing": "r"
+   },
+   {
+    "name": "satisfaction",
+    "holds": "how the operator will judge each need met",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.60",
+    "standing": "B"
+   }
+  ],
+  "states": "`draft → approved`, by edition (ruled, not built)",
+  "closes": "never; a new edition replaces it",
+  "links": "each need is met by requirements that name it",
+  "notes": "Ruled: the operator writes it, and every need has a disposition (RM 353, 903). Built as one document, `PRD-GZKIT-1.0.0.md`. Its use cases cover normal use; failure and degraded use (29148 Annex A) are missing. The operator approved it on 2026-10-25 (*\"it should have never stayed in draft for that long\"*); approval by edition is ruled and not built. A PRD names the next major version.",
+  "example": null,
+  "type": "specification",
+  "approve": "operator"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "family",
+  "title": "Family",
+  "purpose": "One area of responsibility, so that capabilities have one place each.",
+  "counterpart": "None; a grouping of our own",
+  "idf": "three letters, `SES`",
+  "home": "`data/catalog/families.json`",
+  "fields": [
+   {
+    "name": "code",
+    "holds": "the three letters, never reused",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "band",
+    "holds": "product, or common to all products",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "product",
+     "common"
+    ]
+   },
+   {
+    "name": "name",
+    "holds": "its name",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "scope",
+    "holds": "one sentence: what belongs here",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "retired",
+    "holds": "whether it is closed to new capabilities",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   }
+  ],
+  "states": "none",
+  "closes": "the operator retires it once it holds no live capability (proposed)",
+  "links": "holds capabilities",
+  "notes": "",
+  "example": null,
+  "approve": "operator",
+  "type": "record"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "capability",
+  "title": "Capability",
+  "purpose": "A named group of outcomes. It carries no work.",
+  "counterpart": "None; a grouping of our own",
+  "idf": "`SES1`",
+  "home": "`data/catalog/capabilities.json`",
+  "fields": [
+   {
+    "name": "code",
+    "holds": "the family's code and a number",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R"
+   },
+   {
+    "name": "family",
+    "holds": "the family it is in",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "name",
+    "holds": "its name",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "scope",
+    "holds": "what belongs here",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "retired",
+    "holds": "whether it is closed to new outcomes",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "none",
+  "closes": "the operator retires it once every outcome is released or withdrawn (proposed)",
+  "links": "in one family; holds outcomes",
+  "notes": "",
+  "example": null,
+  "type": "record",
+  "approve": "operator"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "outcome",
+  "title": "Outcome",
+  "purpose": "One thing delivered that the operator can look at and judge.",
+  "counterpart": "A deliverable with its acceptance criteria (15289 10.2). **The word differs:** in 24774 an outcome is an observable result of a process, never a deliverable",
+  "idf": "`OUT-nnnn-<slug>`, code `SES1.4`",
+  "home": "`data/catalog/outcomes.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its record id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "code",
+    "holds": "its place in the catalog",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "capability",
+    "holds": "the capability it is in",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "statement",
+    "holds": "what will be delivered",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.2",
+    "standing": "R"
+   },
+   {
+    "name": "source",
+    "holds": "where it came from: the door it entered by, and the record behind it. The doors are a feature package, a research session, a deferred finding, the operator, or a decision",
+    "type": "group",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R"
+   },
+   {
+    "name": "owner",
+    "holds": "who answers for it",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R"
+   },
+   {
+    "name": "user_facing",
+    "holds": "whether a user meets it",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "modules",
+    "holds": "the code it owns",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "depends_on",
+    "holds": "outcomes it needs first",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "governed_by",
+    "holds": "the decisions it follows",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "specification",
+    "holds": "its specification document, below",
+    "type": "id",
+    "required": "from `specified`",
+    "standard": "15289 7.8",
+    "standing": "R"
+   },
+   {
+    "name": "feature",
+    "holds": "its scenario file",
+    "type": "id",
+    "required": "when user-facing",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "retired",
+    "holds": "whether its code is closed",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "reopening",
+    "holds": "when it is reopened: the requirements unlocked, and why",
+    "type": "group",
+    "required": "at a reopening",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "revisit_condition",
+    "holds": "when a deferred one is looked at again",
+    "type": "text",
+    "required": "when deferred",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, with `g0`, at a reopening or a withdrawal",
+    "type": "text",
+    "required": "at either",
+    "standard": "15289 9.2",
+    "standing": "R"
+   }
+  ],
+  "states": "`queued → designing → specified → verified → validated → released`. Beside them `blocked` and `deferred`; `withdrawn` ends it, and only before release. A reopening returns it to `designing`",
+  "closes": "`released` by a release record, or `withdrawn` by the operator",
+  "links": "in one capability; has requirements; delivered by orders; shipped by a release",
+  "notes": "The operator approves its specification. `validated` is worked out from proofs and Gate 5s, never declared. Once a requirement of it is bound, its `statement`, `modules` and `user_facing` are locked until a reopening; `owner`, `depends_on`, `governed_by` and `feature` stay editable. Retiring what it shipped is a new outcome, never a withdrawal (RP-0005, 2026-10-31).",
+  "example": null,
+  "type": "record",
+  "approve": "operator admits it"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "outcome-specification",
+  "title": "Outcome specification",
+  "purpose": "What the operator approves before an outcome is built.",
+  "counterpart": "Specification (15289 7.8); system requirements specification (29148 9.5)",
+  "idf": "the outcome's id",
+  "home": "a Markdown file under `docs/design/outcomes/`, named by the outcome; its approval on the ledger",
+  "fields": [
+   {
+    "name": "outcome",
+    "holds": "the outcome it specifies",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 7.8",
+    "standing": "R"
+   },
+   {
+    "name": "promise",
+    "holds": "what will be delivered, for whom, and why",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.8",
+    "standing": "r"
+   },
+   {
+    "name": "scope",
+    "holds": "what it will and will not do",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 9.5",
+    "standing": "r"
+   },
+   {
+    "name": "requirements",
+    "holds": "the ids it is made of, never their text",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.6",
+    "standing": "R"
+   },
+   {
+    "name": "where",
+    "holds": "the systems and versions it must work on",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 6.5.2.2",
+    "standing": "r"
+   },
+   {
+    "name": "assumptions",
+    "holds": "what is taken to be true",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "29148 5.2.7",
+    "standing": "r"
+   },
+   {
+    "name": "scenarios",
+    "holds": "how the operator will see it work, and see it refuse or fail well",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 9.5",
+    "standing": "r"
+   },
+   {
+    "name": "servicing",
+    "holds": "how it is tested, how it is switched off, and what shows that it is off",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "unknowns",
+    "holds": "open questions; none may remain at approval",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "29148 5.2.6",
+    "standing": "r"
+   },
+   {
+    "name": "commit",
+    "holds": "the commit that holds the approved text",
+    "type": "id",
+    "required": "at approval",
+    "standard": "15289 7.8",
+    "standing": "R"
+   },
+   {
+    "name": "attestor",
+    "holds": "`g0`",
+    "type": "id",
+    "required": "at approval",
+    "standard": "15289 7.8",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words approving it",
+    "type": "text",
+    "required": "at approval",
+    "standard": "15289 7.8",
+    "standing": "R"
+   }
+  ],
+  "states": "approved by document commit and requirement list; renewed when the promised result or the requirements change (RM § 13.6)",
+  "closes": "replaced by a later approval",
+  "links": "belongs to one outcome",
+  "notes": "Ruled to exist and to be approved, and the approval is built (`outcome_specification_approved`). What the document itself must say is ruled too, and not built (operator, 2027-01-01). `where` and `assumptions` are stated here once for every requirement under it. Conditions of acceptance are left out on purpose: its requirements and scenarios already give them. By approving it the operator also confirms that its requirements cover what is promised (2026-12-16).",
+  "example": null,
+  "type": "specification",
+  "approve": "operator"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "requirement",
+  "title": "Catalog requirement",
+  "purpose": "One thing that must be true, with its own proof.",
+  "counterpart": "Requirement (29148 3.1.19, 5.2.4, 5.2.5)",
+  "idf": "`REQ-nnnn-<slug>`",
+  "home": "`data/catalog/reqs.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id, never changed or reused",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R"
+   },
+   {
+    "name": "statement",
+    "holds": "the subject, what it must do and why it is needed; one obligation, no solution",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 5.2.4, 5.2.8",
+    "standing": "R"
+   },
+   {
+    "name": "criteria",
+    "holds": "pass or fail tests of it, below",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.5",
+    "standing": "R",
+    "record": "criterion"
+   },
+   {
+    "name": "kind",
+    "holds": "behavior, support or structural fence; sets how it is proved",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R",
+    "values": [
+     "BEHAVIOR",
+     "SUPPORT",
+     "STRUCTURAL-FENCE"
+    ]
+   },
+   {
+    "name": "method",
+    "holds": "how it is shown: test, demonstration, inspection or analysis",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29148 6.5.2.2",
+    "standing": "r",
+    "values": [
+     "test",
+     "demonstration",
+     "inspection",
+     "analysis"
+    ]
+   },
+   {
+    "name": "where",
+    "holds": "the systems and versions it must hold on",
+    "type": "list",
+    "required": "when narrower than its outcome's",
+    "standard": "29148 6.5.2.2",
+    "standing": "r"
+   },
+   {
+    "name": "member_of",
+    "holds": "the outcome it belongs to",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "derives_from",
+    "holds": "the needs it serves",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 6.4.3.5",
+    "standing": "R"
+   },
+   {
+    "name": "applies_to",
+    "holds": "what it governs, for a quality requirement",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "significant",
+    "holds": "whether it forces an architecture decision",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "decided_by",
+    "holds": "the decision that settles it",
+    "type": "id",
+    "required": "when significant and decided",
+    "standard": "29148 6.4.3.5",
+    "standing": "R"
+   },
+   {
+    "name": "supersedes",
+    "holds": "the requirement it replaces",
+    "type": "id",
+    "required": "when it replaces one",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "edits",
+    "holds": "how many wording edits it has had",
+    "type": "number",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R",
+    "standing_note": "under its old name, `revision`"
+   }
+  ],
+  "states": "proof only: `SATISFIED`, `UNSATISFIED`, `UNKNOWN`. Bound by a freeze; a bound one is never edited, only superseded",
+  "closes": "superseded, or withdrawn with its outcome",
+  "links": "serves needs; in one outcome; bound by one open order at a time; proved by proofs",
+  "notes": "The reason belongs in the statement and priority is met by the package, both by ruling (RM 347, 349), so neither is a field. The nine characteristics (29148 5.2.5) are checked one requirement at a time; the set is checked by the reviewer, before the freeze. What a requirement assumes is held by its outcome specification, and so is where it must hold, unless the requirement is narrower (operator, 2027-01-01).",
+  "example": null,
+  "type": "record",
+  "approve": "operator, at the freeze (RM 353)"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "criterion",
+  "title": "Acceptance criterion",
+  "purpose": "One case a requirement must meet.",
+  "counterpart": "Expected result under stated conditions (29119-3 8.3.3)",
+  "idf": "none; it is read inside its requirement",
+  "home": "inside its requirement or fix",
+  "fields": [
+   {
+    "name": "state_or_input",
+    "holds": "the starting conditions and what is done",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "R"
+   },
+   {
+    "name": "required_outcome",
+    "holds": "what must result",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "R"
+   },
+   {
+    "name": "evidence",
+    "holds": "how that is seen",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.5.2.2",
+    "standing": "R"
+   }
+  ],
+  "states": "none",
+  "closes": "with its requirement",
+  "links": "proofs and trials show it, through the requirement",
+  "notes": "The standards give every test case an id (29119-3 8.3.3.2). A number inside a requirement would be a sub-id, which the operator ruled out on 2026-12-07, so tracing stops at the requirement. The trial, which is the test case, has an id.",
+  "example": null,
+  "type": "part of a record",
+  "approve": "with its requirement"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "scenario",
+  "title": "Scenario file",
+  "purpose": "The behavior of one user-facing outcome, written so a machine can run it.",
+  "counterpart": "Test cases in a test procedure (15289 10.61, 29119-3 8.3.3)",
+  "idf": "its outcome's code as a tag, `@SES1.4`",
+  "home": "`features/`",
+  "fields": [
+   {
+    "name": "tag",
+    "holds": "the code of the outcome it shows",
+    "type": "id",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "title",
+    "holds": "the behavior, in a few words",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "B"
+   },
+   {
+    "name": "scenarios",
+    "holds": "each one: starting conditions, action and expected result",
+    "type": "list",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "R"
+   },
+   {
+    "name": "requirements",
+    "holds": "the requirement each scenario proves, as a tag on it",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 6.4.3.5",
+    "standing": "R"
+   }
+  ],
+  "states": "none; each run is a proof",
+  "closes": "its outcome is withdrawn or retired",
+  "links": "shows one outcome; each scenario proves one requirement",
+  "notes": "58 of the 85 scenario files name requirements, mostly of the old form. None yet carries an outcome's code.",
+  "example": null,
+  "type": "procedure",
+  "approve": "with its requirement"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "external",
+  "title": "External boundary",
+  "purpose": "Something outside gzkit that an outcome depends on.",
+  "counterpart": "Interface to an external system (15289 10.28)",
+  "idf": "its slug, written `external:<slug>`",
+  "home": "`data/catalog/externals.json`",
+  "fields": [
+   {
+    "name": "slug",
+    "holds": "its short name",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.28",
+    "standing": "R"
+   },
+   {
+    "name": "name",
+    "holds": "what it is",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.28",
+    "standing": "R"
+   },
+   {
+    "name": "scope",
+    "holds": "what crosses the boundary",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.28",
+    "standing": "R"
+   },
+   {
+    "name": "versions",
+    "holds": "the versions gzkit works with",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.28",
+    "standing": "r"
+   },
+   {
+    "name": "on_failure",
+    "holds": "what gzkit does when it is missing or fails",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.28",
+    "standing": "r"
+   }
+  ],
+  "states": "none",
+  "closes": "the operator retires it once no outcome names it (proposed)",
+  "links": "outcomes name it in `depends_on`",
+  "notes": "Built, and empty: Git, GitHub and the agents' own tools are all used and none is listed.",
+  "example": null,
+  "type": "record",
+  "approve": "operator; ruled, not built"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "fix",
+  "title": "Repair requirement",
+  "purpose": "What must be true again, for one reported problem.",
+  "counterpart": "Firm requirements for the modification (14764 6.2.4); the same rules as any requirement (29148 5.2.4, 5.2.5)",
+  "idf": "`FIX-nnnn-<slug>`",
+  "home": "`data/catalog/fixes.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "r"
+   },
+   {
+    "name": "problem",
+    "holds": "the one issue it answers",
+    "type": "id",
+    "required": "yes",
+    "standard": "14764 6.2.9",
+    "standing": "R"
+   },
+   {
+    "name": "statement",
+    "holds": "what must hold again",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 5.2.4",
+    "standing": "R"
+   },
+   {
+    "name": "criteria",
+    "holds": "its pass or fail cases",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 5.2.5",
+    "standing": "R",
+    "record": "criterion"
+   },
+   {
+    "name": "kind",
+    "holds": "as for a requirement",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "BEHAVIOR",
+     "SUPPORT",
+     "STRUCTURAL-FENCE"
+    ]
+   },
+   {
+    "name": "method",
+    "holds": "how it is shown",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29148 6.5.2.2",
+    "standing": "r",
+    "values": [
+     "test",
+     "demonstration",
+     "inspection",
+     "analysis"
+    ]
+   },
+   {
+    "name": "where",
+    "holds": "the systems and versions it must hold on",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 6.5.2.2",
+    "standing": "r"
+   },
+   {
+    "name": "cause",
+    "holds": "the root cause, or that it is not known",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.37",
+    "standing": "r"
+   },
+   {
+    "name": "maintenance",
+    "holds": "what kind of repair it is",
+    "type": "choice",
+    "required": "yes",
+    "standard": "14764 3.1.8",
+    "standing": "r",
+    "values": [
+     "corrective",
+     "preventive",
+     "adaptive",
+     "perfective",
+     "emergency"
+    ]
+   },
+   {
+    "name": "affects",
+    "holds": "what else the change touches",
+    "type": "list",
+    "required": "yes",
+    "standard": "14764 6.2.7",
+    "standing": "r"
+   },
+   {
+    "name": "aligns_to",
+    "holds": "the catalog requirement it restores",
+    "type": "id",
+    "required": "when there is one",
+    "standard": "29148 6.4.3.5",
+    "standing": "R"
+   },
+   {
+    "name": "supersedes",
+    "holds": "the fix it replaces after a redirect",
+    "type": "id",
+    "required": "when it replaces one",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "repeats",
+    "holds": "the earlier fix of the same thing",
+    "type": "id",
+    "required": "when it recurs",
+    "standard": "14764 6.1.9",
+    "standing": "r"
+   },
+   {
+    "name": "edits",
+    "holds": "how many wording edits it has had",
+    "type": "number",
+    "required": "yes",
+    "standard": "29148 5.2.8",
+    "standing": "R",
+    "standing_note": "under its old name, `revision`"
+   }
+  ],
+  "states": "proof only, as a requirement; `superseded` or `withdrawn` by its order's Gate 5",
+  "closes": "holds once its order proceeds",
+  "links": "answers one issue; listed by one order; may restore a requirement",
+  "notes": "**Not built as a record of its own.** Today's repair requirement is a `REQ-` held on the package. New behavior is never a fix: it is bound by a work order. *Perfective* is for a refactor, which leaves behavior as it was (RM § 12). *Adaptive* is a repair only when something gzkit already promised has stopped holding; see [repair or new work](standing-rules.md#repair-or-new-work).",
+  "example": null,
+  "type": "record",
+  "approve": "operator, by choosing the fix at the freeze"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "decision",
+  "title": "Architecture decision",
+  "purpose": "One decision about how the product is built, and why.",
+  "counterpart": "Architecture decision and rationale (42010 6.10.1, 6.10.2); decision record (15289 9.3)",
+  "idf": "`ADR-nnnn-<slug>`, edition `-nnn`",
+  "home": "`docs/design/decisions/`; its approval and retirement on the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "title",
+    "holds": "the decision, named in a few words",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "revision",
+    "holds": "its edition number",
+    "type": "number",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "state",
+    "holds": "`proposed`, `Current` or `Retired`; the ledger decides it and the file mirrors it",
+    "type": "choice",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R",
+    "values": [
+     "proposed",
+     "Current",
+     "Retired"
+    ]
+   },
+   {
+    "name": "scope",
+    "holds": "what the decision covers",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "context",
+    "holds": "the problem and the forces on it",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "alternatives",
+    "holds": "what else was considered, and why not",
+    "type": "list",
+    "required": "yes",
+    "standard": "42010 6.10.1, 6.10.2",
+    "standing": "R"
+   },
+   {
+    "name": "decision",
+    "holds": "what was decided",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "rationale",
+    "holds": "why this one",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.2",
+    "standing": "R"
+   },
+   {
+    "name": "consequences",
+    "holds": "what follows, good and bad",
+    "type": "list",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "assumptions",
+    "holds": "what it takes to be true; a false one calls for a new decision",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "42010 6.10.1",
+    "standing": "r"
+   },
+   {
+    "name": "confirmation",
+    "holds": "links to the evidence that it was followed",
+    "type": "list",
+    "required": "no",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "decision_date",
+    "holds": "when it was decided",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "revision_date",
+    "holds": "when this edition was written",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "approved_by",
+    "holds": "`g0`",
+    "type": "id",
+    "required": "once approved",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "approved_revision",
+    "holds": "the edition approved",
+    "type": "number",
+    "required": "once approved",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "approval_ref",
+    "holds": "the ledger event that holds the operator's words",
+    "type": "id",
+    "required": "once approved",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "approved_commit",
+    "holds": "the commit that holds the approved text",
+    "type": "id",
+    "required": "once approved",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "approved_hash",
+    "holds": "the fingerprint of the approved text, so that a later change shows",
+    "type": "id",
+    "required": "once approved",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "retired_date",
+    "holds": "when it was retired",
+    "type": "text",
+    "required": "when retired",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "retired_reason",
+    "holds": "why",
+    "type": "text",
+    "required": "when retired",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   },
+   {
+    "name": "replaced_by",
+    "holds": "the decision that replaces it",
+    "type": "id",
+    "required": "when one does",
+    "standard": "42010 6.10.1",
+    "standing": "R"
+   }
+  ],
+  "states": "`proposed → Current → Retired`, by edition",
+  "closes": "retired when a later decision replaces it",
+  "links": "decides significant requirements; governs outcomes",
+  "notes": "Ruled 2026-11-08 and built, and no decision is written in this form yet. One decision each; no checklist, no work and no release. What it governs is not a field here: requirements name it in `decided_by` and outcomes in `governed_by`, so the link is held once. A change that keeps the choice is a new edition; a different choice is a new decision.",
+  "example": null,
+  "type": "record",
+  "approve": "operator, one edition at a time"
+ },
+ {
+  "page": "what-must-be-true",
+  "key": "architecture-description",
+  "title": "Architecture description",
+  "purpose": "The whole of how gzkit is built, and whose worries it answers.",
+  "counterpart": "Architecture description (42010 6.1, 15289 10.58)",
+  "idf": "one for the product",
+  "home": "`docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)*",
+  "fields": [
+   {
+    "name": "subject",
+    "holds": "what it describes, and where that runs",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.1",
+    "standing": "B"
+   },
+   {
+    "name": "purpose",
+    "holds": "what the description is for, and who reads it",
+    "type": "text",
+    "required": "yes",
+    "standard": "42010 6.1",
+    "standing": "B"
+   },
+   {
+    "name": "stakeholders",
+    "holds": "who has a stake: the operator, projects that adopt gzkit and their end users, the agents that work in it, and the checks and rules that act in it",
+    "type": "list",
+    "required": "yes",
+    "standard": "42010 6.2",
+    "standing": "r"
+   },
+   {
+    "name": "concerns",
+    "holds": "what each of them needs it to answer, written as a question",
+    "type": "list",
+    "required": "yes",
+    "standard": "42010 6.4",
+    "standing": "r"
+   },
+   {
+    "name": "views",
+    "holds": "each picture of the whole, what it shows, and the concerns it answers; every concern is in at least one",
+    "type": "list",
+    "required": "yes",
+    "standard": "42010 6.6, 6.7",
+    "standing": "r"
+   },
+   {
+    "name": "known_mismatches",
+    "holds": "where the code, or another view, does not match",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "42010 6.9.1",
+    "standing": "B"
+   },
+   {
+    "name": "limits",
+    "holds": "what it leaves out, and why",
+    "type": "text",
+    "required": "or *none*",
+    "standard": "42010 6.2",
+    "standing": "r"
+   }
+  ],
+  "states": "current, by edition",
+  "closes": "never; a new edition replaces it",
+  "links": "rests on decisions; describes the modules that outcomes own",
+  "notes": "The page that exists gives the parts, the principles and the measured gaps. It names no stakeholders or concerns. Adopting projects get the same form for their own product. The decisions it rests on are not listed here: `gz` can work them out from the current ones (operator, 2027-01-01).\n\n**The map of parts is approved as a [decision](#architecture-decision), and kept current.** Before an order is frozen, each file it touches is placed on the map, and a change to the map needs its own approved decision (operator, 2026-11-08). The operator's style rules are one list, and only the operator adds to it. Not built.",
+  "example": null,
+  "type": "description",
+  "approve": "operator; ruled, not built"
+ },
+ {
+  "page": "work",
+  "key": "feature-package",
+  "title": "Feature package",
+  "purpose": "The story of why some outcomes belong together, and whether they were worth it.",
+  "counterpart": "Project definition with expected goals (15288 6.2.3.3)",
+  "idf": "`FP-nnnn-<slug>`",
+  "home": "`data/catalog/feature_packages.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   },
+   {
+    "name": "story",
+    "holds": "why these outcomes belong together",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.2.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "outcomes",
+    "holds": "the outcomes, each in one feature package at most",
+    "type": "list",
+    "required": "yes",
+    "standard": "15288 6.2.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "value",
+    "holds": "what it is worth, and to whom",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.2.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "measure",
+    "holds": "how that value will be seen, and when",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.2.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "decisions",
+    "holds": "decisions it raised",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "alias",
+    "holds": "the pool entry it came from, `ADR-pool.<slug>`",
+    "type": "id",
+    "required": "when it came from one",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, with `g0`, that it delivered its value",
+    "type": "text",
+    "required": "at close",
+    "standard": "15289 9.2",
+    "standing": "r"
+   }
+  ],
+  "states": "`draft → live → closed`. It leaves draft once every outcome is admitted",
+  "closes": "the operator attests its value against the measure",
+  "links": "lists outcomes; binds no work and no release",
+  "notes": "",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "work",
+  "key": "work-package",
+  "title": "Work package",
+  "purpose": "A container for the orders that build something new.",
+  "counterpart": "Project plan (15289 10.42, 16326 7.3.1). **The word differs:** in the standards a work package is the smallest planned unit (24765 3.4607), nearest our *order*",
+  "idf": "`WP-nnnn-<slug>`",
+  "home": "`data/catalog/work_packages.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "goal",
+    "holds": "what it will deliver, and why now",
+    "type": "text",
+    "required": "yes",
+    "standard": "16326 7.3.1",
+    "standing": "r"
+   },
+   {
+    "name": "outcomes",
+    "holds": "the outcomes it may work on",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "orders",
+    "holds": "the work orders it groups, in the order they should run; an order is in one package at most",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "comes_first",
+    "holds": "which order must finish before which, and why",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "name": "scope_includes",
+    "holds": "what it covers",
+    "type": "list",
+    "required": "yes",
+    "standard": "16326 7.3.1",
+    "standing": "r"
+   },
+   {
+    "name": "scope_excludes",
+    "holds": "what it leaves alone",
+    "type": "list",
+    "required": "yes",
+    "standard": "16326 7.3.1",
+    "standing": "r"
+   },
+   {
+    "name": "assumptions",
+    "holds": "why these orders belong together, and what that takes to be true",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "16326 7.3.1",
+    "standing": "r"
+   },
+   {
+    "name": "done_when",
+    "holds": "what must be true to close it, beyond every order being closed and accounted for",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "16326 6.2.2",
+    "standing": "r"
+   },
+   {
+    "name": "initial_conditions",
+    "holds": "what must be switched off first",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "procedure",
+    "holds": "the plan of its orders",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 7.3",
+    "standing": "R"
+   },
+   {
+    "name": "test_and_inspection",
+    "holds": "the trials of the package as a whole, if it has any beyond its orders'",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 10.32",
+    "standing": "R"
+   },
+   {
+    "name": "system_restoration",
+    "holds": "how everything switched off is put back and tested",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 10.32",
+    "standing": "R"
+   },
+   {
+    "name": "alterations",
+    "holds": "planned changes of shape, each an alteration record",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "14764 6.2.7",
+    "standing": "R",
+    "record": "alteration"
+   },
+   {
+    "name": "departures",
+    "holds": "accepted shortfalls, each a departure record",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15288 6.3.5.3",
+    "standing": "R",
+    "record": "departure"
+   },
+   {
+    "name": "evidence",
+    "holds": "receipts, commits and paths; built as `oqe`",
+    "type": "list",
+    "required": "yes, from the opening",
+    "standard": "15289 9.1",
+    "standing": "R"
+   },
+   {
+    "name": "charge",
+    "holds": "the operator's words opening it",
+    "type": "text",
+    "required": "yes",
+    "standard": "16326 7.2",
+    "standing": "R"
+   },
+   {
+    "name": "changes",
+    "holds": "its revisions, kept as events",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "16326 7.2",
+    "standing": "R"
+   },
+   {
+    "name": "account",
+    "holds": "at the close: each order's result, and where unfinished work went. It also says what the whole system now is, how this piece fits, and what became heavier",
+    "type": "list",
+    "required": "at close",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "extended_by",
+    "holds": "the packages that extend it",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   }
+  ],
+  "states": "`initiated → closed`",
+  "closes": "the operator's own act, on the account; no Gate 5",
+  "links": "lists work orders, and the outcomes they draw from",
+  "notes": "Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "work",
+  "key": "repair-package",
+  "title": "Repair package",
+  "purpose": "A container for the orders that restore something.",
+  "counterpart": "Maintenance plan for one body of work (15289 10.31), with the steps of a maintenance procedure (15289 10.32)",
+  "idf": "`RP-nnnn-<slug>`",
+  "home": "`data/catalog/work_packages.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "goal",
+    "holds": "what will work again",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "r"
+   },
+   {
+    "name": "issues",
+    "holds": "the problems it carries, each in one package",
+    "type": "list",
+    "required": "yes",
+    "standard": "14764 6.2.1",
+    "standing": "R"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "orders",
+    "holds": "the repair orders it groups, in the order they should run; an order is in one package at most",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "comes_first",
+    "holds": "which order must finish before which, and why",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "name": "modules",
+    "holds": "the files it may change",
+    "type": "list",
+    "required": "yes",
+    "standard": "14764 6.2.7",
+    "standing": "R"
+   },
+   {
+    "name": "scope_excludes",
+    "holds": "what it leaves alone",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "initial_conditions",
+    "holds": "what must be switched off first",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "procedure",
+    "holds": "the plan of its orders",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 7.3",
+    "standing": "R"
+   },
+   {
+    "name": "test_and_inspection",
+    "holds": "the trials of the package as a whole, if it has any beyond its orders'",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 10.32",
+    "standing": "R"
+   },
+   {
+    "name": "system_restoration",
+    "holds": "how everything switched off is put back and tested",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 10.32",
+    "standing": "R"
+   },
+   {
+    "name": "alterations",
+    "holds": "planned changes of shape",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "14764 6.2.7",
+    "standing": "R",
+    "record": "alteration"
+   },
+   {
+    "name": "departures",
+    "holds": "accepted shortfalls",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15288 6.3.5.3",
+    "standing": "R",
+    "record": "departure"
+   },
+   {
+    "name": "evidence",
+    "holds": "receipts, commits and paths; built as `oqe`",
+    "type": "list",
+    "required": "yes, from the opening",
+    "standard": "15289 9.1",
+    "standing": "R"
+   },
+   {
+    "name": "lane",
+    "holds": "whether it changes something others rely on, such as a command or a file format: `heavy` when it does. It does not say how hard to check; that is the integrity level, now being ruled",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "lite",
+     "heavy"
+    ]
+   },
+   {
+    "name": "extended_by",
+    "holds": "the packages that extend it",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "account",
+    "holds": "at the close: each order's Gate 5 decision, each alteration as the change it became, the departures still open and the residual risk. It also says what the whole system now is, how this piece fits, and what became heavier",
+    "type": "list",
+    "required": "at close",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "`initiated → closed`",
+  "closes": "the operator's own act, on a reading of each order's final inspection and Gate 5",
+  "links": "lists repair orders and the issues they answer",
+  "notes": "Evidence is ruled to be required from the opening. Of the 16 stored packages, 15 hold none and 11 name no issue.",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "work",
+  "key": "return-to-service",
+  "title": "Return to service package",
+  "purpose": "One period out of service: why, and what ends it.",
+  "counterpart": "Maintenance plan (15289 10.31); restoring a failed system to operation (12207 6.4.13.3)",
+  "idf": "`RTS-nnnn-<slug>`",
+  "home": "`data/catalog/return_to_service.json`",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "why",
+    "holds": "why service stopped",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "R"
+   },
+   {
+    "name": "specification",
+    "holds": "the contract written for an incident, or the check level, C or D, of a scheduled check",
+    "type": "group",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "R"
+   },
+   {
+    "name": "packages",
+    "holds": "the packages it carries",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "measure",
+    "holds": "what must be true to return to service",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "r"
+   },
+   {
+    "name": "handback",
+    "holds": "at the close: what was done, every open line with its holder and the event it is due by, each order's Gate 5 decision, each package closed or carried, the tag-out log, empty, the departures accepted, known debt and the suspended rules restored. An empty list says *none*",
+    "type": "list",
+    "required": "at close",
+    "standard": "15289 7.6",
+    "standing": "r"
+   }
+  ],
+  "states": "open while out of service, then closed",
+  "closes": "the operator's return-to-service words, which ratify the handback",
+  "links": "carries repair and work packages",
+  "notes": "The list of packages need not all be closed at the return: one whose remaining lines are all due later stays open to hold them, and the handback names each.",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "work",
+  "key": "order",
+  "title": "Order: work order and repair order",
+  "purpose": "The unit that is frozen, built, reviewed, tried, and decided by the operator.",
+  "counterpart": "An agreement to do stated work (15289 10.12, 15288 6.1.1.3) with a plan (15289 7.3)",
+  "idf": "`WO-nnnn-<slug>`, `RO-nnnn-<slug>`",
+  "home": "`data/catalog/orders.json`; its moves on the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id, which also says its kind: `WO-` or `RO-`",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "goal",
+    "holds": "what will work, in one or two sentences; stored today as `purpose`",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "scope_includes",
+    "holds": "what it may change or switch off",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.12",
+    "standing": "r"
+   },
+   {
+    "name": "scope_excludes",
+    "holds": "what it leaves alone, and the systems and versions it does not serve",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.12",
+    "standing": "r"
+   },
+   {
+    "name": "requirements",
+    "holds": "the ids it binds: requirements for a work order, fixes for a repair order",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.12",
+    "standing": "r"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "tasks",
+    "holds": "its tasks, in the order they run",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "name": "trials",
+    "holds": "its trials, each written out in full as a trial record. Together they show every requirement it binds",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.12",
+    "standing": "r",
+    "record": "trial"
+   },
+   {
+    "name": "stops",
+    "holds": "what halts this order until the operator rules; beside the standing stops is this page's reading",
+    "type": "list",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "r"
+   },
+   {
+    "name": "assumptions",
+    "holds": "what it takes to be true, when the outcome's specification does not already say it",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "16326 7.3.1",
+    "standing": "r"
+   },
+   {
+    "name": "procedure",
+    "holds": "the starting plan, which may change inside the scope",
+    "type": "text",
+    "required": "or `NA`",
+    "standard": "15289 7.3",
+    "standing": "R"
+   },
+   {
+    "name": "approved_fix",
+    "holds": "the cause, what else is touched, the options with their risks, and the one chosen",
+    "type": "group",
+    "required": "repair order, at the freeze",
+    "standard": "14764 6.2.1",
+    "standing": "R"
+   },
+   {
+    "name": "approach",
+    "holds": "for a work order, the ways it could be built, the risk of each, and the one chosen; it may say there was only one sensible way",
+    "type": "group",
+    "required": "work order, at the freeze",
+    "standard": "14764 6.2.1, 15288 6.4.6.3",
+    "standing": "r"
+   },
+   {
+    "name": "risk_note",
+    "holds": "how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one",
+    "type": "text",
+    "required": "at the freeze",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "review_receipt",
+    "holds": "the review of its requirements, one by one, and of the set as a whole",
+    "type": "id",
+    "required": "at the freeze",
+    "standard": "29148 5.2.6",
+    "standing": "R"
+   },
+   {
+    "name": "baseline",
+    "holds": "each requirement it binds, at its exact revision",
+    "type": "list",
+    "required": "at the freeze",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "modules",
+    "holds": "the sealed list of files it may change",
+    "type": "list",
+    "required": "at the freeze",
+    "standard": "14764 6.2.7",
+    "standing": "R"
+   },
+   {
+    "name": "touches",
+    "holds": "the parts of the system it touches, worked out from its files",
+    "type": "list",
+    "required": "at the freeze",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "approved_alterations",
+    "holds": "the planned changes of shape it may make",
+    "type": "list",
+    "required": "at the freeze, may be empty",
+    "standard": "14764 6.2.7",
+    "standing": "R"
+   },
+   {
+    "name": "declared_controls",
+    "holds": "the controls it adds or changes",
+    "type": "list",
+    "required": "at the freeze, may be empty",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "no_isolation",
+    "holds": "why nothing needed switching off",
+    "type": "text",
+    "required": "at commencement, when no tag is hung",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "carried_tags",
+    "holds": "tags still hung, each with the GitHub issue that holds it",
+    "type": "list",
+    "required": "at acceptance, may be empty",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "readiness",
+    "holds": "whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed*",
+    "type": "yes/no",
+    "required": "at acceptance",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words at each act that is theirs: opening, and the freeze of a repair order. A work order's freeze refuses them today",
+    "type": "text",
+    "required": "at each",
+    "standard": "15289 9.2",
+    "standing": "R"
+   }
+  ],
+  "states": "`opened → frozen → commenced → accepted → closed`; *continue* goes from `accepted` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed",
+  "closes": "Gate 5, on the operator's words; in normal service a repair order closes on an independent reviewer's confirmation",
+  "links": "listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection",
+  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).",
+  "example": "{\n  \"id\": \"RO-0042-stamp-import\",\n  \"goal\": \"The stamp generator imports again on every supported system.\",\n  \"scope_includes\": [\"the stamp generator\", \"the hook that calls it\"],\n  \"scope_excludes\": [\"every other generator\", \"Git older than 2.44\"],\n  \"requirements\": [\"FIX-0042-stamp-import\"],\n  \"tasks\": [\"TASK-000117-restore-the-path\", \"TASK-000118-restore-the-hook\"],\n  \"trials\": [\n    {\n      \"id\": \"TRL-0042-import-from-a-fresh-clone\",\n      \"objective\": \"A new user can commit straight after installing.\",\n      \"shows\": [\"FIX-0042-stamp-import\"],\n      \"given\": \"A fresh clone, with nothing installed.\",\n      \"do\": \"Install gzkit and make one commit.\",\n      \"expect\": \"The commit lands with its stamp, and no import error is printed.\",\n      \"where\": [\"macOS, current Git\", \"Windows, current Git\", \"Linux, Git 2.44 and current\"]\n    }\n  ],\n  \"stops\": [\"A caller outside the scope needs the old name.\"],\n  \"assumptions\": [\"No released version imports the old path.\"],\n  \"procedure\": \"Restore the path, then the hook. One commit for each task.\"\n}",
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "work",
+  "key": "task",
+  "title": "Task",
+  "purpose": "One recorded action: one commit.",
+  "counterpart": "Implementation with its objective evidence (15288 6.4.7.3); completion criterion (16326 6.2.2). **The word differs:** in the standards a task is an action inside a process",
+  "idf": "`TASK-nnnnnn-<slug>`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id, named in the commit's `Task:` trailer",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   },
+   {
+    "name": "requirement",
+    "holds": "the one requirement or fix it drives",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.4.3.5",
+    "standing": "r"
+   },
+   {
+    "name": "done_when",
+    "holds": "what will show it is done",
+    "type": "text",
+    "required": "yes",
+    "standard": "16326 6.2.2",
+    "standing": "r"
+   },
+   {
+    "name": "verifies",
+    "holds": "its (V) mark: the check the craftsman makes on their own work. An independent check is a review, never this",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "commit",
+    "holds": "the commit, found by its `Task:` trailer and not stored twice",
+    "type": "id",
+    "required": "at completion",
+    "standard": "15288 6.4.7.3",
+    "standing": "R"
+   },
+   {
+    "name": "reason",
+    "holds": "why it is blocked, or was given up",
+    "type": "text",
+    "required": "when blocked or dropped",
+    "standard": "",
+    "standing": "B"
+   },
+   {
+    "name": "agent",
+    "holds": "the agent that reported it",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "escalated_to",
+    "holds": "who it was passed to, when the agent could not go on",
+    "type": "text",
+    "required": "when escalated",
+    "standard": "",
+    "standing": "B"
+   }
+  ],
+  "states": "`started → completed`, or `blocked`, or `escalated`; or `dropped`, with the reason",
+  "closes": "its commit",
+  "links": "listed by one order; drives one requirement; has one maintenance record entry",
+  "notes": "`done_when` is the *measure* ruled for a task, which had nowhere to be written. Who did it, and what was measured before and after, are on its maintenance record entry.",
+  "example": null,
+  "type": "record",
+  "approve": "none; it runs inside an approved order"
+ },
+ {
+  "page": "work",
+  "key": "chore",
+  "title": "Chore",
+  "purpose": "Maintenance that repeats: what is checked, how often, and how far it may go.",
+  "counterpart": "Scheduled and preventive maintenance activity (15289 10.31, 14764 3.1.10)",
+  "idf": "its slug",
+  "home": "`.gzkit/chores/<slug>/`, and the chore registry",
+  "fields": [
+   {
+    "name": "slug",
+    "holds": "its name",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "B"
+   },
+   {
+    "name": "title",
+    "holds": "what it does, in a few words",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "B"
+   },
+   {
+    "name": "class",
+    "holds": "why it exists",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "conformance",
+     "coherence",
+     "curation",
+     "mining",
+     "currency"
+    ]
+   },
+   {
+    "name": "rung",
+    "holds": "how far it may go",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "observe",
+     "propose",
+     "repair",
+     "operator-only-repair"
+    ]
+   },
+   {
+    "name": "staleness",
+    "holds": "what makes it due, and after how long",
+    "type": "group",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "R"
+   },
+   {
+    "name": "criteria",
+    "holds": "the commands that decide pass or fail",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.32",
+    "standing": "B"
+   },
+   {
+    "name": "remediation",
+    "holds": "what repair means for it",
+    "type": "group",
+    "required": "yes",
+    "standard": "15289 10.32",
+    "standing": "R"
+   },
+   {
+    "name": "non_authority",
+    "holds": "what it must not touch, and why",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "governing_rule",
+    "holds": "the rule it serves, or none",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "R"
+   },
+   {
+    "name": "check_level",
+    "holds": "the level of check it belongs to, A to D",
+    "type": "choice",
+    "required": "no",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "A",
+     "B",
+     "C",
+     "D"
+    ]
+   },
+   {
+    "name": "idempotent",
+    "holds": "whether it is safe to run again",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "lane",
+    "holds": "how heavily it is checked",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "B",
+    "values": [
+     "lite",
+     "medium",
+     "heavy"
+    ]
+   }
+  ],
+  "states": "current, due, overdue or paused; worked out, never stored",
+  "closes": "decommissioned, each of its files accounted for",
+  "links": "it fixes what its rung allows; a finding above its own level goes to a GitHub issue, sparingly and after talking with the operator; its repairs need no order",
+  "notes": "A kind of work of its own, beside packages and orders (RM § 13.5).\n\n**Ruled, and not in the registry yet:** the hunt for vibe-coded process (operator, 2026-10-25 and 27), which looks for known signs, each from a real case, such as a check with no stated purpose, or a *deferred to* that the other place does not carry; and a review of gzkit's rules when a new model arrives (2026-12-22). **Tests that break code on purpose** run only on settled code (operator, 2026-12-22).",
+  "example": null,
+  "type": "procedure",
+  "approve": "operator, once, when it is set up; not each run"
+ },
+ {
+  "page": "work",
+  "key": "chore-run",
+  "title": "Chore run",
+  "purpose": "What one run of a chore found.",
+  "counterpart": "Test result record (15289 9.3); maintenance results (14764 6.1.9)",
+  "idf": "its chore and its time",
+  "home": "the ledger, one event for each run (operator, 2026-10-07); `proofs/CHORE-LOG.md` stays as the readable copy. Built in the log alone",
+  "fields": [
+   {
+    "name": "chore",
+    "holds": "the chore run",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "when",
+    "holds": "when it ran",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "version",
+    "holds": "the version of the chore",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "status",
+    "holds": "what it says about the run: passed or failed; or not run, advisory, or unable to see. Built with `PASS` and `FAIL` alone",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B",
+    "values": [
+     "PASS",
+     "FAIL",
+     "not-run",
+     "advisory",
+     "not-observed"
+    ]
+   },
+   {
+    "name": "results",
+    "holds": "each criterion: the command, its exit code and what it printed",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "commit",
+    "holds": "the code it ran against",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.61",
+    "standing": "r"
+   },
+   {
+    "name": "reports",
+    "holds": "the GitHub issues it raised",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "14764 6.1.9",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "one chore; raises GitHub issues",
+  "notes": "A run is a ledger event and a finding is not.",
+  "example": null,
+  "type": "record",
+  "approve": "none"
+ },
+ {
+  "page": "control",
+  "key": "github-issue",
+  "title": "GitHub issue",
+  "purpose": "Something observed to be wrong, as the person who saw it reports it.",
+  "counterpart": "Problem report (15289 10.37, 14764 3.1.11); incident report (29119-3 8.11)",
+  "idf": "the GitHub issue number",
+  "home": "GitHub",
+  "fields": [
+   {
+    "name": "reported",
+    "holds": "when, and by whom",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.11",
+    "standing": "B"
+   },
+   {
+    "name": "context",
+    "holds": "what was being done, on which system, and the versions of gzkit and Python",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.11",
+    "standing": "B"
+   },
+   {
+    "name": "expected",
+    "holds": "what should have happened",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.37",
+    "standing": "B"
+   },
+   {
+    "name": "actual",
+    "holds": "what happened, and the steps that repeat it",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.11",
+    "standing": "B"
+   },
+   {
+    "name": "class",
+    "holds": "what is wrong: gzkit's behavior, the way work was done, or a record",
+    "type": "choice",
+    "required": "at `classified`",
+    "standard": "",
+    "standing": "r",
+    "values": [
+     "behavior",
+     "process",
+     "life-cycle-data"
+    ]
+   },
+   {
+    "name": "found",
+    "holds": "how it came to light",
+    "type": "choice",
+    "required": "at `classified`",
+    "standard": "",
+    "standing": "r",
+    "values": [
+     "reported",
+     "found-in-work",
+     "left-broken",
+     "inspector-rejection",
+     "check-finding",
+     "eval-feedback"
+    ]
+   },
+   {
+    "name": "intent",
+    "holds": "the approved statement it falls short of: a requirement, a decision, a ruling or a rule",
+    "type": "text",
+    "required": "at `classified`",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "mechanism",
+    "holds": "the one cause it is about. Every place that cause reaches is fixed under this issue; a second cause is a second issue",
+    "type": "text",
+    "required": "at `classified`",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "origin",
+    "holds": "the change or issue that caused it, by id, or that it is not known",
+    "type": "text",
+    "required": "at `classified`",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "impact",
+    "holds": "what it does to whoever meets it, and could do if left",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.11.6",
+    "standing": "r"
+   },
+   {
+    "name": "risks",
+    "holds": "risks it adds or changes, by id",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "29119-3 8.11.8",
+    "standing": "r"
+   },
+   {
+    "name": "cause",
+    "holds": "the root cause, once known",
+    "type": "text",
+    "required": "at `resolved`",
+    "standard": "15289 10.37",
+    "standing": "r"
+   },
+   {
+    "name": "similar",
+    "holds": "earlier problems like it",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 10.37",
+    "standing": "r"
+   },
+   {
+    "name": "workaround",
+    "holds": "a temporary way round, and when it goes away",
+    "type": "text",
+    "required": "when there is one",
+    "standard": "14764 6.1.6",
+    "standing": "r"
+   },
+   {
+    "name": "hold",
+    "holds": "whether it holds the return to service, or is due by a named event",
+    "type": "choice",
+    "required": "while a return to service package carries it",
+    "standard": "",
+    "standing": "r",
+    "values": [
+     "blocks-return-to-service",
+     "due-by-event"
+    ]
+   },
+   {
+    "name": "due_by",
+    "holds": "the event it is due by",
+    "type": "text",
+    "required": "when due by one",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "corrective_action",
+    "holds": "what stops it happening again",
+    "type": "text",
+    "required": "at `closed`, when it held the return to service or had happened before",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "closing",
+    "holds": "each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it",
+    "type": "list",
+    "required": "at `closed`",
+    "standard": "15289 10.37",
+    "standing": "r"
+   },
+   {
+    "name": "ended_as",
+    "holds": "how it ended",
+    "type": "choice",
+    "required": "at `closed`",
+    "standard": "",
+    "standing": "r",
+    "values": [
+     "fixed",
+     "duplicate",
+     "superseded",
+     "withdrawn",
+     "wont-fix"
+    ]
+   }
+  ],
+  "states": "worked out, never stored: `recorded` while it has no class, `classified` once it has one, `resolved` once a commit for it lands, `closed` with the review on record",
+  "closes": "every fix answering it holds; or it is a duplicate, replaced, withdrawn, or will not be fixed, with the reason",
+  "links": "carried by one repair package; answered by fixes",
+  "notes": "The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.\n\n**A discrepancy is a GitHub issue** (operator, 2026-11-25: *\"A: GHI is its record\"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.\n\n**Whether it is a security matter is read from the files changed,** never from a label (operator, 2026-11-25). A group of issues with a shared pattern is a *family*, which is a reading and is not stored.",
+  "example": null,
+  "type": "report",
+  "approve": "none to raise one"
+ },
+ {
+  "page": "control",
+  "key": "revision",
+  "title": "Revision",
+  "purpose": "An approved change to a package or an order.",
+  "counterpart": "Change to a baseline (29148 6.6.2); change request and its decision (15289 10.6, 9.3)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "subject",
+    "holds": "the package or order changed",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 7.7",
+    "standing": "R"
+   },
+   {
+    "name": "rung",
+    "holds": "how big a change it is",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "pen_and_ink",
+     "revision",
+     "attachment",
+     "supplement"
+    ],
+    "standing_note": "as named here; built under the name `change_order`, with two more that are not rungs"
+   },
+   {
+    "name": "change",
+    "holds": "what changes",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.6",
+    "standing": "R"
+   },
+   {
+    "name": "work_stopped",
+    "holds": "that work stopped when the need was found",
+    "type": "yes/no",
+    "required": "on a `revision`",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "adds_files",
+    "holds": "files it adds to what the package may change",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "14764 6.2.7",
+    "standing": "R"
+   },
+   {
+    "name": "answers_stop",
+    "holds": "the stop it answers",
+    "type": "id",
+    "required": "when it answers one",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "supplement",
+    "holds": "the package it opens",
+    "type": "id",
+    "required": "on a supplement",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "superseded",
+    "holds": "what it said before",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "reason",
+    "holds": "why",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "r"
+   },
+   {
+    "name": "impact",
+    "holds": "what else it affects, and which proofs and trials must run again",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "r"
+   },
+   {
+    "name": "outcome",
+    "holds": "approved or refused; a refused request is kept too",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "r",
+    "values": [
+     "approved",
+     "refused"
+    ]
+   },
+   {
+    "name": "emergency",
+    "holds": "that the work could not wait, and why",
+    "type": "text",
+    "required": "when it could not",
+    "standard": "15289 10.6",
+    "standing": "r"
+   },
+   {
+    "name": "approver",
+    "holds": "the operator, or the coordinator for pen and ink",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R",
+    "values": [
+     "operator",
+     "coordinator"
+    ]
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words",
+    "type": "text",
+    "required": "when the operator approves",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "session",
+    "holds": "the maintenance session, which is the coordinator's mark; the operator's words take its place on the other rungs",
+    "type": "id",
+    "required": "on pen and ink only",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "requested, then approved or refused",
+  "closes": "on the decision",
+  "links": "changes one package or order",
+  "notes": "Built for packages alone. **An order may be revised while it is being built** (operator, 2027-01-01): its goal, scope, trials and stops, on the operator's words. Its requirements stay fixed; a new one waits for a new order. A change is to the plan, while the work is open. It needs no emergency. After release, a broken promise is a repair and anything else is new work.",
+  "example": null,
+  "type": "request and record",
+  "approve": "operator, or the coordinator for pen and ink"
+ },
+ {
+  "page": "control",
+  "key": "stop",
+  "title": "Stop",
+  "purpose": "Work halted until someone named answers.",
+  "counterpart": "Suspension and resumption criteria, with who has the authority (29119-3 7.2.7.14)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "holds_on",
+    "holds": "what it stops: the order, the surface, or the package",
+    "type": "id",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "trigger",
+    "holds": "what stopped it",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R",
+    "values": [
+     "unclear-procedure",
+     "rework",
+     "tag-discrepancy",
+     "surveillance-hold",
+     "out-of-specification",
+     "destructive",
+     "scope-change",
+     "inspector-deficiency",
+     "operator-decision",
+     "order-stop"
+    ],
+    "standing_note": "`order-stop` is **not built**"
+   },
+   {
+    "name": "reason",
+    "holds": "what happened",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "reach",
+    "holds": "the order, the surface or the whole package",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "order",
+     "surface",
+     "package"
+    ]
+   },
+   {
+    "name": "resolver",
+    "holds": "who must answer",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R",
+    "values": [
+     "coordinator",
+     "operator",
+     "inspector"
+    ]
+   },
+   {
+    "name": "next_action",
+    "holds": "what is being asked of them",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "answer",
+    "holds": "how it was answered, from a closed list; the table below says which each trigger allows",
+    "type": "choice",
+    "required": "to lift it",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R",
+    "values": [
+     "pen-and-ink",
+     "escalate",
+     "remedy-authorized",
+     "rework-done",
+     "tag-corrected",
+     "change-order",
+     "accepted-departure",
+     "operator-ruling",
+     "surveillance-resolved",
+     "buy-back"
+    ]
+   },
+   {
+    "name": "evidence",
+    "holds": "what shows it: a commit, entries, tags, a departure, a revision or a review",
+    "type": "list",
+    "required": "when the answer cites any",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "answered_by",
+    "holds": "the mark of who answered: `g0`, the coordinator's session or the inspector's dispatch",
+    "type": "id",
+    "required": "with an answer or a lift",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "lift",
+    "holds": "that the operator lifted it without an answer",
+    "type": "yes/no",
+    "required": "when lifted",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words",
+    "type": "text",
+    "required": "at a lift, or when they answer",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "exit",
+    "holds": "how reworked work goes on, when the rework limit is reached: `reopen`, `departure`, `hold` or `terminate`",
+    "type": "choice",
+    "required": "when the rework limit is reached",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "reopen",
+     "departure",
+     "hold",
+     "terminate"
+    ]
+   }
+  ],
+  "states": "standing, then lifted",
+  "closes": "the resolver's answer, or the operator's lift",
+  "links": "holds an order, a surface or a package",
+  "notes": "Who answers, how far it reaches and which answers it takes follow from the trigger:\n\n| Trigger | Holds | Answered by | Answers |\n|---|---|---|---|\n| `unclear-procedure` | the order | coordinator | `pen-and-ink`, `escalate` |\n| `rework` | the order | coordinator | `remedy-authorized`, `rework-done` |\n| `tag-discrepancy` | the surface | coordinator | `remedy-authorized`, `tag-corrected` |\n| `surveillance-hold` | the surface | coordinator | `surveillance-resolved` |\n| `out-of-specification` | the order | operator | `change-order`, `accepted-departure` |\n| `destructive` | the order | operator | `operator-ruling` |\n| `scope-change` | the package | operator | `change-order` |\n| `inspector-deficiency` | the order | inspector | `buy-back` |\n| `operator-decision` | the order, or the package when no order is named | operator | `operator-ruling` |\n| `order-stop` | the order | operator | `operator-ruling` |\n\n`pen-and-ink` cites a commit, `rework-done` entries, `tag-corrected` tag events, `change-order` a revision, `accepted-departure` a departure and `buy-back` a review. The rest cite nothing. `escalate` and `remedy-authorized` clear nothing: the stop still stands. An unclear procedure that was escalated is then answered by the operator, with `pen-and-ink` or `change-order`. The operator may lift any stop; a lift is not an answer. `surveillance-resolved` is refused until the surveillant's position is built. `order-stop` is one of the order's own `stops`, reached (operator, 2027-01-01); it is not built. The standard cited stops testing; using it for all work is an analogy.\n\n**The rework limit** is two repair cycles on a requirement. The count follows the requirement, whatever its wording and whichever order or package it moves to; only a new requirement that replaces it starts clean (operator, 2026-10-31 and 11-04). At the limit there is no further cycle, only one of the four exits.",
+  "example": null,
+  "type": "record",
+  "approve": "none to raise one"
+ },
+ {
+  "page": "control",
+  "key": "tag-out",
+  "title": "Tag-out line",
+  "purpose": "One thing switched off for a repair, and how it comes back.",
+  "counterpart": "None. Nearest: special conditions during maintenance (15289 10.31). The Navy's tag-out is its source",
+  "idf": "`TAG-nnnn-<slug>`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "class",
+    "holds": "Danger, or Caution",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "Danger",
+     "Caution"
+    ]
+   },
+   {
+    "name": "surface",
+    "holds": "what is switched off: a validator, a check, a hook or a path",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "position",
+    "holds": "off, advisory or recording",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "off",
+     "advisory",
+     "recording"
+    ]
+   },
+   {
+    "name": "hazard",
+    "holds": "what could go wrong while it is off",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "removal_procedure",
+    "holds": "how to restore it and test that it works",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "source",
+    "holds": "what it was hung for",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "order-work",
+     "standard-disconnect",
+     "mel-bypass",
+     "surveillant-stop"
+    ]
+   },
+   {
+    "name": "check_level",
+    "holds": "C or D",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "C",
+     "D"
+    ]
+   },
+   {
+    "name": "order",
+    "holds": "the order that hung it",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "position_found",
+    "holds": "the position it was found in when cleared",
+    "type": "choice",
+    "required": "at clearing",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "off",
+     "advisory",
+     "recording",
+     "on"
+    ]
+   },
+   {
+    "name": "hung_by",
+    "holds": "the dispatch that switched it off",
+    "type": "id",
+    "required": "once hung",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "issued_by_session",
+    "holds": "the session that ordered it",
+    "type": "id",
+    "required": "once hung",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "session",
+    "holds": "the maintenance session it belongs to",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "authorization",
+    "holds": "who allowed it back on, and that the work and its hanging dispatch were over",
+    "type": "group",
+    "required": "before clearing",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "cleared_by",
+    "holds": "the dispatch that switched it back on",
+    "type": "id",
+    "required": "at clearing",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "issued, hung, clearance authorized, cleared",
+  "closes": "cleared by someone other than who hung it",
+  "links": "hung by one order; one open tag for each surface",
+  "notes": "The best-specified record gzkit has: every field is ruled and built. The model for the rest.",
+  "example": null,
+  "type": "record",
+  "approve": "coordinator issues it and authorizes its clearing"
+ },
+ {
+  "page": "control",
+  "key": "maintenance-entry",
+  "title": "Maintenance record entry",
+  "purpose": "What was done, by whom, and what was measured before and after.",
+  "counterpart": "Maintenance record (15289 9.3); maintenance results (14764 6.1.9)",
+  "idf": "`ENT-nnnn-<slug>`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "task",
+    "holds": "the one task it records",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "description",
+    "holds": "what was done",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "before",
+    "holds": "the state measured before",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "after",
+    "holds": "the state measured after",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "witness",
+    "holds": "how that is known",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "dispatch",
+    "holds": "who did it",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "order",
+    "holds": "the order it was done under",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "discrepancies",
+    "holds": "the discrepancies it answers, each a GitHub issue",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "session",
+    "holds": "the maintenance session it was done in",
+    "type": "id",
+    "required": "while out of service",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "signed by its order's Gate 5",
+  "links": "one for each task",
+  "notes": "",
+  "example": null,
+  "type": "record",
+  "approve": "operator, by the order's Gate 5"
+ },
+ {
+  "page": "control",
+  "key": "dispatch",
+  "title": "Dispatch",
+  "purpose": "A job handed to an agent, and what came back.",
+  "counterpart": "None as a record. Nearest: planning a review (42020 9.4.1)",
+  "idf": "`D-<16 hex>`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id, minted at random",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "role",
+    "holds": "the position it fills",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "model",
+    "holds": "the model used",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "effort",
+    "holds": "how hard the model was set to think",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "persona",
+    "holds": "the persona that fills the role",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "intended_root",
+    "holds": "the working folder it was given",
+    "type": "text",
+    "required": "when isolated",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "agent",
+    "holds": "the agent that claimed it",
+    "type": "id",
+    "required": "once claimed",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "order",
+    "holds": "the order it works for",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "subject",
+    "holds": "the requirement, order or inspection point",
+    "type": "id",
+    "required": "yes",
+    "standard": "42020 9.4.1",
+    "standing": "R"
+   },
+   {
+    "name": "job",
+    "holds": "what it is to do and decide",
+    "type": "text",
+    "required": "yes",
+    "standard": "42020 9.4.1",
+    "standing": "r"
+   },
+   {
+    "name": "limits",
+    "holds": "what it must not touch, and when to stop",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "42020 9.4.1",
+    "standing": "r"
+   },
+   {
+    "name": "inputs",
+    "holds": "what it is given to read",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "report",
+    "holds": "what it did, found and did not finish",
+    "type": "text",
+    "required": "at its end",
+    "standard": "42020 9.4.10",
+    "standing": "r"
+   },
+   {
+    "name": "reason",
+    "holds": "why it was voided, or why one agent works alone",
+    "type": "text",
+    "required": "when voided, or alone",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "landed",
+    "holds": "the commits and requirements it is to inspect, on work already landed",
+    "type": "group",
+    "required": "on landed work",
+    "standard": "",
+    "standing": "R"
+   }
+  ],
+  "states": "booked, claimed, ended or voided",
+  "closes": "it ends, or is voided with a reason",
+  "links": "does one job for one order",
+  "notes": "An inspector's brief is written by the runtime. The others are not recorded today.",
+  "example": null,
+  "type": "request",
+  "approve": "coordinator; the runtime for an inspector; the operator alone for a surveillant"
+ },
+ {
+  "page": "control",
+  "key": "review",
+  "title": "Review",
+  "purpose": "An independent judgment of work against its requirements.",
+  "counterpart": "Review minutes (15289 10.50); evaluation report (15289 10.17, 42030 8.3.1)",
+  "idf": "its receipt's digest",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "order",
+    "holds": "the order it judges",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.50",
+    "standing": "R"
+   },
+   {
+    "name": "stage",
+    "holds": "what it looks for",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "requirements",
+     "spec",
+     "quality",
+     "adversarial",
+     "inspection"
+    ],
+    "standing_note": "`requirements`, the review before the freeze, is **not built**"
+   },
+   {
+    "name": "reviewer",
+    "holds": "the reviewer's name",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "R"
+   },
+   {
+    "name": "dispatch",
+    "holds": "the dispatch the reviewer came from",
+    "type": "id",
+    "required": "yes, except a review by the operator",
+    "standard": "15289 10.17",
+    "standing": "R",
+    "standing_note": "today only when its import names one"
+   },
+   {
+    "name": "independence",
+    "holds": "how far the reviewer is from the work: another agent, another model, or another vendor; worked out by `gz` from the two dispatches",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 10.69, 10.72",
+    "standing": "r",
+    "values": [
+     "agent",
+     "model",
+     "vendor"
+    ]
+   },
+   {
+    "name": "check_tier",
+    "holds": "second person, or inspection; read from the reviewer's dispatch, never typed",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "R",
+    "values": [
+     "second-person",
+     "inspection"
+    ]
+   },
+   {
+    "name": "subject",
+    "holds": "the exact state of the work it judged",
+    "type": "list",
+    "required": "yes",
+    "standard": "42030 8.3.1",
+    "standing": "B"
+   },
+   {
+    "name": "replay",
+    "holds": "what the reviewer ran again",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "42030 8.3.2",
+    "standing": "B"
+   },
+   {
+    "name": "judged",
+    "holds": "each requirement it covers; none on an inspection",
+    "type": "list",
+    "required": "yes, except an inspection",
+    "standard": "42030 8.3.1",
+    "standing": "R"
+   },
+   {
+    "name": "coverage",
+    "holds": "for each requirement: whether the work meets it, how good it is, and how the reviewer tried to break it",
+    "type": "list",
+    "required": "on the closing review",
+    "standard": "42030 8.3.1",
+    "standing": "R"
+   },
+   {
+    "name": "grounds",
+    "holds": "the passages that support it, word for word",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15026-2 5.3.2",
+    "standing": "B"
+   },
+   {
+    "name": "accepted_proofs",
+    "holds": "the proofs it accepts. This is what approves a proof; the verdict does not",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15026-2 5.3.2",
+    "standing": "R"
+   },
+   {
+    "name": "findings",
+    "holds": "each fault, the requirement it breaks and how it happens",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 10.50",
+    "standing": "R"
+   },
+   {
+    "name": "closures",
+    "holds": "each earlier finding now settled, and the proof",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 10.50",
+    "standing": "R"
+   },
+   {
+    "name": "not_covered",
+    "holds": "what was not looked at",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "42030 8.3.2",
+    "standing": "B"
+   },
+   {
+    "name": "verdict",
+    "holds": "accepted, or refuted",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "R",
+    "values": [
+     "accepted",
+     "refuted"
+    ]
+   },
+   {
+    "name": "means",
+    "holds": "whether the model and the effort used were up to the work",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "point",
+    "holds": "the inspection point it signs: a hanging, a clearing, a control shown working again, or the final inspection",
+    "type": "id",
+    "required": "on an inspection",
+    "standard": "15289 10.17",
+    "standing": "R"
+   },
+   {
+    "name": "buy_back",
+    "holds": "each discrepancy, a GitHub issue, it accepts as repaired, with cause and corrective action",
+    "type": "list",
+    "required": "on an inspection, may be empty",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "stop",
+    "holds": "a stop the inspector asks for",
+    "type": "group",
+    "required": "on an inspection, when needed",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "fallback",
+    "holds": "why a weaker kind of reviewer was used",
+    "type": "text",
+    "required": "when one was",
+    "standard": "15289 10.69",
+    "standing": "B"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, when they judge it themselves",
+    "type": "text",
+    "required": "on a review by the operator",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "receipt",
+    "holds": "the recorded run it came from",
+    "type": "id",
+    "required": "yes",
+    "standard": "15026-2 5.3.2",
+    "standing": "R"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "the operator may end a review by accepting its findings",
+  "links": "judges one order",
+  "notes": "The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. It becomes one, with the stage `requirements` and the set judged as a whole (operator, 2027-01-01; not built). `gz` already refuses a reviewer whose name is the builder's. **Ruled, not built** (operator, 2027-01-01): it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.",
+  "example": null,
+  "type": "report",
+  "approve": "none; it is the reviewer's own"
+ },
+ {
+  "page": "control",
+  "key": "final-inspection",
+  "title": "Final inspection",
+  "purpose": "The last check before the operator decides: the record is whole, and the work matches it.",
+  "counterpart": "Functional and physical evaluation (15289 10.17); audits as required (14764 6.2.10)",
+  "idf": "`<order-id>/final`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "order",
+    "holds": "the order inspected",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "R"
+   },
+   {
+    "name": "inspection",
+    "holds": "the review record that holds the inspector, the findings and the verdict",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "R"
+   },
+   {
+    "name": "record_complete",
+    "holds": "whether the order's record is complete, item by item",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "r"
+   },
+   {
+    "name": "requirements_met",
+    "holds": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "r"
+   },
+   {
+    "name": "matches_record",
+    "holds": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "r"
+   },
+   {
+    "name": "tags_cleared",
+    "holds": "whether everything switched off is back on",
+    "type": "list",
+    "required": "yes, or *none hung*",
+    "standard": "",
+    "standing": "r"
+   }
+  ],
+  "states": "owed, then signed by an accepted inspection with no finding; owed again after a tag moves or the order is sent back",
+  "closes": "a signature with no finding",
+  "links": "one for each order",
+  "notes": "The inspector is ruled to check that the record is complete, the tags cleared and the surfaces restored (K14). Nothing records what they found on each, only the verdict. The four answers are now written down (operator, 2027-01-01; not built). **What makes a record complete:** the four parts, the approved fix, a task for each commit, an entry for each task, a proof and trial result for each requirement, the closing review, and every stop and discrepancy answered.",
+  "example": null,
+  "type": "report",
+  "approve": "none; it is the inspector's own"
+ },
+ {
+  "page": "control",
+  "key": "trial",
+  "title": "Trial",
+  "purpose": "The order's own demonstration, in a real setting, that the work is done.",
+  "counterpart": "Test case and its result (29119-3 8.3.3, 8.9); acceptance procedure (15289 10.61)",
+  "idf": "`TRL-nnnn-<slug>` (proposed)",
+  "home": "written out inside its order; each result on the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "objective",
+    "holds": "what it sets out to show, as a title",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "shows",
+    "holds": "the requirements it demonstrates, by id; together an order's trials show every case of each",
+    "type": "list",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r",
+    "standing_note": "in this form; that trials show the work is done is ruled"
+   },
+   {
+    "name": "given",
+    "holds": "the starting conditions",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "do",
+    "holds": "what is done, as a person would do it",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "expect",
+    "holds": "what must be seen",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "where",
+    "holds": "each system, with its versions",
+    "type": "list",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.11",
+    "standing": "r"
+   }
+  ],
+  "states": "planned, then a result for each place: `passed`, `failed` or `blocked`",
+  "closes": "every place passed on the final code",
+  "links": "shows criteria of an order's requirements",
+  "notes": "**One home:** the order (operator, 2027-01-01). The package's *test and inspection* section keeps only a trial of the package as a whole.",
+  "example": null,
+  "type": "procedure",
+  "approve": "operator, with its order"
+ },
+ {
+  "page": "control",
+  "key": "trial-result",
+  "title": "Trial result",
+  "purpose": "What one run of a trial showed, in one place.",
+  "counterpart": "Actual result and test result (29119-3 8.9); execution log (29119-3 8.10)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "trial",
+    "holds": "the trial run",
+    "type": "id",
+    "required": "yes",
+    "standard": "29119-3 8.10",
+    "standing": "r"
+   },
+   {
+    "name": "commit",
+    "holds": "the exact code tried",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.61",
+    "standing": "r"
+   },
+   {
+    "name": "where",
+    "holds": "the system and the version of everything it depends on",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.61",
+    "standing": "r"
+   },
+   {
+    "name": "saw",
+    "holds": "what was seen, whether it passed or not",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.9",
+    "standing": "r"
+   },
+   {
+    "name": "result",
+    "holds": "`passed`, `failed`, or `blocked` when it could not be run",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29119-3 8.9",
+    "standing": "r",
+    "values": [
+     "passed",
+     "failed",
+     "blocked"
+    ]
+   },
+   {
+    "name": "by",
+    "holds": "who ran it",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "receipt",
+    "holds": "the recorded output",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "stale once the code it tried, or a version it ran on, changes",
+  "links": "belongs to one trial",
+  "notes": "**A trial that cannot be run** is `blocked`, never passed. The operator then sends the order back, or records a departure naming the place not shown. **The builder does not run the trials** of its own work; another agent does, or the operator (both operator, 2027-01-01).",
+  "example": null,
+  "type": "record",
+  "approve": "none"
+ },
+ {
+  "page": "control",
+  "key": "proof",
+  "title": "Proof",
+  "purpose": "The evidence that one requirement holds.",
+  "counterpart": "Evidence item (15026-2 5.3.2); verification record (15289 9.3)",
+  "idf": "its id on the ledger",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "requirement",
+    "holds": "the requirement or fix it proves",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.4.3.5",
+    "standing": "R"
+   },
+   {
+    "name": "target",
+    "holds": "which of the things a quality requirement applies to this proves it for",
+    "type": "text",
+    "required": "when it applies to more than one",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "commit",
+    "holds": "the exact code proved",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.61",
+    "standing": "R"
+   },
+   {
+    "name": "what_ran",
+    "holds": "the tests or the demonstration",
+    "type": "list",
+    "required": "yes",
+    "standard": "15026-2 5.3.2",
+    "standing": "R"
+   },
+   {
+    "name": "result",
+    "holds": "whether it holds",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R",
+    "values": [
+     "SATISFIED",
+     "UNSATISFIED",
+     "UNKNOWN"
+    ]
+   },
+   {
+    "name": "receipt",
+    "holds": "the recorded output, by receipt id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15026-2 5.3.2",
+    "standing": "R"
+   },
+   {
+    "name": "scope",
+    "holds": "what it speaks for: which cases, systems and versions",
+    "type": "text",
+    "required": "yes",
+    "standard": "15026-2 5.3.2",
+    "standing": "r"
+   },
+   {
+    "name": "doubt",
+    "holds": "what makes it less than certain",
+    "type": "text",
+    "required": "or *none*",
+    "standard": "15026-2 5.3.2",
+    "standing": "r"
+   },
+   {
+    "name": "assumes",
+    "holds": "what it takes to be true",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15026-2 5.3.2",
+    "standing": "r"
+   }
+  ],
+  "states": "current; or old, once its requirement changes",
+  "closes": "replaced by a later proof",
+  "links": "proves one requirement",
+  "notes": "**Two kinds exist today and are not one record** (contract line 3111): the proof kept for acceptance, which pins a fingerprint of what ran, and the proof on the ledger, which names a commit. This page specifies the one they are to become. A proof grows old only when its requirement changes, never because the code did (operator, 2026-12-29 and 2027-01-01). The acceptance code ignores changed code, as ruled, but it checks a proof against its whole order, so a change to one requirement ages every proof in the order (DSC-0025). Showing that the final code works is the job of the trials.",
+  "example": null,
+  "type": "record",
+  "approve": "a reviewer accepts or refuses it"
+ },
+ {
+  "page": "control",
+  "key": "departure",
+  "title": "Departure",
+  "purpose": "A shortfall from the specification that the operator accepts.",
+  "counterpart": "Request for variance (15288 6.3.5.3)",
+  "idf": "its id in the package",
+  "home": "the package, with the operator's words on the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "description",
+    "holds": "what will not be met",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "R"
+   },
+   {
+    "name": "requirement",
+    "holds": "the requirement it falls short of, when there is one",
+    "type": "id",
+    "required": "when it falls short of one",
+    "standard": "15288 6.3.5.3",
+    "standing": "R"
+   },
+   {
+    "name": "form",
+    "holds": "a deviation before the work, or a waiver after it",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "R",
+    "values": [
+     "deviation",
+     "waiver"
+    ]
+   },
+   {
+    "name": "reason",
+    "holds": "why it is accepted",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "r"
+   },
+   {
+    "name": "effect",
+    "holds": "what a user loses by it",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "r"
+   },
+   {
+    "name": "duration",
+    "holds": "temporary, or permanent",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "R",
+    "values": [
+     "temporary",
+     "permanent"
+    ]
+   },
+   {
+    "name": "clear_by",
+    "holds": "the event that ends it",
+    "type": "text",
+    "required": "when temporary",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words accepting it",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "R"
+   }
+  ],
+  "states": "open, then cleared, or permanent",
+  "closes": "its event comes and the shortfall is made good",
+  "links": "on one package, and one requirement",
+  "notes": "",
+  "example": null,
+  "type": "request and record",
+  "approve": "operator alone"
+ },
+ {
+  "page": "control",
+  "key": "alteration",
+  "title": "Alteration",
+  "purpose": "A planned change of shape, approved before the work and accounted for after it.",
+  "counterpart": "Modification to an element of the system (14764 6.2.7)",
+  "idf": "its id in the package",
+  "home": "the package",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "description",
+    "holds": "what will change",
+    "type": "text",
+    "required": "yes",
+    "standard": "14764 6.2.7",
+    "standing": "R"
+   },
+   {
+    "name": "configuration_change",
+    "holds": "how it was accounted for",
+    "type": "choice",
+    "required": "yes",
+    "standard": "14764 6.2.7",
+    "standing": "R",
+    "values": [
+     "reconnected",
+     "replaced",
+     "retired"
+    ]
+   }
+  ],
+  "states": "planned, then accounted for",
+  "closes": "the package closes with it accounted for",
+  "links": "on one package; approved into an order at its freeze",
+  "notes": "",
+  "example": null,
+  "type": "plan",
+  "approve": "operator, with its package"
+ },
+ {
+  "page": "control",
+  "key": "risk",
+  "title": "Risk",
+  "purpose": "Something that could go wrong, where it was found, and what answers it.",
+  "counterpart": "Risk record (15289 9.3); risk profile (16085 6.4.3.3)",
+  "idf": "`RSK-nnnn-<slug>` (proposed)",
+  "home": "the ledger *(proposed)*",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   },
+   {
+    "name": "risk",
+    "holds": "what could go wrong",
+    "type": "text",
+    "required": "yes",
+    "standard": "16085 6.4.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "effect",
+    "holds": "what that would do",
+    "type": "text",
+    "required": "yes",
+    "standard": "16085 6.4.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "type",
+    "holds": "what would be harmed most",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 10.52",
+    "standing": "r",
+    "values": [
+     "record",
+     "user-work",
+     "secret",
+     "authority"
+    ]
+   },
+   {
+    "name": "found_in",
+    "holds": "every place it was found: an order, a package, a release, a decision or a GitHub issue",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "answered_by",
+    "holds": "the controls, decisions or requirements that answer it, by id",
+    "type": "list",
+    "required": "when something does",
+    "standard": "16085 6.4.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "accepted_at",
+    "holds": "the order whose Gate 5 accepted it, when nothing answers it",
+    "type": "id",
+    "required": "once accepted",
+    "standard": "16085 6.4.5.4",
+    "standing": "r"
+   }
+  ],
+  "states": "worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` once it can no longer happen. One whose answer is retired is open again",
+  "closes": "it can no longer happen; one that comes true becomes a GitHub issue",
+  "links": "found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*",
+  "notes": "Ruled 2027-01-01 (operator: *\"yes, add the risk record in that form\"*), and not built. The types, ruled the same day (operator: *\"do this: I recommend starting with the four. Adding a type later takes only a ruling from you.\"*):\n\n| Type | What is harmed |\n|---|---|\n| `record` | what gzkit says happened is wrong or lost |\n| `user-work` | someone's work is broken, lost or blocked |\n| `secret` | something private gets out |\n| `authority` | something is decided that was the operator's to decide |\n\nA risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. That stands on scores: risks now have a register, without them.\n\n**The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?\n\n**Left out on purpose:** likelihood, severity and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.",
+  "example": null,
+  "type": "record",
+  "approve": "none to raise one; the operator alone accepts one"
+ },
+ {
+  "page": "control",
+  "key": "gate-5",
+  "title": "Gate 5 decision",
+  "purpose": "The operator's decision on an order. Only their own words make one.",
+  "counterpart": "Decision record (15289 9.3); acceptance report (15289 10.3); decision gate (24748-1 4.3.2)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "order",
+    "holds": "the order decided",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.3",
+    "standing": "R"
+   },
+   {
+    "name": "decision",
+    "holds": "proceed, continue, redirect, pause or terminate",
+    "type": "choice",
+    "required": "yes",
+    "standard": "24748-1 4.3.2",
+    "standing": "R",
+    "values": [
+     "proceed",
+     "continue",
+     "redirect",
+     "pause",
+     "terminate"
+    ]
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, verbatim",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.3",
+    "standing": "R"
+   },
+   {
+    "name": "attestor",
+    "holds": "`g0`",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.3",
+    "standing": "R"
+   },
+   {
+    "name": "shown",
+    "holds": "the page the operator was given, below. Its results are pulled by `gz` from receipts; an agent may explain them beside it, and writes none of them",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "evidence",
+    "holds": "what justifies it",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "residual_risk",
+    "holds": "what could still go wrong, in one line; once risk records exist, their ids",
+    "type": "text",
+    "required": "proceed, or *none*",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "unfinished",
+    "holds": "what is not done",
+    "type": "text",
+    "required": "continue",
+    "standard": "15289 10.3",
+    "standing": "R"
+   },
+   {
+    "name": "superseded_by",
+    "holds": "the order that replaces this one; a repair order may name a work order",
+    "type": "id",
+    "required": "redirect",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "revisit_condition",
+    "holds": "when to come back to it, and who holds it until then",
+    "type": "text",
+    "required": "pause",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "landed_commits",
+    "holds": "the commits that did the work, when an order opened on finished work is closed",
+    "type": "list",
+    "required": "proceed on landed work",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "landed_requirements",
+    "holds": "the requirements those commits satisfy",
+    "type": "list",
+    "required": "proceed on landed work",
+    "standard": "15289 9.3",
+    "standing": "R"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "it is never undone; a later fault is a new GitHub issue",
+  "links": "decides one order",
+  "notes": "**No agent writes the evidence the operator judges** (operator, 2026-09-02). **What the operator is shown:** what gzkit can do now; one real command showing it; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.",
+  "example": null,
+  "type": "record",
+  "approve": "operator alone"
+ },
+ {
+  "page": "control",
+  "key": "receipt",
+  "title": "Receipt",
+  "purpose": "The recorded output of one command, so that no one has to take a claim on trust.",
+  "counterpart": "Test result record (15289 9.3); test execution log (29119-3 8.10)",
+  "idf": "its run id",
+  "home": "`artifacts/receipts/`",
+  "fields": [
+   {
+    "name": "run_id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "29119-3 8.10.2",
+    "standing": "B"
+   },
+   {
+    "name": "step",
+    "holds": "the command, and what it was run for",
+    "type": "group",
+    "required": "yes",
+    "standard": "29119-3 8.10.4",
+    "standing": "B"
+   },
+   {
+    "name": "exit_status",
+    "holds": "the exit code; negative when the command was killed",
+    "type": "integer",
+    "required": "yes",
+    "standard": "29119-3 8.9.3",
+    "standing": "B"
+   },
+   {
+    "name": "outcome",
+    "holds": "what it says about the run: it passed; it failed; it was not run; it ran and was only advisory; or it could not see what it checks. Only *passed* reads as passed",
+    "type": "choice",
+    "required": "yes",
+    "standard": "29119-3 8.9",
+    "standing": "r",
+    "values": [
+     "passed",
+     "failed",
+     "not-run",
+     "advisory",
+     "not-observed"
+    ]
+   },
+   {
+    "name": "git",
+    "holds": "the commit and branch, and whether files were changed but not committed",
+    "type": "group",
+    "required": "yes",
+    "standard": "15289 10.61",
+    "standing": "B"
+   },
+   {
+    "name": "when",
+    "holds": "when it ran",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 8.10.3",
+    "standing": "B"
+   },
+   {
+    "name": "duration",
+    "holds": "how long it took",
+    "type": "number",
+    "required": "yes",
+    "standard": "",
+    "standing": "B"
+   },
+   {
+    "name": "output",
+    "holds": "the end of what it printed, and whether it was cut short; empty when it printed nothing",
+    "type": "text",
+    "required": "or empty",
+    "standard": "29119-3 8.9.2",
+    "standing": "B"
+   },
+   {
+    "name": "environment",
+    "holds": "the system, and the versions of Python and Git",
+    "type": "text",
+    "required": "yes",
+    "standard": "29119-3 7.2.7.11",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "proofs, trial results, reviews and releases point to it",
+  "notes": "Nothing in a receipt says which system it ran on, so a proof from a Mac reads the same as one from Windows.",
+  "example": null,
+  "type": "record",
+  "approve": "none; the runtime writes it"
+ },
+ {
+  "page": "control",
+  "key": "ruling",
+  "title": "Ruling",
+  "purpose": "A decision by the operator that is not about architecture.",
+  "counterpart": "Decision record (15289 9.3, 15288 6.3.3.3)",
+  "idf": "its time and words; a typed event is ruled",
+  "home": "`.gzkit/handoffs/rulings.jsonl`; the ledger, once built",
+  "fields": [
+   {
+    "name": "when",
+    "holds": "when it was made",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "text",
+    "holds": "what was decided",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "kind",
+    "holds": "a design decision, or a choice of what to work on and in what order",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15288 6.3.3.3",
+    "standing": "r",
+    "values": [
+     "design",
+     "work selection and priority"
+    ]
+   },
+   {
+    "name": "verbatim",
+    "holds": "whether the text is the operator's own words",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, verbatim; kept today inside the text",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "source",
+    "holds": "where it was taken",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "question",
+    "holds": "what was asked",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "options",
+    "holds": "the choices put, with the one recommended",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15288 6.3.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "second_opinion",
+    "holds": "another reviewer's view of the choices, unedited, put beside them before the operator ruled",
+    "type": "text",
+    "required": "or *none*",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "decides",
+    "holds": "the record it decides",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "applies_at",
+    "holds": "every place it governs, when it keeps, relaxes or moves a check",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "replaces",
+    "holds": "the earlier ruling it reverses",
+    "type": "id",
+    "required": "when it reverses one",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "outstanding",
+    "holds": "what must be done because of it, and where that is tracked",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "15289 9.3",
+    "standing": "r"
+   }
+  ],
+  "states": "in force, then replaced",
+  "closes": "a later ruling replaces it; it is never deleted",
+  "links": "governs any record",
+  "notes": "A typed decision event on the ledger, holding `kind`, `verbatim`, `decides` and `replaces`, is ruled and commissioned, and not built (conceptual model, 2026-12-06). Until it is, over 3,000 rulings read as equally in force. `outstanding` is for the same reason: without it, nothing shows which rulings were never built. It, `question` and `options` are owed on each new ruling (operator, 2027-01-01).\n\n**Every ruling goes on the ledger, the old ones too** (operator, 2026-12-06: *\"b seems most prudent if the ledger is a source of truth\"*). Each old one is booked with its source, its date, and whether the words are the operator's or a summary. Handoffs, package pages and research records then only show what the ledger holds. A replacement that points at nothing is refused. Nothing builds this yet.",
+  "example": null,
+  "type": "record",
+  "approve": "operator alone"
+ },
+ {
+  "page": "control",
+  "key": "glossary-term",
+  "title": "Glossary term",
+  "purpose": "One word, and the one thing it means in this project.",
+  "counterpart": "Terms and definitions (15289 9.1; 24765)",
+  "idf": "the term",
+  "home": "`data/glossary.json`, shown as `GLOSSARY.md`",
+  "fields": [
+   {
+    "name": "term",
+    "holds": "the word",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "meaning",
+    "holds": "what it means here",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "standing",
+    "holds": "ruled, or held until it is",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "rejected",
+    "holds": "words not to use for it",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "retired",
+    "holds": "names it had before",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "ruling",
+    "holds": "the ruling that settled it",
+    "type": "text",
+    "required": "once ruled",
+    "standard": "",
+    "standing": "r"
+   }
+  ],
+  "states": "held, then ruled",
+  "closes": "its name is retired",
+  "links": "every page uses it",
+  "notes": "Ruled 2026-12-06 (operator: *\"if we are serious about DDD, the this glossary is needed\"*), and not built: the file does not exist. Changed only through `gz`. An adopting project gets gzkit's read-only, beside its own. Until it exists, the requirements model § 13 holds the words.",
+  "example": null,
+  "type": "description",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "insight",
+  "title": "Insight",
+  "purpose": "Something learned, kept so that it is not learned twice.",
+  "counterpart": "Knowledge management record (15289 9.3)",
+  "idf": "its time",
+  "home": "`.gzkit/insights/agent-insights.jsonl`; a hash on the ledger",
+  "fields": [
+   {
+    "name": "when",
+    "holds": "when it was recorded",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "type",
+    "holds": "what kind of lesson",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B",
+    "values": [
+     "defect",
+     "defect-resolution",
+     "improvement",
+     "discovery"
+    ]
+   },
+   {
+    "name": "scope",
+    "holds": "what it is about",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "summary",
+    "holds": "what was learned",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "evidence",
+    "holds": "what shows it",
+    "type": "text",
+    "required": "no",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "next_action",
+    "holds": "what should be done about it",
+    "type": "text",
+    "required": "no",
+    "standard": "15289 9.3",
+    "standing": "B"
+   },
+   {
+    "name": "source",
+    "holds": "whose words they are, the operator's or an agent's; on the ledger's pointer to it",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R",
+    "values": [
+     "operator",
+     "agent"
+    ]
+   },
+   {
+    "name": "supersedes",
+    "holds": "the earlier one it replaces; on the ledger's pointer to it",
+    "type": "id",
+    "required": "when it replaces one",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "led_to",
+    "holds": "the rule, fix or requirement that came of it, or why none did",
+    "type": "text",
+    "required": "once acted on",
+    "standard": "15289 10.39",
+    "standing": "r"
+   }
+  ],
+  "states": "none",
+  "closes": "a later one replaces it",
+  "links": "three of one kind may become a rule (RM 345)",
+  "notes": "",
+  "example": null,
+  "type": "record",
+  "approve": "none"
+ },
+ {
+  "page": "control",
+  "key": "measure",
+  "title": "Measure",
+  "purpose": "One number gzkit keeps, and the decision it is for.",
+  "counterpart": "Measure and its information need (15939 6.3.2.3, 6.3.2.4.3)",
+  "idf": "its name",
+  "home": "`data/measures.json`",
+  "fields": [
+   {
+    "name": "name",
+    "holds": "its name",
+    "type": "text",
+    "required": "yes",
+    "standard": "15939 6.3.2.4.3",
+    "standing": "r"
+   },
+   {
+    "name": "question",
+    "holds": "the question it answers, and who asks it",
+    "type": "text",
+    "required": "yes",
+    "standard": "15939 6.3.2.3",
+    "standing": "r"
+   },
+   {
+    "name": "definition",
+    "holds": "how it is worked out, and its unit",
+    "type": "text",
+    "required": "yes",
+    "standard": "15939 6.3.2.4.3",
+    "standing": "r"
+   },
+   {
+    "name": "source",
+    "holds": "where the numbers come from, and how they are gathered",
+    "type": "text",
+    "required": "yes",
+    "standard": "15939 6.3.2.4.3",
+    "standing": "r"
+   },
+   {
+    "name": "act_when",
+    "holds": "the value that calls for a decision, and what that decision is",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.7.3",
+    "standing": "r"
+   },
+   {
+    "name": "read_at",
+    "holds": "when it is read: a release, the exit, or a chore's run",
+    "type": "text",
+    "required": "yes",
+    "standard": "15939 6.3.3.3",
+    "standing": "r"
+   },
+   {
+    "name": "reading",
+    "holds": "the last value, its date, and what was decided",
+    "type": "group",
+    "required": "once read",
+    "standard": "15939 6.3.3.4",
+    "standing": "r"
+   }
+  ],
+  "states": "in use, then dropped",
+  "closes": "its question no longer matters, or nothing was ever decided on it",
+  "links": "chores and releases read it",
+  "notes": "**Ruled, not built** (operator, 2027-01-01). One that has decided nothing by the next release is put to the operator to drop. The first to keep: how many of the operator's acts each delivered outcome costs.",
+  "example": null,
+  "type": "specification",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "maintenance-session",
+  "title": "Maintenance session",
+  "purpose": "One opening of the out-of-service flag, and what is suspended while it is open.",
+  "counterpart": "Special requirements during maintenance (15289 10.31); temporary suspension (29119-3 7.2.7.14)",
+  "idf": "a random id",
+  "home": "the ledger, and `.gzkit/mx.json` while open",
+  "fields": [
+   {
+    "name": "session_id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "reason",
+    "holds": "why it was opened",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.31",
+    "standing": "R"
+   },
+   {
+    "name": "rts",
+    "holds": "the return to service package it belongs to",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "contract",
+    "holds": "the contract in force, pinned by its hash; the hash moves with each [contract amendment](#contract-amendment)",
+    "type": "id",
+    "required": "for an incident",
+    "standard": "15289 10.31",
+    "standing": "R"
+   },
+   {
+    "name": "suspended",
+    "holds": "what the contract switches off",
+    "type": "text",
+    "required": "for an incident",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "exit_conditions",
+    "holds": "what must be true to leave",
+    "type": "text",
+    "required": "for an incident",
+    "standard": "29119-3 7.2.7.14",
+    "standing": "R"
+   },
+   {
+    "name": "lease",
+    "holds": "how long it runs before the operator renews it",
+    "type": "number",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "attestor",
+    "holds": "`g0`",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words, opening and closing",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   }
+  ],
+  "states": "open, its lease renewed or expired by turns, then closed",
+  "closes": "the operator's return-to-service words",
+  "links": "one for each return to service package; tags, entries and discrepancies name it",
+  "notes": "The lease's renewals and expiries, and a repair of its marker file, are events of their own on the ledger. The testing standard cited is an analogy: it suspends tests, and this suspends safeguards. **Out of service is one state** (operator, 2026-11-03: *\"These are synonyms for sure, so option A\"*), so a session has no mode or level. The code still stores one (GHI #1304). What differs is the reason: an incident has a contract, and a scheduled check has its check level, on the return to service package.",
+  "example": null,
+  "type": "record",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "contract-amendment",
+  "title": "Contract amendment",
+  "purpose": "One approved change to the contract a period out of service runs under.",
+  "counterpart": "Contract change (15289 10.12)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "session_id",
+    "holds": "the maintenance session",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "contract",
+    "holds": "the contract changed",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.12",
+    "standing": "R"
+   },
+   {
+    "name": "hash",
+    "holds": "its fingerprint after the change",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "previous_hash",
+    "holds": "its fingerprint before",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "suspended",
+    "holds": "what it now switches off",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "exit_conditions",
+    "holds": "what must now be true to leave",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "R"
+   },
+   {
+    "name": "commit",
+    "holds": "the commit that made it",
+    "type": "id",
+    "required": "when committed",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words allowing it",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "one maintenance session",
+  "notes": "331 are on the ledger. None holds the operator's words, though the contract changes only on them. Each new one will; the old stay as they are (operator, 2027-01-01).",
+  "example": null,
+  "type": "record",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "ledger-correction",
+  "title": "Ledger correction",
+  "purpose": "A note that an earlier event was wrong, or no longer applies. The event itself stays.",
+  "counterpart": "Change to a record, with its history (15289 7.8, 9.2)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "subject_event",
+    "holds": "the kind of event corrected",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "subject_id",
+    "holds": "the record it was about",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "subject_ts",
+    "holds": "when it was written",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "disposition",
+    "holds": "that the event never counted, that it no longer does, or that an earlier correction was itself wrong",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R",
+    "values": [
+     "void",
+     "discharged",
+     "reinstated"
+    ]
+   },
+   {
+    "name": "cause",
+    "holds": "what led to it",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "B",
+    "values": [
+     "agent-error",
+     "operator-error",
+     "runtime-error",
+     "condition-resolved"
+    ]
+   },
+   {
+    "name": "reason",
+    "holds": "why, in words",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "R"
+   },
+   {
+    "name": "attestor",
+    "holds": "`g0`",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "corrects one ledger event",
+  "notes": "It decides whether an earlier freeze, approval or withdrawal still counts, so every reader of the ledger must read these first.",
+  "example": null,
+  "type": "record",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "control-entry",
+  "title": "Control list entry",
+  "purpose": "One of gzkit's own checks: when it must work, and what to do while it does not.",
+  "counterpart": "Nearest: security and control operation in a plan (15289 10.24). The aviation Minimum Equipment List is its source",
+  "idf": "the control's name",
+  "home": "one list, derived from declarations beside each control",
+  "fields": [
+   {
+    "name": "control",
+    "holds": "the check, guard or hook",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as tables in package pages"
+   },
+   {
+    "name": "purpose",
+    "holds": "what it protects, in the operator's words, and the doctrine or policy it serves. With no purpose it is not added",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "refuses",
+    "holds": "what it refuses, and when it fires",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "role",
+    "holds": "gate, safeguard, interlock, annunciator or monitor",
+    "type": "choice",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "values": [
+     "gate",
+     "safeguard",
+     "interlock",
+     "annunciator",
+     "monitor"
+    ]
+   },
+   {
+    "name": "settings",
+    "holds": "on, advisory or off, in each mode",
+    "type": "group",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as tables in package pages"
+   },
+   {
+    "name": "bypass",
+    "holds": "how it is switched off safely, and recorded",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as tables in package pages"
+   },
+   {
+    "name": "limitation",
+    "holds": "what work is restricted while it is off",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as prose in RP-0005"
+   },
+   {
+    "name": "placard",
+    "holds": "the notice shown to whoever meets it, end users of an adopting project included",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as prose in RP-0005"
+   },
+   {
+    "name": "restore_by",
+    "holds": "the condition that brings it back, and the latest time",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as prose in RP-0005"
+   },
+   {
+    "name": "self_test",
+    "holds": "how it is shown to work, and how often; the interval defaults by role and may be shortened freely",
+    "type": "group",
+    "required": "yes",
+    "standard": "",
+    "standing": "r",
+    "standing_note": "as one list; kept today as tables in package pages"
+   },
+   {
+    "name": "accepted",
+    "holds": "whether it has been shown to work and that was inspected; worked out, never set by hand",
+    "type": "yes/no",
+    "required": "yes",
+    "standard": "15289 10.17",
+    "standing": "r",
+    "standing_note": "as one list; kept today as tables in package pages"
+   }
+  ],
+  "states": "not accepted, then accepted",
+  "closes": "the operator retires it",
+  "links": "tags switch it off; an inspection accepts it back",
+  "notes": "**Ruled, and built only in part:** RP-0012 holds entries as a table, and `gz` checks its `accepted` column; RP-0005 holds some in prose. The one list, and entries for the rest, are not built. A control not on the list may not be relaxed, and the five that protect Gate 5 may never be listed.\n\n**Adding or removing one is the operator's** (2026-10-03, and 2026-12-22). A proposal says what it protects, what fault it answers and what it will wrongly refuse. Each removal is ruled one by one. **What a check reports** is one of the five outcomes on a [receipt](#receipt), in every mode; one that could not see what it checks counts as a failure at that check's own level (operator, 2026-11-22). **It drops to not accepted** when any fact in its entry stops being true, until it is inspected again (operator, 2026-10-31).",
+  "example": null,
+  "type": "specification",
+  "approve": "the inspector, when it is at its role's default setting; the operator, when it is below it (RP-0013)"
+ },
+ {
+  "page": "control",
+  "key": "position",
+  "title": "Position",
+  "purpose": "A role in the work: what it must do, and what it may do.",
+  "counterpart": "Responsibility and authority (15289 7.3, 15288 6.3.1.3)",
+  "idf": "its name",
+  "home": "the positions record, beside the glossary",
+  "fields": [
+   {
+    "name": "name",
+    "holds": "the position",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r",
+    "values": [
+     "operator",
+     "coordinator",
+     "orchestrating session",
+     "craftsman",
+     "reviewer",
+     "inspector",
+     "surveillant",
+     "crew"
+    ]
+   },
+   {
+    "name": "sub_positions",
+    "holds": "its parts: repair and restoration for the craftsman, spec and quality for the reviewer",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "obligation",
+    "holds": "what it must do",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "authority",
+    "holds": "what it may do, and no one else",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "responsibility",
+    "holds": "what it answers for",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "personas",
+    "holds": "the personas that may fill it",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "isolates",
+    "holds": "what it keeps apart, and what it gives back. A new agent role says this or is not added",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "resists",
+    "holds": "the failure it is built against",
+    "type": "text",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "independent_of",
+    "holds": "the positions it may not share with, on the same work",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 10.72",
+    "standing": "r"
+   }
+  ],
+  "states": "none",
+  "closes": "a ruling changes it",
+  "links": "dispatches name it",
+  "notes": "**Ruled, not built** (RM 727). [Moves and roles](moves-and-roles.md) says what those who act on an order do. **The operator is commander and captain, one person** (operator, 2026-10-08), so neither is a position of its own. Every agent is *crew*, the *orchestrating session* included. The craftsman, the inspector, the coordinator and the surveillant each have a persona of their own. Existing roles stay until a side by side trial shows one is not needed (operator, 2026-10-27).",
+  "example": null,
+  "type": "description",
+  "approve": "operator"
+ },
+ {
+  "page": "control",
+  "key": "catalog-edit",
+  "title": "Catalog edit",
+  "purpose": "One change to a stored requirement or outcome.",
+  "counterpart": "Change to a requirement with its version and reason (29148 6.6.2)",
+  "idf": "its ledger event",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "subject",
+    "holds": "the record edited",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "field",
+    "holds": "the field",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "before",
+    "holds": "what it said",
+    "type": "any",
+    "required": "or empty",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "after",
+    "holds": "what it says",
+    "type": "any",
+    "required": "or empty",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "editor",
+    "holds": "who made it",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "approver",
+    "holds": "who approved it: a reviewer may approve a change of wording (operator, 2027-01-01)",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "R"
+   },
+   {
+    "name": "reason",
+    "holds": "why",
+    "type": "text",
+    "required": "yes",
+    "standard": "29148 6.6.2",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "changes one catalog record",
+  "notes": "A requirement already bound is never edited; a new one supersedes it. Four fields of an outcome stay editable after that: `owner`, `depends_on`, `governed_by` and `feature`.",
+  "example": null,
+  "type": "record",
+  "approve": "a reviewer, for wording; the operator alone, for meaning, which is a new requirement"
+ },
+ {
+  "page": "control",
+  "key": "ledger-event",
+  "title": "Ledger event",
+  "purpose": "The envelope every event on the ledger has in common.",
+  "counterpart": "Record, generic content (15289 9.2)",
+  "idf": "its subject and time",
+  "home": "`.gzkit/ledger.jsonl`",
+  "fields": [
+   {
+    "name": "event",
+    "holds": "what kind of thing happened",
+    "type": "choice",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "id",
+    "holds": "the record it happened to",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "ts",
+    "holds": "when",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "parent",
+    "holds": "the catalog record above it; work and releases name nothing above them",
+    "type": "id",
+    "required": "when there is one",
+    "standard": "15289 9.2",
+    "standing": "R"
+   },
+   {
+    "name": "schema",
+    "holds": "the version of the format",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "B"
+   },
+   {
+    "name": "actor",
+    "holds": "the session or dispatch that wrote it",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed, moved or deleted",
+  "links": "every state of every record is worked out from these",
+  "notes": "15289 9.2 asks who issued each record. Some events say and many do not, so every event is to carry `actor` (operator, 2027-01-01). An event is never edited; a mistake is answered by a [ledger correction](#ledger-correction).",
+  "example": null,
+  "type": "record",
+  "approve": "none; only `gz` writes one"
+ },
+ {
+  "page": "release",
+  "key": "release-package",
+  "title": "Release package",
+  "purpose": "What one version will carry, and how it will be judged fit to ship.",
+  "counterpart": "Release plan (15289 10.47)",
+  "idf": "`GZ-<version>-<slug>`",
+  "home": "`data/catalog/releases.json` (to be built)",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id, which carries the version",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "goal",
+    "holds": "what this version is for",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "outcomes",
+    "holds": "the outcomes it carries, from a feature package or on their own",
+    "type": "list",
+    "required": "yes, or repairs",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "feature_packages",
+    "holds": "the feature packages it carries, whole or in part",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "standard": "",
+    "standing": "r",
+    "name": "work_packages",
+    "holds": "the work packages it carries; one can be moved to a later release whole",
+    "type": "list",
+    "required": "may be empty"
+   },
+   {
+    "name": "repairs",
+    "holds": "the repair packages it carries",
+    "type": "list",
+    "required": "yes, or outcomes",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "orders",
+    "holds": "finished work orders of packages not yet closed",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "pull_order",
+    "holds": "the order the operator wants them in",
+    "type": "list",
+    "required": "may be empty",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "verification",
+    "holds": "how it is tried before it ships; the full suite must pass",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "known_errors",
+    "holds": "open problems it will ship with",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "accepted",
+    "holds": "departures and accepted risks it will ship with",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "risks",
+    "holds": "risks found in shipping it, by id",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "back_out",
+    "holds": "how a user returns to the version before",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.47",
+    "standing": "r"
+   },
+   {
+    "name": "migration",
+    "holds": "what a user must do to keep old records readable, or that nothing is needed",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.65, 10.66",
+    "standing": "r"
+   }
+  ],
+  "states": "open while its contents can change, then closed",
+  "closes": "the operator's release attestation, through `gz closeout`",
+  "links": "lists outcomes, work packages, repair packages and single orders; closes with one release record",
+  "notes": "**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.\n\n**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "release",
+  "key": "release-record",
+  "title": "Release record",
+  "purpose": "What was shipped, exactly.",
+  "counterpart": "Release record (15289 9.3); user notification (15289 10.68)",
+  "idf": "its ledger event, `release_recorded`",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "release",
+    "holds": "the release package it closes",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "version",
+    "holds": "the version",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "commit",
+    "holds": "the commit shipped",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "outcomes",
+    "holds": "the outcomes shipped",
+    "type": "list",
+    "required": "yes, or repairs",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "repairs",
+    "holds": "the repairs shipped",
+    "type": "list",
+    "required": "yes, or outcomes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "delivered_by",
+    "holds": "the closed packages, completed orders and issues that delivered them",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "changes",
+    "holds": "what is different for a user",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.68",
+    "standing": "r"
+   },
+   {
+    "name": "known_errors",
+    "holds": "problems shipped, with any way round",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "files",
+    "holds": "each file released, with its checksum",
+    "type": "list",
+    "required": "yes",
+    "standard": "32675 6.3.5.3",
+    "standing": "r"
+   },
+   {
+    "name": "evidence",
+    "holds": "the full test run and the trials",
+    "type": "list",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words",
+    "type": "text",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "r"
+   }
+  ],
+  "states": "none; it is a record of an event",
+  "closes": "never changed",
+  "links": "closes one release package",
+  "notes": "`delivered_by` was ruled (RM 254, 399; the contract's own diagram) and is missing from the later list at RM 813.",
+  "example": null,
+  "type": "record",
+  "approve": "operator"
+ },
+ {
+  "page": "release",
+  "key": "retirement",
+  "title": "Retirement record",
+  "purpose": "Something a user could rely on, taken out of service for good: what, why, and what to use in its place.",
+  "counterpart": "Disposal record (15289 9.3); user notification (15289 10.68); disposal (14764 7.2.4, 12207 6.4.14.3)",
+  "idf": "`RET-nnnn-<slug>` (proposed)",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "id",
+    "holds": "its id",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   },
+   {
+    "name": "subject",
+    "holds": "the one thing a user could rely on that goes away: a feature, a command or option, an API or file format in its old form, a kind of record, or support for something. Never a release, and never an outcome",
+    "type": "id",
+    "required": "yes",
+    "standard": "15289 9.3",
+    "standing": "r"
+   },
+   {
+    "name": "reason",
+    "holds": "why",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.68",
+    "standing": "r"
+   },
+   {
+    "name": "replacement",
+    "holds": "what to use, or *none*",
+    "type": "text",
+    "required": "yes",
+    "standard": "14764 7.2.4",
+    "standing": "r"
+   },
+   {
+    "name": "ends",
+    "holds": "the promises it ends, by id: outcomes and requirements",
+    "type": "list",
+    "required": "or *none*",
+    "standard": "29148 6.6.2",
+    "standing": "r"
+   },
+   {
+    "name": "notice",
+    "holds": "when users were told, and where",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 10.68",
+    "standing": "r"
+   },
+   {
+    "name": "last_version",
+    "holds": "the last version that has it",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "release",
+    "holds": "the release that removes it",
+    "type": "id",
+    "required": "once retired",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "kept",
+    "holds": "what of its records is kept, where, and how it is still read",
+    "type": "text",
+    "required": "yes",
+    "standard": "12207 6.4.14.3",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 9.2",
+    "standing": "r"
+   }
+  ],
+  "states": "announced, then retired",
+  "closes": "the release that removes it",
+  "links": "names what replaces it and the promises it ends; shipped by a release",
+  "notes": "Ruled 2027-01-01, and not built (operator: *\"yes, approve group 4 with that granularity and the added link\"*). **One record covers the smallest thing a user could rely on and would miss.** Several share one only when they have the same replacement and leave in the same release.\n\n| What changes | A retirement record? |\n|---|---|\n| A feature, command or option is removed | yes |\n| An API or file format changes so that old use breaks | yes: the old form is retired, and the new form is its replacement |\n| Support ends for something, such as a Python version or an operating system | yes |\n| An API gains something and old use still works | no; the release's `changes` say it |\n| Code is rewritten inside, and nobody outside can tell | no |\n| A requirement is replaced, and users see no difference | no; the catalog records it |\n\nThe catalog records the change of promise, and this records what the user loses; `ends` joins the two. Retiring behavior already shipped is a new outcome, by ruling. Decisions, outcomes and chores record their own end. The OBPI is the first to need this, with two records: the `gz obpi` commands, and OBPI briefs, which stop being written and stay readable.",
+  "example": null,
+  "type": "record and notice",
+  "approve": "operator"
+ },
+ {
+  "page": "release",
+  "key": "baseline",
+  "title": "Baseline",
+  "purpose": "An approved version of something, fixed at a moment, that later change is measured against.",
+  "counterpart": "Baseline (29148 3.1.3, 15288 6.3.5.3)",
+  "idf": "the id of the act that fixed it",
+  "home": "the ledger",
+  "fields": [
+   {
+    "name": "fixes",
+    "holds": "what is fixed: an order's requirements, an outcome's specification, or a release",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 3.1.3",
+    "standing": "R"
+   },
+   {
+    "name": "at",
+    "holds": "the exact revision or commit of each",
+    "type": "list",
+    "required": "yes",
+    "standard": "29148 3.1.3",
+    "standing": "R"
+   },
+   {
+    "name": "by",
+    "holds": "who approved it; recorded for a specification and a decision, and for a freeze only on a repair order",
+    "type": "id",
+    "required": "yes",
+    "standard": "29148 3.1.3",
+    "standing": "B"
+   },
+   {
+    "name": "act",
+    "holds": "the freeze, the approval or the release that fixed it",
+    "type": "id",
+    "required": "yes",
+    "standard": "15288 6.3.5.3",
+    "standing": "B"
+   }
+  ],
+  "states": "fixed; never edited",
+  "closes": "a later baseline replaces it",
+  "links": "made by a freeze, an approval or a release",
+  "notes": "Not a record of its own. It is part of the act that makes it.",
+  "example": null,
+  "type": "record",
+  "approve": "whoever approves the act that makes it"
+ }
+]

@@ -1,0 +1,23 @@
+"""Write a local, readable HTML copy of the specifications. Nothing leaves this machine."""
+import re
+from pathlib import Path
+import markdown
+from markdown.extensions.toc import TocExtension
+S=Path("docs/governance/specifications"); O=Path("artifacts/taxonomy-2027-01-01/reading"); O.mkdir(exist_ok=True)
+P=[("where-we-are","Where we are"),("README","Overview"),("coverage","Coverage"),("what-must-be-true","What must be true"),("work","Work"),("control","Control"),("release","Release"),("moves-and-roles","Moves and roles"),("standing-rules","Standing rules")]
+slug=lambda v,sep: "".join(c for c in v.lower() if c.isalnum() or c in " -_").replace(" ","-")
+CSS="""body{font:16px/1.55 -apple-system,sans-serif;max-width:1200px;margin:0 auto;padding:0 24px 80px;color:#1c1c1e;background:#fff}
+nav{position:sticky;top:0;background:#fff;padding:14px 0;border-bottom:1px solid #ccc}nav a{margin-right:18px}nav a.on{font-weight:700;color:#1c1c1e;text-decoration:none}
+a{color:#0b57d0}table{border-collapse:collapse;width:100%;margin:14px 0 24px;font-size:14px}th,td{border:1px solid #d5d5da;padding:7px 9px;text-align:left;vertical-align:top}th{background:#f2f2f5}
+h2{margin-top:52px;border-top:2px solid #ddd;padding-top:22px;scroll-margin-top:50px}code{background:#f2f2f5;padding:1px 4px;border-radius:3px;font-size:.9em}pre{background:#f6f6f8;padding:14px;overflow:auto}pre code{background:none}
+td.p{background:#fff4d6}td.n{background:#fde4e1}
+@media(prefers-color-scheme:dark){body,nav{background:#1c1c1e;color:#eee}nav a.on{color:#eee}a{color:#8ab4f8}th,code,pre{background:#2c2c2e}th,td{border-color:#48484a}td.p{background:#4a3d12}td.n{background:#4d2420}}"""
+for f,t in P:
+    b=markdown.markdown((S/f"{f}.md").read_text(),extensions=["tables","fenced_code","sane_lists",TocExtension(slugify=slug)])
+    b=re.sub(r'href="([\w-]+)\.md',r'href="\1.html',b)
+    b=re.sub(r'href="\.\./ieee/',f'href="{(S.parent/"ieee").resolve().as_uri()}/',b)
+    b=b.replace('href="records.schema.json"',f'href="{(S/"records.schema.json").resolve().as_uri()}"')
+    b=re.sub(r"<td>(<em>proposed</em>)",r'<td class="p">\1',b); b=re.sub(r"<td>(<strong>ruled, not built</strong>)",r'<td class="n">\1',b)
+    nav="".join(f'<a href="{x}.html"{" class=on" if x==f else ""}>{y}</a>' for x,y in P)
+    (O/f"{f}.html").write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{t}</title><style>{CSS}</style><nav>{nav}</nav>{b}</html>')
+    bad=[h for h in re.findall(r'href="([\w-]+\.html)',b) if not any(h==f"{x}.html" for x,_ in P)]; print(f,b.count("<table"),"tables",bad)

@@ -26,7 +26,7 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 
 ## How hard to check
 
-The integrity level is [being ruled](waiting-list.md). Three limits on it are ruled already: no level lets work skip the operator (2026-09-22: *"Do not re-propose it"*); it stands beside the lane, which keeps its own meaning (2026-10-07); and it measures whether a failure would be noticed and undone, not how severe it is.
+The integrity level is [being ruled](waiting-list.md). Three limits on it are ruled already: no level lets work skip the operator (rejected 2026-09-22, and recorded as not to be proposed again); it stands beside the lane, which keeps its own meaning (2026-10-07); and it measures whether a failure would be noticed and undone, not how severe it is.
 
 ## Before something is removed
 

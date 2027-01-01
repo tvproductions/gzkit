@@ -1,0 +1,159 @@
+"""Build docs/governance/specifications from records.json, coverage.py and moves.md. Run from the repository root."""
+import json,re,sys
+from collections import Counter
+from pathlib import Path
+HERE=Path(__file__).parent; sys.path.insert(0,str(HERE))
+from coverage import GAPS,I,P,T3
+R=json.loads((HERE/"records.json").read_text()); D=Path("docs/governance/specifications"); D.mkdir(exist_ok=True)
+MD='<!-- markdownlint-configure-file { "MD013": { "line_length": 9999 } } -->\n\n'
+H="../ieee/requirements-model.md#13-the-taxonomy-the-one-home"
+ST={"R":"ruled, built","r":"**ruled, not built**","B":"built","P":"*proposed*"}
+STATUS="**Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.**"
+# These names are defined in the requirements model alone, so a heading here names the record of one.
+OWNED={"Feature package","Work package","Repair package","Return to service package","Task"}
+head=lambda r: r["title"]+(" record" if r["title"] in OWNED else "")
+slug=lambda s: "".join(c for c in s.lower() if c.isalnum() or c in " -").replace(" ","-")
+anchor=lambda r: slug(head(r))
+link=lambda r: f"{r['page']}.md#{anchor(r)}"
+pages={"what-must-be-true":("What must be true","The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them."),
+"work":("Work","The packages, orders and tasks that build something new or restore something, and the chores that repeat."),
+"control":("Control","What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions."),
+"release":("Release","What ships, what shipped, what is retired, and the fixed points in between.")}
+for pg,(title,intro) in pages.items():
+    o=[MD+f"# {title}\n\n{STATUS} {intro} [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13]({H}).\n"]
+    rs=[r for r in R if r["page"]==pg]
+    o.append(" · ".join(f"[{r['title']}](#{anchor(r)})" for r in rs)+"\n")
+    for r in rs:
+        o.append(f"## {head(r)}\n\n{r['purpose']}\n")
+        o.append(f"- **In the standards:** {r['counterpart']}. **Kind:** {r['type']}.\n- **Id:** {r['idf']}. **Kept in:** {r['home']}.\n- **States:** {r['states']}.\n- **Approved by:** {r['approve']}.\n- **Ends when:** {r['closes']}.\n- **Linked to:** {r['links']}.\n")
+        o.append("| Field | Holds | Type | Required | Standard | Standing |\n|---|---|---|---|---|---|")
+        for x in r["fields"]:
+            holds=x["holds"]
+            if x.get("values") and not all(v.lower() in holds.lower() for v in x["values"]): holds+=": "+", ".join(f"`{v}`" for v in x["values"])
+            o.append(f"| `{x['name']}` | {holds} | {x['type']} | {x['required']} | {x['standard'] or 'ours'} | {ST[x['standing']]}{', '+x['standing_note'] if x.get('standing_note') else ''} |")
+        o.append("")
+        if r["notes"]: o.append(r["notes"]+"\n")
+        if r["example"]: o.append("An example, invented:\n\n```json\n"+r["example"]+"\n```\n")
+    (D/f"{pg}.md").write_text("\n".join(o).rstrip()+"\n")
+# schema
+S1={"type":"string","minLength":1}
+JT={"text":S1,"id":S1,"choice":S1,"number":{"type":"integer","minimum":0},"integer":{"type":"integer"},"yes/no":{"type":"boolean"},"group":{"type":"object","minProperties":1},"list":{"type":"array"},"any":{}}
+SN={"R":"ruled-built","r":"ruled-not-built","B":"built","P":"proposed"}
+ALWAYS={"yes","yes, from the opening","yes, or *none hung*","may be empty","or `NA`","or *none*","or empty"}
+def pat(*kinds):
+    return "^(?:"+"|".join({"GZ":r"GZ-\d+\.\d+\.\d+-[a-z][a-z0-9-]*","TASK":r"TASK-\d{6,}-[a-z][a-z0-9-]*","D":"D-[0-9a-f]{16}"}.get(k,k+r"-\d{4,}-[a-z][a-z0-9-]*") for k in kinds)+")$"
+OWN={"outcome":["OUT"],"requirement":["REQ"],"fix":["FIX"],"decision":["ADR"],"feature-package":["FP"],"work-package":["WP"],"repair-package":["RP"],"return-to-service":["RTS"],"order":["WO","RO"],"task":["TASK"],"tag-out":["TAG"],"maintenance-entry":["ENT"],"dispatch":["D"],"trial":["TRL"],"risk":["RSK"],"retirement":["RET"],"release-package":["GZ"]}
+REFS={"order":["WO","RO"],"outcome":["OUT"],"work_package":["WP","RP"],"rts":["RTS"],"member_of":["OUT"],"trial":["TRL"],"superseded_by":["WO","RO"],"decided_by":["ADR"],"aligns_to":["REQ"],"replaced_by":["ADR"],"release":["GZ"],"accepted_at":["WO","RO"],"dispatch":["D"]}
+SELF={"requirement","fix"}
+LISTS={("order","requirements"):["REQ","FIX"],("return-to-service","packages"):["WP","RP"],("release-package","outcomes"):["OUT"],("release-package","feature_packages"):["FP"],("release-package","repairs"):["RP"],("release-package","orders"):["WO"],("release-package","work_packages"):["WP"],("work-package","orders"):["WO"],("repair-package","orders"):["RO"],("work-package","extended_by"):["WP"],("repair-package","extended_by"):["RP"],("order","tasks"):["TASK"],("feature-package","outcomes"):["OUT"],("retirement","ends"):["OUT","REQ"],("trial","shows"):["REQ","FIX"]}
+has=lambda n: {"required":[n],"properties":{n:{"not":{"type":"null"}}}}
+full=lambda n: {"required":[n],"properties":{n:{"type":"array","minItems":1}}}
+none=lambda *n: {"properties":{x:{"type":["null","array"],"maxItems":0} for x in n}}
+def when(f,v,*then): return {"if":{"properties":{f:{"const":v}},"required":[f]},"then":{"allOf":list(then)}}
+ROUTE={"unclear-procedure":("order","coordinator"),"rework":("order","coordinator"),"tag-discrepancy":("surface","coordinator"),"surveillance-hold":("surface","coordinator"),"out-of-specification":("order","operator"),"destructive":("order","operator"),"scope-change":("package","operator"),"inspector-deficiency":("order","inspector"),"operator-decision":("order","operator"),"order-stop":("order","operator")}
+G5={"proceed":"residual_risk","continue":"unfinished","redirect":"superseded_by","pause":"revisit_condition","terminate":None}
+ANS={'unclear-procedure': ['pen-and-ink', 'escalate'], 'rework': ['remedy-authorized', 'rework-done'], 'tag-discrepancy': ['remedy-authorized', 'tag-corrected'], 'surveillance-hold': ['surveillance-resolved'], 'out-of-specification': ['change-order', 'accepted-departure'], 'destructive': ['operator-ruling'], 'scope-change': ['change-order'], 'inspector-deficiency': ['buy-back'], 'operator-decision': ['operator-ruling'], 'order-stop': ['operator-ruling']}
+BEG=lambda f,p,*then: {"if":{"properties":{f:{"pattern":p}},"required":[f]},"then":{"allOf":list(then)}}
+only=lambda f,p: {"properties":{f:{"pattern":p}}}
+RULES={"order":[BEG("id","^RO-",{"properties":{"requirements":{"items":{"pattern":"^FIX-"}}}}),BEG("id","^WO-",{"properties":{"requirements":{"items":{"pattern":"^REQ-"}}}},none("approved_fix"))],
+"github-issue":[when("hold","due-by-event",has("due_by")),when("hold","blocks-return-to-service",none("due_by")),{"if":{"required":["closing"],"properties":{"closing":{"type":"array","minItems":1}}},"then":{"allOf":[has("class"),has("found")]}}],
+"gate-5":[{"if":full("landed_commits"),"then":{"allOf":[{"properties":{"decision":{"const":"proceed"}}},full("landed_requirements")]}}]+[when("decision",d,*([has(n)] if n else []),*[none(o) for o in G5.values() if o and o!=n]) for d,n in G5.items()],
+"departure":[when("duration","temporary",has("clear_by")),when("duration","permanent",none("clear_by"))],
+"stop":[when("trigger",t,{"properties":{"reach":{"const":a},"resolver":{"const":b}}}) for t,(a,b) in ROUTE.items() if t!="operator-decision"]+[when("trigger","operator-decision",{"properties":{"reach":{"enum":["order","package"]},"resolver":{"const":"operator"}}})]+[when("trigger",t,{"properties":{"answer":{"enum":a+(["change-order"] if t=="unclear-procedure" else [])+[None]}}}) for t,a in ANS.items()]+[when("lift",True,has("words"),has("answered_by"),none("answer","evidence"))]+[when("answer",a,none("evidence"),has("answered_by")) for a in("escalate","remedy-authorized","operator-ruling","surveillance-resolved")]+[when("answer",a,full("evidence"),has("answered_by")) for a in("pen-and-ink","rework-done","tag-corrected","change-order","accepted-departure","buy-back")],
+"review":[when("stage","inspection",has("point"),none("judged","closures"),{"properties":{"check_tier":{"const":"inspection"}}}),when("check_tier","inspection",{"properties":{"stage":{"const":"inspection"}}}),{"if":{"properties":{"stage":{"enum":["requirements","spec","quality","adversarial"]}},"required":["stage"]},"then":{"allOf":[full("judged"),none("point","buy_back","stop")]}},when("verdict","accepted",none("findings")) if False else when("stage","inspection",when("verdict","accepted",none("findings")))],
+"revision":[when("rung","pen_and_ink",{"properties":{"approver":{"const":"coordinator"}}},has("session")),{"if":{"properties":{"rung":{"enum":["revision","attachment","supplement"]}},"required":["rung"]},"then":{"allOf":[{"properties":{"approver":{"const":"operator"}}},has("words"),none("session")]}},when("rung","revision",{"required":["work_stopped"],"properties":{"work_stopped":{"const":True}}}),when("rung","supplement",has("supplement"))],
+"decision":[when("state","Current",has("approved_by"),has("approved_revision"),has("approval_ref"),has("approved_commit"),has("approved_hash")),when("state","Retired",has("retired_date"),has("retired_reason"))],
+"requirement":[when("significant",False,none("decided_by"))],
+"release-record":[{"anyOf":[full("outcomes"),full("repairs")]}]}
+defs={}
+for r in R:
+    props={}; req=[]
+    for x in r["fields"]:
+        n,q=x["name"],x["required"]; must=q in ALWAYS
+        d={**JT[x["type"]]}
+        if x.get("values"): d["enum"]=list(x["values"]); d.pop("minLength",None)
+        if x.get("record"): d["items"]={"$ref":"#/$defs/"+x["record"]}
+        k=OWN.get(r["key"]) if n=="id" or (n in("supersedes","repeats") and r["key"] in SELF) else REFS.get(n) if x["type"]=="id" else None
+        if k: d["pattern"]=pat(*k)
+        if (r["key"],n) in LISTS: d["items"]={"type":"string","pattern":pat(*LISTS[r["key"],n])}
+        if (r["key"],n)==("risk","found_in"): d["items"]={"type":"string","pattern":pat("WO","RO","FP","WP","RP","RTS","GZ","ADR")[:-2]+r"|#\d+)$"}
+        if n in("attestor","approved_by"): d["enum"]=["g0"]
+        if n in("revision","approved_revision") and r["key"]=="decision": d["minimum"]=1
+        if x["type"]=="list" and q in("yes","yes, from the opening"): d["minItems"]=1
+        if q=="or empty": d.pop("minLength",None)
+        if not must and "type" in d:
+            d["type"]=[d["type"],"null"]
+            if "enum" in d: d["enum"].append(None)
+        d.update({"description":x["holds"],"x-required":q,"x-standing":SN[x["standing"]]})
+        if x.get("standing_note"): d["x-standing-note"]=x["standing_note"]
+        if x["standard"]: d["x-standard"]=x["standard"]
+        props[n]=d
+        if must: req.append(n)
+    defs[r["key"]]={"title":r["title"],"description":r["purpose"],"type":"object","additionalProperties":False,"required":req,"properties":props}
+    if r["key"] in RULES: defs[r["key"]]["allOf"]=RULES[r["key"]]
+    for rule in RULES.get(r["key"],[]):
+        for n in re.findall(r'"required": \["(\w+)"\]',json.dumps(rule)): assert n in props,(r["key"],n)
+(D/"records.schema.json").write_text(json.dumps({"$schema":"https://json-schema.org/draft/2020-12/schema","title":"gzkit taxonomy records, DRAFT 2027-01-01","description":"Every record in docs/governance/specifications, as it is to be, not as stored today. A document holds lists of records, each under its kind. An optional field may be absent or null. x-required states a field owed only at some point; x-standing says whether it is ruled and built. Two things are for gz to check, since a schema cannot: whether an id exists, and whether an order's trials show only what the order binds.","type":"object","additionalProperties":False,"minProperties":1,"properties":{k:{"type":"array","items":{"$ref":"#/$defs/"+k}} for k in defs},"$defs":defs},indent=2,ensure_ascii=False)+"\n")
+# coverage
+W={"M":"met","S":"**specified**","G":"missing","N":"not needed"}
+ci,ct,cp=(Counter(x[i] for x in t) for t,i in ((I,2),(T3,1),(P,2)))
+say=lambda c,n: f"{c['M']} are met, {c['S']} are specified here and not yet in use, {c['N']} are not needed and {c['G']} are missing, of {n}"
+(D/"coverage.md").write_text(MD+f"""# Coverage
+
+{STATUS} The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
+
+- **Met:** a gzkit record or page does that job today.
+- **Specified:** these pages now say what it must hold, and it is not yet in use. Some of it waits for the operator's ruling, and some for the build.
+- **Not needed:** with the reason.
+- **Missing:** nothing says what it must be. The aim is none.
+
+Each is a judgment, and none is a claim of conformance.
+
+## What was missing, and where it is now
+
+The first count found these with no home. Each is now specified. **None is in use yet.** Parts of the architecture description, the external boundary and the ruling exist already. The risk record, the emergency rule, the external boundary and the architecture description are ruled; the rest is proposed.
+
+| What was missing | Where the standards ask | Now specified as |
+|---|---|---|
+"""+"\n".join(f"| {a} | {b} | [{t}]({l}) |" for a,b,t,l in GAPS)+f"""
+
+## Every document the standards name
+
+15289 clause 10 lists what a project may have to write down: {say(ci,len(I))}.
+
+| Clause | Document | | In gzkit |
+|---|---|---|---|
+"""+"\n".join(f"| {a} | {b} | {W[c]} | {d} |" for a,b,c,d in I)+f"""
+
+## Every record the standards name
+
+15289 9.3, Table 3: {say(ct,len(T3))}.
+
+| Record | | In gzkit |
+|---|---|---|
+"""+"\n".join(f"| {a} | {W[c]} | {d} |" for a,c,d in T3)+f"""
+
+## Every process the standards name
+
+15288 and 12207 share the same {len(P)} processes under the same clause numbers: {say(cp,len(P))}.
+
+| Clause | Process | | In gzkit |
+|---|---|---|---|
+"""+"\n".join(f"| {a} | {b} | {W[c]} | {d} |" for a,b,c,d in P)+"\n")
+(D/"standing-rules.md").write_text(MD+(HERE/"rules.md").read_text())
+(D/"what-it-stands-on.md").write_text(MD+(HERE/"stands.md").read_text())
+(D/"moves-and-roles.md").write_text(MD+(HERE/"moves.md").read_text())
+# readme
+c=Counter(x["standing"] for r in R for x in r["fields"])
+row=lambda r: f"| [{r['title']}]({link(r)}) | [{r['idf']}]({H}) | {r['home']} | {sum(x['standing'] in 'RB' for x in r['fields'])} | {sum(x['standing']=='r' for x in r['fields'])} | {sum(x['standing']=='P' for x in r['fields'])} |"
+t=(HERE/"readme.md").read_text()
+for k,v in {"STATUS":STATUS,"H":H,"NREC":len(R),"NF":sum(c.values()),"BUILT":c["R"]+c["B"],"UNBUILT":c["r"],"PROP":c["P"],"ROWS":"\n".join(row(r) for r in R)}.items(): t=t.replace("{{"+k+"}}",str(v))
+assert "{{" not in t
+(D/"README.md").write_text(MD+t)
+print(len(R),"records",dict(c),"| items",dict(ci),"records",dict(ct),"processes",dict(cp))
+
+# the snapshot page
+c=Counter(x["standing"] for r in R for x in r["fields"]); w=(HERE/"compass.md").read_text()
+for a,b in {"RECORDS":len(R),"FIELDS":sum(c.values()),"BUILT":c["R"]+c["B"],"RULED":c["r"],"PROPOSED":c["P"]}.items(): w=w.replace(f"@@{a}@@",str(b))
+assert "@@" not in w
+(D/"where-we-are.md").write_text(MD+w)

@@ -43,6 +43,28 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
+## Open again
+
+The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012 had not been worked in. Until ruled again, the specification stays as it is.
+
+| Question | Ruled before | When |
+|---|---|---|
+| Are problems graded by how severe they are? | No stored grade | 2026-11-25 |
+| Are risks scored by how likely and how bad they are? | No scores | 2027-01-01 |
+| Are checks made during the work, and not only at its start and end? | Only at the two ends, in drydock | 2026-12 |
+
+## Loose ends
+
+| What | Why it matters | Next |
+|---|---|---|
+| `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
+| The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
+| RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
+| 1,269 recorded outputs that the ledger cites were not found, and 835 more are on one Mac (`DSC-0027`) | Nobody can look at that evidence again | Look on the other machines; then keep such output in Git |
+| `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
+| The requirements model still says some things this specification has changed | Two pages would disagree | Amend it when this is put in force |
+| The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
+
 ## Asked for, and not yet decided
 
 Ideas the operator asked for in their own words. They wait in the pool.

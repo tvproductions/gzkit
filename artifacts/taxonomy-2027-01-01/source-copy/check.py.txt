@@ -1,0 +1,110 @@
+"""Check the built specifications: clauses, model lines, labels, links and the schema. Arg 1: folder of standards texts."""
+import json,re,sys,copy
+from pathlib import Path
+import jsonschema
+S=Path(sys.argv[1]); D=Path("docs/governance/specifications"); bad=[]
+files={re.match(r"(\d+(?:-\d+)?)-20",f.stem)[1]:f.read_text().split("\n") for f in S.glob("*.txt") if re.match(r"(\d+(?:-\d+)?)-20\d\d$",f.stem)}
+body="\n".join(p.read_text() for p in D.glob("*.md")); cl=set()
+for s,l in re.findall(r"\b(1\d{4}(?:-2)?|24748-1|24774|24765|29\d{3}(?:-3)?|32675|4\d{4}) ((?:(?:Annex [A-Z]|clause \d+|(?:\d+\.)+\d+)(?:, | to | and )?)+)",body):
+    cl|={(s,x) for x in re.findall(r"Annex [A-Z]|(?:\d+\.)+\d+",l)}
+cov=(D/"coverage.md").read_text()
+def title(s,c,want):
+    return any(re.match(rf"\s*{re.escape(c)}\s+{re.escape(want)}",l,re.I) for l in files[s])
+for c,t in re.findall(r"\| (10\.\d+) \| ([^|]+) \|",cov):
+    cl.add(("15289",c)); title("15289",c,t) or bad.append(f"title 15289 {c} {t}")
+for c,t in re.findall(r"\| (6\.\d\.\d+) \| ([^|]+) \|",cov):
+    for s in("15288","12207"): title(s,c,t+" process") or bad.append(f"title {s} {c} {t}")
+want={f"10.{i}" for i in range(2,75)}; got=set(re.findall(r"\| (10\.\d+) \|",cov)); want==got or bad.append(f"items {want^got}")
+for s,c in sorted(cl):
+    any(re.match(rf"\s*{re.escape(c)}(?!\.?\d)(\s|$)",l) for l in files[s]) or bad.append(f"clause {s} {c}")
+print(len(cl),"clauses checked")
+L=Path("docs/governance/ieee/requirements-model.md").read_text().split("\n")
+for n in sorted({int(x) for g in re.findall(r"RM ((?:\d+(?:, )?)+)",body) for x in re.findall(r"\d+",g)}): print("RM",n,L[n-1][:110])
+heads={p.name:{"".join(c for c in h.lower() if c.isalnum() or c in " -_").replace(" ","-") for h in re.findall(r"(?m)^#+ (.+)$",p.read_text())} for p in D.glob("*.md")}
+for p in D.glob("*.md"):
+    for f,a in re.findall(r"\]\(([^)#\s]*)(?:#([\w-]+))?\)",p.read_text()):
+        t=(D/f) if f else p
+        if not t.exists(): bad.append(f"link {p.name} {f}")
+        elif a and t.name in heads and t.parent.resolve()==D.resolve() and a not in heads[t.name]: bad.append(f"anchor {p.name} {f}#{a}")
+d=json.loads((D/"records.schema.json").read_text()); V=jsonschema.Draft202012Validator; V.check_schema(d); v=V(d)
+ok=lambda x: not list(v.iter_errors(x))
+ex=json.loads(re.search(r"```json\n(.*?)\n```",(D/"work.md").read_text(),re.S)[1])
+ok({"order":[ex]}) or bad.append("example: "+str([e.message[:100] for e in v.iter_errors({"order":[ex]})]))
+def broken(name,fn):
+    x=copy.deepcopy(ex); fn(x); ok({"order":[x]}) and bad.append("schema accepts "+name)
+broken("no goal",lambda x:x.pop("goal")); broken("no trials",lambda x:x.update(trials=[])); broken("trial without place",lambda x:x["trials"][0].pop("where")); broken("unknown field",lambda x:x.update(aliases=[]))
+def good(k,x,why):
+    e=list(v.iter_errors({k:[x]})); e and bad.append(f"refuses right {k}: {why}: {e[0].message[:140]}")
+def wrong(k,x,why): ok({k:[x]}) and bad.append(f"accepts wrong {k}: {why}")
+g={"order":"RO-0001-a","decision":"proceed","words":"w","attestor":"g0","shown":"p","evidence":"e"}
+good("gate-5",{**g,"residual_risk":"none"},"proceed"); wrong("gate-5",g,"proceed, no risk"); wrong("gate-5",{**g,"residual_risk":"n","attestor":"Jane Doe"},"real name"); wrong("gate-5",{**g,"decision":"approve"},"unknown decision")
+good("gate-5",{**g,"decision":"terminate"},"terminate"); wrong("gate-5",{**g,"decision":"terminate","residual_risk":"x"},"terminate with a risk"); good("gate-5",{**g,"decision":"continue","unfinished":"x"},"continue"); wrong("gate-5",{**g,"decision":"continue"},"continue, nothing unfinished")
+wrong("order",{**ex,"id":"banana"},"bad id"); wrong("order",{**ex,"work_package":"RP-0001-a"},"order naming its package"); good("order",{**ex,"approved_fix":None},"null for an absent field")
+H0={r["key"]:r for r in json.loads((Path(__file__).parent/"records.json").read_text())}
+VAL={"text":"x","id":"x","choice":"x","number":1,"integer":0,"yes/no":True,"group":{"a":1},"list":["x"],"any":None}
+ALW={"yes","yes, from the opening","yes, or *none hung*","may be empty","or `NA`","or *none*","or empty"}
+def base(k,**kw):
+    p=d["$defs"][k]["properties"]; o={}
+    for x in H0[k]["fields"]:
+        if x["required"] not in ALW: continue
+        pt=p[x["name"]].get("pattern") or ""; m=re.match(r"\^\(\?:([A-Z]+)-",pt)
+        o[x["name"]]=({"GZ":"GZ-1.0.0-a","TASK":"TASK-000001-a","D":"D-"+"0"*16}.get(m[1],m[1]+"-0001-a") if m else p[x["name"]]["enum"][0] if p[x["name"]].get("enum") else VAL[x["type"]])
+        it=p[x["name"]].get("items",{})
+        if x["type"]=="list" and it.get("pattern"): o[x["name"]]=[(lambda k: "TASK-000001-a" if k=="TASK" else k+"-0001-a")(re.match(r"\^\(\?:([A-Z]+)",it["pattern"])[1])]
+        if x["type"]=="list" and it.get("$ref"): o[x["name"]]=[base(it["$ref"].split("/")[-1])] if x["required"].startswith("yes") else []
+    return {**o,**kw}
+rv=base("review",stage="spec",check_tier="second-person",judged=["REQ-0001-a"],verdict="accepted")
+good("review",rv,"plain review"); good("review",{**rv,"stage":"requirements"},"review before the freeze"); good("stop",base("stop",trigger="order-stop",reach="order",resolver="operator"),"the order's own stop"); wrong("stop",base("stop",trigger="order-stop",reach="order",resolver="coordinator"),"own stop answered by the coordinator"); wrong("review",{**rv,"judged":[]},"review of nothing")
+ins={**rv,"stage":"inspection","check_tier":"inspection","point":"RO-0001-a/final"}; ins.pop("judged"); ins["findings"]=[]; ins["closures"]=[]
+good("review",ins,"inspection"); wrong("review",{**ins,"point":None},"inspection of no point"); wrong("review",{**ins,"check_tier":"second-person"},"inspection by a second person"); wrong("review",{**ins,"findings":["x"]},"signed with findings")
+rl=base("release-record"); rl["repairs"]=["RP-0001-a"]; rl.pop("outcomes",None); good("release-record",rl,"patch"); rl.pop("repairs"); wrong("release-record",rl,"ships nothing")
+rt=json.loads(Path("data/catalog/return_to_service.json").read_text())["return_to_service"][0]; good("return-to-service",{**rt,"measure":["x"]},"the stored one")
+n=0
+for l in open(".gzkit/ledger.jsonl",encoding="utf-8"):
+    if '"catalog_edited"' in l and json.loads(l)["event"]=="catalog_edited":
+        x=json.loads(l); n+=1; good("catalog-edit",{"subject":x["id"],"field":x["field"],"before":x.get("before"),"after":x.get("after"),"editor":x["editor"],"approver":x["approver"],"reason":"x"},"a real edit")
+m=0
+for q in Path("artifacts/receipts").glob("arb-step-*.json"):
+    x=json.loads(q.read_text())
+    if x.get("schema")!="gzkit.arb.step_receipt.v1": continue
+    m+=1; good("receipt",{"run_id":x["run_id"],"step":x["step"],"exit_status":x["exit_status"],"outcome":"passed" if x["exit_status"]==0 else "failed","git":x["git"],"when":x["timestamp_utc"],"duration":x["duration_ms"],"output":x["stdout_tail"],"environment":"x"},q.name)
+print(n,"real edits,",m,"real receipts")
+sp=base("stop",trigger="rework",reach="order",resolver="coordinator"); good("stop",sp,"rework"); wrong("stop",{**sp,"resolver":"operator"},"wrong resolver"); wrong("stop",{**sp,"lift":True},"lift without words")
+good("stop",base("stop",trigger="operator-decision",reach="package",resolver="operator"),"package stop"); good("stop",{**sp,"answer":"rework-done","evidence":["ENT-0001-a"],"answered_by":"s"},"rework done"); wrong("stop",{**sp,"answer":"rework-done","answered_by":"s"},"rework done, no entries"); wrong("stop",{**sp,"answer":"buy-back","evidence":["r"],"answered_by":"s"},"answer not allowed")
+lf={**sp,"lift":True,"words":"w","answered_by":"g0"}; good("stop",lf,"lift"); wrong("stop",{**lf,"answer":"rework-done","evidence":["x"]},"lift with an answer"); good("stop",{**sp,"answer":"remedy-authorized","answered_by":"s"},"remedy authorized"); wrong("stop",{**sp,"answer":"remedy-authorized","answered_by":"s","evidence":["x"]},"evidence not owed")
+wrong("repair-package",base("repair-package",orders=["WO-0001-a"]),"work order in a repair package"); good("repair-package",base("repair-package",orders=["RO-0001-a"]),"repair order in its package"); wrong("order",{**ex,"requirements":["REQ-0001-a"]},"repair order binding a REQ"); wrong("order",{**ex,"tasks":["soon"]},"task with no form")
+wrong("receipt",base("receipt",outcome="skipped"),"a made-up outcome"); good("receipt",base("receipt",outcome="not-run"),"a check that did not run"); good("retirement",base("retirement",ends=["REQ-0001-a"]),"ends a promise"); wrong("retirement",base("retirement",ends=["GZ-1.0.0-a"]),"retires a release"); wrong("fix",base("fix",order="RO-0001-a"),"fix naming its order"); wrong("review",{**rv,"point":"x"},"second person signing a point"); wrong("review",{**rv,"buy_back":["x"]},"second person buying back"); wrong("review",{**ins,"closures":["x"]},"inspection closing findings")
+wrong("gate-5",{**g,"decision":"terminate","landed_commits":["a"]},"terminate landed"); wrong("gate-5",{**g,"residual_risk":"n","landed_commits":["a"]},"landed, no requirements"); good("gate-5",{**g,"residual_risk":"n","landed_commits":["a"],"landed_requirements":["x"]},"landed"); wrong("gate-5",{**g,"decision":"redirect","superseded_by":"later"},"redirect to nothing")
+rk=base("risk",found_in=["RO-0001-a","#1455"]); good("risk",rk,"open, found twice"); wrong("risk",{**rk,"found_in":[]},"found in no place"); wrong("risk",{**rk,"found_in":["soon"]},"found somewhere vague"); wrong("risk",{**rk,"likelihood":3},"scored"); wrong("risk",{**rk,"accepted_at":"yes"},"accepted nowhere"); wrong("risk",{k:x for k,x in rk.items() if k!="found_in"},"found nowhere")
+lc=base("ledger-correction"); good("ledger-correction",{**lc,"disposition":"reinstated"},"reinstated"); wrong("ledger-correction",{**lc,"cause":"oops"},"unknown cause")
+fn=base("final-inspection"); fn.pop("tags_cleared"); wrong("final-inspection",fn,"silent on tags")
+pk="github-issue"; pb=base(pk); good(pk,{**pb,"hold":"due-by-event","due_by":"x"},"due later"); wrong(pk,{**pb,"hold":"due-by-event"},"due by nothing"); wrong(pk,{**pb,"hold":"blocks-return-to-service","due_by":"x"},"blocking, yet due later"); "discrepancy" in H0 and bad.append("a discrepancy has a record of its own"); wrong(pk,{**pb,"closing":["x"]},"closed, no class"); good(pk,{**pb,"closing":["x"],"class":"behavior","found":"reported"},"closed")
+cu=base("decision",state="Current",approved_by="g0",approved_revision=1,approval_ref="e",approved_commit="c",approved_hash="h"); good("decision",cu,"approved"); wrong("decision",{**cu,"approved_hash":None},"Current, no hash")
+ch=base("revision",rung="pen_and_ink",approver="coordinator",session="s"); good("revision",ch,"pen and ink"); wrong("revision",{**ch,"rung":"revision"},"coordinator revising"); wrong("revision",{**ch,"rung":"attachment","approver":"operator","session":None},"operator without words")
+dc=base("decision",state="proposed"); good("decision",dc,"proposed"); wrong("decision",{**dc,"state":"Current"},"Current, never approved"); wrong("decision",{**dc,"revision":0},"edition 0")
+rq=base("requirement",significant=False); good("requirement",rq,"plain"); wrong("requirement",{**rq,"decided_by":"ADR-0001-a"},"decided, not significant")
+for k in H0:
+    if k not in("review","decision","stop","revision","gate-5","release-record","departure","requirement"): good(k,base(k),"every always-owed field filled")
+ok({}) and bad.append("empty file accepted"); ok({"nonsense":[]}) and bad.append("unknown record accepted")
+# labels against the live models
+import gzkit.events as ev, gzkit.models.catalog as c, gzkit.acceptance as a, gzkit.models.decision as dm
+from gzkit.commands import chores_declaration as ch, chores as cho
+f=lambda *m:{k for x in m for k in x.model_fields}
+OT=ev.OrderTransitionedEvent; WC=ev.WorkPackageChangedEvent
+M={"family":f(c.Family),"capability":f(c.Capability),"outcome":f(c.Outcome),"outcome-spec":f(ev.OutcomeSpecificationApprovedEvent),"outcome-specification":f(ev.OutcomeSpecificationApprovedEvent),"requirement":f(c.CatalogReq),"criterion":f(c.Criterion),"fix":f(c.RepairReq),"external":f(c.External),
+"decision":set(dm.FIELD_ORDER)|{"scope","context","alternatives","decision","rationale","consequences","confirmation"},
+"work-package":f(c.WorkPackage,ev.WorkPackageTransitionedEvent,WC),"repair-package":f(c.WorkPackage,ev.WorkPackageTransitionedEvent),"return-to-service":f(c.ReturnToServicePackage),
+"order":f(c.Order,OT),"task":f(ev.TaskStartedEvent,ev.TaskCompletedEvent,ev.TaskBlockedEvent),"chore":f(ch.ChoreDeclaration,cho.ChoreDefinition),"revision":f(WC),"stop":f(ev.WorkPackageBlockedEvent,ev.WorkPackageUnblockedEvent),
+"tag-out":f(ev.TagIssuedEvent,ev.TagHungEvent,ev.TagClearanceAuthorizedEvent,ev.TagClearedEvent),"maintenance-entry":f(ev.EntryBookedEvent),
+"dispatch":f(ev.WorkPackageDispatchedEvent,ev.DispatchClaimedEvent),"review":f(a.Review),"proof":f(a.Proof,ev.ReqProofRecordedEvent),"departure":f(c.Departure,WC),"alteration":f(c.Alteration),"gate-5":f(OT),
+"maintenance-session":f(ev.MxSessionOpenedEvent,ev.MxSessionClosedEvent,ev.MxSessionLeaseRenewedEvent),"catalog-edit":f(ev.CatalogEditedEvent),"ledger-event":f(ev.CatalogEditedEvent),"insight":f(ev.InsightRecordedEvent)|{"type","scope","summary"}}
+A={"problem":"problem_report","evidence":"oqe","subject":"work_package","class":"tag_class","words":"operator_text","requirement":"req","dispatch":"dispatch_id","next_action":"next_operator_action","session":"mx_session_id","carried_tags":"carried","readiness":"acceptance_ready","check_level":"check","lane":"lane","exit":"exit_taken","exit_conditions":"contract_exit","suspended":"contract_suspended","lease":"lease_minutes","trigger":"trigger","agent":"agent_id","hung_by":"hanging_dispatch_id","cleared_by":"dispatch_id","authorization":"authorized_by_session","schema":"schema_","when":"insight_ts","receipt":"evidence","what_ran":"selectors","scope":"scope"}
+H=json.loads((Path(__file__).parent/"records.json").read_text())
+for r in H:
+    have=M.get(r["key"])
+    if have is None: print("no model to check:",r["key"],[x["name"] for x in r["fields"] if x["standing"] in "RB"]); continue
+    for x in r["fields"]:
+        hit=x["name"] in have or A.get(x["name"]) in have
+        if x["standing"] in "RB" and not hit: print("built, not found by name:",r["key"],x["name"])
+        if x["standing"] in "rP" and hit: print("unbuilt, yet found by name:",r["key"],x["name"],x["standing"])
+print("\n".join(bad) or "no faults"); sys.exit(bool(bad))
