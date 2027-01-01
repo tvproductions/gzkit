@@ -1779,6 +1779,7 @@
         "scope_includes",
         "scope_excludes",
         "assumptions",
+        "done_when",
         "initial_conditions",
         "procedure",
         "test_and_inspection",
@@ -1853,6 +1854,13 @@
           "x-required": "may be empty",
           "x-standing": "ruled-not-built",
           "x-standard": "16326 7.3.1"
+        },
+        "done_when": {
+          "type": "array",
+          "description": "what must be true to close it, beyond every order being closed and accounted for",
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built",
+          "x-standard": "16326 6.2.2"
         },
         "initial_conditions": {
           "type": "string",
@@ -2268,7 +2276,7 @@
             "$ref": "#/$defs/trial"
           },
           "minItems": 1,
-          "description": "its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed*",
+          "description": "its trials, each written out in full as a trial record. Together they show every requirement it binds",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.12"
@@ -2324,7 +2332,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one *(proposed)*",
+          "description": "how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one",
           "x-required": "at the freeze",
           "x-standing": "ruled-built"
         },
@@ -2334,7 +2342,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "the review of its requirements, one by one; of the set as a whole is *proposed*",
+          "description": "the review of its requirements, one by one, and of the set as a whole",
           "x-required": "at the freeze",
           "x-standing": "ruled-built",
           "x-standard": "29148 5.2.6"
@@ -2788,6 +2796,7 @@
         "expected",
         "actual",
         "impact",
+        "risks",
         "similar"
       ],
       "properties": {
@@ -2864,6 +2873,24 @@
           "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.11.6"
         },
+        "risks": {
+          "type": "array",
+          "description": "risks it adds or changes, by id",
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built",
+          "x-standard": "29119-3 8.11.8"
+        },
+        "cause": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the root cause, once known",
+          "x-required": "at `resolved`",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 10.37"
+        },
         "similar": {
           "type": "array",
           "description": "earlier problems like it",
@@ -2912,7 +2939,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "what stops it happening again. Its cause is on the fix",
+          "description": "what stops it happening again",
           "x-required": "at `closed`, when it held the return to service or had happened before",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
@@ -3145,6 +3172,17 @@
           "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.5.3"
         },
+        "emergency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "that the work could not wait, and why",
+          "x-required": "when it could not",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 10.6"
+        },
         "approver": {
           "type": "string",
           "enum": [
@@ -3353,11 +3391,13 @@
             "destructive",
             "scope-change",
             "inspector-deficiency",
-            "operator-decision"
+            "operator-decision",
+            "order-stop"
           ],
           "description": "what stopped it",
           "x-required": "yes",
           "x-standing": "ruled-built",
+          "x-standing-note": "`order-stop` is **not built**",
           "x-standard": "29119-3 7.2.7.14"
         },
         "reason": {
@@ -3691,6 +3731,32 @@
           "if": {
             "properties": {
               "trigger": {
+                "const": "order-stop"
+              }
+            },
+            "required": [
+              "trigger"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "properties": {
+                  "reach": {
+                    "const": "order"
+                  },
+                  "resolver": {
+                    "const": "operator"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "trigger": {
                 "const": "operator-decision"
               }
             },
@@ -3934,6 +4000,32 @@
             "properties": {
               "trigger": {
                 "const": "operator-decision"
+              }
+            },
+            "required": [
+              "trigger"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "properties": {
+                  "answer": {
+                    "enum": [
+                      "operator-ruling",
+                      null
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "trigger": {
+                "const": "order-stop"
               }
             },
             "required": [
@@ -4756,23 +4848,21 @@
           "minLength": 1,
           "description": "what it is to do and decide",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42020 9.4.1"
         },
         "limits": {
           "type": "array",
-          "minItems": 1,
           "description": "what it must not touch, and when to stop",
-          "x-required": "yes",
-          "x-standing": "proposed",
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built",
           "x-standard": "42020 9.4.1"
         },
         "inputs": {
           "type": "array",
-          "minItems": 1,
           "description": "what it is given to read",
-          "x-required": "yes",
-          "x-standing": "proposed"
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built"
         },
         "report": {
           "type": [
@@ -4782,7 +4872,7 @@
           "minLength": 1,
           "description": "what it did, found and did not finish",
           "x-required": "at its end",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "42020 9.4.10"
         },
         "reason": {
@@ -4841,6 +4931,7 @@
         "stage": {
           "type": "string",
           "enum": [
+            "requirements",
             "spec",
             "quality",
             "adversarial",
@@ -4848,7 +4939,8 @@
           ],
           "description": "what it looks for",
           "x-required": "yes",
-          "x-standing": "ruled-built"
+          "x-standing": "ruled-built",
+          "x-standing-note": "`requirements`, the review before the freeze, is **not built**"
         },
         "reviewer": {
           "type": "string",
@@ -4866,8 +4958,9 @@
           "minLength": 1,
           "pattern": "^(?:D-[0-9a-f]{16})$",
           "description": "the dispatch the reviewer came from",
-          "x-required": "when its import names one",
+          "x-required": "yes, except a review by the operator",
           "x-standing": "ruled-built",
+          "x-standing-note": "today only when its import names one",
           "x-standard": "15289 10.17"
         },
         "independence": {
@@ -4877,9 +4970,9 @@
             "model",
             "vendor"
           ],
-          "description": "how far the reviewer is from the work: another agent, another model, or another vendor",
+          "description": "how far the reviewer is from the work: another agent, another model, or another vendor; worked out by `gz` from the two dispatches",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.69, 10.72"
         },
         "check_tier": {
@@ -5119,6 +5212,7 @@
             "properties": {
               "stage": {
                 "enum": [
+                  "requirements",
                   "spec",
                   "quality",
                   "adversarial"
@@ -5251,30 +5345,30 @@
           "minItems": 1,
           "description": "whether the order's record is complete, item by item",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.17"
         },
         "requirements_met": {
           "type": "array",
           "minItems": 1,
-          "description": "whether each requirement has a current proof, and its trials passed on the final code",
+          "description": "whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.17"
         },
         "matches_record": {
           "type": "array",
           "minItems": 1,
-          "description": "whether the files changed are the files allowed, and each change has a task",
+          "description": "whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.17"
         },
         "tags_cleared": {
           "type": "array",
           "description": "whether everything switched off is back on",
           "x-required": "yes, or *none hung*",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         }
       }
     },
@@ -5299,7 +5393,7 @@
           "pattern": "^(?:TRL-\\d{4,}-[a-z][a-z0-9-]*)$",
           "description": "its id",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.3.3"
         },
         "objective": {
@@ -5307,7 +5401,7 @@
           "minLength": 1,
           "description": "what it sets out to show, as a title",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.3.3"
         },
         "shows": {
@@ -5319,7 +5413,7 @@
           "minItems": 1,
           "description": "the requirements it demonstrates, by id; together an order's trials show every case of each",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standing-note": "in this form; that trials show the work is done is ruled",
           "x-standard": "29119-3 8.3.3"
         },
@@ -5328,7 +5422,7 @@
           "minLength": 1,
           "description": "the starting conditions",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.3.3"
         },
         "do": {
@@ -5336,7 +5430,7 @@
           "minLength": 1,
           "description": "what is done, as a person would do it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.3.3"
         },
         "expect": {
@@ -5344,7 +5438,7 @@
           "minLength": 1,
           "description": "what must be seen",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.3.3"
         },
         "where": {
@@ -5378,7 +5472,7 @@
           "pattern": "^(?:TRL-\\d{4,}-[a-z][a-z0-9-]*)$",
           "description": "the trial run",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.10"
         },
         "commit": {
@@ -5386,7 +5480,7 @@
           "minLength": 1,
           "description": "the exact code tried",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.61"
         },
         "where": {
@@ -5394,7 +5488,7 @@
           "minLength": 1,
           "description": "the system and the version of everything it depends on",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.61"
         },
         "saw": {
@@ -5402,7 +5496,7 @@
           "minLength": 1,
           "description": "what was seen, whether it passed or not",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.9"
         },
         "result": {
@@ -5414,7 +5508,7 @@
           ],
           "description": "`passed`, `failed`, or `blocked` when it could not be run",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.9"
         },
         "by": {
@@ -5422,14 +5516,14 @@
           "minLength": 1,
           "description": "who ran it",
           "x-required": "yes",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         },
         "receipt": {
           "type": "string",
           "minLength": 1,
           "description": "the recorded output",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
         }
       }
@@ -5499,7 +5593,7 @@
           "minLength": 1,
           "description": "what it speaks for: which cases, systems and versions",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15026-2 5.3.2"
         },
         "doubt": {
@@ -5507,14 +5601,14 @@
           "minLength": 1,
           "description": "what makes it less than certain",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15026-2 5.3.2"
         },
         "assumes": {
           "type": "array",
           "description": "what it takes to be true",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15026-2 5.3.2"
         }
       }
@@ -5577,7 +5671,7 @@
           "minLength": 1,
           "description": "why it is accepted",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.5.3"
         },
         "effect": {
@@ -5585,7 +5679,7 @@
           "minLength": 1,
           "description": "what a user loses by it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.5.3"
         },
         "duration": {
@@ -5864,7 +5958,7 @@
           "minLength": 1,
           "description": "the page the operator was given, below",
           "x-required": "yes",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         },
         "evidence": {
           "type": "string",
@@ -5880,7 +5974,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "what could still go wrong, in one line; once risk records exist, their ids *(proposed)*",
+          "description": "what could still go wrong, in one line; once risk records exist, their ids",
           "x-required": "proceed, or *none*",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.3"
@@ -6354,7 +6448,7 @@
           "minLength": 1,
           "description": "the system, and the versions of Python and Git",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29119-3 7.2.7.11"
         }
       }

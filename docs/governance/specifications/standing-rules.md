@@ -48,9 +48,9 @@ The floor never moves for it: Gate 5, secrets, personal information, the ledger 
 
 ## Risks
 
-A plan must say how risks are found, sorted and handled (15289 10.52). Ruled 2027-01-01, and not built: each risk has a [record](control.md#risk) naming its type, every place it was found and what answers it, with no scores. The note at the freeze and the remainder at Gate 5 stand as they were (RM 350). Proposed, to make that work:
+A plan must say how risks are found, sorted and handled (15289 10.52). Ruled 2027-01-01, and not built: each risk has a [record](control.md#risk) naming its type, every place it was found and what answers it, with no scores. The note at the freeze and the remainder at Gate 5 stand as they were (RM 350). **Ruled with group 3** (operator, 2027-01-01): anyone in the work may raise a risk, and only the operator accepts one. It stays open until something answers it, it is accepted, or it can no longer happen. If what answered it is removed, it opens again. If it comes true, it becomes a GitHub issue. The Gate 5 page names those that are left. Proposed, to make that work:
 
-- **Anyone in the work may raise one.** It must come from a piece of work. A general worry, such as a change in the AI models, belongs in the product requirements document's assumptions or a decision's consequences.
+- **What may be raised.** It must come from a piece of work. A general worry, such as a change in the AI models, belongs in the product requirements document's assumptions or a decision's consequences.
 - **The freeze note and Gate 5 name risks by id,** so each is written once.
 - **Before a control, decision or requirement is retired,** the risks it answers are listed, since they will be open again.
 - **Each release lists** the risks that nothing answers, and the types that came back.

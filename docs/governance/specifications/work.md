@@ -49,6 +49,7 @@ A container for the orders that build something new.
 | `scope_includes` | what it covers | list | yes | 16326 7.3.1 | **ruled, not built** |
 | `scope_excludes` | what it leaves alone | list | yes | 16326 7.3.1 | **ruled, not built** |
 | `assumptions` | why these orders belong together, and what that takes to be true | list | may be empty | 16326 7.3.1 | **ruled, not built** |
+| `done_when` | what must be true to close it, beyond every order being closed and accounted for | list | or *none* | 16326 6.2.2 | **ruled, not built** |
 | `initial_conditions` | what must be switched off first | text | or `NA` | ours | ruled, built |
 | `procedure` | the plan of its orders | text | or `NA` | 15289 7.3 | ruled, built |
 | `test_and_inspection` | the trials of the package as a whole, if it has any beyond its orders' | text | or `NA` | 15289 10.32 | ruled, built |
@@ -137,14 +138,14 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | **ruled, not built** |
 | `requirements` | the ids it binds: requirements for a work order, fixes for a repair order | list | yes | 15289 10.12 | **ruled, not built** |
 | `tasks` | its tasks, in the order they run | list | may be empty | ours | **ruled, not built** |
-| `trials` | its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed* | list | yes | 15289 10.12 | **ruled, not built** |
+| `trials` | its trials, each written out in full as a trial record. Together they show every requirement it binds | list | yes | 15289 10.12 | **ruled, not built** |
 | `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built** |
 | `assumptions` | what it takes to be true, when the outcome's specification does not already say it | list | may be empty | 16326 7.3.1 | **ruled, not built** |
 | `procedure` | the starting plan, which may change inside the scope | text | or `NA` | 15289 7.3 | ruled, built |
 | `approved_fix` | the cause, what else is touched, the options with their risks, and the one chosen | group | repair order, at the freeze | 14764 6.2.1 | ruled, built |
 | `approach` | for a work order, the ways it could be built, the risk of each, and the one chosen; it may say there was only one sensible way | group | work order, at the freeze | 14764 6.2.1, 15288 6.4.6.3 | **ruled, not built** |
-| `risk_note` | how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one *(proposed)* | text | at the freeze | ours | ruled, built |
-| `review_receipt` | the review of its requirements, one by one; of the set as a whole is *proposed* | id | at the freeze | 29148 5.2.6 | ruled, built |
+| `risk_note` | how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one | text | at the freeze | ours | ruled, built |
+| `review_receipt` | the review of its requirements, one by one, and of the set as a whole | id | at the freeze | 29148 5.2.6 | ruled, built |
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
 | `modules` | the sealed list of files it may change | list | at the freeze | 14764 6.2.7 | ruled, built |
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |

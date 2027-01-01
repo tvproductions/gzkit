@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 50 records and 499 fields: 313 are built, 123 were ruled and never built, and 63 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 50 records and 503 fields: 313 are built, 156 were ruled and never built, and 34 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -122,29 +122,29 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 1 | 0 |
 | [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 4 | 0 |
 | [Feature package](work.md#feature-package-record) | [`FP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/feature_packages.json` | 0 | 8 | 0 |
-| [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 9 | 0 |
+| [Work package](work.md#work-package-record) | [`WP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 10 | 10 | 0 |
 | [Repair package](work.md#repair-package-record) | [`RP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/work_packages.json` | 12 | 5 | 0 |
 | [Return to service package](work.md#return-to-service-package-record) | [`RTS-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/return_to_service.json` | 4 | 2 | 0 |
 | [Order: work order and repair order](work.md#order-work-order-and-repair-order) | [`WO-nnnn-<slug>`, `RO-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/orders.json`; its moves on the ledger | 13 | 9 | 0 |
 | [Task](work.md#task-record) | [`TASK-nnnnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 4 | 0 |
 | [Chore](work.md#chore) | [its slug](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/chores/<slug>/`, and the chore registry | 12 | 0 | 0 |
 | [Chore run](work.md#chore-run) | [its chore and its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `proofs/CHORE-LOG.md` under the chore | 5 | 2 | 0 |
-| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 9 | 0 |
-| [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 3 | 0 |
+| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 11 | 0 |
+| [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 4 | 0 |
 | [Stop](control.md#stop) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 12 | 0 | 0 |
 | [Tag-out line](control.md#tag-out-line) | [`TAG-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 15 | 0 | 0 |
 | [Maintenance record entry](control.md#maintenance-record-entry) | [`ENT-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 1 | 0 |
-| [Dispatch](control.md#dispatch) | [`D-<16 hex>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 1 | 4 |
-| [Review](control.md#review) | [its receipt's digest](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 21 | 0 | 1 |
-| [Final inspection](control.md#final-inspection) | [`<order-id>/final`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 2 | 0 | 4 |
-| [Trial](control.md#trial) | [`TRL-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | written out inside its order; each result on the ledger | 0 | 1 | 6 |
-| [Trial result](control.md#trial-result) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 0 | 7 |
-| [Proof](control.md#proof) | [its id on the ledger](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 5 | 0 | 3 |
-| [Departure](control.md#departure) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package, with the operator's words on the ledger | 7 | 0 | 2 |
+| [Dispatch](control.md#dispatch) | [`D-<16 hex>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 5 | 0 |
+| [Review](control.md#review) | [its receipt's digest](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 21 | 1 | 0 |
+| [Final inspection](control.md#final-inspection) | [`<order-id>/final`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 2 | 4 | 0 |
+| [Trial](control.md#trial) | [`TRL-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | written out inside its order; each result on the ledger | 0 | 7 | 0 |
+| [Trial result](control.md#trial-result) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 7 | 0 |
+| [Proof](control.md#proof) | [its id on the ledger](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 5 | 3 | 0 |
+| [Departure](control.md#departure) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package, with the operator's words on the ledger | 7 | 2 | 0 |
 | [Alteration](control.md#alteration) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package | 3 | 0 | 0 |
 | [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 7 | 0 |
-| [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 0 | 1 |
-| [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 0 | 1 |
+| [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
+| [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 1 | 0 |
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 4 | 3 |
 | [Insight](control.md#insight) | [its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/insights/agent-insights.jsonl`; a hash on the ledger | 8 | 0 | 1 |
 | [Measure](control.md#measure) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/measures.json` *(proposed)* | 0 | 0 | 7 |

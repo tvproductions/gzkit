@@ -17,7 +17,7 @@
 | **Surveillant** | watches, and may ask for a stop | acts unless the operator sends them |
 | **Runtime, `gz`** | refuses a move whose conditions are not met, and writes the ledger | decides anything the operator must |
 
-**Independence.** `gz` refuses a review by the agent named as the builder, and a tag cleared by the dispatch that hung it. **Proposed:** a reviewer or inspector must come from a different dispatch than the builder, which a name cannot dodge, and the record says how far apart they are: a different agent, a different model or a different vendor. The standards ask that the degree of independence be stated (15289 10.69, 10.72).
+**Independence.** `gz` refuses a review by the agent named as the builder, and a tag cleared by the dispatch that hung it. **Ruled, not built** (operator, 2027-01-01): a reviewer or inspector must come from a different dispatch than the builder, which a name cannot dodge, and the record says how far apart they are: a different agent, a different model or a different vendor. The standards ask that the degree of independence be stated (15289 10.69, 10.72).
 
 ## An order, step by step
 
@@ -31,7 +31,7 @@
 | **Commence** | coordinator | start once it is safe | every surface switched off and inspected, or a stated reason for none | the order in work | ruled, built |
 | **Build** | craftsman, repair | make each requirement true | a dispatch | commits, tasks, entries, proofs | ruled, built; one entry for each task is **not built** |
 | **Restore** | craftsman, restoration | put back what was switched off | the work and its dispatch over | cleared tags, each inspected | ruled, built |
-| **Run the trials** | craftsman, restoration *(proposed)* | show it works where it must | the final code | a result for each trial in each place | **ruled, not built** |
+| **Run the trials** | any agent but the builder, or the operator | show it works where it must | the final code | a result for each trial in each place | **ruled, not built** |
 | **Review the work** | reviewer | find what the builder missed | every requirement proved | a review, and findings | ruled, built |
 | **Accept** | `gz`, asked by the coordinator *(proposed)* | say it is ready to be decided | every requirement proved and reviewed; **every trial passed on the final code**; files inside scope; tags cleared or carried | readiness, booked | ruled, built; the trials are **not built** |
 | **Inspect** | inspector | check the record is whole | acceptance | a signature, or findings | ruled, built |
@@ -39,7 +39,7 @@
 
 **Shorter ways.** An opened order may be closed at once: a *terminate*, or a *proceed* on work already landed, inspected for exactly those commits. An order ended by a stopping exit, `reopen` or `terminate`, is accepted without being ready, and may then be closed but never with *proceed*.
 
-**What goes stale, and when.** A proof grows old only when its requirement changes (operator, 2026-12-29). A trial must pass on the final code (operator, 2027-01-01), so a change to the code means they run again. A new version of something a trial ran on does the same *(proposed)*. The final inspection is owed again when a tag moves or the order is sent back.
+**What goes stale, and when.** A proof grows old only when its requirement changes (operator, 2026-12-29). A trial must pass on the final code (operator, 2027-01-01), so a change to the code means they run again. A new version of something a trial ran on before Gate 5 does the same (operator, 2027-01-01). The final inspection is owed again when a tag moves or the order is sent back.
 
 **Going back.** *Continue* returns an accepted order to work under the same freeze. A proof stands until its requirement changes (operator, 2026-12-29 and 2027-01-01), so only a changed requirement is proved again. The trials run again on the final code, a review is booked and a new final inspection is owed, since the earlier ones judged the work sent back. Built, and not yet committed or reviewed; as built it asks for every proof again. Three review rounds remain the limit; then a fresh agent sizes up what is left, once, and the operator rules. **Changing an order at work.** On the operator's words its goal, scope, trials or stops may change while it is being built. Its requirements stay fixed; a new one waits for a new order (operator, 2027-01-01). Not built.
 
@@ -73,7 +73,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | | close | follows from its fixes | every fix holding |
 | Stop | raise | anyone in the work | a trigger |
 | | answer | the one the trigger names, or the operator | evidence |
-| Risk | raise | anyone in the work *(proposed)* | what could go wrong, and where it was found |
+| Risk | raise | anyone in the work | what could go wrong, and where it was found |
 | | answer | whoever adds the control, decision or requirement *(proposed)* | the id of what answers it |
 | | accept | operator, at Gate 5 | the effect, in plain words |
 | Departure | accept | operator | the effect, in plain words |

@@ -26,14 +26,16 @@ Something observed to be wrong, as the person who saw it reports it.
 | `class` | what is wrong: gzkit's behavior, the way work was done, or a record: `behavior`, `process`, `life-cycle-data` | choice | at `classified` | ours | **ruled, not built** |
 | `found` | how it came to light: `reported`, `found-in-work`, `left-broken`, `inspector-rejection`, `check-finding`, `eval-feedback` | choice | at `classified` | ours | **ruled, not built** |
 | `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | **ruled, not built** |
+| `risks` | risks it adds or changes, by id | list | or *none* | 29119-3 8.11.8 | **ruled, not built** |
+| `cause` | the root cause, once known | text | at `resolved` | 15289 10.37 | **ruled, not built** |
 | `similar` | earlier problems like it | list | may be empty | 15289 10.37 | **ruled, not built** |
 | `workaround` | a temporary way round, and when it goes away | text | when there is one | 14764 6.1.6 | **ruled, not built** |
 | `hold` | whether it holds the return to service, or is due by a named event: `blocks-return-to-service`, `due-by-event` | choice | while a return to service package carries it | ours | **ruled, not built** |
 | `due_by` | the event it is due by | text | when due by one | ours | **ruled, not built** |
-| `corrective_action` | what stops it happening again. Its cause is on the fix | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
+| `corrective_action` | what stops it happening again | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
 
-The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. The cause is on each fix, and a risk names the issue it was found in, so the issue holds neither.
+The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.
 
 **A discrepancy is a GitHub issue** (operator, 2026-11-25: *"A: GHI is its record"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.
 
@@ -61,6 +63,7 @@ An approved change to a package or an order.
 | `reason` | why | text | yes | 29148 6.6.2 | **ruled, not built** |
 | `impact` | what else it affects, and which proofs and trials must run again | text | yes | 29148 6.6.2 | **ruled, not built** |
 | `outcome` | approved or refused; a refused request is kept too | choice | yes | 15288 6.3.5.3 | **ruled, not built** |
+| `emergency` | that the work could not wait, and why | text | when it could not | 15289 10.6 | **ruled, not built** |
 | `approver` | the operator, or the coordinator for pen and ink | choice | yes | 29148 6.6.2 | ruled, built |
 | `words` | the operator's words | text | when the operator approves | 29148 6.6.2 | ruled, built |
 | `session` | the maintenance session, which is the coordinator's mark; the operator's words take its place on the other rungs | id | on pen and ink only | ours | ruled, built |
@@ -81,7 +84,7 @@ Work halted until someone named answers.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `holds_on` | what it stops: the order, the surface, or the package | id | yes | 29119-3 7.2.7.14 | ruled, built |
-| `trigger` | what stopped it: `unclear-procedure`, `rework`, `tag-discrepancy`, `surveillance-hold`, `out-of-specification`, `destructive`, `scope-change`, `inspector-deficiency`, `operator-decision` | choice | yes | 29119-3 7.2.7.14 | ruled, built |
+| `trigger` | what stopped it: `unclear-procedure`, `rework`, `tag-discrepancy`, `surveillance-hold`, `out-of-specification`, `destructive`, `scope-change`, `inspector-deficiency`, `operator-decision`, `order-stop` | choice | yes | 29119-3 7.2.7.14 | ruled, built, `order-stop` is **not built** |
 | `reason` | what happened | text | yes | ours | ruled, built |
 | `reach` | the order, the surface or the whole package | choice | yes | ours | ruled, built |
 | `resolver` | who must answer: `coordinator`, `operator`, `inspector` | choice | yes | 29119-3 7.2.7.14 | ruled, built |
@@ -106,8 +109,9 @@ Who answers, how far it reaches and which answers it takes follow from the trigg
 | `scope-change` | the package | operator | `change-order` |
 | `inspector-deficiency` | the order | inspector | `buy-back` |
 | `operator-decision` | the order, or the package when no order is named | operator | `operator-ruling` |
+| `order-stop` | the order | operator | `operator-ruling` |
 
-`pen-and-ink` cites a commit, `rework-done` entries, `tag-corrected` tag events, `change-order` a revision, `accepted-departure` a departure and `buy-back` a review. The rest cite nothing. `escalate` and `remedy-authorized` clear nothing: the stop still stands. An unclear procedure that was escalated is then answered by the operator, with `pen-and-ink` or `change-order`. The operator may lift any stop; a lift is not an answer. `surveillance-resolved` is refused until the surveillant's position is built. An order's own stop has no trigger on this closed list; adding one, `order-stop`, is *proposed*. The standard cited stops testing; using it for all work is an analogy.
+`pen-and-ink` cites a commit, `rework-done` entries, `tag-corrected` tag events, `change-order` a revision, `accepted-departure` a departure and `buy-back` a review. The rest cite nothing. `escalate` and `remedy-authorized` clear nothing: the stop still stands. An unclear procedure that was escalated is then answered by the operator, with `pen-and-ink` or `change-order`. The operator may lift any stop; a lift is not an answer. `surveillance-resolved` is refused until the surveillant's position is built. `order-stop` is one of the order's own `stops`, reached (operator, 2027-01-01); it is not built. The standard cited stops testing; using it for all work is an analogy.
 
 ## Tag-out line
 
@@ -185,10 +189,10 @@ A job handed to an agent, and what came back.
 | `agent` | the agent that claimed it | id | once claimed | ours | ruled, built |
 | `order` | the order it works for | id | yes | ours | ruled, built |
 | `subject` | the requirement, order or inspection point | id | yes | 42020 9.4.1 | ruled, built |
-| `job` | what it is to do and decide | text | yes | 42020 9.4.1 | *proposed* |
-| `limits` | what it must not touch, and when to stop | list | yes | 42020 9.4.1 | *proposed* |
-| `inputs` | what it is given to read | list | yes | ours | *proposed* |
-| `report` | what it did, found and did not finish | text | at its end | 42020 9.4.10 | *proposed* |
+| `job` | what it is to do and decide | text | yes | 42020 9.4.1 | **ruled, not built** |
+| `limits` | what it must not touch, and when to stop | list | or *none* | 42020 9.4.1 | **ruled, not built** |
+| `inputs` | what it is given to read | list | or *none* | ours | **ruled, not built** |
+| `report` | what it did, found and did not finish | text | at its end | 42020 9.4.10 | **ruled, not built** |
 | `reason` | why it was voided, or why one agent works alone | text | when voided, or alone | ours | ruled, built |
 | `landed` | the commits and requirements it is to inspect, on work already landed | group | on landed work | ours | ruled, built |
 
@@ -208,10 +212,10 @@ An independent judgment of work against its requirements.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `order` | the order it judges | id | yes | 15289 10.50 | ruled, built |
-| `stage` | what it looks for: `spec`, `quality`, `adversarial`, `inspection` | choice | yes | ours | ruled, built |
+| `stage` | what it looks for: `requirements`, `spec`, `quality`, `adversarial`, `inspection` | choice | yes | ours | ruled, built, `requirements`, the review before the freeze, is **not built** |
 | `reviewer` | the reviewer's name | id | yes | 15289 10.17 | ruled, built |
-| `dispatch` | the dispatch the reviewer came from | id | when its import names one | 15289 10.17 | ruled, built |
-| `independence` | how far the reviewer is from the work: another agent, another model, or another vendor | choice | yes | 15289 10.69, 10.72 | *proposed* |
+| `dispatch` | the dispatch the reviewer came from | id | yes, except a review by the operator | 15289 10.17 | ruled, built, today only when its import names one |
+| `independence` | how far the reviewer is from the work: another agent, another model, or another vendor; worked out by `gz` from the two dispatches | choice | yes | 15289 10.69, 10.72 | **ruled, not built** |
 | `check_tier` | second person, or inspection; read from the reviewer's dispatch, never typed: `second-person`, `inspection` | choice | yes | 15289 10.17 | ruled, built |
 | `subject` | the exact state of the work it judged | list | yes | 42030 8.3.1 | built |
 | `replay` | what the reviewer ran again | list | may be empty | 42030 8.3.2 | built |
@@ -230,7 +234,7 @@ An independent judgment of work against its requirements.
 | `words` | the operator's words, when they judge it themselves | text | on a review by the operator | 15289 9.2 | ruled, built |
 | `receipt` | the recorded run it came from | id | yes | 15026-2 5.3.2 | ruled, built |
 
-The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. Making it one, with the set judged as a whole, is *proposed*. `gz` already refuses a reviewer whose name is the builder's. *Proposed:* it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.
+The review of the requirements before the freeze is not yet one of these: the freeze holds only its receipt. It becomes one, with the stage `requirements` and the set judged as a whole (operator, 2027-01-01; not built). `gz` already refuses a reviewer whose name is the builder's. **Ruled, not built** (operator, 2027-01-01): it compares their dispatches, which a name cannot dodge, and records what kind of independence the reviewer had. An inspection is this same record, with the stage `inspection`, a `point`, and no requirements.
 
 ## Final inspection
 
@@ -247,12 +251,12 @@ The last check before the operator decides: the record is whole, and the work ma
 |---|---|---|---|---|---|
 | `order` | the order inspected | id | yes | 15289 10.17 | ruled, built |
 | `inspection` | the review record that holds the inspector, the findings and the verdict | id | yes | 15289 10.17 | ruled, built |
-| `record_complete` | whether the order's record is complete, item by item | list | yes | 15289 10.17 | *proposed* |
-| `requirements_met` | whether each requirement has a current proof, and its trials passed on the final code | list | yes | 15289 10.17 | *proposed* |
-| `matches_record` | whether the files changed are the files allowed, and each change has a task | list | yes | 15289 10.17 | *proposed* |
-| `tags_cleared` | whether everything switched off is back on | list | yes, or *none hung* | ours | *proposed* |
+| `record_complete` | whether the order's record is complete, item by item | list | yes | 15289 10.17 | **ruled, not built** |
+| `requirements_met` | whether each requirement has a current proof, and its trials passed on the final code; filled in by `gz` from the order's acceptance | list | yes | 15289 10.17 | **ruled, not built** |
+| `matches_record` | whether the files changed are the files allowed, and each change has a task; filled in by `gz` from the order's acceptance | list | yes | 15289 10.17 | **ruled, not built** |
+| `tags_cleared` | whether everything switched off is back on | list | yes, or *none hung* | ours | **ruled, not built** |
 
-The inspector is ruled to check that the record is complete, the tags cleared and the surfaces restored (K14). Nothing records what they found on each, only the verdict. Writing the four answers down is *proposed*. **What makes a record complete** (proposed): the four parts, the approved fix, a task for each commit, an entry for each task, a proof and trial result for each requirement, the closing review, and every stop and discrepancy answered.
+The inspector is ruled to check that the record is complete, the tags cleared and the surfaces restored (K14). Nothing records what they found on each, only the verdict. The four answers are now written down (operator, 2027-01-01; not built). **What makes a record complete:** the four parts, the approved fix, a task for each commit, an entry for each task, a proof and trial result for each requirement, the closing review, and every stop and discrepancy answered.
 
 ## Trial
 
@@ -267,15 +271,15 @@ The order's own demonstration, in a real setting, that the work is done.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `id` | its id | id | yes | 29119-3 8.3.3 | *proposed* |
-| `objective` | what it sets out to show, as a title | text | yes | 29119-3 8.3.3 | *proposed* |
-| `shows` | the requirements it demonstrates, by id; together an order's trials show every case of each | list | yes | 29119-3 8.3.3 | *proposed*, in this form; that trials show the work is done is ruled |
-| `given` | the starting conditions | text | yes | 29119-3 8.3.3 | *proposed* |
-| `do` | what is done, as a person would do it | text | yes | 29119-3 8.3.3 | *proposed* |
-| `expect` | what must be seen | text | yes | 29119-3 8.3.3 | *proposed* |
+| `id` | its id | id | yes | 29119-3 8.3.3 | **ruled, not built** |
+| `objective` | what it sets out to show, as a title | text | yes | 29119-3 8.3.3 | **ruled, not built** |
+| `shows` | the requirements it demonstrates, by id; together an order's trials show every case of each | list | yes | 29119-3 8.3.3 | **ruled, not built**, in this form; that trials show the work is done is ruled |
+| `given` | the starting conditions | text | yes | 29119-3 8.3.3 | **ruled, not built** |
+| `do` | what is done, as a person would do it | text | yes | 29119-3 8.3.3 | **ruled, not built** |
+| `expect` | what must be seen | text | yes | 29119-3 8.3.3 | **ruled, not built** |
 | `where` | each system, with its versions | list | yes | 29119-3 7.2.7.11 | **ruled, not built** |
 
-**One home (proposed):** the order. The package's *test and inspection* section keeps only a trial of the package as a whole.
+**One home:** the order (operator, 2027-01-01). The package's *test and inspection* section keeps only a trial of the package as a whole.
 
 ## Trial result
 
@@ -290,15 +294,15 @@ What one run of a trial showed, in one place.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `trial` | the trial run | id | yes | 29119-3 8.10 | *proposed* |
-| `commit` | the exact code tried | id | yes | 15289 10.61 | *proposed* |
-| `where` | the system and the version of everything it depends on | text | yes | 15289 10.61 | *proposed* |
-| `saw` | what was seen, whether it passed or not | text | yes | 29119-3 8.9 | *proposed* |
-| `result` | `passed`, `failed`, or `blocked` when it could not be run | choice | yes | 29119-3 8.9 | *proposed* |
-| `by` | who ran it | id | yes | ours | *proposed* |
-| `receipt` | the recorded output | id | yes | 15289 9.3 | *proposed* |
+| `trial` | the trial run | id | yes | 29119-3 8.10 | **ruled, not built** |
+| `commit` | the exact code tried | id | yes | 15289 10.61 | **ruled, not built** |
+| `where` | the system and the version of everything it depends on | text | yes | 15289 10.61 | **ruled, not built** |
+| `saw` | what was seen, whether it passed or not | text | yes | 29119-3 8.9 | **ruled, not built** |
+| `result` | `passed`, `failed`, or `blocked` when it could not be run | choice | yes | 29119-3 8.9 | **ruled, not built** |
+| `by` | who ran it | id | yes | ours | **ruled, not built** |
+| `receipt` | the recorded output | id | yes | 15289 9.3 | **ruled, not built** |
 
-**A trial that cannot be run** (proposed) is `blocked`, never passed. The operator then sends the order back, or records a departure naming the place not shown.
+**A trial that cannot be run** is `blocked`, never passed. The operator then sends the order back, or records a departure naming the place not shown. **The builder does not run the trials** of its own work; another agent does, or the operator (both operator, 2027-01-01).
 
 ## Proof
 
@@ -318,9 +322,9 @@ The evidence that one requirement holds.
 | `what_ran` | the tests or the demonstration | list | yes | 15026-2 5.3.2 | ruled, built |
 | `result` | whether it holds: `SATISFIED`, `UNSATISFIED`, `UNKNOWN` | choice | yes | 15289 9.3 | ruled, built |
 | `receipt` | the recorded output, by receipt id | id | yes | 15026-2 5.3.2 | ruled, built |
-| `scope` | what it speaks for: which cases, systems and versions | text | yes | 15026-2 5.3.2 | *proposed* |
-| `doubt` | what makes it less than certain | text | or *none* | 15026-2 5.3.2 | *proposed* |
-| `assumes` | what it takes to be true | list | may be empty | 15026-2 5.3.2 | *proposed* |
+| `scope` | what it speaks for: which cases, systems and versions | text | yes | 15026-2 5.3.2 | **ruled, not built** |
+| `doubt` | what makes it less than certain | text | or *none* | 15026-2 5.3.2 | **ruled, not built** |
+| `assumes` | what it takes to be true | list | may be empty | 15026-2 5.3.2 | **ruled, not built** |
 
 **Two kinds exist today and are not one record** (contract line 3111): the proof kept for acceptance, which pins a fingerprint of what ran, and the proof on the ledger, which names a commit. This page specifies the one they are to become. A proof grows old only when its requirement changes, never because the code did (operator, 2026-12-29 and 2027-01-01). The acceptance code ignores changed code, as ruled, but it checks a proof against its whole order, so a change to one requirement ages every proof in the order (DSC-0025). Showing that the final code works is the job of the trials.
 
@@ -341,8 +345,8 @@ A shortfall from the specification that the operator accepts.
 | `description` | what will not be met | text | yes | 15288 6.3.5.3 | ruled, built |
 | `requirement` | the requirement it falls short of, when there is one | id | when it falls short of one | 15288 6.3.5.3 | ruled, built |
 | `form` | a deviation before the work, or a waiver after it | choice | yes | 15288 6.3.5.3 | ruled, built |
-| `reason` | why it is accepted | text | yes | 15288 6.3.5.3 | *proposed* |
-| `effect` | what a user loses by it | text | yes | 15288 6.3.5.3 | *proposed* |
+| `reason` | why it is accepted | text | yes | 15288 6.3.5.3 | **ruled, not built** |
+| `effect` | what a user loses by it | text | yes | 15288 6.3.5.3 | **ruled, not built** |
 | `duration` | temporary, or permanent | choice | yes | ours | ruled, built |
 | `clear_by` | the event that ends it | text | when temporary | ours | ruled, built |
 | `words` | the operator's words accepting it | text | yes | 15288 6.3.5.3 | ruled, built |
@@ -370,9 +374,9 @@ Something that could go wrong, where it was found, and what answers it.
 
 - **In the standards:** Risk record (15289 9.3); risk profile (16085 6.4.3.3). **Kind:** record.
 - **Id:** `RSK-nnnn-<slug>` (proposed). **Kept in:** the ledger *(proposed)*.
-- **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` (proposed). One whose answer is retired is open again *(proposed)*.
+- **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` once it can no longer happen. One whose answer is retired is open again.
 - **Approved by:** none to raise one; the operator alone accepts one.
-- **Ends when:** it can no longer happen; one that comes true becomes a GitHub issue *(both proposed)*.
+- **Ends when:** it can no longer happen; one that comes true becomes a GitHub issue.
 - **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -417,9 +421,9 @@ The operator's decision on an order. Only their own words make one.
 | `decision` | proceed, continue, redirect, pause or terminate | choice | yes | 24748-1 4.3.2 | ruled, built |
 | `words` | the operator's words, verbatim | text | yes | 15289 10.3 | ruled, built |
 | `attestor` | `g0` | id | yes | 15289 10.3 | ruled, built |
-| `shown` | the page the operator was given, below | id | yes | ours | *proposed* |
+| `shown` | the page the operator was given, below | id | yes | ours | **ruled, not built** |
 | `evidence` | what justifies it | text | yes | 15289 9.3 | ruled, built |
-| `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids *(proposed)* | text | proceed, or *none* | 15289 9.3 | ruled, built |
+| `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids | text | proceed, or *none* | 15289 9.3 | ruled, built |
 | `unfinished` | what is not done | text | continue | 15289 10.3 | ruled, built |
 | `superseded_by` | the order that replaces this one; a repair order may name a work order | id | redirect | ours | ruled, built |
 | `revisit_condition` | when to come back to it, and who holds it until then | text | pause | ours | ruled, built |
@@ -448,7 +452,7 @@ The recorded output of one command, so that no one has to take a claim on trust.
 | `when` | when it ran | text | yes | 29119-3 8.10.3 | built |
 | `duration` | how long it took | number | yes | ours | built |
 | `output` | the end of what it printed, and whether it was cut short; empty when it printed nothing | text | or empty | 29119-3 8.9.2 | built |
-| `environment` | the system, and the versions of Python and Git | text | yes | 29119-3 7.2.7.11 | *proposed* |
+| `environment` | the system, and the versions of Python and Git | text | yes | 29119-3 7.2.7.11 | **ruled, not built** |
 
 Nothing in a receipt says which system it ran on, so a proof from a Mac reads the same as one from Windows.
 
