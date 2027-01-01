@@ -52,7 +52,15 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 - **One part can hold work of different levels.** Most hooks are marginal or critical, and the few that guard the operator's name are catastrophic. The files an order touches decide.
 - **A part nobody has placed is treated as critical until it is appraised.** It never reads as negligible, which would be a check that did not run.
 
-**Still open,** on the [waiting list](waiting-list.md): whether work of a kind that keeps going wrong is raised a level.
+### When a part keeps going wrong
+
+**Ruled, not built** (operator, 2027-01-01: *"A"*, chosen over raising it automatically and never raising it). The four levels ask how bad one failure would be. IEEE 1012 also asks how likely it is, and this is where that comes in, on evidence:
+
+- **At three failures of one kind on record** in a part, the agent brings it to the operator.
+- **The operator decides** whether the part goes up one level. Nothing goes up by itself.
+- **It comes down only on the operator's word.**
+
+The three is the number already needed before failures may become a rule (RM 345). The [rework limit](control.md#stop) is another thing: it stops one requirement after two repair cycles.
 
 ## Before something is removed
 

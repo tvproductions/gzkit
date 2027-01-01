@@ -71,7 +71,7 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; whether repeated trouble raises a level is next |
+| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; three questions opened again with them are next |
 | 6. Words and limits | on hold until the levels are ruled |
 
 After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
@@ -86,6 +86,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **A part that keeps going wrong can go up a level.** At three failures of one kind the agent brings it to the operator, who decides | *"A"* |
 | 2027-01-01 | **Each part of gzkit has an [integrity level](standing-rules.md#where-each-part-belongs).** A guard gets the level of what it guards, and a part nobody has placed counts as critical | *"yes, approve the placing with the Gate 5 display at critical."* |
 | 2027-01-01 | **Design no longer rides on the handoff.** It lives in the specification, what is missing waits on one list, and a handoff accounts for every item of the last one | *"broad and useful work that we design together is routinely discarded because it doesn't survive a session"*; *"yes, switch gzkit to the airlineops-next handoff way"* |
 | 2027-01-01 | **How hard an order is checked depends on how bad a failure would be:** negligible, marginal, critical or catastrophic, one list of four, on IEEE 1012's own names. Earlier rulings against severity, risk scores and checks during the work are open again, since IEEE 1012 had not been worked in | *"we didn't have IEEE 1012 worked in, so my rulings were premature"*; *"A"*; *"There's 4 things there, so let's make them 4 things."* |

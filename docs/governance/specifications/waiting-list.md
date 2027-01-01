@@ -55,10 +55,7 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 
 ## Being worked out now: integrity levels
 
-**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). Left to settle, one at a time:
-
-1. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
-2. The three questions under *Open again*, above.
+**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle, one at a time: the three questions under *Open again*, above.
 
 ## Loose ends
 
