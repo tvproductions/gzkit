@@ -240,6 +240,8 @@ A kind of work of its own, beside packages and orders (RM § 13.5).
 
 **Ruled, and not in the registry yet:** the hunt for vibe-coded process (operator, 2026-10-25 and 27), which looks for known signs, each from a real case, such as a check with no stated purpose, or a *deferred to* that the other place does not carry; and a review of gzkit's rules when a new model arrives (2026-12-22). **Tests that break code on purpose** run only on settled code (operator, 2026-12-22).
 
+**The sweep** (operator, 2027-01-01; not built) is a chore run between minor releases, over everything that changed since the last one. What it looks for is in [when work is checked](standing-rules.md#when-work-is-checked).
+
 ## Chore run
 
 What one run of a chore found.

@@ -43,17 +43,12 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
-## Open again
+## Being worked out now: IEEE 1012
 
-The operator said on 2027-01-01 that this was ruled too early, since IEEE 1012 had not been worked in. Until ruled again, the specification stays as it is.
+The four levels, the place of each part, and the three questions that were opened again are ruled (2027-01-01), and are in [how hard to check](standing-rules.md#how-hard-to-check). What is left of IEEE 1012:
 
-| Question | Ruled before | When |
-|---|---|---|
-| Are checks made during the work, and not only at its start and end? | Only at the two ends, in drydock | 2026-12 |
-
-## Being worked out now: integrity levels
-
-**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle: the question under *Open again*, above.
+1. Nine of the 13 additions in group 6 draw on it: https://gzkit.org/rulings/group-6-words-and-limits/. The operator has ruled on none of them as an addition, and some now overlap with what is ruled.
+2. Its parts on moving into use and on upkeep were read only in its table of tasks, and not in full.
 
 ## After that: IEEE 730, on quality assurance
 
@@ -94,6 +89,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **Checks made during the work** | It was open again. None during the build. Serious work is asked four questions before it and at the end, and one sweep runs between minor releases. | *“My intention is to run between minor releases.”* | 2027-01-01 | [when work is checked](standing-rules.md#when-work-is-checked) | 2027-01-01 |
 | | **Risks are scored by how likely and how bad they are** | It was open again. A risk says how bad it would be, in one of the four words. How likely it is, is not stored. | *“A”* | 2027-01-01 | [risk](control.md#risk) | 2027-01-01 |
 | | **Problems are graded by how severe they are** | It was open again. A GitHub issue carries one of the four words. How soon it is fixed is not stored. | *“i select A”* | 2027-01-01 | [github issue](control.md#github-issue) | 2027-01-01 |
 | 1 | **Keep what worked, unless you retire it** | A working part of the old process carries over by itself. Dropping one takes your word. This was meant to guide everything that came after. | *“this is a loosening/renaming of the old systems, not abandonment or greenfield”* | 2026-10-30 | [keep what worked](what-it-stands-on.md#keep-what-worked) | 2027-01-01 |

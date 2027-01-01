@@ -73,7 +73,7 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; of three questions opened again with them, checks during the work is left |
+| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; the three questions opened again with them are ruled |
 | 6. Words and limits | on hold until the levels are ruled |
 
 After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
@@ -88,6 +88,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **Nobody checks work while it is being built.** Serious work is asked four questions before the build and at the end, and one sweep runs between minor releases. This is lighter than IEEE 1012 on purpose, because agents do the work | *"it's largely influenced by the true nature of working with agents"*; *"My intention is to run between minor releases."* |
 | 2027-01-01 | **IEEE 730 gets its own evaluation,** once what IEEE 1012 asks for is settled | *"overall we don't want to skip 730"* |
 | 2027-01-01 | **A risk says how bad it would be,** in the same four words. How likely it is, is not stored | *"A"* |
 | 2027-01-01 | **A GitHub issue says how bad it is,** in the same four words. This replaces the ruling of 2026-11-25 against a grade. How soon it is fixed is still not stored | *"i select A"* |

@@ -32,7 +32,7 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 |---|---|---|
 | **Negligible** (1) | appraised, and found not to matter much | the work is appraised, and that is recorded; the requirements and the approach are checked; a change is checked for doing what was planned, for side effects, and for documents that still match |
 | **Marginal** (2) | most faults: annoying, and the largest cause of misalignment | also: each requirement is traced, links to other parts are checked, and a checker reviews the builder's own tests and results |
-| **Critical** (3) | a huge loss of data, such as a repository or a database destroyed; or a false record, such as the ledger saying something passed when it did not | also: a checker writes and runs tests of their own; hazards, risks and security are looked at in each stage; what ships is installed and audited |
+| **Critical** (3) | a huge loss of data, such as a repository or a database destroyed; or a false record, such as the ledger saying something passed when it did not | also: a checker writes and runs tests of their own; hazards, risks and security are looked at [before the build, at the end and in the sweep](#when-work-is-checked); what ships is installed and audited |
 | **Catastrophic** (4) | it cannot be taken back: the operator's personal information getting out, or something decided in the operator's name | also: odd cases, limits, faults and recovery are all covered |
 
 - **Every piece of work is appraised.** *Negligible* is a finding, and not a gap: *"we want to have an outcome of having appraised something"*.
@@ -68,6 +68,22 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 - **A guard gets the level of what it guards** (IEEE 1012, clause 5).
 - **One part can hold work of different levels.** Most hooks are marginal or critical, and the few that guard the operator's name are catastrophic. The files an order touches decide.
 - **A part nobody has placed is treated as critical until it is appraised.** It never reads as negligible, which would be a check that did not run.
+
+### When work is checked
+
+**Ruled, not built** (operator, 2027-01-01: *"yes, that's the arrangement I want But note, it's largely influenced by the true nature of working with agents. I'm sure if there were sensing and sensible human beings involved, the midway checks would be more plausible. My intention is to run between minor releases."*). Four questions are asked. Could this destroy data? Could it write a false record? Could it let something private out? Could it act in the operator's name?
+
+| When | What happens | For |
+|---|---|---|
+| Before the build | the review that already happens also asks the four questions of the plan | critical and catastrophic |
+| During the build | nobody interrupts. The builder still [stops](control.md#stop) before anything destructive | all work |
+| At the end | the one final review asks the four questions of the finished code, before Gate 5 | critical and catastrophic |
+| Between minor releases | one **sweep**, run as a [chore](work.md#chore), over everything that changed since the last one. It asks the four questions, looks at how the pieces work together and for kinds of failure that keep coming back. It fixes what it can, and brings the operator the rest | all work |
+
+- **Why nobody looks during the build.** The work is done by agents. Interrupting one costs more than it finds, and a second agent doubles the work each time, where one sweep does it once (operator, 2027-01-01). With people doing the work, checks midway would make more sense.
+- **Why the sweep is not enough alone.** gzkit is used on the operator's own repositories between releases, so dangerous work gets its first serious look before Gate 5.
+- **Lighter than IEEE 1012, on purpose.** The standard has checking run alongside every stage, building included, and not at its conclusion.
+- **Patch releases have no sweep of their own.** A serious repair still gets its two reviews.
 
 ### When a part keeps going wrong
 
