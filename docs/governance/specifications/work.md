@@ -132,13 +132,13 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id, which also says its kind: `WO-` or `RO-` | id | yes | 15289 9.2 | ruled, built |
-| `goal` | what will work, in one or two sentences. Taking the place of `purpose` is *proposed* | text | yes | 15289 7.3 | **ruled, not built**, for a repair order; *proposed* for a work order |
-| `scope_includes` | what it may change or switch off | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
+| `goal` | what will work, in one or two sentences; stored today as `purpose` | text | yes | 15289 7.3 | **ruled, not built** |
+| `scope_includes` | what it may change or switch off | list | yes | 15289 10.12 | **ruled, not built** |
 | `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | **ruled, not built** |
 | `requirements` | the ids it binds: requirements for a work order, fixes for a repair order | list | yes | 15289 10.12 | **ruled, not built** |
 | `tasks` | its tasks, in the order they run | list | may be empty | ours | **ruled, not built** |
-| `trials` | its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed* | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
-| `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built**, for a repair order; *proposed* for a work order |
+| `trials` | its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed* | list | yes | 15289 10.12 | **ruled, not built** |
+| `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built** |
 | `assumptions` | what it takes to be true, when the outcome's specification does not already say it | list | may be empty | 16326 7.3.1 | **ruled, not built** |
 | `procedure` | the starting plan, which may change inside the scope | text | or `NA` | 15289 7.3 | ruled, built |
 | `approved_fix` | the cause, what else is touched, the options with their risks, and the one chosen | group | repair order, at the freeze | 14764 6.2.1 | ruled, built |
@@ -150,11 +150,11 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |
 | `declared_controls` | the controls it adds or changes | list | at the freeze, may be empty | ours | ruled, built |
 | `no_isolation` | why nothing needed switching off | text | at commencement, when no tag is hung | ours | ruled, built |
-| `carried_tags` | tags still hung, each with the discrepancy that holds it | list | at acceptance, may be empty | ours | ruled, built |
+| `carried_tags` | tags still hung, each with the GitHub issue that holds it | list | at acceptance, may be empty | ours | ruled, built |
 | `readiness` | whether every condition for acceptance was met. An order that a stopping exit ended is accepted without it, and can never then *proceed* | yes/no | at acceptance | ours | ruled, built |
 | `words` | the operator's words at each act that is theirs: opening, and the freeze of a repair order. A work order's freeze refuses them today | text | at each | 15289 9.2 | ruled, built |
 
-The ruling of 2027-01-01 puts goal, scope, trials and stops on every **repair** order before its freeze, and refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).
+Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses acceptance of **any** order until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, commencement and acceptance are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes and who accepts is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).
 
 An example, invented:
 

@@ -557,7 +557,7 @@ package only while the flag is open) and the close of a line repair order.
 | `ADR` | `ADR-nnnn-<slug>`; an edition `ADR-nnnn-nnn`, its file `ADR-nnnn-nnn-<slug>.md` | 4; the edition 3 | ADR | not yet named | W71, W82; RP-6 H5 |
 | `TAG` | `TAG-nnnn-<slug>` | 4 | tag-out line item | the ledger | RP-12 ruling 111; W30 |
 | `ENT` | `ENT-nnnn-<slug>` | 4 | maintenance record entry, one per task | the ledger | RP-12 ruling 169; W30, W37, W50 |
-| `DSC` | `DSC-nnnn-<slug>` | 4 | discrepancy | the ledger | RP-12 ruling 169; W30 |
+| `DSC` | `DSC-nnnn-<slug>` | 4 | discrepancy. *Retired by ruling 2026-11-25* (operator: *"A: GHI is its record"*): a discrepancy is a GitHub issue. The code still writes this record until row 1(d) of the [conceptual model's](../../rnd/conceptual-model.md) disposition map is built | the ledger | RP-12 ruling 169; W30 |
 | `D` | `D-<16 hex>`, a random nonce the runtime mints, never sequential | none | dispatch | the ledger | RP-12 ruling 1; the one named exception to W17 (2026-12-07) |
 
 The `kind` field of a package agrees with its prefix. Git's `vX.Y.Z` tag stays the tooling

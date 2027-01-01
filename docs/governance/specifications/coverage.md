@@ -128,7 +128,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | Knowledge management record | met | insight |
 | Performance control record | not needed | not a service |
 | Personnel skills record | not needed | no staff; dispatches name the model used |
-| Problem record | met | GitHub issue, discrepancy |
+| Problem record | met | GitHub issue |
 | Project authorization record | met | the operator's words opening a package |
 | Quality activity record | met | review, chore run |
 | Release record | **specified** | release record |
@@ -152,7 +152,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | 6.2.5 | Quality management | met | charter, chore |
 | 6.2.6 | Knowledge management | met | insight, ruling, handoff |
 | 6.3.1 | Project planning | met | work package, repair package, order |
-| 6.3.2 | Project assessment and control | met | stop, discrepancy, review |
+| 6.3.2 | Project assessment and control | met | stop, GitHub issue, review |
 | 6.3.3 | Decision management | met | architecture decision, ruling, Gate 5 decision |
 | 6.3.4 | Risk management | **specified** | risk, departure; [standing rules](standing-rules.md#risks) |
 | 6.3.5 | Configuration management | **specified** | baseline, revision, catalog edit, release record, ledger event; [standing rules](standing-rules.md#what-is-under-control) |

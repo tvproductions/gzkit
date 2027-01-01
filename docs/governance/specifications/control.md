@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
-[GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Discrepancy](#discrepancy) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
+[GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
 
 ## GitHub issue
 
@@ -28,9 +28,14 @@ Something observed to be wrong, as the person who saw it reports it.
 | `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | **ruled, not built** |
 | `similar` | earlier problems like it | list | may be empty | 15289 10.37 | **ruled, not built** |
 | `workaround` | a temporary way round, and when it goes away | text | when there is one | 14764 6.1.6 | **ruled, not built** |
+| `hold` | whether it holds the return to service, or is due by a named event: `blocks-return-to-service`, `due-by-event` | choice | while a return to service package carries it | ours | **ruled, not built** |
+| `due_by` | the event it is due by | text | when due by one | ours | **ruled, not built** |
+| `corrective_action` | what stops it happening again. Its cause is on the fix | text | at `closed`, when it held the return to service or had happened before | 15289 9.3 | **ruled, not built** |
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
 
-The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is the discrepancy's grade. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. The cause is on each fix, and a risk names the issue it was found in, so the issue holds neither.
+The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. The cause is on each fix, and a risk names the issue it was found in, so the issue holds neither.
+
+**A discrepancy is a GitHub issue** (operator, 2026-11-25: *"A: GHI is its record"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.
 
 ## Revision
 
@@ -156,37 +161,8 @@ What was done, by whom, and what was measured before and after.
 | `witness` | how that is known | text | yes | ours | ruled, built |
 | `dispatch` | who did it | id | yes | 15289 9.3 | ruled, built |
 | `order` | the order it was done under | id | yes | 15289 9.3 | ruled, built |
-| `discrepancies` | the discrepancies it answers | list | may be empty | 15289 9.3 | ruled, built |
+| `discrepancies` | the discrepancies it answers, each a GitHub issue | list | may be empty | 15289 9.3 | ruled, built |
 | `session` | the maintenance session it was done in | id | while out of service | ours | ruled, built |
-
-## Discrepancy
-
-Something still wrong, that someone must clear.
-
-- **In the standards:** Problem record (15289 9.3). **Kind:** record.
-- **Id:** `DSC-nnnn-<slug>`. **Kept in:** the ledger.
-- **States:** open, then cleared.
-- **Approved by:** none to record one.
-- **Ends when:** cleared on its evidence.
-- **Linked to:** found under an order.
-
-| Field | Holds | Type | Required | Standard | Standing |
-|---|---|---|---|---|---|
-| `id` | its id | id | yes | 15289 9.2 | ruled, built |
-| `description` | what is wrong | text | yes | 15289 9.3 | ruled, built |
-| `grade` | blocks return to service, or due by a named event: `blocks-return-to-service`, `due-by-event` | choice | yes | 15289 9.3 | ruled, built |
-| `due_by` | the event | text | when due by one | ours | ruled, built |
-| `source` | left broken, rejected by an inspector, or found in the work: `left-broken`, `inspector-rejection`, `found-in-work` | choice | yes | ours | ruled, built |
-| `found_by` | on an inspector's line: the inspection point, the review and its finding. On others, the tag or dispatch it came from | group | on an inspector's line | 15289 9.3 | ruled, built |
-| `order` | the order it was found under | id | yes | ours | ruled, built |
-| `evidence` | the entry, tag, issue or inspection that clears it | id | to clear it | 15289 9.3 | ruled, built |
-| `root_cause` | why it happened | text | to clear a blocking or repeated one | 15289 9.3 | ruled, built |
-| `corrective_action` | what stops it happening again | text | to clear a blocking or repeated one | 15289 9.3 | ruled, built |
-| `session` | the maintenance session it was found in | id | while out of service | ours | ruled, built |
-| `recurs` | the earlier insights or issues that show it has happened before | list | to clear it, may be empty | 15289 9.3 | ruled, built |
-| `words` | the operator's words, when they clear it | text | when the operator clears it | 15289 9.3 | ruled, built |
-
-A field for the holder was offered to the operator and not taken (K179), so a line's holder is its order until the handback names one. Nothing checks that the event in `due_by` has come; that is *proposed*. Whether this record or the issue is its home is unsettled in the model (RM 560, 632). A later decision makes the issue the one record of a discrepancy and would retire this one (conceptual model, row 1); it is commissioned and not started.
 
 ## Dispatch
 
@@ -248,7 +224,7 @@ An independent judgment of work against its requirements.
 | `not_covered` | what was not looked at | list | or *none* | 42030 8.3.2 | built |
 | `verdict` | accepted, or refuted | choice | yes | 15289 10.17 | ruled, built |
 | `point` | the inspection point it signs: a hanging, a clearing, a control shown working again, or the final inspection | id | on an inspection | 15289 10.17 | ruled, built |
-| `buy_back` | each discrepancy it accepts as repaired, with cause and corrective action | list | on an inspection, may be empty | 15289 9.3 | ruled, built |
+| `buy_back` | each discrepancy, a GitHub issue, it accepts as repaired, with cause and corrective action | list | on an inspection, may be empty | 15289 9.3 | ruled, built |
 | `stop` | a stop the inspector asks for | group | on an inspection, when needed | 29119-3 7.2.7.14 | ruled, built |
 | `fallback` | why a weaker kind of reviewer was used | text | when one was | 15289 10.69 | built |
 | `words` | the operator's words, when they judge it themselves | text | on a review by the operator | 15289 9.2 | ruled, built |
@@ -564,16 +540,15 @@ One opening of the out-of-service flag, and what is suspended while it is open.
 |---|---|---|---|---|---|
 | `session_id` | its id | id | yes | 15289 9.2 | ruled, built |
 | `reason` | why it was opened | text | yes | 15289 10.31 | ruled, built |
-| `mode` | maintenance, or safe mode: `mx`, `safe` | choice | yes | 15289 10.31 | ruled, built |
 | `rts` | the return to service package it belongs to | id | yes | ours | ruled, built |
-| `contract` | the contract in force, pinned by its hash; the hash moves with each [contract amendment](#contract-amendment) | id | in safe mode | 15289 10.31 | ruled, built |
-| `suspended` | what the contract switches off | text | in safe mode | 29119-3 7.2.7.14 | ruled, built |
-| `exit_conditions` | what must be true to leave | text | in safe mode | 29119-3 7.2.7.14 | ruled, built |
+| `contract` | the contract in force, pinned by its hash; the hash moves with each [contract amendment](#contract-amendment) | id | for an incident | 15289 10.31 | ruled, built |
+| `suspended` | what the contract switches off | text | for an incident | 29119-3 7.2.7.14 | ruled, built |
+| `exit_conditions` | what must be true to leave | text | for an incident | 29119-3 7.2.7.14 | ruled, built |
 | `lease` | how long it runs before the operator renews it | number | yes | ours | ruled, built |
 | `attestor` | `g0` | id | yes | 15289 9.2 | ruled, built |
 | `words` | the operator's words, opening and closing | text | yes | 15289 9.2 | ruled, built |
 
-The lease's renewals and expiries, and a repair of its marker file, are events of their own on the ledger. The testing standard cited is an analogy: it suspends tests, and this suspends safeguards.
+The lease's renewals and expiries, and a repair of its marker file, are events of their own on the ledger. The testing standard cited is an analogy: it suspends tests, and this suspends safeguards. **Out of service is one state** (operator, 2026-11-03: *"These are synonyms for sure, so option A"*), so a session has no mode or level. The code still stores one (GHI #1304). What differs is the reason: an incident has a contract, and a scheduled check has its check level, on the return to service package.
 
 ## Contract amendment
 

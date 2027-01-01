@@ -156,12 +156,6 @@
         "$ref": "#/$defs/maintenance-entry"
       }
     },
-    "discrepancy": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/discrepancy"
-      }
-    },
     "dispatch": {
       "type": "array",
       "items": {
@@ -2225,10 +2219,9 @@
         "goal": {
           "type": "string",
           "minLength": 1,
-          "description": "what will work, in one or two sentences. Taking the place of `purpose` is *proposed*",
+          "description": "what will work, in one or two sentences; stored today as `purpose`",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
-          "x-standing-note": "for a repair order; *proposed* for a work order",
           "x-standard": "15289 7.3"
         },
         "scope_includes": {
@@ -2237,7 +2230,6 @@
           "description": "what it may change or switch off",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
-          "x-standing-note": "for a repair order; *proposed* for a work order",
           "x-standard": "15289 10.12"
         },
         "scope_excludes": {
@@ -2279,7 +2271,6 @@
           "description": "its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed*",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
-          "x-standing-note": "for a repair order; *proposed* for a work order",
           "x-standard": "15289 10.12"
         },
         "stops": {
@@ -2288,7 +2279,6 @@
           "description": "what halts this order until the operator rules; beside the standing stops is this page's reading",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
-          "x-standing-note": "for a repair order; *proposed* for a work order",
           "x-standard": "29119-3 7.2.7.14"
         },
         "assumptions": {
@@ -2403,7 +2393,7 @@
             "array",
             "null"
           ],
-          "description": "tags still hung, each with the discrepancy that holds it",
+          "description": "tags still hung, each with the GitHub issue that holds it",
           "x-required": "at acceptance, may be empty",
           "x-standing": "ruled-built"
         },
@@ -2892,6 +2882,41 @@
           "x-standing": "ruled-not-built",
           "x-standard": "14764 6.1.6"
         },
+        "hold": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "blocks-return-to-service",
+            "due-by-event",
+            null
+          ],
+          "description": "whether it holds the return to service, or is due by a named event",
+          "x-required": "while a return to service package carries it",
+          "x-standing": "ruled-not-built"
+        },
+        "due_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the event it is due by",
+          "x-required": "when due by one",
+          "x-standing": "ruled-not-built"
+        },
+        "corrective_action": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "what stops it happening again. Its cause is on the fix",
+          "x-required": "at `closed`, when it held the return to service or had happened before",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 9.3"
+        },
         "closing": {
           "type": [
             "array",
@@ -2904,6 +2929,61 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "hold": {
+                "const": "due-by-event"
+              }
+            },
+            "required": [
+              "hold"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "required": [
+                  "due_by"
+                ],
+                "properties": {
+                  "due_by": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "hold": {
+                "const": "blocks-return-to-service"
+              }
+            },
+            "required": [
+              "hold"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "properties": {
+                  "due_by": {
+                    "type": [
+                      "null",
+                      "array"
+                    ],
+                    "maxItems": 0
+                  }
+                }
+              }
+            ]
+          }
+        },
         {
           "if": {
             "required": [
@@ -4571,7 +4651,7 @@
         },
         "discrepancies": {
           "type": "array",
-          "description": "the discrepancies it answers",
+          "description": "the discrepancies it answers, each a GitHub issue",
           "x-required": "may be empty",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.3"
@@ -4587,245 +4667,6 @@
           "x-standing": "ruled-built"
         }
       }
-    },
-    "discrepancy": {
-      "title": "Discrepancy",
-      "description": "Something still wrong, that someone must clear.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "description",
-        "grade",
-        "source",
-        "order"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?:DSC-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "its id",
-          "x-required": "yes",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.2"
-        },
-        "description": {
-          "type": "string",
-          "minLength": 1,
-          "description": "what is wrong",
-          "x-required": "yes",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "grade": {
-          "type": "string",
-          "enum": [
-            "blocks-return-to-service",
-            "due-by-event"
-          ],
-          "description": "blocks return to service, or due by a named event",
-          "x-required": "yes",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "due_by": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the event",
-          "x-required": "when due by one",
-          "x-standing": "ruled-built"
-        },
-        "source": {
-          "type": "string",
-          "enum": [
-            "left-broken",
-            "inspector-rejection",
-            "found-in-work"
-          ],
-          "description": "left broken, rejected by an inspector, or found in the work",
-          "x-required": "yes",
-          "x-standing": "ruled-built"
-        },
-        "found_by": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "minProperties": 1,
-          "description": "on an inspector's line: the inspection point, the review and its finding. On others, the tag or dispatch it came from",
-          "x-required": "on an inspector's line",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "order": {
-          "type": "string",
-          "minLength": 1,
-          "pattern": "^(?:WO-\\d{4,}-[a-z][a-z0-9-]*|RO-\\d{4,}-[a-z][a-z0-9-]*)$",
-          "description": "the order it was found under",
-          "x-required": "yes",
-          "x-standing": "ruled-built"
-        },
-        "evidence": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the entry, tag, issue or inspection that clears it",
-          "x-required": "to clear it",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "root_cause": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "why it happened",
-          "x-required": "to clear a blocking or repeated one",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "corrective_action": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "what stops it happening again",
-          "x-required": "to clear a blocking or repeated one",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "session": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the maintenance session it was found in",
-          "x-required": "while out of service",
-          "x-standing": "ruled-built"
-        },
-        "recurs": {
-          "type": [
-            "array",
-            "null"
-          ],
-          "description": "the earlier insights or issues that show it has happened before",
-          "x-required": "to clear it, may be empty",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        },
-        "words": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1,
-          "description": "the operator's words, when they clear it",
-          "x-required": "when the operator clears it",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 9.3"
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "grade": {
-                "const": "due-by-event"
-              }
-            },
-            "required": [
-              "grade"
-            ]
-          },
-          "then": {
-            "allOf": [
-              {
-                "required": [
-                  "due_by"
-                ],
-                "properties": {
-                  "due_by": {
-                    "not": {
-                      "type": "null"
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "grade": {
-                "const": "blocks-return-to-service"
-              }
-            },
-            "required": [
-              "grade"
-            ]
-          },
-          "then": {
-            "allOf": [
-              {
-                "properties": {
-                  "due_by": {
-                    "type": [
-                      "null",
-                      "array"
-                    ],
-                    "maxItems": 0
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "source": {
-                "const": "inspector-rejection"
-              }
-            },
-            "required": [
-              "source"
-            ]
-          },
-          "then": {
-            "allOf": [
-              {
-                "required": [
-                  "found_by"
-                ],
-                "properties": {
-                  "found_by": {
-                    "not": {
-                      "type": "null"
-                    }
-                  }
-                }
-              },
-              {
-                "properties": {
-                  "grade": {
-                    "const": "blocks-return-to-service"
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
     },
     "dispatch": {
       "title": "Dispatch",
@@ -5149,7 +4990,7 @@
             "array",
             "null"
           ],
-          "description": "each discrepancy it accepts as repaired, with cause and corrective action",
+          "description": "each discrepancy, a GitHub issue, it accepts as repaired, with cause and corrective action",
           "x-required": "on an inspection, may be empty",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.3"
@@ -6817,7 +6658,6 @@
       "required": [
         "session_id",
         "reason",
-        "mode",
         "rts",
         "lease",
         "attestor",
@@ -6840,17 +6680,6 @@
           "x-standing": "ruled-built",
           "x-standard": "15289 10.31"
         },
-        "mode": {
-          "type": "string",
-          "enum": [
-            "mx",
-            "safe"
-          ],
-          "description": "maintenance, or safe mode",
-          "x-required": "yes",
-          "x-standing": "ruled-built",
-          "x-standard": "15289 10.31"
-        },
         "rts": {
           "type": "string",
           "minLength": 1,
@@ -6866,7 +6695,7 @@
           ],
           "minLength": 1,
           "description": "the contract in force, pinned by its hash; the hash moves with each [contract amendment](#contract-amendment)",
-          "x-required": "in safe mode",
+          "x-required": "for an incident",
           "x-standing": "ruled-built",
           "x-standard": "15289 10.31"
         },
@@ -6877,7 +6706,7 @@
           ],
           "minLength": 1,
           "description": "what the contract switches off",
-          "x-required": "in safe mode",
+          "x-required": "for an incident",
           "x-standing": "ruled-built",
           "x-standard": "29119-3 7.2.7.14"
         },
@@ -6888,7 +6717,7 @@
           ],
           "minLength": 1,
           "description": "what must be true to leave",
-          "x-required": "in safe mode",
+          "x-required": "for an incident",
           "x-standing": "ruled-built",
           "x-standard": "29119-3 7.2.7.14"
         },
@@ -6918,61 +6747,7 @@
           "x-standing": "ruled-built",
           "x-standard": "15289 9.2"
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "mode": {
-                "const": "safe"
-              }
-            },
-            "required": [
-              "mode"
-            ]
-          },
-          "then": {
-            "allOf": [
-              {
-                "required": [
-                  "contract"
-                ],
-                "properties": {
-                  "contract": {
-                    "not": {
-                      "type": "null"
-                    }
-                  }
-                }
-              },
-              {
-                "required": [
-                  "suspended"
-                ],
-                "properties": {
-                  "suspended": {
-                    "not": {
-                      "type": "null"
-                    }
-                  }
-                }
-              },
-              {
-                "required": [
-                  "exit_conditions"
-                ],
-                "properties": {
-                  "exit_conditions": {
-                    "not": {
-                      "type": "null"
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        }
-      ]
+      }
     },
     "contract-amendment": {
       "title": "Contract amendment",

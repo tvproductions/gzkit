@@ -56,12 +56,12 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 51 kinds of record and 510 fields.
+The [specification](README.md) covers 50 kinds of record and 499 fields.
 
 | Standing | Fields |
 |---|---|
-| Built | 327 |
-| Ruled by the operator, not built | 120 |
+| Built | 313 |
+| Ruled by the operator, not built | 123 |
 | Proposed, waiting for a ruling | 63 |
 
 It is being ruled in six groups:

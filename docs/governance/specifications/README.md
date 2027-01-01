@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 510 fields: 327 are built, 120 were ruled and never built, and 63 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 50 records and 499 fields: 313 are built, 123 were ruled and never built, and 63 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -129,12 +129,11 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Task](work.md#task-record) | [`TASK-nnnnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 4 | 0 |
 | [Chore](work.md#chore) | [its slug](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/chores/<slug>/`, and the chore registry | 12 | 0 | 0 |
 | [Chore run](work.md#chore-run) | [its chore and its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `proofs/CHORE-LOG.md` under the chore | 5 | 2 | 0 |
-| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 6 | 0 |
+| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 9 | 0 |
 | [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 3 | 0 |
 | [Stop](control.md#stop) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 12 | 0 | 0 |
 | [Tag-out line](control.md#tag-out-line) | [`TAG-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 15 | 0 | 0 |
 | [Maintenance record entry](control.md#maintenance-record-entry) | [`ENT-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 1 | 0 |
-| [Discrepancy](control.md#discrepancy) | [`DSC-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 13 | 0 | 0 |
 | [Dispatch](control.md#dispatch) | [`D-<16 hex>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 9 | 1 | 4 |
 | [Review](control.md#review) | [its receipt's digest](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 21 | 0 | 1 |
 | [Final inspection](control.md#final-inspection) | [`<order-id>/final`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 2 | 0 | 4 |
@@ -149,7 +148,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 4 | 3 |
 | [Insight](control.md#insight) | [its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/insights/agent-insights.jsonl`; a hash on the ledger | 8 | 0 | 1 |
 | [Measure](control.md#measure) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/measures.json` *(proposed)* | 0 | 0 | 7 |
-| [Maintenance session](control.md#maintenance-session) | [a random id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger, and `.gzkit/mx.json` while open | 10 | 0 | 0 |
+| [Maintenance session](control.md#maintenance-session) | [a random id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger, and `.gzkit/mx.json` while open | 9 | 0 | 0 |
 | [Contract amendment](control.md#contract-amendment) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 7 | 0 | 1 |
 | [Ledger correction](control.md#ledger-correction) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 7 | 0 | 0 |
 | [Control list entry](control.md#control-list-entry) | [the control's name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | one list, derived from declarations beside each control | 0 | 10 | 0 |
