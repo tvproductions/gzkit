@@ -61,8 +61,8 @@ The [specification](README.md) covers 50 kinds of record and 504 fields.
 | Standing | Fields |
 |---|---|
 | Built | 313 |
-| Ruled by the operator, not built | 176 |
-| Proposed, waiting for a ruling | 15 |
+| Ruled by the operator, not built | 191 |
+| Proposed, waiting for a ruling | 0 |
 
 It is being ruled in six groups:
 
@@ -72,8 +72,8 @@ It is being ruled in six groups:
 | 2. Work and change | ruled |
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
-| 5. Learning and record keeping | **waiting for the operator** |
-| 6. Words and limits | waiting |
+| 5. Learning and record keeping | ruled |
+| 6. Words and limits | **waiting for the operator** |
 
 After that: build what is ruled, pass the sea trial, and return to service.
 
@@ -83,6 +83,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **A ruling shows whether it was carried out**, and keeps the question with the answer. A reviewer may approve a requirement's wording; only the operator its meaning | *"approve"* (group 5) |
 | 2027-01-01 | **Nothing a user relies on goes without warning.** A retirement covers one thing a user would miss, names the promises it ends, and is announced in an earlier release | *"yes, approve group 4 with that granularity and the added link"* |
 | 2027-01-01 | **Fields are dropped from use, not from tidiness.** What the standards suggested stays in until real work shows it is not needed. Four fields dropped earlier the same day went back. The agent that builds does not run its own trials | *"yes, keep all 29 and put the group 2 fields back"* |
 | 2027-01-01 | **An order can change while it is being built**, except for its requirements. A repair that becomes a new feature hands over to a work order. A risk names every place it was found, including GitHub issues | *"yes, approve group 2 with the drops and the risk change"* |

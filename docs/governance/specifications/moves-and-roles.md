@@ -62,7 +62,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | | reopen | operator | the requirements to unlock, and why; it returns to `designing` |
 | | block, defer | operator | a reason, and when it is looked at again |
 | | withdraw | operator | their words; never after release |
-| Requirement, fix | edit | the coordinator makes it; who approves is not ruled | not yet bound; wording only, never its meaning |
+| Requirement, fix | edit | the coordinator makes it; a reviewer approves it | not yet bound; wording only, with the reason. A new meaning is a new requirement, and the operator's |
 | | supersede | operator's order, by a new one | the requirement it replaces |
 | Architecture decision | approve an edition | operator, apart from any other approval | the edition named, and its text pinned by its hash |
 | | retire | operator | the reason, and what replaces it |

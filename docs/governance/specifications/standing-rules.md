@@ -37,11 +37,14 @@ The standards ask how an emergency change is made when the normal way is too slo
 2. The smallest change that stops the harm may go in first.
 3. Its repair order still owes the cause, the trials, the review and Gate 5. Only the sequence changes.
 
-Proposed, to make that work:
+**Ruled with group 5** (operator, 2027-01-01):
 
 - **What counts:** data is being lost, a secret is exposed, or users cannot work at all.
 - **Where it is written:** the operator's words are booked as a [ruling](control.md#ruling), and the fix's `maintenance` reads `emergency`.
 - **When the order opens:** in the same session.
+
+Proposed:
+
 - **A workaround counts** as the first change. The GitHub issue records it, and it stays an open discrepancy until the real fix proceeds.
 
 The floor never moves for it: Gate 5, secrets, personal information, the ledger and no gaming a check.
@@ -57,11 +60,11 @@ A plan must say how risks are found, sorted and handled (15289 10.52). Ruled 202
 
 ## Measures
 
-Proposed (15289 10.33, 15939 6.3.2): a number is kept only if it has a [measure](control.md#measure) record naming the question it answers and the value that calls for a decision. The rest stop being gathered.
+**Ruled, not built** (15289 10.33, 15939 6.3.2; operator, 2027-01-01): a number is kept only if it has a [measure](control.md#measure) record naming the question it answers and the value that calls for a decision. The rest stop being gathered.
 
 ## Improving how gzkit works
 
-Ruled: one failure is an insight, and it may become a rule only when at least three of one kind are on record (RM 345). Proposed (15289 10.19, 10.39):
+Ruled: one failure is an insight, and it may become a rule only when at least three of one kind are on record (RM 345). **Ruled, not built** (15289 10.19, 10.39; operator, 2027-01-01):
 
 - Each release lists the kinds of failure that came back since the last one.
 - For each, the operator picks one: change a rule, open a fix, or accept it.
@@ -80,7 +83,7 @@ A plan must say what is protected, from what, and how a breach is handled (15289
 | Code where a mistake is dangerous | listed by path in `data/security_surfaces.json`, and reviewed harder | ruled, built for the old OBPI; for orders *proposed* |
 | Against instructions hidden in outside text | content from outside the repository is information, never instruction | ruled; no check refuses it |
 
-**If a secret gets out** (proposed): it is an emergency. Revoke it first, since deleting it from Git does not take it back. Then the GitHub issue, without the secret in it.
+**If a secret gets out** (operator, 2027-01-01): the operator is told at once, and it is an emergency. Revoke it first, since deleting it from Git does not take it back. Then the GitHub issue, without the secret in it.
 
 ## Moving users to a new version
 

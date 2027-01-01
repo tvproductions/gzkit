@@ -475,13 +475,13 @@ A decision by the operator that is not about architecture.
 | `verbatim` | whether the text is the operator's own words | yes/no | yes | 15289 9.3 | **ruled, not built** |
 | `words` | the operator's words, verbatim; kept today inside the text | text | yes | 15289 9.3 | built |
 | `source` | where it was taken | id | yes | 15289 9.2 | built |
-| `question` | what was asked | text | yes | 15288 6.3.3.3 | *proposed* |
-| `options` | the choices put, with the one recommended | list | may be empty | 15288 6.3.3.3 | *proposed* |
+| `question` | what was asked | text | yes | 15288 6.3.3.3 | **ruled, not built** |
+| `options` | the choices put, with the one recommended | list | may be empty | 15288 6.3.3.3 | **ruled, not built** |
 | `decides` | the record it decides | id | yes | ours | **ruled, not built** |
 | `replaces` | the earlier ruling it reverses | id | when it reverses one | ours | **ruled, not built** |
-| `outstanding` | what must be done because of it, and where that is tracked | list | or *none* | 15289 9.3 | *proposed* |
+| `outstanding` | what must be done because of it, and where that is tracked | list | or *none* | 15289 9.3 | **ruled, not built** |
 
-A typed decision event on the ledger, holding `kind`, `verbatim`, `decides` and `replaces`, is ruled and commissioned, and not built (conceptual model, 2026-12-06). Until it is, over 3,000 rulings read as equally in force. `outstanding` is proposed here: without it, nothing shows which rulings were never built.
+A typed decision event on the ledger, holding `kind`, `verbatim`, `decides` and `replaces`, is ruled and commissioned, and not built (conceptual model, 2026-12-06). Until it is, over 3,000 rulings read as equally in force. `outstanding` is for the same reason: without it, nothing shows which rulings were never built. It, `question` and `options` are owed on each new ruling (operator, 2027-01-01).
 
 ## Insight
 
@@ -504,14 +504,14 @@ Something learned, kept so that it is not learned twice.
 | `next_action` | what should be done about it | text | no | 15289 9.3 | built |
 | `source` | whose words they are, the operator's or an agent's; on the ledger's pointer to it | choice | yes | 15289 9.2 | ruled, built |
 | `supersedes` | the earlier one it replaces; on the ledger's pointer to it | id | when it replaces one | 15289 9.3 | ruled, built |
-| `led_to` | the rule, fix or requirement that came of it, or why none did | text | once acted on | 15289 10.39 | *proposed* |
+| `led_to` | the rule, fix or requirement that came of it, or why none did | text | once acted on | 15289 10.39 | **ruled, not built** |
 
 ## Measure
 
 One number gzkit keeps, and the decision it is for.
 
 - **In the standards:** Measure and its information need (15939 6.3.2.3, 6.3.2.4.3). **Kind:** specification.
-- **Id:** its name. **Kept in:** `data/measures.json` *(proposed)*.
+- **Id:** its name. **Kept in:** `data/measures.json`.
 - **States:** in use, then dropped.
 - **Approved by:** operator.
 - **Ends when:** its question no longer matters, or nothing was ever decided on it.
@@ -519,15 +519,15 @@ One number gzkit keeps, and the decision it is for.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `name` | its name | text | yes | 15939 6.3.2.4.3 | *proposed* |
-| `question` | the question it answers, and who asks it | text | yes | 15939 6.3.2.3 | *proposed* |
-| `definition` | how it is worked out, and its unit | text | yes | 15939 6.3.2.4.3 | *proposed* |
-| `source` | where the numbers come from, and how they are gathered | text | yes | 15939 6.3.2.4.3 | *proposed* |
-| `act_when` | the value that calls for a decision, and what that decision is | text | yes | 15288 6.3.7.3 | *proposed* |
-| `read_at` | when it is read: a release, the exit, or a chore's run | text | yes | 15939 6.3.3.3 | *proposed* |
-| `reading` | the last value, its date, and what was decided | group | once read | 15939 6.3.3.4 | *proposed* |
+| `name` | its name | text | yes | 15939 6.3.2.4.3 | **ruled, not built** |
+| `question` | the question it answers, and who asks it | text | yes | 15939 6.3.2.3 | **ruled, not built** |
+| `definition` | how it is worked out, and its unit | text | yes | 15939 6.3.2.4.3 | **ruled, not built** |
+| `source` | where the numbers come from, and how they are gathered | text | yes | 15939 6.3.2.4.3 | **ruled, not built** |
+| `act_when` | the value that calls for a decision, and what that decision is | text | yes | 15288 6.3.7.3 | **ruled, not built** |
+| `read_at` | when it is read: a release, the exit, or a chore's run | text | yes | 15939 6.3.3.3 | **ruled, not built** |
+| `reading` | the last value, its date, and what was decided | group | once read | 15939 6.3.3.4 | **ruled, not built** |
 
-**Proposed whole.** One that has decided nothing by the next release is dropped. The first to keep would be the one the operator already asks: how many of their acts each delivered outcome costs.
+**Ruled, not built** (operator, 2027-01-01). One that has decided nothing by the next release is put to the operator to drop. The first to keep: how many of the operator's acts each delivered outcome costs.
 
 ## Maintenance session
 
@@ -574,9 +574,9 @@ One approved change to the contract a period out of service runs under.
 | `suspended` | what it now switches off | text | yes | ours | ruled, built |
 | `exit_conditions` | what must now be true to leave | text | yes | ours | ruled, built |
 | `commit` | the commit that made it | id | when committed | 29148 6.6.2 | ruled, built |
-| `words` | the operator's words allowing it | text | yes | 15289 9.2 | *proposed* |
+| `words` | the operator's words allowing it | text | yes | 15289 9.2 | **ruled, not built** |
 
-331 are on the ledger. None holds the operator's words, though the contract changes only on them.
+331 are on the ledger. None holds the operator's words, though the contract changes only on them. Each new one will; the old stay as they are (operator, 2027-01-01).
 
 ## Ledger correction
 
@@ -646,7 +646,7 @@ A role in the work: what it must do, and what it may do.
 | `authority` | what it may do, and no one else | text | yes | 15289 7.3 | **ruled, not built** |
 | `responsibility` | what it answers for | text | yes | 15289 7.3 | **ruled, not built** |
 | `personas` | the personas that may fill it | list | yes | ours | **ruled, not built** |
-| `independent_of` | the positions it may not share with, on the same work | list | may be empty | 15289 10.72 | *proposed* |
+| `independent_of` | the positions it may not share with, on the same work | list | may be empty | 15289 10.72 | **ruled, not built** |
 
 **Ruled, not built** (RM 727). [Moves and roles](moves-and-roles.md) says what those who act on an order do. *Captain*, *crew* and *orchestrating session* are ruled positions with no move of their own there.
 
@@ -657,7 +657,7 @@ One change to a stored requirement or outcome.
 - **In the standards:** Change to a requirement with its version and reason (29148 6.6.2). **Kind:** record.
 - **Id:** its ledger event. **Kept in:** the ledger.
 - **States:** none; it is a record of an event.
-- **Approved by:** whoever it names; no ruling says who may.
+- **Approved by:** a reviewer, for wording; the operator alone, for meaning, which is a new requirement.
 - **Ends when:** never changed.
 - **Linked to:** changes one catalog record.
 
@@ -668,8 +668,8 @@ One change to a stored requirement or outcome.
 | `before` | what it said | any | or empty | 29148 6.6.2 | ruled, built |
 | `after` | what it says | any | or empty | 29148 6.6.2 | ruled, built |
 | `editor` | who made it | id | yes | 15289 9.2 | ruled, built |
-| `approver` | who approved it. Who may is not ruled: most name an independent reviewer | id | yes | 29148 6.6.2 | ruled, built |
-| `reason` | why | text | yes | 29148 6.6.2 | *proposed* |
+| `approver` | who approved it: a reviewer may approve a change of wording (operator, 2027-01-01) | id | yes | 29148 6.6.2 | ruled, built |
+| `reason` | why | text | yes | 29148 6.6.2 | **ruled, not built** |
 
 A requirement already bound is never edited; a new one supersedes it. Four fields of an outcome stay editable after that: `owner`, `depends_on`, `governed_by` and `feature`.
 
@@ -689,8 +689,8 @@ The envelope every event on the ledger has in common.
 | `event` | what kind of thing happened | choice | yes | 15289 9.2 | ruled, built |
 | `id` | the record it happened to | id | yes | 15289 9.2 | ruled, built |
 | `ts` | when | text | yes | 15289 9.2 | ruled, built |
-| `parent` | the record above it | id | when there is one | 15289 9.2 | ruled, built |
+| `parent` | the catalog record above it; work and releases name nothing above them | id | when there is one | 15289 9.2 | ruled, built |
 | `schema` | the version of the format | text | yes | 15289 9.2 | built |
-| `actor` | the session or dispatch that wrote it | id | yes | 15289 9.2 | *proposed* |
+| `actor` | the session or dispatch that wrote it | id | yes | 15289 9.2 | **ruled, not built** |
 
-15289 9.2 asks who issued each record. Some events say and many do not, so `actor` is proposed for all. An event is never edited; a mistake is answered by a [ledger correction](#ledger-correction).
+15289 9.2 asks who issued each record. Some events say and many do not, so every event is to carry `actor` (operator, 2027-01-01). An event is never edited; a mistake is answered by a [ledger correction](#ledger-correction).

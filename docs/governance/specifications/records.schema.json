@@ -6526,14 +6526,14 @@
           "minLength": 1,
           "description": "what was asked",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.3.3"
         },
         "options": {
           "type": "array",
           "description": "the choices put, with the one recommended",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.3.3"
         },
         "decides": {
@@ -6557,7 +6557,7 @@
           "type": "array",
           "description": "what must be done because of it, and where that is tracked",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
         }
       }
@@ -6664,7 +6664,7 @@
           "minLength": 1,
           "description": "the rule, fix or requirement that came of it, or why none did",
           "x-required": "once acted on",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.39"
         }
       }
@@ -6688,7 +6688,7 @@
           "minLength": 1,
           "description": "its name",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.2.4.3"
         },
         "question": {
@@ -6696,7 +6696,7 @@
           "minLength": 1,
           "description": "the question it answers, and who asks it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.2.3"
         },
         "definition": {
@@ -6704,7 +6704,7 @@
           "minLength": 1,
           "description": "how it is worked out, and its unit",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.2.4.3"
         },
         "source": {
@@ -6712,7 +6712,7 @@
           "minLength": 1,
           "description": "where the numbers come from, and how they are gathered",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.2.4.3"
         },
         "act_when": {
@@ -6720,7 +6720,7 @@
           "minLength": 1,
           "description": "the value that calls for a decision, and what that decision is",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15288 6.3.7.3"
         },
         "read_at": {
@@ -6728,7 +6728,7 @@
           "minLength": 1,
           "description": "when it is read: a release, the exit, or a chore's run",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.3.3"
         },
         "reading": {
@@ -6739,7 +6739,7 @@
           "minProperties": 1,
           "description": "the last value, its date, and what was decided",
           "x-required": "once read",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15939 6.3.3.4"
         }
       }
@@ -6919,7 +6919,7 @@
           "minLength": 1,
           "description": "the operator's words allowing it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
         }
       }
@@ -7188,7 +7188,7 @@
           "type": "array",
           "description": "the positions it may not share with, on the same work",
           "x-required": "may be empty",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.72"
         }
       }
@@ -7247,7 +7247,7 @@
         "approver": {
           "type": "string",
           "minLength": 1,
-          "description": "who approved it. Who may is not ruled: most name an independent reviewer",
+          "description": "who approved it: a reviewer may approve a change of wording (operator, 2027-01-01)",
           "x-required": "yes",
           "x-standing": "ruled-built",
           "x-standard": "29148 6.6.2"
@@ -7257,7 +7257,7 @@
           "minLength": 1,
           "description": "why",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "29148 6.6.2"
         }
       }
@@ -7305,7 +7305,7 @@
             "null"
           ],
           "minLength": 1,
-          "description": "the record above it",
+          "description": "the catalog record above it; work and releases name nothing above them",
           "x-required": "when there is one",
           "x-standing": "ruled-built",
           "x-standard": "15289 9.2"
@@ -7323,7 +7323,7 @@
           "minLength": 1,
           "description": "the session or dispatch that wrote it",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
         }
       }

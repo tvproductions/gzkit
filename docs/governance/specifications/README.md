@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 50 records and 504 fields: 313 are built, 176 were ruled and never built, and 15 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 50 records and 504 fields: 313 are built, 191 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -145,16 +145,16 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 7 | 0 |
 | [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
 | [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 1 | 0 |
-| [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 4 | 3 |
-| [Insight](control.md#insight) | [its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/insights/agent-insights.jsonl`; a hash on the ledger | 8 | 0 | 1 |
-| [Measure](control.md#measure) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/measures.json` *(proposed)* | 0 | 0 | 7 |
+| [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 7 | 0 |
+| [Insight](control.md#insight) | [its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/insights/agent-insights.jsonl`; a hash on the ledger | 8 | 1 | 0 |
+| [Measure](control.md#measure) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/measures.json` | 0 | 7 | 0 |
 | [Maintenance session](control.md#maintenance-session) | [a random id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger, and `.gzkit/mx.json` while open | 9 | 0 | 0 |
-| [Contract amendment](control.md#contract-amendment) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 7 | 0 | 1 |
+| [Contract amendment](control.md#contract-amendment) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 7 | 1 | 0 |
 | [Ledger correction](control.md#ledger-correction) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 7 | 0 | 0 |
 | [Control list entry](control.md#control-list-entry) | [the control's name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | one list, derived from declarations beside each control | 0 | 10 | 0 |
-| [Position](control.md#position) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the positions record, beside the glossary | 0 | 6 | 1 |
-| [Catalog edit](control.md#catalog-edit) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 6 | 0 | 1 |
-| [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 0 | 1 |
+| [Position](control.md#position) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the positions record, beside the glossary | 0 | 7 | 0 |
+| [Catalog edit](control.md#catalog-edit) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 6 | 1 | 0 |
+| [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 1 | 0 |
 | [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 13 | 0 |
 | [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 11 | 0 |
 | [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 10 | 0 |
