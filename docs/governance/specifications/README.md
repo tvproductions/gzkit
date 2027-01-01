@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 528 fields: 313 are built, 215 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 529 fields: 313 are built, 216 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -144,7 +144,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Proof](control.md#proof) | [its id on the ledger](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 5 | 4 | 0 |
 | [Departure](control.md#departure) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package, with the operator's words on the ledger | 7 | 2 | 0 |
 | [Alteration](control.md#alteration) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package | 3 | 0 | 0 |
-| [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 7 | 0 |
+| [Risk](control.md#risk) | [`RSK-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger *(proposed)* | 0 | 8 | 0 |
 | [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
 | [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 2 | 0 |
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 9 | 0 |

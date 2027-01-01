@@ -396,6 +396,7 @@ Something that could go wrong, where it was found, and what answers it.
 | `id` | its id | id | yes | 15289 9.2 | **ruled, not built** |
 | `risk` | what could go wrong | text | yes | 16085 6.4.3.3 | **ruled, not built** |
 | `effect` | what that would do | text | yes | 16085 6.4.3.3 | **ruled, not built** |
+| `severity` | how bad it would be, in the same four words as the integrity levels: `negligible`, `marginal`, `critical`, `catastrophic` | choice | yes | 16085 6.4.3.3 | **ruled, not built** |
 | `type` | what would be harmed most: `record`, `user-work`, `secret`, `authority` | choice | yes | 15289 10.52 | **ruled, not built** |
 | `found_in` | every place it was found: an order, a package, a release, a decision or a GitHub issue | list | yes | 15289 9.3 | **ruled, not built** |
 | `answered_by` | the controls, decisions or requirements that answer it, by id | list | when something does | 16085 6.4.3.3 | **ruled, not built** |
@@ -410,11 +411,13 @@ Ruled 2027-01-01 (operator: *"yes, add the risk record in that form"*), and not 
 | `secret` | something private gets out |
 | `authority` | something is decided that was the operator's to decide |
 
-A risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. That stands on scores: risks now have a register, without them.
+A risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. Risks now have a register, and no number is kept on any of them.
+
+**How bad, and not how likely** (operator, 2027-01-01: *"A"*, chosen over scoring both and over words alone). `severity` is one of the [four levels](standing-rules.md#how-hard-to-check), so the Gate 5 page can show the worst first. IEEE 1012 and 16085 also ask how likely a risk is. That would be an agent's guess that looks like a measurement, so it is not stored. Likelihood comes from evidence instead: a part with [three failures of one kind](standing-rules.md#when-a-part-keeps-going-wrong) on record is brought to the operator.
 
 **The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?
 
-**Left out on purpose:** likelihood, severity and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.
+**Left out on purpose:** likelihood and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.
 
 ## Gate 5 decision
 

@@ -45,16 +45,21 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 
 ## Open again
 
-The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012 had not been worked in. Until ruled again, the specification stays as it is.
+The operator said on 2027-01-01 that this was ruled too early, since IEEE 1012 had not been worked in. Until ruled again, the specification stays as it is.
 
 | Question | Ruled before | When |
 |---|---|---|
-| Are risks scored by how likely and how bad they are? | No scores | 2027-01-01 |
 | Are checks made during the work, and not only at its start and end? | Only at the two ends, in drydock | 2026-12 |
 
 ## Being worked out now: integrity levels
 
-**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle, one at a time: the two questions left under *Open again*, above.
+**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle: the question under *Open again*, above.
+
+## After that: IEEE 730, on quality assurance
+
+The operator, 2027-01-01: *“I don't think we've evaluated the applicability or opportunities from IEEE 730, so we'll want to do that as well, not before we close out any needs for IEEE 1012, but overall we don't want to skip 730.”*
+
+It is to say, for each thing IEEE 730-2026 asks for, whether it applies to gzkit, what gzkit already does, and what it could gain. An agent read the standard against these pages, and six of the 13 additions in group 6 draw on it. That is not the evaluation, and the operator has ruled on none of the six.
 
 ## Loose ends
 
@@ -89,6 +94,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **Risks are scored by how likely and how bad they are** | It was open again. A risk says how bad it would be, in one of the four words. How likely it is, is not stored. | *“A”* | 2027-01-01 | [risk](control.md#risk) | 2027-01-01 |
 | | **Problems are graded by how severe they are** | It was open again. A GitHub issue carries one of the four words. How soon it is fixed is not stored. | *“i select A”* | 2027-01-01 | [github issue](control.md#github-issue) | 2027-01-01 |
 | 1 | **Keep what worked, unless you retire it** | A working part of the old process carries over by itself. Dropping one takes your word. This was meant to guide everything that came after. | *“this is a loosening/renaming of the old systems, not abandonment or greenfield”* | 2026-10-30 | [keep what worked](what-it-stands-on.md#keep-what-worked) | 2027-01-01 |
 | 3 | **Your command doctrine** | Seven lines of command and ten articles, which you ratified as gzkit's constitution. | *“ratify Part 0”*; *“I am in search of binding/bounding doctrine for gzkit to hold me and agents to account”* | 2026-10-08 to 10 | [the doctrine above this specification](what-it-stands-on.md#the-doctrine-above-this-specification) | 2027-01-01 |

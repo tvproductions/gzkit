@@ -3824,6 +3824,20 @@
     "standing": "r"
    },
    {
+    "name": "severity",
+    "holds": "how bad it would be, in the same four words as the integrity levels",
+    "type": "choice",
+    "required": "yes",
+    "standard": "16085 6.4.3.3",
+    "standing": "r",
+    "values": [
+     "negligible",
+     "marginal",
+     "critical",
+     "catastrophic"
+    ]
+   },
+   {
     "name": "type",
     "holds": "what would be harmed most",
     "type": "choice",
@@ -3865,7 +3879,7 @@
   "states": "worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` once it can no longer happen. One whose answer is retired is open again",
   "closes": "it can no longer happen; one that comes true becomes a GitHub issue",
   "links": "found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*",
-  "notes": "Ruled 2027-01-01 (operator: *\"yes, add the risk record in that form\"*), and not built. The types, ruled the same day (operator: *\"do this: I recommend starting with the four. Adding a type later takes only a ruling from you.\"*):\n\n| Type | What is harmed |\n|---|---|\n| `record` | what gzkit says happened is wrong or lost |\n| `user-work` | someone's work is broken, lost or blocked |\n| `secret` | something private gets out |\n| `authority` | something is decided that was the operator's to decide |\n\nA risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. That stands on scores: risks now have a register, without them.\n\n**The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?\n\n**Left out on purpose:** likelihood, severity and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.",
+  "notes": "Ruled 2027-01-01 (operator: *\"yes, add the risk record in that form\"*), and not built. The types, ruled the same day (operator: *\"do this: I recommend starting with the four. Adding a type later takes only a ruling from you.\"*):\n\n| Type | What is harmed |\n|---|---|\n| `record` | what gzkit says happened is wrong or lost |\n| `user-work` | someone's work is broken, lost or blocked |\n| `secret` | something private gets out |\n| `authority` | something is decided that was the operator's to decide |\n\nA risk gets one type. Another is added only by a ruling. RM 350 says *no scored register*. Risks now have a register, and no number is kept on any of them.\n\n**How bad, and not how likely** (operator, 2027-01-01: *\"A\"*, chosen over scoring both and over words alone). `severity` is one of the [four levels](standing-rules.md#how-hard-to-check), so the Gate 5 page can show the worst first. IEEE 1012 and 16085 also ask how likely a risk is. That would be an agent's guess that looks like a measurement, so it is not stored. Likelihood comes from evidence instead: a part with [three failures of one kind](standing-rules.md#when-a-part-keeps-going-wrong) on record is brought to the operator.\n\n**The risk is the reason; what answers it is what gets tested.** A control has its self-test, a requirement its proof, and a decision its follow-up. So the risk itself is not measured or watched. That leaves three questions the record can answer: why does this control exist, which risks does nothing answer, and which types keep coming back?\n\n**Left out on purpose:** likelihood and limits, which 16085 6.4.3.3 and 15289 9.3 list. gzkit has no honest way to measure them. 16085 6.4.5.4 asks for a risk accepted above a limit to be watched; gzkit sets no limits, and an accepted risk that nothing answers is not watched.",
   "example": null,
   "type": "record",
   "approve": "none to raise one; the operator alone accepts one"

@@ -5963,6 +5963,7 @@
         "id",
         "risk",
         "effect",
+        "severity",
         "type",
         "found_in"
       ],
@@ -5988,6 +5989,19 @@
           "type": "string",
           "minLength": 1,
           "description": "what that would do",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built",
+          "x-standard": "16085 6.4.3.3"
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "negligible",
+            "marginal",
+            "critical",
+            "catastrophic"
+          ],
+          "description": "how bad it would be, in the same four words as the integrity levels",
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "16085 6.4.3.3"
