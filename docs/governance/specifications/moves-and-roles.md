@@ -41,6 +41,8 @@
 
 **What goes stale, and when.** A proof grows old only when its requirement changes (operator, 2026-12-29). A trial must pass on the final code (operator, 2027-01-01), so a change to the code means they run again. A new version of something a trial ran on before Gate 5 does the same (operator, 2027-01-01). The final inspection is owed again when a tag moves or the order is sent back.
 
+**Which release.** An order checks the state of its release (operator, 2026-11-27). `gz` shows the release that will carry it when it commences and again before Gate 5, and warns when no open one will. It does not stop the order (operator, 2027-01-01; not built).
+
 **Going back.** *Continue* returns an accepted order to work under the same freeze. A proof stands until its requirement changes (operator, 2026-12-29 and 2027-01-01), so only a changed requirement is proved again. The trials run again on the final code, a review is booked and a new final inspection is owed, since the earlier ones judged the work sent back. Built, and not yet committed or reviewed; as built it asks for every proof again. Three review rounds remain the limit; then a fresh agent sizes up what is left, once, and the operator rules. **Changing an order at work.** On the operator's words its goal, scope, trials or stops may change while it is being built. Its requirements stay fixed; a new one waits for a new order (operator, 2027-01-01). Not built.
 
 **When a repair becomes a new feature.** The operator closes the repair order as *redirect*, naming the work order that takes over, so nothing done is lost (operator, 2027-01-01). Not built: today a redirect must name an order in the same package.
@@ -82,8 +84,8 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | Control list entry | accept | inspector; operator when its setting is below its role's default | a passed self-test, and the control seen to refuse |
 | Return to service | return | operator | what the contract's exit lists, every tag cleared, the handback approved. A package whose remaining lines are all due later stays open to hold them |
 | Release package | change contents | operator | the release still open |
-| | close | operator | the full suite passed, and known errors listed *(listing is proposed)* |
-| Retirement | announce, retire | operator *(proposed)* | a replacement or *none*, and users told first |
+| | close | operator | the full suite passed, and seen by the operator: the known problems, the shortfalls accepted and the risks nothing answers |
+| Retirement | announce, retire | operator | a replacement or *none*, what becomes of its old records, the risks it was guarding against, and users told in an earlier release than the one that removes it |
 
 ## Normal service
 

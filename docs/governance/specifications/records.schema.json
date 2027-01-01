@@ -7361,7 +7361,7 @@
           "minLength": 1,
           "description": "what this version is for",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 7.3"
         },
         "outcomes": {
@@ -7424,28 +7424,27 @@
           "minLength": 1,
           "description": "how it is tried before it ships; the full suite must pass",
           "x-required": "yes",
-          "x-standing": "proposed",
-          "x-standing-note": "as a field; that the full suite must pass first is ruled",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
         },
         "known_errors": {
           "type": "array",
           "description": "open problems it will ship with",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
         },
         "accepted": {
           "type": "array",
           "description": "departures and accepted risks it will ship with",
           "x-required": "or *none*",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         },
         "risks": {
           "type": "array",
           "description": "risks found in shipping it, by id",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
         },
         "back_out": {
@@ -7453,7 +7452,7 @@
           "minLength": 1,
           "description": "how a user returns to the version before",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.47"
         },
         "migration": {
@@ -7461,7 +7460,7 @@
           "minLength": 1,
           "description": "what a user must do to keep old records readable, or that nothing is needed",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.65, 10.66"
         }
       }
@@ -7541,14 +7540,14 @@
           "minLength": 1,
           "description": "what is different for a user",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.68"
         },
         "known_errors": {
           "type": "array",
           "description": "problems shipped, with any way round",
           "x-required": "or *none*",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
         },
         "files": {
@@ -7556,7 +7555,7 @@
           "minItems": 1,
           "description": "each file released, with its checksum",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "32675 6.3.5.3"
         },
         "evidence": {
@@ -7607,7 +7606,7 @@
     },
     "retirement": {
       "title": "Retirement record",
-      "description": "Something taken out of service for good: what, why, and what to use in its place.",
+      "description": "Something a user could rely on, taken out of service for good: what, why, and what to use in its place.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -7615,6 +7614,7 @@
         "subject",
         "reason",
         "replacement",
+        "ends",
         "notice",
         "last_version",
         "kept",
@@ -7627,15 +7627,15 @@
           "pattern": "^(?:RET-\\d{4,}-[a-z][a-z0-9-]*)$",
           "description": "its id",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
         },
         "subject": {
           "type": "string",
           "minLength": 1,
-          "description": "what is retired: a command, a record kind or a file format. Never an outcome",
+          "description": "the one thing a user could rely on that goes away: a feature, a command or option, an API or file format in its old form, a kind of record, or support for something. Never a release, and never an outcome",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.3"
         },
         "reason": {
@@ -7643,7 +7643,7 @@
           "minLength": 1,
           "description": "why",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.68"
         },
         "replacement": {
@@ -7651,15 +7651,26 @@
           "minLength": 1,
           "description": "what to use, or *none*",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "14764 7.2.4"
+        },
+        "ends": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:OUT-\\d{4,}-[a-z][a-z0-9-]*|REQ-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the promises it ends, by id: outcomes and requirements",
+          "x-required": "or *none*",
+          "x-standing": "ruled-not-built",
+          "x-standard": "29148 6.6.2"
         },
         "notice": {
           "type": "string",
           "minLength": 1,
           "description": "when users were told, and where",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 10.68"
         },
         "last_version": {
@@ -7667,7 +7678,7 @@
           "minLength": 1,
           "description": "the last version that has it",
           "x-required": "yes",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         },
         "release": {
           "type": [
@@ -7678,14 +7689,14 @@
           "pattern": "^(?:GZ-\\d+\\.\\d+\\.\\d+-[a-z][a-z0-9-]*)$",
           "description": "the release that removes it",
           "x-required": "once retired",
-          "x-standing": "proposed"
+          "x-standing": "ruled-not-built"
         },
         "kept": {
           "type": "string",
           "minLength": 1,
           "description": "what of its records is kept, where, and how it is still read",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "12207 6.4.14.3"
         },
         "words": {
@@ -7693,7 +7704,7 @@
           "minLength": 1,
           "description": "the operator's words",
           "x-required": "yes",
-          "x-standing": "proposed",
+          "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
         }
       }

@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 50 records and 503 fields: 313 are built, 156 were ruled and never built, and 34 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 50 records and 504 fields: 313 are built, 176 were ruled and never built, and 15 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -155,7 +155,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Position](control.md#position) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the positions record, beside the glossary | 0 | 6 | 1 |
 | [Catalog edit](control.md#catalog-edit) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 6 | 0 | 1 |
 | [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 0 | 1 |
-| [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 6 | 7 |
-| [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 8 | 3 |
-| [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 0 | 9 |
+| [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 13 | 0 |
+| [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 11 | 0 |
+| [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>` (proposed)](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 10 | 0 |
 | [Baseline](release.md#baseline) | [the id of the act that fixed it](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 0 | 0 |

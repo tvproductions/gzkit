@@ -56,13 +56,13 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 50 kinds of record and 503 fields.
+The [specification](README.md) covers 50 kinds of record and 504 fields.
 
 | Standing | Fields |
 |---|---|
 | Built | 313 |
-| Ruled by the operator, not built | 156 |
-| Proposed, waiting for a ruling | 34 |
+| Ruled by the operator, not built | 176 |
+| Proposed, waiting for a ruling | 15 |
 
 It is being ruled in six groups:
 
@@ -71,8 +71,8 @@ It is being ruled in six groups:
 | 1. What must be true | ruled |
 | 2. Work and change | ruled |
 | 3. Showing it works | ruled |
-| 4. Release and retirement | **waiting for the operator** |
-| 5. Learning and record keeping | waiting |
+| 4. Release and retirement | ruled |
+| 5. Learning and record keeping | **next** |
 | 6. Words and limits | waiting |
 
 After that: build what is ruled, pass the sea trial, and return to service.
@@ -83,6 +83,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **Nothing a user relies on goes without warning.** A retirement covers one thing a user would miss, names the promises it ends, and is announced in an earlier release | *"yes, approve group 4 with that granularity and the added link"* |
 | 2027-01-01 | **Fields are dropped from use, not from tidiness.** What the standards suggested stays in until real work shows it is not needed. Four fields dropped earlier the same day went back. The agent that builds does not run its own trials | *"yes, keep all 29 and put the group 2 fields back"* |
 | 2027-01-01 | **An order can change while it is being built**, except for its requirements. A repair that becomes a new feature hands over to a work order. A risk names every place it was found, including GitHub issues | *"yes, approve group 2 with the drops and the risk change"* |
 | 2027-01-01 | **Links run from the top down.** A package lists its orders. The catalog keeps its own links, since its entries never move. The records had each order naming its package. That was approved in passing on 2026-11-05, as one clause of another question, and never put as a choice | *"things up top list the things down below, and the atomic things can actually live independently if needed"*; *"leave the catalog's links as they are"* |

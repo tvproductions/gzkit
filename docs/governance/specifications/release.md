@@ -20,18 +20,18 @@ What one version will carry, and how it will be judged fit to ship.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id, which carries the version | id | yes | 15289 10.47 | **ruled, not built** |
-| `goal` | what this version is for | text | yes | 15289 7.3 | *proposed* |
+| `goal` | what this version is for | text | yes | 15289 7.3 | **ruled, not built** |
 | `outcomes` | the outcomes it carries | list | yes, or repairs | 15289 10.47 | **ruled, not built** |
 | `work_packages` | the work packages it carries; one can be moved to a later release whole | list | may be empty | ours | **ruled, not built** |
 | `repairs` | the repair packages it carries | list | yes, or outcomes | 15289 10.47 | **ruled, not built** |
 | `orders` | finished work orders of packages not yet closed | list | may be empty | 15289 10.47 | **ruled, not built** |
 | `pull_order` | the order the operator wants them in | list | may be empty | ours | **ruled, not built** |
-| `verification` | how it is tried before it ships; the full suite must pass | text | yes | 15289 10.47 | *proposed*, as a field; that the full suite must pass first is ruled |
-| `known_errors` | open problems it will ship with | list | or *none* | 15289 10.47 | *proposed* |
-| `accepted` | departures and accepted risks it will ship with | list | or *none* | ours | *proposed* |
-| `risks` | risks found in shipping it, by id | list | or *none* | 15289 10.47 | *proposed* |
-| `back_out` | how a user returns to the version before | text | yes | 15289 10.47 | *proposed* |
-| `migration` | what a user must do to keep old records readable, or that nothing is needed | text | yes | 15289 10.65, 10.66 | *proposed* |
+| `verification` | how it is tried before it ships; the full suite must pass | text | yes | 15289 10.47 | **ruled, not built** |
+| `known_errors` | open problems it will ship with | list | or *none* | 15289 10.47 | **ruled, not built** |
+| `accepted` | departures and accepted risks it will ship with | list | or *none* | ours | **ruled, not built** |
+| `risks` | risks found in shipping it, by id | list | or *none* | 15289 10.47 | **ruled, not built** |
+| `back_out` | how a user returns to the version before | text | yes | 15289 10.47 | **ruled, not built** |
+| `migration` | what a user must do to keep old records readable, or that nothing is needed | text | yes | 15289 10.65, 10.66 | **ruled, not built** |
 
 **The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.
 
@@ -54,9 +54,9 @@ What was shipped, exactly.
 | `outcomes` | the outcomes shipped | list | yes, or repairs | 15289 9.3 | **ruled, not built** |
 | `repairs` | the repairs shipped | list | yes, or outcomes | 15289 9.3 | **ruled, not built** |
 | `delivered_by` | the closed packages, completed orders and issues that delivered them | list | yes | 15289 9.3 | **ruled, not built** |
-| `changes` | what is different for a user | text | yes | 15289 10.68 | *proposed* |
-| `known_errors` | problems shipped, with any way round | list | or *none* | 15289 9.3 | *proposed* |
-| `files` | each file released, with its checksum | list | yes | 32675 6.3.5.3 | *proposed* |
+| `changes` | what is different for a user | text | yes | 15289 10.68 | **ruled, not built** |
+| `known_errors` | problems shipped, with any way round | list | or *none* | 15289 9.3 | **ruled, not built** |
+| `files` | each file released, with its checksum | list | yes | 32675 6.3.5.3 | **ruled, not built** |
 | `evidence` | the full test run and the trials | list | yes | 15289 9.3 | **ruled, not built** |
 | `words` | the operator's words | text | yes | 15288 6.3.5.3 | **ruled, not built** |
 
@@ -64,28 +64,40 @@ What was shipped, exactly.
 
 ## Retirement record
 
-Something taken out of service for good: what, why, and what to use in its place.
+Something a user could rely on, taken out of service for good: what, why, and what to use in its place.
 
 - **In the standards:** Disposal record (15289 9.3); user notification (15289 10.68); disposal (14764 7.2.4, 12207 6.4.14.3). **Kind:** record and notice.
 - **Id:** `RET-nnnn-<slug>` (proposed). **Kept in:** the ledger.
 - **States:** announced, then retired.
 - **Approved by:** operator.
 - **Ends when:** the release that removes it.
-- **Linked to:** names what replaces it; shipped by a release.
+- **Linked to:** names what replaces it and the promises it ends; shipped by a release.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
-| `id` | its id | id | yes | 15289 9.2 | *proposed* |
-| `subject` | what is retired: a command, a record kind or a file format. Never an outcome | id | yes | 15289 9.3 | *proposed* |
-| `reason` | why | text | yes | 15289 10.68 | *proposed* |
-| `replacement` | what to use, or *none* | text | yes | 14764 7.2.4 | *proposed* |
-| `notice` | when users were told, and where | text | yes | 15289 10.68 | *proposed* |
-| `last_version` | the last version that has it | id | yes | ours | *proposed* |
-| `release` | the release that removes it | id | once retired | ours | *proposed* |
-| `kept` | what of its records is kept, where, and how it is still read | text | yes | 12207 6.4.14.3 | *proposed* |
-| `words` | the operator's words | text | yes | 15289 9.2 | *proposed* |
+| `id` | its id | id | yes | 15289 9.2 | **ruled, not built** |
+| `subject` | the one thing a user could rely on that goes away: a feature, a command or option, an API or file format in its old form, a kind of record, or support for something. Never a release, and never an outcome | id | yes | 15289 9.3 | **ruled, not built** |
+| `reason` | why | text | yes | 15289 10.68 | **ruled, not built** |
+| `replacement` | what to use, or *none* | text | yes | 14764 7.2.4 | **ruled, not built** |
+| `ends` | the promises it ends, by id: outcomes and requirements | list | or *none* | 29148 6.6.2 | **ruled, not built** |
+| `notice` | when users were told, and where | text | yes | 15289 10.68 | **ruled, not built** |
+| `last_version` | the last version that has it | id | yes | ours | **ruled, not built** |
+| `release` | the release that removes it | id | once retired | ours | **ruled, not built** |
+| `kept` | what of its records is kept, where, and how it is still read | text | yes | 12207 6.4.14.3 | **ruled, not built** |
+| `words` | the operator's words | text | yes | 15289 9.2 | **ruled, not built** |
 
-**Proposed whole.** Decisions, outcomes and chores record their own end. Nothing does for a command, a record kind or a file format, and retiring the OBPI at step 8 is the first that needs it. Retiring behavior already shipped is a new outcome, by ruling.
+Ruled 2027-01-01, and not built (operator: *"yes, approve group 4 with that granularity and the added link"*). **One record covers the smallest thing a user could rely on and would miss.** Several share one only when they have the same replacement and leave in the same release.
+
+| What changes | A retirement record? |
+|---|---|
+| A feature, command or option is removed | yes |
+| An API or file format changes so that old use breaks | yes: the old form is retired, and the new form is its replacement |
+| Support ends for something, such as a Python version or an operating system | yes |
+| An API gains something and old use still works | no; the release's `changes` say it |
+| Code is rewritten inside, and nobody outside can tell | no |
+| A requirement is replaced, and users see no difference | no; the catalog records it |
+
+The catalog records the change of promise, and this records what the user loses; `ends` joins the two. Retiring behavior already shipped is a new outcome, by ruling. Decisions, outcomes and chores record their own end. The OBPI is the first to need this, with two records: the `gz obpi` commands, and OBPI briefs, which stop being written and stay readable.
 
 ## Baseline
 

@@ -52,7 +52,7 @@ A plan must say how risks are found, sorted and handled (15289 10.52). Ruled 202
 
 - **What may be raised.** It must come from a piece of work. A general worry, such as a change in the AI models, belongs in the product requirements document's assumptions or a decision's consequences.
 - **The freeze note and Gate 5 name risks by id,** so each is written once.
-- **Before a control, decision or requirement is retired,** the risks it answers are listed, since they will be open again.
+- **Before a control or decision is retired,** the risks it answers are listed, since they will be open again. For what a user relies on, this is ruled (group 4).
 - **Each release lists** the risks that nothing answers, and the types that came back.
 
 ## Measures
@@ -84,7 +84,7 @@ A plan must say what is protected, from what, and how a breach is handled (15289
 
 ## Moving users to a new version
 
-Proposed (15289 10.65, 10.66): each release says what a user must do, or that nothing is needed. `gz upgrade` does the files it can. Old records stay readable in the new version, or the release says which are not and how to keep them. A user is told before something is [retired](release.md#retirement-record), never after.
+**Ruled, not built** (15289 10.65, 10.66; operator, 2027-01-01): each release says what a user must do, or that nothing is needed, what is still wrong with it, and how to return to the version before, or that it cannot be done. `gz upgrade` does the files it can. Old records stay readable in the new version, or the release says which are not and how to keep them. A user is told in an earlier release than the one that [retires](release.md#retirement-record) something.
 
 ## How long things are kept
 
