@@ -149,7 +149,7 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
 | `modules` | the sealed list of files it may change | list | at the freeze | 14764 6.2.7 | ruled, built |
 | `touches` | the parts of the system it touches, worked out from its files | list | at the freeze | ours | **ruled, not built** |
-| `level` | how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches: `negligible`, `marginal`, `critical`, `catastrophic` | choice | at the freeze | ours | **ruled, not built** |
+| `level` | how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches or, in a repair, of any issue it answers: `negligible`, `marginal`, `critical`, `catastrophic` | choice | at the freeze | ours | **ruled, not built** |
 | `approved_alterations` | the planned changes of shape it may make | list | at the freeze, may be empty | 14764 6.2.7 | ruled, built |
 | `declared_controls` | the controls it adds or changes | list | at the freeze, may be empty | ours | ruled, built |
 | `no_isolation` | why nothing needed switching off | text | at commencement, when no tag is hung | ours | ruled, built |

@@ -2402,7 +2402,7 @@
             "catastrophic",
             null
           ],
-          "description": "how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches",
+          "description": "how bad a failure in it would be, and so how hard it is checked: the highest level of any part it touches or, in a repair, of any issue it answers",
           "x-required": "at the freeze",
           "x-standing": "ruled-not-built"
         },
@@ -2945,6 +2945,23 @@
           "x-standing": "ruled-not-built",
           "x-standard": "29119-3 8.11.6"
         },
+        "severity": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "negligible",
+            "marginal",
+            "critical",
+            "catastrophic",
+            null
+          ],
+          "description": "how bad this failure is, in the same four words as the integrity levels",
+          "x-required": "at `classified`",
+          "x-standing": "ruled-not-built",
+          "x-standard": "29119-3 8.11.6; 1012 12.8.2"
+        },
         "risks": {
           "type": "array",
           "description": "risks it adds or changes, by id",
@@ -3132,6 +3149,18 @@
                 ],
                 "properties": {
                   "found": {
+                    "not": {
+                      "type": "null"
+                    }
+                  }
+                }
+              },
+              {
+                "required": [
+                  "severity"
+                ],
+                "properties": {
+                  "severity": {
                     "not": {
                       "type": "null"
                     }

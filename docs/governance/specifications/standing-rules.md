@@ -36,7 +36,7 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 | **Catastrophic** (4) | it cannot be taken back: the operator's personal information getting out, or something decided in the operator's name | also: odd cases, limits, faults and recovery are all covered |
 
 - **Every piece of work is appraised.** *Negligible* is a finding, and not a gap: *"we want to have an outcome of having appraised something"*.
-- **An order takes the highest level of any part it touches.** A level is looked at again as the work goes on, and never lowered without the operator's word.
+- **An order takes the highest level of any part it touches,** and a repair also that of any [issue](control.md#github-issue) it answers, if higher. A level is looked at again as the work goes on, and never lowered without the operator's word.
 - **No level skips the operator** (rejected 2026-09-22). The level stands beside the lane, which says whether something others rely on changes (2026-10-07).
 - **Nothing ruled for every order is taken away by a low level.** Every order has trials, and the builder does not run them.
 

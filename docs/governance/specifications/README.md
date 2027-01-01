@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 527 fields: 313 are built, 214 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 528 fields: 313 are built, 215 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -87,7 +87,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 | ISO/IEC/IEEE 15026-2:2022 | what evidence must say |
 | ISO/IEC/IEEE 32675:2022, 24748-1:2024, 24774:2021, 24765:2017, 15939:2017 | releases, decision gates, describing a move, words, measures |
 
-**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). These pages were written before that was settled, so nothing here cites them yet.
+**Two more may be used like the rest:** IEEE 1012-2024, on verification, and IEEE 730-2026, on quality assurance. gzkit is not an AI system, so their notice on AI systems does not bar it (operator, 2027-01-01). IEEE 1012 is the base for [how hard to check](standing-rules.md#how-hard-to-check). What IEEE 730 adds is in group 6, and waits for the operator.
 
 **What was left out on purpose.** The standards also ask plans for budgets, staffing, training and schedules, and contracts for price and disputes. gzkit serves one operator with agents, and a token budget is not a plan's budget, so none is asked for. [Coverage](coverage.md) gives the reason for each document not needed.
 
@@ -131,7 +131,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Task](work.md#task-record) | [`TASK-nnnnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 4 | 4 | 0 |
 | [Chore](work.md#chore) | [its slug](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/chores/<slug>/`, and the chore registry | 12 | 0 | 0 |
 | [Chore run](work.md#chore-run) | [its chore and its time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger, one event for each run (operator, 2026-10-07); `proofs/CHORE-LOG.md` stays as the readable copy. Built in the log alone | 5 | 2 | 0 |
-| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 15 | 0 |
+| [GitHub issue](control.md#github-issue) | [the GitHub issue number](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | GitHub | 4 | 16 | 0 |
 | [Revision](control.md#revision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 4 | 0 |
 | [Stop](control.md#stop) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 12 | 0 | 0 |
 | [Tag-out line](control.md#tag-out-line) | [`TAG-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 15 | 0 | 0 |

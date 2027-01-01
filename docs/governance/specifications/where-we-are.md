@@ -56,12 +56,12 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 51 kinds of record and 527 fields.
+The [specification](README.md) covers 51 kinds of record and 528 fields.
 
 | Standing | Fields |
 |---|---|
 | Built | 313 |
-| Ruled by the operator, not built | 214 |
+| Ruled by the operator, not built | 215 |
 | Proposed, waiting for a ruling | 0 |
 
 It is being ruled in six groups:
@@ -73,7 +73,7 @@ It is being ruled in six groups:
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
 | 5. Learning and record keeping | ruled |
-| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; three questions opened again with them are next |
+| Integrity levels, from IEEE 1012 | the four are ruled, and each part is placed; of three questions opened again with them, two are left |
 | 6. Words and limits | on hold until the levels are ruled |
 
 After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
@@ -88,6 +88,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **A GitHub issue says how bad it is,** in the same four words. This replaces the ruling of 2026-11-25 against a grade. How soon it is fixed is still not stored | *"i select A"* |
 | 2027-01-01 | **A part that keeps going wrong can go up a level.** At three failures of one kind the agent brings it to the operator, who decides | *"A"* |
 | 2027-01-01 | **Each part of gzkit has an [integrity level](standing-rules.md#where-each-part-belongs).** A guard gets the level of what it guards, and a part nobody has placed counts as critical | *"yes, approve the placing with the Gate 5 display at critical."* |
 | 2027-01-01 | **Design no longer rides on the handoff.** It lives in the specification, what is missing waits on one list, and a handoff accounts for every item of the last one | *"broad and useful work that we design together is routinely discarded because it doesn't survive a session"*; *"yes, switch gzkit to the airlineops-next handoff way"* |

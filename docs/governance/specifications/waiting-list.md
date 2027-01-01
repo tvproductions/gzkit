@@ -49,13 +49,12 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 
 | Question | Ruled before | When |
 |---|---|---|
-| Are problems graded by how severe they are? | No stored grade | 2026-11-25 |
 | Are risks scored by how likely and how bad they are? | No scores | 2027-01-01 |
 | Are checks made during the work, and not only at its start and end? | Only at the two ends, in drydock | 2026-12 |
 
 ## Being worked out now: integrity levels
 
-**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle, one at a time: the three questions under *Open again*, above.
+**The four levels are ruled, and each part of gzkit is placed** (2027-01-01). Both are in [how hard to check](standing-rules.md#how-hard-to-check). So is [what happens when a part keeps going wrong](standing-rules.md#when-a-part-keeps-going-wrong). Left to settle, one at a time: the two questions left under *Open again*, above.
 
 ## Loose ends
 
@@ -90,6 +89,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| | **Problems are graded by how severe they are** | It was open again. A GitHub issue carries one of the four words. How soon it is fixed is not stored. | *“i select A”* | 2027-01-01 | [github issue](control.md#github-issue) | 2027-01-01 |
 | 1 | **Keep what worked, unless you retire it** | A working part of the old process carries over by itself. Dropping one takes your word. This was meant to guide everything that came after. | *“this is a loosening/renaming of the old systems, not abandonment or greenfield”* | 2026-10-30 | [keep what worked](what-it-stands-on.md#keep-what-worked) | 2027-01-01 |
 | 3 | **Your command doctrine** | Seven lines of command and ten articles, which you ratified as gzkit's constitution. | *“ratify Part 0”*; *“I am in search of binding/bounding doctrine for gzkit to hold me and agents to account”* | 2026-10-08 to 10 | [the doctrine above this specification](what-it-stands-on.md#the-doctrine-above-this-specification) | 2027-01-01 |
 | 4 | **Your duties, not only your powers** | You give input and attestation, and you follow doctrine until you change it. You are commander and captain, one person. | *“i am commander and shape intent, i am not crew, but i am captain, you are crew”*; *“i must also abide by and encourage doctrine and policy adherence”* | 2026-10-09 | [the operators duties](moves-and-roles.md#the-operators-duties) | 2027-01-01 |

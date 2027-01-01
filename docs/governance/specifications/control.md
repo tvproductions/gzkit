@@ -29,6 +29,7 @@ Something observed to be wrong, as the person who saw it reports it.
 | `mechanism` | the one cause it is about. Every place that cause reaches is fixed under this issue; a second cause is a second issue | text | at `classified` | ours | **ruled, not built** |
 | `origin` | the change or issue that caused it, by id, or that it is not known | text | at `classified` | ours | **ruled, not built** |
 | `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | **ruled, not built** |
+| `severity` | how bad this failure is, in the same four words as the integrity levels: `negligible`, `marginal`, `critical`, `catastrophic` | choice | at `classified` | 29119-3 8.11.6; 1012 12.8.2 | **ruled, not built** |
 | `risks` | risks it adds or changes, by id | list | or *none* | 29119-3 8.11.8 | **ruled, not built** |
 | `cause` | the root cause, once known | text | at `resolved` | 15289 10.37 | **ruled, not built** |
 | `similar` | earlier problems like it | list | may be empty | 15289 10.37 | **ruled, not built** |
@@ -39,7 +40,7 @@ Something observed to be wrong, as the person who saw it reports it.
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
 | `ended_as` | how it ended: `fixed`, `duplicate`, `superseded`, `withdrawn`, `wont-fix` | choice | at `closed` | ours | **ruled, not built** |
 
-The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is `hold`. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.
+**How bad it is, and not how soon** (operator, 2027-01-01: *"i select A"*, once IEEE 1012 and 29119-3 were weighed; this replaces the ruling of 2026-11-25 against a grade). The agent proposes `severity` when the issue is classified, with the harm in words in `impact` beside it, and the operator may change it. It is one of the [four levels](standing-rules.md#how-hard-to-check). The repair is checked at the issue's level or that of the parts it touches, whichever is higher. An issue graded above its part's level suggests the part is placed too low. Priority, which 29119-3 8.11.7 also asks for, is still not stored: triage reads urgency afresh each time, and what holds a return to service is `hold`. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. Each fix also states its own cause, since one issue can have several.
 
 **A discrepancy is a GitHub issue** (operator, 2026-11-25: *"A: GHI is its record"*), however it was found. The list of discrepancies is a view of the open issues. The separate `DSC-` record is retired by that ruling. It is still what the code writes, and the lines already on the ledger stay there.
 
