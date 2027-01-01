@@ -14,6 +14,7 @@ It covers 50 records and 504 fields: 313 are built, 191 were ruled and never bui
 | [Release](release.md) | what ships, what shipped and what is retired |
 | [Moves and roles](moves-and-roles.md) | who may do what, in what order, and what refuses them |
 | [Standing rules](standing-rules.md) | what is under control, emergencies, risks, measures, security, moving users |
+| [Waiting list](waiting-list.md) | what the operator decided and these pages still lack |
 | [Coverage](coverage.md) | everything the standards name, set against gzkit |
 | [`records.schema.json`](records.schema.json) | the same fields, for a machine to check |
 

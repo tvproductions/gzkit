@@ -78,12 +78,17 @@ It is being ruled in six groups:
 
 After that: build what is ruled, pass the sea trial, and return to service.
 
+## Decided, and not yet in the specification
+
+**52 of the operator's decisions never reached these pages, or reached them only in part.** They are on the [waiting list](waiting-list.md), which nothing leaves by being forgotten. It is being worked through now.
+
 ## Changes of direction
 
 Newest first. Anything that moves the design belongs here, however small it looks.
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **Design no longer rides on the handoff.** It lives in the specification, what is missing waits on one list, and a handoff accounts for every item of the last one | *"broad and useful work that we design together is routinely discarded because it doesn't survive a session"*; *"yes, switch gzkit to the airlineops-next handoff way"* |
 | 2027-01-01 | **How hard an order is checked depends on how bad a failure would be,** on the operator's own scale of 2026-09-22, which these pages had missed. Earlier rulings against severity, risk scores and checks during the work are open again, since IEEE 1012 had not been worked in | *"we didn't have IEEE 1012 worked in, so my rulings were premature"*; *"A"* |
 | 2027-01-01 | **A ruling shows whether it was carried out**, and keeps the question with the answer. A reviewer may approve a requirement's wording; only the operator its meaning | *"approve"* (group 5) |
 | 2027-01-01 | **Nothing a user relies on goes without warning.** A retirement covers one thing a user would miss, names the promises it ends, and is announced in an earlier release | *"yes, approve group 4 with that granularity and the added link"* |
