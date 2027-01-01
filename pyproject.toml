@@ -59,7 +59,7 @@ gz = "gzkit.cli:main"
 
 [project.urls]
 Homepage = "https://gzkit.org"
-Documentation = "https://gzkit.org"
+Documentation = "https://gzkit.readthedocs.io/en/stable/"
 Repository = "https://github.com/tvproductions/gzkit"
 
 [build-system]

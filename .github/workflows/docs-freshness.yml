@@ -1,5 +1,6 @@
 name: Docs freshness
 
+# Skipped since 2027-01-01: gzkit.org serves gzkit-web, and VPS_HOST is unset.
 # Fails when gzkit.org serves a build older than the latest release, so a
 # stalled or broken deploy is reported instead of found by accident (GHI #802).
 on:

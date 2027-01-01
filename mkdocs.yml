@@ -1,5 +1,5 @@
 site_name: gzkit
-site_url: https://gzkit.org
+site_url: https://gzkit.readthedocs.io/en/stable/
 site_description: "Keep humans in the loop when AI writes your code"
 site_author: g0
 docs_dir: docs

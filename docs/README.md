@@ -2,7 +2,7 @@
 
 ```
 docs/
-├── user/           # Public site (gzkit.org) - served by MkDocs
+├── user/           # The manual (Read the Docs, GitHub Pages) - built by MkDocs
 │   ├── index.md
 │   ├── charter.md
 │   ├── lineage.md

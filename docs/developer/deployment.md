@@ -1,6 +1,17 @@
 # Deployment
 
-gzkit.org is served by Caddy from a DigitalOcean droplet. Nobody deploys it by hand: every
+**Since 2027-01-01 gzkit.org no longer serves the manual** (operator ruling). It serves gzkit's own
+website, from the separate `gzkit-web` project. The manual's homes are
+[Read the Docs](https://gzkit.readthedocs.io/en/stable/) and the GitHub Pages mirror, and its old
+gzkit.org addresses redirect to Read the Docs. The `VPS_HOST` repository variable was removed, so
+the `deploy-vps` job and the daily freshness check below are skipped.
+
+The rest of this page describes the earlier setup, kept so that it can be restored: put the web
+server's saved settings back, then set `VPS_HOST` again.
+
+## The earlier setup
+
+gzkit.org was served by Caddy from a DigitalOcean droplet. Nobody deploys it by hand: every
 published release runs the Docs workflow (`.github/workflows/docs.yml`), which builds the site
 once, publishes it to GitHub Pages as a mirror, and rsyncs it to the droplet. A daily check
 (`.github/workflows/docs-freshness.yml`) fails when the droplet serves a build older than the

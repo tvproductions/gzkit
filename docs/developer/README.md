@@ -2,7 +2,7 @@
 
 Internal documentation for gzkit development and operations.
 
-**Not published to gzkit.org** — that's `docs/user/`.
+**Not published in the manual** — that's `docs/user/`.
 
 ## Contents
 

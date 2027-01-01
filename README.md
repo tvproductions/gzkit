@@ -6,12 +6,13 @@
 [![Python 3.14+](https://img.shields.io/badge/python-3.14+-3776ab.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Docs CI](https://img.shields.io/github/actions/workflow/status/tvproductions/gzkit/docs.yml?branch=main&logo=github&label=Docs%20CI)](https://github.com/tvproductions/gzkit/actions/workflows/docs.yml)
-[![Docs](https://img.shields.io/badge/docs-MkDocs-blue.svg?logo=readthedocs)](https://gzkit.org)
+[![Docs](https://img.shields.io/badge/docs-MkDocs-blue.svg?logo=readthedocs)](https://gzkit.readthedocs.io/en/stable/)
 [![Read the Docs](https://img.shields.io/readthedocs/gzkit/stable?logo=readthedocs&label=Read%20the%20Docs)](https://gzkit.readthedocs.io/en/stable/)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg?logo=ruff)](https://github.com/astral-sh/ruff)
 [![Package Manager: uv](https://img.shields.io/badge/package%20manager-uv-de5fe9.svg?logo=astral)](https://github.com/astral-sh/uv)
 
-[Documentation](https://gzkit.org)
+[Website](https://gzkit.org)
+[Documentation](https://gzkit.readthedocs.io/en/stable/)
 [Release Notes](RELEASE_NOTES.md)
 [Roadmap](docs/design/roadmap/ROADMAP-GZKIT.md)
 

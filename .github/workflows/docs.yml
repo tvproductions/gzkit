@@ -5,6 +5,8 @@ on:
     types: [published]
   workflow_dispatch:
 
+# Since 2027-01-01 gzkit.org serves gzkit-web, and VPS_HOST is unset, so deploy-vps
+# is skipped. What follows describes it for when it is set.
 # One build, two destinations. gzkit.org is served from a DigitalOcean droplet
 # (deploy-vps, GHI #802); GitHub Pages stays as the mirror (deploy). No gh-pages
 # branch push (retired peaceiris/actions-gh-pages@v4). Server setup and the
