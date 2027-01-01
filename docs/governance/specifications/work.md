@@ -11,8 +11,8 @@
 The story of why some outcomes belong together, and whether they were worth it.
 
 - **In the standards:** Project definition with expected goals (15288 6.2.3.3). **Kind:** plan.
-- **Id:** `FP-nnnn-<slug>`. **Kept in:** `data/catalog/feature_packages.json` (proposed).
-- **States:** `draft → live → closed`. It leaves draft once every outcome is admitted; *live* is a proposed name.
+- **Id:** `FP-nnnn-<slug>`. **Kept in:** `data/catalog/feature_packages.json`.
+- **States:** `draft → live → closed`. It leaves draft once every outcome is admitted.
 - **Approved by:** operator.
 - **Ends when:** the operator attests its value against the measure.
 - **Linked to:** lists outcomes; binds no work and no release.
@@ -42,14 +42,13 @@ A container for the orders that build something new.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 15289 9.2 | ruled, built |
-| `goal` | what it will deliver, and why now | text | yes | 16326 7.3.1 | *proposed* |
+| `goal` | what it will deliver, and why now | text | yes | 16326 7.3.1 | **ruled, not built** |
 | `outcomes` | the outcomes it may work on | list | yes | ours | **ruled, not built** |
 | `orders` | the work orders it groups, in the order they should run; an order is in one package at most | list | may be empty | ours | **ruled, not built** |
 | `comes_first` | which order must finish before which, and why | list | may be empty | ours | **ruled, not built** |
 | `scope_includes` | what it covers | list | yes | 16326 7.3.1 | **ruled, not built** |
-| `scope_excludes` | what it leaves alone | list | yes | 16326 7.3.1 | *proposed* |
+| `scope_excludes` | what it leaves alone | list | yes | 16326 7.3.1 | **ruled, not built** |
 | `assumptions` | why these orders belong together, and what that takes to be true | list | may be empty | 16326 7.3.1 | **ruled, not built** |
-| `done_when` | what must be true to close it | list | yes | 16326 6.2.2 | *proposed* |
 | `initial_conditions` | what must be switched off first | text | or `NA` | ours | ruled, built |
 | `procedure` | the plan of its orders | text | or `NA` | 15289 7.3 | ruled, built |
 | `test_and_inspection` | the trials of the package as a whole, if it has any beyond its orders' | text | or `NA` | 15289 10.32 | ruled, built |
@@ -78,12 +77,12 @@ A container for the orders that restore something.
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 15289 9.2 | ruled, built |
-| `goal` | what will work again | text | yes | 15289 10.31 | *proposed* |
+| `goal` | what will work again | text | yes | 15289 10.31 | **ruled, not built** |
 | `issues` | the problems it carries, each in one package | list | yes | 14764 6.2.1 | ruled, built |
 | `orders` | the repair orders it groups, in the order they should run; an order is in one package at most | list | may be empty | ours | **ruled, not built** |
 | `comes_first` | which order must finish before which, and why | list | may be empty | ours | **ruled, not built** |
 | `modules` | the files it may change | list | yes | 14764 6.2.7 | ruled, built |
-| `scope_excludes` | what it leaves alone | list | yes | 15289 7.3 | *proposed* |
+| `scope_excludes` | what it leaves alone | list | yes | 15289 7.3 | **ruled, not built** |
 | `initial_conditions` | what must be switched off first | text | or `NA` | ours | ruled, built |
 | `procedure` | the plan of its orders | text | or `NA` | 15289 7.3 | ruled, built |
 | `test_and_inspection` | the trials of the package as a whole, if it has any beyond its orders' | text | or `NA` | 15289 10.32 | ruled, built |
@@ -135,15 +134,15 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `id` | its id, which also says its kind: `WO-` or `RO-` | id | yes | 15289 9.2 | ruled, built |
 | `goal` | what will work, in one or two sentences. Taking the place of `purpose` is *proposed* | text | yes | 15289 7.3 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `scope_includes` | what it may change or switch off | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
-| `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | *proposed* |
+| `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | **ruled, not built** |
 | `requirements` | the ids it binds: requirements for a work order, fixes for a repair order | list | yes | 15289 10.12 | **ruled, not built** |
 | `tasks` | its tasks, in the order they run | list | may be empty | ours | **ruled, not built** |
 | `trials` | its trials, each written out in full as a trial record. That every requirement is shown by at least one is *proposed* | list | yes | 15289 10.12 | **ruled, not built**, for a repair order; *proposed* for a work order |
 | `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built**, for a repair order; *proposed* for a work order |
-| `assumptions` | what it takes to be true | list | may be empty | 16326 7.3.1 | *proposed* |
+| `assumptions` | what it takes to be true, when the outcome's specification does not already say it | list | may be empty | 16326 7.3.1 | **ruled, not built** |
 | `procedure` | the starting plan, which may change inside the scope | text | or `NA` | 15289 7.3 | ruled, built |
 | `approved_fix` | the cause, what else is touched, the options with their risks, and the one chosen | group | repair order, at the freeze | 14764 6.2.1 | ruled, built |
-| `approach` | for a work order, the ways it could be built, the risk of each, and the one chosen | group | work order, at the freeze | 14764 6.2.1, 15288 6.4.6.3 | *proposed* |
+| `approach` | for a work order, the ways it could be built, the risk of each, and the one chosen; it may say there was only one sensible way | group | work order, at the freeze | 14764 6.2.1, 15288 6.4.6.3 | **ruled, not built** |
 | `risk_note` | how the evidence could pass and the work still be wrong; once risk records exist, a risk it names has one *(proposed)* | text | at the freeze | ours | ruled, built |
 | `review_receipt` | the review of its requirements, one by one; of the set as a whole is *proposed* | id | at the freeze | 29148 5.2.6 | ruled, built |
 | `baseline` | each requirement it binds, at its exact revision | list | at the freeze | 29148 6.6.2 | ruled, built |
@@ -190,7 +189,7 @@ One recorded action: one commit.
 
 - **In the standards:** Implementation with its objective evidence (15288 6.4.7.3); completion criterion (16326 6.2.2). **The word differs:** in the standards a task is an action inside a process. **Kind:** record.
 - **Id:** `TASK-nnnnnn-<slug>`. **Kept in:** the ledger.
-- **States:** `started → completed`, or `blocked`, or `escalated`; `dropped` is *proposed*.
+- **States:** `started → completed`, or `blocked`, or `escalated`; or `dropped`, with the reason.
 - **Approved by:** none; it runs inside an approved order.
 - **Ends when:** its commit.
 - **Linked to:** listed by one order; drives one requirement; has one maintenance record entry.
@@ -215,9 +214,9 @@ Maintenance that repeats: what is checked, how often, and how far it may go.
 - **In the standards:** Scheduled and preventive maintenance activity (15289 10.31, 14764 3.1.10). **Kind:** procedure.
 - **Id:** its slug. **Kept in:** `.gzkit/chores/<slug>/`, and the chore registry.
 - **States:** current, due, overdue or paused; worked out, never stored.
-- **Approved by:** operator *(proposed)*.
+- **Approved by:** operator, once, when it is set up; not each run.
 - **Ends when:** decommissioned, each of its files accounted for.
-- **Linked to:** what it finds becomes a problem report; its repairs need no order.
+- **Linked to:** what it finds becomes a GitHub issue; its repairs need no order.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
@@ -245,7 +244,7 @@ What one run of a chore found.
 - **States:** none; it is a record of an event.
 - **Approved by:** none.
 - **Ends when:** never changed.
-- **Linked to:** one chore; raises problem reports.
+- **Linked to:** one chore; raises GitHub issues.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
@@ -254,5 +253,5 @@ What one run of a chore found.
 | `version` | the version of the chore | text | yes | 15289 9.3 | built |
 | `status` | `PASS` or `FAIL` | choice | yes | 15289 9.3 | built |
 | `results` | each criterion: the command, its exit code and what it printed | list | yes | 15289 9.3 | built |
-| `commit` | the code it ran against | id | yes | 15289 10.61 | *proposed* |
-| `reports` | the problem reports it raised | list | or *none* | 14764 6.1.9 | *proposed* |
+| `commit` | the code it ran against | id | yes | 15289 10.61 | **ruled, not built** |
+| `reports` | the GitHub issues it raised | list | or *none* | 14764 6.1.9 | **ruled, not built** |

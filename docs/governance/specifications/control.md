@@ -4,9 +4,9 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
-[Problem report](#problem-report) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Discrepancy](#discrepancy) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
+[GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Discrepancy](#discrepancy) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
 
-## Problem report
+## GitHub issue
 
 Something observed to be wrong, as the person who saw it reports it.
 
@@ -25,14 +25,12 @@ Something observed to be wrong, as the person who saw it reports it.
 | `actual` | what happened, and the steps that repeat it | text | yes | 29119-3 8.11 | built |
 | `class` | what is wrong: gzkit's behavior, the way work was done, or a record: `behavior`, `process`, `life-cycle-data` | choice | at `classified` | ours | **ruled, not built** |
 | `found` | how it came to light: `reported`, `found-in-work`, `left-broken`, `inspector-rejection`, `check-finding`, `eval-feedback` | choice | at `classified` | ours | **ruled, not built** |
-| `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | *proposed* |
-| `risks` | risks it adds or changes, by id | list | or *none* | 29119-3 8.11.8 | *proposed* |
-| `cause` | the root cause, once known | text | at `resolved` | 15289 10.37 | *proposed* |
-| `similar` | earlier problems like it | list | may be empty | 15289 10.37 | *proposed* |
-| `workaround` | a temporary way round, and when it goes away | text | when there is one | 14764 6.1.6 | *proposed* |
+| `impact` | what it does to whoever meets it, and could do if left | text | yes | 29119-3 8.11.6 | **ruled, not built** |
+| `similar` | earlier problems like it | list | may be empty | 15289 10.37 | **ruled, not built** |
+| `workaround` | a temporary way round, and when it goes away | text | when there is one | 14764 6.1.6 | **ruled, not built** |
 | `closing` | each fix that answered it, how its order closed, the commit, and the reviewer who confirmed it | list | at `closed` | 15289 10.37 | **ruled, not built** |
 
-The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is the discrepancy's grade. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then.
+The standards ask for severity and priority (29119-3 8.11.6, 8.11.7). The operator ruled both out as stored fields on 2026-11-25: triage reads urgency afresh each time, and what holds a return to service is the discrepancy's grade. So `impact` says in words what a grade would hide. `class` and `found` are ruled as labels on the issue. The cause is not asked for when it is reported, since it is rarely known then. It was called a *problem report* here until 2027-01-01; there is no second document. The cause is on each fix, and a risk names the issue it was found in, so the issue holds neither.
 
 ## Revision
 
@@ -40,7 +38,7 @@ An approved change to a package or an order.
 
 - **In the standards:** Change to a baseline (29148 6.6.2); change request and its decision (15289 10.6, 9.3). **Kind:** request and record.
 - **Id:** its ledger event. **Kept in:** the ledger.
-- **States:** requested, then approved or refused (proposed).
+- **States:** requested, then approved or refused.
 - **Approved by:** operator, or the coordinator for pen and ink.
 - **Ends when:** on the decision.
 - **Linked to:** changes one package or order.
@@ -55,15 +53,14 @@ An approved change to a package or an order.
 | `answers_stop` | the stop it answers | id | when it answers one | ours | ruled, built |
 | `supplement` | the package it opens | id | on a supplement | ours | ruled, built |
 | `superseded` | what it said before | text | yes | 29148 6.6.2 | ruled, built |
-| `reason` | why | text | yes | 29148 6.6.2 | *proposed* |
-| `impact` | what else it affects, and which proofs and trials must run again | text | yes | 29148 6.6.2 | *proposed* |
-| `outcome` | approved or refused; a refused request is kept too | choice | yes | 15288 6.3.5.3 | *proposed* |
-| `emergency` | that the work could not wait, and why | text | when it could not | 15289 10.6 | *proposed* |
+| `reason` | why | text | yes | 29148 6.6.2 | **ruled, not built** |
+| `impact` | what else it affects, and which proofs and trials must run again | text | yes | 29148 6.6.2 | **ruled, not built** |
+| `outcome` | approved or refused; a refused request is kept too | choice | yes | 15288 6.3.5.3 | **ruled, not built** |
 | `approver` | the operator, or the coordinator for pen and ink | choice | yes | 29148 6.6.2 | ruled, built |
 | `words` | the operator's words | text | when the operator approves | 29148 6.6.2 | ruled, built |
 | `session` | the maintenance session, which is the coordinator's mark; the operator's words take its place on the other rungs | id | on pen and ink only | ours | ruled, built |
 
-Built for packages alone. **Proposed: an order may be revised before it is accepted**, its goal, scope, trials and stops on the operator's words. Its requirements stay fixed; a new one waits for a new freeze.
+Built for packages alone. **An order may be revised while it is being built** (operator, 2027-01-01): its goal, scope, trials and stops, on the operator's words. Its requirements stay fixed; a new one waits for a new order. A change is to the plan, while the work is open. It needs no emergency. After release, a broken promise is a repair and anything else is new work.
 
 ## Stop
 
@@ -399,7 +396,7 @@ Something that could go wrong, where it was found, and what answers it.
 - **Id:** `RSK-nnnn-<slug>` (proposed). **Kept in:** the ledger *(proposed)*.
 - **States:** worked out, never stored: `open` while nothing answers it; `answered` while what answers it stands; `accepted` by a Gate 5; `ended` (proposed). One whose answer is retired is open again *(proposed)*.
 - **Approved by:** none to raise one; the operator alone accepts one.
-- **Ends when:** it can no longer happen; one that comes true becomes a problem report *(both proposed)*.
+- **Ends when:** it can no longer happen; one that comes true becomes a GitHub issue *(both proposed)*.
 - **Linked to:** found in one piece of work; answered by controls, decisions or requirements, which do not name it back *(proposed)*.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -408,7 +405,7 @@ Something that could go wrong, where it was found, and what answers it.
 | `risk` | what could go wrong | text | yes | 16085 6.4.3.3 | **ruled, not built** |
 | `effect` | what that would do | text | yes | 16085 6.4.3.3 | **ruled, not built** |
 | `type` | what would be harmed most: `record`, `user-work`, `secret`, `authority` | choice | yes | 15289 10.52 | **ruled, not built** |
-| `found_in` | where it was found: an order, a package, a release or a decision | id | yes | 15289 9.3 | **ruled, not built** |
+| `found_in` | every place it was found: an order, a package, a release, a decision or a GitHub issue | list | yes | 15289 9.3 | **ruled, not built** |
 | `answered_by` | the controls, decisions or requirements that answer it, by id | list | when something does | 16085 6.4.3.3 | **ruled, not built** |
 | `accepted_at` | the order whose Gate 5 accepted it, when nothing answers it | id | once accepted | 16085 6.4.5.4 | **ruled, not built** |
 
@@ -435,7 +432,7 @@ The operator's decision on an order. Only their own words make one.
 - **Id:** its ledger event. **Kept in:** the ledger.
 - **States:** none; it is a record of an event.
 - **Approved by:** operator alone.
-- **Ends when:** it is never undone; a later fault is a new problem report.
+- **Ends when:** it is never undone; a later fault is a new GitHub issue.
 - **Linked to:** decides one order.
 
 | Field | Holds | Type | Required | Standard | Standing |
@@ -448,7 +445,7 @@ The operator's decision on an order. Only their own words make one.
 | `evidence` | what justifies it | text | yes | 15289 9.3 | ruled, built |
 | `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids *(proposed)* | text | proceed, or *none* | 15289 9.3 | ruled, built |
 | `unfinished` | what is not done | text | continue | 15289 10.3 | ruled, built |
-| `superseded_by` | the order that replaces this one | id | redirect | ours | ruled, built |
+| `superseded_by` | the order that replaces this one; a repair order may name a work order | id | redirect | ours | ruled, built |
 | `revisit_condition` | when to come back to it, and who holds it until then | text | pause | ours | ruled, built |
 | `landed_commits` | the commits that did the work, when an order opened on finished work is closed | list | proceed on landed work | 15289 9.3 | ruled, built |
 | `landed_requirements` | the requirements those commits satisfy | list | proceed on landed work | 15289 9.3 | ruled, built |

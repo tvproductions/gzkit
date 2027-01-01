@@ -56,21 +56,21 @@ An ADR was once tied to the release it was meant for, and the work was hung bene
 
 ## Where things stand
 
-The [specification](README.md) covers 51 kinds of record and 514 fields.
+The [specification](README.md) covers 51 kinds of record and 510 fields.
 
 | Standing | Fields |
 |---|---|
 | Built | 327 |
-| Ruled by the operator, not built | 105 |
-| Proposed, waiting for a ruling | 82 |
+| Ruled by the operator, not built | 120 |
+| Proposed, waiting for a ruling | 63 |
 
 It is being ruled in six groups:
 
 | Group | State |
 |---|---|
 | 1. What must be true | ruled |
-| 2. Work and change | **being ruled now** |
-| 3. Showing it works | waiting |
+| 2. Work and change | ruled |
+| 3. Showing it works | **next** |
 | 4. Release and retirement | waiting |
 | 5. Learning and record keeping | waiting |
 | 6. Words and limits | waiting |
@@ -83,6 +83,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **An order can change while it is being built**, except for its requirements. A repair that becomes a new feature hands over to a work order. A risk names every place it was found, including GitHub issues | *"yes, approve group 2 with the drops and the risk change"* |
 | 2027-01-01 | **Links run from the top down.** A package lists its orders. The catalog keeps its own links, since its entries never move. The records had each order naming its package. That was approved in passing on 2026-11-05, as one clause of another question, and never put as a choice | *"things up top list the things down below, and the atomic things can actually live independently if needed"*; *"leave the catalog's links as they are"* |
 | 2027-01-01 | A package says why its orders belong together and what that assumes | *"those assumptions are really important to the importance of the bundle"* |
 | 2027-01-01 | A broken promise is a repair; a new one is new work. Any promise can be revised | *"A. And any old promise can be revised. And if we pivot and it feels more like new feature, that's okay too."* |
@@ -91,6 +92,6 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 ## What to read next
 
-1. [Work](work.md): packages, orders and tasks. This is what is being ruled now.
+1. [Work](work.md): packages, orders and tasks. Ruled.
 2. [What must be true](what-must-be-true.md): outcomes and requirements. Ruled.
 3. [Standing rules](standing-rules.md): emergencies, risks, and repair or new work.

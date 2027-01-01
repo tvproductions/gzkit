@@ -26,6 +26,7 @@
 | **Open** | operator; in drydock the agent may open a repair order without asking for each | say a piece of work may begin | nothing above it; a package may list it then or later | the order, with its goal | ruled, built; the goal is not |
 | **Review the requirements** | reviewer | find faults while they are cheap | the order's requirements | a review of each one; **and of the set as a whole** (29148 5.2.6) | ruled, built; the set is **ruled, not built** |
 | **Choose the fix** | operator | decide how, before work (14764 6.2.1) | the cause, what else is touched, options with risks | `approved_fix` and their words | ruled; built, not committed |
+| **Choose the approach** | operator | the same, for a work order | the ways it could be built, with the risk of each, or that only one was sensible | `approach` | **ruled, not built** |
 | **Freeze** | operator, by ruling (RM 353); the coordinator books it. Their words are recorded for a repair order, and refused for a work order | fix what will be judged | goal, scope, trials and stops; the review; for a repair, the chosen fix | the baseline, the risk note and the sealed file list | ruled, built for a repair order; the four parts are **not built**, and *proposed* for a work order |
 | **Commence** | coordinator | start once it is safe | every surface switched off and inspected, or a stated reason for none | the order in work | ruled, built |
 | **Build** | craftsman, repair | make each requirement true | a dispatch | commits, tasks, entries, proofs | ruled, built; one entry for each task is **not built** |
@@ -40,7 +41,11 @@
 
 **What goes stale, and when.** A proof grows old only when its requirement changes (operator, 2026-12-29). A trial must pass on the final code (operator, 2027-01-01), so a change to the code means they run again. A new version of something a trial ran on does the same *(proposed)*. The final inspection is owed again when a tag moves or the order is sent back.
 
-**Going back.** *Continue* returns an accepted order to work under the same freeze. Each requirement is proved again, a review is booked and a new final inspection is owed, since the earlier ones judged the work sent back. Built, and not yet committed or reviewed. Three review rounds remain the limit; then a fresh agent sizes up what is left, once, and the operator rules. Nothing reopens a closed order: a later fault is a new problem report.
+**Going back.** *Continue* returns an accepted order to work under the same freeze. Each requirement is proved again, a review is booked and a new final inspection is owed, since the earlier ones judged the work sent back. Built, and not yet committed or reviewed. Three review rounds remain the limit; then a fresh agent sizes up what is left, once, and the operator rules. **Changing an order at work.** On the operator's words its goal, scope, trials or stops may change while it is being built. Its requirements stay fixed; a new one waits for a new order (operator, 2027-01-01). Not built.
+
+**When a repair becomes a new feature.** The operator closes the repair order as *redirect*, naming the work order that takes over, so nothing done is lost (operator, 2027-01-01). Not built: today a redirect must name an order in the same package.
+
+Nothing reopens a closed order: a later fault is a new GitHub issue.
 
 ## What the other records do
 
@@ -63,8 +68,8 @@
 | | close | operator | its value, seen against its measure |
 | Package | open, close | operator | to close: every order closed, and the account of each |
 | | add, move or remove an order | operator | the order in no other package; the ledger records where it went and why. An order may move half done (operator, 2027-01-01) |
-| Revision | approve | operator; coordinator for pen and ink | the reason and the impact *(both proposed)* |
-| Problem report | classify | coordinator *(proposed)* | enough to repeat it, or a note that it cannot be |
+| Revision | approve | operator; coordinator for pen and ink | the reason and the impact; refused ones are kept too |
+| GitHub issue | classify | coordinator; the operator may correct it | enough to repeat it, or a note that it cannot be |
 | | close | follows from its fixes | every fix holding |
 | Stop | raise | anyone in the work | a trigger |
 | | answer | the one the trigger names, or the operator | evidence |
@@ -72,7 +77,8 @@
 | | answer | whoever adds the control, decision or requirement *(proposed)* | the id of what answers it |
 | | accept | operator, at Gate 5 | the effect, in plain words |
 | Departure | accept | operator | the effect, in plain words |
-| Chore | run | anyone; on its schedule | nothing; it opens no order |
+| Chore | set up | operator, once | what it checks, how often, and how far it may go |
+| | run | anyone; on its schedule | nothing; it opens no order |
 | Control list entry | accept | inspector; operator when its setting is below its role's default | a passed self-test, and the control seen to refuse |
 | Return to service | return | operator | what the contract's exit lists, every tag cleared, the handback approved. A package whose remaining lines are all due later stays open to hold them |
 | Release package | change contents | operator | the release still open |

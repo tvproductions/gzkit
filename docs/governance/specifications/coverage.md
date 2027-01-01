@@ -39,7 +39,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | 10.4 | Acquisition plan | not needed | no software is bought; paid model use is the operator's own subscription |
 | 10.5 | Capacity plan | not needed | gzkit runs on the user's own machine, not as a service |
 | 10.6 | Change request | **specified** | revision, a refused one kept too |
-| 10.7 | Complaint procedure | not needed | one operator; a complaint is a problem report |
+| 10.7 | Complaint procedure | not needed | one operator; a complaint is a GitHub issue |
 | 10.8 | Concept of operations | met | product requirements document, *Context & Background* and *User Stories & Use Cases* |
 | 10.9 | Configuration management plan | **specified** | [standing rules](standing-rules.md#what-is-under-control) |
 | 10.10 | Configuration management procedure | **specified** | [standing rules](standing-rules.md#when-something-cannot-wait); `gz` commands for the rest |
@@ -53,7 +53,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | 10.18 | Implementation procedure | met | the drydock page, § How an order runs; `.gzkit/rules/` |
 | 10.19 | Improvement plan | **specified** | [standing rules](standing-rules.md#improving-how-gzkit-works) |
 | 10.20 | Incident management procedure | met | `ghi-author`, `ghi-triage` and `ghi-close` skills |
-| 10.21 | Incident report | met | problem report; gzkit keeps one record for both |
+| 10.21 | Incident report | met | GitHub issue; gzkit keeps one record for both |
 | 10.22 | Information management plan | **specified** | these specifications |
 | 10.23 | Information management procedure | met | `gz` commands and their manpages |
 | 10.24 | Information security plan | **specified** | [standing rules](standing-rules.md#security) |
@@ -69,7 +69,7 @@ The first count found these with no home. Each is now specified. **None is in us
 | 10.34 | Monitoring and control report | met | `gz status` and the session orientation |
 | 10.35 | Operational concept | **specified** | the product requirements document's `scenarios` and `failure_scenarios` |
 | 10.36 | Problem management procedure | met | `ghi-triage` and `ghi-close` skills |
-| 10.37 | Problem report | met | problem report |
+| 10.37 | Problem report | met | GitHub issue |
 | 10.38 | Process description | **specified** | [moves and roles](moves-and-roles.md) |
 | 10.39 | Process improvement report | **specified** | insight's `led_to`, read at each release |
 | 10.40 | Product need assessment | met | product requirements document |
@@ -117,18 +117,18 @@ The first count found these with no home. Each is now specified. **None is in us
 | Acceptance record | met | Gate 5 decision |
 | Assessment record | met | final inspection |
 | Availability record | not needed | not a service |
-| Complaint record | met | problem report |
+| Complaint record | met | GitHub issue |
 | Configuration record | met | catalog files, ledger, baseline |
 | Decision record | met | architecture decision, ruling, Gate 5 decision |
 | Delivery record | **specified** | release record |
 | Disposal record | **specified** | retirement record |
-| Incident record | met | problem report |
+| Incident record | met | GitHub issue |
 | Information item record | **specified** | these specifications, and Git |
 | Integration record | met | the commit itself, on one branch |
 | Knowledge management record | met | insight |
 | Performance control record | not needed | not a service |
 | Personnel skills record | not needed | no staff; dispatches name the model used |
-| Problem record | met | problem report, discrepancy |
+| Problem record | met | GitHub issue, discrepancy |
 | Project authorization record | met | the operator's words opening a package |
 | Quality activity record | met | review, chore run |
 | Release record | **specified** | release record |
@@ -170,6 +170,6 @@ The first count found these with no home. Each is now specified. **None is in us
 | 6.4.9 | Verification | met | proof, review, scenario file |
 | 6.4.10 | Transition | **specified** | release package and record; [standing rules](standing-rules.md#moving-users-to-a-new-version) |
 | 6.4.11 | Validation | **specified** | trial, trial result, Gate 5 decision |
-| 6.4.12 | Operation | met | maintenance session, problem report and chore. The service half does not apply |
-| 6.4.13 | Maintenance | met | problem report, repair requirement, repair package, repair order, return to service package, chore |
+| 6.4.12 | Operation | met | maintenance session, GitHub issue and chore. The service half does not apply |
+| 6.4.13 | Maintenance | met | GitHub issue, repair requirement, repair package, repair order, return to service package, chore |
 | 6.4.14 | Disposal | **specified** | retirement record |

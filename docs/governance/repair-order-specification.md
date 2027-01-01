@@ -80,7 +80,7 @@ A stop holds the order until the one named to answer it does, or the operator li
 | Decision | Meaning | Carries |
 |---|---|---|
 | Proceed | delivered; its requirements hold | the risk that remains |
-| Redirect | a new order in the same package replaces it | the order that replaces it |
+| Redirect | a new order replaces it: another repair order, or a work order when the repair has become a new feature (operator, 2027-01-01; not built, the code asks for the same package) | the order that replaces it |
 | Pause | put off | the condition for coming back |
 | Terminate | withdrawn, never delivered | nothing; its requirements return unbound |
 
