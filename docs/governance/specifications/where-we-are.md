@@ -71,7 +71,7 @@ It is being ruled in six groups:
 | 1. What must be true | ruled |
 | 2. Work and change | ruled |
 | 3. Showing it works | ruled |
-| 4. Release and retirement | **next** |
+| 4. Release and retirement | **waiting for the operator** |
 | 5. Learning and record keeping | waiting |
 | 6. Words and limits | waiting |
 
