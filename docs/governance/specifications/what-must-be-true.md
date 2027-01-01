@@ -240,14 +240,14 @@ What must be true again, for one reported problem.
 | `method` | how it is shown: `test`, `demonstration`, `inspection`, `analysis` | choice | yes | 29148 6.5.2.2 | **ruled, not built** |
 | `where` | the systems and versions it must hold on | list | yes | 29148 6.5.2.2 | **ruled, not built** |
 | `cause` | the root cause, or that it is not known | text | yes | 15289 10.37 | **ruled, not built** |
-| `maintenance` | what kind of repair it is: `corrective`, `preventive`, `adaptive`, `perfective`, `emergency` | choice | yes | 14764 3.1.8 | *proposed*, whether *adaptive*, suiting gzkit to a new system or Git version, is a fix or new work is for the operator |
+| `maintenance` | what kind of repair it is: `corrective`, `preventive`, `adaptive`, `perfective`, `emergency` | choice | yes | 14764 3.1.8 | **ruled, not built** |
 | `affects` | what else the change touches | list | yes | 14764 6.2.7 | **ruled, not built** |
 | `aligns_to` | the catalog requirement it restores | id | when there is one | 29148 6.4.3.5 | ruled, built |
 | `supersedes` | the fix it replaces after a redirect | id | when it replaces one | ours | ruled, built |
 | `repeats` | the earlier fix of the same thing | id | when it recurs | 14764 6.1.9 | **ruled, not built** |
 | `edits` | how many wording edits it has had | number | yes | 29148 5.2.8 | ruled, built, under its old name, `revision` |
 
-**Not built as a record of its own.** Today's repair requirement is a `REQ-` held on the package. New behavior is never a fix: it is bound by a work order. *Perfective* is for a refactor, which leaves behavior as it was (RM § 12).
+**Not built as a record of its own.** Today's repair requirement is a `REQ-` held on the package. New behavior is never a fix: it is bound by a work order. *Perfective* is for a refactor, which leaves behavior as it was (RM § 12). *Adaptive* is a repair only when something gzkit already promised has stopped holding; see [repair or new work](standing-rules.md#repair-or-new-work).
 
 ## Architecture decision
 

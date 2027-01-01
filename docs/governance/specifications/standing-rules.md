@@ -18,6 +18,17 @@ Something is *under control* when a change to it is recorded, can be undone and 
 | Skills and rules | edited under `.gzkit/`, then synced | the surface checks | ruled, built |
 | What gzkit depends on | the lockfile, and the [external boundaries](what-must-be-true.md#external-boundary) | nothing today for Git and GitHub | *proposed* |
 
+## Repair or new work
+
+**Ruled, not built** (operator, 2027-01-01: *"A. And any old promise can be revised. And if we pivot and it feels more like new feature, that's okay too."*). When the world around gzkit changes, such as a new Git version or a new system, ask whether gzkit already promised it:
+
+- **A promise has stopped holding:** it is a repair.
+- **It was never promised:** it is new work, and the operator approves the promise first.
+- **Any promise may be revised,** however old. The operator approves the revised one.
+- **Work may change kind on the way.** A repair that turns out to be a new feature becomes new work, and that is no failure.
+
+The promises are the outcome specifications and the versions listed for each [external boundary](what-must-be-true.md#external-boundary). Where neither settles it, the operator does.
+
 ## When something cannot wait
 
 The standards ask how an emergency change is made when the normal way is too slow (15289 10.10). **Ruled, not built** (operator, 2027-01-01: *"I don't know how many emergencies we'll get, I'll go with what is recommended"*):

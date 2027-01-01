@@ -1213,8 +1213,7 @@
           ],
           "description": "what kind of repair it is",
           "x-required": "yes",
-          "x-standing": "proposed",
-          "x-standing-note": "whether *adaptive*, suiting gzkit to a new system or Git version, is a fix or new work is for the operator",
+          "x-standing": "ruled-not-built",
           "x-standard": "14764 3.1.8"
         },
         "affects": {

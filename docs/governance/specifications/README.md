@@ -4,7 +4,7 @@
 
 **Status: DRAFT, 2027-01-01. Nothing marked *proposed* is ruled.** This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 512 fields: 328 are built, 100 were ruled and never built, and 84 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 512 fields: 328 are built, 101 were ruled and never built, and 83 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -116,7 +116,7 @@ The last one misleads. **Proposed:** the state `accepted` is renamed `ready`, an
 | [Acceptance criterion](what-must-be-true.md#acceptance-criterion) | [none; it is read inside its requirement](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | inside its requirement or fix | 3 | 0 | 0 |
 | [Scenario file](what-must-be-true.md#scenario-file) | [its outcome's code as a tag, `@SES1.4`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `features/` | 3 | 1 | 0 |
 | [External boundary](what-must-be-true.md#external-boundary) | [its slug, written `external:<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/externals.json` | 3 | 2 | 0 |
-| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 7 | 1 |
+| [Repair requirement](what-must-be-true.md#repair-requirement) | [`FIX-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/fixes.json` | 7 | 8 | 0 |
 | [Architecture decision](what-must-be-true.md#architecture-decision) | [`ADR-nnnn-<slug>`, edition `-nnn`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/design/decisions/`; its approval and retirement on the ledger | 21 | 1 | 0 |
 | [Architecture description](what-must-be-true.md#architecture-description) | [one for the product](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/hexagonal-architecture.md` *(proposed: that page, completed)* | 3 | 4 | 0 |
 | [Feature package](work.md#feature-package-record) | [`FP-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/feature_packages.json` (proposed) | 0 | 8 | 0 |
