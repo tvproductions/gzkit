@@ -108,6 +108,24 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | | close | operator | the full suite passed, and seen by the operator: the known problems, the shortfalls accepted and the risks nothing answers |
 | Retirement | announce, retire | operator | a replacement or *none*, what becomes of its old records, the risks it was guarding against, and users told in an earlier release than the one that removes it |
 
+## The five gates
+
+**Ruled, not built** (operator, 2027-01-01: *"yes, keep all five gates as the five questions"*; and 2026-09-22, to keep the five-gate vocabulary). Every order answers five questions. They add no step: each gate points to evidence the order already has.
+
+| Gate | The question | The evidence |
+|---|---|---|
+| **1. Intent** | Did we agree what and why before starting? | the order's goal, scope and requirements, reviewed and frozen |
+| **2. Tests** | Does the code do it? | a [proof](control.md#proof) for each requirement |
+| **3. Documentation** | Does the manual say what it does? | the closing [review](control.md#review) checks the manual |
+| **4. Behavior** | Does it work the way a user meets it? | the order's [trials](control.md#trial), and a scenario for what a user meets |
+| **5. Decision** | Does the operator accept it? | [Gate 5](control.md#gate-5-decision) |
+
+- **Every order answers all five,** in both lanes. A small one answers briefly: *no change to the manual* is an answer. An empty answer is not.
+- **The Gate 5 page shows the answers to the first four,** each with what its evidence showed, and never only that a command ran (F-019, 2026-09-22).
+- **The lane no longer picks the gates.** It says whether something others rely on changes.
+- **A repair that closes on a reviewer** has the reviewer's confirmation as its fifth answer. See [normal service](#normal-service).
+- **The old gate commands** go when the OBPI does. They attach to an ADR.
+
 ## Normal service
 
 The testing table holds in the drydock and out of it. So do these (operator, 2027-01-01: *"approve group 6"*; not built):

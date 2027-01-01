@@ -463,6 +463,8 @@ The operator's decision on an order. Only their own words make one.
 
 **The reviewer's own words** (operator, 2027-01-01: *"yes, approve all five"*; not built). What is still open, and what the reviewer could not check, reach the operator unedited. The agent's advice sits beside them (730 5.3.1.2, 5.3.6.1).
 
+**It is the last of [the five gates](moves-and-roles.md#the-five-gates),** and its page shows the answers to the other four (operator, 2027-01-01; not built).
+
 ## Receipt
 
 The recorded output of one command, so that no one has to take a claim on trust.
