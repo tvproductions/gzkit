@@ -57,10 +57,9 @@ The operator said on 2027-01-01 that these were ruled too early, since IEEE 1012
 
 **The four levels are ruled** (2027-01-01) and are in [how hard to check](standing-rules.md#how-hard-to-check). Left to settle, one at a time:
 
-1. Where a false or lost record belongs, and a decision made in the operator's name.
-2. Which level each part of gzkit gets. The sixteen parts scored on 2026-09-22 are the start (`docs/governance/ieee/consequence-bands.md`). Their two questions, whether a failure would be noticed and whether it could be undone, help say how bad it is.
-3. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
-4. The three questions under *Open again*, above.
+1. Which level each part of gzkit gets. The sixteen parts scored on 2026-09-22 are the start (`docs/governance/ieee/consequence-bands.md`). Their two questions, whether a failure would be noticed and whether it could be undone, help say how bad it is. The proposal is on https://gzkit.org/rulings/integrity-levels-placed/.
+2. Whether work of a kind that keeps going wrong is raised a level. An agent's proposal, not answered.
+3. The three questions under *Open again*, above.
 
 ## Loose ends
 

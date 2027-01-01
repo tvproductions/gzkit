@@ -30,8 +30,8 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 |---|---|---|
 | **Negligible** (1) | appraised, and found not to matter much | the work is appraised, and that is recorded; the requirements and the approach are checked; a change is checked for doing what was planned, for side effects, and for documents that still match |
 | **Marginal** (2) | most faults: annoying, and the largest cause of misalignment | also: each requirement is traced, links to other parts are checked, and a checker reviews the builder's own tests and results |
-| **Critical** (3) | a huge loss of data, such as a repository or a database destroyed | also: a checker writes and runs tests of their own; hazards, risks and security are looked at in each stage; what ships is installed and audited |
-| **Catastrophic** (4) | it cannot be taken back, such as the operator's personal information getting out | also: odd cases, limits, faults and recovery are all covered |
+| **Critical** (3) | a huge loss of data, such as a repository or a database destroyed; or a false record, such as the ledger saying something passed when it did not | also: a checker writes and runs tests of their own; hazards, risks and security are looked at in each stage; what ships is installed and audited |
+| **Catastrophic** (4) | it cannot be taken back: the operator's personal information getting out, or something decided in the operator's name | also: odd cases, limits, faults and recovery are all covered |
 
 - **Every piece of work is appraised.** *Negligible* is a finding, and not a gap: *"we want to have an outcome of having appraised something"*.
 - **An order takes the highest level of any part it touches.** A level is looked at again as the work goes on, and never lowered without the operator's word.
@@ -40,7 +40,7 @@ Every check reports one of five things: it **passed**, it **failed**, it was **n
 
 **How this matches IEEE 1012-2024.** What each level asks for is its minimum for software (Tables 1c and 2c). Its reference scheme also asks how likely a failure is, and so gives some words more than one level (Annex B). One word for one level is its column for a failure that happens occasionally, taking the higher number where it offers two. Another scheme is allowed when it is matched to its four levels (clause 5).
 
-**Still open,** on the [waiting list](waiting-list.md): where a false record and a decision made in the operator's name belong, which level each part of gzkit gets, and whether work of a kind that keeps going wrong is raised a level.
+**Still open,** on the [waiting list](waiting-list.md): which level each part of gzkit gets, and whether work of a kind that keeps going wrong is raised a level.
 
 ## Before something is removed
 
