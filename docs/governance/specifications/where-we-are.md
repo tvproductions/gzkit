@@ -72,7 +72,7 @@ It is being ruled in six groups:
 | 2. Work and change | ruled |
 | 3. Showing it works | ruled |
 | 4. Release and retirement | ruled |
-| 5. Learning and record keeping | **next** |
+| 5. Learning and record keeping | **waiting for the operator** |
 | 6. Words and limits | waiting |
 
 After that: build what is ruled, pass the sea trial, and return to service.
