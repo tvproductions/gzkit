@@ -5243,7 +5243,7 @@
   "states": "open while its contents can change, then closed",
   "closes": "the operator's release attestation, through `gz closeout`",
   "links": "lists outcomes, work packages, repair packages and single orders; closes with one release record",
-  "notes": "**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.\n\n**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.\n\n**Tried from the files that ship** (operator, 2027-01-01: *\"yes, approve\"*; not built). `verification` installs them fresh, upgrades from the version before, and follows the instructions as written (1012 9.10).",
+  "notes": "**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome or revised promise needs at least a minor, and repairs alone make a patch. [Which version carries a changed promise](standing-rules.md#repair-or-new-work) was ruled on 2027-01-02. An empty package is legal while it is open.\n\n**When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.\n\n**Tried from the files that ship** (operator, 2027-01-01: *\"yes, approve\"*; not built). `verification` installs them fresh, upgrades from the version before, and follows the instructions as written (1012 9.10).",
   "example": null,
   "type": "plan",
   "approve": "operator"

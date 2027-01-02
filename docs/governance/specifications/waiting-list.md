@@ -2,7 +2,7 @@
 
 # Decided, and missing from the specification
 
-**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 47 are now in, 1 is replaced, and 4 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
+**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 48 are now in, 1 is replaced, and 3 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
 
 It was found by reading every recorded ruling from August 2026 on, the research runs, the IEEE series, the repair packages and the pool, and asking what had been left out. Each quotation was checked against its source. That a thing is missing is each reader's finding, and is checked again when the item is taken up. The five reports, with file and line for each finding, are in [the research folder](../../rnd/lost-decisions-2027-01-01/README.md).
 
@@ -21,12 +21,6 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|---|---|---|---|
 | 21 | **What you add to a handoff is direction** | Each addition stands, and an agent does not ask you to confirm it again. | *“yes, each entry adds, all stand, nothing is refused”*; *“On resume, read them as direction I've already given.”* | 2026-12-22 | The catalog's first outcome still says the opposite. Putting it right takes a new outcome, which only the operator admits | **Talk first** |
 | 23 | **The campaign plan** | It says which abilities come next, toward a stated goal. One step is proving gzkit on someone else's project before 1.0. | *“a campaign focuses these abilities for specified goals”* | 2026-10-09 | No place for it | **Talk first** |
-
-## Chores, issues, releases and users
-
-| No. | Decision | What it says | The operator's words | When | In the specification | Next |
-|---|---|---|---|---|---|---|
-| 47 | **Which version a changed promise ships in** | You said a patch in September, and a minor release for a remodel in November. | *“should a mandatory patch release bump”*; *“we'd do a minor release”* | 2026-09-27 and 11-03 | Does not say | **Talk first** |
 
 ## Loose ends
 
@@ -65,6 +59,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| 47 | **Which version a changed promise ships in** | A minor release. A patch only makes a promise true again or tidies the inside. Everything the change affects is put right in the same work. November's ruling stands, and September's patch is replaced. | *“should a mandatory patch release bump”*; *“we'd do a minor release”*; *“A”* | 2026-09-27, 11-03 and 2027-01-02 | [repair or new work](standing-rules.md#repair-or-new-work) | 2027-01-02 |
 | 30 | **Work stays inside its package's outcomes** | **Replaced.** Outcomes sit with the orders, and a package only groups orders. | *“B, a declared outcomes list at initiation”*; *“the outcomes sit with the orders and not the packages”* | 2026-11-22 and 2027-01-02 | [order](work.md#order-work-order-and-repair-order) and [work package](work.md#work-package-record) | 2027-01-02 |
 | 25 | **How big one piece of work may be** | Two questions before the freeze: can one builder finish each task in one go, and can you judge the order in one sitting. The OBPI's measurements are kept and re-evaluated. | *“the agent could only handle one serious foray into the system”*; *“I'll agree with your recommendation for option A.”* | 2026-09-25 and 2027-01-02 | [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be) | 2027-01-02 |
 | 14 | **A reviewer from another AI company** | The final reviewer of a work order is Codex. A fresh Claude stands in only when Codex cannot be reached. A repair may use either. | *“yes, absolutely yes”*; *“A”* | August 2026 and 2027-01-01 | [review](control.md#review) and [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |

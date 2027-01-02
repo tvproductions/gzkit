@@ -34,7 +34,7 @@ What one version will carry, and how it will be judged fit to ship.
 | `back_out` | how a user returns to the version before | text | yes | 15289 10.47 | **ruled, not built** |
 | `migration` | what a user must do to keep old records readable, or that nothing is needed | text | yes | 15289 10.65, 10.66 | **ruled, not built** |
 
-**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome needs at least a minor, and repairs alone make a patch. An empty package is legal while it is open.
+**The version** is the operator's, with a floor (RP-0004, ruling 4): only a PRD version change allows a major, any outcome or revised promise needs at least a minor, and repairs alone make a patch. [Which version carries a changed promise](standing-rules.md#repair-or-new-work) was ruled on 2027-01-02. An empty package is legal while it is open.
 
 **When to release.** `gz` weighs the finished work and the open repairs, and says when there is enough to release (operator, 2026-10-16). It recommends; the operator decides. Tracked as GitHub issue #1248.
 

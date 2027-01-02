@@ -108,10 +108,21 @@ Say what it was for, where it came from, and which is true: it was bad, it becam
 
 - **A promise has stopped holding:** it is a repair.
 - **It was never promised:** it is new work, and the operator approves the promise first.
-- **Any promise may be revised,** however old. The operator approves the revised one.
+- **Any promise may be revised,** however old. The operator approves the revised one, and it ships in a minor release, as below.
 - **Work may change kind on the way.** A repair that turns out to be a new feature becomes new work, and that is no failure. Its repair order closes as *redirect* and names the work order that takes over.
 
 The promises are the outcome specifications and the versions listed for each [external boundary](what-must-be-true.md#external-boundary). Where neither settles it, the operator does.
+
+**Which version carries it. Ruled, not built** (operator, 2027-01-02: *"A"*, to a minor release whenever what gzkit promises is different). This follows the ruling of 2026-11-03 (*"we'd do a minor release"*, *"refactor advances patch"*), and replaces the one of 2026-09-27 that a changed promise makes a patch.
+
+| What changed | The release is at least |
+|---|---|
+| A promise is made true again, or code is tidied inside | a patch |
+| What gzkit promises is different: a new promise, or a revised one | a minor |
+| The PRD has a new version | a major |
+
+- **Everything the change affects is put right in the same work** (operator, 2026-09-27: *"we must adjust all downstream side effects as a part of the work"*).
+- **If a user would lose something,** it is also a [retirement](release.md#retirement-record), announced in an earlier release.
 
 ## When something cannot wait
 
