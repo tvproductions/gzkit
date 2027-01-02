@@ -48,6 +48,7 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 - **Each task is reviewed as it is built.** A fresh builder takes one task at a time. A requirements reviewer and a quality reviewer pass it before the next one starts, with two rounds of fixes at most. In the drydock one review at the end stands in for these.
 - **How often tests run** follows the operator's testing table (2026-12-29), which wins where a skill asks for more.
 - **The final independent reviewer is Codex** (operator, 2027-01-01), as in the OBPI pipeline. A fresh Claude stands in only when Codex cannot be reached, and the Gate 5 page says so. See [review](control.md#review).
+- **It runs from its own skill and tools,** and never from a page of instructions (operator, 2027-01-02: *"we're not running the pipeline from the temporary agents, that requires the skill and tools."*). The build delivers all of it for work orders: the skill with its five stage procedures, the `gz` commands and records behind them, the hooks that hold the stages in order, and the builder and reviewers it sends. Until they exist no work order runs the pipeline, and no agent acts it out by hand.
 - **The pipeline is not finished at Gate 5.** It is finished when the last stage has recorded the decision and synced the work.
 
 ## How big a piece of work may be

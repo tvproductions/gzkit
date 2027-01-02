@@ -286,7 +286,7 @@ Before orders, because an order lists its fixes.
 
 ### Step 6, new work runs
 
-**The OBPI pipeline is replicated in full,** as [set out above](#the-obpi-pipeline-comes-across-whole): load, implement, verify, present, sync. The first task is to go through its inventory control by control. The operator and a working session move it.
+**The OBPI pipeline is replicated in full,** as [set out above](#the-obpi-pipeline-comes-across-whole): load, implement, verify, present, sync. **This step delivers its skill and tools for work orders:** the stage procedures, the `gz` commands, the hooks, and the builder and reviewers. The drydock page does not run it (operator, 2027-01-02: *"we're not running the pipeline from the temporary agents, that requires the skill and tools."*). The first task is to go through its inventory control by control. The operator and a working session move it.
 
 - `open` **blocks return to service** — 3064, RP-0014: A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package.
 - `open` **blocks return to service** — 3093, RP-0014: No pipeline runs a work order.
