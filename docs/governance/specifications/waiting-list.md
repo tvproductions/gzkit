@@ -2,18 +2,12 @@
 
 # Decided, and missing from the specification
 
-**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 49 are now in, 1 is replaced, and 2 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
+**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 50 are now in, 1 is replaced, and 1 waits.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
 
 It was found by reading every recorded ruling from August 2026 on, the research runs, the IEEE series, the repair packages and the pool, and asking what had been left out. Each quotation was checked against its source. That a thing is missing is each reader's finding, and is checked again when the item is taken up. The five reports, with file and line for each finding, are in [the research folder](../../rnd/lost-decisions-2027-01-01/README.md).
 
 - **Put back:** the decision is clear. It goes into the specification, and the operator is told.
 - **Talk first:** the operator asked for a discussion, two decisions disagree, or something ruled since has changed the question.
-
-## What the whole thing stands on
-
-| No. | Decision | What it says | The operator's words | When | In the specification | Next |
-|---|---|---|---|---|---|---|
-| 7 | **The test of whether this worked** | An agent that did not design gzkit can rebuild what was decided and shipped from the records alone. No agent leads the judging of its own design. | *“okay, let's do that then”* | 2026-09-23 | Missing | **Talk first** |
 
 ## Remembering what was decided
 
@@ -28,7 +22,7 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | The OBPI pipeline has not been compared with this specification control by control | Today's first reading found that the reviews of each task had been lost, and more may be missing. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
 | Size limits for orders and tasks have no numbers yet | The OBPI's limits were measured on briefs. Task scoping *“does affect the efficacy of our tooling and our outcomes”* | Measure real orders and tasks, and bring the operator new numbers once there are enough |
 | When may an outcome be withdrawn? The ruling of 2026-12-23 says after the package closes | Packages no longer have outcomes. It would now follow from the orders: once no open order works on it. That reading is the agent's | Confirm with the operator before it is built |
-| The sea trial needs a new piece of work. The contract's open decision 4 proposes the operator's additions to a handoff | The ruling of 2027-01-02 keeps them in `HANDOFF.md`, with no command to build, so it may be too small to show that new work runs from the catalog to a release. The agent did not say so when it asked | The operator picks the sea trial's new work before the trial |
+| The sea trial needs its pieces of new work: enough for a first release, a changed requirement, something put off and a later release | The contract named the operator's additions to a handoff as the new work. The ruling of 2027-01-02 keeps those in `HANDOFF.md`, with no command to build, so they are too small. The contract also keeps the rest of the backlog for normal service, so each piece is an exception | The operator picks them before the trial |
 | The catalog's first outcome, `OUT-0001-operator-addendum`, still says an addition is advisory and must be confirmed, and `docs/design/briefs/SPEC-operator-addendum.md` describes the older design | Both disagree with [adding to a handoff](standing-rules.md#adding-to-a-handoff) | Draft the new wording, and bring it to the operator before anything is built: only the operator withdraws an outcome or admits one |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
@@ -60,6 +54,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| 7 | **The test of whether this worked** | Several changes in a row on the same records, then an agent that did not design gzkit works out from the records alone what was decided and shipped. All of it is in the sea trial, before gzkit leaves drydock. | *“okay, let's do that then”*; *“b”* | 2026-09-23 and 2027-01-02 | [whether the new structure works](standing-rules.md#whether-the-new-structure-works) | 2027-01-02 |
 | 21 | **What you add to a handoff is direction** | Your exact words go at the end of `HANDOFF.md`, dated. Each one stands, nobody asks you to confirm it, and the next handoff accounts for it. | *“yes, each entry adds, all stand, nothing is refused”*; *“On resume, read them as direction I've already given.”*; *“A”* | 2026-12-22, 12-23 and 2027-01-02 | [adding to a handoff](standing-rules.md#adding-to-a-handoff) | 2027-01-02 |
 | 47 | **Which version a changed promise ships in** | A minor release. A patch only makes a promise true again or tidies the inside. Everything the change affects is put right in the same work. November's ruling stands, and September's patch is replaced. | *“should a mandatory patch release bump”*; *“we'd do a minor release”*; *“A”* | 2026-09-27, 11-03 and 2027-01-02 | [repair or new work](standing-rules.md#repair-or-new-work) | 2027-01-02 |
 | 30 | **Work stays inside its package's outcomes** | **Replaced.** Outcomes sit with the orders, and a package only groups orders. | *“B, a declared outcomes list at initiation”*; *“the outcomes sit with the orders and not the packages”* | 2026-11-22 and 2027-01-02 | [order](work.md#order-work-order-and-repair-order) and [work package](work.md#work-package-record) | 2027-01-02 |

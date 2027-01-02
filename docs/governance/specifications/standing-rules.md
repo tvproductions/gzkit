@@ -175,6 +175,19 @@ Ruled: one failure is an insight, and it may become a rule only when at least th
 - A new skill keeps its required steps apart from its examples, and a new role says what it isolates (operator, 2026-10-27).
 - The insight's `led_to` says which, so the next release can tell whether it worked.
 
+## Whether the new structure works
+
+**Ruled, not run yet** (operator, 2026-09-23: *"okay, let's do that then"*; 2027-01-02: *"b"*, to running the whole test before gzkit leaves drydock). The sea trial is this test.
+
+1. **Several changes in a row, on the same records.** A first release, then a changed requirement, then something put off, then a later release. Nothing is reset to a clean start between them. One repair also runs, from its issue to a release.
+2. **What must survive every change:** the behavior that was promised, who decided what, and the evidence.
+3. **A newcomer reads the records.** An agent that had no part in the design gets only the records, and nobody explains them. It says what was decided, by whom, and what shipped in each release. Its answers are set beside the facts.
+4. **No agent leads the judging of its own design.** The operator decides whether the structure is kept, revised or dropped.
+
+What is noted, each on its own: whether the newcomer was right, what broke that used to work, how much effort the reading took, what the operator had to correct, and whether anything already settled was asked again.
+
+**More rules, records and checks are not themselves a sign of improvement.** Nor is less effort alone. One good run does not prove that gzkit will stay easy to change, and an unclear result is reported as unclear.
+
 ## Security
 
 A plan must say what is protected, from what, and how a breach is handled (15289 10.24).

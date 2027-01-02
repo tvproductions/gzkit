@@ -68,7 +68,7 @@ A replacement for the ADR-to-OBPI process, working end to end:
 | 7. Releases | A release is planned and closed without an ADR | 6 |
 | 8. Switch-over | New OBPI work is refused | 3 |
 | Exit work | Alarms back on, known test debt recorded, `gz check --full` green, this page replaced for normal service. The old instruction files do not all return: each comes back only as needed | 18 |
-| Sea trial | One new piece of work and one repair, judged by the operator | |
+| Sea trial | New work through several changes in a row, and one repair, each to a release; then an agent that did not design gzkit reads the records cold. Judged by the operator | |
 | Acceptance preparation | The lights turned back on under supervision: alarms, chores and skills run, and what they find fixed | |
 | Handback | The operator approves it. Only then does `gz mx exit` run the full set of checks and close the drydock | |
 
