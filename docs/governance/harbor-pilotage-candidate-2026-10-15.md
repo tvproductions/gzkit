@@ -83,9 +83,9 @@ Checks that break code to see if a test fails (canaries, mutants, red-green pair
 The terms are defined in the [requirements model, § 13](ieee/requirements-model.md#13-the-taxonomy-the-one-home-w14). This is how the parts work together.
 
 - **A requirement enters** the catalog on the operator's word, inside an outcome: one reviewable deliverable that names its source and the code it owns. It comes from a draft feature package, an R&D sign-off, a deferred finding, the operator's word or an accepted ADR. Admitting it starts no work.
-- **A work package** records the outcomes it may deliver. **Its work orders** bind requirements, freeze them, and run them as tasks of one commit each. The operator attests Gate 5 at each order (proceed, redirect, pause or terminate), and closes the package separately.
+- **A work package** groups work orders and names no outcomes (operator, 2027-01-02: *"the outcomes sit with the orders and not the packages"*). **Its work orders** bind requirements, whose outcomes are theirs, freeze them, and run them as tasks of one commit each. The operator attests Gate 5 at each order (proceed, continue, redirect, pause or terminate), and closes the package separately.
 - **An outcome is validated** when every approved requirement has passing proof and every order that delivered them closed as proceed. Nobody declares it; it is read.
-- **A repair** runs the same way, through a repair package and repair orders. An issue closes when every fix answering it holds. In normal service a repair order closes on an independent reviewer's confirmation instead of Gate 5.
+- **A repair** runs the same way, through a repair package and repair orders. An issue closes when every fix answering it holds. In normal service a repair order closes on an independent reviewer's confirmation instead of Gate 5, unless a fault in what it repairs could do critical or catastrophic harm: then it needs Gate 5 too (operator, 2027-01-01: *"approve group 6"*).
 - **A Release Package** carries the version and holds outcomes and repairs. Work comes from the lowest open version, in the operator's order. It closes at release attestation with one ledger record of what shipped.
 - **A feature package** tells why a group of outcomes belongs together. A person attests its value when they ship.
 - **An ADR** becomes current only when the operator approves a named edition. Finishing work never makes one current.
@@ -111,7 +111,7 @@ flowchart TB
     D5["Accepted ADR"]
   end
   subgraph labor["Labor: work or repair package, order, task"]
-    WPD["Work package, the story<br/>groups work orders; REQs from its declared outcomes"]
+    WPD["Work package, the story<br/>groups work orders; names no outcomes"]
     WPR["Repair package<br/>its issues, answered by FIXes"]
     WO["Work order<br/>REQs married to tasks, frozen"]
     RO["Repair order<br/>its FIXes; order freeze once known"]
@@ -290,10 +290,10 @@ Before orders, because an order lists its fixes.
 
 - `open` **blocks return to service** — 3064, RP-0014: A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package.
 - `open` **blocks return to service** — 3093, RP-0014: No pipeline runs a work order.
-- `open` **blocks return to service** — 3054, RP-0005: A work package names one outcome, not a declared list.
+- `open` **blocks return to service** — 3054, RP-0005: A work package names one outcome. It is to name none, and an order's outcomes are worked out from its requirements. *Changed 2027-01-02: the ruling that outcomes sit with orders replaces the history's* cleared when, *which asked for a declared list.*
 - `open` **blocks return to service** — 3055, RP-0005: The package's change types cut to the four ruled.
 - `open` **blocks return to service** — 3113, RP-0012: Closing a work package still asks for a Gate 5 decision.
-- `open` **blocks return to service** — 3052, RP-0005: A work package's close does not move its outcome; the rest landed with `RO-0004`.
+- `open` **blocks return to service** — 3052, RP-0005: A work package's close does not move its outcome; the rest landed with `RO-0004`. *Since 2027-01-02 outcomes sit with orders, so a package's close has none to move. The operator may retire this line.*
 
 ### Step 7, releases
 

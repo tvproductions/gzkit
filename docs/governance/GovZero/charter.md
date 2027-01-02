@@ -1,7 +1,7 @@
 # GovZero Charter v6
 
 Status: Active
-Last reviewed: 2026-01-08
+Last reviewed: 2027-01-02
 Authority: Canon (sole authority for gate definitions)
 
 This document is the **sole authority** for GovZero gate definitions and semantics.
@@ -18,64 +18,62 @@ authority for *what* the gates are.
 
 | Role | Authority |
 |------|-----------|
-| **Human** | Attests to ADR closeout; provides explicit attestation |
+| **Human** | Decides each order at Gate 5, in their own words; attests to a legacy ADR closeout |
 | **Agent** | Assists with implementation, testing, documentation; presents artifacts |
 | **Audit** | Runs post-attestation to reconcile artifacts; does not grant authority |
 
-Human attestation is the closeout gate. Agents cannot attest on behalf of humans.
+Human attestation is the closing gate. Agents cannot attest on behalf of humans.
 Audit is a reconciliation mechanism, not an authority mechanism.
 
 ---
 
 ## Gate Definitions
 
-### Gate 1: ADR (Intent)
+**Five questions that every order answers** (operator, 2027-01-01: *"yes, keep all five gates as the five questions"*). An order is a work order or a repair order. The gates add no step: each points to evidence the order already has. [Moves and roles](../specifications/moves-and-roles.md#the-five-gates) says how the answers are shown, and what is built.
 
-**Purpose:** Record intent and tradeoffs before implementation.
+An order answers all five in both lanes. A small one answers briefly: *no change to the manual* is an answer, and an empty answer is not.
 
-**Artifact:** ADR document with problem statement, decision, and consequences.
+### Gate 1: Intent
 
-**Applies to:** All work (Lite and Heavy lanes).
+**Question:** Did we agree what and why before starting?
 
----
-
-### Gate 2: TDD (Tests)
-
-**Purpose:** Verify implementation correctness through automated tests.
-
-**Artifact:** Passing unit tests at or above the coverage floor (`thresholds.coverage_floor` in `.gzkit/manifest.json`).
-
-**Applies to:** All work (Lite and Heavy lanes).
+**Evidence:** The order's goal, scope and requirements, reviewed and frozen.
 
 ---
 
-### Gate 3: Docs (Documentation)
+### Gate 2: Tests
 
-**Purpose:** Ensure documentation accurately describes code behavior.
+**Question:** Does the code do it?
 
-**Artifact:** Clean markdown lint, mkdocs build passes, links/anchors valid.
-
-**Applies to:** Heavy lane only.
+**Evidence:** A passing proof for each requirement. Coverage stays at or above the floor (`thresholds.coverage_floor` in `.gzkit/manifest.json`).
 
 ---
 
-### Gate 4: BDD (Behavior)
+### Gate 3: Documentation
 
-**Purpose:** Verify external contract behavior through acceptance tests.
+**Question:** Does the manual say what it does?
 
-**Artifact:** Passing Behave scenarios for CLI/API/schema contracts.
+**Evidence:** The closing review checks the manual against the work.
 
-**Applies to:** Heavy lane only.
+---
+
+### Gate 4: Behavior
+
+**Question:** Does it work the way a user meets it?
+
+**Evidence:** The order's trials, and a passing scenario for anything a user meets.
 
 ---
 
 ### Gate 5: Human Attestation
 
-**Purpose:** The operator's attestation closes an order: a work order, or a repair order while out of service. The decision is proceed, redirect, pause or terminate.
+**Question:** Does the operator accept it?
+
+**What it closes:** An order: every work order, every repair order while out of service, and in normal service a repair order whose level is critical or catastrophic. The decision is proceed, continue, redirect, pause or terminate. Where there is something to run, the operator tries it first.
 
 **Artifact:** The operator's own words, recorded on the ledger with the decision and a timestamp.
 
-**Where it does not sit:** A repair order in normal service closes on an independent reviewer's confirmation. A package closes by the operator's separate act, which is not Gate 5. An amendment is acknowledged, not attested. Return to service is the operator's own act.
+**Where it does not sit:** In normal service, a repair order whose level is negligible or marginal closes on an independent reviewer's confirmation, which is its fifth answer. A package closes by the operator's separate act, which is not Gate 5. An amendment is acknowledged, not attested. Return to service is the operator's own act.
 
 **Legacy:** For records made before work orders, Gate 5 also names ADR closeout and OBPI completion, and it is universal there: every OBPI completion in every lane, kind and sensitivity needs the operator's attestation (ADR-0.0.36, GHI #342; `AGENTS.md` § Gate Covenant). It read "Heavy lane only (required for ADR closeout)" until 2026-10-10 (corrected under R&D run `renewing-vows`, row 2 (a)).
 
@@ -85,6 +83,10 @@ Agents present artifacts; humans observe and attest. Audit runs post-attestation
 ---
 
 ## Lane Doctrine
+
+**For an order, the lane no longer picks the gates** (operator, 2027-01-01). It says whether something others rely on changes.
+
+**Legacy:** For an ADR and its OBPIs, the lane still picks them, as below. There Gate 1 is the ADR document, Gate 2 passing unit tests, Gate 3 a clean documentation build with valid links, and Gate 4 passing Behave scenarios for CLI, API and schema contracts.
 
 | Lane | Gates | Trigger |
 |------|-------|---------|
@@ -99,7 +101,9 @@ changes remain Lite unless they also change one of those external surfaces.
 
 ## Closeout Attestation Terms
 
-Human attestation MUST use one of these exact forms:
+These are for a legacy ADR closeout. An order's decision uses Gate 5's five words.
+
+Human attestation of an ADR closeout MUST use one of these exact forms:
 
 | Term | Meaning |
 |------|---------|
