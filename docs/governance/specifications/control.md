@@ -451,6 +451,9 @@ The operator's decision on an order. Only their own words make one.
 | `words` | the operator's words, verbatim | text | yes | 15289 10.3 | ruled, built |
 | `attestor` | `g0` | id | yes | 15289 10.3 | ruled, built |
 | `shown` | the page the operator was given, below. Its results are pulled by `gz` from receipts; an agent may explain them beside it, and writes none of them | id | yes | ours | **ruled, not built** |
+| `to_try` | one thing for the operator to run, in plain steps | text | proceed, when there is something to try | 730 5.4.3.3 | **ruled, not built** |
+| `tried` | what the operator ran and saw, in their own words | text | with `to_try`, before *proceed* | 15289 10.3 | **ruled, not built** |
+| `nothing_to_try` | why there is nothing to run, such as a change only inside the code | text | proceed, when `to_try` is empty | ours | **ruled, not built** |
 | `evidence` | what justifies it | text | yes | 15289 9.3 | ruled, built |
 | `residual_risk` | what could still go wrong, in one line; once risk records exist, their ids | text | proceed, or *none* | 15289 9.3 | ruled, built |
 | `unfinished` | what is not done | text | continue | 15289 10.3 | ruled, built |
@@ -459,11 +462,13 @@ The operator's decision on an order. Only their own words make one.
 | `landed_commits` | the commits that did the work, when an order opened on finished work is closed | list | proceed on landed work | 15289 9.3 | ruled, built |
 | `landed_requirements` | the requirements those commits satisfy | list | proceed on landed work | 15289 9.3 | ruled, built |
 
-**No agent writes the evidence the operator judges** (operator, 2026-09-02). **What the operator is shown:** what gzkit can do now; one real command showing it; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.
+**No agent writes the evidence the operator judges** (operator, 2026-09-02). **What the operator is shown:** what gzkit can do now; one thing to try, in plain steps; each trial, each place and its result; what was met, partly met and not met; what could break; what was accepted or saved for later; and what to look at first.
 
 **The reviewer's own words** (operator, 2027-01-01: *"yes, approve all five"*; not built). What is still open, and what the reviewer could not check, reach the operator unedited. The agent's advice sits beside them (730 5.3.1.2, 5.3.6.1).
 
 **It is the last of [the five gates](moves-and-roles.md#the-five-gates),** and its page shows the answers to the other four (operator, 2027-01-01; not built).
+
+**The operator tries it before approving it** (operator, 2027-01-01: *"okay, A"*; not built). Where the work changes something they can use, the page gives one thing to run. What they ran and saw is recorded in their own words, and `gz` refuses a *proceed* without it. No agent fills it in. Where nothing can be run, the page says why, and they decide on the evidence. If what they see is wrong, the order goes back with *continue*. This carries out the meaning confirmed on 2026-12-16: work is complete when it is fulfilled, operated by the human and attested. A repair that closes on a reviewer is not affected.
 
 ## Receipt
 

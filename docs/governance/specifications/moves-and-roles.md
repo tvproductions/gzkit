@@ -55,7 +55,7 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 | **Review the work** | reviewer | find what the builder missed | every requirement proved | a review, and findings | ruled, built |
 | **Mark ready** | `gz`, asked by the coordinator; nobody can do it by hand | say it is ready to be decided | every requirement proved and reviewed; **every trial passed on the final code**; files inside scope; tags cleared or carried | readiness, booked | ruled, built; the trials are **not built** |
 | **Inspect** | inspector | check the record is whole | the order is ready | a signature, or findings | ruled, built |
-| **Gate 5** | operator | decide | the inspection, and the page shown | the decision, risks and words | ruled, built |
+| **Gate 5** | operator | try it, then decide | the inspection, and the page shown | what they ran and saw, the decision, risks and words | ruled, built; trying it first is **not built** |
 
 **Shorter ways.** An opened order may be closed at once: a *terminate*, or a *proceed* on work already landed, inspected for exactly those commits. An order ended by a stopping exit, `reopen` or `terminate`, is marked `ready` with its conditions unmet, and may then be closed but never with *proceed*.
 
@@ -124,6 +124,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 
 - **Every order answers all five,** in both lanes. A small one answers briefly: *no change to the manual* is an answer. An empty answer is not.
 - **The Gate 5 page shows the answers to the first four,** each with what its evidence showed, and never only that a command ran (F-019, 2026-09-22).
+- **The operator tries it before approving it,** where there is something to run (operator, 2027-01-01; see [Gate 5](control.md#gate-5-decision)).
 - **The lane no longer picks the gates.** It says whether something others rely on changes.
 - **A repair that closes on a reviewer** has the reviewer's confirmation as its fifth answer. See [normal service](#normal-service).
 - **The old gate commands** go when the OBPI does. They attach to an ADR.

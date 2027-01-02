@@ -4,7 +4,7 @@
 
 **Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 530 fields: 313 are built, 217 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 51 records and 533 fields: 313 are built, 220 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -144,7 +144,7 @@ An order that waited for the operator was called `accepted`, where the standards
 | [Departure](control.md#departure) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package, with the operator's words on the ledger | 7 | 2 | 0 |
 | [Alteration](control.md#alteration) | [its id in the package](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the package | 3 | 0 | 0 |
 | [Risk](control.md#risk) | [`RSK-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 8 | 0 |
-| [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 1 | 0 |
+| [Gate 5 decision](control.md#gate-5-decision) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 11 | 4 | 0 |
 | [Receipt](control.md#receipt) | [its run id](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `artifacts/receipts/` | 7 | 3 | 0 |
 | [Ruling](control.md#ruling) | [its time and words; a typed event is ruled](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/handoffs/rulings.jsonl`; the ledger, once built | 4 | 9 | 0 |
 | [Glossary term](control.md#glossary-term) | [the term](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/glossary.json`, shown as `GLOSSARY.md` | 0 | 6 | 0 |

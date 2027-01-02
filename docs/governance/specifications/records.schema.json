@@ -6118,6 +6118,38 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built"
         },
+        "to_try": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "one thing for the operator to run, in plain steps",
+          "x-required": "proceed, when there is something to try",
+          "x-standing": "ruled-not-built",
+          "x-standard": "730 5.4.3.3"
+        },
+        "tried": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "what the operator ran and saw, in their own words",
+          "x-required": "with `to_try`, before *proceed*",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 10.3"
+        },
+        "nothing_to_try": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "why there is nothing to run, such as a change only inside the code",
+          "x-required": "proceed, when `to_try` is empty",
+          "x-standing": "ruled-not-built"
+        },
         "evidence": {
           "type": "string",
           "minLength": 1,
@@ -6526,6 +6558,99 @@
                     "maxItems": 0
                   }
                 }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "proceed"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "oneOf": [
+                  {
+                    "allOf": [
+                      {
+                        "required": [
+                          "to_try"
+                        ],
+                        "properties": {
+                          "to_try": {
+                            "not": {
+                              "type": "null"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "tried"
+                        ],
+                        "properties": {
+                          "tried": {
+                            "not": {
+                              "type": "null"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "nothing_to_try": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "maxItems": 0
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "allOf": [
+                      {
+                        "required": [
+                          "nothing_to_try"
+                        ],
+                        "properties": {
+                          "nothing_to_try": {
+                            "not": {
+                              "type": "null"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "to_try": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "maxItems": 0
+                          },
+                          "tried": {
+                            "type": [
+                              "null",
+                              "array"
+                            ],
+                            "maxItems": 0
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           }

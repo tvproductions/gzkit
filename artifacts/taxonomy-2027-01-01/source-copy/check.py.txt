@@ -36,7 +36,9 @@ broken("no goal",lambda x:x.pop("goal")); broken("no trials",lambda x:x.update(t
 def good(k,x,why):
     e=list(v.iter_errors({k:[x]})); e and bad.append(f"refuses right {k}: {why}: {e[0].message[:140]}")
 def wrong(k,x,why): ok({k:[x]}) and bad.append(f"accepts wrong {k}: {why}")
-g={"order":"RO-0001-a","decision":"proceed","words":"w","attestor":"g0","shown":"p","evidence":"e"}
+g={"order":"RO-0001-a","decision":"proceed","words":"w","attestor":"g0","shown":"p","evidence":"e","nothing_to_try":"x"}
+g5={k:x for k,x in g.items() if k!="nothing_to_try"}|{"residual_risk":"none"}
+good("gate-5",{**g5,"to_try":"run x","tried":"it printed y"},"tried, then proceed"); wrong("gate-5",g5,"proceed, silent on trying it"); wrong("gate-5",{**g5,"to_try":"run x"},"proceed, never tried"); wrong("gate-5",{**g5,"to_try":"run x","tried":"y","nothing_to_try":"z"},"something and nothing to try"); good("gate-5",{**g5,"decision":"continue","residual_risk":None,"unfinished":"x","to_try":"run x","tried":"it failed"},"tried, and sent back")
 good("gate-5",{**g,"residual_risk":"none"},"proceed"); wrong("gate-5",g,"proceed, no risk"); wrong("gate-5",{**g,"residual_risk":"n","attestor":"Jane Doe"},"real name"); wrong("gate-5",{**g,"decision":"approve"},"unknown decision")
 good("gate-5",{**g,"decision":"terminate"},"terminate"); wrong("gate-5",{**g,"decision":"terminate","residual_risk":"x"},"terminate with a risk"); good("gate-5",{**g,"decision":"continue","unfinished":"x"},"continue"); wrong("gate-5",{**g,"decision":"continue"},"continue, nothing unfinished")
 wrong("order",{**ex,"id":"banana"},"bad id"); wrong("order",{**ex,"work_package":"RP-0001-a"},"order naming its package"); good("order",{**ex,"approved_fix":None},"null for an absent field")

@@ -78,7 +78,7 @@ Next: settle the decisions still on the [waiting list](waiting-list.md), and put
 
 ## Decided, and not yet in the specification
 
-**52 of the operator's decisions had never reached these pages, or only in part. 44 are now in.** Eight are left to talk about, on the [waiting list](waiting-list.md).
+**52 of the operator's decisions had never reached these pages, or only in part. 45 are now in.** Seven are left to talk about, on the [waiting list](waiting-list.md).
 
 ## Changes of direction
 
@@ -86,6 +86,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **The operator tries the work before approving it,** where there is something to run, and what they saw is recorded. Until now they were only shown a command | *"okay, A"* |
 | 2027-01-01 | **The five gates stay, as five questions every order answers:** intent, tests, documentation, behavior and the operator's decision. They were written for ADRs, and had been left behind when work moved to orders | *"yes, keep all five gates as the five questions"* |
 | 2027-01-01 | **Every part of the specification is ruled.** With the last group: serious repairs come to the operator and ordinary ones close on a reviewer, the drydock's review limits stay, and an order that waits for the operator is called `ready` | *"approve group 6"* |
 | 2027-01-01 | **The sweep checks that rulings were carried out,** with four more things taken from IEEE 730. It was evaluated the same day | *"yes, approve all five"* |
