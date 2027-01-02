@@ -90,7 +90,7 @@ Two questions are asked before the freeze, and the first reviewer answers both:
 
 **What goes stale, and when.** A proof grows old only when its requirement changes (operator, 2026-12-29). A trial must pass on the final code (operator, 2027-01-01), so a change to the code means they run again. A new version of something a trial ran on before Gate 5 does the same (operator, 2027-01-01). The final inspection is owed again when a tag moves or the order is sent back.
 
-**Ending an order early.** It leaves the outcome in place. Withdrawing the outcome is a separate act, after the package closes (operator, 2026-12-23). An order with something still switched off can only be *paused* (2026-11-20). An inspector's open findings hold the package's close, and not the order's (2026-12-03).
+**Ending an order early.** It leaves the outcome in place. Withdrawing the outcome is a separate act of the operator's (2026-12-23), open to them once no open order is working on it (operator, 2027-01-02: *"A"*; not built). `gz` refuses while one is, and shows any work already finished for it, so that the operator can decide whether that stays or a new order takes it out. This replaces waiting for the package to close, since outcomes sit with orders. An order with something still switched off can only be *paused* (2026-11-20). An inspector's open findings hold the package's close, and not the order's (2026-12-03).
 
 **Which release.** An order checks the state of its release (operator, 2026-11-27). `gz` shows the release that will carry it when it commences and again before Gate 5, and warns when no open one will. It does not stop the order (operator, 2027-01-01; not built).
 
@@ -112,7 +112,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | | release | the release record | it was carried by the release that shipped |
 | | reopen | operator | the requirements to unlock, and why; it returns to `designing` |
 | | block, defer | operator | a reason, and when it is looked at again |
-| | withdraw | operator | their words; never after release |
+| | withdraw | operator | their words; no open order working on it; never after release |
 | Requirement, fix | edit | the coordinator makes it; a reviewer approves it | not yet bound; wording only, with the reason. A new meaning is a new requirement, and the operator's |
 | | supersede | operator's order, by a new one | the requirement it replaces |
 | Architecture decision | approve an edition | operator, apart from any other approval | the edition named, and its text pinned by its hash |
