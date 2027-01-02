@@ -80,7 +80,7 @@ Next: settle the decisions still on the [waiting list](waiting-list.md), and put
 
 ## Decided, and not yet in the specification
 
-**52 of the operator's decisions had never reached these pages, or only in part. 45 are now in.** Seven are left to talk about, on the [waiting list](waiting-list.md).
+**52 of the operator's decisions had never reached these pages, or only in part. 46 are now in.** Six are left to talk about, on the [waiting list](waiting-list.md).
 
 ## Changes of direction
 
@@ -88,6 +88,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-01 | **The one final reviewer of a work order is Codex,** so that Claude does not check Claude. A fresh Claude stands in only when Codex cannot be reached | *"A"* |
 | 2027-01-01 | **Every work order needs the operator, at every level.** It runs the OBPI pipeline, adapted, which always waited for them. That was ruled in November, and these pages had said only that a pipeline carries over | *"work orders will have a ported obpi pipeline working - that always required my attention - by design"* |
 | 2027-01-01 | **The operator tries the work before approving it,** where there is something to run, and what they saw is recorded. Until now they were only shown a command | *"okay, A"* |
 | 2027-01-01 | **The five gates stay, as five questions every order answers:** intent, tests, documentation, behavior and the operator's decision. They were written for ADRs, and had been left behind when work moved to orders | *"yes, keep all five gates as the five questions"* |

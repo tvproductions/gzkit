@@ -257,6 +257,8 @@ The review of the requirements before the freeze is not yet one of these: the fr
 
 **The closing review checks the manual** (operator, 2027-01-01: *"yes, approve all five"*; not built). It says whether the manual still describes what the command now does (730 5.4.2.3).
 
+**The final review of a work order is done by Codex** (operator, 2027-01-01: *"A"*; not built for orders). One reviewer, from a different company than the builder, covers the requirements, the quality and the attempt to prove the work wrong. If Codex cannot be reached, a fresh Claude does it, and the Gate 5 page says so and why. A repair may use either. This joins two earlier rulings: a reviewer from another company for new feature work (August 2026: *"yes, absolutely yes"*), and one reviewer at the end (2026-12-23).
+
 ## Final inspection
 
 The last check before the operator decides: the record is whole, and the work matches it.
