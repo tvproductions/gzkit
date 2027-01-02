@@ -34,9 +34,18 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 
 ## Two pipelines, and several agents
 
-**New work and repair each have a pipeline, on one runtime** (operator, 2026-11-03: *"yes, two pipelines on one runtime"*). The repair pipeline has a skill of its own. Neither is built for orders. The pipeline is *"a very strong part of what gzkit did"*, and [what worked carries over](what-it-stands-on.md#keep-what-worked).
+**New work and repair each have a pipeline, on one runtime** (operator, 2026-11-03: *"yes, two pipelines on one runtime"*). The repair pipeline has a skill of its own. Neither is built for orders. The one for new work is [the OBPI pipeline, adapted](#the-work-order-pipeline). The pipeline is *"a very strong part of what gzkit did"*, and [what worked carries over](what-it-stands-on.md#keep-what-worked).
 
 **More than one agent works at once only when the work divides** (operator, 2026-10-25: *"don't do multiples for the sake of it"*). Each has its own surfaces. Orders that overlap run one after another, and one session lands the work.
+
+## The work order pipeline
+
+**Ruled, not built.** *"we will adapt, as much as possible, the current gz-obpi-pipeline"*, and *"I'm saying that the WO IS the OBPI"* (operator, 2026-11). It *"always required my attention - by design"* (operator, 2027-01-01).
+
+- **Every work order needs the operator, at every [level](standing-rules.md#how-hard-to-check).** They open it, choose its approach, freeze it and decide it at Gate 5. No work order closes on a reviewer: that is for ordinary repairs only. The level changes how hard the work is checked, and never whether the operator sees it.
+- **Between those points it runs by itself.** It goes from one stage to the next without stopping to report. It stops early only for a [stop](control.md#stop), such as a decision only the operator can make.
+- **The five stages carry over:** load the context, build, verify, present the evidence, then sync and account. At the fourth it waits for the operator, always. It does not ask for their decision until an independent review has approved the work and its required findings are closed.
+- **The pipeline is not finished at Gate 5.** It is finished when the last stage has recorded the decision and synced the work.
 
 ## An order, step by step
 
@@ -133,6 +142,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 
 The testing table holds in the drydock and out of it. So do these (operator, 2027-01-01: *"approve group 6"*; not built):
 
-- **Serious repairs come to the operator.** A repair order at critical or catastrophic needs Gate 5. One at negligible or marginal closes on an independent reviewer's confirmation, as ruled on 2026-12-06 (W79), before there were levels.
+- **Every work order comes to the operator,** whatever its level. See [the work order pipeline](#the-work-order-pipeline).
+- **Serious repairs come to the operator too.** A repair order at critical or catastrophic needs Gate 5. One at negligible or marginal closes on an independent reviewer's confirmation, as ruled on 2026-12-06 (W79), before there were levels.
 - **One review before the work, one at the end, and three rounds at most.** Then a fresh agent sizes up what is left, once, and the operator rules.
 - **A finding blocks** if it can happen in normal use, or if it could do [critical or catastrophic](standing-rules.md#how-hard-to-check) harm. Every other finding goes to the operator in one list.
