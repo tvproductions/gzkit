@@ -14,13 +14,32 @@ The structure being replaced is the ADR-to-OBPI process. One record carried a de
 
 - **Requirements** live in a catalog, each with its own identity and proof.
 - **ADRs** record one architecture decision each, and carry no work.
-- **Work** runs in packages, orders and tasks. No new work uses the OBPI.
+- **Work** runs in packages, orders and tasks. No new work uses the OBPI, and every work order runs [the OBPI's pipeline](#the-obpi-pipeline-comes-across-whole).
 - **Repairs** run the same way, each fix answering one GitHub issue.
 - **Releases** are planned and recorded on their own.
 
 The drydock builds this structure and does not fill it. The one accepted exception is the Operator Addendum, a single outcome delivered here. Everything else in the backlog waits for normal service.
 
 This contract is the specification of the return to service package `RTS-0001-harbor-pilotage`.
+
+## The OBPI pipeline comes across whole
+
+**This is the part of gzkit most worth keeping.** The operator, 2027-01-01: *"Easily the most effective and valuable part of gzkit prior to the dry dock was the OBPI pipeline."* And: *"we're going to fully replicate for work orders the OBPI pipeline. So that's given work."*
+
+The drydock replaces where the OBPI sat, inside an ADR and tied to its release. It does not replace how the OBPI ran. The work order takes its place and runs the same pipeline:
+
+1. **Load the context.** Work starts from a plan that has been approved and audited.
+2. **Build.** A fresh builder takes one task at a time. A requirements reviewer and a quality reviewer pass each task before the next one starts.
+3. **Verify.** Every requirement is shown to be met.
+4. **Present the evidence.** The evidence is replayed, Codex reviews the work independently, and then the pipeline waits for the operator. It waits every time, whatever the size or level of the work. *"that always required my attention - by design"*.
+5. **Sync and account.** The pipeline is finished only when this stage is.
+
+- **Its own stage procedures are the design,** in `.gzkit/skills/gz-obpi-pipeline/`. This list is a signpost, not a shorter version to build from.
+- **Nothing is dropped by silence.** Every control in `data/obpi_pipeline_control_inventory.json` is carried over, or changed by a ruling the operator gave knowing what it changes. An agent that finds a gap reports it.
+- **The testing table still wins** on how often tests run.
+- **The lighter way of running an order on the drydock page lasts only as long as the drydock.**
+
+The details are in [the specification](specifications/moves-and-roles.md#the-work-order-pipeline).
 
 ## Authority
 
@@ -267,7 +286,7 @@ Before orders, because an order lists its fixes.
 
 ### Step 6, new work runs
 
-The pipeline is load, implement, verify, present, sync. The operator and a working session move it.
+**The OBPI pipeline is replicated in full,** as [set out above](#the-obpi-pipeline-comes-across-whole): load, implement, verify, present, sync. The first task is to go through its inventory control by control. The operator and a working session move it.
 
 - `open` **blocks return to service** — 3064, RP-0014: A work order cannot run to its Gate 5, and `gz wp freeze` still freezes requirements for a work package.
 - `open` **blocks return to service** — 3093, RP-0014: No pipeline runs a work order.
