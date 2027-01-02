@@ -39,6 +39,8 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 
 | What | Why it matters | Next |
 |---|---|---|
+| **Open question:** is each task of a work order reviewed as it is built? | The OBPI pipeline gives each task to a fresh builder, then to a requirements reviewer and a quality reviewer, before the next task starts. Group 6 says one review at the end, and the operator was not told that this would drop those reviews | The operator rules |
+| The OBPI pipeline has not been compared with this specification control by control | Today's first reading found one conflict, above, and more may be there. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
@@ -69,7 +71,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
-| 14 | **A reviewer from another AI company** | The one final reviewer of a work order is Codex. A fresh Claude stands in only when Codex cannot be reached. A repair may use either. | *“yes, absolutely yes”*; *“A”* | August 2026 and 2027-01-01 | [review](control.md#review) and [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
+| 14 | **A reviewer from another AI company** | The final reviewer of a work order is Codex. A fresh Claude stands in only when Codex cannot be reached. A repair may use either. | *“yes, absolutely yes”*; *“A”* | August 2026 and 2027-01-01 | [review](control.md#review) and [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
 | | **The OBPI pipeline, adapted for work orders** | Every work order waits for you, at every level. It was not among the 52: you caught that it was missing. | *“we will adapt, as much as possible, the current gz-obpi-pipeline”*; *“that always required my attention - by design”* | 2026-11 and 2027-01-01 | [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
 | 10 | **Work is complete when you have used it** | You try it before you approve it, where there is something to run, and what you saw is recorded. Where there is nothing to run, the page says why. | *“okay, A”* | 2026-12-16 and 2027-01-01 | [Gate 5](control.md#gate-5-decision) | 2027-01-01 |
 | 2 | **The five gates** | They stay, as five questions every order answers. The talk the operator asked for took place. | *“do not abandon the five gates without a discussion with me”*; *“yes, keep all five gates as the five questions”* | 2026-09-22 and 2027-01-01 | [the five gates](moves-and-roles.md#the-five-gates) | 2027-01-01 |

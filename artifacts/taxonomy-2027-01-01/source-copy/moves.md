@@ -40,10 +40,12 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 
 **Ruled, not built.** *"we will adapt, as much as possible, the current gz-obpi-pipeline"*, and *"I'm saying that the WO IS the OBPI"* (operator, 2026-11). It *"always required my attention - by design"* (operator, 2027-01-01).
 
+**The OBPI pipeline is replicated in full for work orders** (operator, 2027-01-01: *"we're going to fully replicate for work orders the OBPI pipeline. So that's given work."*). Its five stage procedures are the design, in `.gzkit/skills/gz-obpi-pipeline/`. This page is not a shorter replacement for them. Where it is silent or says less, the pipeline stands. It differs only where the operator has ruled a difference knowing what it changes. Before the build, every control in the pipeline's own inventory (`data/obpi_pipeline_control_inventory.json`) is marked as carried over, or changed by a named ruling.
+
 - **Every work order needs the operator, at every [level](standing-rules.md#how-hard-to-check).** They open it, choose its approach, freeze it and decide it at Gate 5. No work order closes on a reviewer: that is for ordinary repairs only. The level changes how hard the work is checked, and never whether the operator sees it.
 - **Between those points it runs by itself.** It goes from one stage to the next without stopping to report. It stops early only for a [stop](control.md#stop), such as a decision only the operator can make.
 - **The five stages carry over:** load the context, build, verify, present the evidence, then sync and account. At the fourth it waits for the operator, always. It does not ask for their decision until an independent review has approved the work and its required findings are closed.
-- **One final reviewer, and it is Codex** (operator, 2027-01-01). A fresh Claude stands in only when Codex cannot be reached, and the Gate 5 page says so. See [review](control.md#review).
+- **The final independent reviewer is Codex** (operator, 2027-01-01), as in the OBPI pipeline. A fresh Claude stands in only when Codex cannot be reached, and the Gate 5 page says so. See [review](control.md#review).
 - **The pipeline is not finished at Gate 5.** It is finished when the last stage has recorded the decision and synced the work.
 
 ## An order, step by step
@@ -143,5 +145,5 @@ The testing table holds in the drydock and out of it. So do these (operator, 202
 
 - **Every work order comes to the operator,** whatever its level. See [the work order pipeline](#the-work-order-pipeline).
 - **Serious repairs come to the operator too.** A repair order at critical or catastrophic needs Gate 5. One at negligible or marginal closes on an independent reviewer's confirmation, as ruled on 2026-12-06 (W79), before there were levels.
-- **One review before the work, one at the end, and three rounds at most.** Then a fresh agent sizes up what is left, once, and the operator rules.
+- **One review before the work, one at the end, and three rounds at most.** For work orders this is open again: the OBPI pipeline also reviews each task as it is built ([waiting list](waiting-list.md#loose-ends)). Then a fresh agent sizes up what is left, once, and the operator rules.
 - **A finding blocks** if it can happen in normal use, or if it could do [critical or catastrophic](standing-rules.md#how-hard-to-check) harm. Every other finding goes to the operator in one list.
