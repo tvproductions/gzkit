@@ -2,7 +2,9 @@
 
 # The taxonomy, specified
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
+
+**What in force means** (operator, 2027-01-02: *"yes"*). gzkit is built from these pages, and they win over older design pages. The operator's word, the drydock contract and `AGENTS.override.md` come before them. A new ruling changes them the same day.
 
 It covers 52 records and 541 fields: 313 are built, 228 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 

@@ -8,7 +8,7 @@ R=json.loads((HERE/"records.json").read_text()); D=Path("docs/governance/specifi
 MD='<!-- markdownlint-configure-file { "MD013": { "line_length": 9999 } } -->\n\n'
 H="../ieee/requirements-model.md#13-the-taxonomy-the-one-home"
 ST={"R":"ruled, built","r":"**ruled, not built**","B":"built","P":"*proposed*"}
-STATUS="**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which."
+STATUS="**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which."
 # These names are defined in the requirements model alone, so a heading here names the record of one.
 OWNED={"Feature package","Work package","Repair package","Return to service package","Task"}
 head=lambda r: r["title"]+(" record" if r["title"] in OWNED else "")

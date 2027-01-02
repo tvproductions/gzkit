@@ -2,6 +2,8 @@
 
 {{STATUS}} This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
+**What in force means** (operator, 2027-01-02: *"yes"*). gzkit is built from these pages, and they win over older design pages. The operator's word, the drydock contract and `AGENTS.override.md` come before them. A new ruling changes them the same day.
+
 It covers {{NREC}} records and {{NF}} fields: {{BUILT}} are built, {{UNBUILT}} were ruled and never built, and {{PROP}} are proposed here. [The requirements model § 13]({{H}}) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |

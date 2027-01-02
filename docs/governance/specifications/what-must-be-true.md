@@ -2,7 +2,7 @@
 
 # What must be true
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Product requirements document](#product-requirements-document) · [Family](#family) · [Capability](#capability) · [Outcome](#outcome) · [Outcome specification](#outcome-specification) · [Catalog requirement](#catalog-requirement) · [Acceptance criterion](#acceptance-criterion) · [Scenario file](#scenario-file) · [External boundary](#external-boundary) · [Repair requirement](#repair-requirement) · [Architecture decision](#architecture-decision) · [Architecture description](#architecture-description)
 

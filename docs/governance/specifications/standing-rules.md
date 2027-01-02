@@ -2,7 +2,7 @@
 
 # Standing rules
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The standards ask some questions once for the whole project, not once for each record: what is under control, what happens in an emergency, how risks are handled. Each answer is here, short.
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. The standards ask some questions once for the whole project, not once for each record: what is under control, what happens in an emergency, how risks are handled. Each answer is here, short.
 
 ## What is under control
 

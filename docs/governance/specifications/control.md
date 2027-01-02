@@ -2,7 +2,7 @@
 
 # Control
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [GitHub issue](#github-issue) · [Revision](#revision) · [Stop](#stop) · [Tag-out line](#tag-out-line) · [Maintenance record entry](#maintenance-record-entry) · [Dispatch](#dispatch) · [Review](#review) · [Final inspection](#final-inspection) · [Trial](#trial) · [Trial result](#trial-result) · [Proof](#proof) · [Departure](#departure) · [Alteration](#alteration) · [Risk](#risk) · [Gate 5 decision](#gate-5-decision) · [Receipt](#receipt) · [Ruling](#ruling) · [Glossary term](#glossary-term) · [Insight](#insight) · [Measure](#measure) · [Maintenance session](#maintenance-session) · [Contract amendment](#contract-amendment) · [Ledger correction](#ledger-correction) · [Control list entry](#control-list-entry) · [Position](#position) · [Catalog edit](#catalog-edit) · [Ledger event](#ledger-event)
 

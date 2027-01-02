@@ -1,6 +1,6 @@
 # Where gzkit is, and where it is heading
 
-**Snapshot of 2027-01-01.** Read this page first. It says what gzkit is, how its parts fit together, what is decided and what is open. When the direction changes, it changes here first, under [Changes of direction](#changes-of-direction), with the date and the operator's words.
+**Snapshot of 2027-01-02.** Read this page first. It says what gzkit is, how its parts fit together, what is decided and what is open. When the direction changes, it changes here first, under [Changes of direction](#changes-of-direction), with the date and the operator's words.
 
 ## What gzkit is for
 
@@ -75,7 +75,7 @@ It was ruled in six groups:
 | Integrity levels, and what IEEE 1012 and 730 add | ruled |
 | 6. Words and limits | ruled |
 
-Next: put the specification in force, and bring the older pages into line with it. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
+The specification is in force. Next: an ordered list of what to build. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
 ## Decided, and not yet in the specification
 
@@ -87,6 +87,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-02 | **The specification is in force.** gzkit is built from it, and it wins over older design pages | *"yes"* |
 | 2027-01-02 | **An outcome may be withdrawn once no open order is working on it.** This replaces the ruling of 2026-12-23 that its package closes first | *"A"* |
 | 2027-01-02 | **The campaign plan is a short record of its own:** the goal, the waypoints and the order of the abilities and releases that lead there. It holds no work | *"A"*; earlier, *"a campaign focuses these abilities for specified goals"* |
 | 2027-01-02 | **The sea trial runs several changes in a row,** and an agent that had no part in the design reads the records cold. All of it comes before gzkit leaves drydock, so the trial is longer than one piece of work and one repair | *"b"*; earlier, *"okay, let's do that then"* |

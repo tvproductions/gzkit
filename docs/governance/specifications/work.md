@@ -2,7 +2,7 @@
 
 # Work
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The packages, orders and tasks that build something new or restore something, and the chores that repeat. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. The packages, orders and tasks that build something new or restore something, and the chores that repeat. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Feature package](#feature-package-record) · [Work package](#work-package-record) · [Repair package](#repair-package-record) · [Return to service package](#return-to-service-package-record) · [Order: work order and repair order](#order-work-order-and-repair-order) · [Task](#task-record) · [Chore](#chore) · [Chore run](#chore-run)
 

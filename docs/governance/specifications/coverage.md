@@ -2,7 +2,7 @@
 
 # Coverage
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. The other pages ask what the standards say about each gzkit record. This one asks the reverse: for everything the standards name, does gzkit have it?
 
 - **Met:** a gzkit record or page does that job today.
 - **Specified:** these pages now say what it must hold, and it is not yet in use. It waits for the build.

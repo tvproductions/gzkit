@@ -2,7 +2,7 @@
 
 # Release
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. Where the releases lead, what ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. Where the releases lead, what ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
 [Campaign plan](#campaign-plan) · [Release package](#release-package) · [Release record](#release-record) · [Retirement record](#retirement-record) · [Baseline](#baseline)
 

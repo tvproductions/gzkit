@@ -23,13 +23,12 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
 | 1,269 recorded outputs that the ledger cites were not found, and 835 more are on one Mac (`DSC-0027`) | Nobody can look at that evidence again | Look on the other machines; then keep such output in Git |
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
-| `AGENTS.override.md` asks only to show the operator a command before Gate 5, and not that they try it | It disagrees with [Gate 5](control.md#gate-5-decision). The contract, the charter and the requirements model were brought into line on 2027-01-02 | A change to that page needs the operator's word |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
 | Nothing says what support a user can expect, such as which versions get fixes | It matters once somebody else uses gzkit (730 5.4.4) | Settle before the first outside project |
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
 | The old labels (drydock contract, line 3025) | Old rulings still carry them | Due with the move of all rulings to the ledger |
 | Step 3 of the contract: four commands for packages and orders | On the way out of drydock | Built from this specification |
-| Decisions 4 to 8 of the drydock contract | Each is the operator's, and none has been put | After this specification is in force |
+| Decisions 4 to 8 of the drydock contract | Each is the operator's, and none has been put. Part of decision 4 was ruled on 2027-01-02 | The specification is in force, so they can be put now |
 | Closing an order on commits already landed needs Git 2.31 or newer | An older Git would fail | Say so in the external boundary for Git |
 
 ## Asked for, and not yet decided

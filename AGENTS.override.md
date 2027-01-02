@@ -12,7 +12,7 @@ This comes before every other rule.
 - **While deciding,** ask one question at a time and explain it in full: what is being decided, what each choice leads to, and what else it touches. Lettered choices are fine after that explanation. For names, structure or what belongs to what, show the whole picture first. After five rulings in one sitting, stop. Say what they add up to, and wait for the operator to confirm or correct it.
 - **Before Gate 5,** write one page in plain words, with no gzkit shorthand:
   1. What can gzkit do now that it could not before?
-  2. Show it with one real command.
+  2. Give the operator one real command to run, and record what they saw in their own words. If nothing can be run, say why.
   3. What could break?
   4. What did we accept or save for later?
   5. What should the operator look at first?

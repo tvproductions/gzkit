@@ -1,6 +1,6 @@
 # Moves and roles
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. Who may act, in what order, and what refuses them. Each move has a purpose and a result that can be seen, as 24774 5.3 asks of a process; where order matters it is written, since a reader may not assume it (24774 5.3.4).
+**Status: in force since 2027-01-02, and every part is ruled.** Ruled does not mean built: each line says which. Who may act, in what order, and what refuses them. Each move has a purpose and a result that can be seen, as 24774 5.3 asks of a process; where order matters it is written, since a reader may not assume it (24774 5.3.4).
 
 ## Roles
 
