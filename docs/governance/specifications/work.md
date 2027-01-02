@@ -165,6 +165,8 @@ Every order has its goal, scope, trials and stops before its freeze (operator, 2
 
 **`ready` means it waits for the operator** (operator, 2027-01-01: *"approve group 6"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.
 
+**Small enough for the operator to judge in one sitting at Gate 5** (operator, 2027-01-02; not built). See [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be).
+
 An example, invented:
 
 ```json
@@ -215,6 +217,8 @@ One recorded action: one commit.
 | `escalated_to` | who it was passed to, when the agent could not go on | text | when escalated | ours | built |
 
 `done_when` is the *measure* ruled for a task, which had nowhere to be written. Who did it, and what was measured before and after, are on its maintenance record entry.
+
+**Small enough for one fresh builder to finish in one go** (operator, 2027-01-02; not built). See [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be).
 
 ## Chore
 

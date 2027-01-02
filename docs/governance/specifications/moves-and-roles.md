@@ -52,6 +52,21 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 - **The final independent reviewer is Codex** (operator, 2027-01-01), as in the OBPI pipeline. A fresh Claude stands in only when Codex cannot be reached, and the Gate 5 page says so. See [review](control.md#review).
 - **The pipeline is not finished at Gate 5.** It is finished when the last stage has recorded the decision and synced the work.
 
+## How big a piece of work may be
+
+**Ruled, not built** (operator, 2027-01-02: *"on your question, I'll agree with your recommendation for option A."*). The reason is the operator's: *"the agent could only handle one serious foray into the system"* (2026-09-25). Past that it gets bogged down, *"into endless loops"*.
+
+Two questions are asked before the freeze, and the first reviewer answers both:
+
+1. **Each task:** can one fresh builder finish it in one go?
+2. **The order:** can the operator judge the whole of it in one sitting at Gate 5?
+
+`gz` shows the counts beside the answers, such as requirements, tasks and files. If either answer is no, the work is split, or the operator rules.
+
+**The OBPI's measurements are kept, and re-evaluated.** *"the metrics on OBPI briefs and the limits on the pipeline is smart. So I'm not rejecting it. I'm just saying it needs to be reevaluated."* Its five limits came from 523 finished briefs (2026-10-13), and two of them count the length of a brief, which no longer exists. New numbers come from real orders and tasks: how big each was, beside how it went. The signs of trouble are rounds of rework, a builder that got stuck, and an order sent back.
+
+**This is still a challenge, and not a settled matter.** *"task scoping remains a challenge that we have to get to grips with, because it does affect the efficacy of our tooling and our outcomes."*
+
 ## An order, step by step
 
 | Move | Who | Purpose | Needs first | Leaves behind | Standing |

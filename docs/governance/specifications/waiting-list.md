@@ -2,7 +2,7 @@
 
 # Decided, and missing from the specification
 
-**Status: 2027-01-01. 52 things the operator decided or worked out had never reached the specification, or only in part. 46 are now in, and 6 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
+**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 47 are now in, and 5 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
 
 It was found by reading every recorded ruling from August 2026 on, the research runs, the IEEE series, the repair packages and the pool, and asking what had been left out. Each quotation was checked against its source. That a thing is missing is each reader's finding, and is checked again when the item is taken up. The five reports, with file and line for each finding, are in [the research folder](../../rnd/lost-decisions-2027-01-01/README.md).
 
@@ -26,7 +26,6 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 
 | No. | Decision | What it says | The operator's words | When | In the specification | Next |
 |---|---|---|---|---|---|---|
-| 25 | **How big one piece of work may be** | Small enough for one agent to handle and for you to review. You ratified limits for the OBPI. | *“ratify the bounds and ceilings, land it”*; *“the whole point of one-brief-per-item is that the agent could only handle one serious foray into the system.”* | 2026-09-25 to 10-13 | No limit on an order or a task | **Talk first** |
 | 30 | **Work stays inside its package's outcomes** | An order may not take on a requirement from outside them. Since today an order can stand alone, so this needs a fresh look. | *“B, a declared outcomes list at initiation”* | 2026-11-22 | No refusal is written down | **Talk first** |
 
 ## Chores, issues, releases and users
@@ -40,6 +39,7 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | What | Why it matters | Next |
 |---|---|---|
 | The OBPI pipeline has not been compared with this specification control by control | Today's first reading found that the reviews of each task had been lost, and more may be missing. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
+| Size limits for orders and tasks have no numbers yet | The OBPI's limits were measured on briefs. Task scoping *“does affect the efficacy of our tooling and our outcomes”* | Measure real orders and tasks, and bring the operator new numbers once there are enough |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
@@ -70,6 +70,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| 25 | **How big one piece of work may be** | Two questions before the freeze: can one builder finish each task in one go, and can you judge the order in one sitting. The OBPI's measurements are kept and re-evaluated. | *“the agent could only handle one serious foray into the system”*; *“I'll agree with your recommendation for option A.”* | 2026-09-25 and 2027-01-02 | [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be) | 2027-01-02 |
 | 14 | **A reviewer from another AI company** | The final reviewer of a work order is Codex. A fresh Claude stands in only when Codex cannot be reached. A repair may use either. | *“yes, absolutely yes”*; *“A”* | August 2026 and 2027-01-01 | [review](control.md#review) and [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
 | | **The OBPI pipeline, adapted for work orders** | Every work order waits for you, at every level. It was not among the 52: you caught that it was missing. | *“we will adapt, as much as possible, the current gz-obpi-pipeline”*; *“that always required my attention - by design”* | 2026-11 and 2027-01-01 | [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
 | 10 | **Work is complete when you have used it** | You try it before you approve it, where there is something to run, and what you saw is recorded. Where there is nothing to run, the page says why. | *“okay, A”* | 2026-12-16 and 2027-01-01 | [Gate 5](control.md#gate-5-decision) | 2027-01-01 |
