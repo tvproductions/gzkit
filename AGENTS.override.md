@@ -52,6 +52,8 @@ A replacement for the ADR-to-OBPI process, working end to end:
 - **Repairs** run the same way, each fix answering one GitHub issue.
 - **Releases** are planned and recorded on their own.
 
+**The OBPI pipeline comes across whole.** It was *"easily the most effective and valuable part of gzkit"* (operator, 2027-01-01). Every work order runs it in full and always waits for the operator. Never summarize it, shorten it or replace it: read its stage procedures, and report any gap.
+
 ## The way out
 
 | Step | What it delivers | Blocking lines, 2026-12-29 |
