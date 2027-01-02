@@ -2,18 +2,12 @@
 
 # Decided, and missing from the specification
 
-**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 50 are now in, 1 is replaced, and 1 waits.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
+**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 51 are now in, 1 is replaced, and none waits.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
 
 It was found by reading every recorded ruling from August 2026 on, the research runs, the IEEE series, the repair packages and the pool, and asking what had been left out. Each quotation was checked against its source. That a thing is missing is each reader's finding, and is checked again when the item is taken up. The five reports, with file and line for each finding, are in [the research folder](../../rnd/lost-decisions-2027-01-01/README.md).
 
 - **Put back:** the decision is clear. It goes into the specification, and the operator is told.
 - **Talk first:** the operator asked for a discussion, two decisions disagree, or something ruled since has changed the question.
-
-## Remembering what was decided
-
-| No. | Decision | What it says | The operator's words | When | In the specification | Next |
-|---|---|---|---|---|---|---|
-| 23 | **The campaign plan** | It says which abilities come next, toward a stated goal. One step is proving gzkit on someone else's project before 1.0. | *“a campaign focuses these abilities for specified goals”* | 2026-10-09 | No place for it | **Talk first** |
 
 ## Loose ends
 
@@ -24,6 +18,7 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | When may an outcome be withdrawn? The ruling of 2026-12-23 says after the package closes | Packages no longer have outcomes. It would now follow from the orders: once no open order works on it. That reading is the agent's | Confirm with the operator before it is built |
 | The sea trial needs its pieces of new work: enough for a first release, a changed requirement, something put off and a later release | The contract named the operator's additions to a handoff as the new work. The ruling of 2027-01-02 keeps those in `HANDOFF.md`, with no command to build, so they are too small. The contract also keeps the rest of the backlog for normal service, so each piece is an exception | The operator picks them before the trial |
 | The catalog's first outcome, `OUT-0001-operator-addendum`, still says an addition is advisory and must be confirmed, and `docs/design/briefs/SPEC-operator-addendum.md` describes the older design | Both disagree with [adding to a handoff](standing-rules.md#adding-to-a-handoff) | Draft the new wording, and bring it to the operator before anything is built: only the operator withdraws an outcome or admits one |
+| The first campaign plan of the new kind is not written. The plan of 2026-09-20 still counts as the one in force, and its waypoint and 1.0 conditions name old ADRs | The next session still reads the old plan at its start | After the return to service: restate each goal and condition, and bring the operator any that should go |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
@@ -54,6 +49,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| 23 | **The campaign plan** | Its own short record: the goal, the waypoints, what must be true at each, and the order of abilities and releases. It holds no work. Proving gzkit on a project that is not gzkit comes before 1.0. | *“a campaign focuses these abilities for specified goals”*; *“A”* | 2026-10-09 and 2027-01-02 | [campaign plan](release.md#campaign-plan) | 2027-01-02 |
 | 7 | **The test of whether this worked** | Several changes in a row on the same records, then an agent that did not design gzkit works out from the records alone what was decided and shipped. All of it is in the sea trial, before gzkit leaves drydock. | *“okay, let's do that then”*; *“b”* | 2026-09-23 and 2027-01-02 | [whether the new structure works](standing-rules.md#whether-the-new-structure-works) | 2027-01-02 |
 | 21 | **What you add to a handoff is direction** | Your exact words go at the end of `HANDOFF.md`, dated. Each one stands, nobody asks you to confirm it, and the next handoff accounts for it. | *“yes, each entry adds, all stand, nothing is refused”*; *“On resume, read them as direction I've already given.”*; *“A”* | 2026-12-22, 12-23 and 2027-01-02 | [adding to a handoff](standing-rules.md#adding-to-a-handoff) | 2027-01-02 |
 | 47 | **Which version a changed promise ships in** | A minor release. A patch only makes a promise true again or tidies the inside. Everything the change affects is put right in the same work. November's ruling stands, and September's patch is replaced. | *“should a mandatory patch release bump”*; *“we'd do a minor release”*; *“A”* | 2026-09-27, 11-03 and 2027-01-02 | [repair or new work](standing-rules.md#repair-or-new-work) | 2027-01-02 |

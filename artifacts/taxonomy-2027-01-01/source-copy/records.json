@@ -5120,6 +5120,88 @@
  },
  {
   "page": "release",
+  "key": "campaign",
+  "title": "Campaign plan",
+  "purpose": "Where gzkit is heading, and in what order it gets there. The product requirements document says what gzkit must be, a release package says what ships next, and this connects the two.",
+  "counterpart": "No document of its own; the nearest is portfolio management (15288 6.2.3)",
+  "idf": "the date of its edition",
+  "home": "`docs/governance/`; `data/active_campaign.json` names the one in force",
+  "fields": [
+   {
+    "name": "edition",
+    "holds": "the date of this edition",
+    "type": "id",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "goal",
+    "holds": "the one goal it works toward, such as a stable 1.0",
+    "type": "text",
+    "required": "yes",
+    "standard": "15289 7.3",
+    "standing": "r"
+   },
+   {
+    "name": "waypoints",
+    "holds": "the points on the way, in order; for each, what must be true there and how that is read",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "goal_conditions",
+    "holds": "what must be true for the goal to be met, and how each is read",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "abilities",
+    "holds": "the abilities to build up, in order, each pointing to its capability, feature package or outcome",
+    "type": "list",
+    "required": "yes",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "releases",
+    "holds": "the releases that lead there, in order",
+    "type": "list",
+    "required": "once planned",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "replaces",
+    "holds": "the edition it replaces, and what became of each goal and condition in that one",
+    "type": "text",
+    "required": "when it replaces one",
+    "standard": "",
+    "standing": "r"
+   },
+   {
+    "name": "words",
+    "holds": "the operator's words approving it",
+    "type": "text",
+    "required": "once approved",
+    "standard": "15289 9.2",
+    "standing": "r"
+   }
+  ],
+  "states": "`draft → in force → replaced`, by edition",
+  "closes": "its goal is met, or a new edition replaces it",
+  "links": "points to capabilities, feature packages, outcomes and release packages; holds no work",
+  "notes": "Ruled 2027-01-02, and not built (operator: *\"A\"*, to its own short record; 2026-10-09: *\"a campaign focuses these abilities for specified goals\"*).\n\n**It stays short.** It holds no counts, no lists of work and no history of amendments: counts are read live, work lives in packages and orders, and Git keeps the older text. A change to it is a new edition.\n\n**One waypoint is already chosen:** before 1.0, gzkit is proven on a project that is not gzkit (operator, 2026-10-07: *\"A waypoint before 1.0\"*).\n\n**The first edition of this kind is written after the return to service.** Every goal, waypoint and 1.0 condition in the plan of 2026-09-20 is carried over, or dropped only on the operator's word. Until then that plan stays on record as the one in force.",
+  "example": null,
+  "type": "plan",
+  "approve": "operator"
+ },
+ {
+  "page": "release",
   "key": "release-package",
   "title": "Release package",
   "purpose": "What one version will carry, and how it will be judged fit to ship.",

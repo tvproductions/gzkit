@@ -18,7 +18,7 @@ link=lambda r: f"{r['page']}.md#{anchor(r)}"
 pages={"what-must-be-true":("What must be true","The need, the outcomes that answer it, the requirements that pin each one down, and the decisions behind them."),
 "work":("Work","The packages, orders and tasks that build something new or restore something, and the chores that repeat."),
 "control":("Control","What is recorded while work runs: problems, changes, stops, reviews, trials, and the operator's decisions."),
-"release":("Release","What ships, what shipped, what is retired, and the fixed points in between.")}
+"release":("Release","Where the releases lead, what ships, what shipped, what is retired, and the fixed points in between.")}
 for pg,(title,intro) in pages.items():
     o=[MD+f"# {title}\n\n{STATUS} {intro} [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13]({H}).\n"]
     rs=[r for r in R if r["page"]==pg]
@@ -45,7 +45,7 @@ def pat(*kinds):
 OWN={"outcome":["OUT"],"requirement":["REQ"],"fix":["FIX"],"decision":["ADR"],"feature-package":["FP"],"work-package":["WP"],"repair-package":["RP"],"return-to-service":["RTS"],"order":["WO","RO"],"task":["TASK"],"tag-out":["TAG"],"maintenance-entry":["ENT"],"dispatch":["D"],"trial":["TRL"],"risk":["RSK"],"retirement":["RET"],"release-package":["GZ"]}
 REFS={"order":["WO","RO"],"outcome":["OUT"],"work_package":["WP","RP"],"rts":["RTS"],"member_of":["OUT"],"trial":["TRL"],"superseded_by":["WO","RO"],"decided_by":["ADR"],"aligns_to":["REQ"],"replaced_by":["ADR"],"release":["GZ"],"accepted_at":["WO","RO"],"dispatch":["D"]}
 SELF={"requirement","fix"}
-LISTS={("order","requirements"):["REQ","FIX"],("order","outcomes"):["OUT"],("return-to-service","packages"):["WP","RP"],("release-package","outcomes"):["OUT"],("release-package","feature_packages"):["FP"],("release-package","repairs"):["RP"],("release-package","orders"):["WO"],("release-package","work_packages"):["WP"],("work-package","orders"):["WO"],("repair-package","orders"):["RO"],("work-package","extended_by"):["WP"],("repair-package","extended_by"):["RP"],("order","tasks"):["TASK"],("feature-package","outcomes"):["OUT"],("retirement","ends"):["OUT","REQ"],("trial","shows"):["REQ","FIX"]}
+LISTS={("order","requirements"):["REQ","FIX"],("order","outcomes"):["OUT"],("return-to-service","packages"):["WP","RP"],("campaign","releases"):["GZ"],("release-package","outcomes"):["OUT"],("release-package","feature_packages"):["FP"],("release-package","repairs"):["RP"],("release-package","orders"):["WO"],("release-package","work_packages"):["WP"],("work-package","orders"):["WO"],("repair-package","orders"):["RO"],("work-package","extended_by"):["WP"],("repair-package","extended_by"):["RP"],("order","tasks"):["TASK"],("feature-package","outcomes"):["OUT"],("retirement","ends"):["OUT","REQ"],("trial","shows"):["REQ","FIX"]}
 has=lambda n: {"required":[n],"properties":{n:{"not":{"type":"null"}}}}
 full=lambda n: {"required":[n],"properties":{n:{"type":"array","minItems":1}}}
 none=lambda *n: {"properties":{x:{"type":["null","array"],"maxItems":0} for x in n}}

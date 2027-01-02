@@ -4,7 +4,7 @@
 
 **Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. This is the specification of every kind of record in gzkit's work taxonomy: what it is for, what it must hold, the states it passes through, who approves it and what ends it. In the standards' terms it is an information management plan (15289 10.22).
 
-It covers 51 records and 533 fields: 313 are built, 220 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
+It covers 52 records and 541 fields: 313 are built, 228 were ruled and never built, and 0 are proposed here. [The requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) remains the home of the names and id forms; these pages say what each record holds.
 
 | Page | Holds |
 |---|---|
@@ -12,7 +12,7 @@ It covers 51 records and 533 fields: 313 are built, 220 were ruled and never bui
 | [What must be true](what-must-be-true.md) | needs, outcomes, requirements, fixes, decisions |
 | [Work](work.md) | packages, orders, tasks, chores |
 | [Control](control.md) | problems, changes, stops, reviews, trials, Gate 5, rulings |
-| [Release](release.md) | what ships, what shipped and what is retired |
+| [Release](release.md) | where the releases lead, what ships, what shipped and what is retired |
 | [Moves and roles](moves-and-roles.md) | who may do what, in what order, and what refuses them |
 | [Standing rules](standing-rules.md) | what is under control, emergencies, risks, measures, security, moving users |
 | [Waiting list](waiting-list.md) | what the operator decided and these pages still lack |
@@ -93,7 +93,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 
 **Not specified here**, because they are not records of work: the session handoff and the decision to resume from one, a research session's record, an airlock crossing, and the ledger's marks that a file save began and ended.
 
-**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). The requirements model's table of kinds does not have them yet.
+**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). A [campaign plan](release.md#campaign-plan) is known by the date of its edition (operator, 2027-01-02). The requirements model's table of kinds does not have any of these yet.
 
 ## Words that mean something else in the standards
 
@@ -157,6 +157,7 @@ An order that waited for the operator was called `accepted`, where the standards
 | [Position](control.md#position) | [its name](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the positions record, beside the glossary | 0 | 9 | 0 |
 | [Catalog edit](control.md#catalog-edit) | [its ledger event](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 6 | 1 | 0 |
 | [Ledger event](control.md#ledger-event) | [its subject and time](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `.gzkit/ledger.jsonl` | 5 | 1 | 0 |
+| [Campaign plan](release.md#campaign-plan) | [the date of its edition](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `docs/governance/`; `data/active_campaign.json` names the one in force | 0 | 8 | 0 |
 | [Release package](release.md#release-package) | [`GZ-<version>-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | `data/catalog/releases.json` (to be built) | 0 | 14 | 0 |
 | [Release record](release.md#release-record) | [its ledger event, `release_recorded`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 11 | 0 |
 | [Retirement record](release.md#retirement-record) | [`RET-nnnn-<slug>`](../ieee/requirements-model.md#13-the-taxonomy-the-one-home) | the ledger | 0 | 10 | 0 |

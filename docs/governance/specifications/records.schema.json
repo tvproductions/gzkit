@@ -288,6 +288,12 @@
         "$ref": "#/$defs/ledger-event"
       }
     },
+    "campaign": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/campaign"
+      }
+    },
     "release-package": {
       "type": "array",
       "items": {
@@ -7731,6 +7737,91 @@
           "minLength": 1,
           "description": "the session or dispatch that wrote it",
           "x-required": "yes",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 9.2"
+        }
+      }
+    },
+    "campaign": {
+      "title": "Campaign plan",
+      "description": "Where gzkit is heading, and in what order it gets there. The product requirements document says what gzkit must be, a release package says what ships next, and this connects the two.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edition",
+        "goal",
+        "waypoints",
+        "goal_conditions",
+        "abilities"
+      ],
+      "properties": {
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the date of this edition",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the one goal it works toward, such as a stable 1.0",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built",
+          "x-standard": "15289 7.3"
+        },
+        "waypoints": {
+          "type": "array",
+          "minItems": 1,
+          "description": "the points on the way, in order; for each, what must be true there and how that is read",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "goal_conditions": {
+          "type": "array",
+          "minItems": 1,
+          "description": "what must be true for the goal to be met, and how each is read",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "abilities": {
+          "type": "array",
+          "minItems": 1,
+          "description": "the abilities to build up, in order, each pointing to its capability, feature package or outcome",
+          "x-required": "yes",
+          "x-standing": "ruled-not-built"
+        },
+        "releases": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "^(?:GZ-\\d+\\.\\d+\\.\\d+-[a-z][a-z0-9-]*)$"
+          },
+          "description": "the releases that lead there, in order",
+          "x-required": "once planned",
+          "x-standing": "ruled-not-built"
+        },
+        "replaces": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the edition it replaces, and what became of each goal and condition in that one",
+          "x-required": "when it replaces one",
+          "x-standing": "ruled-not-built"
+        },
+        "words": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "the operator's words approving it",
+          "x-required": "once approved",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 9.2"
         }

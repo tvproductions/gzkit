@@ -135,6 +135,7 @@ Nothing reopens a closed order: a later fault is a new GitHub issue.
 | | run | anyone; on its schedule | nothing; it opens no order |
 | Control list entry | accept | inspector; operator when its setting is below its role's default | a passed self-test, and the control seen to refuse |
 | Return to service | return | operator | what the contract's exit lists, every tag cleared, the handback approved. A package whose remaining lines are all due later stays open to hold them |
+| Campaign plan | approve an edition | operator | one goal; each waypoint and condition with a way to read it; the account of the edition before |
 | Release package | change contents | operator | the release still open |
 | | close | operator | the full suite passed, and seen by the operator: the known problems, the shortfalls accepted and the risks nothing answers |
 | Retirement | announce, retire | operator | a replacement or *none*, what becomes of its old records, the risks it was guarding against, and users told in an earlier release than the one that removes it |

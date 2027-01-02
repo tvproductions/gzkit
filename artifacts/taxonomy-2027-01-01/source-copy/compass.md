@@ -28,7 +28,7 @@ flowchart TB
     ORD --> TASK["Task<br/>one commit"]
   end
   subgraph ship["When it ships"]
-    GZ["Release package<br/>one version"]
+    CP["Campaign plan<br/>where the releases lead"] --> GZ["Release package<br/>one version"]
   end
   PRD -.-> OUT
   ADR -. governs .-> OUT
@@ -38,13 +38,14 @@ flowchart TB
   GZ --> PK
 ```
 
-Three things that used to be one are now apart:
+What used to be one thing is now apart:
 
 | Question | Answered by |
 |---|---|
 | What belongs together as a feature? | the feature package, over the catalog |
 | How is the work organized? | the work package and its orders |
 | When does it ship? | the release package |
+| Where are the releases heading? | the campaign plan |
 
 So an order can move between packages, even half done, and a package can wait for a later release. Neither changes what was promised.
 
@@ -74,11 +75,11 @@ It was ruled in six groups:
 | Integrity levels, and what IEEE 1012 and 730 add | ruled |
 | 6. Words and limits | ruled |
 
-Next: settle the decisions still on the [waiting list](waiting-list.md), and put the specification in force. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
+Next: put the specification in force, and bring the older pages into line with it. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
 ## Decided, and not yet in the specification
 
-**52 of the operator's decisions had never reached these pages, or only in part. 50 are now in, and one is replaced.** One is left to talk about, on the [waiting list](waiting-list.md).
+**52 of the operator's decisions had never reached these pages, or only in part. 51 are now in, and one is replaced.** None is left to talk about. The [waiting list](waiting-list.md) still holds the loose ends.
 
 ## Changes of direction
 
@@ -86,6 +87,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-02 | **The campaign plan is a short record of its own:** the goal, the waypoints and the order of the abilities and releases that lead there. It holds no work | *"A"*; earlier, *"a campaign focuses these abilities for specified goals"* |
 | 2027-01-02 | **The sea trial runs several changes in a row,** and an agent that had no part in the design reads the records cold. All of it comes before gzkit leaves drydock, so the trial is longer than one piece of work and one repair | *"b"*; earlier, *"okay, let's do that then"* |
 | 2027-01-02 | **What the operator adds to a handoff is kept in `HANDOFF.md`,** as direction already given. This replaces the design of 2026-12-23, with its own command and ledger entries | *"A"*; earlier, *"On resume, read them as direction I've already given."* |
 | 2027-01-02 | **A changed promise ships in a minor release.** A patch only makes a promise true again or tidies the inside. This replaces the ruling of 2026-09-27 that it makes a patch | *"A"*; earlier, *"we'd do a minor release"* |

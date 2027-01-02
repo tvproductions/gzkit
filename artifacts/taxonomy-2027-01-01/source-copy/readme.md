@@ -10,7 +10,7 @@ It covers {{NREC}} records and {{NF}} fields: {{BUILT}} are built, {{UNBUILT}} w
 | [What must be true](what-must-be-true.md) | needs, outcomes, requirements, fixes, decisions |
 | [Work](work.md) | packages, orders, tasks, chores |
 | [Control](control.md) | problems, changes, stops, reviews, trials, Gate 5, rulings |
-| [Release](release.md) | what ships, what shipped and what is retired |
+| [Release](release.md) | where the releases lead, what ships, what shipped and what is retired |
 | [Moves and roles](moves-and-roles.md) | who may do what, in what order, and what refuses them |
 | [Standing rules](standing-rules.md) | what is under control, emergencies, risks, measures, security, moving users |
 | [Waiting list](waiting-list.md) | what the operator decided and these pages still lack |
@@ -91,7 +91,7 @@ These pages are **aligned with** the standards below. They claim no conformance.
 
 **Not specified here**, because they are not records of work: the session handoff and the decision to resume from one, a research session's record, an airlock crossing, and the ledger's marks that a file save began and ended.
 
-**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). The requirements model's table of kinds does not have them yet.
+**New kinds of id.** `TRL-` for a trial, `RSK-` for a risk and `RET-` for a retirement are ruled (operator, 2027-01-01). A [campaign plan](release.md#campaign-plan) is known by the date of its edition (operator, 2027-01-02). The requirements model's table of kinds does not have any of these yet.
 
 ## Words that mean something else in the standards
 

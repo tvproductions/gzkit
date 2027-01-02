@@ -2,9 +2,39 @@
 
 # Release
 
-**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. What ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
+**Status: every part is ruled, 2027-01-01, and it is not yet in force.** Ruled does not mean built: each line says which. Where the releases lead, what ships, what shipped, what is retired, and the fixed points in between. [Common content, sources and how to read a field](README.md) apply to every record here. The names are defined in [the requirements model § 13](../ieee/requirements-model.md#13-the-taxonomy-the-one-home).
 
-[Release package](#release-package) · [Release record](#release-record) · [Retirement record](#retirement-record) · [Baseline](#baseline)
+[Campaign plan](#campaign-plan) · [Release package](#release-package) · [Release record](#release-record) · [Retirement record](#retirement-record) · [Baseline](#baseline)
+
+## Campaign plan
+
+Where gzkit is heading, and in what order it gets there. The product requirements document says what gzkit must be, a release package says what ships next, and this connects the two.
+
+- **In the standards:** No document of its own; the nearest is portfolio management (15288 6.2.3). **Kind:** plan.
+- **Id:** the date of its edition. **Kept in:** `docs/governance/`; `data/active_campaign.json` names the one in force.
+- **States:** `draft → in force → replaced`, by edition.
+- **Approved by:** operator.
+- **Ends when:** its goal is met, or a new edition replaces it.
+- **Linked to:** points to capabilities, feature packages, outcomes and release packages; holds no work.
+
+| Field | Holds | Type | Required | Standard | Standing |
+|---|---|---|---|---|---|
+| `edition` | the date of this edition | id | yes | ours | **ruled, not built** |
+| `goal` | the one goal it works toward, such as a stable 1.0 | text | yes | 15289 7.3 | **ruled, not built** |
+| `waypoints` | the points on the way, in order; for each, what must be true there and how that is read | list | yes | ours | **ruled, not built** |
+| `goal_conditions` | what must be true for the goal to be met, and how each is read | list | yes | ours | **ruled, not built** |
+| `abilities` | the abilities to build up, in order, each pointing to its capability, feature package or outcome | list | yes | ours | **ruled, not built** |
+| `releases` | the releases that lead there, in order | list | once planned | ours | **ruled, not built** |
+| `replaces` | the edition it replaces, and what became of each goal and condition in that one | text | when it replaces one | ours | **ruled, not built** |
+| `words` | the operator's words approving it | text | once approved | 15289 9.2 | **ruled, not built** |
+
+Ruled 2027-01-02, and not built (operator: *"A"*, to its own short record; 2026-10-09: *"a campaign focuses these abilities for specified goals"*).
+
+**It stays short.** It holds no counts, no lists of work and no history of amendments: counts are read live, work lives in packages and orders, and Git keeps the older text. A change to it is a new edition.
+
+**One waypoint is already chosen:** before 1.0, gzkit is proven on a project that is not gzkit (operator, 2026-10-07: *"A waypoint before 1.0"*).
+
+**The first edition of this kind is written after the return to service.** Every goal, waypoint and 1.0 condition in the plan of 2026-09-20 is carried over, or dropped only on the operator's word. Until then that plan stays on record as the one in force.
 
 ## Release package
 
