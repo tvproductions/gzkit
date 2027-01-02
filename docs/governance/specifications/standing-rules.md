@@ -102,6 +102,18 @@ The three is the number already needed before failures may become a rule (RM 345
 
 Say what it was for, where it came from, and which is true: it was bad, it became bad, or it is no longer needed (operator, 2026-12-06). Code with no tests gets its requirements before it is reshaped. For what a user relies on, this is a [retirement](release.md#retirement-record).
 
+## Adding to a handoff
+
+**Ruled** (operator, 2027-01-02: *"A"*, to keeping additions in `HANDOFF.md`). The operator may add direction after a handoff is written.
+
+- **Where it is kept.** The operator's exact words go at the end of `HANDOFF.md`, dated, below the original text, which is not changed.
+- **Every addition stands.** A later one does not replace an earlier one (operator, 2026-12-22: *"yes, each entry adds, all stand, nothing is refused"*).
+- **It is direction already given.** The next session reads the handoff and its additions together, in order, and does not ask the operator to confirm them (operator, 2026-12-23: *"On resume, read them as direction I've already given. If a specific action still requires authorization under GZKit's rules, bring me that decision."*).
+- **After an interruption,** the session compares the additions with the ledger and the files before it repeats any work (operator, 2026-12-23).
+- **The next handoff accounts for each one:** what was done, what could not be done and why, or what needs the operator. Whatever is not done carries forward. A missing account never stops a handoff; it is shown and carried forward.
+
+This replaces the design of 2026-12-23, never built, which kept the words on the ledger and had its own command and rules for moving an addition between chains of handoffs. There is one handoff now, so there are no chains. Git keeps the history.
+
 ## Repair or new work
 
 **Ruled, not built** (operator, 2027-01-01: *"A. And any old promise can be revised. And if we pivot and it feels more like new feature, that's okay too."*). When the world around gzkit changes, such as a new Git version or a new system, ask whether gzkit already promised it:

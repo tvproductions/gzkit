@@ -80,7 +80,7 @@ Next: settle the decisions still on the [waiting list](waiting-list.md), and put
 
 ## Decided, and not yet in the specification
 
-**52 of the operator's decisions had never reached these pages, or only in part. 48 are now in, and one is replaced.** Three are left to talk about, on the [waiting list](waiting-list.md).
+**52 of the operator's decisions had never reached these pages, or only in part. 49 are now in, and one is replaced.** Two are left to talk about, on the [waiting list](waiting-list.md).
 
 ## Changes of direction
 
@@ -88,6 +88,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-02 | **What the operator adds to a handoff is kept in `HANDOFF.md`,** as direction already given. This replaces the design of 2026-12-23, with its own command and ledger entries | *"A"*; earlier, *"On resume, read them as direction I've already given."* |
 | 2027-01-02 | **A changed promise ships in a minor release.** A patch only makes a promise true again or tidies the inside. This replaces the ruling of 2026-09-27 that it makes a patch | *"A"*; earlier, *"we'd do a minor release"* |
 | 2027-01-02 | **Outcomes sit with orders, and not with work packages.** A package only groups orders. This replaces the ruling of 2026-11-22 that a package declares a list of outcomes | *"Packages are there to aggregate, organize, and group orders. And so the outcomes sit with the orders and not the packages."* |
 | 2027-01-02 | **The size of work is judged by two questions before the freeze:** can one builder finish each task in one go, and can the operator judge the order in one sitting. The OBPI's measurements are kept and re-evaluated on real orders | *"task scoping remains a challenge that we have to get to grips with"* |
