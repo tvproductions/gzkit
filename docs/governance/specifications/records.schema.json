@@ -1787,7 +1787,6 @@
       "required": [
         "id",
         "goal",
-        "outcomes",
         "orders",
         "comes_first",
         "scope_includes",
@@ -1822,13 +1821,6 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "16326 7.3.1"
-        },
-        "outcomes": {
-          "type": "array",
-          "minItems": 1,
-          "description": "the outcomes it may work on",
-          "x-required": "yes",
-          "x-standing": "ruled-not-built"
         },
         "orders": {
           "type": "array",
@@ -2273,6 +2265,19 @@
           "x-required": "yes",
           "x-standing": "ruled-not-built",
           "x-standard": "15289 10.12"
+        },
+        "outcomes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "^(?:OUT-\\d{4,}-[a-z][a-z0-9-]*)$"
+          },
+          "description": "for a work order, the outcomes it works on, worked out from its requirements; each requirement is in one outcome",
+          "x-required": "at the freeze",
+          "x-standing": "ruled-not-built"
         },
         "tasks": {
           "type": "array",

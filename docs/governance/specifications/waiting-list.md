@@ -2,7 +2,7 @@
 
 # Decided, and missing from the specification
 
-**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 47 are now in, and 5 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
+**Status: 2027-01-02. 52 things the operator decided or worked out had never reached the specification, or only in part. 47 are now in, 1 is replaced, and 4 wait.** Being in the specification does not mean being built: each page says what is built. Nothing leaves this list by being forgotten. An item goes when it is in the specification, or when the operator turns it down, and the [last table](#closed) then says which.
 
 It was found by reading every recorded ruling from August 2026 on, the research runs, the IEEE series, the repair packages and the pool, and asking what had been left out. Each quotation was checked against its source. That a thing is missing is each reader's finding, and is checked again when the item is taken up. The five reports, with file and line for each finding, are in [the research folder](../../rnd/lost-decisions-2027-01-01/README.md).
 
@@ -22,12 +22,6 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | 21 | **What you add to a handoff is direction** | Each addition stands, and an agent does not ask you to confirm it again. | *“yes, each entry adds, all stand, nothing is refused”*; *“On resume, read them as direction I've already given.”* | 2026-12-22 | The catalog's first outcome still says the opposite. Putting it right takes a new outcome, which only the operator admits | **Talk first** |
 | 23 | **The campaign plan** | It says which abilities come next, toward a stated goal. One step is proving gzkit on someone else's project before 1.0. | *“a campaign focuses these abilities for specified goals”* | 2026-10-09 | No place for it | **Talk first** |
 
-## How work runs
-
-| No. | Decision | What it says | The operator's words | When | In the specification | Next |
-|---|---|---|---|---|---|---|
-| 30 | **Work stays inside its package's outcomes** | An order may not take on a requirement from outside them. Since today an order can stand alone, so this needs a fresh look. | *“B, a declared outcomes list at initiation”* | 2026-11-22 | No refusal is written down | **Talk first** |
-
 ## Chores, issues, releases and users
 
 | No. | Decision | What it says | The operator's words | When | In the specification | Next |
@@ -40,12 +34,13 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 |---|---|---|
 | The OBPI pipeline has not been compared with this specification control by control | Today's first reading found that the reviews of each task had been lost, and more may be missing. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
 | Size limits for orders and tasks have no numbers yet | The OBPI's limits were measured on briefs. Task scoping *“does affect the efficacy of our tooling and our outcomes”* | Measure real orders and tasks, and bring the operator new numbers once there are enough |
+| When may an outcome be withdrawn? The ruling of 2026-12-23 says after the package closes | Packages no longer have outcomes. It would now follow from the orders: once no open order works on it. That reading is the agent's | Confirm with the operator before it is built |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
 | 1,269 recorded outputs that the ledger cites were not found, and 835 more are on one Mac (`DSC-0027`) | Nobody can look at that evidence again | Look on the other machines; then keep such output in Git |
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
-| Older pages still say some things this specification has changed: the requirements model, the charter's gate definitions, and the drydock contract on normal service | Two pages would disagree. The latest: all three say that every repair closes without Gate 5 in normal service, and the charter still ties the gates to ADRs and lanes. The drydock page asks only to show the operator a command, and not that they try it | Amend them when this is put in force |
+| Older pages still say some things this specification has changed: the requirements model, the charter's gate definitions, and the drydock contract on normal service | Two pages would disagree. The latest: all three say that every repair closes without Gate 5 in normal service, and the charter still ties the gates to ADRs and lanes. The contract still gives work packages outcomes: its general arrangement, its diagram, and lines 3054 and 3052. The drydock page asks only to show the operator a command, and not that they try it | Amend them when this is put in force |
 | The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
 | Nothing says what support a user can expect, such as which versions get fixes | It matters once somebody else uses gzkit (730 5.4.4) | Settle before the first outside project |
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
@@ -70,6 +65,7 @@ Ideas the operator asked for in their own words. They wait in the pool.
 
 | No. | Decision | What it says | The operator's words | Decided | Went into | On |
 |---|---|---|---|---|---|---|
+| 30 | **Work stays inside its package's outcomes** | **Replaced.** Outcomes sit with the orders, and a package only groups orders. | *“B, a declared outcomes list at initiation”*; *“the outcomes sit with the orders and not the packages”* | 2026-11-22 and 2027-01-02 | [order](work.md#order-work-order-and-repair-order) and [work package](work.md#work-package-record) | 2027-01-02 |
 | 25 | **How big one piece of work may be** | Two questions before the freeze: can one builder finish each task in one go, and can you judge the order in one sitting. The OBPI's measurements are kept and re-evaluated. | *“the agent could only handle one serious foray into the system”*; *“I'll agree with your recommendation for option A.”* | 2026-09-25 and 2027-01-02 | [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be) | 2027-01-02 |
 | 14 | **A reviewer from another AI company** | The final reviewer of a work order is Codex. A fresh Claude stands in only when Codex cannot be reached. A repair may use either. | *“yes, absolutely yes”*; *“A”* | August 2026 and 2027-01-01 | [review](control.md#review) and [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |
 | | **The OBPI pipeline, adapted for work orders** | Every work order waits for you, at every level. It was not among the 52: you caught that it was missing. | *“we will adapt, as much as possible, the current gz-obpi-pipeline”*; *“that always required my attention - by design”* | 2026-11 and 2027-01-01 | [the work order pipeline](moves-and-roles.md#the-work-order-pipeline) | 2027-01-01 |

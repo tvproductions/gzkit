@@ -37,13 +37,12 @@ A container for the orders that build something new.
 - **States:** `initiated → closed`.
 - **Approved by:** operator.
 - **Ends when:** the operator's own act, on the account; no Gate 5.
-- **Linked to:** lists work orders, and the outcomes they draw from.
+- **Linked to:** lists work orders.
 
 | Field | Holds | Type | Required | Standard | Standing |
 |---|---|---|---|---|---|
 | `id` | its id | id | yes | 15289 9.2 | ruled, built |
 | `goal` | what it will deliver, and why now | text | yes | 16326 7.3.1 | **ruled, not built** |
-| `outcomes` | the outcomes it may work on | list | yes | ours | **ruled, not built** |
 | `orders` | the work orders it groups, in the order they should run; an order is in one package at most | list | may be empty | ours | **ruled, not built** |
 | `comes_first` | which order must finish before which, and why | list | may be empty | ours | **ruled, not built** |
 | `scope_includes` | what it covers | list | yes | 16326 7.3.1 | **ruled, not built** |
@@ -62,7 +61,7 @@ A container for the orders that build something new.
 | `account` | at the close: each order's result, and where unfinished work went. It also says what the whole system now is, how this piece fits, and what became heavier | list | at close | ours | **ruled, not built** |
 | `extended_by` | the packages that extend it | list | may be empty | ours | **ruled, not built** |
 
-Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.
+**A package names no outcomes** (operator, 2027-01-02: *"Packages are there to aggregate, organize, and group orders. And so the outcomes sit with the orders and not the packages."*). This replaces the ruling of 2026-11-22 that a package declares a list of them. As built it still names one `outcome`, which goes, and it has no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.
 
 ## Repair package record
 
@@ -137,6 +136,7 @@ The unit that is frozen, built, reviewed, tried, and decided by the operator.
 | `scope_includes` | what it may change or switch off | list | yes | 15289 10.12 | **ruled, not built** |
 | `scope_excludes` | what it leaves alone, and the systems and versions it does not serve | list | yes | 15289 10.12 | **ruled, not built** |
 | `requirements` | the ids it binds: requirements for a work order, fixes for a repair order | list | yes | 15289 10.12 | **ruled, not built** |
+| `outcomes` | for a work order, the outcomes it works on, worked out from its requirements; each requirement is in one outcome | list | at the freeze | ours | **ruled, not built** |
 | `tasks` | its tasks, in the order they run | list | may be empty | ours | **ruled, not built** |
 | `trials` | its trials, each written out in full as a trial record. Together they show every requirement it binds | list | yes | 15289 10.12 | **ruled, not built** |
 | `stops` | what halts this order until the operator rules; beside the standing stops is this page's reading | list | yes | 29119-3 7.2.7.14 | **ruled, not built** |
@@ -166,6 +166,8 @@ Every order has its goal, scope, trials and stops before its freeze (operator, 2
 **`ready` means it waits for the operator** (operator, 2027-01-01: *"approve group 6"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.
 
 **Small enough for the operator to judge in one sitting at Gate 5** (operator, 2027-01-02; not built). See [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be).
+
+**Outcomes sit with the order, and not with its package** (operator, 2027-01-02: *"Packages are there to aggregate, organize, and group orders. And so the outcomes sit with the orders and not the packages."*). They follow from its requirements, so nobody types them twice. What keeps an order from drifting is its own frozen requirements, scope and files.
 
 An example, invented:
 

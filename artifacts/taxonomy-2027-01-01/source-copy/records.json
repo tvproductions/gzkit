@@ -1293,14 +1293,6 @@
     "standing": "r"
    },
    {
-    "name": "outcomes",
-    "holds": "the outcomes it may work on",
-    "type": "list",
-    "required": "yes",
-    "standard": "",
-    "standing": "r"
-   },
-   {
     "standard": "",
     "standing": "r",
     "name": "orders",
@@ -1441,8 +1433,8 @@
   ],
   "states": "`initiated → closed`",
   "closes": "the operator's own act, on the account; no Gate 5",
-  "links": "lists work orders, and the outcomes they draw from",
-  "notes": "Built with one `outcome` in place of the list, and no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.",
+  "links": "lists work orders",
+  "notes": "**A package names no outcomes** (operator, 2027-01-02: *\"Packages are there to aggregate, organize, and group orders. And so the outcomes sit with the orders and not the packages.\"*). This replaces the ruling of 2026-11-22 that a package declares a list of them. As built it still names one `outcome`, which goes, and it has no scope. The four sections, evidence, alterations and departures were ruled for both kinds of package (RP-0005, 2026-10-28). Priority among requirements is settled here, by the sequence it gives its orders. **Not there yet:** its close still asks for a Gate 5 decision, and the older five states still run on a package with no order (contract lines 3113 and RM § 13.4). Both go at step 6.",
   "example": null,
   "type": "plan",
   "approve": "operator"
@@ -1723,6 +1715,14 @@
     "standing": "r"
    },
    {
+    "name": "outcomes",
+    "holds": "for a work order, the outcomes it works on, worked out from its requirements; each requirement is in one outcome",
+    "type": "list",
+    "required": "at the freeze",
+    "standard": "",
+    "standing": "r"
+   },
+   {
     "standard": "",
     "standing": "r",
     "name": "tasks",
@@ -1885,7 +1885,7 @@
   "states": "`opened → frozen → commenced → ready → closed`; *continue* goes from `ready` back to `commenced`. Also `opened → closed`: a *terminate*, or a *proceed* on work already landed",
   "closes": "Gate 5, on the operator's words. In normal service a repair order at negligible or marginal closes on an independent reviewer's confirmation; one at critical or catastrophic needs Gate 5",
   "links": "listed by one package at most, and by a release; binds requirements; lists its tasks and trials; has reviews and one final inspection",
-  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses to mark **any** order `ready` until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, at commencement and when it is marked `ready` are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes it and who marks it `ready` is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).\n\n**The promises it could break** (operator, 2027-01-01: *\"yes, approve\"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).\n\n**Earlier lessons come first** (operator, 2027-01-01: *\"yes, approve all five\"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).\n\n**`ready` means it waits for the operator** (operator, 2027-01-01: *\"approve group 6\"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.\n\n**Small enough for the operator to judge in one sitting at Gate 5** (operator, 2027-01-02; not built). See [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be).",
+  "notes": "Every order has its goal, scope, trials and stops before its freeze (operator, 2027-01-01: first for repair orders, then, with group 2, for both kinds). The same day's ruling refuses to mark **any** order `ready` until its trials pass. None is built. `approved_fix` and *continue* are built, and not yet committed or reviewed. The fields owed at the freeze, at commencement and when it is marked `ready` are on the ledger event for that move, not on the stored order. `aliases` is retired and still in the code. Who freezes it and who marks it `ready` is in [moves and roles](moves-and-roles.md). `approach` is what `approved_fix` is for a repair: the operator chooses how before the work. Where the choice is about the architecture, it becomes a [decision](what-must-be-true.md#architecture-decision) and this names it. It names nothing above it: what sits above lists what sits below, and an order can stand alone or move between packages, even half done (operator, 2027-01-01). A move takes its work, proofs, reviews and sealed file list with it, and the ledger says where it went and why. The code stores the package on the order today (DSC-0026).\n\n**The promises it could break** (operator, 2027-01-01: *\"yes, approve\"*; not built). `gz` lists them from the files the order touches, before the freeze and at Gate 5, and the operator may ask for an old trial to be run again. Worked out, and not stored (1012 7.1, 9.13).\n\n**Earlier lessons come first** (operator, 2027-01-01: *\"yes, approve all five\"*; not built). Before the approach or the fix is chosen, the order names the [insights](control.md#insight) that matter to it, or says *none found* (730 5.3.3.2).\n\n**`ready` means it waits for the operator** (operator, 2027-01-01: *\"approve group 6\"*; not built). Only the operator's decision accepts an order. The code and the ledger call this state `accepted` today, and the ledger's old entries keep that word.\n\n**Small enough for the operator to judge in one sitting at Gate 5** (operator, 2027-01-02; not built). See [how big a piece of work may be](moves-and-roles.md#how-big-a-piece-of-work-may-be).\n\n**Outcomes sit with the order, and not with its package** (operator, 2027-01-02: *\"Packages are there to aggregate, organize, and group orders. And so the outcomes sit with the orders and not the packages.\"*). They follow from its requirements, so nobody types them twice. What keeps an order from drifting is its own frozen requirements, scope and files.",
   "example": "{\n  \"id\": \"RO-0042-stamp-import\",\n  \"goal\": \"The stamp generator imports again on every supported system.\",\n  \"scope_includes\": [\"the stamp generator\", \"the hook that calls it\"],\n  \"scope_excludes\": [\"every other generator\", \"Git older than 2.44\"],\n  \"requirements\": [\"FIX-0042-stamp-import\"],\n  \"tasks\": [\"TASK-000117-restore-the-path\", \"TASK-000118-restore-the-hook\"],\n  \"trials\": [\n    {\n      \"id\": \"TRL-0042-import-from-a-fresh-clone\",\n      \"objective\": \"A new user can commit straight after installing.\",\n      \"shows\": [\"FIX-0042-stamp-import\"],\n      \"given\": \"A fresh clone, with nothing installed.\",\n      \"do\": \"Install gzkit and make one commit.\",\n      \"expect\": \"The commit lands with its stamp, and no import error is printed.\",\n      \"where\": [\"macOS, current Git\", \"Windows, current Git\", \"Linux, Git 2.44 and current\"]\n    }\n  ],\n  \"stops\": [\"A caller outside the scope needs the old name.\"],\n  \"assumptions\": [\"No released version imports the old path.\"],\n  \"procedure\": \"Restore the path, then the hook. One commit for each task.\"\n}",
   "type": "plan",
   "approve": "operator"
