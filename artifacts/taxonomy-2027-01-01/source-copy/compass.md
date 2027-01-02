@@ -75,7 +75,7 @@ It was ruled in six groups:
 | Integrity levels, and what IEEE 1012 and 730 add | ruled |
 | 6. Words and limits | ruled |
 
-The specification is in force. Next: an ordered list of what to build. After that: build what is ruled, pass the sea trial, and return to service. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
+The specification is in force. Next: build what the exit and the sea trial need, in [the order the operator approved](../harbor-pilotage-candidate-2026-10-15.md#what-is-built-and-in-what-order), then return to service. The rest of what is ruled is built after that, through the new pipeline. That is half the goal. The other half is moving the old work over, and then the operator decides what remains (2026-12-18).
 
 ## Decided, and not yet in the specification
 
@@ -87,6 +87,7 @@ Newest first. Anything that moves the design belongs here, however small it look
 
 | Date | What changed | The operator's words |
 |---|---|---|
+| 2027-01-02 | **The order of building is set.** The drydock builds what its steps and the sea trial need, and the rest waits for normal service. The work order pipeline is delivered as its own skill and tools | *"A"*; *"we're not running the pipeline from the temporary agents, that requires the skill and tools."* |
 | 2027-01-02 | **The specification is in force.** gzkit is built from it, and it wins over older design pages | *"yes"* |
 | 2027-01-02 | **An outcome may be withdrawn once no open order is working on it.** This replaces the ruling of 2026-12-23 that its package closes first | *"A"* |
 | 2027-01-02 | **The campaign plan is a short record of its own:** the goal, the waypoints and the order of the abilities and releases that lead there. It holds no work | *"A"*; earlier, *"a campaign focuses these abilities for specified goals"* |

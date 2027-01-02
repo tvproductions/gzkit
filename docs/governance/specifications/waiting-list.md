@@ -23,13 +23,14 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
 | 1,269 recorded outputs that the ledger cites were not found, and 835 more are on one Mac (`DSC-0027`) | Nobody can look at that evidence again | Look on the other machines; then keep such output in Git |
 | `docs/governance/record-contents.md` is not committed | This specification replaces it, and parts of it are wrong | Delete it when the operator agrees |
-| The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | An ordered list of what to build, once the last group is ruled |
+| The code still runs the old way for most of what is ruled here (`DSC-0025`, `DSC-0026`) | Ruled is not built | Built in [the order the operator approved](../harbor-pilotage-candidate-2026-10-15.md#what-is-built-and-in-what-order) on 2027-01-02 |
 | Nothing says what support a user can expect, such as which versions get fixes | It matters once somebody else uses gzkit (730 5.4.4) | Settle before the first outside project |
 | Some files outside RP-0005's file list were committed under its trailer | The record of who changed what is off | Settle when RO-0008 is taken up |
 | The old labels (drydock contract, line 3025) | Old rulings still carry them | Due with the move of all rulings to the ledger |
 | Step 3 of the contract: four commands for packages and orders | On the way out of drydock | Built from this specification |
 | Decisions 4 to 8 of the drydock contract | Each is the operator's, and none has been put. Part of decision 4 was ruled on 2027-01-02 | The specification is in force, so they can be put now |
 | Closing an order on commits already landed needs Git 2.31 or newer | An older Git would fail | Say so in the external boundary for Git |
+| `AGENTS.override.md` says every work order runs the pipeline in full, and not that it runs from its own skill and tools | An agent could try to act the pipeline out from that page | A change to that page needs the operator's word |
 
 ## Asked for, and not yet decided
 

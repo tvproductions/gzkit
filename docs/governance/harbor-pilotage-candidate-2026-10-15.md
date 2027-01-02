@@ -225,6 +225,24 @@ Ruled 2026-12-29 (operator, verbatim: *"We state what we want, we let you play t
 - **When.** As a chore, and once before an order closes or a release ships. It never blocks an edit or stops work midway, and has no canaries or mutants.
 - **Reviews.** Three rounds at most. Then a fresh agent sizes up what is left, and then the operator rules.
 
+## What is built, and in what order
+
+Ruled 2027-01-02 (operator, verbatim: *"A"*). Each step is built to [the specification](specifications/README.md), in force since that day. The drydock builds only what its steps and the sea trial need. The rest is built in normal service, through the new pipeline.
+
+| | Before the exit | Step below |
+|---|---|---|
+| 1 | Finish `RO-0008`. It goes back to work only on the operator's own words | none |
+| 2 | Compare the OBPI pipeline with the specification, control by control. No code, and it may start before 1 | 6, its first task |
+| 3 | Notice and trace a catalog file changed outside `gz` | 2b |
+| 4 | Four commands, for packages and orders | 3 |
+| 5 | Fix records, then orders and tasks: goals, outcomes, trials, levels, and the operator trying the work at Gate 5 | 4 and 5 |
+| 6 | The full pipeline for work orders, as its own skill and tools | 6 |
+| 7 | Feature packages and releases, changed promises included | 7 |
+| 8 | New OBPI work is refused | 8 |
+| 9 | The exit work, the sea trial and the handback | the exit |
+
+**After the return to service:** risk records, measures, the sweep between minor releases, the full list of controls, the positions of agents, the glossary, fuller ruling records, the new campaign plan, and moving the old work over.
+
 ## Decisions still open
 
 Asked one at a time. Each shows the recommended answer, and none is in force until the operator rules.
