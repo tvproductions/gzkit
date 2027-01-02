@@ -32,6 +32,7 @@ The [command doctrine](../GovZero/command-doctrine.md) is gzkit's constitution: 
 
 *"this is a loosening/renaming of the old systems, not abandonment or greenfield"* (operator, 2026-10-30). The OBPI *"was NOT failing, at all actually"*. What failed was placing it in ADRs and tying a release to the ADR.
 
+- **The OBPI pipeline comes first among what worked** (operator, 2027-01-01: *"Easily the most effective and valuable part of gzkit prior to the dry dock was the OBPI pipeline."*). It is [replicated in full for work orders](moves-and-roles.md#the-work-order-pipeline).
 - A working part of the old process carries over by itself. Dropping one takes the operator's word.
 - **If these pages are silent about something the old process did, that is a gap to report.** It is not permission to drop it.
 

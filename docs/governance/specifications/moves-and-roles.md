@@ -47,6 +47,8 @@ Ruled 2026-10-08 and 09 (*"i must also abide by and encourage doctrine and polic
 - **Every work order needs the operator, at every [level](standing-rules.md#how-hard-to-check).** They open it, choose its approach, freeze it and decide it at Gate 5. No work order closes on a reviewer: that is for ordinary repairs only. The level changes how hard the work is checked, and never whether the operator sees it.
 - **Between those points it runs by itself.** It goes from one stage to the next without stopping to report. It stops early only for a [stop](control.md#stop), such as a decision only the operator can make.
 - **The five stages carry over:** load the context, build, verify, present the evidence, then sync and account. At the fourth it waits for the operator, always. It does not ask for their decision until an independent review has approved the work and its required findings are closed.
+- **Each task is reviewed as it is built.** A fresh builder takes one task at a time. A requirements reviewer and a quality reviewer pass it before the next one starts, with two rounds of fixes at most. In the drydock one review at the end stands in for these.
+- **How often tests run** follows the operator's testing table (2026-12-29), which wins where a skill asks for more.
 - **The final independent reviewer is Codex** (operator, 2027-01-01), as in the OBPI pipeline. A fresh Claude stands in only when Codex cannot be reached, and the Gate 5 page says so. See [review](control.md#review).
 - **The pipeline is not finished at Gate 5.** It is finished when the last stage has recorded the decision and synced the work.
 
@@ -147,5 +149,5 @@ The testing table holds in the drydock and out of it. So do these (operator, 202
 
 - **Every work order comes to the operator,** whatever its level. See [the work order pipeline](#the-work-order-pipeline).
 - **Serious repairs come to the operator too.** A repair order at critical or catastrophic needs Gate 5. One at negligible or marginal closes on an independent reviewer's confirmation, as ruled on 2026-12-06 (W79), before there were levels.
-- **One review before the work, one at the end, and three rounds at most.** For work orders this is open again: the OBPI pipeline also reviews each task as it is built ([waiting list](waiting-list.md#loose-ends)). Then a fresh agent sizes up what is left, once, and the operator rules.
+- **One review before the work, one at the end, and three rounds at most.** A work order also has [its pipeline's reviews of each task](#the-work-order-pipeline). Then a fresh agent sizes up what is left, once, and the operator rules.
 - **A finding blocks** if it can happen in normal use, or if it could do [critical or catastrophic](standing-rules.md#how-hard-to-check) harm. Every other finding goes to the operator in one list.

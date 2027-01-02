@@ -39,8 +39,7 @@ It was found by reading every recorded ruling from August 2026 on, the research 
 
 | What | Why it matters | Next |
 |---|---|---|
-| **Open question:** is each task of a work order reviewed as it is built? | The OBPI pipeline gives each task to a fresh builder, then to a requirements reviewer and a quality reviewer, before the next task starts. Group 6 says one review at the end, and the operator was not told that this would drop those reviews | The operator rules |
-| The OBPI pipeline has not been compared with this specification control by control | Today's first reading found one conflict, above, and more may be there. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
+| The OBPI pipeline has not been compared with this specification control by control | Today's first reading found that the reviews of each task had been lost, and more may be missing. Other known differences come from the testing table of 2026-12-29 and from proofs that last until the requirement changes | Compare the whole inventory before the pipeline is built |
 | `gzkit-web`, which makes gzkit.org, has no copy on GitHub | It is on one Mac | The operator says whether it may go there, private or public |
 | The files that produce this specification have only a safety copy in Git | The scripts do not pass gzkit's own lint, so they cannot be kept as code yet | Rewrite them as proper code, or edit the pages by hand from then on |
 | RO-0008's fixes, and the two new steps, are not committed | They are on one Mac, in the working tree and a local backup | The operator's own words send the order back to work |
